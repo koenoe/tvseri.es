@@ -25,11 +25,6 @@ const picked = (label: string, rows: number): PickedFix => ({
   status: 'waiting',
 });
 
-/**
- * What a problem item's buttons do: pick a series, a show or an episode and
- * its rows come in, retry, skip or undo, each through the importer with its
- * toast.
- */
 export function useProblemFixes(importer: Importer, state: ImportStep) {
   const { prepared } = state;
 

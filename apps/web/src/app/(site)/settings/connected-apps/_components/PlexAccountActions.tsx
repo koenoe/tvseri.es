@@ -13,7 +13,6 @@ import { appToggleId } from './AppsAccordion';
 import ConfirmRow from './ConfirmRow';
 import useConfirm from './useConfirm';
 
-/** New URL and Disconnect, each behind its own confirm row */
 const DANGER_CLASSES = `${DANGER_BUTTON} ${MD_BUTTON}`;
 
 export default function PlexAccountActions({

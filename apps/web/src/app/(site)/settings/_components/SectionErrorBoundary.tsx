@@ -26,10 +26,6 @@ type Props = Readonly<{
   what: string;
 }>;
 
-/**
- * A Settings section's card, over its section's skeleton (hidden, holding
- * the space); its content centred down a tall section on a phone.
- */
 const SETTINGS_FAILED: FailedLook = {
   body: 'text-meta text-white/60',
   box: cn(
@@ -47,7 +43,6 @@ const SETTINGS_TRY_AGAIN: TryAgainLook = {
   glyph: 16,
 };
 
-/** The warning on its 40px disc, before the text */
 const warningDisc = (
   <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/8 text-white/80">
     <Icon glyph={warningGlyph} size={20} />

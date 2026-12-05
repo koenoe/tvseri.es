@@ -40,12 +40,9 @@ function MetaLine({
 const COLUMN = `@container w-75 max-w-full ${IDENTITY_BLOCK}`;
 
 /**
- * How visitors see the profile sidebar: the profile's own identity (its
- * handle, meta lines and services line, the same components and measures),
- * at the sidebar's 300px width on the static ground; narrower on a small
- * phone, where the handle fits the column it has. The handle follows the
- * Username field as you type. No Follow button: only what the form and the
- * services change.
+ * The profile's own identity (the same components and measures), at the
+ * sidebar's 300px width; narrower on a small phone, where the handle fits the
+ * column it has. No Follow button: only what the form and the services change.
  */
 export default function ProfilePreview({
   data,
@@ -84,7 +81,6 @@ export function PreviewLabel() {
   );
 }
 
-/** "Preview · how visitors see you" and the live link, under the card. */
 export function PreviewFoot({ username }: Readonly<{ username: string }>) {
   return (
     <span className={PREVIEW_FOOT}>

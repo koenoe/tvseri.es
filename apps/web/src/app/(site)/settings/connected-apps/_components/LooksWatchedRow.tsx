@@ -10,9 +10,8 @@ import type { LooksWatchedItem } from '../_lib/serviceReview';
 const ONE_ENTRY = '1 entry';
 
 /**
- * "This City Is Ours · S02E02 / Looks watched: you started episode 3 after
- * it", then Mark watched or Skip. The buttons carry the episode in their
- * names: a list of them reads as more than "Mark watched, Mark watched".
+ * The buttons carry the episode in their names: a list of them reads as more
+ * than "Mark watched, Mark watched".
  */
 export default function LooksWatchedRow({
   item,

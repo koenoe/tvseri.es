@@ -92,7 +92,6 @@ export type ResolveOutcome = DismissOutcome &
     written: number;
   }>;
 
-/** What a fix or Skip reads of a review item: its entries and its name */
 export type ReviewItem = Pick<ProblemItem, 'indexes' | 'key' | 'title'>;
 
 /**
@@ -183,7 +182,6 @@ export const looksWatchedItems = (
     ];
   });
 
-/** The entries behind one review item */
 export const entriesOf = (
   item: ReviewItem,
   entries: ReadonlyArray<ConnectionUnresolved>,

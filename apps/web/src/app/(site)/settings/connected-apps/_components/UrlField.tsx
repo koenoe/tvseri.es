@@ -22,12 +22,10 @@ export default function UrlField({
   prefix,
   url,
 }: Readonly<{
-  /** On the connected (amber) panel */
   connected: boolean;
   /** The whole URL for Copy, fetched if it isn't loaded (null: it couldn't be) */
   onCopy: () => Promise<string | null>;
   onToggle: () => void;
-  /** The URL is being fetched */
   pending: boolean;
   prefix: string;
   /** The full URL while shown, else null (dots) */

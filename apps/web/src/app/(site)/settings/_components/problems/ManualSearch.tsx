@@ -56,10 +56,8 @@ const spokenOf = (
 };
 
 /**
- * "Search manually" for a show TMDB didn't find by its name: the global search's `/api/search` results as chips, the
- * query editable. Picking one sends the rows again with that show.
- * Screen readers hear how each search went from a region mounted, empty,
- * with the box: one that mounts with its text often goes unannounced.
+ * Screen readers hear how each search went from a region mounted, empty, with
+ * the box: one that mounts with its text often goes unannounced.
  */
 export default function ManualSearch({
   inputRef,

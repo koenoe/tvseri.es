@@ -38,7 +38,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** Opens the dialog and types the username */
 function typeName() {
   render(<DeleteAccount episodes={3} username="someone" />);
   fireEvent.click(screen.getByRole('button', { name: 'Delete account' }));

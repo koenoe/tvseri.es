@@ -6,9 +6,8 @@ import { AVAILABLE_SURFACE, CONNECTED_SURFACE } from '../../_lib/brand';
 import { type AppBrand, brandOf } from '../../_lib/services';
 
 /**
- * Unavailable: this browser can't connect the app. A dimmer ground and a
- * hairline, no brand edge: nothing here is on offer. The copy keeps its
- * colours, so it still reads at full contrast.
+ * A dimmer ground and a hairline, no brand edge: nothing here is on offer. The
+ * copy keeps its colours, so it still reads at full contrast.
  */
 const UNAVAILABLE = 'bg-white/2 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.05)]';
 
@@ -27,10 +26,9 @@ const LAYER = 'pointer-events-none absolute inset-0 -z-10 rounded-[inherit]';
 const TINT = cn(LAYER, TINT_FADE, 'starting:opacity-0', CONNECTED_SURFACE);
 
 /**
- * One app's card. Colour means live: a connected card is a brand-tinted
- * panel, an available one is neutral with a 2px edge in its brand colour.
- * Each is a layer of its own, so the colour fades in and out instead of
- * switching.
+ * Colour means live: a connected card is a brand-tinted panel, an available one
+ * is neutral with a 2px edge in its brand colour. Each is a layer of its own,
+ * so the colour fades in and out instead of switching.
  */
 export default function AppCard({
   brand,
@@ -41,7 +39,6 @@ export default function AppCard({
   children: ReactNode;
   surface: AppSurface;
 }>) {
-  // The surfaces read the brand's variables from the card
   const card = cn(CARD, brandOf(brand).surface);
   const ground = cn(
     LAYER,

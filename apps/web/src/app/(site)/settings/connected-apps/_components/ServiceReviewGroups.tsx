@@ -43,12 +43,9 @@ const NOT_FOUND = 'Not found';
 const LOOKS_WATCHED = 'Looks watched';
 
 /**
- * The review list's groups: the importer's own two, two series with the
- * entry's name (pick one) and not found (search for the show or pick the
- * episode), then the sync's suggestions (Mark watched). Skip closes the
- * entry for good; each group's Skip all closes all of its entries, the ones
- * not loaded yet too: the group stays while its items leave one after
- * another, then folds away.
+ * Skip closes the entry for good; each group's Skip all closes all of its
+ * entries, the ones not loaded yet too: the group stays while its items leave
+ * one after another, then folds away.
  */
 export default function ServiceReviewGroups({
   arrives,

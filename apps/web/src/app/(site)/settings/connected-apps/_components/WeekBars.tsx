@@ -108,10 +108,8 @@ function WeekBar({
 }
 
 /**
- * Seven bars, one per day of the viewer's last week, as tall as the
- * episodes the app marked that day. Pressing a day filters the list under the
- * card to it; pressing it again shows the latest marks. A day without marks
- * can't be pressed.
+ * Pressing a day filters the list under the card to it; pressing it again shows
+ * the latest marks. A day without marks can't be pressed.
  */
 export default function WeekBars() {
   const { app, days, selected, toggle } = useScrobbleWeek();

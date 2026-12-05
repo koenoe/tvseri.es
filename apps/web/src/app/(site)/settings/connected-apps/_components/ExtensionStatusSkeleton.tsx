@@ -4,7 +4,6 @@ import Icon from '@/components/ui/icon/Icon';
 import LineSkeleton from '../../_components/LineSkeleton';
 import { GROUP_NOTE_CLASS } from './layout';
 
-/** The status line's shape while its hole streams: icon, name, a bar */
 export default function ExtensionStatusSkeleton() {
   return (
     <p aria-hidden="true" className={GROUP_NOTE_CLASS}>

@@ -14,10 +14,6 @@ import type { Importer } from '../_lib/useImporter';
 import GroupSkipAll from './GroupSkipAll';
 import ProblemRest from './ProblemRest';
 
-/**
- * The import's "Not found": two items, then recaps and extras summed up;
- * shown in full, Skip all beside the header.
- */
 export default function NotFoundGroup({
   count,
   expanded,

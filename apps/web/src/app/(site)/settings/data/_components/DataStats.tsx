@@ -40,9 +40,8 @@ export function Tile({
 export const STATS_GRID = 'grid grid-cols-2 gap-4 md:grid-cols-4';
 
 /**
- * The four numbers: episodes, watched series (finished, up to date or in
- * progress), hours and the year of your first mark. A number that didn't
- * load is a dash, so the others still show. Per user, never cached.
+ * A number that didn't load is a dash, so the others still show. Per user,
+ * never cached.
  */
 export default async function DataStats() {
   const { id } = await getSettingsViewer();

@@ -28,10 +28,8 @@ const signOut = () =>
   );
 
 /**
- * The confirm dialog (a bottom sheet on phones): the
- * username has to be typed before Delete my account turns on. The typed text
- * is only a confirmation: the action checks it against the session's own
- * username and deletes that account, nobody else's.
+ * The typed text is only a confirmation: the action checks it against the
+ * session's own username and deletes that account, nobody else's.
  */
 export default function DeleteDialog({
   episodes,

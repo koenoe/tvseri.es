@@ -8,7 +8,6 @@ import { loadRegionProviders } from '@/lib/watchProviders/regionProviders';
 import { getSettingsSession, getSettingsViewer } from '../../_data/session';
 import { type UndoableImport, undoableImport } from '../_lib/lastImport';
 
-/** A service the importer knows: the Service column's name and logo. */
 export type ImportProvider = Readonly<{ name: string; logo: string }>;
 
 /** Only what the importer's client code reads (props stay small). */
@@ -56,12 +55,8 @@ const loadProviders = async (
 };
 
 /**
- * What the importer needs from the server, read inside the section's hole:
- * the username (View history, Go to your profile), the region's services
- * (the Service column and "Same for all rows") and the viewer's own posters
- * (the wall behind the drop zone: finished shows first, then the ones in
- * progress), and the last import while it can still be undone. Per user,
- * so never in a shared cache.
+ * What the importer needs from the server, read inside the section's hole. Per
+ * user, so never in a shared cache.
  */
 export async function loadImporter(): Promise<ImporterData> {
   // the posters need only the verified viewer: they start beside the

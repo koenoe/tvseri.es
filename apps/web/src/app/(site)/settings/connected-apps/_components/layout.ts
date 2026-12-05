@@ -13,7 +13,6 @@ export const APP_CARDS_CLASS = 'flex flex-col gap-4';
  * placeholder (`PlexSkeleton`), which can't read values from a client module.
  */
 
-/** The card's Open / Hide toggle (`AppToggle`) */
 export const APP_TOGGLE_CLASS =
   'h-8 gap-1.5 px-3 max-md:col-start-3 max-md:row-start-2 max-md:self-start [&>svg]:size-[13px]';
 
@@ -33,7 +32,6 @@ export const APP_TOGGLE_REACH_CLASS =
  */
 export const BODY_STACK_CLASS = 'flex flex-col gap-4';
 
-/** The open card's body (`AppBody`) */
 export const APP_BODY_CLASS = `${BODY_STACK_CLASS} px-6 pb-6`;
 
 /** The webhook URL's field (`UrlField`): a pill around its 32px pills (16 + 8) */
@@ -44,7 +42,6 @@ export const URL_FIELD_CLASS =
 export const FIELD_RING_CLASS =
   'shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]';
 
-/** Pause scrobbling and Whose plays count (`PlexOptions`) */
 export const OPTIONS_CLASS = 'flex flex-col gap-4 border-white/7 border-y py-4';
 export const OPTION_ROW_CLASS =
   'flex items-center gap-4 max-md:flex-wrap max-md:gap-y-3';
@@ -53,7 +50,6 @@ export const OPTION_TEXT_CLASS =
 export const OPTION_TITLE_CLASS = 'text-body-sm font-semibold';
 export const OPTION_LINE_CLASS =
   'text-meta text-pretty text-white/60 tabular-nums';
-/** The pause switch's box (`Switch`) */
 export const SWITCH_BOX_CLASS = 'relative h-6.5 w-11 shrink-0 rounded-full';
 export const SEGMENTED_CLASS =
   'gap-0.5 rounded-10 bg-black/28 p-0.75 md:self-start';
@@ -68,9 +64,8 @@ export const PAUSE_LINE =
 export const WEEK_BAR_MAX = { desktop: 56, phone: 40 } as const;
 
 /**
- * The seven days' row (`WeekBars`): bottom right of the card; on a phone,
- * under the meta row and spread across the card's width. There it is a
- * size container, so a day can reach half the gap to its neighbour.
+ * On a phone it is a size container, so a day can reach half the gap to its
+ * neighbour.
  */
 export const WEEK_CLASS =
   'flex shrink-0 items-end max-md:w-full max-md:justify-between max-md:[container-type:inline-size]';
@@ -94,5 +89,4 @@ export const WEEK_DAY_CLASS =
 /** A bar's box; its height comes from `--bar` (`--bar-sm` on a phone) */
 export const WEEK_BAR_CLASS = 'block w-5.5 rounded-4';
 
-/** The weekday's letter under its bar */
 export const WEEK_LETTER_CLASS = 'text-overline leading-5';

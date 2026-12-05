@@ -87,7 +87,6 @@ export default function CheckSummary(props: Props) {
   );
 }
 
-/** The unmatched groups, then what isn't counted */
 function UnmatchedList({
   id,
   lines,

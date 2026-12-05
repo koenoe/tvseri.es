@@ -7,10 +7,8 @@ import { useConnectedService } from './ServiceContext';
 import SetupSteps from './SetupSteps';
 
 /**
- * Not connected, laid out like Plex's: the steps and what this browser can
- * do (Connect, Add to Chrome, or why it can't), How it works in the same
- * row of buttons. Where the extension can't run there are no steps to
- * follow; How it works stays.
+ * Not connected, laid out like Plex's. Where the extension can't run there are
+ * no steps to follow; How it works stays.
  */
 export default function ServiceIdleBody({
   extension,
@@ -23,7 +21,6 @@ export default function ServiceIdleBody({
 }>) {
   const { copy, name } = useConnectedService();
   const label = `Connect ${name}`;
-  // Where the extension can't run there are no steps to follow
   return (
     <>
       {extension === 'unsupported' ? null : <SetupSteps lines={copy.steps} />}

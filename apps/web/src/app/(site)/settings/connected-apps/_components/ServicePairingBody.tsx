@@ -68,11 +68,10 @@ function PairingLead({
 }
 
 /**
- * Pairing: the code above the steps, then Cancel. With the extension
- * installed the code is already on its way: once the extension has it
- * (`confirming`), the card says to confirm in its popup, with the code to
- * compare, and can open the popup again. An older extension links by
- * itself, and why it couldn't is said under the code.
+ * With the extension installed the code is already on its way: once the
+ * extension has it (`confirming`), the card says to confirm in its popup, with
+ * the code to compare, and can open the popup again. An older extension links
+ * by itself, and why it couldn't is said under the code.
  */
 export default function ServicePairingBody({
   code,
@@ -114,7 +113,6 @@ export default function ServicePairingBody({
   return (
     <>
       <div className={group} data-pairing="">
-        {/* the confirm block rises into the code's place */}
         <SwapIn swapKey={confirming ? 'confirm' : 'code'}>
           {confirming ? (
             <ConfirmInExtension code={code} />

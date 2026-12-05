@@ -5,9 +5,8 @@ import AppHeaderGhost, { APP_CARD_GHOST_CLASS } from './AppHeaderGhost';
 import { MANUAL_SYNC_PILL } from './ManualSyncPill';
 
 /**
- * A service card while its status loads: the header only, since the card
- * starts closed. The status line is a ghost, not "Not connected": the
- * state is what's loading. Inert.
+ * The header only, since the card starts closed. The status line is a ghost,
+ * not "Not connected": the state is what's loading.
  */
 export default function ServiceSkeleton({
   service,

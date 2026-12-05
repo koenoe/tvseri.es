@@ -30,10 +30,9 @@ import ServiceScopeRow from './ServiceScopeRow';
 import useSyncRefresh from './useSyncRefresh';
 
 /**
- * Queues a run now: the first sync, or an admin's (canSyncNow). `scope`
- * (the first sync's How far back) becomes the request's `since`. A
- * manual-sync service's goes through the extension, which renews the
- * sign-in first; while this browser is checked for it, the button waits.
+ * `scope` (the first sync's How far back) becomes the request's `since`. A
+ * manual-sync service's goes through the extension, which renews the sign-in
+ * first; while this browser is checked for it, the button waits.
  */
 function SyncNow({
   describedBy,
@@ -86,9 +85,7 @@ function SyncNow({
 }
 
 /**
- * The line as drawn: its words, then each count rolling to its new value
- * (a running sync's, at each poll). Hidden from screen readers, which hear
- * the status region beside it instead.
+ * Hidden from screen readers, which hear the status region beside it instead.
  */
 function SyncLineText({ line }: Readonly<{ line: SyncLine }>) {
   return (
@@ -116,21 +113,15 @@ function SyncLineText({ line }: Readonly<{ line: SyncLine }>) {
  */
 const SCOPE_FOLD = '-mb-4';
 
-/** Sync now with, while it waits, when it can go again under it */
 const SYNC_CONTROL = 'flex shrink-0 flex-col items-end gap-1.5';
 
-/** "Again today at 23:59": the caption, quiet, right under the button */
 const AGAIN_LINE = 'text-caption text-white/60 tabular-nums';
 const SCOPE_GAP = 'pb-4';
 
 /**
- * The card's Sync row: when the last sync ran, what it did (or why it
- * failed, or that one is running, with its counts so far) and Sync now when
- * allowed. While a sync runs the card refreshes itself and its counts roll.
- * The result is a status region, so a screen reader hears it change; a
- * running sync's counts stay out of it, or every poll would be read out.
- * "How far back" folds away once the first sync is asked for, and the Last
- * sync line folds in when it has finished.
+ * While a sync runs the card refreshes itself and its counts roll. The result
+ * is a status region, so a screen reader hears it change; a running sync's
+ * counts stay out of it, or every poll would be read out.
  */
 export default function ServiceSyncRow({
   syncNow,

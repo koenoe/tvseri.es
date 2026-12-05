@@ -27,7 +27,6 @@ async function Episodes() {
   );
 }
 
-/** The count's text, invisible, with a bar over it */
 function EpisodesSkeleton() {
   return (
     <>

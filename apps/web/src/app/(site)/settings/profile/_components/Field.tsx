@@ -9,9 +9,9 @@ const HINT_TONE = {
 } as const;
 
 /**
- * One labelled field: label, the input shell, a hint line. The caller's input takes `id` and `aria-describedby={hintId}`,
- * so the visible label names it and the hint describes it. Only a verdict
- * (`bad`, `ok`) is announced, not every "Checking…" while typing.
+ * The caller's input takes `id` and `aria-describedby={hintId}`, so the visible
+ * label names it and the hint describes it. Only a verdict (`bad`, `ok`) is
+ * announced, not every "Checking…" while typing.
  */
 export default function Field({
   children,
@@ -24,7 +24,6 @@ export default function Field({
   children: ReactNode;
   hint: string;
   hintId: string;
-  /** The input's id */
   id: string;
   label: string;
   tone?: keyof typeof HINT_TONE;

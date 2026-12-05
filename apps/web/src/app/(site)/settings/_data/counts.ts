@@ -8,11 +8,10 @@ import { type CountKey, readCount, showsWatched } from '@/lib/profile/counts';
 import { getYears } from '@/lib/stats/getYears';
 
 /**
- * The viewer's numbers for the hero, the profile preview and Your data. Every
- * one is per user and changes the moment something is marked or imported, so
- * none of them goes into a shared cache (the API doesn't CDN-cache them
- * either). A failed read is `null`: the line shows without that number
- * instead of failing the section. What each count means is said once, in
+ * Every one is per user and changes the moment something is marked or imported,
+ * so none of them goes into a shared cache (the API doesn't CDN-cache them
+ * either). A failed read is `null`: the line shows without that number instead
+ * of failing the section. What each count means is said once, in
  * `@/lib/profile/counts`.
  */
 export type SettingsCounts = Readonly<{

@@ -28,7 +28,6 @@ const VARIANT: Readonly<Record<Exclude<AppPillVariant, 'connected'>, string>> =
     // outlined, no fill: a filled grey pill beside the Open toggle read as a
     // second button
     fact: 'text-white/60 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)]',
-    // grey, its words still legible
     unavailable:
       'bg-white/6 text-white/60 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]',
     // the danger red of "didn't finish" and a failed save, on its own wash:
@@ -37,7 +36,6 @@ const VARIANT: Readonly<Record<Exclude<AppPillVariant, 'connected'>, string>> =
       'bg-[rgb(255_100_100/0.14)] text-danger shadow-[inset_0_0_0_1px_rgb(255_120_120/0.25)]',
   };
 
-/** A card's state pill: its card's surface, or a problem's warning */
 export default function AppPill({
   brand,
   children,

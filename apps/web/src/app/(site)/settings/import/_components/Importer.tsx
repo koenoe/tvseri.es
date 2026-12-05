@@ -22,9 +22,8 @@ const ImportStep = dynamic(() => import('./ImportStep'));
 const STEP = { check: 2, import: 3, upload: 1 } as const;
 
 /**
- * The importer: Upload · Check · Import.
- * Everything runs in the browser against the import route; nothing is
- * written before step 3.
+ * Everything runs in the browser against the import route; nothing is written
+ * before step 3.
  */
 export default function Importer({
   lastImport,
@@ -54,7 +53,6 @@ export default function Importer({
   return (
     <div className="flex flex-col gap-8 max-md:gap-5.5" {...stepFocus}>
       <Stepper step={step} />
-      {/* each step rises into the last one's place */}
       <SwapIn className="flex flex-col gap-6" swapKey={state.step}>
         {state.step === 'upload' ? (
           <UploadStep

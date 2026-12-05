@@ -39,10 +39,10 @@ const replaced = (
 };
 
 /**
- * The review list's state. Entries are only appended to, so a review item's
- * indexes stay put. A fix or Skip closes its keys optimistically; a failure
- * brings back only what it didn't close. Each server page adds its new
- * entries, so what a sync adds while the card is open shows up.
+ * Entries are only appended to, so a review item's indexes stay put. A fix or
+ * Skip closes its keys optimistically; a failure brings back only what it
+ * didn't close. Each server page adds its new entries, so what a sync adds
+ * while the card is open shows up.
  */
 export default function useServiceReview(
   page: ConnectionUnresolvedPage,

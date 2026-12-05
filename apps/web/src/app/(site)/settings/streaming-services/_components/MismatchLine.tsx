@@ -21,10 +21,6 @@ function Named({ code, name }: Place) {
   );
 }
 
-/**
- * "Detected: Netherlands · You chose: United Kingdom · Use Netherlands": the
- * saved country differs from where the visitor is.
- */
 export default function MismatchLine({
   chosen,
   detected,

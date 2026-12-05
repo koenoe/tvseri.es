@@ -4,15 +4,12 @@ import { OUTDATED_MESSAGE } from '@/lib/actions/saveFailed';
 import type { PlexState } from './plexState';
 
 /**
- * Every app card's states: Plex's five (not connected, waiting for the
- * first data, receiving, paused, broken) plus `unavailable`, for an app this
- * browser can't connect (dimmed, no brand edge). Colour means data is
- * flowing: only `on` and `paused` get the brand-tinted panel and the filled
- * pill.
+ * Plex's five plus `unavailable`, for an app this browser can't connect
+ * (dimmed, no brand edge). Colour means data is flowing: only `on` and `paused`
+ * get the brand-tinted panel and the filled pill.
  */
 export type AppState = PlexState | 'unavailable';
 
-/** The mark before the status line's text. */
 export type StatusDot = 'dash' | 'none' | 'paused' | 'receiving' | 'wait';
 
 export const STATE_DOT: Readonly<Record<AppState, StatusDot>> = {
@@ -39,7 +36,6 @@ export const plexLook = (state: PlexState, received: boolean): PlexState =>
 /** A card's surface, and its state pill's look */
 export type AppSurface = 'available' | 'connected' | 'unavailable';
 
-/** The surface for a state: colour only while live, dimmed where it can't connect */
 export const appSurface = (state: AppState): AppSurface => {
   if (state === 'unavailable') {
     return 'unavailable';

@@ -20,11 +20,7 @@ async function SignedInEmail() {
 
 const NAV_CLASSES = `flex flex-col gap-2 lg:sticky lg:top-8 lg:rounded-20 lg:bg-white/3.5 lg:p-2 lg:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)] ${BELOW_FLOATING_HEADER_LG}`;
 
-/**
- * The five sections and Sign out: the 248px glass sidebar from `lg`,
- * a list of row cards below it. Labels are static; each state line
- * streams into its own hole.
- */
+/** Labels are static; each state line streams into its own hole. */
 export default function SettingsNav() {
   return (
     <nav aria-label="Settings" className={NAV_CLASSES}>

@@ -6,9 +6,8 @@ import { ScrobbleWeek, WeekMarks } from './ScrobbleWeek';
 import WeekBars from './WeekBars';
 
 /**
- * A live app card's activity: the latest mark's spotlight with the week's
- * bars, and the list under it. `recent` is the app's newest marks (the
- * spotlight is the first); `show` is that mark's show, loaded by the card.
+ * `recent` is the app's newest marks (the spotlight is the first); `show` is
+ * that mark's show, loaded by the card.
  */
 export default function LiveActivity({
   app,

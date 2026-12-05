@@ -35,7 +35,6 @@ async function AppItems() {
     loadConnectionStatuses(accessToken),
   ]);
   const summary = connectedAppsSummary(plex, services);
-  // Nothing connected keeps Plex's own word
   if (summary.kind === 'none') {
     return plex ? (
       <MetaItem icon={wifiGlyph}>Plex {plexWord(plexStateOf(plex))}</MetaItem>
@@ -81,10 +80,7 @@ async function HeroMeta() {
   );
 }
 
-/**
- * The typographic header: the overline, @handle in display and a meta row.
- * No backdrop.
- */
+/** The typographic header. No backdrop. */
 export default function SettingsHero() {
   return (
     <header className="flex flex-col gap-2 md:gap-2">

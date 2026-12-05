@@ -15,10 +15,7 @@ const HEAD: Readonly<Record<StopReason, string>> = {
   undoing: 'your last import is still being undone',
 };
 
-/**
- * "Import stopped at 1,204 of 1,877: your session expired.": what was saved, and Continue from the last chunk. Signing in
- * again opens in a new tab, so this page (and the file) stays.
- */
+/** Signing in again opens in a new tab, so this page (and the file) stays. */
 export default function StoppedBanner({
   onContinue,
   onStartAgain,

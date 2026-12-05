@@ -31,7 +31,6 @@ type Props = Readonly<{
   username: string;
 }>;
 
-/** The form card: Name, Username, the read-only Email and the save bar. */
 export default function ProfileForm({
   canSave,
   changed,

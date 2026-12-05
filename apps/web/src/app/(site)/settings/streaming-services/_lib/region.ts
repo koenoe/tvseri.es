@@ -7,7 +7,6 @@ const regionSource = (
   detected: string | null,
 ): 'chosen' | 'detected' => (region === detected ? 'detected' : 'chosen');
 
-/** The line under the region's name. */
 export const regionLine = (region: string, detected: string | null) =>
   `${
     regionSource(region, detected) === 'detected'
@@ -15,6 +14,5 @@ export const regionLine = (region: string, detected: string | null) =>
       : 'Chosen by you'
   } · decides which services and release dates you see`;
 
-/** "Detected: Netherlands · You chose: United Kingdom" is shown when they differ. */
 export const hasMismatch = (region: string, detected: string | null) =>
   detected !== null && detected !== region;

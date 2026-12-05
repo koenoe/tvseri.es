@@ -81,12 +81,7 @@ type Props = Readonly<{
   onUndo: () => void;
 }>;
 
-/**
- * The result: the outcome pill (text and icon, never colour alone), the
- * number with its
- * accent, the next steps, then the shows with the most imported episodes.
- * The Ripple settles once; the page glow is `OutcomeGlow`.
- */
+/** The Ripple settles once; the page glow is `OutcomeGlow`. */
 export default function ResultCard(props: Props) {
   const { extra, imported, importable, outcome, rate, showCount, username } =
     props;
@@ -147,7 +142,6 @@ export default function ResultCard(props: Props) {
   );
 }
 
-/** The next steps: the history, the profile, or undo it all */
 function ResultActions({
   onLeave,
   onUndo,

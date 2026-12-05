@@ -13,7 +13,6 @@ const noon = (year: number, month: number, day: number) =>
 
 type Day = Readonly<{ day: number; month: number; year: number }>;
 
-/** A real calendar day, 1990 to 2099 */
 const toDay = (date: Date): Day => ({
   day: date.getDate(),
   month: date.getMonth() + 1,

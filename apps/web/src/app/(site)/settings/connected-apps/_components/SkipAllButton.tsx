@@ -14,9 +14,8 @@ import { useConnectedService } from './ServiceContext';
 import useConfirm from './useConfirm';
 
 /**
- * Skip all for one review group, loaded or not. Skip can't be undone, so the
- * first press asks in a confirm row. `onSkipped` places focus before the
- * row (and maybe the group) leaves.
+ * Skip can't be undone, so the first press asks in a confirm row. `onSkipped`
+ * places focus before the row (and maybe the group) leaves.
  */
 export default function SkipAllButton({
   group,

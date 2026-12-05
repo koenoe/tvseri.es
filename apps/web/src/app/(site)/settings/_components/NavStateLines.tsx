@@ -71,7 +71,6 @@ async function ConnectedAppsLine() {
     loadConnectionStatuses(accessToken),
   ]);
   const summary = connectedAppsSummary(plex, services);
-  // Plex alone, receiving: when the last play arrived
   if (
     summary.kind === 'one' &&
     plex?.connected &&
@@ -83,7 +82,6 @@ async function ConnectedAppsLine() {
   return connectedAppsText(summary);
 }
 
-/** A row's state line, read inside its hole. */
 export default function NavStateLine({
   id,
 }: Readonly<{ id: SettingsSectionId }>) {

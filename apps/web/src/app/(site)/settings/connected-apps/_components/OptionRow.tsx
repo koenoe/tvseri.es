@@ -10,9 +10,8 @@ import {
 } from './layout';
 
 /**
- * One row of an app card's settings block: title, line, and its control.
- * On phones a control wider than a switch goes under the text, unless
- * `control` is `beside` (a short line, like Sync now's before a first sync).
+ * On phones a control wider than a switch goes under the text, unless `control`
+ * is `beside` (a short line, like Sync now's before a first sync).
  */
 export default function OptionRow({
   children,

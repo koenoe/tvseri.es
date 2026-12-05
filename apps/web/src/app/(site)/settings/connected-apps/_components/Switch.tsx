@@ -5,10 +5,8 @@ import cn from '@/lib/cn';
 import { SWITCH_BOX_CLASS } from './layout';
 
 /**
- * A controlled switch; the thumb moves by translate only, on the sheet
- * curve (`SHEET_EASE`), its colour fading with the track. `::after` is the
- * thumb, so the target's reach above and below (26px, 44 to the pointer)
- * is `::before`.
+ * `::after` is the thumb, so the target's reach above and below (26px, 44 to
+ * the pointer) is `::before`.
  */
 export default function Switch({
   checked,

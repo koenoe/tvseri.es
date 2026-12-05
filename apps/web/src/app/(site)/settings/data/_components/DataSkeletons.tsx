@@ -9,7 +9,6 @@ import { STATS_GRID, STATS_LABELS, Tile } from './DataStats';
 const VALUE_BAR = `block w-20 animate-ghost rounded-4 text-transparent ${GHOST_FILL}`;
 const DELETE_BUTTON = `${DANGER_BUTTON} ${MD_BUTTON}`;
 
-/** The four tiles: their real labels, a bar for each number */
 export function StatsSkeleton() {
   return (
     <div aria-hidden="true" className={STATS_GRID}>

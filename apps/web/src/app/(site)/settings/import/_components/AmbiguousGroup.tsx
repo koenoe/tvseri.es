@@ -14,10 +14,6 @@ import type { Importer } from '../_lib/useImporter';
 import GroupSkipAll from './GroupSkipAll';
 import ProblemRest from './ProblemRest';
 
-/**
- * The import's "Which series?": two items, then the rest summed up; shown
- * in full, Skip all beside the header.
- */
 export default function AmbiguousGroup({
   count,
   expanded,

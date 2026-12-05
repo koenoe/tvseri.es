@@ -43,17 +43,14 @@ type Props = Readonly<{
   /** Id of the dialog, for the Change button's `aria-controls`. */
   id: string;
   onClose: () => void;
-  /** The country picked and its flag, so the card can draw it. */
   onPick: (code: string) => void;
   selected: string;
 }>;
 
 /**
- * The country list: an ARIA 1.2 combobox. The filter
- * input owns focus; Arrow keys move the active option, Enter picks it,
- * Escape closes. Every country comes from `Intl.DisplayNames`, flags are SVG
- * files loaded as their rows are drawn (this module loads when the list first
- * opens).
+ * An ARIA 1.2 combobox. The filter input owns focus. Every country comes from
+ * `Intl.DisplayNames`, flags are SVG files loaded as their rows are drawn (this
+ * module loads when the list first opens).
  */
 export default function CountryCombobox({
   id,

@@ -10,11 +10,11 @@ import { updateCountry } from '@/lib/watchProviders/actions';
 import { createSaveLedger } from '@/lib/watchProviders/saveLedger';
 
 /**
- * The saved region with one-tap saving: picking a country changes the card at
- * once, saves `PUT /me { country }` and toasts "Region: Netherlands" with
- * Undo. The new region's services arrive with the refreshed page. Quick
- * picks settle on the latest one the server took (`createSaveLedger`), so a
- * late or failed older save never overrides a newer pick.
+ * Picking a country changes the card at once, saves `PUT /me { country }` and
+ * toasts "Region: Netherlands" with Undo. The new region's services arrive with
+ * the refreshed page. Quick picks settle on the latest one the server took
+ * (`createSaveLedger`), so a late or failed older save never overrides a newer
+ * pick.
  */
 export function useRegion(initial: string) {
   const [ledger] = useState(() => createSaveLedger(initial));

@@ -12,19 +12,11 @@ import { isPlainClick } from '@/lib/navigation/isPlainClick';
 import { FIRST_SECTION, SETTINGS_INDEX } from '../_lib/sections';
 import { usePickRow } from './NavList';
 
-/**
- * The current row's highlight from lg: its fill and the white bar, one
- * piece that glides to the next row pressed (`NavList`); under the words
- */
+/** One piece that glides to the next row pressed (`NavList`) */
 const PILL =
   'absolute inset-0 -z-1 hidden rounded-12 bg-white/8 lg:block before:absolute before:top-4 before:bottom-4 before:left-0 before:w-0.75 before:rounded-2 before:bg-white';
 
-/**
- * One settings row: a card with a chevron in the phone list, a
- * sidebar row with the white bar when current (the highlight glides to the
- * row pressed). The state
- * line (`children`) streams in from the server.
- */
+/** The state line (`children`) streams in from the server. */
 export default function NavRow({
   children,
   glyph,

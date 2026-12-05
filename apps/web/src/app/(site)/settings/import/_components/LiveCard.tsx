@@ -9,11 +9,7 @@ import { OUTCOME_RGB, outcomeOf } from '../_lib/outcome';
 import Ripple from './Ripple';
 import { META_ITEM, META_ROW } from './styles';
 
-/**
- * The import while it runs: a live counter ("917 items imported out of 1,877") over the Ripple, the 4px
- * line, the show being imported and "98% matched so far" with a dot that
- * settles into the outcome's colour. Stopped, it keeps the number and line.
- */
+/** Stopped, it keeps the number and line. */
 export default function LiveCard({
   current,
   imported,

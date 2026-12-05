@@ -5,7 +5,7 @@ import { HIT_ALL, HIT_Y } from '@/components/ui/button/hitArea';
  * small buttons, chips). One-off values stay in their component.
  */
 
-/** Text action: white/80, underlined on hover (positioned for its reach) */
+/** Text action (positioned for its reach) */
 export const LINK_BASE =
   'relative inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap text-body-sm font-medium text-white/80 underline-offset-3 transition-[background-color,color] hover:text-white hover:underline';
 

@@ -34,11 +34,9 @@ const labelOf = (fix: Fix) =>
       : `Imported as ${fix.label}`;
 
 /**
- * A pick that couldn't be imported, for screen readers: "Top Boy:
- * Couldn’t import as Top Boy (2019)". A pick or a skip is said by its
- * toast, and the failure's toast doesn't say which item. Mounted, empty,
- * with the item and kept outside its swap: a region that mounts with its
- * text often goes unannounced. Out of the flow, so it takes no gap.
+ * A pick or a skip is said by its toast, and the failure's toast doesn't say
+ * which item. Mounted, empty, with the item and kept outside its swap: a region
+ * that mounts with its text often goes unannounced.
  */
 export function FixStatus({
   fix,
@@ -86,10 +84,8 @@ function useFocusPastWhenGone(shown: boolean) {
 }
 
 /**
- * An item once it's sorted out: "✓ Imported as Top Boy
- * (2019)" or "– Skipped", with Undo while it can still be undone (a skip
- * always; a pick until it's sent). Screen readers hear it from its toast,
- * or `FixStatus`.
+ * With Undo while it can still be undone (a skip always; a pick until it's
+ * sent). Screen readers hear it from its toast, or `FixStatus`.
  */
 export default function FixDone({
   fix,

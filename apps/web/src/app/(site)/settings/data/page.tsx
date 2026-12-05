@@ -13,7 +13,6 @@ const deleteSkeleton = <DeleteSkeleton />;
 
 export const metadata: Metadata = { title: 'Your data' };
 
-/** Your data: your numbers, the exports, delete account. */
 export default function Page() {
   return (
     <section className="flex flex-col gap-6" data-testid="route-settings-data">

@@ -23,7 +23,6 @@ export const POPULAR_CARD_CLASS = cn(
 export const POPULAR_HEAD_CLASS = '-mb-2 flex flex-wrap items-center gap-3';
 /** The dot and the title stay together; the title wraps before it leaves its dot */
 export const POPULAR_TITLE_CLASS = 'flex min-w-0 items-center gap-3';
-/** On a phone the filter takes its own row under the title, at the card's width */
 export const POPULAR_FILTER_CLASS =
   'ml-auto h-10 w-70 gap-2.5 px-3 text-white/60 max-md:w-full';
 export const POPULAR_GRID_CLASS =
@@ -57,9 +56,8 @@ const renderTile = (
 ) => <ServiceTile onToggle={add} provider={provider} />;
 
 /**
- * "Popular in the United Kingdom": the region's services that aren't selected
- * yet, a filter, and Show all / Show fewer. An added service leaves the grid
- * as a Library tile leaves its shelf (`ExitGrid`).
+ * An added service leaves the grid as a Library tile leaves its shelf
+ * (`ExitGrid`).
  */
 export default function PopularCard({
   label,

@@ -15,10 +15,8 @@ import { LINK_BASE, SMALL_BUTTON } from './styles';
 const SHOW_LINK = cn(LINK_BASE, 'px-3', HIT_Y[4]);
 
 /**
- * The rest of a group in one line ("153 more like these", "38 more
- * rows across 9 shows"): skip them all at once, or show them one by one.
- * "Skipped" rises into the buttons' place, as in the items above it; its
- * toast says so. Show them hands focus to the first item it shows.
+ * "Skipped" rises into the buttons' place, as in the items above it; its toast
+ * says so. Show them hands focus to the first item it shows.
  */
 export default function RestItem({
   count,

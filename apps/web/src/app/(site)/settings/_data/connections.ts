@@ -31,7 +31,6 @@ export const loadConnectionStatus = cache(
   },
 );
 
-/** Every service's status, read in parallel */
 export const loadConnectionStatuses = cache(
   async (
     accessToken: string,

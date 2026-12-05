@@ -19,7 +19,6 @@ const RUNNING = {
   written: 10,
 } as const;
 
-/** The status route's answer for a sync that has written `written` */
 const answer = (written: number) =>
   ({ sync: { ...RUNNING, written } }) as unknown as Awaited<
     ReturnType<typeof readStatus>

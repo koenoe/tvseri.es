@@ -47,7 +47,6 @@ const RUNNING: Sync = {
   unresolvedOverflow: 0,
   written: 0,
 };
-/** The card's status read, around its sync */
 const STATUS: ConnectionStatus = {
   connected: true,
   lastSyncedAt: null,
@@ -79,13 +78,11 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** Lets the timers (and the polls they start) run for `ms` */
 const advance = (ms: number) =>
   act(async () => {
     await vi.advanceTimersByTimeAsync(ms);
   });
 
-/** The status route answers each service's card with this sync */
 const answering = (
   syncs: Readonly<Partial<Record<string, Sync>>>,
   fetchMock = vi.fn(),

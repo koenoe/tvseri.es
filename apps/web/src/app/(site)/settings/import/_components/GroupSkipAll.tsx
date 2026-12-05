@@ -10,11 +10,8 @@ import SkipAll from '../../_components/problems/SkipAll';
 import type { Importer } from '../_lib/useImporter';
 
 /**
- * A group's Skip all once Show them has shown every item (a sync's
- * review has one): it skips the items still open, each saying "Skipped ·
- * Undo" in its place, one toast with Undo for them all. No confirm: an import's skip
- * can be undone. Nothing is left to skip, so the button goes: its focus
- * goes to the group's header beside it.
+ * No confirm: an import's skip can be undone. Nothing is left to skip, so the
+ * button goes: its focus goes to the group's header beside it.
  */
 export default function GroupSkipAll({
   groupName,

@@ -1,8 +1,8 @@
 import type { AppTileLook } from '@/components/brand/appTiles';
 
 /**
- * A card's two surfaces, one literal class each for every app, read from the
- * variables its `surface` sets (Tailwind can't see a class built at runtime).
+ * One literal class each for every app, read from the variables its `surface`
+ * sets (Tailwind can't see a class built at runtime).
  */
 
 /** Available: neutral ground, a 2px top edge in the brand's colour */
@@ -21,7 +21,7 @@ export const BRAND_TINT =
 export const PALE_TINT =
   '[--card-tint-top:10%] [--card-tint-mid:6%] [--card-tint-end:5%] [--card-tint-edge:20%]';
 
-/** One app's brand classes. Full class strings, so Tailwind sees each one */
+/** Full class strings, so Tailwind sees each one */
 export type AppBrandLook = AppTileLook &
   Readonly<{
     /** A receiving status dot */

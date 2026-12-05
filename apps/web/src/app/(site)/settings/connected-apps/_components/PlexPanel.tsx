@@ -46,9 +46,8 @@ const SETUP_LINES = plexSteps(false);
 const WAIT_LINES = plexSteps(true);
 
 /**
- * The Plex card's client half. The server hands over the status and the
- * Last scrobble card (never the token: Show and Copy fetch it); this owns
- * what changes on a tap.
+ * The server hands over the status and the Last scrobble card (never the token:
+ * Show and Copy fetch it); this owns what changes on a tap.
  */
 export default function PlexPanel({
   account,

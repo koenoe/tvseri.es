@@ -2,8 +2,8 @@ import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
 
 /**
- * A placeholder for one streamed line of text: a bar centred in the line box
- * of the text it stands in for, so nothing moves when the text arrives.
+ * A bar centred in the line box of the text it stands in for, so nothing moves
+ * when the text arrives.
  */
 export default function LineSkeleton({
   className,

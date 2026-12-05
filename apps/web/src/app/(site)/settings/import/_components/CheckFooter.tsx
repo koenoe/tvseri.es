@@ -4,8 +4,8 @@ import { arrowLeftGlyph, downloadGlyph } from '@/components/ui/icon/glyphs';
 import { SOLID_BUTTON } from './styles';
 
 /**
- * Another file · (why it can't go on) · Import N episodes. The button stays disabled, with the reason beside it, while
- * Show or Episode has no column.
+ * The button stays disabled, with the reason beside it, while Show or Episode
+ * has no column.
  */
 export default function CheckFooter({
   episodes,

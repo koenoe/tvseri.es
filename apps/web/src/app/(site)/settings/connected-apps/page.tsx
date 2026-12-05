@@ -23,7 +23,6 @@ import { loadOpenApp } from './_data/appNeedingYou';
 const plexSkeleton = <PlexSkeleton />;
 const servicesSkeleton = <ServicesSkeleton />;
 
-/** How streaming services connect: the extension's own line, streamed in */
 const extensionLine = (
   <StreamedSlot fallback={<ExtensionStatusSkeleton />} name="extension">
     <ExtensionStatus />
@@ -55,11 +54,8 @@ type Props = Readonly<{
 }>;
 
 /**
- * Connected apps, grouped by how they connect: the streaming services
- * (through the extension, its status line in their heading; most used
- * first) and the media server (Plex's webhook), each card streamed in;
- * How it works opens over the page. `?app=netflix` opens that card (a
- * History tag's link), as a card that needs the viewer opens on its own.
+ * `?app=netflix` opens that card (a History tag's link), as a card that needs
+ * the viewer opens on its own.
  */
 export default function Page({ searchParams }: Props) {
   // Not awaited: each card's own boundary reads it as it streams in

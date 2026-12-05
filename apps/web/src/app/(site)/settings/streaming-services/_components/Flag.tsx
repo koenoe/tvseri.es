@@ -4,10 +4,10 @@ import cn from '@/lib/cn';
 const flagSrc = (code: string) => `/api/flags/${code.toUpperCase()}`;
 
 /**
- * A country flag as an SVG (3:2). Emoji flags show as two letters on Windows,
- * so every flag is a picture, one small file per country, loaded only when
- * it's drawn (`lazy` in the country list). The grey block shows until it
- * arrives, and for the rare code the set has no flag for.
+ * Emoji flags show as two letters on Windows, so every flag is a picture, one
+ * small file per country, loaded only when it's drawn (`lazy` in the country
+ * list). The grey block shows until it arrives, and for the rare code the set
+ * has no flag for.
  */
 export default function Flag({
   className,

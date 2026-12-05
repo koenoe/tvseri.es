@@ -43,10 +43,8 @@ const BAR: Readonly<Record<State, string>> = {
 };
 
 /**
- * "Upload · Check · Import" (560px); on phones
- * "Step 2 of 3 · Check" over three bars. Display
- * only: the steps are not links. The current step takes focus when a press
- * moves the importer on (`useStepFocus`).
+ * Display only: the steps are not links. The current step takes focus when a
+ * press moves the importer on (`useStepFocus`).
  */
 export default function Stepper({ step }: Readonly<{ step: 1 | 2 | 3 }>) {
   const label = `Step ${step} of 3 · ${STEPS[step - 1]}`;

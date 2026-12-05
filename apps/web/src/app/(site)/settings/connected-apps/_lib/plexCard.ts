@@ -4,7 +4,6 @@ import type {
   WebhookStatus,
 } from '@tvseri.es/schemas';
 
-/** The Plex card's client panel props the status decides */
 export type PlexPanelStatus = Readonly<{
   /** The account "Only …" names: the saved one, else the last scrobble's */
   account: ScrobbleAccount | null;

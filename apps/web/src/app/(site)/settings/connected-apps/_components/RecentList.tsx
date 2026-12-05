@@ -27,9 +27,8 @@ const riseAt = (index: number) =>
   }) as const;
 
 /**
- * The Recent list: an app's marks, newest first (the latest, or one day's).
- * `rise`: the list replaced another (a day pressed or let go), so its rows
- * rise in one after another; never on the first paint.
+ * `rise`: the list replaced another (a day pressed or let go), so its rows rise
+ * in one after another; never on the first paint.
  */
 export default function RecentList({
   brand,

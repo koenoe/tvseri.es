@@ -17,7 +17,6 @@ export const REGION_CARD_CLASS = cn(
   CARD_SURFACE,
   CARD_PAD,
 );
-/** The name and line's column, dissolved into the card's grid on a phone */
 export const REGION_TEXT_CLASS =
   'flex min-w-0 flex-1 flex-col gap-2 max-md:contents';
 export const REGION_LINE_CLASS = 'max-md:col-span-full max-md:row-start-2';
@@ -30,7 +29,6 @@ const CHANGE_CLASS = cn(
   REGION_CHANGE_CLASS,
 );
 
-/** The region card: flag, name, where it came from, and Change. */
 export default function RegionCard({
   buttonRef,
   controls,

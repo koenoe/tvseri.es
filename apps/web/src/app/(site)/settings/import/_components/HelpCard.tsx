@@ -41,11 +41,10 @@ const NEXT_KEY: Readonly<Record<string, number>> = {
 };
 
 /**
- * "Where do I get my file?": Netflix / Prime Video /
- * Other CSV as ARIA tabs (arrow keys move and select, Home/End jump), three
- * short lines each; a tab's lines rise in as a tab panel's body does
- * (`SwapIn`), inside one panel that keeps its id (the tabs' fill glides).
- * Without `onTab` it is the static loading frame.
+ * Netflix / Prime Video / Other CSV as ARIA tabs (arrow keys move and select,
+ * Home/End jump); a tab's lines rise in as a tab panel's body does (`SwapIn`),
+ * inside one panel that keeps its id (the tabs' fill glides). Without `onTab`
+ * it is the static loading frame.
  */
 export default function HelpCard({
   onTab,

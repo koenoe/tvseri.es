@@ -4,7 +4,7 @@ import { CARD_PAD, CARD_SURFACE } from '@/components/ui/card/cardStyles';
 import Dot from '@/components/ui/lane/Dot';
 import cn from '@/lib/cn';
 
-/** A card's "New" badge (12px, 500, not capitals). */
+/** A card's "New" badge (not capitals). */
 function NewBadge() {
   return (
     <Badge className="ml-auto h-4.5 px-1.5 text-caption font-medium normal-case text-white/80">
@@ -14,9 +14,8 @@ function NewBadge() {
 }
 
 /**
- * A card with a dot header; `danger` is the muted red one. `isNew` puts the
- * "New" badge on a card that offers something new (Export); off by default,
- * so a card never claims it by inheriting it.
+ * `isNew` puts the "New" badge on a card that offers something new (Export);
+ * off by default, so a card never claims it by inheriting it.
  */
 export function DataCard({
   children,
@@ -51,7 +50,6 @@ export function DataCard({
   );
 }
 
-/** A row in a card: title, one grey line, an action on the right. */
 export function DataRow({
   action,
   children,

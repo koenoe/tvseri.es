@@ -20,12 +20,10 @@ const ADDED_ROW = `${META_ROW} text-white/60`;
 const LAST_IMPORT_ID = 'last-import';
 
 /**
- * "Your last import · 1,834 episodes added · Imported today at 21:14 ·
- * Undo import" for an import that isn't on screen as a result (it stopped,
- * was left, or ran before a reload). Built from the
- * result's quiet "Undo import" and the undone card's surface.
+ * For an import that isn't on screen as a result (it stopped, was left, or ran
+ * before a reload). Built from the result's quiet "Undo import" and the undone
+ * card's surface.
  */
-/** A card with a row's padding: one line of its own, 24 by 16 */
 const ROW = cn(
   'relative grid scroll-mt-24 grid-cols-[16px_minmax(0,1fr)] items-start gap-x-4 gap-y-2 px-6 py-4 md:grid-cols-[16px_minmax(0,1fr)_auto] md:items-center',
   CARD_SURFACE,

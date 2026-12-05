@@ -16,10 +16,10 @@ export type ReviewFixes = Readonly<{
 }>;
 
 /**
- * What the review items' buttons do: each pick becomes the pick the action
- * matches again, named the way its toast says it ("Top Boy (2019)",
- * "Wednesday S02E01"). A settled item leaves the list, so there is nothing
- * to undo, and a sync's entry never failed a write here, so nothing to retry.
+ * Each pick becomes the pick the action matches again, named the way its toast
+ * says it ("Top Boy (2019)", "Wednesday S02E01"). A settled item leaves the
+ * list, so there is nothing to undo, and a sync's entry never failed a write
+ * here, so nothing to retry.
  */
 export function reviewHandlers({ fix, skip }: ReviewFixes) {
   const pickCandidate = (item: ProblemItem, candidate: SeriesCandidate) =>

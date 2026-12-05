@@ -4,8 +4,6 @@ import { columnSource, type FieldKey } from './copy';
 import type { DateOrder } from './parseDate';
 import { previewCell } from './preview';
 
-/** The Check table's rows and headers, from the file and the mapping. */
-
 const PREVIEW_ROWS = 5;
 
 export type PreviewRow = Readonly<{

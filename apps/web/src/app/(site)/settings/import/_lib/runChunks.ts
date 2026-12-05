@@ -112,13 +112,9 @@ const stopReasonOf = (status: number): StopReason =>
   status === 401 ? 'unauthenticated' : status === 409 ? 'conflict' : 'failed';
 
 /**
- * Posts the prepared rows to the import route in chunks (`planChunks`: each
- * show's rows together) and reads each NDJSON answer as it streams. The
- * import sends them one after another; the Check keeps
- * `CHECK_CONCURRENCY` in flight. Stops at the first error (a 401 or an
- * `unauthenticated` event is the session ending) and says which chunk to
- * resume from; an abort (the user left, or changed the columns) ends
- * quietly.
+ * Stops at the first error (a 401 or an `unauthenticated` event is the session
+ * ending) and says which chunk to resume from; an abort (the user left, or
+ * changed the columns) ends quietly.
  */
 export async function runChunks<Kind extends 'check' | 'import'>({
   fetcher = fetch,

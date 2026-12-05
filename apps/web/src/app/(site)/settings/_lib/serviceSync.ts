@@ -3,10 +3,7 @@ import { formatGrouped } from '@tvseri.es/utils';
 
 import type { ConnectedService } from './services/types';
 
-/**
- * A service card's sync row: what the last (or running) sync did, in one
- * line. Pure, so the copy is tested without rendering the card.
- */
+/** Pure, so the copy is tested without rendering the card. */
 
 type Sync = ConnectionStatus['sync'];
 
@@ -74,7 +71,6 @@ export type SyncCount = Readonly<{
   words: string;
 }>;
 
-/** A sync's line: its words (a run's state), then its counts */
 export type SyncLine = Readonly<{
   counts: ReadonlyArray<SyncCount>;
   lead: string | null;
@@ -176,7 +172,6 @@ export function syncLine(
   }
 }
 
-/** A count in words: "1,203 already watched" */
 const countText = ({ count, words }: SyncCount): string =>
   count === null ? words : `${formatGrouped(count)} ${words}`;
 

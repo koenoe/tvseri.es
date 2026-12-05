@@ -35,7 +35,6 @@ export type ColumnsProps = Readonly<{
   source: DetectedSource;
 }>;
 
-/** The selects' and the source switch's changes to the mapping */
 function useFieldMapping({
   key,
   mapping,
@@ -129,10 +128,6 @@ function ServiceSource({
   );
 }
 
-/**
- * One field: its name, the column (or, for the streaming service, the one
- * name for every row), where the service comes from, and a one-line hint.
- */
 export default function FieldRow({
   combined,
   dateExample,

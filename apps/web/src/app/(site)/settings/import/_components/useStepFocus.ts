@@ -8,9 +8,9 @@ import {
 import { STEP_NOW } from './Stepper';
 
 /**
- * Focus on the stepper's current step, which names the step now on: the
- * first one drawn takes it (the other width's is `display: none`). After a
- * pointer press without a ring, and without scrolling, so nothing moves.
+ * Focus on the stepper's current step: the first one drawn takes it (the other
+ * width's is `display: none`). After a pointer press without a ring, and
+ * without scrolling, so nothing moves.
  */
 function focusStepNow(root: HTMLElement, ring: boolean) {
   for (const step of root.querySelectorAll<HTMLElement>(`[${STEP_NOW}]`)) {

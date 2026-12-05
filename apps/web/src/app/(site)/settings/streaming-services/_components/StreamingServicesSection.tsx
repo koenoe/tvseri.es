@@ -14,10 +14,10 @@ import { rowSyncFacts } from '../../_lib/rowSync';
 import ServicesEditor from './ServicesEditor';
 
 /**
- * The streamed part of Streaming services: the saved country (else where the
- * visitor is) picks the region, and the region picks the services listed. The
- * viewer's own selection comes from the session, never from the cache; where
- * each service that can sync (and Plex's media server) stands streams in after it.
+ * The saved country (else where the visitor is) picks the region, and the
+ * region picks the services listed. The viewer's own selection comes from the
+ * session, never from the cache; where each service that can sync (and Plex's
+ * media server) stands streams in after it.
  */
 export default async function StreamingServicesSection() {
   const { accessToken, user } = await getSettingsSession();

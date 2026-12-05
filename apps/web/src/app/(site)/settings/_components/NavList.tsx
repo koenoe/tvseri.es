@@ -12,10 +12,9 @@ const PickContext = createContext<() => void>(() => {});
 export const usePickRow = () => use(PickContext);
 
 /**
- * The sidebar's rows: the current row's highlight (`[data-pill]`, drawn by
- * `NavRow`) glides from the row that was open to the one pressed, as the
- * Library's shelves do (`usePillGlide`). The rows stay server-rendered
- * children; only this list and their links are client.
+ * The current row's highlight glides from the row that was open to the one
+ * pressed, as the Library's shelves do (`usePillGlide`). The rows stay
+ * server-rendered children; only this list and their links are client.
  */
 export default function NavList({
   children,

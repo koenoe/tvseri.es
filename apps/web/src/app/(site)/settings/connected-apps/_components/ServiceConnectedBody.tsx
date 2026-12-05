@@ -73,11 +73,6 @@ function ManualSyncNeeds() {
 /** The disabled Sync now beside the reason: nothing to do on a press */
 const noop = () => undefined;
 
-/**
- * The connected body: once synced, the live activity (as Plex's); before
- * that, the history's newest entry from the link. Then the profile (for a
- * service that has profiles), the sync row, the review list and Disconnect.
- */
 export default function ServiceConnectedBody({
   activity,
   syncNow,

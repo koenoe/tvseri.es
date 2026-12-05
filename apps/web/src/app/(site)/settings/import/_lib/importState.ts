@@ -14,10 +14,9 @@ import type { PreparedImport } from './prepareRows';
 import type { StopReason } from './runChunks';
 
 /**
- * The importer as one pure state machine (the three steps and every
- * state of the importer). Side effects (reading the file, the dry run, the
- * chunked import, Undo) live in the hooks; they report back through these
- * actions, so every transition is testable without a browser.
+ * Side effects (reading the file, the dry run, the chunked import, Undo) live
+ * in the hooks; they report back through these actions, so every transition is
+ * testable without a browser.
  */
 
 export type HelpTab = 'netflix' | 'prime' | 'csv';
@@ -32,7 +31,6 @@ export type CheckState = Readonly<{
   /** Which dry run these numbers belong to (a newer mapping restarts it) */
   runId: number;
   status: 'running' | 'done' | 'failed';
-  /** Rows the dry run has answered for */
   checkedRows: number;
   matched: number;
   alreadyWatched: number;
@@ -62,7 +60,6 @@ export type RunState = Readonly<{
   createdAt: number | null;
   phase: RunPhase;
   stopReason: StopReason | null;
-  /** The chunk Continue resumes from */
   resumeChunk: number;
   /** Importable rows: "items imported out of 1,877" */
   total: number;
@@ -487,7 +484,6 @@ export function importReducer(
   }
 }
 
-/** What the Check step's summary line says. */
 export const checkSummary = (state: CheckStep) => {
   const unmatched = state.check.problems.length;
   return {
@@ -533,7 +529,6 @@ export const liveRate = (run: RunState): number => {
   return answered > 0 ? importedCount(run) / answered : 1;
 };
 
-/** The 4px line: answered ÷ importable. */
 export const progressOf = (run: RunState): number =>
   run.total > 0 ? Math.min(1, answeredRows(run) / run.total) : 1;
 

@@ -28,13 +28,10 @@ type Held = Readonly<{ from: number; provider: WatchProvider }>;
 const idsOf = (list: List) => list.map((provider) => provider.id);
 
 /**
- * Your services as a ranked list in Motion's `Reorder` (`domMax`, loaded
- * once per page), with the line that says what the order does. While a row
- * is dragged the list shows the draft order and the drop saves it once; a
- * keyboard grab saves at each step (it has no drop event), Escape's
- * restore included. The draft belongs to the list it was made from: once
- * the saved list changes (the save landed, or failed back) that one shows.
- * Every move and removal is read out through `onAnnounce`.
+ * While a row is dragged the list shows the draft order and the drop saves it
+ * once; a keyboard grab saves at each step (it has no drop event), Escape's
+ * restore included. The draft belongs to the list it was made from: once the
+ * saved list changes (the save landed, or failed back) that one shows.
  */
 export default function ServicesList({
   headingId,

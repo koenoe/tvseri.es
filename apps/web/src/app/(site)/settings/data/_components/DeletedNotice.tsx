@@ -9,10 +9,8 @@ import cn from '@/lib/cn';
 const NOTICE = cn('flex flex-col items-start gap-3', CARD_SURFACE, CARD_PAD);
 
 /**
- * After the API accepted the deletion: you are signed out and the rest goes
- * within about half an hour. Its title takes focus as it replaces the card:
- * the dialog and the Delete account button that opened it are gone, and
- * focus would fall to the page.
+ * Its title takes focus as it replaces the card: the dialog and the Delete
+ * account button that opened it are gone, and focus would fall to the page.
  */
 export default function DeletedNotice() {
   return (

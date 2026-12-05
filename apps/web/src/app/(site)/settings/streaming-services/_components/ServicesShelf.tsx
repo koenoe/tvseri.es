@@ -18,10 +18,8 @@ import {
 const HEADING = 'your-services';
 
 /**
- * "Your services": the selected ones as a ranked list (the cyan dot means
- * yours). Where to watch shows the highest one that streams a series, so
- * the order is the viewer's to set. One polite live region reads out
- * every move and removal.
+ * Where to watch shows the highest one that streams a series, so the order is
+ * the viewer's to set. One polite live region reads out every move and removal.
  */
 export default function ServicesShelf({
   onReorder,

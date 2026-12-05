@@ -42,7 +42,6 @@ const state = (extra: Partial<LastImportState> = {}): LastImportState => ({
   ...extra,
 });
 
-/** The Upload step's undo, with the importer's state and a finished poll */
 function Harness() {
   const [current, setCurrent] = useState(state);
   const ask = useCallback(

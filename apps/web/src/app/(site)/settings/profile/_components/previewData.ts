@@ -10,10 +10,7 @@ const joinParts = (parts: ReadonlyArray<string | null>) => {
   return present.length > 0 ? present : null;
 };
 
-/**
- * What the preview shows, from the session's user and the counts: only the
- * fields the client uses cross to it
- */
+/** Only the fields the client uses cross to it */
 export default function previewData(
   user: Pick<User, 'createdAt' | 'watchProviders'>,
   counts: SettingsCounts,

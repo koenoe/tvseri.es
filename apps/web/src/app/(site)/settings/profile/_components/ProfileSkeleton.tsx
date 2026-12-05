@@ -11,7 +11,6 @@ import { GHOST_PANEL } from '../../_components/ghostPanel';
 import { PREVIEW_FOOT, PreviewLabel } from './ProfilePreview';
 import { EDITOR_GRID, FORM_CARD, PREVIEW_CELL } from './profileLayout';
 
-/** The form's fields: label (static), the input's box, the hint line */
 const FIELDS = ['Name', 'Username', 'Email'] as const;
 
 const FORM = cn(FORM_CARD, GHOST_PANEL);
@@ -24,13 +23,6 @@ const LINES = [0, 1, 2];
 
 const SKELETON_CLASS = cn(EDITOR_GRID, PULSE);
 
-/**
- * The Profile hole while it streams, in the editor's own grid: the form card
- * with its three fields (real labels, the inputs as flat boxes, the hints as
- * bars) and the Save button as a flat pill; the preview card with the
- * handle, three facts and Watches on as ghosts, and its caption line (the
- * static label as text, the link as a bar).
- */
 export default function ProfileSkeleton() {
   return (
     <div aria-hidden="true" className={SKELETON_CLASS}>

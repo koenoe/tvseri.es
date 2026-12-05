@@ -44,9 +44,8 @@ const takeLostFocus = (card: HTMLDivElement | null) => {
 };
 
 /**
- * After Undo import. Without `onStartAgain` (the
- * Upload step, where the drop zone is right there) it has no button.
- * Screen readers hear it from `UndoneStatus`.
+ * Without `onStartAgain` (the Upload step, where the drop zone is right there)
+ * it has no button. Screen readers hear it from `UndoneStatus`.
  */
 export default function UndoneCard({
   onStartAgain,

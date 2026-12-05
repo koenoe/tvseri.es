@@ -40,7 +40,6 @@ export const preloadCsvReader = () => {
   void loadPapa();
 };
 
-/** The file's own checks, before reading it. */
 export function rejectionOf(files: ReadonlyArray<File>): FileRejection | null {
   if (files.length > 1) {
     return 'several';

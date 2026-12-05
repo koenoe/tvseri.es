@@ -96,12 +96,11 @@ type Chosen = Readonly<{
 }>;
 
 /**
- * Turns the file's rows into import rows under a column mapping: drops films
- * and trailers, reads the dates (an empty date is "I don't remember"; an
- * impossible or future one is a date problem), and keeps one row per episode,
- * the one with the latest day, whatever order the file is in. A show, season
- * or episode longer than the route takes flags the row (`tooLong`); a service
- * name that long is dropped ("not recorded").
+ * Drops films and trailers, reads the dates (an empty date is "I don't
+ * remember"; an impossible or future one is a date problem), and keeps one row
+ * per episode, the one with the latest day, whatever order the file is in. A
+ * show, season or episode longer than the route takes flags the row
+ * (`tooLong`); a service name that long is dropped ("not recorded").
  */
 export const prepareRows = (
   raw: ReadonlyArray<Record<string, unknown>>,

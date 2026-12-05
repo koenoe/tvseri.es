@@ -56,7 +56,6 @@ function stageOf(run: RunState): Stage | null {
   return null;
 }
 
-/** The live counter, the result, the Stopped banner or "Import undone" */
 function RunLead({
   importer,
   stage,
@@ -89,10 +88,9 @@ function RunLead({
 }
 
 /**
- * Step 3: the live counter, then the result (or the
- * Stopped banner, or "Import undone"), the problems to sort out and the
- * dates note. Each lead rises into the last one's place (the result has an
- * entrance of its own); the problems and the note stay put. Loaded when the import starts, not with the page.
+ * Each lead rises into the last one's place (the result has an entrance of its
+ * own); the problems and the note stay put. Loaded when the import starts, not
+ * with the page.
  */
 export default function ImportStep({
   importer,

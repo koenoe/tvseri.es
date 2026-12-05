@@ -8,9 +8,8 @@ import ProfileSkeleton from './ProfileSkeleton';
 const profileSkeleton = <ProfileSkeleton />;
 
 /**
- * Profile: the form and how visitors see you. Its own
- * route, and `/settings` from lg (beside the sidebar). The viewer's data
- * streams into its own hole, so nothing around it waits for it.
+ * Its own route, and `/settings` from lg (beside the sidebar). The viewer's
+ * data streams into its own hole, so nothing around it waits for it.
  */
 export default function ProfilePage() {
   return (

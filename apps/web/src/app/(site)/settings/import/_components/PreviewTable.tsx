@@ -27,11 +27,8 @@ const TR_CLASS_BASE =
   'max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3 max-md:gap-y-0.5 max-md:border-white/5 max-md:border-t max-md:px-3.5 max-md:py-3 max-md:first:border-t-0 max-md:[&:nth-child(n+4)]:hidden';
 
 /**
- * The first rows as they will be read: fixed columns,
- * 64px rows, a poster from the match, one line each with the whole text on
- * hover. The source is named once, in the header. A film is muted with
- * "Skipped · a film?". On phones each row is a small card and Season goes
- * (it is part of the episode line there).
+ * The source is named once, in the header. On phones each row is a small card
+ * and Season goes (it is part of the episode line there).
  */
 export default function PreviewTable({
   heads,

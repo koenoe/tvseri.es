@@ -9,7 +9,6 @@ import {
 import { apiFetch } from '@/lib/api/client';
 import { showLabel } from '@/lib/series/showLabel';
 
-/** A remembered title with the show it is not, as the list names it */
 export type NotThisShowRow = NotThisShow & Readonly<{ show: string }>;
 
 /**

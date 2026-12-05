@@ -1,8 +1,6 @@
 import type { ColumnField, ColumnMapping, DetectedSource } from './columns';
 import type { DateOrder } from './parseDate';
 
-/** The importer's fixed copy (`FIELDS`, `STATS`). */
-
 export const STEPS = ['Upload', 'Check', 'Import'] as const;
 
 export const HELP_TABS = [
@@ -44,9 +42,9 @@ export const FIELDS: ReadonlyArray<
 ];
 
 /**
- * How the file's dates are read. With no evidence either way (`unknown`),
- * the parser reads slash dates month first and dotted or dashed ones day
- * first; the example from the file says which.
+ * With no evidence either way (`unknown`), the parser reads slash dates month
+ * first and dotted or dashed ones day first; the example from the file says
+ * which.
  */
 export function readOrder(
   dateOrder: DateOrder,
@@ -61,7 +59,6 @@ export function readOrder(
   return /^\d{1,2}[.-]\d{1,2}[.-]\d{2,4}$/.test(example) ? 'dmy' : 'unknown';
 }
 
-/** The Check banner's line under the file name. */
 export function recognisedLine(source: DetectedSource): string {
   if (source.kind === 'netflix') {
     return 'Recognised as a Netflix file: we filled in the columns for you (Series, Season and Episode come from Title).';
@@ -71,7 +68,6 @@ export function recognisedLine(source: DetectedSource): string {
     : 'We couldn’t tell which column is which: choose them under Columns.';
 }
 
-/** The one-line hint beside each field in the Columns panel. */
 export function fieldHint(
   key: FieldKey,
   mapping: ColumnMapping,
@@ -113,7 +109,6 @@ export function fieldHint(
   return '';
 }
 
-/** The table header's small line: where a field comes from. */
 export function columnSource(key: FieldKey, mapping: ColumnMapping): string {
   if (key === 'service') {
     const { service } = mapping;
@@ -134,10 +129,6 @@ export function columnSource(key: FieldKey, mapping: ColumnMapping): string {
   return `from ${column}`;
 }
 
-/**
- * The Check step's dates line, before anything is written: how the dates
- * were read, with an example from the file ("11/6/26 is Nov 6").
- */
 export function datesLine(
   source: DetectedSource,
   mapping: ColumnMapping,

@@ -7,10 +7,6 @@ import { SMALL_BUTTON } from '../../_components/problems/styles';
 
 const EDIT_BUTTON = `${SMALL_BUTTON} justify-self-start max-md:col-start-2`;
 
-/**
- * The Check step's banner: the file, what we
- * recognised and filled in, and the "Edit columns" disclosure.
- */
 export default function CheckBanner({
   edit,
   line,

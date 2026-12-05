@@ -30,18 +30,15 @@ import usePairing from './usePairing';
 import useSyncAgainAt from './useSyncAgainAt';
 
 /**
- * The first sync's ring round the card: outside its clipped box, in its
- * corners, grown 2% (8% of a card this wide would reach the next one).
- * None with reduced motion, as `FlashTarget`'s
+ * The first sync's ring round the card, grown 2% (8% of a card this wide would
+ * reach the next one). None with reduced motion, as `FlashTarget`'s
  */
 const FIRST_SYNC_RING = 'rounded-20 motion-reduce:hidden';
 
 /**
- * A streaming service card's client half. Colour means data is flowing, so
- * a fresh link stays neutral until the first sync. This owns the pairing,
- * whose polled link stands in until the server's status shows it. A
- * manual-sync service (Disney+) says so, and its Sync now, on the closed
- * card too, goes through the extension (`ManualSyncContext`).
+ * Colour means data is flowing, so a fresh link stays neutral until the first
+ * sync. A manual-sync service (Disney+) says so, and its Sync now, on the
+ * closed card too, goes through the extension (`ManualSyncContext`).
  */
 export default function ServicePanel({
   activity = null,
@@ -56,11 +53,9 @@ export default function ServicePanel({
   activity?: ReactNode;
   /** Whether Sync now shows: the first sync, or an admin */
   syncNow?: boolean;
-  /** Whether this browser can run the extension (from the request) */
   browser: BrowserSupport;
   /** The titles later syncs won't match (server-rendered), linked or not */
   notThisShow?: ReactNode;
-  /** The review list of entries the sync couldn't settle (server-rendered) */
   review?: ReactNode;
   service: ConnectionService;
   status: ServiceCardStatus;
@@ -160,7 +155,6 @@ export default function ServicePanel({
     stage = 'linked';
   }
 
-  // A linked manual-sync service's Sync now, for the parts that offer it
   const requestedAt = sync?.requestedAt ?? null;
   // Only a manual-sync service waits between Sync nows: no timer for others
   const againAt = useSyncAgainAt(

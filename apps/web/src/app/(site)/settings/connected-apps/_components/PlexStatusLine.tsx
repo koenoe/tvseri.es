@@ -5,10 +5,6 @@ import { STATE_DOT } from '../../_lib/appState';
 import { STATUS_TEXT } from '../../_lib/plexCopy';
 import type { PlexState } from '../../_lib/plexState';
 
-/**
- * "Receiving · last scrobble today at 21:14" and its three siblings; a new
- * state's line cross-fades in over the old one.
- */
 export default function PlexStatusLine({
   lastReceivedAt,
   state,

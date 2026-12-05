@@ -44,8 +44,8 @@ const UNDER_CARD_FOLD = '-mt-6';
 const UNDER_CARD_GAP = 'pt-2';
 
 /**
- * Region and services: one client island so the region card, the "Popular in
- * …" title and the tiles move together. Everything saves at once with a toast.
+ * One client island so the region card, the "Popular in …" title and the tiles
+ * move together. Everything saves at once with a toast.
  */
 export default function ServicesEditor({
   browser,
@@ -109,7 +109,6 @@ export default function ServicesEditor({
   const regionLineText = regionLine(region, detected);
   const popular = popularLabel(name, query);
   const popularTitle = popularLabel(name, '');
-  // Where the visitor is, while it differs from the chosen country
   const mismatch = detected && hasMismatch(region, detected) ? detected : null;
   const chosenPlace = { code: region, name };
   const detectedPlace = mismatch

@@ -10,10 +10,6 @@ import {
 import { useConnectedService } from './ServiceContext';
 import { STATUS_GHOST } from './StatusGhost';
 
-/**
- * "Syncing · Robin · last sync today at 03:12" and its siblings; a new state's
- * line cross-fades in over the old one.
- */
 export default function ServiceStatusLine({
   lastSyncedAt,
   profile,

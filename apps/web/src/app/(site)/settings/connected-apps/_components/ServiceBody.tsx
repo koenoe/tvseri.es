@@ -9,11 +9,6 @@ import ServiceConnectedBody from './ServiceConnectedBody';
 import ServiceIdleBody from './ServiceIdleBody';
 import ServiceReconnect from './ServiceReconnect';
 
-/**
- * The open service card's body when no code is on screen: Connect before a
- * link, else the connected body (led by Connect again once the service signed
- * the session out).
- */
 export default function ServiceBody({
   activity,
   syncNow,

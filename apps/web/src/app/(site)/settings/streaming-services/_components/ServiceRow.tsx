@@ -75,14 +75,10 @@ type Props = Readonly<{
 }>;
 
 /**
- * One of your services in the ranked list (Motion's `Reorder.Item`):
- * ⋮⋮ handle, place, logo, name, × to remove. A service that can sync says
- * where it stands under its name, and once connected it can't be removed
- * here: ↗ goes to its card (`RowSync`; TMDB's Plex row links to the Plex
- * card and stays removable). A mouse or pen drags the
- * whole row; touch drags by the handle only, so a swipe over the row still
- * scrolls the page. Focused, Space picks the row
- * up, the arrow keys move it, Space drops it, Escape puts it back.
+ * A service that can sync says where it stands under its name, and once
+ * connected it can't be removed here: ↗ goes to its card (`RowSync`; TMDB's
+ * Plex row links to the Plex card and stays removable). Focused, Space picks
+ * the row up, the arrow keys move it, Space drops it, Escape puts it back.
  */
 function ServiceRow({
   count,

@@ -38,12 +38,6 @@ export type NotFoundHandlers = Readonly<{
 const EPISODES_FOLD = '-mb-3';
 const EPISODES_GAP = 'pb-3';
 
-/**
- * A row TMDB didn't know: Search manually (the show,
- * or for a known show the episode) or Skip. A write that failed offers
- * Try again. The search, and what became of it, rise into the buttons'
- * place.
- */
 export default function NotFoundItem({
   count,
   fix,
@@ -120,7 +114,6 @@ export default function NotFoundItem({
   );
 }
 
-/** Search manually (Try again for a failed write) and Skip */
 function ItemActions({
   failed,
   onRetry,
@@ -170,7 +163,6 @@ function ItemActions({
   );
 }
 
-/** "Wednesday (2022) · Season 2: which episode was it?" and its episodes. */
 function EpisodePicker({
   handlers,
   item,

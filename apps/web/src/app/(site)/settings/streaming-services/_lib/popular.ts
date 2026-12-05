@@ -23,9 +23,9 @@ export type Rest = Readonly<{
 }>;
 
 /**
- * The "Popular in …" card's tiles: the region's services in TMDB display
- * order, minus the ones already selected, narrowed by the filter, capped at 7
- * until "Show all" where the fold rule folds them.
+ * The region's services in TMDB display order, minus the ones already selected,
+ * narrowed by the filter, capped at 7 until "Show all" where the fold rule
+ * folds them.
  */
 export function restOf({
   providers,

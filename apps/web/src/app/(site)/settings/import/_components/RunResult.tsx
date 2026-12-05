@@ -14,7 +14,6 @@ import OutcomeGlow from './OutcomeGlow';
 import ResultCard from './ResultCard';
 import { undoProgress } from './UndoImportButton';
 
-/** The result and the page glow in its outcome's tone. */
 export default function RunResult({
   importer,
   run,

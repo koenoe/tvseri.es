@@ -45,7 +45,6 @@ const LOOK: Readonly<Record<ServiceState, AppState>> = {
   checking: 'none',
   none: 'none',
   on: 'on',
-  // drawn like waiting: dashed, neutral
   pairing: 'wait',
   // nothing can arrive until it's linked again, as with Plex's refused URL
   'signed-out': 'broken',
@@ -53,7 +52,6 @@ const LOOK: Readonly<Record<ServiceState, AppState>> = {
   wait: 'wait',
 };
 
-/** The card's look in the shared app states */
 export const serviceLook = (state: ServiceState): AppState => LOOK[state];
 
 /**

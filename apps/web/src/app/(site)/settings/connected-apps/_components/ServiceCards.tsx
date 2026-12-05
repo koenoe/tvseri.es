@@ -21,13 +21,12 @@ const MORE = (
 );
 
 /**
- * The streaming services' cards, problems first, then in the order of the
- * member's services (`serviceOrder`), then "More you can connect" over the
- * ones they don't have: the statuses read once for the page (the same reads
- * each card makes, shared per request) and the member's list (the settings
- * frame's `GET /me`), so the order is known before any card is drawn. Each
- * card then streams into its own hole as before. The order, the divider
- * with it, holds while the viewer stays (`StableOrder`).
+ * Problems first, then in the order of the member's services (`serviceOrder`),
+ * then "More you can connect" over the ones they don't have: the statuses read
+ * once for the page (the same reads each card makes, shared per request) and
+ * the member's list (the settings frame's `GET /me`), so the order is known
+ * before any card is drawn. The order, the divider with it, holds while the
+ * viewer stays (`StableOrder`).
  */
 export default async function ServiceCards() {
   // Side by side: the statuses need only the token, not the account read

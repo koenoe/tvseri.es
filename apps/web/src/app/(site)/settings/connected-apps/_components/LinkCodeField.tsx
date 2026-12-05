@@ -61,10 +61,9 @@ function Digit({
 }
 
 /**
- * The link code as four large slots, the shape the extension asks for, its
- * life as a bar under them, with the time left and Copy beside it. Copy
- * confirms as Plex's URL does: it says Copied, its icon a check, and a
- * toast (a live region) says it for a screen reader too.
+ * Four large slots, the shape the extension asks for. Copy confirms as Plex's
+ * URL does: it says Copied, its icon a check, and a toast (a live region) says
+ * it for a screen reader too.
  */
 export default function LinkCodeField({
   code,

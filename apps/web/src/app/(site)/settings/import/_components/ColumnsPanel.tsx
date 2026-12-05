@@ -23,11 +23,7 @@ const TITLE = `${CARD_TITLE} outline-none`;
 const sameMapping = (a: ColumnMapping, b: ColumnMapping) =>
   JSON.stringify(a) === JSON.stringify(b);
 
-/**
- * "Edit columns": one row per field, name · select ·
- * (Streaming service only) "Column | Same for all rows" · a one-line hint,
- * every control 36px on one line. One column can feed several fields.
- */
+/** One column can feed several fields. */
 export default function ColumnsPanel(props: Props) {
   const { mapping, onMapping, source } = props;
   const changed = !sameMapping(mapping, source.mapping);

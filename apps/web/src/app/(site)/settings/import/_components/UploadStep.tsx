@@ -6,10 +6,7 @@ import type { HelpTab } from '../_lib/importState';
 import DropZone from './DropZone';
 import HelpCard from './HelpCard';
 
-/**
- * Step 1: the drop zone, the last import's Undo row
- * (`children`, when there is one), then where to get the file.
- */
+/** The last import's Undo row (`children`, when there is one). */
 export default function UploadStep({
   busy,
   children,

@@ -26,11 +26,6 @@ import { useConnectedService } from './ServiceContext';
 const loadSinceDialog = () => import('./SinceDialog');
 const SinceDialog = lazy(loadSinceDialog);
 
-/**
- * The switch and the day button, each as wide as its words: side by side on
- * desktop; on phones the row's full width, the button at the right edge, or
- * on its own line when a narrow screen has no room for both
- */
 const CONTROLS =
   'flex flex-wrap items-center gap-2 md:gap-3 max-md:w-full max-md:justify-between';
 /** Sync now's pill, with the day, at the switch's height (40px to the pointer) */
@@ -78,9 +73,8 @@ const pickerPlacement = (button: DOMRect): PickerPlacement => {
 const PLACEHOLDER_DAY = 'Aug 19';
 
 /**
- * The first sync's "How far back": Since a day (three months back, or where
- * the last connection's sync reached) or Everything. Its day comes from the
- * viewer's clock, so the server renders it invisible (no mismatch).
+ * Its day comes from the viewer's clock, so the server renders it invisible (no
+ * mismatch).
  */
 export default function ServiceScopeRow({
   resumeFrom,

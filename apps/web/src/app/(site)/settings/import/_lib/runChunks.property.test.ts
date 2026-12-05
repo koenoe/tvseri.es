@@ -92,7 +92,6 @@ describe('import-29: planChunks is a deterministic, size-bounded permutation', (
   });
 });
 
-/** How the route answers one request */
 type Answer =
   | Readonly<{
       kind: 'ok';

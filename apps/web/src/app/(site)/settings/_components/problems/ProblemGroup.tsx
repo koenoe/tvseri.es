@@ -9,11 +9,9 @@ import { ignoreKeyRepeat } from '@/lib/a11y/ignoreKeyRepeat';
 import cn from '@/lib/cn';
 
 /**
- * A collapsible group of review items; the header is the disclosure. Its
- * items fold open and shut (the shared fold, as Connected apps' review
- * groups) while the chevron turns: a shut that cut at once read as a
- * different control from the open. A group open on the first paint stays
- * still. Its count rolls as items are fixed or skipped.
+ * Its items fold open and shut (the shared fold, as Connected apps' review
+ * groups) while the chevron turns: a shut that cut at once read as a different
+ * control from the open. A group open on the first paint stays still.
  */
 export default function ProblemGroup({
   action,

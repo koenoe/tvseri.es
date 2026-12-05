@@ -10,7 +10,6 @@ const servicesSkeleton = <ServicesSkeleton />;
 
 export const metadata: Metadata = { title: 'Streaming services' };
 
-/** Streaming services: region and the services you use. */
 export default function Page() {
   return (
     <section

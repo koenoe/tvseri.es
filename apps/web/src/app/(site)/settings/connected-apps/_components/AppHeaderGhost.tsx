@@ -21,9 +21,8 @@ export const APP_CARD_GHOST_CLASS = cn(
 const PILL_GHOST = cn(APP_PILL_CLASS, FLAT);
 
 /**
- * An app card's header while its status loads, on `AppHeader`'s grid.
- * Fixed status copy is drawn as text so the header keeps its height;
- * otherwise a line.
+ * Fixed status copy is drawn as text so the header keeps its height; otherwise
+ * a line.
  */
 export default function AppHeaderGhost({
   name,

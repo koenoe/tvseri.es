@@ -8,9 +8,8 @@ import { searchKey } from '@/lib/search/searchKey';
 const client = createSearchClient();
 
 /**
- * Poster thumbs for the Check table's few rows: each show's best search
- * match (`/api/search`, CDN-cached), by title. Decoration only: a miss keeps
- * the film-strip placeholder.
+ * Each show's best search match (`/api/search`, CDN-cached), by title.
+ * Decoration only: a miss keeps the film-strip placeholder.
  */
 export function usePreviewPosters(titles: ReadonlyArray<string>) {
   const [posters, setPosters] = useState<Readonly<Record<string, string>>>({});

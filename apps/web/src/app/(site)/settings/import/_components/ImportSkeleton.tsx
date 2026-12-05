@@ -3,8 +3,8 @@ import HelpCard from './HelpCard';
 import Stepper from './Stepper';
 
 /**
- * The section's frame while the viewer's data streams in: step 1 exactly
- * as it will look, with a neutral wall, so nothing moves when it arrives.
+ * Step 1 exactly as it will look, with a neutral wall, so nothing moves when it
+ * arrives.
  */
 export default function ImportSkeleton() {
   return (

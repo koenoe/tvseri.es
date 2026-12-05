@@ -1,7 +1,6 @@
 import { loadImporter } from '../_data/importer';
 import Importer from './Importer';
 
-/** The section's hole: the viewer's few fields, then the client importer. */
 export default async function ImportSection() {
   const data = await loadImporter();
   return (

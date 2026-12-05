@@ -27,11 +27,7 @@ const LINK = `relative font-medium text-white/80 underline decoration-white/30 u
  */
 const ANSWER = 'transition-opacity duration-200 ease-out starting:opacity-0';
 
-/**
- * The extension's own state, once, above the cards: its version, the way to
- * add it, or why it can't run here. Asked again when the tab shows, so an
- * install in another tab is seen.
- */
+/** Asked again when the tab shows, so an install in another tab is seen. */
 export default function ExtensionStatusLine({
   browser,
 }: Readonly<{ browser: BrowserSupport }>) {

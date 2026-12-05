@@ -8,13 +8,6 @@ import type {
   SeriesCandidate,
 } from '@/lib/import/contract';
 
-/**
- * Per-record problems, grouped the way the page shows them: the Check
- * step's "Show" list (one line per group) and the collapsible groups of the
- * import and of the Netflix sync's review list (one item per show or row,
- * each fixable or skippable).
- */
-
 const normalise = (title: string) => title.trim().toLowerCase();
 
 const DIGITS = /^\d+$/;
@@ -45,8 +38,8 @@ const yearsOf = (candidates: ReadonlyArray<SeriesCandidate> = []) =>
     .sort();
 
 /**
- * Whether a candidate has the name the user's title gives. When none has it
- * exactly, the matcher offers TMDB's closest series, sometimes only one.
+ * When none has it exactly, the matcher offers TMDB's closest series, sometimes
+ * only one.
  */
 export const hasName = (candidate: SeriesCandidate, name: string): boolean => {
   const slug = toSlug(name);

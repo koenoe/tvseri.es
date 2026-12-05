@@ -1,7 +1,6 @@
 import { plural } from '@tvseri.es/utils';
 import type { DeleteAccountError } from '@/lib/account/deleteAccount';
 
-/** The dialog's subline, naming the history it deletes. */
 export const deleteDialogText = (episodes: number | null) =>
   `Your history${episodes === null ? '' : ` (${plural(episodes, 'episode')})`}, watchlist, favourites, Plex link and profile are deleted for good. Download your data first if you want a copy.`;
 

@@ -46,7 +46,6 @@ const BAR = cn('rounded-4', GHOST_FILL);
 const line = (className: string) =>
   cn('block text-transparent', BAR, className);
 
-/** A ghost row: handle, place, logo, name, × (the shapes the real row has) */
 const ROW_GHOST = cn(
   SHELF_ROW_CLASS,
   'bg-transparent shadow-none',
@@ -133,9 +132,8 @@ const NAME_LINE = cn('w-40 max-w-full', line('text-title-3'));
 const FLAG_GHOST = cn('h-[21px] w-8 shrink-0 max-md:h-4 max-md:w-6', BAR);
 
 /**
- * The hole's placeholder: the three cards of the editor in their own boxes
- * (the real classes), with the real titles and ghost tiles at the typical
- * count. A different number of services changes this section's length only.
+ * The three cards of the editor in their own boxes (the real classes). A
+ * different number of services changes this section's length only.
  */
 export default function ServicesSkeleton() {
   return (
@@ -184,7 +182,6 @@ export default function ServicesSkeleton() {
             <Tile key={index} />
           ))}
         </div>
-        {/* the fold control's box ("Show all 16" and its chevron), the label a bar */}
         <span className={POPULAR_MORE_CLASS}>
           <span className={MORE_LABEL}>&nbsp;</span>
         </span>

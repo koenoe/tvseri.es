@@ -9,10 +9,8 @@ const TILES = 12;
 const BLANK = Array.from({ length: TILES }, (_, index) => `blank-${index}`);
 
 /**
- * The drop zone's picture: the viewer's own posters
- * as a tilted wall at 28%, a radial fade, the tray and the two lines. Shared
- * by the live drop zone and the section's loading frame, so nothing moves
- * when the importer arrives.
+ * Shared by the live drop zone and the section's loading frame, so nothing
+ * moves when the importer arrives.
  */
 export default function DropZoneFace({
   posters,

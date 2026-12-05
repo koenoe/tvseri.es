@@ -26,9 +26,8 @@ type Props = Readonly<{
 }>;
 
 /**
- * One service you can add, as a tile. A tap saves at once ("Add Netflix")
- * and moves it into your services: an action, not a toggle, so no
- * `aria-pressed`.
+ * A tap saves at once ("Add Netflix") and moves it into your services: an
+ * action, not a toggle, so no `aria-pressed`.
  */
 function ServiceTile({ onToggle, provider }: Props) {
   const look = TILE_LOOK;

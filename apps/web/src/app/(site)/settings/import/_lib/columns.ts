@@ -1,8 +1,8 @@
 /**
- * Which CSV column feeds which field of an import row. Detected from the
- * header row (Netflix's `Title,Date` or common header names), then editable
- * ("Edit columns"). One column may feed several fields: Netflix's `Title`
- * holds "Show: Season: Episode" and is mapped to show, season and episode.
+ * Detected from the header row (Netflix's `Title,Date` or common header names),
+ * then editable ("Edit columns"). One column may feed several fields: Netflix's
+ * `Title` holds "Show: Season: Episode" and is mapped to show, season and
+ * episode.
  */
 
 export type ServiceMapping =

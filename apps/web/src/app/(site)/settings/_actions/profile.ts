@@ -15,11 +15,7 @@ import { isNoProfile } from '@/lib/actions/noProfile';
 import { type ActionResult, actionError, okResult } from '@/lib/actions/result';
 import { revalidateUser } from '@/lib/stats/revalidateUser';
 
-/**
- * Saves the profile, as the cookie's adapter over `updateProfileFor`. A
- * rename also refreshes the header's display cookie; any saved change
- * re-renders the settings shell.
- */
+/** The cookie's adapter over `updateProfileFor`. */
 export async function updateProfile(
   input: Readonly<{ name: string; username: string }>,
 ): Promise<
@@ -42,7 +38,6 @@ export async function updateProfile(
   }
   const { name, renamed, saved, username } = result.data;
   if (renamed) {
-    // Keep the header's display-only username in step with the rename.
     await setUserDisplayCookie(username);
   }
   if (saved) {

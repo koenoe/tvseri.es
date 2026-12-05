@@ -16,8 +16,7 @@ import OptionRow from './OptionRow';
 import Switch from './Switch';
 
 /**
- * Pause scrobbling and Whose plays count. "Only
- * <account>" needs an account a scrobble has named (the API refuses any
+ * "Only <account>" needs an account a scrobble has named (the API refuses any
  * other); until then it is off and says why.
  */
 export default function PlexOptions({

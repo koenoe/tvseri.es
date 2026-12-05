@@ -13,7 +13,6 @@ export function attachmentName(
   return name || fallback;
 }
 
-/** Rows in a CSV: its lines minus the header. */
 export function csvRowCount(csv: string): number {
   const lines = csv.split('\n').filter((line) => line !== '').length;
   return Math.max(0, lines - 1);
@@ -25,7 +24,6 @@ export const downloadedToast = (name: string, episodes?: number) =>
     ? `Downloaded ${name}`
     : `Downloaded ${name} · ${plural(episodes, 'episode')}`;
 
-/** What a failed download says, by the route handler's status. */
 export function downloadErrorText(status: number): string {
   if (status === 413) {
     return 'Your export is too big to download in one go.';

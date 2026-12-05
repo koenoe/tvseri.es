@@ -25,7 +25,7 @@ export function plexStateFrom(
   return receivedBefore ? 'on' : 'wait';
 }
 
-/** The four Plex states. Pure: client code uses it too. */
+/** Pure: client code uses it too. */
 export function plexStateOf(status: WebhookStatus): PlexState {
   return status.connected
     ? plexStateFrom(

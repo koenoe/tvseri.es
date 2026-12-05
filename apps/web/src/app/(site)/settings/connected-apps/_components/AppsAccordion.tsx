@@ -49,7 +49,6 @@ const useAccordion = (): Accordion => {
   return value;
 };
 
-/** The open card: the viewer's pick, else the one that needs them */
 const useOpen = (): Readonly<{
   choose: Accordion['choose'];
   /** Nobody has pressed a toggle: the server's pick still holds */
@@ -63,9 +62,9 @@ const useOpen = (): Readonly<{
 };
 
 /**
- * Which app card is open: one at a time, and at first only a card that
- * needs the viewer (`appNeedingYou`). The cards themselves stay
- * server-rendered children; only this state and the toggles are client.
+ * One at a time, and at first only a card that needs the viewer
+ * (`appNeedingYou`). The cards themselves stay server-rendered children; only
+ * this state and the toggles are client.
  */
 export function AppsAccordion({
   children,
@@ -101,9 +100,8 @@ export const appToggleId = (app: AppBrand) => `${app}-toggle`;
 const FOLD_MS = FOLD_OPEN_TIMING.height.duration * 1000;
 
 /**
- * "Open" while closed, "Hide" while open, cross-fading in one width; the
- * chevron turns. Opening a card shuts the open one, which may be above it:
- * the pressed header stays under the pointer while that fold runs.
+ * Opening a card shuts the open one, which may be above it: the pressed header
+ * stays under the pointer while that fold runs.
  */
 export function AppToggle({
   app,

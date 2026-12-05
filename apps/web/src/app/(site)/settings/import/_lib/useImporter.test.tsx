@@ -813,7 +813,6 @@ describe('import-34: no fix write lands on a dead import', () => {
               : [];
           vi.useFakeTimers();
           try {
-            /** The toasts' picks: key, and when it was picked */
             const picks: Array<
               Readonly<{ key: string; at: number; undo: () => void }>
             > = [];

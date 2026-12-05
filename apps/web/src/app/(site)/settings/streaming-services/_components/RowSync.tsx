@@ -91,7 +91,6 @@ export function RowSyncProvider({
   browser: BrowserSupport;
   children: ReactNode;
   facts: Promise<RowSyncFacts>;
-  /** The region's services */
   providers: ReadonlyArray<WatchProvider>;
   region: string;
 }>) {
@@ -196,7 +195,6 @@ export function RowSyncLine({ service }: Readonly<{ service: RowSyncKey }>) {
   );
 }
 
-/** The row's icon controls (×, ↗): 36px squares, 44px on phones */
 const ICON_ACTION =
   'flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-10 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white max-md:size-11';
 const REMOVE_CLASS = cn(
@@ -313,10 +311,8 @@ function SyncAction({
 }
 
 /**
- * A row's action: × for a service that can't sync; for one that can, ×
- * with Connect to sync, or ↗ to its card once connected (it can't be
- * removed here; Plex's can, beside its ↗). Held as a blank until the statuses arrive, so no × shows
- * that would turn out not to be there.
+ * Held as a blank until the statuses arrive, so no × shows that would turn out
+ * not to be there.
  */
 export function RowAction({
   name,

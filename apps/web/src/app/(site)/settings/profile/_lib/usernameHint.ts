@@ -10,7 +10,6 @@ import * as v from 'valibot';
 export type UsernameAvailability = 'available' | 'taken' | 'unknown';
 
 export type UsernameHint = Readonly<{
-  /** The username part of the form is fine to save. */
   canSave: boolean;
   message: string;
   tone: 'bad' | 'neutral' | 'ok';
@@ -19,10 +18,9 @@ export type UsernameHint = Readonly<{
 const isUsername = (value: string) => v.is(UsernameSchema, value);
 
 /**
- * The live line under the Username field. The slug rule
- * applies only to a username that is being changed: the saved one is never
- * re-validated or flagged, even if it predates the rule. Pure, so the form
- * and its tests share it.
+ * The slug rule applies only to a username that is being changed: the saved one
+ * is never re-validated or flagged, even if it predates the rule. Pure, so the
+ * form and its tests share it.
  */
 export function usernameHint({
   availability,

@@ -8,11 +8,9 @@ import PopDot from './PopDot';
 const DOT: Readonly<Record<Exclude<StatusDot, 'receiving'>, string>> = {
   // a short bar, centred in the dot's box: can't connect here
   dash: 'bg-[linear-gradient(rgb(255_255_255/0.5),rgb(255_255_255/0.5))] bg-center bg-no-repeat bg-size-[100%_2px]',
-  // hollow
   none: 'border-[1.5px] border-white/50 rounded-full',
   // a stop square
   paused: 'rounded-2 bg-white/45',
-  // dashed ring
   wait: 'rounded-full border-[1.5px] border-white/50 border-dashed',
 };
 
@@ -29,7 +27,6 @@ const LOOK = {
   },
 } as const;
 
-/** The line's ink: white while receiving, the warning red for a problem */
 const TONE = {
   danger: 'text-danger',
   quiet: 'text-white/60',
@@ -37,11 +34,9 @@ const TONE = {
 } as const;
 
 /**
- * The status line under a card's name: a small mark and one line of text;
- * on a phone never two (cut with an ellipsis, the open card says the rest),
- * so a card streaming in is as tall as its placeholder.
- * The mark is decoration; the text carries the meaning. Inside a `CrossFade`
- * the mark pops in with a new state. Your services' rows use it too.
+ * One line of text; on a phone never two (cut with an ellipsis, the open card
+ * says the rest), so a card streaming in is as tall as its placeholder. The
+ * mark is decoration; the text carries the meaning.
  */
 export default function AppStatus({
   brand = 'plex',
@@ -63,7 +58,6 @@ export default function AppStatus({
   /** `strong` while receiving; `danger` for a problem, its dot red too */
   tone?: keyof typeof TONE;
 }>) {
-  // The solid dot: round, in the connected panel's brand accent
   const brandDot = dot === 'receiving' ? brandOf(brand).dot : DOT[dot];
   const mark = tone === 'danger' ? 'rounded-full bg-danger' : brandDot;
   const dotClasses = cn('shrink-0 box-border', LOOK[size].dot, mark);

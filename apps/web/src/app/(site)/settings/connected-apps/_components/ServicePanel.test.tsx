@@ -73,7 +73,6 @@ const SIGNED_OUT: ConnectionStatus = {
 
 const fetchMock = vi.fn();
 const sendMessage = vi.fn();
-/** The server's call on this browser */
 let browser: BrowserSupport = 'supported';
 
 type Reply = (answer: unknown) => void;
@@ -340,7 +339,6 @@ describe('ServicePanel', () => {
       vi.advanceTimersByTime(3100);
     });
     expect(screen.getByText('Waiting for the first sync · Robin')).toBeTruthy();
-    // the server's status takes over
     expect(refresh).toHaveBeenCalled();
     // said once, and focus left with the code's Cancel goes to the card's toggle
     expect(showToast).toHaveBeenLastCalledWith({ title: 'Netflix connected' });
@@ -933,7 +931,6 @@ describe('ServicePanel and the extension', () => {
       screen.getByText('Confirm in the extension, top right of Chrome'),
     ).toBeTruthy();
 
-    // Confirmed in the popup: the poll sees the link land
     linked = true;
     await act(async () => {
       vi.advanceTimersByTime(3100);
@@ -1163,7 +1160,6 @@ describe('ServicePanel and the extension', () => {
     });
     expect(screen.getByText('Waiting for the first sync · Robin')).toBeTruthy();
 
-    // The refresh lands the link, then a later one says Netflix signed it out
     await act(async () => {
       rerender(
         <ServicePanel browser={browser} service="netflix" status={CONNECTED} />,

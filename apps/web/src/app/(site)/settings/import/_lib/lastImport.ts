@@ -79,7 +79,6 @@ export const initialLastImport = (
   last: UndoableImport | null,
 ): LastImportState => ({ ask: false, last, phase: 'idle' });
 
-/** The Undo row's own small machine: the row, the dialog, Undoing…, undone. */
 export function lastImportReducer(
   state: LastImportState,
   action: LastImportAction,

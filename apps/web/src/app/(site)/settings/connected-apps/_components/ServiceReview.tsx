@@ -23,21 +23,18 @@ import { useConnectedService } from './ServiceContext';
 import ServiceReviewGroups from './ServiceReviewGroups';
 import useServiceReview from './useServiceReview';
 
-/** "40 more weren’t kept: the list was full" */
 const overflowLine = (overflow: number) =>
   `${formatGrouped(overflow)} more ${overflow === 1 ? 'wasn’t' : 'weren’t'} kept: the list was full`;
 
-/** The first control of the item with `key` in `section`, if it is drawn */
 const controlOf = (section: HTMLElement, key: string) =>
   Array.from(section.querySelectorAll<HTMLElement>('[data-problem-key]'))
     .find((frame) => frame.dataset.problemKey === key)
     ?.querySelector<HTMLElement>('button') ?? null;
 
 /**
- * Entries the sync couldn't settle: pick the right series or episode, mark
- * a suggested one watched, or skip. `count` is the server's total, including entries not loaded yet.
- * When an item leaves, focus moves to the next one, else the heading, else
- * the card's toggle; after a Skip all, to the heading or the toggle.
+ * `count` is the server's total, including entries not loaded yet. When an item
+ * leaves, focus moves to the next one, else the heading, else the card's
+ * toggle; after a Skip all, to the heading or the toggle.
  */
 export default function ServiceReview({
   count,
@@ -84,7 +81,6 @@ export default function ServiceReview({
       leaveAfter(item.indexes.length);
     }
   };
-  // The heading while anything stays, else the card's toggle
   const leaveAfter = (closed: number) => {
     if (remaining > closed || overflow > 0) {
       heading.current?.focus();

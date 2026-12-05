@@ -7,7 +7,10 @@ import { describe, expect, it } from 'vitest';
 import Stepper from './Stepper';
 import { useStepFocus } from './useStepFocus';
 
-/** The importer's frame: the stepper over a step whose own button moves on (each step its own, as the importer's swap remounts them) */
+/**
+ * A step whose own button moves on (each step its own, as the importer's swap
+ * remounts them)
+ */
 function Steps() {
   const [step, setStep] = useState<1 | 2>(1);
   const { onClickCapture, ref } = useStepFocus(step);

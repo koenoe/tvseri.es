@@ -11,7 +11,6 @@ import { DANGER_FILLED_BUTTON } from '../../_lib/appButtons';
 
 type Tone = 'danger' | 'neutral';
 
-/** A short drop in under the button that asked */
 const MOTION = appearFrom({ y: -4 });
 
 /**
@@ -28,16 +27,13 @@ const CANCEL_CLASS: Readonly<Record<Tone, string | undefined>> = {
 };
 
 /**
- * The inline confirm under a destructive action. Focus opens on Cancel (the
- * trigger leaves or stays behind; Cancel is the safe place for it) and
- * the group is named by its question, so both are announced. Pair it with
- * `useConfirm`, whose `cancel` hands focus back to the trigger, and render
- * it in an `AnimatePresence` (sync mode: the trigger returns in the same
- * commit) so it fades out. Leaving, it can't be pressed twice. Its 40px
- * pills match a line or two of text, so the row stays 72px tall and its
- * corners are the pills' plus its padding (20 + 16). `choice` (Disconnect's
- * "Also remove … from Your services") takes a line of its own under the
- * question, the pills then on theirs, on the right.
+ * Focus opens on Cancel (the trigger leaves or stays behind; Cancel is the safe
+ * place for it) and the group is named by its question, so both are announced.
+ * Pair it with `useConfirm`, whose `cancel` hands focus back to the trigger,
+ * and render it in an `AnimatePresence` (sync mode: the trigger returns in the
+ * same commit) so it fades out. Leaving, it can't be pressed twice. Its 40px
+ * pills match a line or two of text, so the row stays 72px tall and its corners
+ * are the pills' plus its padding (20 + 16).
  */
 export default function ConfirmRow({
   children,

@@ -10,10 +10,9 @@ import DropZoneFace, { DROP_ZONE_FRAME } from './DropZoneFace';
 const ACCEPT = '.csv,text/csv';
 
 /**
- * The drop zone: a button over a native file input (click, Enter, Space)
- * that also takes a dropped file. One file; the checks (CSV, 4 MB) happen in
- * `onFiles`, and a rejection is a toast. Reading starts at once, so the Check
- * step follows the drop with nothing in between.
+ * One file; the checks (CSV, 4 MB) happen in `onFiles`, and a rejection is a
+ * toast. Reading starts at once, so the Check step follows the drop with
+ * nothing in between.
  */
 export default function DropZone({
   busy,

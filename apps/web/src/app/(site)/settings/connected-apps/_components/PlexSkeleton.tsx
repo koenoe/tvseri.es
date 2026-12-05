@@ -11,7 +11,6 @@ const SHOWN = {
   wait: 'hidden [html[data-plex=wait]_&]:block',
 } as const;
 
-/** The closed Plex card's header: its state pill where it has one, Open */
 function HeaderGhost({
   pill,
   status,
@@ -28,10 +27,9 @@ const NONE_STATUS = <PlexStatusLine lastReceivedAt={null} state="none" />;
 const WAIT_STATUS = <PlexStatusLine lastReceivedAt={null} state="wait" />;
 
 /**
- * The Plex card while its status loads: its header only, since it starts
- * closed (it opens on a press). The words are the state this browser last
- * saw (`data-plex` on <html>, picked by CSS before the first paint); not
- * connected without a hint. Inert.
+ * Its header only, since it starts closed (it opens on a press). The words are
+ * the state this browser last saw (`data-plex` on <html>, picked by CSS before
+ * the first paint); not connected without a hint. Inert.
  */
 export default function PlexSkeleton() {
   return (

@@ -4,9 +4,8 @@ import type { ColumnMapping } from './columns';
 import { readRow } from './readRow';
 
 /**
- * The first few titles `prepareRows` skips as not an episode (no episode
- * part, a film, a trailer): "Beat Luke Littler, Glass Onion and 410 more".
- * Only the names; the count comes from `prepareRows`.
+ * The first few titles `prepareRows` skips as not an episode (no episode part,
+ * a film, a trailer). Only the names; the count comes from `prepareRows`.
  */
 export function filmTitles(
   rows: ReadonlyArray<Record<string, unknown>>,

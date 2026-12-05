@@ -30,7 +30,6 @@ import { appToggleId } from './AppsAccordion';
 import { announceCodeMinted, onCodeMinted } from './codeMinted';
 import { readStatus } from './readStatus';
 
-/** How often the card asks the server whether the link has landed */
 const POLL_MS = 3000;
 /**
  * How often it asks the extension instead, while that holds the code: a
@@ -465,7 +464,6 @@ export default function usePairing(
         text: countdownOf(Math.max(0, code.expiresAt - now)),
       }
     : { left: 0, text: '' };
-  // While the extension syncs without asking, no code shows
   const shown = quiet ? null : (code?.code ?? null);
   return {
     cancel,

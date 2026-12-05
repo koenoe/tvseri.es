@@ -4,20 +4,16 @@ import { pollDelay, syncFingerprint } from '../../_lib/serviceSync';
 import { readStatus } from './readStatus';
 
 /**
- * The page's one poll of its running syncs. Each syncing card registers
- * what it draws; one timer reads every registered card's small status
- * route (5s apart in a sync's first minute, then 30s), and only when an
- * answer differs from what a card draws (its state or counts moved, or it
- * ended) is the page refreshed, once for all of them. A refreshed card
- * registers its new sync; the last card to stop syncing ends the poll. A
- * hidden tab doesn't ask, and asks at once when it shows again. One poll
- * at a time, and one refresh per change while the router redraws.
+ * The page's one poll of its running syncs: one timer reads every registered
+ * card's small status route (5s apart in a sync's first minute, then 30s), and
+ * only when an answer differs from what a card draws is the page refreshed,
+ * once for all of them. A hidden tab doesn't ask, and asks at once when it
+ * shows again.
  */
 
 type Watch = Readonly<{
   /** syncFingerprint of the sync the card draws */
   fingerprint: string;
-  /** Re-renders the page from the server (the router's refresh) */
   refresh: () => void;
   /** When the running sync was asked for: its first minute polls faster */
   requestedAt: number;
@@ -37,7 +33,6 @@ const stopTimer = () => {
   timer = undefined;
 };
 
-/** The soonest any registered sync wants asking again */
 const nextDelay = () =>
   Math.min(
     ...[...watches.values()].map(({ requestedAt }) =>

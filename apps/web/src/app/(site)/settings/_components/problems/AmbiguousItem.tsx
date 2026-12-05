@@ -24,10 +24,8 @@ const candidateLabel = (candidate: SeriesCandidate, name: string) =>
     .join(' · ') || candidate.title;
 
 /**
- * A show with several series of its name, or TMDB's closest ones ("Which
- * series?"): "Which one?" and a chip per series. Picking one sends its rows
- * again with that series; nothing doubtful is ever written by itself. What
- * became of it rises into the chips' place.
+ * Picking one sends its rows again with that series; nothing doubtful is ever
+ * written by itself.
  */
 export default function AmbiguousItem({
   count,

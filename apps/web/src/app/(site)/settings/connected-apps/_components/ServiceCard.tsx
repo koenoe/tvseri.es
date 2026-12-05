@@ -18,11 +18,10 @@ import ServiceReview from './ServiceReview';
 const EMPTY_PAGE = { items: [], nextCursor: null };
 
 /**
- * A service card's hole, read on the server so the first paint shows the
- * real state. The request's headers decide whether this browser can run the
- * extension; the hole is per viewer and never cached, so reading them costs
- * nothing. A failed read throws to the error boundary rather than claim
- * "Not connected".
+ * Read on the server so the first paint shows the real state. The request's
+ * headers decide whether this browser can run the extension; the hole is per
+ * viewer and never cached, so reading them costs nothing. A failed read throws
+ * to the error boundary rather than claim "Not connected".
  */
 export default async function ServiceCard({
   service,

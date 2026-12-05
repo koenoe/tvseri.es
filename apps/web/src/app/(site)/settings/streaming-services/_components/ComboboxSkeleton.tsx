@@ -6,10 +6,6 @@ const ROWS = [0, 1, 2, 3, 4, 5, 6];
 
 const PANEL = cn('flex h-87 flex-col gap-3 rounded-16 bg-[#141a1b] p-4', PULSE);
 
-/**
- * The country list's place while its code loads (348px): the panel without its shadow and ring, the filter field and the
- * first rows (flag, name, code) as flat ghosts.
- */
 export default function ComboboxSkeleton() {
   return (
     <div aria-hidden="true" className={PANEL}>

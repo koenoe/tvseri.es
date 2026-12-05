@@ -86,7 +86,6 @@ const page = (
   nextCursor: string | null = null,
 ): ConnectionUnresolvedPage => ({ items: [...items], nextCursor });
 
-/** An action that answers only when `release` is called */
 const deferred = <T,>() => {
   let release: (value: T) => void = () => {};
   const promise = new Promise<T>((resolvePromise) => {
@@ -279,7 +278,6 @@ describe('ServiceReview', () => {
     expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
   });
 
-  /** The list item an entry's line sits in, as drawn now */
   const itemOf = (text: string) =>
     screen.getByText(text).closest<HTMLElement>('[data-leaving-item]');
 
@@ -420,7 +418,6 @@ describe('ServiceReview', () => {
     expect(showToast).toHaveBeenCalledWith({
       title: 'No episode of Top Boy (2019) fits. Pick one from the list.',
     });
-    // The entry is back, now asking for its episode
     expect(screen.queryByText('Which series?')).toBeNull();
     expect(screen.getByText('Not found')).toBeTruthy();
     expect(screen.getByText(spokenLine(countLine(1, 'entry')))).toBeTruthy();

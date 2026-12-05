@@ -8,7 +8,6 @@ const LAYOUT: NumberedStepsLayout = {
   text: 'pt-0.5 text-meta text-pretty text-white/80',
 };
 
-/** An app card's setup steps (Plex's webhook, a service's extension link). */
 export default function SetupSteps({
   lines,
 }: Readonly<{ lines: ReadonlyArray<string> }>) {

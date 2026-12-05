@@ -19,14 +19,12 @@ import {
 export type PreviewField = 'show' | 'season' | 'episode' | 'date' | 'service';
 
 /**
- * One cell of the Check step's table: what the importer will read from the
- * file's row. `text` for season and episode is "Season 5" / "Episode 1" (the
- * UI shortens it to S5 / E1); `sub` is the small line under it.
+ * `text` for season and episode is "Season 5" / "Episode 1"; `sub` is the small
+ * line under it.
  */
 export type PreviewCell = Readonly<{
   text: string;
   sub: string;
-  /** Shown as a problem (red) */
   bad: boolean;
   /** "I don't remember" (muted) */
   noDate: boolean;
@@ -207,10 +205,6 @@ const episodeCell = ({ parts, value }: Source): PreviewCell => {
     : cell(`Episode ${number}`, label);
 };
 
-/**
- * What the Check step's table shows for one field of a file row under the
- * current mapping.
- */
 export const previewCell = (
   raw: Readonly<Record<string, unknown>>,
   mapping: ColumnMapping,

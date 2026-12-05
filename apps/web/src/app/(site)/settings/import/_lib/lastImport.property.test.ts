@@ -45,7 +45,6 @@ const MAPPING: ColumnMapping = {
   show: 't',
 };
 
-/** A running import of five rows */
 const started = () =>
   (
     [

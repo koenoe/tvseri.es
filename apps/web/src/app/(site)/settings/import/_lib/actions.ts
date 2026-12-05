@@ -14,9 +14,9 @@ import { apiFetch } from '@/lib/api/client';
 import { revalidateViewerStats } from '@/lib/stats/revalidateViewerStats';
 
 /**
- * The importer's server actions. Each acts on the signed-in viewer's own
- * import: the API's paths are `/me/...`, so the access token decides whose,
- * and no user id ever comes from the browser.
+ * Each acts on the signed-in viewer's own import: the API's paths are
+ * `/me/...`, so the access token decides whose, and no user id ever comes from
+ * the browser.
  */
 
 /** A 409 (not the last import, or already undone) or a 400 is `invalid` */

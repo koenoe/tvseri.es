@@ -47,11 +47,7 @@ const notCountedLine = (state: CheckState): string => {
   return `Not counted: ${parts.length > 0 ? `${parts.join(', ')}, and ${last}` : last}.`;
 };
 
-/**
- * Step 2: what we recognised, the columns (on request),
- * the first rows as they will be read, one summary line from the dry run,
- * how the dates were read, and the button. Nothing is written here.
- */
+/** Step 2. Nothing is written here. */
 export default function CheckStep({
   importer,
   posters,

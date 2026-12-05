@@ -2,7 +2,6 @@ import { type SplitEntry, splitEntry } from '@tvseri.es/import';
 import type { ImportCell } from '@/lib/import/contract';
 import type { ColumnMapping } from './columns';
 
-/** A cell the way the importer reads it: numbers stay numbers. */
 const toCell = (value: unknown): ImportCell =>
   typeof value === 'number' ? value : String(value ?? '').trim();
 
@@ -23,9 +22,9 @@ const cellAt = (raw: Readonly<Record<string, unknown>>, column: string) =>
   column ? raw[column] : undefined;
 
 /**
- * The fields of one file row under a mapping. A column mapped to the show and
- * also to the season and/or episode is split ("Show: Season: Episode");
- * otherwise each field is its column's value as it is.
+ * A column mapped to the show and also to the season and/or episode is split
+ * ("Show: Season: Episode"); otherwise each field is its column's value as it
+ * is.
  */
 export const readRow = (
   raw: Readonly<Record<string, unknown>>,

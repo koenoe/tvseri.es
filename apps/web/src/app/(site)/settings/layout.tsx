@@ -14,12 +14,10 @@ export const metadata: Metadata = {
 };
 
 /**
- * The settings shell: the typographic header, the
- * sidebar (from `lg`) or the section list (below it, `/settings` only;
- * tablets take the phone's shell) and the section.
- * Everything here is static; the viewer's data streams into small holes
- * (`getSettingsSession()` inside Suspense), so the frame is instant and
- * nothing per user is ever in a shared cache.
+ * The sidebar (from `lg`) or the section list (below it, `/settings` only;
+ * tablets take the phone's shell). Everything here is static; the viewer's data
+ * streams into small holes (`getSettingsSession()` inside Suspense), so the
+ * frame is instant and nothing per user is ever in a shared cache.
  */
 export default function SettingsLayout({
   children,

@@ -11,7 +11,6 @@ const GROUP = '[data-problem-group]';
 const itemsIn = (list: Element) =>
   Array.from(list.querySelectorAll(ITEM_FRAME));
 
-/** Focuses the header (the disclosure) of the group `inside` is in */
 export function focusGroupHeader(inside: Element) {
   inside
     .closest(GROUP)
@@ -36,11 +35,9 @@ function focusFromItem(list: Element, index: number) {
 }
 
 /**
- * Runs a press in a review item (Skip, a pick, Undo). When it swaps away
- * the control that had focus (the buttons become "Skipped · Undo", Undo
- * brings them back), focus would fall to the page: it goes to the first
- * control the item now has instead. Focus already moved on (Connected apps
- * hands it to the next item) is left alone.
+ * When it swaps away the control that had focus, focus would fall to the page:
+ * it goes to the first control the item now has instead. Focus already moved on
+ * (Connected apps hands it to the next item) is left alone.
  */
 export function keepFocusInItem(press: () => void) {
   const pressed = document.activeElement;

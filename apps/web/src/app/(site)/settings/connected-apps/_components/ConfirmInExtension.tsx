@@ -1,11 +1,7 @@
 import { extensionGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 
-/**
- * The extension has the code and waits for the viewer in its popup: the
- * code to compare there, and where the popup is. Its corners are the icon
- * chip's plus the padding (10 + 16).
- */
+/** Its corners are the icon chip's plus the padding (10 + 16). */
 export default function ConfirmInExtension({
   code,
 }: Readonly<{ code: string }>) {

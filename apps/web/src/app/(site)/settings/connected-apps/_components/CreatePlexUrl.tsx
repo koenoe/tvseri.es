@@ -9,7 +9,6 @@ import { PRIMARY_BUTTON } from '../../_lib/appButtons';
 import { PLEX_ERROR_TEXT } from '../../_lib/plexCopy';
 import { createPlexUrl } from '../actions';
 
-/** "Create my Plex URL": the first URL, made by the API for the signed-in user. */
 export default function CreatePlexUrl() {
   const [pending, startTransition] = useTransition();
   const create = () =>

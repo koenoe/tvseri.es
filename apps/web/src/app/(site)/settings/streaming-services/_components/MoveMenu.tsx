@@ -96,7 +96,6 @@ export default function MoveMenu({
   );
 }
 
-/** One row of the menu: an icon and the move */
 function MoveItem({
   move,
   onPick,

@@ -19,9 +19,6 @@ export const identity = (state: ShowState) => ({
   title: state.facts.title,
 });
 
-export const seasonTotal = (state: ShowState, season: number) =>
-  seasonBounds(state.facts.seasons, season).count;
-
 export const seasonUnwatched = (state: ShowState, season: number) =>
   state.unwatched.filter((episode) => episode.season === season);
 

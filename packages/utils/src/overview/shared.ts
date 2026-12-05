@@ -34,7 +34,7 @@ export const minutesOfOne = (state: ShowState, episode: EpisodeRef) =>
   episodeMinutes(state.runtimes, episode, state.facts.episodeRuntime);
 
 /**
- * Waiting for the full season: a sibling of Stopped with an end date. The
+ * Waiting to binge: a sibling of Stopped with an end date. The
  * show leaves every "watch this now" block while its next episode is in the
  * season waited for (`isSetAside`, the one rule shared with the web); it
  * comes back when the season is all out (`waitingSeason`).

@@ -549,7 +549,7 @@ describe('GET /user/:id/library/:shelf', () => {
     expect(after.items[0]?.progress).toMatchObject({ aired: 10, total: 19 });
   });
 
-  it('says Waiting with the binge day for a show waiting for the full season', async () => {
+  it('says Waiting with the binge day for a show waiting to binge', async () => {
     setup();
     // 3: S2 weekly from Oct 20, three out; all eight out Dec 8 (E08, the finale)
     fakeShow({
@@ -876,7 +876,7 @@ describe('Up to date, and snoozed series on Watching', () => {
 
 describe('a series taken out of In progress by hand', () => {
   // Hijack: hidden from In progress long ago, S2 out since. Snooze, Back to
-  // watching (or Watching again) and Wait for the full season each say it
+  // watching (or Watching again) and Wait to binge each say it
   // is being watched, so each lands it on a shelf, never on none
   const unlisted = () => {
     setup();
@@ -911,7 +911,7 @@ describe('a series taken out of In progress by hand', () => {
     expect(ids(await page('watching'))).toContain(14);
   });
 
-  it('Wait for the full season places it too', async () => {
+  it('Wait to binge places it too', async () => {
     unlisted();
     await answer({ waitSeason: 2 });
     expect(ids(await page('all'))).toContain(14);

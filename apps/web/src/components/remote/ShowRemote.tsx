@@ -93,7 +93,7 @@ function ShowKeys({
 /**
  * The show page's ⋯ and its Remote: Watched next
  * episode (N), Edit watch history (E), favourites (F), watchlist (W),
- * while a season airs weekly its Season section: Wait for the full season
+ * while a season airs weekly its Season section: Wait to binge
  * (B), and This series: Snooze (S, latched: Back to watching) and Stopped
  * watching (Q, latched: Watching again).
  *

@@ -47,13 +47,13 @@ export type RemoteMarking = Readonly<{
    * back, with Undo) or Back to watching
    */
   setSnoozed: (title: string, value: boolean) => void;
-  /** Wait for the full season, as the store has it (B) */
+  /** Wait to binge, as the store has it (B) */
   wait: RemoteWait;
   /** B: wait for the binge season (or stop), the toast says when it is back */
   setWait: (binge: AiringBinge, title: string, value: boolean) => void;
 }>;
 
-/** Wait for the full season as the Remote's B reads it */
+/** Wait to binge as the Remote's B reads it */
 export type RemoteWait = Readonly<{
   /** The stored wait; undefined while the viewer's prefs load */
   stored: WaitSeason | null | undefined;

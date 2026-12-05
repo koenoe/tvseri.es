@@ -51,7 +51,7 @@ describe('laterRows', () => {
     const [row] = laterRows([], [held()], NOW);
     expect(row).toMatchObject({
       aside: { glyph: false, text: 'Starts Jan 15' },
-      lead: { glyph: true, text: 'Waiting · all 8 out Mar 5, 2027' },
+      lead: { glyph: true, text: 'Waiting to binge · all 8 out Mar 5, 2027' },
       toGo: '93 days to go',
       tone: 'cyan',
     });

@@ -82,7 +82,7 @@ function TileKeys({
 /**
  * The ⋯ on the owner's In progress tile and its Remote: Watched next episode
  * (N), Edit watch history (E), favourites (F), watchlist (W), while a season airs weekly its Season
- * section: Wait for the full season (B, closes as Q does; the lanes fold the
+ * section: Wait to binge (B, closes as Q does; the lanes fold the
  * show out), then This series: Snooze (S; latched on the Library's Snoozed
  * shelf: Back to watching) and Stopped watching (Q; latched on its Stopped
  * shelf: Watching again). Opens under the ⋯.

@@ -44,18 +44,17 @@ const draw = (ticket: ComingUpItem) =>
   render(<Ticket item={ticket} now={NOW} text={ticketText(ticket)} />);
 
 describe('Ticket', () => {
-  it('a waiting ticket is tagged Waiting, in place of Watchlist', () => {
+  it('a waiting ticket is tagged Waiting to binge, in place of Watchlist', () => {
     draw(item({ allOut: ALL_OUT, waiting: {} }));
     expect(screen.getByText('All 10 out')).toBeTruthy();
-    expect(screen.getByText('Waiting')).toBeTruthy();
-    expect(screen.getByText('for the full season')).toBeTruthy();
+    expect(screen.getByText('Waiting to binge')).toBeTruthy();
     expect(screen.queryByText('Watchlist')).toBeNull();
   });
 
-  it('without its season’s episodes: Season finale, still tagged Waiting', () => {
+  it('without its season’s episodes: Season finale, still tagged Waiting to binge', () => {
     draw(item({ waiting: {} }));
     expect(screen.getByText('Season finale')).toBeTruthy();
-    expect(screen.getByText('Waiting')).toBeTruthy();
+    expect(screen.getByText('Waiting to binge')).toBeTruthy();
   });
 
   it('every member’s finale of a weekly season says all of it is out', () => {
@@ -69,6 +68,6 @@ describe('Ticket', () => {
     draw(item({}));
     expect(screen.getByText('Watchlist')).toBeTruthy();
     expect(screen.getByText('Season finale')).toBeTruthy();
-    expect(screen.queryByText('Waiting')).toBeNull();
+    expect(screen.queryByText('Waiting to binge')).toBeNull();
   });
 });

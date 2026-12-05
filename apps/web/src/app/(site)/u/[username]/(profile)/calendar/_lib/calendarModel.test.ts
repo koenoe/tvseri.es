@@ -234,7 +234,7 @@ describe('a season the owner waits for in full', () => {
 
   it('says so in the day’s name: grey is never alone', () => {
     expect(dayLabel(calendar, '2026-12-11', null)).toBe(
-      'Friday December 11, 1 series: Tulsa King, waiting for the full season',
+      'Friday December 11, 1 series: Tulsa King, waiting to binge',
     );
   });
 
@@ -470,7 +470,7 @@ describe('the days a viewer sees', () => {
         behindHeld: [true],
         date: '2026-12-04',
         label:
-          'Friday December 4, 2 series · 1 premiere: Silo, Tulsa King, waiting for the full season',
+          'Friday December 4, 2 series · 1 premiere: Silo, Tulsa King, waiting to binge',
         lead: 'Silo',
         leadHeld: false,
         mark: 'premiere',
@@ -482,8 +482,7 @@ describe('the days a viewer sees', () => {
         behind: [],
         behindHeld: [],
         date: '2026-12-11',
-        label:
-          'Friday December 11, 1 series: Tulsa King, waiting for the full season',
+        label: 'Friday December 11, 1 series: Tulsa King, waiting to binge',
         lead: 'Tulsa King',
         leadHeld: true,
         mark: null,
@@ -514,7 +513,7 @@ describe('the days a viewer sees', () => {
         behindHeld: [true],
         date: '2027-01-08',
         label:
-          'Friday January 8, 2 series · 1 premiere: Bosch, Andor, waiting for the full season',
+          'Friday January 8, 2 series · 1 premiere: Bosch, Andor, waiting to binge',
         lead: 'Bosch',
         leadHeld: false,
         mark: null,
@@ -527,7 +526,7 @@ describe('the days a viewer sees', () => {
         behindHeld: [false, true],
         date: '2027-01-15',
         label:
-          'Friday January 15, 3 series · 1 finale · all of Andor S2 out: Bosch, Andor, Cobra Kai, waiting for the full season',
+          'Friday January 15, 3 series · 1 finale · all of Andor S2 out: Bosch, Andor, Cobra Kai, waiting to binge',
         lead: 'Bosch',
         leadHeld: false,
         mark: 'finale',

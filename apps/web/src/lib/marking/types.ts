@@ -57,7 +57,7 @@ export type ListStatus = Readonly<{
 export type MarkingPrefs = Readonly<{
   firstTrackingAnsweredAt: number | null;
   neverAskBefore: boolean;
-  /** Wait for the full season, as stored (read through `waitingIn`) */
+  /** Wait to binge, as stored (read through `waitingIn`) */
   waitSeason?: WaitSeason | null;
   /** Keep, Snooze or Stop (read through `isStopped`, `isSnoozed`); absent from an older seed */
   paused?: PausedChoice | null;
@@ -141,7 +141,7 @@ export type SeriesSeed = Readonly<{
       skipped: ReadonlyArray<EpisodeCode>;
       firstTrackingAnsweredAt: number | null;
       neverAskBefore: boolean;
-      /** Absent from an API older than Wait for the full season */
+      /** Absent from an API older than Wait to binge */
       waitSeason?: WaitSeason | null;
       /** Absent from an API older than Stopped */
       paused?: PausedChoice | null;

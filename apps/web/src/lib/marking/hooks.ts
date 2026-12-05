@@ -138,7 +138,7 @@ export function useLiveUpNext(
   return useMemo(
     () =>
       items.flatMap((item, index) => {
-        // stopped here, or waiting for the full season
+        // stopped here, or waiting to binge
         // (B): it leaves (the next show takes its place)
         if (setAside.has(item.seriesId)) {
           return [];
@@ -156,7 +156,7 @@ const knownBingesOf = (items: ReadonlyArray<Readonly<{ seriesId: number }>>) =>
 
 /**
  * The shows of these items this tab set aside (`isSetAsideHere`): stopped
- * (Q), snoozed, or waiting for the full season (B, with the binge day its
+ * (Q), snoozed, or waiting to binge (B, with the binge day its
  * Remote read). Every "watch this now" lane folds them out with this one
  * rule, as the next load leaves them out.
  */

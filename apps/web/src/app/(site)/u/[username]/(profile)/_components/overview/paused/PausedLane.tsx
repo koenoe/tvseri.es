@@ -39,7 +39,7 @@ export default function PausedLane({
   const setAside = useSetAsideShows(rows);
   const views = useSeriesViews(rows);
   const [sweeping, setSweeping] = useState(false);
-  // a show stopped (or waiting for the full season) anywhere in the tab
+  // a show stopped (or waiting to binge) anywhere in the tab
   // leaves too, as does
   // one watched since (a mark from Almost done, the Remote, the show page)
   const resumed = new Set(

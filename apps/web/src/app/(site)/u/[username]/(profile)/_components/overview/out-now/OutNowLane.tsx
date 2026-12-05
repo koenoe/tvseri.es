@@ -56,7 +56,7 @@ export default function OutNowLane({
   );
   const left = live.filter(
     (item): item is OutNowItem =>
-      // hidden here (H) or waiting for the full season (B): it folds out
+      // hidden here (H) or waiting to binge (B): it folds out
       item !== null && !setAside.has(item.seriesId),
   );
   const { empty, onSettled } = useSettledEmpty(left.length);

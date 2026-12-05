@@ -195,7 +195,7 @@ export function dayLabel(
   const day = calendar.days.get(iso);
   const names = day?.tickets
     .map(({ show, ticket }) =>
-      ticket.held ? `${show.title}, waiting for the full season` : show.title,
+      ticket.held ? `${show.title}, waiting to binge` : show.title,
     )
     .join(', ');
   const what = day

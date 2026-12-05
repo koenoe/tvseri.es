@@ -148,7 +148,7 @@ describe('ComingUpRows', () => {
         }) ?? 0;
     });
     expect(screen.getByText('All 10 out')).toBeTruthy();
-    expect(screen.getByText('Waiting')).toBeTruthy();
+    expect(screen.getByText('Waiting to binge')).toBeTruthy();
     act(() => {
       store?.getState().fail(153312, id);
     });
@@ -260,7 +260,7 @@ describe('ComingUpRows', () => {
       });
     });
     expect(screen.queryByText('S04E08')).toBeNull();
-    const row = screen.getByText('Waiting · all 10 out Feb 1, 2027');
+    const row = screen.getByText('Waiting to binge · all 10 out Feb 1, 2027');
     // it arrived here: one flash round it
     expect(
       row.closest('.relative')?.querySelectorAll('.ring-white'),

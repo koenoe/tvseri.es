@@ -6,7 +6,7 @@ import {
 
 /**
  * The binge day's words, one place for all of them: the tickets (every
- * member's), and waiting for the full season's in the Remote's B, the progress
+ * member's), and Waiting to binge's in the Remote's B, the progress
  * line, the season header, the Library and the toast. Dates are air dates ("Fri
  * Dec 18", short "Dec 18").
  */
@@ -34,11 +34,18 @@ export const partsText = (parts: number) => `In ${parts} parts`;
 export const allOutText = (binge: Binge, short = false): string | null =>
   binge.date ? `${allOutLabel(binge.count)} ${dayOf(binge.date, short)}` : null;
 
-/** "Waiting for all 10 · Fri Dec 18"; "Waiting for all 10" with no date yet */
+/**
+ * "Waiting to binge · all 10 out Fri Dec 18"; "Waiting to binge · all 10
+ * out: date to come" with no date yet
+ */
 export const waitingText = (binge: Binge, short = false): string =>
+  `Waiting to binge · ${waitingFacts(binge, short)}`;
+
+/** "all 10 out Fri Dec 18", "all 10 out: date to come": what a wait waits for */
+const waitingFacts = (binge: Binge, short = false): string =>
   binge.date
-    ? `Waiting for all ${binge.count} · ${dayOf(binge.date, short)}`
-    : `Waiting for all ${binge.count}`;
+    ? `all ${binge.count} out ${dayOf(binge.date, short)}`
+    : `all ${binge.count} out: date to come`;
 
 export const movedFromText = (day: string) =>
   `Moved from ${formatAirDayMonth(day)}`;
@@ -63,15 +70,16 @@ export const waitOffer = (binge: Binge) =>
   allOutText(binge) ?? 'All out: no date yet · back when the last one airs';
 
 /**
- * A Later row's held season: "Waiting · all 8 out Mar 5, 2027" (the year
- * when it isn't this one); "Waiting · all out …" without its size
+ * A Later row's held season: "Waiting to binge · all 8 out Mar 5, 2027"
+ * (the year when it isn't this one); "Waiting to binge · all out …"
+ * without its size
  */
 export const laterWaitingText = (
   count: number | null,
   date: string,
   now: number,
 ) =>
-  `Waiting · all ${count === null ? '' : `${count} `}out ${formatAirWeekdayDate(date, now)}`;
+  `Waiting to binge · all ${count === null ? '' : `${count} `}out ${formatAirWeekdayDate(date, now)}`;
 
 /** "Starts Jan 15": a held season still to premiere */
 export const startsText = (date: string) => `Starts ${formatAirDayMonth(date)}`;
@@ -108,10 +116,6 @@ export function bingeTileWords({
 
 const lowerAll = (words: string) => words.replace(/^All/, 'all');
 
-/** "Tulsa King waits for all 10 · Back Fri Dec 18", the toast after B */
+/** "Tulsa King: waiting to binge · all 10 out Fri Dec 18", the toast after B */
 export const waitToast = (title: string, binge: Binge) =>
-  `${title} waits for all ${binge.count} · ${
-    binge.date
-      ? `Back ${formatAirWeekdayDate(binge.date)}`
-      : 'Back when the last one airs'
-  }`;
+  `${title}: waiting to binge · ${waitingFacts(binge)}`;

@@ -4,7 +4,7 @@ import { waitToast } from '@/lib/series/bingeCopy';
 import { neverAskMessage } from '../copy';
 import type { Core } from './core';
 
-/** The show's quiet prefs: Wait for the full season, Never for this show */
+/** The show's quiet prefs: Wait to binge, Never for this show */
 export function createPrefs({ deps, savePrefs, view }: Core) {
   return {
     /**
@@ -31,7 +31,7 @@ export function createPrefs({ deps, savePrefs, view }: Core) {
     },
 
     /**
-     * Wait for the full season (B), or stop waiting: the pref at once, the
+     * Wait to binge (B), or stop waiting: the pref at once, the
      * toast with Undo when it starts (the server dates it with the same
      * binge day). Resolves whether the API took it.
      */

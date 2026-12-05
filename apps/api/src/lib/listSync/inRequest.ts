@@ -48,7 +48,7 @@ export const syncListsForSkips = (
 /**
  * Places a show that is in no list (taken out of In progress by hand, an
  * old Hide) after an answer that says it is being watched: a snooze, Back to
- * watching, Watching again, Wait for the full season. A listed show is left
+ * watching, Watching again, Wait to binge. A listed show is left
  * where it is. The same bound and rules as `syncListsForSkips`.
  */
 export const placeIfUnlisted = (

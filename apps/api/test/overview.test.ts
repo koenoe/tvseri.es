@@ -154,7 +154,7 @@ const setup = () => {
 };
 
 describe('profile overview', () => {
-  it('a show waiting for the full season leaves Up next and keeps one ticket: its binge day', async () => {
+  it('a show waiting to binge leaves Up next and keeps one ticket: its binge day', async () => {
     setup();
     // 7: S2 airs weekly from Fri Sep 25, seven out; all ten out Fri Nov 27
     fakeShow({

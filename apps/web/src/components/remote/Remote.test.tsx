@@ -740,7 +740,7 @@ describe('S: Snooze', () => {
   });
 });
 
-describe('B: Wait for the full season', () => {
+describe('B: Wait to binge', () => {
   const BINGE = { count: 10, date: '2026-12-18', season: 4 };
 
   it('the show page: B after W, latches, flips its label and stays open', async () => {
@@ -751,13 +751,13 @@ describe('B: Wait for the full season', () => {
       keysOf().map((key) => key.getAttribute('aria-keyshortcuts')),
     ).toEqual(['N', 'E', 'F', 'W', 'B']);
     const key = screen.getByRole('menuitemcheckbox', {
-      name: /Wait for the full season/,
+      name: /Wait to binge/,
     });
     expect(key.textContent).toContain('All 10 out Fri Dec 18');
     expect(key.getAttribute('aria-checked')).toBe('false');
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'b' });
     const latched = screen.getByRole('menuitemcheckbox', {
-      name: /Waiting for the full season/,
+      name: /Waiting to binge/,
     });
     expect(latched.getAttribute('aria-checked')).toBe('true');
     expect(latched.textContent).toContain('Saving…');
@@ -812,7 +812,7 @@ describe('B’s slot while the binge day loads', () => {
     );
     await userEvent.click(trigger());
     const key = screen.getByRole('menuitemcheckbox', {
-      name: /Wait for the full season/,
+      name: /Wait to binge/,
     });
     expect(key.getAttribute('aria-disabled')).toBe('true');
     expect(key.textContent).toContain('Checking…');

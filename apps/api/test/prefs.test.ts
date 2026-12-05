@@ -781,7 +781,7 @@ describe('Snooze', () => {
   });
 });
 
-describe('Wait for the full season', () => {
+describe('Wait to binge', () => {
   const WEEKLY = 1400;
   const waitPatch = (body: unknown) =>
     request(`/me/series/${WEEKLY}/prefs`, {

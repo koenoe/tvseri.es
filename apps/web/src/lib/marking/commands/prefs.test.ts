@@ -28,7 +28,7 @@ describe('setNeverAskBefore', () => {
   });
 });
 
-describe('setWait: Wait for the full season', () => {
+describe('setWait: Wait to binge', () => {
   const BINGE = { count: 10, date: '2026-12-18', season: 3 };
 
   it('waits at once, with a toast that says when it is back and Undo', async () => {
@@ -43,7 +43,9 @@ describe('setWait: Wait for the full season', () => {
       waitSeason: 3,
     });
     const toast = t.toasts.at(-1);
-    expect(toast?.title).toBe('Tulsa King waits for all 10 · Back Fri Dec 18');
+    expect(toast?.title).toBe(
+      'Tulsa King: waiting to binge · all 10 out Fri Dec 18',
+    );
     toast?.action?.onClick();
     expect(t.view().prefs?.waitSeason).toBeNull();
     await flush();
@@ -67,7 +69,7 @@ describe('setWait: Wait for the full season', () => {
     t.commands.setWait(SERIES, 'The Pitt', { ...BINGE, date: null }, true);
     await flush();
     expect(t.toasts.at(-1)?.title).toBe(
-      'The Pitt waits for all 10 · Back when the last one airs',
+      'The Pitt: waiting to binge · all 10 out: date to come',
     );
   });
 

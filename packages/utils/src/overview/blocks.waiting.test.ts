@@ -7,7 +7,7 @@ import { buildPaused } from './paused';
 import type { ShowInput } from './showState';
 import { buildUpNext } from './upNext';
 
-describe('Wait for the full season', () => {
+describe('Wait to binge', () => {
   // S3: ten weekly episodes from day −42; seven out (the latest yesterday),
   // E08 in 6 days, all ten out in 20 days (E10, marked the finale)
   const airing = facts({

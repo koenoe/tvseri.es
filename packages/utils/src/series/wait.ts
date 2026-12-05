@@ -4,7 +4,7 @@ import { allOutSeasonsAt } from './airedAt';
 import { isOver } from './status';
 
 /**
- * Wait for the full season, the one rule for every place that shows it
+ * Wait to binge, the one rule for every place that shows it
  * (the overview, the calendar, the show page, the Remote's key, the
  * Library, the lanes). The stored wait outlives its season, so nothing
  * reads it raw: `waitingSeason` says whether it still holds.

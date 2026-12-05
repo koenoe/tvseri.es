@@ -40,7 +40,7 @@ export type LinePart = Readonly<{
     | 'next'
     /** "all 10 out Fri Dec 18": the binge day, for everyone */
     | 'allOut'
-    /** "Waiting for all 10 · Fri Dec 18": the viewer waits for the full season */
+    /** "Waiting to binge · all 10 out Fri Dec 18": the viewer waits for the full season */
     | 'waiting'
     /** "Stopped at S02E03 · Dec 2026": the viewer stopped the show */
     | 'stopped';
@@ -342,7 +342,11 @@ export function progressLine(
         `stopped at ${stopped.code}, ${formatMonthYearSpoken(stopped.at)}`,
       ]
     : waitingPart
-      ? [spokenCounts, `waiting for all ${binge?.count}`, allOutSpoken || null]
+      ? [
+          spokenCounts,
+          `waiting to binge, all ${binge?.count} out`,
+          allOutSpoken || 'date to come',
+        ]
       : [
           spokenCounts,
           leftCount > 0

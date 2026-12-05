@@ -210,13 +210,12 @@ export type WaitKeyInput = Readonly<{
   state: 'loading' | 'ready' | 'signed-out' | 'unavailable';
 }>;
 
-const WAIT = 'Wait for the full season';
-const WAITING = 'Waiting for the full season';
+const WAIT = 'Wait to binge';
+const WAITING = 'Waiting to binge';
 
 /**
- * B in the Remote's Season section: "Wait for the full season" with the
- * day all of it is out, latched "Waiting for the full season" with the day
- * it is back. Disabled while the binge day or the prefs load, and when the
+ * B in the Remote's Season section: "Wait to binge" with the day all of the
+ * season is out, latched "Waiting to binge" with the day it is back. Disabled while the binge day or the prefs load, and when the
  * prefs didn't load.
  */
 export function waitKey({

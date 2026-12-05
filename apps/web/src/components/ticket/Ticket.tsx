@@ -41,17 +41,18 @@ export const ticketDateLine = (tagged: boolean) =>
 /** Below this the word goes and the glyph stays (date + gap + tag need 178px) */
 const TAG_WORD_FITS = '@max-[180px]:sr-only';
 
+/** "Waiting to binge" is 99px at 13px, about 44 more than "Watchlist": 222px */
+const WAIT_WORDS_FIT = '@max-[225px]:sr-only';
+
 /**
- * The date line's tag: "Waiting" (waiting for the full season) wins over
- * "Watchlist"; screen readers hear "Waiting for the full season" / "On your
- * watchlist"
+ * The date line's tag: "Waiting to binge" wins over "Watchlist"; screen
+ * readers hear them whole ("On your watchlist") where only the glyph fits
  */
 function TicketTag({ item }: Readonly<{ item: ComingUpItem }>) {
   if (item.waiting) {
     return (
       <MetaItem icon={bingeGlyph}>
-        <span className={TAG_WORD_FITS}>Waiting</span>
-        <span className="sr-only"> for the full season</span>
+        <span className={WAIT_WORDS_FIT}>Waiting to binge</span>
       </MetaItem>
     );
   }

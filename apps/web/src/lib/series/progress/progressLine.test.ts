@@ -544,7 +544,7 @@ describe("countsText (the history sheet's show row)", () => {
   });
 });
 
-describe('the binge day in the line (Wait for the full season)', () => {
+describe('the binge day in the line (Wait to binge)', () => {
   const airing = [
     { airedEpisodeCount: 2, episodeCount: 2, seasonNumber: 1 },
     { airedEpisodeCount: 1, episodeCount: 10, seasonNumber: 2 },
@@ -564,33 +564,33 @@ describe('the binge day in the line (Wait for the full season)', () => {
     );
   });
 
-  it('while waiting: the quiet "Waiting for all 10 · Fri Dec 18" in place of the drip', () => {
+  it('while waiting: the quiet "Waiting to binge · all 10 out Fri Dec 18" in place of the drip', () => {
     const waiting = { at: 1, season: 2, until: '2026-12-18' };
     const line = progressLine(marks, { ...options, waiting });
     expect(textOf(line)).toBe(
-      '8% · 1 of 12 watched · Waiting for all 10 · Fri Dec 18',
+      '8% · 1 of 12 watched · Waiting to binge · all 10 out Fri Dec 18',
     );
     expect(line.parts.at(-1)).toMatchObject({
       kind: 'waiting',
       // a phone drops the weekday
-      short: 'Waiting for all 10 · Dec 18',
+      short: 'Waiting to binge · all 10 out Dec 18',
     });
     expect(progressLine(marks, options).parts.at(-1)?.short).toBe(
       'all 10 out Dec 18',
     );
     expect(line.label).toBe(
-      '8% watched: 1 of 12, waiting for all 10, Friday December 18',
+      '8% watched: 1 of 12, waiting to binge, all 10 out, Friday December 18',
     );
   });
 
-  it('no date yet: nothing for everyone, "Waiting for all 10" while waiting', () => {
+  it('no date yet: nothing for everyone, the wait with no date while waiting', () => {
     const undated = { ...options, binge: { ...binge, date: null } };
     expect(textOf(progressLine(marks, undated))).toBe(
       '8% · 1 of 12 watched · 2 to watch · next Fri Dec 4',
     );
     const waiting = { at: 1, season: 2, until: null };
     expect(textOf(progressLine(marks, { ...undated, waiting }))).toBe(
-      '8% · 1 of 12 watched · Waiting for all 10',
+      '8% · 1 of 12 watched · Waiting to binge · all 10 out: date to come',
     );
   });
 

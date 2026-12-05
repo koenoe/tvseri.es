@@ -45,7 +45,7 @@ const StoppedAtSchema = readonlyObject({
 export type StoppedAt = v.InferOutput<typeof StoppedAtSchema>;
 
 /**
- * Wait for the full season: one season held out of everything that says
+ * Wait to binge: one season held out of everything that says
  * "watch this now" until all of it is out (`waitingSeason`)
  */
 const WaitSeasonSchema = readonlyObject({
@@ -75,7 +75,7 @@ const seriesPrefsEntries = {
   snoozedUntil: v.optional(v.nullable(v.number())),
   /** Where the last stop was (`StoppedAt`); outlives the stop, so read it only while `isStopped` */
   stoppedAt: v.nullable(StoppedAtSchema),
-  /** Wait for the full season, as stored: it outlives its season, so read it through `waitingSeason` */
+  /** Wait to binge, as stored: it outlives its season, so read it through `waitingSeason` */
   waitSeason: v.nullable(WaitSeasonSchema),
 };
 

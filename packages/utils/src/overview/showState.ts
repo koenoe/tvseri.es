@@ -69,7 +69,7 @@ export type ShowState = Readonly<{
   pausedAt: number | null;
   /** Snoozed at the time it was read (`isSnoozed`): set aside, not asked about */
   snoozed: boolean;
-  /** Wait for the full season while it holds (`waitingSeason`), else null */
+  /** Wait to binge while it holds (`waitingSeason`), else null */
   waiting: WaitSeason | null;
   /**
    * The binge day of `bingeSeasonOf`'s season (the one waited for, else

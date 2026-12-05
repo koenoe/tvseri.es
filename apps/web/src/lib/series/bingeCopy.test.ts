@@ -21,9 +21,13 @@ describe('the binge copy', () => {
   });
 
   it('says the viewer waits', () => {
-    expect(waitingText(BINGE)).toBe('Waiting for all 10 · Fri Dec 18');
-    expect(waitingText(BINGE, true)).toBe('Waiting for all 10 · Dec 18');
-    expect(waitingText(UNDATED)).toBe('Waiting for all 10');
+    expect(waitingText(BINGE)).toBe('Waiting to binge · all 10 out Fri Dec 18');
+    expect(waitingText(BINGE, true)).toBe(
+      'Waiting to binge · all 10 out Dec 18',
+    );
+    expect(waitingText(UNDATED)).toBe(
+      'Waiting to binge · all 10 out: date to come',
+    );
   });
 
   it('says when it is back, and where the day moved from', () => {
@@ -48,7 +52,7 @@ describe('the binge copy', () => {
     });
     expect(bingeTileWords(UNDATED).text).toBe('All 10 out: date to come');
     expect(waitToast('Tulsa King', BINGE)).toBe(
-      'Tulsa King waits for all 10 · Back Fri Dec 18',
+      'Tulsa King: waiting to binge · all 10 out Fri Dec 18',
     );
   });
 });

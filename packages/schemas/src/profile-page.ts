@@ -482,7 +482,7 @@ const ComingUpItemSchema = readonlyObject({
   slug: v.string(),
   title: v.string(),
   /**
-   * Waiting for the full season: this is the season's one ticket, the day
+   * Waiting to binge: this is the season's one ticket, the day
    * all of it is out (the Waiting tag; its size is `allOut`'s)
    */
   waiting: v.optional(TicketWaitingSchema),

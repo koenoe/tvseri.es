@@ -27,7 +27,7 @@ export function setAsideByWait(
  * The lanes' one set-aside rule for a show in this tab, as the overview's
  * blocks leave it out on the next load: stopped here, snoozed until a time
  * still to come (`isSnoozed`; one that ran out counts as watching again),
- * or waiting for the full season (`setAsideByWait`)
+ * or waiting to binge (`setAsideByWait`)
  */
 export const isSetAsideHere = (
   view: SeriesBase | undefined,

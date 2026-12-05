@@ -447,13 +447,13 @@ describe('waitKey and Stopped', () => {
     ).toEqual({
       checked: false,
       disabled: true,
-      label: 'Wait for the full season',
+      label: 'Wait to binge',
       meta: 'You stopped this series',
     });
   });
 });
 
-describe('waitKey: B, Wait for the full season', () => {
+describe('waitKey: B, Wait to binge', () => {
   const BINGE = { count: 10, date: '2026-12-18', season: 4 };
   const WAIT = { at: 1, season: 4, until: '2026-12-18' };
 
@@ -463,7 +463,7 @@ describe('waitKey: B, Wait for the full season', () => {
     ).toEqual({
       checked: false,
       disabled: false,
-      label: 'Wait for the full season',
+      label: 'Wait to binge',
       meta: 'All 10 out Fri Dec 18',
     });
   });
@@ -473,7 +473,7 @@ describe('waitKey: B, Wait for the full season', () => {
       waitKey({ binge: BINGE, pending: false, state: 'ready', waiting: WAIT }),
     ).toMatchObject({
       checked: true,
-      label: 'Waiting for the full season',
+      label: 'Waiting to binge',
       meta: 'Back in Up next Fri Dec 18',
     });
   });
@@ -513,7 +513,7 @@ describe('waitKey: B, Wait for the full season', () => {
     ).toEqual({
       checked: false,
       disabled: true,
-      label: 'Wait for the full season',
+      label: 'Wait to binge',
       meta: 'Checking…',
     });
     expect(

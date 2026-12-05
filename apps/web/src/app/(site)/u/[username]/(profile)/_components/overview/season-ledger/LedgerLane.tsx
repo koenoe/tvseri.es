@@ -40,7 +40,7 @@ const NEXT_LINK = cn(HEAD_LINK, 'min-w-0 cursor-pointer');
 export default function LedgerLane({
   shows: allShows,
 }: Readonly<{ shows: ReadonlyArray<LedgerView> }>) {
-  // a show hidden from in progress (or waiting for the full season)
+  // a show hidden from in progress (or waiting to binge)
   // anywhere in the tab leaves at once
   const setAside = useSetAsideShows(allShows);
   const shows = allShows.filter((show) => !setAside.has(show.seriesId));

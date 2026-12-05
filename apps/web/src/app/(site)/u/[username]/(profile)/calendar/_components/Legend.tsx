@@ -47,14 +47,14 @@ export default function Legend({ held = false }: Readonly<{ held?: boolean }>) {
             <span className={HELD_BADGE}>
               <Icon glyph={bingeGlyph} size={11} />
             </span>
-            Grey · waiting for the full season
+            Grey · waiting to binge
           </span>
           {/* one word: the phone's line has no room for more beside
               Premiere and Finale, and a second line would grow the month
               past its placeholder */}
           <span className={HELD_DOT_ITEM}>
             <span className={HELD_SWATCH} />
-            Waiting<span className="sr-only"> for the full season</span>
+            Waiting<span className="sr-only"> to binge</span>
           </span>
         </>
       ) : null}

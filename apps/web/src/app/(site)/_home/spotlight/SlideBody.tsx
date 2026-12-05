@@ -63,10 +63,11 @@ const releaseLogoBox = (event: SyntheticEvent<HTMLImageElement>) => {
 
 /**
  * The hook line's ghost while a signed-in viewer's own line loads: one line
- * tall (`1lh`), so the text that lands takes its place without a shift
+ * tall (`1lh`), so the text that lands takes its place without a shift. A
+ * width of its own: its paragraph sizes to it (a share of it was 0 wide)
  */
 const HOOK_GHOST =
-  'hidden h-[1lh] w-[min(24rem,80%)] animate-ghost rounded-4 bg-white/10 max-md:mx-auto';
+  'hidden h-[1lh] w-72 max-w-full animate-ghost rounded-4 bg-white/10 max-md:mx-auto';
 const SIGNED_IN = { [SIGNED_IN_ONLY]: '' };
 const SIGNED_OUT = { [SIGNED_OUT_ONLY]: '' };
 

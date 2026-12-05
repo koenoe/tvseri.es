@@ -1,23 +1,24 @@
 import { open } from './helpers';
 import { signInAs } from './helpers/session';
-import { type BrowserContext, expect, type Page, test } from './helpers/test';
+import { expect, type Page, test } from './helpers/test';
+import { untilStable } from './helpers/viewport';
 
 /**
- * Bug (Vercel logs, Dec 2026): a link to a URL its route didn't prerender
- * gets the route's fallback shell as its segment prefetch, flagged as one
- * the server will upgrade. Next re-requests it every 2s, up to 3 times
- * (`retryUpgradeableFallbackPrefetch`), and Vercel never upgrades the
- * `.segments` copies, so every such prefetch cost up to 4 requests:
- * `/genre/drama` 237 of 358 in a day, while the prerendered `/genre/crime`
- * had 1 of 33. Genre, theme, network and decade now prerender every slug
- * (`everyLanding`), and Stats has no seed, so no fallback to upgrade. The
- * rig never upgrades a fallback (the testing API keeps shells
- * deterministic), so a fallback-served URL always shows its three retries
- * here.
+ * Bug (Vercel logs, Dec 2026): a link to a URL its route didn't prerender,
+ * on a route that prerenders some URLs, gets the route's fallback shell as
+ * its segment prefetch, flagged as one the server will upgrade. Next
+ * re-requests it every 2s, up to 3 times (`retryUpgradeableFallbackPrefetch`),
+ * and Vercel never upgrades the `.segments` copies, so every such prefetch
+ * cost up to 4 requests: `/genre/drama` 237 of 358 in a day, while the
+ * prerendered `/genre/crime` had 1 of 33. Genre, theme, network and decade
+ * now prerender every slug (`everyLanding`); country, language and Stats
+ * have no seed, so nothing to upgrade. The rig never upgrades a fallback
+ * (the testing API keeps shells deterministic), so a fallback-served URL
+ * shows all its retries here.
  */
 
-/** Next's retries of a fallback prefetch (`MAX_FALLBACK_RETRIES`) */
-const FALLBACK_RETRIES = 3;
+/** Next's wait before it asks for a fallback again (`FALLBACK_RETRY_DELAY_MS`) */
+const RETRY_DELAY_MS = 2000;
 
 /** Segment prefetches per `pathname segment`, from now on */
 function countSegmentPrefetches(page: Page) {
@@ -33,72 +34,56 @@ function countSegmentPrefetches(page: Page) {
 }
 
 /**
- * The control: `/country` links countries that still render on demand (only
- * `gb` prerenders), so its first chip's page segment is a fallback and is
- * retried. Once all its retries are in, any retry of a prefetch made before
- * it would have been sent too: the wait is for that state, not a time.
+ * Waits until each kind of `path` has a page segment prefetched, then until
+ * no prefetch has been sent for longer than Next waits before a retry, and
+ * returns the segments asked for more than once.
  */
-async function waitForControlRetries(context: BrowserContext) {
-  const control = await context.newPage();
-  const counts = countSegmentPrefetches(control);
-  await control.goto('/country');
-  await expect
-    .poll(
-      () =>
-        Math.max(
-          0,
-          ...[...counts]
-            .filter(
-              ([key]) =>
-                key.startsWith('/country/') && key.endsWith('__PAGE__'),
-            )
-            .map(([, count]) => count),
-        ),
-      {
-        message: 'the control’s fallback prefetch was retried',
-        timeout: 20_000,
-      },
-    )
-    .toBe(1 + FALLBACK_RETRIES);
-  await control.close();
-}
-
-const requestedMoreThanOnce = (
+async function repeatedSegments(
   counts: ReadonlyMap<string, number>,
   path: RegExp,
-) =>
-  [...counts].filter(
+  kinds: number,
+) {
+  const pages = () =>
+    new Set(
+      [...counts.keys()]
+        .filter((key) => key.endsWith('__PAGE__'))
+        .map((key) => path.exec(key)?.[1])
+        .filter(Boolean),
+    ).size;
+  await expect.poll(pages).toBe(kinds);
+  await untilStable(async () => [...counts.values()], {
+    message: 'the page kept prefetching',
+    quietMs: RETRY_DELAY_MS + 500,
+    timeout: 20_000,
+  });
+  return [...counts].filter(
     ([key, count]) => path.test(key.split(' ')[0] ?? '') && count > 1,
   );
+}
 
 test.describe('the hub', () => {
   // the whole hub in view at once: a prefetch whose link leaves the view is
   // cancelled, and its retries with it
   test.use({ viewport: { height: 6000, width: 1280 } });
 
-  test('prefetches each landing once per segment', async ({
-    context,
+  test('prefetches each landing once per segment', async ({ page }) => {
+    const counts = countSegmentPrefetches(page);
+    await open(page, '/discover');
+    const landing = /^\/(genre|theme|network|decade|country|language)\//;
+    expect(await repeatedSegments(counts, landing, 6)).toEqual([]);
+  });
+});
+
+for (const index of ['/country', '/language']) {
+  test(`${index} prefetches its landings once per segment`, async ({
     page,
   }) => {
     const counts = countSegmentPrefetches(page);
-    await open(page, '/discover');
-    const landing = /^\/(genre|theme|network|decade)\//;
-    // the first landing in view of each kind fetches its page segment
-    await expect
-      .poll(
-        () =>
-          new Set(
-            [...counts.keys()]
-              .filter((key) => key.endsWith('__PAGE__'))
-              .map((key) => landing.exec(key)?.[1])
-              .filter(Boolean),
-          ).size,
-      )
-      .toBe(4);
-    await waitForControlRetries(context);
-    expect(requestedMoreThanOnce(counts, landing)).toEqual([]);
+    await open(page, index);
+    const landing = new RegExp(`^(${index})/`);
+    expect(await repeatedSegments(counts, landing, 1)).toEqual([]);
   });
-});
+}
 
 test('a profile prefetches its Stats once per segment', async ({
   context,
@@ -107,14 +92,6 @@ test('a profile prefetches its Stats once per segment', async ({
   await signInAs(context, 'alex');
   const counts = countSegmentPrefetches(page);
   await open(page, '/u/alex');
-  const stats = /^\/u\/alex\/stats\//;
-  await expect
-    .poll(() =>
-      [...counts.keys()].some(
-        (key) => stats.test(key) && key.endsWith('__PAGE__'),
-      ),
-    )
-    .toBe(true);
-  await waitForControlRetries(context);
-  expect(requestedMoreThanOnce(counts, stats)).toEqual([]);
+  const stats = /^\/u\/alex\/(stats)\//;
+  expect(await repeatedSegments(counts, stats, 1)).toEqual([]);
 });

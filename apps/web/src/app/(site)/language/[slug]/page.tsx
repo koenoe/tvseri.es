@@ -9,10 +9,11 @@ import LanguageLanding, {
 type Props = Readonly<{ params: Promise<{ slug: string }> }>;
 
 /**
- * One seed (Cache Components needs one): the other 184 render on first visit
- * and are cached; why not all of them: `everyLanding`
+ * No `generateStaticParams`: each language renders per request from cached
+ * loaders. All 185 would make the build read TMDB for pages few visit, and
+ * one seed made every other language's prefetch the route's fallback shell,
+ * which Next re-requests every 2s (`everyLanding`).
  */
-export const generateStaticParams = () => [{ slug: 'ja' }];
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;

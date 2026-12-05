@@ -4,11 +4,12 @@ import { afterRelease } from './helpers/instantRelease';
 import { expect, type Page, test } from './helpers/test';
 
 /**
- * The Decade and Language landings: on a hard load of a prerendered slug
- * (every decade, the language seed ja) the shell (crumb, title, meta line,
- * script switch, the treemap with its card, the title wall, the first rows)
- * commits under `instant()`; a client navigation from the hub commits the App
- * Shell every slug shares (the crumb), and the slug's content follows.
+ * The Decade and Language landings: on a hard load of a decade (all
+ * prerender) the shell (crumb, title, meta line, the treemap with its card,
+ * the first rows) commits under `instant()`; a language (none prerenders)
+ * paints its crumb and placeholder, and its content streams in. A client
+ * navigation from the hub commits the App Shell every slug shares (the
+ * crumb), and the slug's content follows.
  */
 
 // Cache Components keeps the page you left mounted but hidden (Activity), so
@@ -74,26 +75,33 @@ test.describe('decade landing (/decade/2010s)', () => {
 });
 
 test.describe('language landing (/language/ja)', () => {
+  // No language prerenders (page.tsx): a page load paints the route's shell,
+  // the crumb and the page's placeholder, and the language streams in
   test('is instant on an initial page load', async ({ page, baseURL }) => {
     await instant(
       page,
       async () => {
         await page.goto('/language/ja');
         await expect(crumb(page, 'Languages')).toBeVisible();
-        await expect(heading(page, '日本語')).toBeVisible();
         await expect(
-          page.getByRole('group', { name: 'Show titles in' }).first(),
+          page.locator('[data-placeholder="landing-rows"]'),
         ).toBeVisible();
-        await expect(
-          page
-            .getByRole('region', { name: 'Start here' })
-            .getByRole('listitem')
-            .first(),
-        ).toBeVisible();
-        await expect(page.getByText('葬送のフリーレン')).toBeVisible();
       },
       { baseURL },
     );
+    await expect(heading(page, '日本語')).toBeVisible({
+      timeout: afterRelease(),
+    });
+    await expect(
+      page.getByRole('group', { name: 'Show titles in' }).first(),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole('region', { name: 'Start here' })
+        .getByRole('listitem')
+        .first(),
+    ).toBeVisible();
+    await expect(page.getByText('葬送のフリーレン')).toBeVisible();
   });
 
   test('is instant on a client navigation from the hub', async ({ page }) => {

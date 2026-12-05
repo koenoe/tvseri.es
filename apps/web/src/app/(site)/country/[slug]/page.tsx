@@ -8,12 +8,11 @@ import CountryLanding, {
 } from '../_components/CountryLanding';
 
 /**
- * One seed (Cache Components needs one): the other 248 render on first visit
- * and are cached; why not all of them: `everyLanding`
+ * No `generateStaticParams`: each country renders per request from cached
+ * loaders. All 249 would make the build read TMDB for pages few visit, and
+ * one seed made every other country's prefetch the route's fallback shell,
+ * which Next re-requests every 2s (`everyLanding`).
  */
-export function generateStaticParams() {
-  return [{ slug: 'gb' }];
-}
 
 export async function generateMetadata({
   params,

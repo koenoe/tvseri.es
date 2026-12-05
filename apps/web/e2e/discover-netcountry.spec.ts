@@ -5,9 +5,9 @@ import { expect, type Page, test } from './helpers/test';
 import { expectShellFilled } from './helpers/warm';
 
 /**
- * Every network, the country seed (gb) and the index pages prerender at
- * build, so on a hard load their hero (logo, counts, the tile) and first rows
- * are in the shell inside `instant()`. A client navigation to a slug commits
+ * Every network and the index pages prerender at build, so on a hard load
+ * their hero (logo, counts, the tile) and first rows are in the shell inside
+ * `instant()`; a country renders per request into the route's shell. A client navigation to a slug commits
  * the route's App Shell (Partial Prefetching shares it across slugs: the crumb
  * and the rows' place); the slug's content follows.
  */
@@ -111,21 +111,24 @@ test.describe('network landing (/network/hbo)', () => {
 });
 
 test.describe('country landing (/country/gb)', () => {
-  test('is instant on an initial page load', async ({
-    page,
-    baseURL,
-    request,
-  }) => {
-    await expectShellFilled(request, '/country/gb', 'Mostly in English');
+  // No country prerenders (page.tsx): a page load paints the route's shell,
+  // the crumb and the page's placeholder, and the country streams in
+  test('is instant on an initial page load', async ({ page, baseURL }) => {
     await instant(
       page,
       async () => {
         await page.goto('/country/gb');
-        await expectGb(page);
-        await expect(page.getByText('That’s United Kingdom')).toBeVisible();
+        await expect(
+          crumb(page).filter({ hasText: 'Countries' }),
+        ).toBeVisible();
+        await expect(
+          page.locator('[data-placeholder="landing-rows"]'),
+        ).toBeVisible();
       },
       { baseURL },
     );
+    await expectGb(page, afterRelease());
+    await expect(page.getByText('That’s United Kingdom')).toBeVisible();
     await expect(
       page
         .getByRole('group', { name: 'Broadcaster' })

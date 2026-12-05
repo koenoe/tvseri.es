@@ -3,15 +3,15 @@ import { namedViewports } from './helpers/placeholders';
 import { measureParity } from './helpers/shellParity';
 import { expect, test } from './helpers/test';
 
-// Shell mechanism: `instant()` (`helpers/shellParity.ts`); a landing nobody has visited has its whole body as one fallback, which `instant()` holds.
+// Shell mechanism: `instant()` (`helpers/shellParity.ts`); a country or language landing renders per request, its whole body one fallback, which `instant()` holds.
 
 /**
  * Placeholder parity for the Discover landings (`helpers/shellParity.ts`).
- * Only country and language keep one seed, so each is loaded with a slug
- * nobody has visited: its shell is the whole page's placeholder, every
- * section in order at its real size, and the content that replaces it must
- * land in the same boxes with nothing shifting (3fe25a666: each landing
- * type's shell left out sections and the footer jumped). Genre, theme,
+ * Country and language render per request (no seed), so a load paints the
+ * route's shell: the whole page's placeholder, every section in order at its
+ * real size, and the content that replaces it must land in the same boxes
+ * with nothing shifting (3fe25a666: each landing type's shell left out
+ * sections and the footer jumped). Genre, theme,
  * network and decade prerender every slug (`everyLanding`): neither a load
  * nor a navigation of theirs shows the fallback.
  *

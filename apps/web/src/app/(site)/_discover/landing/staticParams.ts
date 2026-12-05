@@ -7,8 +7,8 @@ import { LANDING_SLUGS, type LandingType } from '@tvseri.es/constants';
  * 2s, up to 3 times, and Vercel never upgrades the `.segments` copies, so each
  * prefetch of it cost up to 4 requests (`e2e/prefetch-retries.spec.ts`).
  *
- * Country (249) and language (185) keep one seed: the build would read TMDB
- * for 434 more pages, nearly all rarely visited.
+ * Country (249) and language (185) have none at all instead: the build
+ * would read TMDB for 434 more pages, nearly all rarely visited.
  */
 export const everyLanding = (
   type: Exclude<LandingType, 'country' | 'language'>,

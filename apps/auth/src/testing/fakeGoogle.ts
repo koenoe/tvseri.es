@@ -1,6 +1,5 @@
 import { createSign, generateKeyPairSync, randomUUID } from 'node:crypto';
 
-/** The client id the test apps give their stand-in Google */
 export const FAKE_GOOGLE_CLIENT_ID = 'test-google-client';
 
 /**

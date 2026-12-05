@@ -20,9 +20,9 @@ import { lostStateResponse } from './ui/error';
 import { changeAddressPage, SelectUI } from './ui/select';
 
 /**
- * Header the code page's script sends with its verify post. A success then
- * answers `{ next }` instead of the 302, so the page can show “Signed in ·
- * taking you back” before it leaves. Without the script it's the plain 302.
+ * Sent by the code page's script with its verify post: a success then answers
+ * `{ next }` instead of the 302, so the page can show “Signed in · taking you
+ * back” before it leaves.
  */
 export const SCRIPT_HEADER = 'x-tvs-js';
 
@@ -87,16 +87,15 @@ const hasAuthorization = (req: Request) =>
 const YEAR = 60 * 60 * 24 * 365;
 
 /**
- * OpenAuth builds its own URLs (the discovery document, which CloudFront
- * caches for an hour, the tokens' `iss`, Google's redirect URI) from the
- * request's `x-forwarded-host`, `-proto` and `-port`. Only the host is set
- * by our CloudFront function; a forged port would end up in a cached
- * discovery document and break token checks for every new web and API
- * instance. So the issuer always sees its configured origin.
- *
- * It also gets the connection's own address (the function URL event's
- * `requestContext.http.sourceIp`, from the Lambda adapter's env) for the
- * code send cap, replacing any copy a caller sent.
+ * OpenAuth builds its URLs (the discovery document, which CloudFront caches for
+ * an hour; the tokens' `iss`; Google's redirect URI) from `x-forwarded-host`,
+ * `-proto` and `-port`. Our CloudFront function sets only the host, and a
+ * forged port would end up in a cached discovery document and break token
+ * checks for every new web and API instance, so the issuer always sees its
+ * configured origin.
+ * It also gets the connection's own address (`requestContext.http.sourceIp`,
+ * from the Lambda adapter's env) for the code send cap, replacing any copy a
+ * caller sent.
  */
 const atOrigin = (origin: URL) => (req: Request, env: unknown) => {
   const headers = new Headers(req.headers);

@@ -95,7 +95,6 @@ export function createTestApp(
     ttl: { access: 600, refresh: 86_400, reuse: 300 },
   });
 
-  /** The code in the newest email to `email` */
   const lastCode = (email: string) => {
     const last = mail.filter((m) => m.recipient === email).at(-1);
     return last?.subject.match(/: (\d{6})$/)?.[1];

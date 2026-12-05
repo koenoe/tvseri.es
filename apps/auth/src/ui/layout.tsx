@@ -19,11 +19,9 @@ type Props = Readonly<{
 }>;
 
 /**
- * Every page on the auth origin: the logo (back to the site) and
- * “Not now” on top (the error pages: the logo only), the column, and the
- * lock line. The CSS and the one script are inline (allowed by hash in the
- * CSP), the font is preloaded from this origin and the favicon is a data
- * URI, so a page is one request plus the font, cached for a year.
+ * The CSS and the one script are inline (allowed by hash in the CSP), the font
+ * is preloaded from this origin and the favicon is a data URI, so a page is one
+ * request plus the font, cached for a year.
  */
 export function Layout({
   children,

@@ -1,9 +1,9 @@
 import { plural } from '@tvseri.es/utils';
 
 /**
- * How long a sent sign-in code works, in seconds. The patched code provider
- * expires codes after it (`CodeProvider({ ttl })`), and every place that
- * tells the person (the email, the code page) says it from this value.
+ * Seconds. The patched code provider expires codes after it
+ * (`CodeProvider({ ttl })`); every place that tells the person (the email, the
+ * code page) says it from this value.
  */
 export const CODE_TTL = 60 * 10;
 

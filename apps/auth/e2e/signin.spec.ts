@@ -5,12 +5,6 @@ import {
   test,
 } from '@playwright/test';
 
-/**
- * The sign-in pages on the harness: every flow and error, with
- * and without JavaScript, by keyboard, and the page-level guarantees (one
- * origin, a CSP that holds, no horizontal scroll on phones).
- */
-
 let counter = 0;
 const address = (name: string) =>
   `${name}-${test.info().project.name}-${Date.now().toString(36)}${counter++}@example.com`;
@@ -18,10 +12,10 @@ const address = (name: string) =>
 async function codeFor(request: APIRequestContext, email: string) {
   const url = `/__test/mail?to=${encodeURIComponent(email)}`;
   let subject = '';
-  // Each look gets its own short timeout and a stuck one is just a miss:
-  // about 1 in 400 times the harness answers 200 at once (its log shows it)
-  // but Playwright's request never resolves, which used to take the poll's
-  // whole 5 seconds.
+  // Each look gets its own short timeout and a stuck one is just a miss: about
+  // 1 in 400 times the harness answers 200 at once (its log shows it) but
+  // Playwright's request never resolves, which would take the poll's whole 5
+  // seconds.
   await expect
     .poll(async () => {
       try {
@@ -402,7 +396,6 @@ test.describe('without JavaScript', () => {
     await page.getByLabel('Email', { exact: true }).fill(email);
     await page.getByRole('button', { name: 'Email me a code' }).click();
     const code = await codeFor(page.request, email);
-    // One wide field, no slots
     await expect(page.getByLabel('6-digit code')).toBeVisible();
     await expect(page.locator('.a-sl').first()).toBeHidden();
 

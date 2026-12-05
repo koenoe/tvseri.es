@@ -1,22 +1,19 @@
 /**
- * The one inline script of the sign-in pages, served verbatim:
- * a `String.raw` with no interpolation, so a regex like `\D` reaches the
- * browser as written (a plain template literal would turn it into `D`). Its
- * hash is in the CSP (assets.ts) and `client.test.ts` runs it in jsdom
- * against the rendered pages.
- *
- * Everything it adds is an enhancement: without it every action is a plain
- * form post or link. It adds: the `js` class (the code field painted as six
- * slots), the inline email check, busy buttons, the code field's digit
- * filter, auto-submit and in-page wrong-code handling, the resend cooldown,
- * and Not now's `history.back()`. After a wrong code the slots keep the
- * digits (red, drawn selected) but the field itself starts empty: wherever
- * a click puts the caret, typing or pasting is a new code, and nothing is
- * sent until six new digits are in. The server's page still carries the
- * digits in the field, so without the script they stay to correct. A
- * verify answer replaces the body in place; when it's another page (the
- * start page after too many tries) its style comes along. It runs
- * in <head>, so the `js` class is set before the first paint. Forms carry an input named `action` (OpenAuth's
+ * The sign-in pages' one inline script, served verbatim: a `String.raw` with no
+ * interpolation, so a regex like `\D` reaches the browser as written (a plain
+ * template literal would turn it into `D`). Its hash is in the CSP (assets.ts);
+ * `client.test.ts` runs it in jsdom against the rendered pages.
+ * Everything it adds is an enhancement: without it every action is a plain form
+ * post or link. It adds the `js` class (the code field painted as six slots),
+ * the inline email check, busy buttons, the digit filter, auto-submit, in-page
+ * wrong-code handling, the resend cooldown and Not now's `history.back()`.
+ * After a wrong code the slots keep the digits (red, drawn selected) but the
+ * field starts empty: wherever a click puts the caret, typing or pasting is a
+ * new code, and nothing is sent until six new digits are in. Without the script
+ * the server's page keeps the digits in the field to correct. A verify answer
+ * replaces the body in place, with its style when it's another page (the start
+ * page after too many tries). It runs in <head>, so the `js` class is set
+ * before the first paint. Forms carry an input named `action` (OpenAuth's
  * field), so `form.action` is that input: read the attribute instead.
  */
 export const CLIENT_SCRIPT = String.raw`(function(){

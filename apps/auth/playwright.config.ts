@@ -1,8 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Outside every range tools/agents hands out (3110–3199 and their stub
-// ports): 3193, inside it, is also given to other agents' servers, so a
-// run could share it with one and poll that server for the harness's mail.
+// Outside every range tools/agents hands out (3110–3199 and their stub ports):
+// a port inside one is also given to other agents' servers, so a run could poll
+// one of them for the harness's mail.
 const port = Number(process.env.AUTH_E2E_PORT ?? 3101);
 
 /**

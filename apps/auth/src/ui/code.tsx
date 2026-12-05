@@ -62,10 +62,9 @@ const checkClaims = (
 };
 
 /**
- * The email code provider's UI. Its start state is the start page itself
- * (the form there posts `action=request` here), so a failed send shows on
- * the page the person was on, with what they typed put back. The code state
- * is the code page.
+ * Its start state is the start page itself (whose form posts `action=request`
+ * here), so a failed send shows on the page the person was on, with what they
+ * typed put back.
  */
 export function CodeUI(options: CodeUIOptions): CodeProviderOptions {
   // Email refused (a failed send, this address's 5 codes in 15 minutes or

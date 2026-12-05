@@ -1,17 +1,13 @@
 import { formatCodeLifetime } from './codeLifetime';
 
 /**
- * The sign-in code email: the site's dark ground edge to edge, “tvseri.es”
- * as plain text, a thin rule down the left of the column with a white
- * segment beside the code, and the code as the headline. Two short lines,
- * nothing to click, no image, nothing hosted.
- *
- * Built for mail clients: tables and inline styles, system fonts, one small
+ * Nothing to click, no image, nothing hosted.
+ * Built for mail clients: tables, inline styles, system fonts, and one small
  * `<style>` for Apple's data detectors and the phone sizes. The code is one
- * unbroken text run (a double-click selects it, Apple Mail + Safari offer
- * it for autofill) near the word “code”, and ends the subject. Nothing a
- * client could turn into a link: the domain carries a zero-width non-joiner
- * before its dot, and `format-detection` is off.
+ * unbroken text run near the word “code” (a double-click selects it; Apple Mail
+ * + Safari offer it for autofill), and ends the subject. Nothing a client could
+ * turn into a link: the domain carries a zero-width non-joiner before its dot,
+ * and `format-detection` is off.
  */
 
 const FONT =
@@ -34,7 +30,6 @@ const WORDMARK =
 // the body text.
 const PREVIEW_FILLER = '&#847;&zwnj;&nbsp;'.repeat(40);
 
-// Phones: less ground around the column, a 40px code
 const PHONE = `@media (max-width:480px){.em-pad{padding:40px 20px 48px!important}.em-code{font-size:40px!important;line-height:48px!important}}`;
 const DETECTORS =
   'a[x-apple-data-detectors],.x-gmail-data-detectors,.x-gmail-data-detectors *{color:inherit!important;text-decoration:none!important;font:inherit!important;border:0!important}';

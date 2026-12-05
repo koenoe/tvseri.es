@@ -1,8 +1,7 @@
 /**
- * Bundles the e2e harness like SST bundles the Lambda (everything in one
- * file, infra/auth.ts's loaders: `.css` as text, `.woff2` as bytes) and
- * serves it on `AUTH_E2E_PORT`.
- * Run by Playwright's webServer (playwright.config.ts); never deployed.
+ * Bundled like SST bundles the Lambda: one file, with infra/auth.ts's loaders
+ * (`.css` as text, `.woff2` as bytes). Run by Playwright's webServer
+ * (playwright.config.ts); never deployed.
  */
 import { createServer } from 'node:http';
 import path from 'node:path';

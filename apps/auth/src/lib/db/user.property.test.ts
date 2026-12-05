@@ -27,7 +27,6 @@ send.mockImplementation(async (command: unknown) => {
   throw new Error('unexpected command');
 });
 
-/** A deterministic Math.random from a seed */
 const randomFrom = (seed: number) => {
   let state = seed >>> 0;
   return () => {

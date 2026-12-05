@@ -71,7 +71,6 @@ export {
   isStale,
   needsNextAirDate,
   returnsSoon,
-  seasonProgress,
   upNextStates,
   waitingForLater,
 } from './overview/blocks';
@@ -81,6 +80,7 @@ export {
   type ShowState,
   type WatchedEpisode,
 } from './overview/showState';
+export { seriesViewerState } from './overview/viewerState';
 export { crewWork } from './person/crewWork';
 export { rankKnownFor } from './person/knownFor';
 export { default as pick } from './pick';

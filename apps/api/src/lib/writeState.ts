@@ -10,6 +10,7 @@ import {
   isStopped,
   lastWatchOf,
   type ShowState,
+  seriesViewerState,
   shelfCounts,
   shelvesOf,
   stoppedAtOf,
@@ -19,7 +20,6 @@ import { EMPTY_PREFS } from '@/lib/db/prefs';
 import { getSeriesWatchSummary } from '@/lib/db/watched';
 import { readLibrary } from '@/lib/library';
 import { peekSeriesFacts } from '@/lib/seriesFacts';
-import { seriesViewerState } from '@/lib/seriesStates';
 import { createLimiter } from '@/utils/limit';
 
 /** Shows read at once after a batch write (one Query each) */

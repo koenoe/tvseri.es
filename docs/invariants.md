@@ -1,6 +1,6 @@
 # Invariants
 
-The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, stated by the test that cites it most narrowly; Where lists every test file that checks it. Ids only ever checked together share a row. An open bug’s test pins today’s wrong answer and says so in its comment. Families: async (the nightly validation cron), auth (sessions and the proxy), counters, history (the diary), home, import (CSV import, the matcher and the service sync), library (the Library’s shelves and paging), lists, marking, nightly (the crons), summaries. A new invariant takes the next free number of its family and a row here.
+The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, stated by the test that cites it most narrowly; Where lists every test file that checks it. Ids only ever checked together share a row. An open bug’s test pins today’s wrong answer and says so in its comment. Families: async (the nightly validation cron), auth (sessions and the proxy), counters, history (the diary), home, import (CSV import, the matcher and the service sync), library (the Library’s shelves and paging), lists, marking, nightly (the crons), overview (the profile overview’s blocks), summaries. A new invariant takes the next free number of its family and a row here.
 
 | Id | Rule | Where |
 | --- | --- | --- |
@@ -208,6 +208,7 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | nightly-2 | queueWatchedStatusValidation: sends batches of at most 10 ids only, retries exactly the refused once, and counts what still failed | `apps/api/test/nightlyQueue.property.test.ts` |
 | nightly-3 | recheckWatchedStatusIfInactive: queues a returning user at most once per window, only when both dates are older, and never throws | `apps/api/test/nightlyQueue.property.test.ts` |
 | nightly-4 | eachRecordInTime: handles or reports every record; a record never starts without its reserve; one failure never fails the others | `apps/api/test/nightlyQueue.property.test.ts` |
+| overview-1 | the overview’s watch-this-now blocks: a stopped, snoozed or waiting series is in none of Up next, Almost done, Catching up or Paused | `apps/api/src/lib/overview/blocks.property.test.ts` |
 | summaries-1 | a summary is the newest read's, whatever order the writes land in; an emptied show keeps a tombstone an older write loses to | `apps/api/test/rollups.property.test.ts` |
 | summaries-2 | a later build from a changed read rewrites exactly the shows that changed, to what it read | `apps/api/test/rollups.property.test.ts` |
 | summaries-3 | until the summaries are complete, a show without one is read from its items | `apps/api/test/rollups.property.test.ts` |

@@ -21,7 +21,6 @@ const WEB = path.resolve(import.meta.dirname, '..');
 const SRC = path.join(WEB, 'src');
 const SCANNED = ['src', 'e2e', 'test'].map((dir) => path.join(WEB, dir));
 
-/** Routes allowed to import any page's private folders */
 const MAY_IMPORT_PAGE_PARTS = ['src/app/(site)/dev/style-guide/'];
 
 const SPECIFIER =
@@ -58,7 +57,6 @@ function resolveSpecifier(from: string, specifier: string): string | null {
   return null;
 }
 
-/** Every import of a private folder from outside the segment that owns it */
 function privateImportViolations(
   sources: ReadonlyArray<Source>,
 ): ReadonlyArray<Violation> {

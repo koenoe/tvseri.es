@@ -21,10 +21,8 @@ async function TryAgainFromParams({ searchParams }: Props) {
 }
 
 /**
- * Where the auth callback sends a sign-in that failed on our side
- * (“Sign-in broke”): the 500 family with the site's own still.
- * The page is static; only Try again's return path is read from the URL,
- * inside Suspense, falling back to a login that returns home.
+ * The page is static; only Try again's return path is read from the URL, inside
+ * Suspense, falling back to a login that returns home.
  */
 export default function SignInErrorPage({ searchParams }: Props) {
   const tryAgain = (

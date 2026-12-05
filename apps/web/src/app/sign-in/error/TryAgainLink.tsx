@@ -7,9 +7,8 @@ import {
 import { refreshGlyph } from '@/components/ui/icon/glyphs';
 
 /**
- * “Try again” after a failed sign-in: a new login that comes back to where
- * the first one was going. A plain <a> (it leaves for the auth server); the
- * path is validated here and again by the login route.
+ * A plain <a> (it leaves for the auth server); the path is validated here and
+ * again by the login route.
  */
 export default function TryAgainLink({
   returnTo,

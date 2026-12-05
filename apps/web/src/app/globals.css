@@ -125,7 +125,7 @@
   --color-pink-light: #ff4da6;
   /* destructive: Delete account's dot and its refusal line */
   --color-danger: #ff8f8f;
-  /* app brands on Settings → Connected apps: Netflix red, iPlayer pink, Prime Video blue, Disney+ teal, Plex gold, HBO Max white, Apple TV+ silver */
+  /* app brands on Settings → Connected apps */
   --color-netflix: #e50914;
   --color-iplayer: #ff4c98;
   --color-prime: #00a8e1;
@@ -213,10 +213,8 @@
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   --default-transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 
-  /* the page container (header, rows, footer): max-w-page */
   --container-page: 1280px;
 
-  /* the white "remote" surface */
   --shadow-remote:
     0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1), 0 0 0 1px rgb(0 0 0 / 0.04);
 }
@@ -573,17 +571,15 @@ html:not([data-shelves]) .ph-owner [data-ghost-shelf=stopped] {
 }
 
 /*
- * The "remote" white family, shared by search and the
- * Remote menu. `remote-surface` is the white sheet and defines the --rk-*
- * steps. Every step, text and fill, is mixed from the fixed --rk-text (the
- * ground) and white, whatever the page colour: the same neutral sheet on
- * every page. Contrast: --rk-text 14:1 on a key; --rk-w80 6.9:1 and --rk-meta 5.2:1 on a key (hover
+ * The "remote" white family, shared by search and the Remote menu.
+ * `remote-surface` is the white sheet and defines the --rk-* steps. Every step,
+ * text and fill, is mixed from the fixed --rk-text (the ground) and white,
+ * whatever the page colour: the same neutral sheet on every page. Contrast:
+ * --rk-text 14:1 on a key; --rk-w80 6.9:1 and --rk-meta 5.2:1 on a key (hover
  * included); --rk-w64 4.9:1 on white only (search's placeholder); the focus
  * ring (--rk-mark) 3.4:1 on white; --rk-w40 (2.4:1) is for disabled text only.
- * `remote-key` is a pressable key; `remote-chip` the white letter / ↵ chip.
- * Key states: hover, :active (pressed), :focus-visible or [data-active]
- * (keyboard marker), [aria-disabled=true] (disabled). A latched toggle keeps
- * the key's fill: its filled icon and flipped label say it's on.
+ * A latched toggle keeps the key's fill: its filled icon and flipped label say
+ * it's on.
  */
 @utility remote-surface {
   /* a picture's rim on white is black, as the skill's light-mode rim */

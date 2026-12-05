@@ -1,5 +1,4 @@
 import { findOverflow, formatProblems } from './helpers/overflow';
-import { failSharedRead } from './helpers/session';
 import { expect, type Page, test } from './helpers/test';
 import { pageSettled, phoneScrollbars } from './helpers/viewport';
 
@@ -9,12 +8,13 @@ import { pageSettled, phoneScrollbars } from './helpers/viewport';
  * broke: the hub was 850px wide in an 800px window, and the Drama landing's
  * "Where to start" facts sat outside their cards.
  *
- * The landings whose hero draws chips are also checked failed (their reads
- * answer 503): a check found the hero's chip ghosts 824px wide, the page
- * scrolling sideways at 800 and 390. The failed hero is the loading
- * placeholder's own layout (`LandingHeroDetailsSkeleton`, only the fill
- * differs); `placeholders-landings` holds the loading shells to their
- * content's size. Decade and language heroes draw no chips.
+ * The landings whose hero draws chips are also checked failed (their facts
+ * answer 503 from the build on, `stub-api/fixtures/__landing-down.ts`): a
+ * check found the hero's chip ghosts 824px wide, the page scrolling sideways
+ * at 800 and 390. The failed hero is the loading placeholder's own layout
+ * (`LandingHeroDetailsSkeleton`, only the fill differs), so this also holds
+ * the loading hero to the page's width. Decade and language heroes draw no
+ * chips.
  */
 
 const WIDTHS = [390, 800, 1440] as const;
@@ -26,7 +26,7 @@ const PAGES: Readonly<Record<(typeof WIDTHS)[number], ReadonlyArray<string>>> =
     1440: ['/genre/drama'],
   };
 
-/** A slug with hero chips that no other spec opens: its reads fail in this run */
+/** A slug with hero chips whose facts are always down (`__landing-down.ts`) */
 const FAILED: Readonly<Record<(typeof WIDTHS)[number], ReadonlyArray<string>>> =
   {
     390: ['/genre/western'],
@@ -101,7 +101,6 @@ for (const width of WIDTHS) {
 
     for (const path of FAILED[width]) {
       test(`${path} failed`, async ({ page }) => {
-        await failSharedRead(`/discover/landing${path}`);
         await page.goto(path);
         await expect(page.getByText(/didn.t load/i).first()).toBeVisible();
         await arrived(page);

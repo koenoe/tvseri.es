@@ -58,12 +58,7 @@ export async function failRead(
  * routes or a cold person's (`coldPersonId`).
  */
 async function sharedFault(
-  rule: Readonly<{
-    delayMs?: number;
-    includes?: string;
-    mode: '500' | 'slow';
-    path?: string;
-  }>,
+  rule: Readonly<{ delayMs: number; mode: 'slow'; path: string }>,
 ): Promise<void> {
   const response = await fetch(`${stubApiUrl}/__stub/outage`, {
     body: JSON.stringify(rule),
@@ -73,11 +68,6 @@ async function sharedFault(
   if (!response.ok) {
     throw new Error(`stub answered ${response.status}`);
   }
-}
-
-/** Every signed-out read whose path contains `includes` answers 503 */
-export async function failSharedRead(includes: string): Promise<void> {
-  await sharedFault({ includes, mode: '500' });
 }
 
 /** The signed-out read of exactly `path` answers as usual, `delayMs` late */

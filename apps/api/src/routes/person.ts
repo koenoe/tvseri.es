@@ -163,31 +163,9 @@ app.get(
 );
 
 /**
- * TMDB's known-for items as TMDB ranks them. The web on main still ranks
- * them itself; removed once it reads `/known-for/ranked`.
- */
-app.get(
-  '/:id{[0-9]{1,10}}/known-for',
-  vValidator('param', IdParamSchema),
-  async (c) => {
-    const person = await fetchPerson(c.req.valid('param').id);
-
-    c.header('Cache-Control', cacheHeader('medium'));
-
-    if (!person) {
-      return c.notFound();
-    }
-
-    const items = await fetchPersonKnownFor(person);
-
-    return c.json(items);
-  },
-);
-
-/**
  * Known for: his five most widely seen works, ranked from TMDB's known-for
- * search and his stored credits (`rankKnownFor`). Its own path: the raw
- * `/known-for` is cached at the CDN in another shape.
+ * search and his stored credits (`rankKnownFor`). Under `/ranked` because
+ * `/known-for` once served TMDB's raw list, which the CDN may still hold.
  */
 app.get(
   '/:id{[0-9]{1,10}}/known-for/ranked',

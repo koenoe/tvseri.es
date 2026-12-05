@@ -27,7 +27,33 @@
                 "message": "Use `import * as m from 'motion/react-m'`: LazyMotion is set up once (components/motion/MotionProvider). `motion` ships the whole library and throws under the strict provider."
               },
               "motion/react-client": "Use `import * as m from 'motion/react-m'`: `motion` ships the whole library and throws under the strict provider."
-            }
+            },
+            "patterns": [
+              {
+                "group": [
+                  "lucide-react",
+                  "react-icons",
+                  "react-icons/*",
+                  "@heroicons/*",
+                  "@phosphor-icons/*",
+                  "@tabler/icons-react",
+                  "@fortawesome/*"
+                ],
+                "message": "Icons are our line glyphs: `Icon` from '@/components/ui/icon/Icon' (new drawings go in glyphs.tsx)."
+              },
+              {
+                "group": [
+                  "@radix-ui/*",
+                  "radix-ui",
+                  "@headlessui/*",
+                  "react-aria",
+                  "react-aria-components",
+                  "@base-ui-components/*",
+                  "@ark-ui/*"
+                ],
+                "message": "No component library: primitives live in components/ui (native <dialog>, the Popover API, Motion)."
+              }
+            ]
           }
         }
       }

@@ -30,9 +30,9 @@ The values live in code. This file says how to use them.
 
 ## Components
 
-- Primitives live in `apps/web/src/components/ui` (native `<dialog>`, the Popover API, Motion; no component library). `/dev/style-guide` shows them in `next dev`.
+- `/dev/style-guide` shows the `components/ui` primitives in `next dev`.
 - One component with variants (see "Code style" in `CLAUDE.md`). When a newer design replaces an older one, update the component; don't add a variant for the old drawing.
-- Icons are line glyphs from `components/ui/icon`. A line of text gets a small icon beside it. Outline by default; the filled drawing marks an "on" state (favourite, watchlist).
+- A line of text gets a small icon beside it. Outline by default; the filled drawing marks an "on" state (favourite, watchlist).
 - Placeholders mirror what they stand in for: the same blocks, tiles and lines, never one big grey panel.
 - A control that depends on the viewer (watched, watchlist, favourite) shows a placeholder in the first paint and its real state when the server streams it in. Never a button without its state.
 

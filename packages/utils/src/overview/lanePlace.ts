@@ -73,21 +73,24 @@ export const CATCHING_UP_RUN = 8;
 /** What Catching up's row says of the episodes waiting */
 export type CatchingUpRun = Pick<
   CatchingUpItem,
-  'episodes' | 'nextUp' | 'waiting'
+  'episodes' | 'lastWaiting' | 'nextUp' | 'waiting'
 >;
 
 /**
  * Catching up: `CATCHING_UP_MIN` or more aired episodes open, unless Almost
  * done says it first (one block a show). The first `CATCHING_UP_RUN` of
- * them, Next up and the count; null when the show isn't catching up.
+ * them, Next up, the last and the count; null when the show isn't catching
+ * up.
  */
 export const catchingUpRunOf = (input: PlaceInput): CatchingUpRun | null => {
   const { open, nextUp } = input.progress;
   if (!nextUp || open.length < CATCHING_UP_MIN || almostDonePlaceOf(input)) {
     return null;
   }
+  const last = open.at(-1) ?? nextUp;
   return {
     episodes: open.slice(0, CATCHING_UP_RUN).map((ref) => episodeCode(ref)),
+    lastWaiting: episodeCode(last),
     nextUp: episodeCode(nextUp),
     waiting: open.length,
   };

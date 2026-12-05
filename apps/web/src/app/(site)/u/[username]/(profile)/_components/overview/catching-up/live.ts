@@ -25,13 +25,17 @@ const rankOf = (code: string | undefined) => {
 };
 
 /**
- * The view with every season the row's codes reach aired at least up to
- * its last code there (a seed a day old can lag on release day); a season
- * the seed doesn't list is left to Up next's proof
+ * The view with every season the row's codes reach (its eight and the last
+ * waiting) aired at least up to its last code there: a seed a day old lags
+ * on release day, most often in an airing season past the eight. A season
+ * the seed doesn't list is left to Up next's proof.
  */
 function withSentCodes(view: SeriesBase, item: CatchingUpItem): SeriesBase {
   let seen = view;
-  for (const code of item.episodes) {
+  const proven = item.lastWaiting
+    ? [...item.episodes, item.lastWaiting]
+    : item.episodes;
+  for (const code of proven) {
     const ref = parseEpisodeCode(code);
     const season = seen.seasons.find(
       (candidate) => candidate.seasonNumber === ref?.seasonNumber,
@@ -116,6 +120,8 @@ const runwayAfter = (item: CatchingUpItem, nextUp: string) => {
 };
 
 const sameRun = (item: CatchingUpItem, run: CatchingUpRun) =>
+  // an older answer doesn't say its last
+  (item.lastWaiting === undefined || item.lastWaiting === run.lastWaiting) &&
   item.nextUp === run.nextUp &&
   item.waiting === run.waiting &&
   item.episodes.join() === run.episodes.join();
@@ -129,8 +135,9 @@ const sameRun = (item: CatchingUpItem, run: CatchingUpRun) =>
  * that ends up one or two from a season's end leaves (the next overview
  * lists it in Almost done). The show's Up next item (`proof`) says which
  * seasons are all out and proves its season's counts, and the codes sent
- * prove theirs, so a seed that agrees returns the item itself and a
- * warm-up never redraws it. Minutes follow where the tab knows them
+ * (the last waiting too) prove theirs, so a seed that agrees returns the
+ * item itself and a warm-up never redraws it (an older answer without the
+ * last waiting can, on a day-old seed of a season past the eight). Minutes follow where the tab knows them
  * (`runtimeMinutesOf`). `null` when the show leaves Catching up, as it does
  * on the next load.
  */

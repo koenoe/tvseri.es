@@ -29,6 +29,7 @@ const knownRun = (item: CatchingUpItem, drawn: CatchingUpItem) => ({
     drawn.episodeRuntimes[index] ? minutes : 0,
   ),
   episodes: item.episodes,
+  lastWaiting: item.lastWaiting,
   nextUp: item.nextUp,
   runtimeMinutes: drawn.runtimeMinutes === null ? null : item.runtimeMinutes,
   runway: item.runway,

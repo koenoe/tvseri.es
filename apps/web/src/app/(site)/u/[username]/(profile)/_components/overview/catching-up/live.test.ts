@@ -89,6 +89,21 @@ describe('liveCatchingUp', () => {
     expect(liveCatchingUp(SHORT, short, undefined)).toBe(SHORT);
   });
 
+  it('is the server item on a seed a day behind on a later season airing', () => {
+    // 84 waiting: S01E07 to E80 and S02E01 to E10, S02E10 out today
+    const server = item({ lastWaiting: 'S02E10' });
+    const seasons = (aired: number): SeriesBase['seasons'] => [
+      { airedEpisodeCount: 80, episodeCount: 80, seasonNumber: 1 },
+      { airedEpisodeCount: aired, episodeCount: 12, seasonNumber: 2 },
+    ];
+    expect(liveCatchingUp(server, view([], [], seasons(10)), undefined)).toBe(
+      server,
+    );
+    expect(liveCatchingUp(server, view([], [], seasons(9)), undefined)).toBe(
+      server,
+    );
+  });
+
   it('counts a mark past the run, its time then not known', () => {
     expect(liveCatchingUp(item(), view(['S01E40']), undefined)).toMatchObject({
       episodes: codes(1, 7, 8),

@@ -145,12 +145,14 @@ const kitCatchingUp = (): CatchingUpItem[] => {
     return [];
   }
   const sent = open.slice(0, 8);
+  const last = open.at(-1);
   return [
     {
       episodeRuntimes: sent.map(() => LONG_RUN_MINUTES),
       episodes: sent.map((episode) =>
         episodeCode(episode.season, episode.number),
       ),
+      lastWaiting: last ? episodeCode(last.season, last.number) : undefined,
       nextUp: open[0] ? episodeCode(open[0].season, open[0].number) : '',
       posterImage: img('ds_wire_p.jpg'),
       runtime: LONG_RUN_MINUTES,

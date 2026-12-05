@@ -427,6 +427,12 @@ const CatchingUpItemSchema = readonlyObject({
   episodeRuntimes: readonlyArray(v.number()),
   /** The waiting episodes in order, at most 8 */
   episodes: readonlyArray(v.string()),
+  /**
+   * The last waiting episode: how far the seasons the run reaches past its
+   * eight have aired, so a client whose series read is a day behind counts
+   * as many. Absent from older answers.
+   */
+  lastWaiting: v.optional(v.string()),
   /** Next up: the first of them */
   nextUp: v.string(),
   posterImage: v.string(),

@@ -96,7 +96,6 @@ export function ThemeSwitch({
   );
 }
 
-/** One option of a switch, chosen by value */
 function Choice<T extends string>({
   children,
   className,
@@ -119,7 +118,6 @@ function Choice<T extends string>({
   );
 }
 
-/** Copy link → "Link copied" with the cyan check */
 export function CopyLinkButton({
   className,
   share,
@@ -137,7 +135,6 @@ export function CopyLinkButton({
   );
 }
 
-/** "Only what’s on this public page" */
 export function PublicNote({ className }: Readonly<{ className?: string }>) {
   return (
     <MetaRow className={className}>

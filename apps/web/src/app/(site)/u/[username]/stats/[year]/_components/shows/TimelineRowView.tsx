@@ -9,7 +9,6 @@ import cn from '@/lib/cn';
 
 import { NOMINAL_WEEKS, type TimelineRow, weekCss } from './model';
 
-/** Spring 400 / 40 for the "Most hours" re-sort */
 const SPRING = { damping: 40, stiffness: 400, type: 'spring' } as const;
 
 const WEEK_WIDTH = weekCss(1);
@@ -19,7 +18,6 @@ const spanStyle = (row: TimelineRow): CSSProperties => ({
   width: weekCss(row.end - row.start),
 });
 
-/** A week's segment, `--seg-inset` in from each side of the week */
 const segmentStyle = (week: number): CSSProperties => ({
   left: `calc(${weekCss(week)} + var(--seg-inset))`,
   width: `calc(${WEEK_WIDTH} - 2 * var(--seg-inset))`,
@@ -56,11 +54,6 @@ const FADE_RIGHT_CLASS = cn(FADE, 'right-0 group-data-[fr]/qs:opacity-100');
 const POINTER_BEFORE_CLASS = cn(POINTER, 'left-0');
 const POINTER_AFTER_CLASS = cn(POINTER, 'right-0');
 
-/**
- * A phone's view of the line: the window's width, held at its left edge
- * while the weeks scroll under it. Fades the lines at an edge with more
- * beyond, and says where the line is when it is out of view.
- */
 function PhoneWindow({ row }: Readonly<{ row: TimelineRow }>) {
   // the scroll starts at week 0, the window NOMINAL_WEEKS wide
   const afterOut = row.start >= NOMINAL_WEEKS ? '' : undefined;
@@ -116,13 +109,9 @@ function Track({ row }: Readonly<{ row: TimelineRow }>) {
 }
 
 /**
- * One show: title, the track (span between first and last watch, a segment
- * per week watched, the end marker) and its hours. On a phone the title and
- * hours sit above the line and stay put while the weeks scroll under them.
  * Hovering dims the other rows (CSS, `group/tl`); reordering animates the
- * position only.
- * Not `memo`: Motion takes its layout snapshot when the row renders, so a
- * reorder that skips the rows would jump.
+ * position only. Not `memo`: Motion takes its layout snapshot when the row
+ * renders, so a reorder that skips the rows would jump.
  */
 export default function TimelineRowView({
   phoneHidden,

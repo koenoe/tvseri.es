@@ -18,7 +18,6 @@ import WorldMap from './WorldMap';
  */
 const MAP_ROW =
   'grid grid-cols-[minmax(0,580px)_minmax(176px,1fr)] items-center gap-2';
-/** The list's box, a fixed width centred in its column */
 const LIST_BOX = 'w-44 justify-self-center';
 
 const LISTED = 6;
@@ -46,11 +45,6 @@ const COUNTRY_GHOSTS_CLASS = cn(
   LIST_INSET,
 );
 
-/**
- * "Where the series are from" (the phone leaves it
- * out): the dotted world map with the year's countries lit by how many
- * series came from each, and the top six beside it.
- */
 export default async function WhereFrom({ user, year }: SectionProps) {
   const countries = await getCountries(user.id, year);
   if (isUnavailable(countries)) {
@@ -107,10 +101,8 @@ export default async function WhereFrom({ user, year }: SectionProps) {
   );
 }
 
-/** The country list beside the map */
 const COUNTRY_GHOSTS = Array.from({ length: 6 }, (_, n) => n);
 
-/** The map's box: its own width at most, scaled down with its column, at its ratio */
 const MAP_GHOST_STYLE = {
   aspectRatio: `${MAP_SIZE.width} / ${MAP_SIZE.height}`,
   maxWidth: MAP_SIZE.width,

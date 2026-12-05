@@ -35,7 +35,6 @@ type NoCard = Readonly<{ status: 'not-found'; userId: string | null }>;
 
 type CardDataResult = CardData | NoCard | 'unavailable';
 
-/** The #1 show's colour: the Colour theme and its swatch */
 async function topColour(
   shows: ReadonlyArray<StatsShowRow>,
 ): Promise<string | null | 'unavailable'> {

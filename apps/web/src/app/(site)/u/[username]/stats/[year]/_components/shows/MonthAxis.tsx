@@ -8,11 +8,6 @@ const GRID_INSET = 'inset-x-0 md:left-[196px] md:right-[82px]';
 
 const MONTH_GRID = `pointer-events-none absolute inset-y-0 ${GRID_INSET}`;
 
-/**
- * The month header over the rows: month names on desktop beside a "Hours"
- * column title, full names along a phone's year track. Months sit where they
- * start along the 53 weeks.
- */
 export function MonthAxis({ year }: Readonly<{ year: number }>) {
   const months = monthStarts(year);
   return (
@@ -43,7 +38,6 @@ export function MonthAxis({ year }: Readonly<{ year: number }>) {
   );
 }
 
-/** The 12 faint month lines behind the rows */
 export function MonthGrid({ year }: Readonly<{ year: number }>) {
   const months = monthStarts(year);
   return (

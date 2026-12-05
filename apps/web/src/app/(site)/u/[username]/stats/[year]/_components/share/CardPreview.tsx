@@ -64,19 +64,14 @@ const NOTHING_YET: Shown = {
 };
 
 /**
- * The card image, sized to the stage. One `<img>` per card (`key`): a
- * changed `src` on the same element keeps drawing the old card, scaled
- * into the new format's frame, until the new one arrives. A new element
- * shows the frame (the target aspect, on the card's own ground) instead:
- * `ground`, the Colour card's #1 show colour, fades in as the theme
- * changes, before its picture lands. Until the image has loaded (the card
- * is made on request and can take seconds) the frame holds the card's
- * ghost and says it's being made; the image stays transparent until then,
- * so a half-arrived file never shows. A card seen in this preview before
- * shows at once. If it fails, it says so with Try again (`onRetry`: the
- * sheet fetches its file again), which stays where it is, busy, while the
- * card loads again underneath. The share dialog's lift lands here
- * (`data-share-frame`).
+ * One `<img>` per card (`key`): a changed `src` on the same element keeps
+ * drawing the old card, scaled into the new format's frame, until the new one
+ * arrives. A new element shows the frame (the target aspect, on the card's own
+ * ground) instead. Until the image has loaded (the card is made on request and
+ * can take seconds) the frame holds the card's ghost; the image stays
+ * transparent until then, so a half-arrived file never shows. If it fails, it
+ * says so with Try again, which stays where it is, busy, while the card loads
+ * again underneath. The share dialog's lift lands here (`data-share-frame`).
  */
 export default function CardPreview({
   alt,

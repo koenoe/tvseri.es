@@ -34,7 +34,6 @@ export function headline(
 type SentenceInput = Readonly<{
   summary: StatsSummary;
   state: YearState;
-  /** The year the user joined tvseri.es */
   joinedYear: number;
   year: number;
   username: string;
@@ -42,7 +41,6 @@ type SentenceInput = Readonly<{
   genres: ReadonlyArray<string>;
   /** The provider with most shows */
   provider: string | null;
-  /** This year's streak is longer than every other year's */
   longestStreakYet: boolean;
 }>;
 

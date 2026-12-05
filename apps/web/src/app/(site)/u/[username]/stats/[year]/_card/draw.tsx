@@ -19,7 +19,6 @@ type DrawInput = Readonly<{
 }>;
 
 type DrawnCard = Readonly<{
-  /** The JPEG */
   image: Uint8Array<ArrayBuffer>;
   /** A poster that should be on the card is missing (a failed fetch) */
   degraded: boolean;
@@ -38,9 +37,9 @@ const toJpeg = async (png: ArrayBuffer): Promise<Uint8Array<ArrayBuffer>> =>
   );
 
 /**
- * Renders the card to JPEG bytes with `next/og`. Posters are fetched first
- * (each at the size it's drawn), so satori never fetches and a missing one
- * becomes the title tile instead of failing the render.
+ * Posters are fetched first (each at the size it's drawn), so satori never
+ * fetches and a missing one becomes the title tile instead of failing the
+ * render.
  */
 export async function drawCard({
   colour,

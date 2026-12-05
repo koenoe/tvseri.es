@@ -20,9 +20,8 @@ function Item({
 }
 
 /**
- * What the marks mean. The phone keeps the last two,
- * "Finished" and "Still watching", and puts the "All 71" link on the same
- * line (`children`).
+ * The phone keeps the last two, "Finished" and "Still watching", and puts the
+ * "All 71" link on the same line (`children`).
  */
 export default function Legend({
   children,

@@ -39,7 +39,6 @@ export default async function StatsBody({
     getSummary(user.id, year),
   ]);
   const isEmpty = !isUnavailable(summary) && summary.current.episodeCount === 0;
-  // A finished year with episodes has a share card
   const props: SectionProps = {
     shareable: state === 'finished' && !isEmpty,
     state,
@@ -84,7 +83,6 @@ export default async function StatsBody({
   );
 }
 
-/** One row of blocks: a full-width block, or two side by side on desktop */
 function StatsRow({
   props,
   row,

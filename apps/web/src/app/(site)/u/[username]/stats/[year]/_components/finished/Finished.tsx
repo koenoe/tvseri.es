@@ -45,10 +45,8 @@ import {
 type Tile = Readonly<{ art: SeriesArt | null; tile: FinishedTile }>;
 
 /**
- * A finished show as a slice of the profile's accordion (one component,
- * `SliceAccordion`): the backdrop, and while open the logo, its facts
- * (`finishedFacts`) and the viewer's Remote; no vertical title, as in the
- * profile's favourites
+ * A slice of the profile's accordion (one component, `SliceAccordion`); no
+ * vertical title, as in the profile's favourites
  */
 function finishedSlice({ art, tile }: Tile): AccordionSlice {
   const facts = finishedFacts(tile);
@@ -68,7 +66,6 @@ function finishedSlice({ art, tile }: Tile): AccordionSlice {
 
 const { backdrop: CARD_BACKDROP } = titleArt({ variant: 'card' });
 
-/** A card of the sideways strip (phone): the Card variant (`TitleArt`) */
 function StripCard({ art, tile }: Readonly<Tile>) {
   const logo = art?.titleTreatmentImage ?? null;
   return (
@@ -109,15 +106,12 @@ function StripCard({ art, tile }: Readonly<Tile>) {
   );
 }
 
-/** The count's link to the Finished shelf */
 const COUNT_LINK = cn(HEAD_LINK, 'tabular-nums');
 
 /**
  * "Finished in 2025": the shows that reached Finished in the year, newest
- * first, in the profile's favourites accordion (one open, hover opens
- * another; stacked rows below xl); on a phone a sideways strip. The count
- * links to the profile's Finished page (signed-in viewers; signed out it is
- * the 401 page with Login, as every profile page).
+ * first. The count links to the profile's Finished page (signed-in viewers;
+ * signed out it is the 401 page with Login, as every profile page).
  */
 export default async function Finished({ user, year }: SectionProps) {
   const finished = await getFinished(user.id, year);

@@ -8,13 +8,11 @@ import type { ReactElement } from 'react';
  */
 
 export const LINE_COLORS = {
-  /** The busiest week */
   busiest: '#ffffff',
   /** This week, in a year in progress */
   current: '#00ffff',
   /** A week still to come: a faint stub */
   future: 'rgba(255,255,255,0.08)',
-  /** A week like any other */
   week: 'rgba(255,255,255,0.2)',
 } as const;
 
@@ -97,7 +95,6 @@ type SvgInput = LayoutInput &
     stagger?: number;
   }>;
 
-/** The week lines as an `<svg>` (see `weekLinesLayout`) */
 export function weekLinesSvg(input: SvgInput): ReactElement {
   const {
     gap = 0,

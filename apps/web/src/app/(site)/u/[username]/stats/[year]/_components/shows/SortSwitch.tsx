@@ -15,7 +15,6 @@ const TRACK = cn('flex', SWITCH_TRACK);
 /** 32px pills, 44px to the thumb */
 const ITEM = cn(SWITCH_ITEM, `px-3 py-1 text-body-sm ${HIT_Y[6]}`);
 
-/** "In order watched / Most hours" */
 export default function SortSwitch({
   onChange,
   onIntent,

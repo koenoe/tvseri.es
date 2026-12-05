@@ -5,14 +5,12 @@ import { liftIntoCard } from './liftIntoCard';
 
 type Update = () => void;
 
-/** The page: the year's glance with its Share button */
 function page() {
   document.body.innerHTML = `
     <section data-share-source><button type="button">Share</button></section>
   `;
   const glance = document.querySelector('section') as HTMLElement;
   const button = document.querySelector('button') as HTMLElement;
-  /** The dialog the open draws, with the card's frame */
   const open = vi.fn(() => {
     document.body.insertAdjacentHTML(
       'beforeend',

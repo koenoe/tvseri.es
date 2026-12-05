@@ -19,7 +19,6 @@ const TRIGGER = 'flex shrink-0 cursor-pointer rounded-full';
 /** The phone's 40px icon circle, the show page's hero circles' size */
 const CIRCLE = circleButtonStyles({ className: 'md:hidden', size: 40 });
 
-/** The outlined 36px "Share" pill from `md` */
 const PILL = buttonStyles({
   className: 'px-4 has-[>svg:first-child]:pl-4 max-md:hidden',
   size: 'sm',
@@ -27,10 +26,9 @@ const PILL = buttonStyles({
 });
 
 /**
- * "Share" (finished years only), beside the year's title at every width:
- * the outlined pill on desktop, the icon circle on a phone (so it fits
- * beside the year at 360). One button: the dialog opens on desktop, the
- * sheet on a phone (`ShareTrigger`).
+ * "Share" (finished years only), beside the year's title at every width: the
+ * icon circle on a phone (so it fits beside the year at 360). One button: the
+ * dialog opens on desktop, the sheet on a phone (`ShareTrigger`).
  */
 export default async function ShareButton({
   user,

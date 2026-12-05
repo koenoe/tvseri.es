@@ -39,11 +39,6 @@ async function otherStreaks(
   );
 }
 
-/**
- * "2025 at a glance": the year, its Share button
- * (finished years; an icon circle on a phone), the sentence, the 53 week lines with the month
- * axis and the longest streak bracketed under them.
- */
 export default async function YearHeader({
   shareable,
   state,
@@ -135,14 +130,8 @@ const SHARE_GHOST = `hidden size-10 rounded-full md:h-9 md:w-[97px] [html[data-s
 
 const WEEK_GHOST = `h-1/3 flex-1 ${BLOCK}`;
 
-/** The chart's weeks as even ghost bars */
 const WEEK_GHOSTS = Array.from({ length: 52 }, (_, n) => n);
 
-/**
- * The header's size while it loads: the year (and a finished year's
- * Share), a two-line sentence (four on
- * a phone, three for a current year) and the chart with its axis and bracket.
- */
 export function YearHeaderSkeleton() {
   return (
     <div

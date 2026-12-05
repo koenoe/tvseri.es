@@ -24,7 +24,6 @@ const bar = (left: number, top: number, width: number, size: number): Box => ({
   width,
 });
 
-/** A value over its label (hours, episodes, shows) */
 const stat = (
   { gap, label, value }: CardLayout['stats'],
   { left, top }: Readonly<{ left: number; top: number }>,
@@ -34,9 +33,8 @@ const stat = (
 ];
 
 /**
- * The card's blocks where the card draws them (`_card/layout.ts`): the
- * logo, the handle, the year, the headline's two lines, the stats, a full
- * poster wall and the week lines. Text widths are typical, not measured.
+ * The card's blocks where the card draws them (`_card/layout.ts`). Text widths
+ * are typical, not measured.
  */
 function cardGhostBoxes(layout: CardLayout): ReadonlyArray<Box> {
   const { handle, headline, logo, stats, wall, weeks, year } = layout;

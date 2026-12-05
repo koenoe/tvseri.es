@@ -42,7 +42,6 @@ export type TimelineRow = Readonly<{
   start: number;
   /** One past the last week watched; the span ends here, with the tick or dot */
   end: number;
-  /** Weeks with episodes */
   weeks: ReadonlyArray<number>;
   /** Still watching: the cyan dot instead of the tick */
   live: boolean;
@@ -63,12 +62,10 @@ export type Timeline = Readonly<{
 
 /** A phone draws a week 24px wide and shows the year a quarter at a time */
 export const PHONE_WEEK_PX = 24;
-/** The phone's full-year track: 53 weeks of 24px */
 export const PHONE_TRACK_PX = WEEKS * PHONE_WEEK_PX;
 /** The weeks a 390px phone shows (318px of lane), until it measures its own */
 export const NOMINAL_WEEKS = 318 / PHONE_WEEK_PX;
 
-/** The quarter switch's labels, Jan–Mar first */
 export const QUARTERS = ['Jan–Mar', 'Apr–Jun', 'Jul–Sep', 'Oct–Dec'] as const;
 
 /**
@@ -193,7 +190,6 @@ export function monthsInView(from: number, to: number, year: number): string {
 /** Position along the 53 weeks, in percent */
 export const weekPercent = (week: number) => (week / WEEKS) * 100;
 
-/** `weekPercent` as a CSS length ("12.345%") */
 export const weekCss = (week: number) => `${weekPercent(week).toFixed(3)}%`;
 
 /**

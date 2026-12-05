@@ -10,9 +10,7 @@ const DOT = <Dot />;
 const GHOST_DOT = <Ghost className="size-2 shrink-0 rounded-full" />;
 
 /**
- * A block on a dark card: the shared lane panel in Stats' look
- * (`STATS_LANE`), headed by a white dot, the 18px name and an optional count
- * badge (the plain number), with something on the right.
+ * A block on a dark card: the shared lane panel in Stats' look (`STATS_LANE`).
  */
 export default function Lane({
   aside,
@@ -45,10 +43,10 @@ export default function Lane({
 }
 
 /**
- * A lane while it streams (skeletons mirror the block, flat ghosts only): the card's box (`className` gives its measured size where the
- * content's height follows the data), the dot as a flat shape, the static
- * name as real text (a name that carries data is a bar), then the body's
- * ghosts. The card pulses as one layer.
+ * A lane while it streams (skeletons mirror the block, flat ghosts only): the
+ * card's box (`className` gives its measured size where the content's height
+ * follows the data), the static name as real text (a name that carries data is
+ * a bar). The card pulses as one layer.
  */
 export function LaneGhost({
   children,

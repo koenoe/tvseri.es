@@ -29,12 +29,11 @@ type ShareChunk =
   | NonNullable<ReturnType<typeof sheet.get>>;
 
 /**
- * The button that opens the share UI: the phone sheet below `md`, the
- * dialog from it, chosen when it is pressed (one button for every width).
- * The server renders the button's look (`className`, `children`); this owns
- * only the open state. The sheet starts fetching the story card on the tap.
- * The dialog opens with the year's glance lifting into its card
- * (`liftIntoCard`) once its code is in (a hover or focus loads it).
+ * The phone sheet below `md`, the dialog from it, chosen when it is pressed
+ * (one button for every width). The server renders the button's look
+ * (`className`, `children`); this owns only the open state. The dialog opens
+ * with the year's glance lifting into its card (`liftIntoCard`) once its code
+ * is in (a hover or focus loads it).
  */
 export default function ShareTrigger({
   card,

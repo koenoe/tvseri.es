@@ -10,10 +10,8 @@ import IconSwap from '@/components/ui/icon/IconSwap';
 import { useListToggle } from '@/lib/marking/toggles';
 
 /**
- * The `+` on a Popular unwatched poster: the viewer's own
- * watchlist through the marking core (optimistic, toast with Undo, the
- * sign-in toast when signed out). The cached page ships it neutral; the
- * viewer's state arrives with the library ids after hydration.
+ * The cached page ships it neutral; the viewer's state arrives with the library
+ * ids after hydration.
  */
 function AddToWatchlist({
   seriesId,

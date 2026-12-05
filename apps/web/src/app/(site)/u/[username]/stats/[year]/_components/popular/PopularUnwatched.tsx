@@ -29,9 +29,8 @@ const SIZES = '(min-width: 768px) 170px, 30vw';
 const POPULAR_POSTER: PosterLinkLook = { link: 'block' };
 
 /**
- * "Popular unwatched": the year's popular shows
- * the profile owner didn't watch. Everything is cached for every visitor;
- * only the `+` reads the viewer, on the client.
+ * Everything is cached for every visitor; only the `+` reads the viewer, on the
+ * client.
  */
 export default async function PopularUnwatched({ user, year }: SectionProps) {
   const [popular, watched] = await Promise.all([

@@ -6,7 +6,6 @@ import { CARD_FONT, labelFont } from './fonts';
 import type { CardLayout } from './layout';
 import type { ThemeStyle } from './theme';
 
-/** The site's lock-up (`components/ui/Logo`), white, `logo.height` tall */
 export function CardLogo({ layout }: Readonly<{ layout: CardLayout }>) {
   const { height, left, top } = layout.logo;
   const width = Math.round(height * 5.169 * 10) / 10;
@@ -26,7 +25,6 @@ export function CardLogo({ layout }: Readonly<{ layout: CardLayout }>) {
   );
 }
 
-/** "@nina": Plus Jakarta Sans 800, the @ smaller, dimmer and raised */
 export function CardHandle({
   layout,
   username,
@@ -87,7 +85,6 @@ export function CardHeadline({
   );
 }
 
-/** "2w 6d 20h / of TV", "615 / episodes", "71 / shows, the most yet" */
 export function CardStats({
   layout,
   model,
@@ -134,7 +131,6 @@ export function CardStats({
   );
 }
 
-/** "2025": the card's biggest type */
 export function CardYear({
   layout,
   year,

@@ -28,9 +28,6 @@ const EDGES = '-mx-3';
 const LIST = cn(EDGES, ROWS);
 
 /**
- * The Years submenu: one link per year, newest first, with its
- * sparkline and episode count; the URL's year is highlighted (`YearLink`),
- * the highlight gliding to a pressed year (`YearsNav`).
  * The sidebar and the phone's "More" sheet draw the same list. The sidebar
  * folds it (`PageYearsFold`); the sheet is already the "all years" view.
  */

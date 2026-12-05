@@ -23,7 +23,6 @@ export function subscribeCards(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-/** The card at `path` is on its way: fetching, not yet settled */
 export const cardPending = (path: string): boolean =>
   files.get(path)?.blob === null;
 
@@ -54,7 +53,6 @@ export function prefetchCard(path: string): Promise<Blob | null> {
   return entry.promise;
 }
 
-/** The card at `path` if it has arrived */
 export const readyCard = (path: string): Blob | null =>
   files.get(path)?.blob ?? null;
 

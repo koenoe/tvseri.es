@@ -8,9 +8,8 @@ import { Dialog } from '@/components/ui/dialog/Dialog';
 import { pillStyles } from './pillStyles';
 
 /**
- * "More" on the phone's pill row: opens the full Years list in a bottom
- * sheet. The sheet is open only on the page it was opened on, so choosing a
- * year (a link) closes it by navigating, with no effect to do it.
+ * The sheet is open only on the page it was opened on, so choosing a year (a
+ * link) closes it by navigating, with no effect to do it.
  */
 export default function YearsSheet({
   children,

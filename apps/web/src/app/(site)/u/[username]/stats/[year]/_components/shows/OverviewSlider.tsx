@@ -15,7 +15,6 @@ import {
   sliderWeek,
 } from './model';
 
-/** Snapping off while the slider moves the scroller, back on after */
 const snap = (scroller: HTMLElement, on: boolean) => {
   scroller.style.scrollSnapType = on ? '' : 'none';
 };

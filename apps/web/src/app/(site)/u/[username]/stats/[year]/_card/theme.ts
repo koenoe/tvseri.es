@@ -1,10 +1,9 @@
 /**
- * The share card's two themes.
  * Dark is the page's ground with a faint blue glow top right. Colour is the
  * year's #1 show's `backdropColor` (the API serves it readable under white
- * text), running down to darker steps of itself as a gradient
- * (#1a74b6 → #145b8f → #0b2f4b: 78.5% and 40.94% of the top colour, the
- * factors that give exactly those steps).
+ * text), running down to darker steps of itself as a gradient (#1a74b6 →
+ * #145b8f → #0b2f4b: 78.5% and 40.94% of the top colour, the factors that give
+ * exactly those steps).
  */
 
 import { channelsToHex, hexChannels, type Rgb } from '@tvseri.es/utils';
@@ -45,17 +44,14 @@ export function cardColour(value: string | null | undefined): string {
   return channelsToHex(parseHex(value) ?? parseHex(FALLBACK_COLOUR)!);
 }
 
-/** What the card draws differently per theme */
 export type ThemeStyle = Readonly<{
   backgroundColor: string;
   backgroundImage: string;
   /** Labels and the streak line */
   soft: string;
-  /** The streak bracket */
   bracket: string;
 }>;
 
-/** The card's ground and soft colours; `colour` is the #1 show's colour */
 export function themeStyle(
   theme: CardTheme,
   colour: string | null,

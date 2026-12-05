@@ -6,10 +6,9 @@ export const GAP = 3;
 export const PITCH = CELL + GAP;
 
 /**
- * The desktop heatmap's frame, shared by the block and its skeleton: a row
- * that scrolls sideways where the column is narrower than the year (a
- * classic scrollbar then takes its room under both), the month row over the
- * week columns, the weekday column beside the drawing.
+ * Shared by the block and its skeleton: a row that scrolls sideways where the
+ * column is narrower than the year (a classic scrollbar then takes its room
+ * under both).
  */
 export default function YearFrame({
   columns,

@@ -42,7 +42,6 @@ const side = (shows: ReadonlyArray<StatsSeriesRef>): Side => {
   };
 };
 
-/** The two counts and what each side's poster stack and caption show */
 export function newBackSummary(data: StatsNewOrBack): NewBackSummary {
   return {
     back: side(data.back),

@@ -2,7 +2,6 @@
 
 import { type PointerEvent, type ReactNode, useRef } from 'react';
 
-/** Where an event happened: the country of the dots or row under it */
 const countryOf = (event: Readonly<{ target: EventTarget }>) =>
   event.target instanceof Element
     ? (event.target.closest('[data-country]')?.getAttribute('data-country') ??
@@ -10,12 +9,11 @@ const countryOf = (event: Readonly<{ target: EventTarget }>) =>
     : null;
 
 /**
- * The map and its list, linked: pointing at a country (its dots or its
- * row) marks every element of that country `data-active`, and each
- * draws it its own way (the dots whiten, the row lifts). The server draws
- * both; this only flips one attribute, so nothing moves or re-renders.
- * Pointer only: the rows are plain list items (no tab stops), and their
- * text already says what the highlight shows.
+ * Pointing at a country (its dots or its row) marks every element of that
+ * country `data-active`, and each draws it its own way. The server draws both;
+ * this only flips one attribute, so nothing moves or re-renders. Pointer only:
+ * the rows are plain list items (no tab stops), and their text already says
+ * what the highlight shows.
  */
 export default function CountryHighlight({
   children,

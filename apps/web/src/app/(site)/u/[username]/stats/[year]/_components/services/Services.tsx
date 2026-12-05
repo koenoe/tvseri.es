@@ -102,9 +102,9 @@ const SHOWS_CLASS = cn(
 const MORE_SUFFIX = /^(.*?)( and [\d,]+ more)$/;
 
 /**
- * "Billions, Barry, The Pitt and 30 more" on one line. The names are built to
- * fit (`seriesLine`); if the real font is wider than the estimate it is the
- * names that get the ellipsis, so "and 30 more" is never the part cut off.
+ * The names are built to fit (`seriesLine`); if the real font is wider than the
+ * estimate it is the names that get the ellipsis, so "and 30 more" is never the
+ * part cut off.
  */
 function NamesLine({
   className,
@@ -124,7 +124,6 @@ function NamesLine({
   );
 }
 
-/** The right-hand pill: filled `white/8` or outlined */
 function ChipView({ chip, dim }: Readonly<{ chip: Chip; dim: boolean }>) {
   const classes = cn(
     'inline-flex h-[22px] items-center gap-[5px] whitespace-nowrap rounded-full px-2 font-medium text-caption',
@@ -142,12 +141,7 @@ function ChipView({ chip, dim }: Readonly<{ chip: Chip; dim: boolean }>) {
   );
 }
 
-/**
- * One service: logo, name and what it was used for, the bar (desktop), the
- * count, and where it stands against the profile's services. On a phone: the
- * count under the name and a short pill, no bar. `dim` fades a service that
- * was listed but not used.
- */
+/** `dim` fades a service that was listed but not used. */
 function ServiceRow({
   bar,
   chip,
@@ -250,7 +244,6 @@ function UnusedRow({
   );
 }
 
-/** "Services": where the year's series were watched, against the profile's own list */
 export default async function Services({ user, year }: SectionProps) {
   const providers = await getProviders(user.id, year);
   if (isUnavailable(providers)) {
@@ -279,7 +272,6 @@ export default async function Services({ user, year }: SectionProps) {
       id="services-title"
       title="Services"
     >
-      {/* Phone rows are the lane's own children: 16px apart */}
       <div className="flex flex-col max-md:gap-4">
         {used.map((service) => (
           <UsedRow
@@ -300,7 +292,6 @@ export default async function Services({ user, year }: SectionProps) {
   );
 }
 
-/** A typical year's services rows */
 const SERVICE_GHOSTS = Array.from({ length: 9 }, (_, n) => n);
 
 /** The lane with nine rows: 56px each (67px plus 16 apart on a phone) */

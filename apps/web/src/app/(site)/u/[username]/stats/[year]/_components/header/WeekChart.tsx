@@ -20,12 +20,11 @@ type Props = Readonly<{
 }>;
 
 /**
- * The 53 week lines (the header, 2px on the phone): the fluid
- * drawing, a hover area per week with its tooltip and highlight (mouse only,
- * the bars are hidden from assistive tech; a visually hidden table stands in
- * for them), the month axis and the streak bracket under it. Drawn here from
- * the 53 counts: drawn on the server, its two drawings and 53 tooltips were
- * written twice, as HTML and again in the page's payload.
+ * The 53 week lines (the header, 2px on the phone): a hover area per week with
+ * its tooltip and highlight (mouse only, the bars are hidden from assistive
+ * tech; a visually hidden table stands in for them). Drawn here from the 53
+ * counts: drawn on the server, its two drawings and 53 tooltips were written
+ * twice, as HTML and again in the page's payload.
  */
 export default function WeekChart({
   bracket,
@@ -170,7 +169,6 @@ function WeekHit({
   );
 }
 
-/** Desktop: the twelve months with their tick lines; phone: the initials */
 function MonthAxis() {
   return (
     <>
@@ -197,9 +195,9 @@ function MonthAxis() {
 }
 
 /**
- * The longest streak under its weeks. Its row stays without one (a year of
- * single days), empty, so the header is always the height its skeleton
- * holds: the year's content would otherwise move up under it as it streams.
+ * Its row stays without one (a year of single days), empty, so the header is
+ * always the height its skeleton holds: the year's content would otherwise move
+ * up under it as it streams.
  */
 function Bracket({ bracket }: Readonly<{ bracket: StreakBracket | null }>) {
   return (

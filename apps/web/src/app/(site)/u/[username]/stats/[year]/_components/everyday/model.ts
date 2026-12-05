@@ -40,7 +40,6 @@ export type HeatCell = Readonly<{
 export type HeatGrid = Readonly<{
   columns: number;
   cells: ReadonlyArray<HeatCell>;
-  /** The column each month's label sits over */
   months: ReadonlyArray<Readonly<{ label: string; column: number }>>;
 }>;
 

@@ -32,11 +32,8 @@ const GLASS =
   'bg-white/5 backdrop-blur-[12px] shadow-[inset_0_7px_14px_0_rgb(255_255_255/0.03),inset_0_0.5px_0.5px_0_rgb(255_255_255/0.06),inset_0_0.25px_0.25px_0_rgb(255_255_255/0.12),0_10px_15px_-3px_rgb(0_0_0/0.1),0_4px_6px_-4px_rgb(0_0_0/0.1)]';
 
 /**
- * One backdrop card (`First watch` / `Last watch`), the Card variant
- * (`TitleArt`): the backdrop under its shade, the title treatment, the
- * episode badge and title, "Sat Jan 4" and the runtime. The whole card links
- * to the show. 300 tall, also on a phone, where it is full width (as the
- * landing's Start here tile).
+ * The whole card links to the show. 300 tall, also on a phone, where it is full
+ * width (as the landing's Start here tile).
  */
 const LABEL_PILL = `absolute top-4 left-4 z-3 flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-3 font-medium text-caption text-white/80 ${GLASS}`;
 
@@ -94,7 +91,6 @@ function SpotlightArticle({
   );
 }
 
-/** "First and last": how the year opened and closed, from `getSpotlight` */
 export default async function FirstAndLast({ user, year }: SectionProps) {
   const spotlight = await getSpotlight(user.id, year);
   if (isUnavailable(spotlight)) {
@@ -124,10 +120,6 @@ export default async function FirstAndLast({ user, year }: SectionProps) {
   );
 }
 
-/**
- * One card while it streams: the flat panel, the chip in the label's place,
- * then in the Card variant's foot the logo's box, the episode and date lines
- */
 function FirstLastCardGhost() {
   return (
     <div className={CARD_GHOST}>
@@ -144,11 +136,9 @@ function FirstLastCardGhost() {
 }
 
 const CARD_GHOST = cn('relative h-75 rounded-12 bg-black/22', PULSE);
-/** The label pill's place: 32 tall, 16 in */
 const CHIP_GHOST = 'absolute top-4 left-4 h-8 w-28 rounded-full';
 const LOGO_GHOST = cn(CARD_ART.logo.box, 'rounded-8');
 
-/** Two cards of 300px: side by side from md, stacked 24px apart on a phone */
 export function FirstAndLastSkeleton() {
   return (
     <section

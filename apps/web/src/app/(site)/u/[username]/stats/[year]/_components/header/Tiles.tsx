@@ -37,10 +37,6 @@ const GLYPHS: Readonly<Record<TileIcon, Glyph | ToggleGlyph>> = {
   streak: bingeGlyph,
 };
 
-/**
- * The six tiles under the header: 3 × 2 on desktop, 2 × 3 on a phone, each with the cyan ↑ /
- * pink ↓ change and "vs. …".
- */
 export default async function Tiles({ state, user, year }: SectionProps) {
   const [summary, favorites] = await Promise.all([
     getSummary(user.id, year),
@@ -120,10 +116,8 @@ function Delta({ delta }: Readonly<{ delta: TileDelta }>) {
   );
 }
 
-/** A tile's box while it loads: label, number and change as bars */
 const TILE_GHOST = `${TILE} h-[95px] overflow-hidden md:h-[88px]`;
 
-/** Six tiles' size while they load: two rows of 88px, or three of 95px */
 export function TilesSkeleton() {
   return (
     <div className="flex flex-col max-md:mt-1" data-placeholder="stats-tiles">

@@ -13,10 +13,9 @@ import {
 } from './model';
 
 /**
- * A row's pointer shows once its whole line is out of view: before the
- * first week in view or after the last. A flag on just the pointers, set
- * only when it changes: an inherited custom property on the scroller
- * restyled every row under it (400+ elements) every scroll frame.
+ * A flag on just the pointers, set only when it changes: an inherited custom
+ * property on the scroller restyled every row under it (400+ elements) every
+ * scroll frame.
  */
 function showPointers(scroller: HTMLElement) {
   const from = scroller.scrollLeft / PHONE_WEEK_PX;
@@ -33,12 +32,6 @@ function showPointers(scroller: HTMLElement) {
   }
 }
 
-/**
- * The quarter scroller's scroll: the opening quarter, one passive scroll
- * listener a frame for the overview window, pointers, edges, slider value
- * and the quarter in view, and `select` / `grab` for the switch and the
- * overview's slider.
- */
 export default function useQuarterScroll(opening: number, year: number) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const windowRef = useRef<HTMLSpanElement>(null);

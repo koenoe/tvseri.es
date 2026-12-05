@@ -1,7 +1,6 @@
 import { plural } from '@tvseri.es/utils';
 import type { PopularItem } from '@/lib/stats/loaders';
 
-/** How many posters sit in a row */
 export const POPULAR_SLOTS = 5;
 
 /**

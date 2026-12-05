@@ -16,7 +16,6 @@ vi.mock('@/components/motion/useMaxFeatures', async () => {
   };
 });
 
-/** The screen: wide (desktop) or a phone */
 const screenIs = (wide: boolean) => {
   window.matchMedia = ((query: string) => ({
     addEventListener: () => {},

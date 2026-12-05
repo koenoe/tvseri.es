@@ -17,12 +17,6 @@ import {
 } from './model';
 import YearFrame, { GAP, PITCH } from './YearFrame';
 
-/**
- * "Every day": the active-days
- * count and a Less/More legend over a heatmap of the year, then the streak,
- * the busiest day and the busiest week. Desktop draws the year as 53 week
- * columns with month labels; the phone draws twelve small months.
- */
 export default async function EveryDay({ user, year }: SectionProps) {
   const daily = await getDaily(user.id, year);
   if (isUnavailable(daily)) {
@@ -68,7 +62,6 @@ export default async function EveryDay({ user, year }: SectionProps) {
   );
 }
 
-/** "Less ▢▢▢▢▢ More", desktop only */
 function Legend() {
   return (
     <span className="ml-auto inline-flex items-center gap-[3px] text-caption text-white/60 max-md:hidden">
@@ -85,10 +78,8 @@ function Legend() {
   );
 }
 
-/** The legend to the right of the name and the count */
 const LEGEND = <Legend />;
 
-/** The drawing's height: seven days, Monday to Sunday */
 const DRAWING_HEIGHT = 7 * PITCH - GAP;
 /**
  * The weeks a year spans (54 only in a leap year that starts on a Sunday,
@@ -96,18 +87,15 @@ const DRAWING_HEIGHT = 7 * PITCH - GAP;
  */
 const USUAL_WEEKS = 53;
 
-/** The skeleton's drawing: the year's squares as one block */
 const drawingGhostStyle = {
   height: DRAWING_HEIGHT,
   width: USUAL_WEEKS * PITCH - GAP,
 };
 
 /**
- * The block while it streams. Desktop: the heatmap's own frame (the same
- * sideways scroller at the year's width, so a scrollbar takes the same room)
- * with a bar for the months and a block for the squares, then the meta row.
- * A phone: the twelve months (four rows of up to six weeks) and two meta
- * rows, 598px with the card's padding.
+ * Desktop: the heatmap's own frame (the same sideways scroller at the year's
+ * width, so a scrollbar takes the same room). A phone: 598px with the card's
+ * padding.
  */
 export function EveryDaySkeleton() {
   return (

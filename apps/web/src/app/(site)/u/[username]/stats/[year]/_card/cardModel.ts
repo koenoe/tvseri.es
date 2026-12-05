@@ -11,9 +11,8 @@ import { formatStatsRuntime, formatYearHours } from '../_lib/format';
 import { headline } from '../_lib/sentence';
 
 /**
- * What the share card says, derived from the page's own reads:
- * only what the public page shows. Pure, so the route, the og:image and the
- * tests share it.
+ * Derived from the page's own reads: only what the public page shows. Pure, so
+ * the route, the og:image and the tests share it.
  */
 
 /** The story's wall holds the top 10, the square's the top 6 */
@@ -52,7 +51,6 @@ export type CardModel = Readonly<{
   streak: CardStreak | null;
   /** Most hours first, at most 10; empty under 3 shows (no wall) */
   top: ReadonlyArray<CardShow>;
-  /** The #1 show's hours ("36h"), the wall's only label */
   topHours: string | null;
 }>;
 
@@ -145,7 +143,6 @@ export function cardStreak(
   };
 }
 
-/** This year has more shows than every other year with stats */
 export const mostShowsYet = (current: number, others: ReadonlyArray<number>) =>
   others.length > 0 && others.every((other) => current > other);
 

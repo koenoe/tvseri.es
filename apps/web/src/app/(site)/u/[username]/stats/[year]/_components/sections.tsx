@@ -20,7 +20,6 @@ export type StatsBlock = Readonly<{
   title: (props: SectionProps) => string;
   Component: ComponentType<SectionProps>;
   fallback: ReactNode;
-  /** The phone leaves it out */
   phoneHidden?: boolean;
 }>;
 
@@ -38,10 +37,6 @@ const block = (
   title: typeof title === 'string' ? () => title : title,
 });
 
-/**
- * The main column under the header, one block
- * per row, or two side by side on desktop.
- */
 export const STATS_ROWS: ReadonlyArray<ReadonlyArray<StatsBlock>> = [
   [
     block(

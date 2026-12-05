@@ -21,10 +21,8 @@ import type { YearRow } from './years';
 const YEARS_CLASSES = '-mx-gutter mt-3 overflow-hidden px-gutter pt-3.5 pb-4';
 
 /**
- * The phone's identity and years (in the Stats layout, so a year switch
- * keeps it): a short header (the handle, one meta line) and the Years pill
- * row, the URL's year filled white (`YearPills`). "More" opens the full list
- * in a bottom sheet (more than one year).
+ * The phone's identity and years (in the Stats layout, so a year switch keeps
+ * it). "More" opens the full list in a bottom sheet (more than one year).
  */
 export default async function PhoneHead({
   params,
@@ -107,7 +105,6 @@ function Pill({ row, username }: Readonly<{ row: YearRow; username: string }>) {
   );
 }
 
-/** The Years pills */
 const PILL_GHOSTS = [0, 1, 2];
 
 /**

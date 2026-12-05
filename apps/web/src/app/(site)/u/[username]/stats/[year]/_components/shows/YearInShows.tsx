@@ -13,11 +13,7 @@ import {
 } from './model';
 import TimelineBoard from './TimelineBoard';
 
-/**
- * "The year in shows": series by week, the span between the first and last
- * watch, a tick or a cyan dot at the end, hours on the right. The rules
- * (finished, still watching, top 20) live in `model.ts`.
- */
+/** The rules (finished, still watching, top 20) live in `model.ts`. */
 export default async function YearInShows({ state, user, year }: SectionProps) {
   const [shows, finished, clock] = await Promise.all([
     getShows(user.id, year),
@@ -53,9 +49,7 @@ export default async function YearInShows({ state, user, year }: SectionProps) {
   );
 }
 
-/** The timeline's rows (a year's top series) */
 const TIMELINE_ROWS = Array.from({ length: 20 }, (_, n) => n);
-/** A phone lists the first 16 */
 const PHONE_GHOST_ROWS = TIMELINE_ROWS.slice(0, PHONE_ROWS);
 
 /** Desktop: the lane's height with its 20 rows, month header, legend and footer */
@@ -74,10 +68,8 @@ const PHONE_GHOST = cn(
   PULSE,
 );
 
-/** The header's link, a block of its own */
 const LINK_GHOST = cn('hidden h-[38px] w-[248px] rounded-10 md:block', PULSE);
 
-/** A phone row: its title, then its line */
 function PhoneRowGhost() {
   return (
     <span className="flex h-14 shrink-0 flex-col gap-0.5 py-[7px]">

@@ -6,7 +6,6 @@ import { getWeekly, isUnavailable, type Loaded } from '@/lib/stats/loaders';
 import { WEEKS } from '@/lib/stats/weeks';
 import { yearLabel } from './model';
 
-/** One year of the Years submenu: its label, count and weekly sparkline */
 export type YearRow = Readonly<{
   year: number;
   label: string;

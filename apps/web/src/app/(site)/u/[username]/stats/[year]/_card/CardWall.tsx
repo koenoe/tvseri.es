@@ -5,8 +5,8 @@ import type { CardLayout } from './layout';
 import { type WallCell, wallLayout } from './wall';
 
 /**
- * The poster wall for `next/og` (satori: absolutely positioned boxes, inline
- * styles only). `posters` are data URLs by rank; null draws the title tile.
+ * Satori: absolutely positioned boxes, inline styles only. `posters` are data
+ * URLs by rank; null draws the title tile.
  */
 
 /**
@@ -73,7 +73,6 @@ export default function CardWall({
   );
 }
 
-/** "36h" on the #1 poster */
 function HoursChip({
   cell,
   hours,

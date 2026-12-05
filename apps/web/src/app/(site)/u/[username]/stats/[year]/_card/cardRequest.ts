@@ -96,7 +96,6 @@ export function cardYearMessage(year: number, state: YearState): string | null {
   return state === 'current' ? `No card for ${year} so far` : 'Not found';
 }
 
-/** The card's URL, for the share UI's previews and downloads */
 export function cardPath(
   username: string,
   year: number,

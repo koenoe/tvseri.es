@@ -19,7 +19,6 @@ export type TileIcon =
   | 'streak'
   | 'favorites';
 
-/** The change line of a tile: cyan ↑ / pink ↓ with the change, then "vs. …" */
 export type TileDelta = Readonly<{
   direction: 'up' | 'down' | null;
   /** "35%" or "34"; null when nothing changed */
@@ -206,7 +205,6 @@ export function streakBracket(
   };
 }
 
-/** This year's streak beats the longest of every other year */
 export const longestStreakYet = (
   streak: number,
   others: ReadonlyArray<number>,

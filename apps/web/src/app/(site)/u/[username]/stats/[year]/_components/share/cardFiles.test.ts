@@ -49,7 +49,6 @@ describe('cardPending', () => {
     await done;
     expect(cardPending(path)).toBe(false);
 
-    // and a retry fetches it again
     const again = prefetchCard(path);
     expect(cardPending(path)).toBe(true);
     fetch.fail(new Error('offline'));

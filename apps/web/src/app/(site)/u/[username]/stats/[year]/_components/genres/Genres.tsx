@@ -8,11 +8,6 @@ import Lane, { LaneGhost } from '../ui/Lane';
 import { ROW_LIFT } from '../ui/rowLift';
 import { type GenreRow, genreRows, PHONE_ROWS } from './model';
 
-/**
- * "Genres": one row per genre with a bar against
- * the top genre (white; the others white/40) and its show count. The phone
- * keeps the top six with narrower columns.
- */
 export default async function Genres({ user, year }: SectionProps) {
   const items = await getGenres(user.id, year);
   if (isUnavailable(items)) {
@@ -36,7 +31,6 @@ export default async function Genres({ user, year }: SectionProps) {
   );
 }
 
-/** A genre's row: name, bar, count; hover lifts the row and whitens the bar */
 function Row({
   hiddenOnPhone,
   row,

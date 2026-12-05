@@ -1,7 +1,6 @@
 import { plural } from '@tvseri.es/utils';
 import { pad2 } from '@/lib/format/pad2';
 
-/** Plural weekday names, Monday first ("Fridays") */
 export const WEEKDAY_NAMES = [
   'Mondays',
   'Tuesdays',
@@ -76,7 +75,6 @@ export function daytimeText(
 export const hourRange = (hour: number) =>
   `${pad2(hour)}:00 – ${pad2((hour + 1) % 24)}:00`;
 
-/** A bar's height as a fraction of the highest bar */
 export const barHeightRatio = (value: number, max: number) =>
   max > 0 ? Math.round((value / max) * 10000) / 10000 : 0;
 

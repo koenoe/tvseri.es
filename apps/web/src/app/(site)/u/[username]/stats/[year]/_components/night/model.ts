@@ -22,7 +22,6 @@ export type NightSeries = Readonly<{
   seriesId: number;
   title: string;
   slug: string;
-  /** That show's episodes of the night */
   items: ReadonlyArray<StatsNightEpisode>;
 }>;
 

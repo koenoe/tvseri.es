@@ -16,6 +16,5 @@ export type ShareCard = Readonly<{
 export const displayLink = (host: string, path: string) =>
   `${host.replace(/^www\./, '')}${path}`;
 
-/** "1080 × 1080" */
 export const sizeLabel = (format: CardFormat) =>
   `${CARD_SIZES[format].width} × ${CARD_SIZES[format].height}`;

@@ -7,12 +7,11 @@ import cn from '@/lib/cn';
 import { barHeightRatio, peakIndex } from './model';
 
 /**
- * A row of bars: each as tall as its share of the highest, at
- * least 2px, the peak white, hovering one whitens it and shows its tooltip
- * (mouse only: the bars are hidden from assistive tech and a visually hidden
- * table stands in for them). The height is `--bar-h` (set per breakpoint by
- * the caller). Drawn here from the counts: drawn on the server, each bar and
- * its tooltip were written twice, as HTML and again in the page's payload.
+ * Each as tall as its share of the highest, at least 2px. Mouse only: the bars
+ * are hidden from assistive tech and a visually hidden table stands in for
+ * them. The height is `--bar-h` (set per breakpoint by the caller). Drawn here
+ * from the counts: drawn on the server, each bar and its tooltip were written
+ * twice, as HTML and again in the page's payload.
  */
 export default function Bars({
   className,

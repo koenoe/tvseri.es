@@ -23,12 +23,7 @@ const CAPTION = 'text-caption text-white/60';
 const HOUR_CAPTION = cn(CAPTION, 'mt-2 flex justify-between tabular-nums');
 const WEEKDAY_CAPTION = cn(CAPTION, 'mt-2 flex gap-2');
 
-/**
- * "When {name} watches": the busiest weekday and hour as a headline, the
- * share after 8 pm and where the daytime watching falls, the 24 hour bars and
- * the 7 weekday bars (the peak white), and a note on bulk marks left out.
- * The phone keeps the headline and the hour bars only.
- */
+/** The phone keeps the headline and the hour bars only. */
 export default async function WhenWatches({ user, year }: SectionProps) {
   const when = await getWhen(user.id, year);
   const title = `When ${user.username} watches`;
@@ -83,7 +78,6 @@ export default async function WhenWatches({ user, year }: SectionProps) {
   );
 }
 
-/** Each hour bar's tooltip: "9 pm – 10 pm" */
 const HOUR_TIPS = Array.from({ length: 24 }, (_, hour) => hourRange(hour));
 
 /**

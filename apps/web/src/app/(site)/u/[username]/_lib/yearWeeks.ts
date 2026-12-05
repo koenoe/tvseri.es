@@ -7,7 +7,6 @@
  * one (Next restores history synchronously).
  */
 
-/** The navigation type the "{year} so far" Stats link adds */
 export const TO_STATS = 'to-stats';
 
 /** The pair's name: one strip and one chart per page */

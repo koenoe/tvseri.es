@@ -7,11 +7,8 @@ const DOT = { strokeLinecap: 'round', strokeWidth: 2.6 } as const;
 const VIEW_BOX = `0 0 ${MAP_SIZE.width} ${MAP_SIZE.height}`;
 
 /**
- * The dotted world map with the year's countries lit by how many series came
- * from each. Each country path carries a `<title>` ("United Kingdom: 13
- * series"), its code as `data-country` and `hoverClassName`. Drawn here from
- * the countries: drawn on the server, its dots (some 40 KB of path) were written
- * twice, as HTML and again in the page's payload.
+ * Drawn here from the countries: drawn on the server, its dots (some 40 KB of
+ * path) were written twice, as HTML and again in the page's payload.
  */
 export default function WorldMap({
   countries,

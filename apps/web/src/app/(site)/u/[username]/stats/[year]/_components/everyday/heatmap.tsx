@@ -45,7 +45,6 @@ const WEEKDAYS = WEEKDAY_LABELS.map((name, index) => (
   </span>
 ));
 
-/** The year as 53 week columns with weekday and month labels (desktop) */
 function YearHeatmap({
   counts,
   username,
@@ -92,7 +91,6 @@ function MonthLabel({
   );
 }
 
-/** Twelve small months, three across */
 function PhoneMonths({
   counts,
   year,
@@ -152,9 +150,8 @@ const byStep = (cells: ReadonlyArray<HeatCell>) =>
   STEP_FILLS.map((_, step) => cells.filter((cell) => cell.step === step));
 
 /**
- * One heatmap: a rounded square per day, `col` across and `row` down, in its
- * step's fill. Blank days have no square. A square gets its tooltip (a
- * `<title>`, "Sat Jan 4 · 4 episodes") the first time the pointer is on it.
+ * Blank days have no square. A square gets its tooltip (a `<title>`, "Sat Jan 4
+ * · 4 episodes") the first time the pointer is on it.
  */
 function Heatmap({
   cells,

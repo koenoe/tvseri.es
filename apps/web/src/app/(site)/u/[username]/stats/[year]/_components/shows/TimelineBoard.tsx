@@ -27,7 +27,6 @@ import QuarterScroller from './QuarterScroller';
 import SortSwitch from './SortSwitch';
 import TimelineRowView from './TimelineRowView';
 
-/** The link that opens the rest of the shows in place */
 function MoreLink({
   className,
   expanded,
@@ -67,11 +66,9 @@ function MoreLink({
 }
 
 /**
- * The year in shows: the
- * sort control, the lane with the months, one row per show, the legend and
- * the rest of the shows behind "All 71 shows". A phone shows the year a
- * quarter at a time under an overview of all of it (`QuarterScroller`).
- * Gets only the trimmed row models; the server did the rules.
+ * A phone shows the year a quarter at a time under an overview of all of it
+ * (`QuarterScroller`). Gets only the trimmed row models; the server did the
+ * rules.
  */
 export default function TimelineBoard({
   moreEpisodes,
@@ -191,7 +188,6 @@ export default function TimelineBoard({
                       row={row}
                     />
                   );
-                  // only the rows past the top 20 come and go
                   return row.rank < TOP_ROWS ? (
                     view
                   ) : (

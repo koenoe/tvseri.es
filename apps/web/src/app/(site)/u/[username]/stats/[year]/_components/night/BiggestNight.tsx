@@ -50,7 +50,6 @@ import {
 /** The night's picture layer, on the show's colour (white at 5% without one) */
 const NIGHT_PICTURE = cn(PICTURE_LAYER, 'bg-white/5');
 
-/** The Card variant's crop */
 const NIGHT_BACKDROP = titleArt({ variant: 'card' }).backdrop;
 
 /** The art a night's show brings, or nothing when it can't be read */
@@ -63,10 +62,8 @@ async function artOf(seriesId: number | undefined): Promise<SeriesArt | null> {
 }
 
 /**
- * "Biggest night": the evening with the most
- * episodes as a backdrop card linking to the show (badge, how much of the
- * show it was, date, episodes, runtime), then "Also big" and the year's
- * longest binge. The phone shows the card alone.
+ * "Biggest night": the evening with the most episodes. The phone shows the card
+ * alone.
  */
 export default async function BiggestNight({ user, year }: SectionProps) {
   const [when, shows] = await Promise.all([
@@ -124,11 +121,7 @@ export default async function BiggestNight({ user, year }: SectionProps) {
   );
 }
 
-/**
- * The backdrop card, the Card variant (`TitleArt`): the show's backdrop under
- * its shade, the title treatment, the episode badge
- * with the line, and the date, episodes and runtime, the same at every width.
- */
+/** The backdrop card, the same at every width. */
 function NightCard({
   art,
   night,

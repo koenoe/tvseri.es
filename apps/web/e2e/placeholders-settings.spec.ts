@@ -1,4 +1,6 @@
 import type { ConnectionStatus } from '@tvseri.es/schemas';
+import { expectHydrated, open } from './helpers';
+import { watchRequests } from './helpers/network';
 import {
   expectParity,
   expectSameBox,
@@ -6,6 +8,7 @@ import {
   parityTable,
 } from './helpers/parity';
 import { measureNoScriptParity } from './helpers/placeholders';
+import { prefetched } from './helpers/prefetched';
 import { releaseHeld, signInAs, stubFault } from './helpers/session';
 import { expect, type Locator, test } from './helpers/test';
 import { NOT_CONNECTED } from './stub-api/fixtures/settings/connectionStatus';
@@ -111,12 +114,25 @@ for (const width of [1440, 390]) {
       await signInAs(context, 'alex');
       const row = page.getByRole('listitem', { name: /^Netflix, 1 of/ });
       const name = row.locator('b');
-      // The page once before the hold, so the held load has the app's CSS,
-      // fonts and code cached: on a slow machine a cold load alone took
-      // most of the web's 10 s fetch timeout (FETCH_TIMEOUT), which the
-      // hold must end inside, or the row gets no status at all.
-      await page.goto('/settings/streaming-services');
-      await expect(name).toBeVisible();
+      // The hold has to end inside the web's 10 s fetch timeout
+      // (FETCH_TIMEOUT), or the row gets no status at all. A hard load put
+      // the browser booting the app inside it, which a loaded machine
+      // stretched past 15 s. So the app boots first, and only a client
+      // navigation's render is held: the page booted, its link prefetches
+      // answered (each is another server render the held one would wait
+      // behind), and the section's shell prefetched.
+      const fetches = watchRequests(page);
+      const servicesShell = prefetched(
+        page,
+        (path) => path === '/settings/streaming-services',
+      );
+      await open(page, '/settings');
+      const services = page
+        .getByRole('navigation', { name: 'Settings' })
+        .getByRole('link', { name: /Streaming services/ });
+      await expectHydrated(services);
+      await servicesShell;
+      await fetches.settled();
       // its status is held back until the ghosts have been read
       await stubFault('alex', {
         body: world === 'linked' ? linked() : NOT_CONNECTED,
@@ -124,8 +140,7 @@ for (const width of [1440, 390]) {
         mode: 'answer',
         path: '/me/connections/netflix',
       });
-      // not waiting for the load: the statuses stream in before it
-      await page.goto('/settings/streaming-services', { waitUntil: 'commit' });
+      await services.click();
       await expect(name).toBeVisible();
       // the ghost's reads go out together: each round trip lengthens the hold
       const [, , ghostName, ghostColumn] = await Promise.all([

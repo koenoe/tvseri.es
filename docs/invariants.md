@@ -39,6 +39,7 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | cache-1 | one lifetime per profile: a `use cache` profile keeps what its Cache-Control header says: fresh for s-maxage, then stale-while-revalidate, browsers max-age | `apps/web/src/lib/cache/cacheLifeProfiles.property.test.ts` |
 | calendar-1 | the calendar’s days: hold every episode dated in the window once, on its air day, in one ticket per show, season and day, in any order of the shows | `apps/api/src/lib/calendar/build.property.test.ts` |
 | calendar-2 | the calendar’s months: Previous and Next land in the month that many on, on the same day or that month’s last; a month’s grid is six weeks from a Monday holding every day of it | `apps/web/src/app/(site)/u/[username]/(profile)/calendar/_lib/calendarDates.property.test.ts` |
+| calendar-3 | the coming season of a running show (No date yet, Next season) is never one that has already started, whatever TMDB counts as aired | `apps/api/src/lib/nextSeason.property.test.ts` |
 | counters-1 | a batch moves the sources by what it moves the count | `apps/api/test/watchedCounters.property.test.ts` |
 | counters-2, counters-3 | specials never move a counter, a MODIFY never moves the count or runtime (even one that changes it), and the sources move by where the record came from | `apps/api/test/watchedCounters.property.test.ts` |
 | counters-4 | and so does the heal's read of the partition | `apps/api/test/watchedCounters.property.test.ts` |

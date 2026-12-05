@@ -70,18 +70,14 @@ export {
 } from './overview/comingUp';
 export { buildOutNow } from './overview/outNow';
 export { buildPaused, isStale, needsNextAirDate } from './overview/paused';
+export { type UpNextPlace, upNextPlaceOf } from './overview/place';
 export {
   analyzeShow,
   bingeSeasonOf,
   type ShowState,
   type WatchedEpisode,
 } from './overview/showState';
-export {
-  buildUpNext,
-  type UpNextPlace,
-  upNextPlaceOf,
-  upNextStates,
-} from './overview/upNext';
+export { buildUpNext, upNextStates } from './overview/upNext';
 export {
   seriesViewerState,
   viewerStateSeriesOf,

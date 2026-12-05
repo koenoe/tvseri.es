@@ -4,7 +4,7 @@ import { caughtUpState } from '../series/caughtUp';
 import type { CountedSeason } from '../series/episodeKind';
 import type { ShowProgress } from '../series/progress';
 import { isOver } from '../series/status';
-import { seasonCountsOf } from './shared';
+import { seasonCountsOf } from './place';
 
 /**
  * A series as the viewer's state reads it: the API takes it from TMDB's

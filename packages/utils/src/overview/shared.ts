@@ -1,7 +1,6 @@
 import { buildPosterImageUrl } from '../buildImageUrl';
 import { episodeMinutes, minutesFor } from '../runtime/minutesFor';
-import { type CountedSeason, seasonBounds } from '../series/episodeKind';
-import type { ShowProgress } from '../series/progress';
+import { seasonBounds } from '../series/episodeKind';
 import { isOver } from '../series/status';
 import { isStopped } from '../series/stopped';
 import { isSetAside as isSetAsideByWait } from '../series/wait';
@@ -22,22 +21,6 @@ export const identity = (state: ShowState) => ({
 
 export const seasonTotal = (state: ShowState, season: number) =>
   seasonBounds(state.facts.seasons, season).count;
-
-/**
- * "3 of 15": a season's aired regular episodes watched, of its announced
- * ones (`seasonBounds`; 0 for a season the series doesn't list). From the
- * seasons and the progress alone, so a client counts as the API does.
- */
-export const seasonCountsOf = (
-  seasons: ReadonlyArray<CountedSeason>,
-  progress: Pick<ShowProgress, 'seasons'>,
-  season: number,
-) => ({
-  seasonTotal: seasonBounds(seasons, season).count,
-  seasonWatched:
-    progress.seasons.find((counts) => counts.seasonNumber === season)
-      ?.watched ?? 0,
-});
 
 export const seasonUnwatched = (state: ShowState, season: number) =>
   state.unwatched.filter((episode) => episode.season === season);

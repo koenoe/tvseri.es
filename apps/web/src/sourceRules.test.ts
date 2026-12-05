@@ -110,3 +110,29 @@ describe('the display cookie', () => {
     ).toEqual([]);
   });
 });
+
+/** `transition-all`, or `transition: all` / `transition-property: all` in CSS */
+const TRANSITION_ALL =
+  /\btransition-all\b|\btransition(?:-property)?\s*:\s*all\b/;
+
+describe('transitions', () => {
+  it('catches a seeded `all`', () => {
+    expect(
+      filesMatching(
+        [
+          seed('a.tsx', "className='transition-all duration-200'"),
+          seed('b.css', '.x { transition: all 0.2s; }'),
+          seed('c.tsx', "className='transition-[opacity,transform]'"),
+        ],
+        TRANSITION_ALL,
+      ),
+    ).toEqual(['a.tsx', 'b.css']);
+  });
+
+  it('name their properties', () => {
+    expect(
+      filesMatching(SOURCES, TRANSITION_ALL),
+      'Name the properties a transition animates (transform, opacity…), never `all`: it animates layout and colour changes nobody designed',
+    ).toEqual([]);
+  });
+});

@@ -41,7 +41,7 @@ The values live in code. This file says how to use them.
 - Reuse the pieces in `components/motion` (fold, swap, roll, flash, glide, page slide) and the easing tokens (`ease-out`, `ease-sheet`). Don't build a second set.
 - The same kind of component moves the same way everywhere: put the motion in the shared piece, not in one place.
 - Motion is never the only signal; the state also shows in colour, icon or words.
-- Animate `transform` and `opacity`, name the properties (no `transition: all`), and respect reduced motion.
+- Animate `transform` and `opacity`, and respect reduced motion.
 
 ## Before calling it done
 

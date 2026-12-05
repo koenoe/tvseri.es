@@ -59,7 +59,6 @@ describe('shelves', () => {
       all: 9,
       favourites: 2,
       finished: 3,
-      snoozed: 0,
       stopped: 1,
       'up-to-date': 0,
       watching: 2,
@@ -100,7 +99,7 @@ describe('shelves', () => {
   });
 });
 
-describe('Up to date and Snoozed', () => {
+describe('Up to date, and a snoozed show on Watching', () => {
   const library = [
     entry(1, 'Severance', { activeAt: 100, snoozedAt: 900, snoozedUntil: 5 }),
     entry(2, 'The Bear', { activeAt: 300 }),
@@ -110,20 +109,19 @@ describe('Up to date and Snoozed', () => {
     entry(5, 'Pluribus', { finishedAt: 500, upToDateAt: 500 }),
   ];
 
-  it('counts them on their own shelves; a snoozed show leaves Watching', () => {
+  it('counts Up to date on its own shelf; a snoozed show stays on Watching', () => {
     expect(shelfCounts(library)).toEqual({
       all: 5,
       favourites: 0,
       finished: 2,
-      snoozed: 1,
       stopped: 0,
       'up-to-date': 2,
-      watching: 1,
+      watching: 2,
       watchlist: 0,
     });
     expect(shelvesOf(library[0]!)).toMatchObject({
       snoozed: true,
-      watching: false,
+      watching: true,
     });
     expect(shelvesOf(library[2]!)).toMatchObject({
       finished: false,
@@ -139,19 +137,18 @@ describe('Up to date and Snoozed', () => {
     });
   });
 
-  it('sorts Up to date by when caught up, and Snoozed by when snoozed', () => {
+  it('sorts Up to date by when caught up', () => {
     expect(ids(page({ shelf: 'up-to-date', sort: 'recent' }))).toEqual([]);
-    const shelf = (name: 'up-to-date' | 'snoozed') =>
+    expect(
       ids(
         queryShelf(library, {
           limit: 24,
           owner: true,
-          shelf: name,
+          shelf: 'up-to-date',
           sort: 'recent',
         }),
-      );
-    expect(shelf('up-to-date')).toEqual([5, 3]);
-    expect(shelf('snoozed')).toEqual([1]);
+      ),
+    ).toEqual([5, 3]);
   });
 });
 

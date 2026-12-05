@@ -217,27 +217,21 @@ for (const viewport of SIZES) {
       expectParity(measured, { maxShift: 0.02 });
     });
 
-    // 5 Dec 2026: a refresh of Snoozed moved every shelf under it. The
-    // shelf on screen is always a row, so its ghost draws it too, even one
-    // left out at 0 (alex's Snoozed is empty; a visitor's ghost leaves out
-    // Stopped)
-    for (const { path, viewer } of [
-      { path: '/u/alex/library/snoozed', viewer: 'alex' },
-      { path: '/u/alex/library/stopped', viewer: 'nina' },
-    ] as const) {
-      test(`the nav's ghost has the shelf on screen (${path} as ${viewer})`, async ({
-        browser,
-      }) => {
-        const measured = await measureNoScriptParity(browser, {
-          names: ['shelf-nav'],
-          path,
-          viewer,
-          viewport,
-          visitor: viewer !== 'alex',
-        });
-        expectParity(measured, { maxShift: 0.02 });
+    // 5 Dec 2026: a refresh of a shelf left out at 0 moved every shelf
+    // under it. The shelf on screen is always a row, so its ghost draws it
+    // too, even one left out at 0 (a visitor's ghost leaves out Stopped)
+    test('the nav’s ghost has the shelf on screen (/u/alex/library/stopped as nina)', async ({
+      browser,
+    }) => {
+      const measured = await measureNoScriptParity(browser, {
+        names: ['shelf-nav'],
+        path: '/u/alex/library/stopped',
+        viewer: 'nina',
+        viewport,
+        visitor: true,
       });
-    }
+      expectParity(measured, { maxShift: 0.02 });
+    });
 
     // Data-dependent length: the diary's frame and width are exact (its
     // first month header and day rows use the diary's own boxes; later

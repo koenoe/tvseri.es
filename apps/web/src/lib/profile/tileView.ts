@@ -9,7 +9,6 @@ import {
 import { formatRuntime, initialOf, type LibraryLetter } from '@tvseri.es/utils';
 
 import { spokenAirDate } from '@/lib/format/airDate';
-import { formatMonthDay } from '@/lib/format/calendarDay';
 import {
   formatMonthYear,
   formatMonthYearSpoken,
@@ -30,7 +29,7 @@ export type TileFactKind =
   | 'runtime'
   /** "Seen, no date": finished with every episode "I don't remember" */
   | 'seen'
-  /** "Back Mar 4", or "Snoozed" */
+  /** "Snoozed" */
   | 'snoozed'
   /** Where a show was stopped ("S03E02"), or "Stopped" */
   | 'stopped'
@@ -199,15 +198,6 @@ function returnFacts(item: LibraryItem): ReadonlyArray<TileFact> {
 }
 
 /**
- * Snoozed: "Back Mar 4", the day it is back on Watching (never more than
- * three months off, so no year); "Snoozed" from an API that sends no date
- */
-const snoozeFact = (item: LibraryItem): TileFact =>
-  item.snoozedUntil === undefined
-    ? SNOOZED
-    : { kind: 'snoozed', text: `Back ${formatMonthDay(item.snoozedUntil)}` };
-
-/**
  * The owner's own state of a favourite: where it stopped, "Finished Mar
  * 15", "Up to date", "Snoozed", "Watching S02"
  */
@@ -224,6 +214,7 @@ function stateFacts(
   if (item.on.upToDate) {
     return [UP_TO_DATE];
   }
+  // a snoozed series is on Watching too: the snooze says more
   if (item.on.snoozed) {
     return [SNOOZED];
   }
@@ -238,13 +229,13 @@ function stateFacts(
   return null;
 }
 
-/** All shows: one state per show, the strongest first */
+/** All shows: one state per show, the strongest first (a snooze over the Watching it sits on) */
 function allFact(on: LibraryOn): TileFact {
-  if (on.watching) {
-    return { kind: 'watching', text: 'Watching' };
-  }
   if (on.snoozed) {
     return SNOOZED;
+  }
+  if (on.watching) {
+    return { kind: 'watching', text: 'Watching' };
   }
   if (on.stopped) {
     return { kind: 'stopped', text: 'Stopped' };
@@ -277,8 +268,6 @@ function metaOf(
         : [finishedFact(item, item.finishedAt, now)];
     case 'up-to-date':
       return returnFacts(item);
-    case 'snoozed':
-      return [snoozeFact(item)];
     case 'favourites':
       return stateFacts(item, now) ?? sizeFacts(item).slice(0, 1);
     case 'stopped':

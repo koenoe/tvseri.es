@@ -674,7 +674,7 @@ describe('S: Snooze', () => {
     signOut();
   });
 
-  it('a Snoozed shelf tile: Back to watching closes the Remote and the tile leaves', async () => {
+  it('a snoozed tile: Back to watching closes the Remote and onLeave runs', async () => {
     const signOut = signedIn();
     const onLeave = vi.fn();
     const onSnooze = vi.fn();

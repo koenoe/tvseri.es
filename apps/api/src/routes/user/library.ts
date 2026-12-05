@@ -30,7 +30,7 @@ app.get('/:id/library', user(), requireAuth(), async (c) => {
 // One page of a shelf, every shelf for any signed-in viewer; the visitor
 // filters (`with`) are computed for the token's user, never a given id.
 app.get(
-  '/:id/library/:shelf{watching|up-to-date|watchlist|snoozed|finished|stopped|favourites|all}',
+  '/:id/library/:shelf{watching|up-to-date|watchlist|finished|stopped|favourites|all}',
   user(),
   requireAuth(),
   vValidator('query', LibraryQuerySchema),

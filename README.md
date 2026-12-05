@@ -8,7 +8,7 @@ Track the TV series you watch, and find the ones you haven't seen yet.
 - **Discover** with landings per genre, theme, network, country, language and decade
 - **Series pages** with seasons, specials, IMDb ratings per episode and where to watch in your region
 - **Tracking** per episode, season or series, with Undo on every mark
-- **Library** (watching, up to date, watchlist, snoozed, stopped, finished, favourites), a **History** diary and yearly **Stats** with a share card
+- **Library** (watching, up to date, watchlist, stopped, finished, favourites), a **History** diary and yearly **Stats** with a share card
 - **Circle**: follow people and see how your taste matches theirs, and what they watch that you don't
 - **Sync** your history from Netflix, Prime Video, BBC iPlayer, HBO Max, Apple TV+, Paramount+ and Disney+ through the browser extension, **import** a CSV, and scrobble from **Plex** through a personal webhook
 - **Person pages** with a career timeline, known-for work and awards

@@ -42,14 +42,17 @@ export type LibraryEntry = Readonly<{
   snoozedUntil: number | null;
 }>;
 
+/** In progress and not stopped: Watching, a snoozed show too */
 const isWatching = (entry: LibraryEntry) =>
-  entry.activeAt !== null &&
-  entry.stoppedAt === null &&
-  entry.snoozedAt === null;
+  entry.activeAt !== null && entry.stoppedAt === null;
+
+/** Watching and not set aside by a snooze: what someone watches now */
+const isWatchingNow = (entry: LibraryEntry) =>
+  isWatching(entry) && entry.snoozedAt === null;
 
 /**
- * For owner and visitors alike: Watching leaves stopped and snoozed shows out;
- * Snoozed holds only shows still in progress.
+ * For owner and visitors alike: Watching leaves stopped shows out and keeps
+ * snoozed ones (its Snoozed filter, `queryShelf`).
  */
 export const isOnShelf = (
   entry: LibraryEntry,
@@ -62,8 +65,6 @@ export const isOnShelf = (
       return entry.upToDateAt !== null;
     case 'watchlist':
       return entry.watchlistAt !== null;
-    case 'snoozed':
-      return entry.activeAt !== null && entry.snoozedAt !== null;
     case 'finished':
       return entry.finishedAt !== null;
     case 'favourites':
@@ -96,8 +97,6 @@ export const shelfDate = (entry: LibraryEntry, shelf: LibraryShelf): number => {
       return entry.upToDateAt ?? 0;
     case 'watchlist':
       return entry.watchlistAt ?? 0;
-    case 'snoozed':
-      return entry.snoozedAt ?? 0;
     case 'finished':
       return entry.finishedAt ?? 0;
     case 'favourites':
@@ -112,7 +111,7 @@ export const shelfDate = (entry: LibraryEntry, shelf: LibraryShelf): number => {
 export const shelvesOf = (entry: LibraryEntry): LibraryOn => ({
   favourite: entry.favouriteAt !== null,
   finished: entry.finishedAt !== null,
-  snoozed: isOnShelf(entry, 'snoozed'),
+  snoozed: isWatching(entry) && entry.snoozedAt !== null,
   stopped: entry.stoppedAt !== null,
   upToDate: entry.upToDateAt !== null,
   watching: isWatching(entry),
@@ -123,15 +122,10 @@ export const shelvesOf = (entry: LibraryEntry): LibraryOn => ({
  * What a followed person does with a show, as the show page's Your circle
  * names it: their strongest shelf of the states' own order
  * (`SERIES_CIRCLE_STATES`), null on none. Watching leaves a stopped show
- * out (`shelvesOf`); a snoozed one is set aside, still theirs to watch, so
- * it reads as watching.
+ * out and keeps a snoozed one (`shelvesOf`): still theirs to watch.
  */
-export const circleStateOf = (on: LibraryOn): SeriesCircleState | null => {
-  const shelves = on.snoozed ? { ...on, watching: true } : on;
-  return (
-    SERIES_CIRCLE_STATES.find(({ shelf }) => shelves[shelf])?.state ?? null
-  );
-};
+export const circleStateOf = (on: LibraryOn): SeriesCircleState | null =>
+  SERIES_CIRCLE_STATES.find(({ shelf }) => on[shelf])?.state ?? null;
 
 /** All counts each show once. */
 export const shelfCounts = (
@@ -143,7 +137,6 @@ export const shelfCounts = (
     all: entries.length,
     favourites: count('favourites'),
     finished: count('finished'),
-    snoozed: count('snoozed'),
     stopped: count('stopped'),
     'up-to-date': count('up-to-date'),
     watching: count('watching'),
@@ -174,14 +167,14 @@ export const toLibraryIds = (
   };
 };
 
-/** What someone is watching now: their latest In progress show they haven't stopped */
+/** What someone is watching now: their latest In progress show they haven't stopped or snoozed */
 export const watchingNow = (
   entries: ReadonlyArray<LibraryEntry>,
 ): WatchingNow | null => {
   let latest: LibraryEntry | null = null;
   for (const entry of entries) {
     if (
-      isWatching(entry) &&
+      isWatchingNow(entry) &&
       (!latest ||
         (entry.activeAt ?? 0) > (latest.activeAt ?? 0) ||
         ((entry.activeAt ?? 0) === (latest.activeAt ?? 0) &&

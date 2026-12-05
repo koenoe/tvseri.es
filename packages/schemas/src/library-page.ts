@@ -11,14 +11,13 @@ import { EpisodeCodeSchema } from './series-prefs';
 
 /**
  * The shelves, in the shelf nav's order; every member sees each of them.
- * Up to date: caught up on a series still running (`caughtUpState`);
- * Snoozed: set aside from Watching until a date (`isSnoozed`).
+ * Up to date: caught up on a series still running (`caughtUpState`). A
+ * snoozed series (`isSnoozed`) stays on Watching, under its Snoozed filter.
  */
 export const LIBRARY_SHELVES = [
   'watching',
   'up-to-date',
   'watchlist',
-  'snoozed',
   'stopped',
   'finished',
   'favourites',
@@ -34,14 +33,13 @@ export type LibraryShelf = v.InferOutput<typeof LibraryShelfSchema>;
  * - `last` "Last watched", `left` "Most left", `az` "A–Z" (The/A/An ignored)
  * - `newest` / `oldest` "Newest / Oldest added"
  * - `recent`: "Recently finished" / "Recently caught up" / "Recently
- *   added" / "Recently stopped" / "Recently snoozed"
+ *   added" / "Recently stopped"
  * - `active` "Recently active"
  */
 export const LIBRARY_SORTS = {
   all: ['active', 'az'],
   favourites: ['recent', 'az'],
   finished: ['recent', 'az'],
-  snoozed: ['recent', 'az'],
   stopped: ['recent', 'az'],
   'up-to-date': ['recent', 'az'],
   watching: ['last', 'left', 'az'],
@@ -182,13 +180,13 @@ export const LibraryOnSchema = v.object({
   favourite: v.boolean(),
   /** Caught up on a series that is over */
   finished: v.boolean(),
-  /** In progress and snoozed (`isSnoozed`), not stopped */
+  /** In progress and snoozed (`isSnoozed`), not stopped: still on Watching */
   snoozed: v.optional(v.boolean()),
   /** Stopped (`isStopped`), for owner and visitors alike */
   stopped: v.boolean(),
   /** Caught up on a series still running (`caughtUpState`) */
   upToDate: v.optional(v.boolean()),
-  /** In progress, not stopped and not snoozed */
+  /** In progress and not stopped (a snoozed one too) */
   watching: v.boolean(),
   watchlist: v.boolean(),
 });
@@ -217,8 +215,9 @@ export const LibraryItemSchema = v.object({
   returns: v.optional(NextSeasonOutlookSchema),
   slug: v.string(),
   /**
-   * On Snoozed: when the snooze runs out (ms), as stored, so the tile says
-   * "Back Mar 4" without working the date out again. Absent elsewhere.
+   * On Watching, a snoozed series: when the snooze runs out (ms), as stored,
+   * so the tile says when it is back without working the date out again.
+   * Absent elsewhere.
    */
   snoozedUntil: v.optional(TimeSchema),
   /**
@@ -255,15 +254,11 @@ export const LibraryPageSchema = v.object({
 
 export type LibraryPage = v.InferOutput<typeof LibraryPageSchema>;
 
-/**
- * The two newer shelves are optional on the wire while the web and the API
- * deploy apart.
- */
+/** Up to date is optional on the wire while the web and the API deploy apart. */
 export const LibraryCountsSchema = v.object({
   all: v.number(),
   favourites: v.number(),
   finished: v.number(),
-  snoozed: v.optional(v.number()),
   stopped: v.number(),
   'up-to-date': v.optional(v.number()),
   watching: v.number(),

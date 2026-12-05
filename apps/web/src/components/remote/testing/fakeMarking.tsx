@@ -36,7 +36,7 @@ type FakeConfig = Readonly<{
   onSnooze?: (value: boolean) => void;
   /** Stopped at first (the Stopped shelf's tile, a stopped show's page) */
   stopped?: boolean;
-  /** Snoozed at first, until then (the Snoozed shelf's tile) */
+  /** Snoozed at first, until then (a snoozed Watching tile) */
   snoozedUntil?: number;
   status: ListStatus | null;
   /** The stored wait for the full season (none by default) */

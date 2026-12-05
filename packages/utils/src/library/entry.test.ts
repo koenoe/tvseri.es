@@ -31,16 +31,16 @@ const arbitraryEntry: fc.Arbitrary<LibraryEntry> = fc.record({
 });
 
 describe('isOnShelf', () => {
-  it('puts a snoozed show on Snoozed only while it is in progress, and never on Watching', () => {
+  it('puts every show in progress and not stopped on Watching, a snoozed one too', () => {
     fc.assert(
       fc.property(arbitraryEntry, (entry) => {
-        if (isOnShelf(entry, 'snoozed')) {
-          expect(entry.activeAt).not.toBeNull();
-          expect(isOnShelf(entry, 'watching')).toBe(false);
-        }
-        if (entry.snoozedAt !== null && entry.activeAt !== null) {
-          expect(isOnShelf(entry, 'snoozed')).toBe(true);
-        }
+        expect(isOnShelf(entry, 'watching')).toBe(
+          entry.activeAt !== null && entry.stoppedAt === null,
+        );
+        expect(shelvesOf(entry).watching).toBe(isOnShelf(entry, 'watching'));
+        expect(shelvesOf(entry).snoozed).toBe(
+          isOnShelf(entry, 'watching') && entry.snoozedAt !== null,
+        );
       }),
     );
   });
@@ -59,9 +59,6 @@ describe('isOnShelf', () => {
       fc.property(arbitraryEntry, (entry) => {
         if (isOnShelf(entry, 'up-to-date')) {
           expect(shelfDate(entry, 'up-to-date')).toBe(entry.upToDateAt);
-        }
-        if (isOnShelf(entry, 'snoozed')) {
-          expect(shelfDate(entry, 'snoozed')).toBe(entry.snoozedAt);
         }
         for (const shelf of LIBRARY_SHELVES) {
           expect(shelfDate(entry, 'all')).toBeGreaterThanOrEqual(
@@ -111,10 +108,15 @@ describe('circleStateOf', () => {
     expect(circleStateOf({ ...NONE, upToDate: true, watchlist: true })).toBe(
       'up-to-date',
     );
-    // a set-aside show is still theirs to watch
-    expect(circleStateOf({ ...NONE, snoozed: true, watchlist: true })).toBe(
-      'watching',
-    );
+    // a set-aside show is still theirs to watch: on Watching
+    expect(
+      circleStateOf({
+        ...NONE,
+        snoozed: true,
+        watching: true,
+        watchlist: true,
+      }),
+    ).toBe('watching');
   });
 
   it('is null when the show is on none of them', () => {
@@ -145,7 +147,6 @@ describe('shelfCounts', () => {
       all: 1,
       favourites: 0,
       finished: 0,
-      snoozed: 0,
       stopped: 1,
       'up-to-date': 0,
       watching: 0,
@@ -153,7 +154,7 @@ describe('shelfCounts', () => {
     });
   });
 
-  it('counts Up to date and Snoozed, a snoozed show off Watching', () => {
+  it('counts Up to date, and a snoozed show on Watching', () => {
     const blank = {
       activeAt: null,
       favouriteAt: null,
@@ -173,7 +174,7 @@ describe('shelfCounts', () => {
         { ...blank, activeAt: 4, id: 2, snoozedAt: 6, snoozedUntil: 9 },
         { ...blank, activeAt: 4, id: 3 },
       ]),
-    ).toMatchObject({ snoozed: 1, 'up-to-date': 1, watching: 1 });
+    ).toMatchObject({ 'up-to-date': 1, watching: 2 });
   });
 });
 
@@ -199,6 +200,6 @@ describe('shelvesOf', () => {
     });
     expect(
       shelvesOf({ ...entry, activeAt: 4, snoozedAt: 6, upToDateAt: null }),
-    ).toMatchObject({ snoozed: true, upToDate: false, watching: false });
+    ).toMatchObject({ snoozed: true, upToDate: false, watching: true });
   });
 });

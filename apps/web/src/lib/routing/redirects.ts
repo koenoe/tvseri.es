@@ -11,7 +11,8 @@ const USERNAME = `:username(${POSSIBLE_USERNAME})`;
 
 /**
  * The profile's list pages became shelves of the Library, Social became
- * Circle, and the Library's Hidden became Stopped. The username is held to
+ * Circle, the Library's Hidden became Stopped, and its Snoozed shelf a
+ * filter of Watching. The username is held to
  * what one can look like, so a junk handle gets the static 404 in one hop
  * instead of a redirect first.
  */
@@ -23,6 +24,7 @@ const PROFILE_REDIRECTS: ReadonlyArray<Redirect> = (
     ['finished', 'library/finished'],
     ['social', 'circle'],
     ['library/hidden', 'library/stopped'],
+    ['library/snoozed', 'library/watching?filter=snoozed'],
   ] as const
 ).map(([from, to]) => ({
   destination: `/u/:username/${to}`,

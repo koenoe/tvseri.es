@@ -17,8 +17,7 @@ import { SHELF_CHIP } from './toolbarStyles';
  * first paint). The ones left out at 0 (`data-ghost-shelf`) show as
  * `globals.css` says: the shelf on screen always, as the nav draws it at
  * any count (its route's `ShelfRouteMarker`); else yours keeps Stopped
- * (the more common case) and everyone leaves out Snoozed (a few months at
- * most).
+ * (the more common case).
  */
 function GhostShelves({
   children,

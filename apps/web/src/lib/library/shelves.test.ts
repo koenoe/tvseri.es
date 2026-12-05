@@ -13,7 +13,6 @@ describe('shelf copy', () => {
     expect(sortLabel('finished', 'recent')).toBe('Recently finished');
     expect(sortLabel('stopped', 'recent')).toBe('Recently stopped');
     expect(sortLabel('up-to-date', 'recent')).toBe('Recently caught up');
-    expect(sortLabel('snoozed', 'recent')).toBe('Recently snoozed');
     expect(sortLabel('favourites', 'recent')).toBe('Recently added');
     expect(sortLabel('watchlist', 'oldest')).toBe('Oldest added');
   });

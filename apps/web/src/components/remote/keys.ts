@@ -301,7 +301,7 @@ const SNOOZE = 'Snooze';
 /** A snoozed series' S: its answer, as Watching again is a stop's */
 const UNSNOOZE = 'Back to watching';
 
-/** "Back Mar 4": the day a snooze runs out, as the Snoozed shelf's tile says it */
+/** "Back Mar 4": the day a snooze runs out */
 const backOn = (until: number) => `Back ${formatMonthDay(until)}`;
 
 /**
@@ -379,8 +379,8 @@ export function stopKey({
 /**
  * S beside Q: "Snooze" with the day it would be back (`SNOOZE_MS` from
  * `now`, as the API dates it), latched "Back to watching" with the day it
- * is. Only a series in progress snoozes (the Snoozed shelf is In progress
- * and snoozed): off before anything is watched, when caught up, and on a
+ * is. Only a series in progress snoozes (it stays on Watching, under its
+ * Snoozed filter): off before anything is watched, when caught up, and on a
  * stopped series, as B is. A snoozed series can always come back.
  */
 export function snoozeKey({

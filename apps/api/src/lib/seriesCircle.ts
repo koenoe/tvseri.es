@@ -55,15 +55,15 @@ const shelvesFrom = (items: ReadonlyArray<Item>, now: number): LibraryOn => {
     items.flatMap((item) => parseListItemSk(item.sk)?.listId ?? []),
   );
   const stopped = isStopped(prefsOf(items));
-  const snoozed =
-    lists.has('IN_PROGRESS') && !stopped && isSnoozed(prefsOf(items), now);
+  // a snoozed show stays on Watching (`shelvesOf`)
+  const watching = lists.has('IN_PROGRESS') && !stopped;
   return {
     favourite: lists.has('FAVORITES'),
     finished: lists.has('WATCHED'),
-    snoozed,
+    snoozed: watching && isSnoozed(prefsOf(items), now),
     stopped,
     upToDate: lists.has('UP_TO_DATE'),
-    watching: lists.has('IN_PROGRESS') && !stopped && !snoozed,
+    watching,
     watchlist: lists.has('WATCHLIST'),
   };
 };

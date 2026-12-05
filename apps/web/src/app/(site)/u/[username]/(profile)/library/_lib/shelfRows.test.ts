@@ -7,7 +7,6 @@ const COUNTS: LibraryCounts = {
   all: 9,
   favourites: 1,
   finished: 2,
-  snoozed: 0,
   stopped: 0,
   'up-to-date': 0,
   watching: 3,
@@ -15,7 +14,7 @@ const COUNTS: LibraryCounts = {
 };
 
 describe('shelvesFor', () => {
-  it('leaves Stopped and Snoozed out at 0, and Up to date when not counted', () => {
+  it('leaves Stopped out at 0, and Up to date when not counted', () => {
     const { 'up-to-date': _, ...uncounted } = COUNTS;
     expect(shelvesFor(uncounted, 'watching')).toEqual([
       'watching',
@@ -24,13 +23,10 @@ describe('shelvesFor', () => {
       'favourites',
       'all',
     ]);
-    expect(
-      shelvesFor({ ...COUNTS, snoozed: 1, stopped: 2 }, 'watching'),
-    ).toEqual([
+    expect(shelvesFor({ ...COUNTS, stopped: 2 }, 'watching')).toEqual([
       'watching',
       'up-to-date',
       'watchlist',
-      'snoozed',
       'stopped',
       'finished',
       'favourites',
@@ -39,7 +35,7 @@ describe('shelvesFor', () => {
   });
 
   it('keeps the shelf on screen at 0', () => {
-    for (const shelf of ['snoozed', 'stopped', 'up-to-date'] as const) {
+    for (const shelf of ['stopped', 'up-to-date'] as const) {
       expect(shelvesFor(COUNTS, shelf)).toContain(shelf);
     }
   });

@@ -8,7 +8,6 @@ import {
 import {
   bookmarkGlyph,
   checkGlyph,
-  clockGlyph,
   completeGlyph,
   heartGlyph,
   playGlyph,
@@ -87,16 +86,6 @@ export const SHELVES: Readonly<Record<LibraryShelf, ShelfMeta>> = {
     label: 'Finished',
     visitorNoun: 'finished series',
   },
-  // no action yet: the shelf's own Back to watching comes with its page
-  snoozed: {
-    action: null,
-    chip: 'Snoozed',
-    description:
-      'Series you snoozed. Each comes back to Watching when its snooze runs out.',
-    glyph: clockGlyph,
-    label: 'Snoozed',
-    visitorNoun: 'snoozed series',
-  },
   stopped: {
     action: {
       glyph: playGlyph,
@@ -167,7 +156,6 @@ const SORT_LABEL: Readonly<Record<LibrarySort, string>> = {
 /** `recent` on the shelves whose date isn't when a series was added */
 const RECENT_LABEL: Readonly<Partial<Record<LibraryShelf, string>>> = {
   finished: 'Recently finished',
-  snoozed: 'Recently snoozed',
   stopped: 'Recently stopped',
   'up-to-date': 'Recently caught up',
 };

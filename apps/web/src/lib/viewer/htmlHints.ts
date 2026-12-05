@@ -51,7 +51,7 @@ import type { HintKey } from './hintStorage';
  * - `data-plex="none|wait|on|paused"` on `/settings/connected-apps`, for a
  *   signed-in viewer whose Plex hint is on this browser: the closed card's
  *   placeholder says the viewer's last known state.
- * - `data-shelves="stopped snoozed"` on a Library, for a signed-in viewer:
+ * - `data-shelves="stopped"` on a Library, for a signed-in viewer:
  *   the shelves left out at 0 that their own nav drew on their last visit
  *   here (`ShelvesHint`), so its ghost draws them (`globals.css`; only your
  *   own Library shows that ghost). Without a hint, the ghost's guess.

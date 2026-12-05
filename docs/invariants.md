@@ -164,7 +164,7 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | import-46 | Netflix: a sync reads a history only on the profile on screen (`userGuid`), the linked one, never the account’s or another guid on the page | `apps/api/src/lib/netflix/viewingActivity.property.test.ts` |
 | library-1 | seek pagination over any shelf and sort: either cursor reads every show on the shelf once, in the order of one unpaged read; a show added or removed between reads never repeats or skips one that stayed | `packages/utils/src/library/shelf.property.test.ts` |
 | library-2 | shelf counts: a shelf’s count is the total its owner pages through | `packages/utils/src/library/shelf.property.test.ts` |
-| library-3 | the Library’s shelves from the stored prefs: a show in progress is on exactly one of Watching, Snoozed or Stopped, by isStopped and isSnoozed at the read | `apps/api/test/libraryShelves.property.test.ts` |
+| library-3 | the Library’s shelves from the stored prefs: a show in progress is on exactly one of Watching or Stopped by isStopped, and snoozed (isSnoozed at the read) only on Watching | `apps/api/test/libraryShelves.property.test.ts` |
 | lists-1 | Waiting for: adds a Finished show resuming soon only while it is still Finished as read | `apps/api/src/lib/listSync/writes.property.test.ts`, `apps/api/test/listSyncTmdb.property.test.ts` |
 | lists-2 | listWrites: puts the show's own list fields, the same on every run | `apps/api/src/lib/listSync/writes.property.test.ts` |
 | lists-3 | decideListState: is Finished exactly when a regular episode is watched and no aired one is open; rows outside the aired episodes never close one | `apps/api/src/lib/listSync/state.property.test.ts`, `packages/utils/src/series/airedAt.property.test.ts` |

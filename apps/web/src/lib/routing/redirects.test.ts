@@ -121,6 +121,8 @@ describe('redirects', () => {
     ['/u/nina/social', '/u/nina/circle'],
     // Hidden became Stopped
     ['/u/nina/library/hidden', '/u/nina/library/stopped'],
+    // Snoozed became a filter of Watching
+    ['/u/nina/library/snoozed', '/u/nina/library/watching?filter=snoozed'],
     ['/u/Nina_R/finished', '/u/Nina_R/library/finished'],
     ['/u/n%20ina/watchlist', '/u/n%20ina/library/watchlist'],
   ])('moves the old profile page %s to its new URL', (from, to) => {
@@ -130,6 +132,9 @@ describe('redirects', () => {
   it('keeps the query on a moved profile list', () => {
     expect(resolveRedirect('/u/nina/watchlist?sort=oldest')?.location).toBe(
       '/u/nina/library/watchlist?sort=oldest',
+    );
+    expect(resolveRedirect('/u/nina/library/snoozed?q=bear')?.location).toBe(
+      '/u/nina/library/watching?q=bear&filter=snoozed',
     );
   });
 

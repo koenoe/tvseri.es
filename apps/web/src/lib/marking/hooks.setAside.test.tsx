@@ -4,7 +4,7 @@ import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 
-import { useSetAsideShows, useSnoozedShows } from './hooks';
+import { useSetAsideShows } from './hooks';
 import MarkingProvider, { useMarkingStoreApi } from './MarkingProvider';
 import type { SeriesSeed } from './types';
 
@@ -54,24 +54,5 @@ describe('useSetAsideShows: a snooze takes the series out of the "watch this now
 
   it('not once it has run out', () => {
     expect(setAsideAfterSeeding(Date.now() - HOUR).has(7)).toBe(false);
-  });
-});
-
-describe('useSnoozedShows: what the Library reads to move a snoozed tile', () => {
-  const snoozedAfterSeeding = (snoozedUntil: number) => {
-    const { result } = renderHook(
-      () => ({ snoozed: useSnoozedShows(), store: useMarkingStoreApi() }),
-      { wrapper },
-    );
-    expect(result.current.snoozed).toEqual({});
-    act(() => {
-      result.current.store.getState().seed(snoozedSeed(snoozedUntil), 'seven');
-    });
-    return result.current.snoozed;
-  };
-
-  it('a seeded series is snoozed while the snooze runs, and not once it ran out', () => {
-    expect(snoozedAfterSeeding(Date.now() + HOUR)).toEqual({ 7: true });
-    expect(snoozedAfterSeeding(Date.now() - HOUR)).toEqual({ 7: false });
   });
 });

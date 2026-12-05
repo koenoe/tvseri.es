@@ -263,7 +263,8 @@ describe('toTileView on the other shelves', () => {
     expect(on({ watching: true })).toEqual([
       { kind: 'watching', text: 'Watching' },
     ]);
-    expect(on({ snoozed: true, stopped: false })).toEqual([
+    // a snoozed series is on Watching too: the snooze says more
+    expect(on({ snoozed: true, watching: true })).toEqual([
       { kind: 'snoozed', text: 'Snoozed' },
     ]);
     expect(on({ stopped: true })).toEqual([
@@ -356,21 +357,6 @@ describe('toTileView on the other shelves', () => {
     });
   });
 
-  it('Snoozed: the day it comes back to Watching', () => {
-    const snoozed = (snoozedUntil?: number) =>
-      toTileView(
-        item({ on: { ...item().on, snoozed: true }, snoozedUntil }),
-        'snoozed',
-        NOW,
-      ).meta;
-    // never more than three months off, so the day is enough
-    expect(snoozed(Date.UTC(2027, 2, 4, 21))).toEqual([
-      { kind: 'snoozed', text: 'Back Mar 4' },
-    ]);
-    // an API from before it sends no date
-    expect(snoozed()).toEqual([{ kind: 'snoozed', text: 'Snoozed' }]);
-  });
-
   it('Favourites: up to date or snoozed', () => {
     const favourite = (patch: Partial<LibraryItem['on']>) =>
       toTileView(
@@ -381,7 +367,7 @@ describe('toTileView on the other shelves', () => {
     expect(favourite({ upToDate: true })).toEqual([
       { kind: 'upToDate', text: 'Up to date' },
     ]);
-    expect(favourite({ snoozed: true })).toEqual([
+    expect(favourite({ snoozed: true, watching: true })).toEqual([
       { kind: 'snoozed', text: 'Snoozed' },
     ]);
   });

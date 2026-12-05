@@ -32,30 +32,25 @@ const shelves = (path = '/u/kit/library/watchlist') => {
 
 describe('persistShelvesHint', () => {
   it('your next first paint draws the shelves your nav draws now', () => {
-    persistShelvesHint('kit', { snoozed: 1, stopped: 2 });
-    expect(shelves()).toBe('stopped snoozed');
-    persistShelvesHint('kit', { snoozed: 1, stopped: 0 });
-    expect(shelves()).toBe('snoozed');
-  });
-
-  it('none at all is known too: the ghost then leaves both out', () => {
-    persistShelvesHint('kit', { snoozed: 0, stopped: 0 });
-    expect(shelves()).toBe('');
-    // an API before Snoozed counts it as none
-    persistShelvesHint('kit', { stopped: 3 });
+    persistShelvesHint('kit', { stopped: 2 });
     expect(shelves()).toBe('stopped');
   });
 
+  it('none at all is known too: the ghost then leaves Stopped out', () => {
+    persistShelvesHint('kit', { stopped: 0 });
+    expect(shelves()).toBe('');
+  });
+
   it('is per viewer, and only on a Library (it styles only your own ghost)', () => {
-    persistShelvesHint('kit', { snoozed: 1, stopped: 1 });
-    expect(shelves('/u/kit/library')).toBe('stopped snoozed');
+    persistShelvesHint('kit', { stopped: 1 });
+    expect(shelves('/u/kit/library')).toBe('stopped');
     expect(shelves('/u/kit')).toBeNull();
-    persistShelvesHint('nina', { snoozed: 1, stopped: 1 });
+    persistShelvesHint('nina', { stopped: 1 });
     expect(shelves()).toBeNull();
   });
 
   it('writes nothing signed out', () => {
-    persistShelvesHint(null, { snoozed: 1 });
+    persistShelvesHint(null, { stopped: 1 });
     expect(window.localStorage.length).toBe(0);
   });
 });

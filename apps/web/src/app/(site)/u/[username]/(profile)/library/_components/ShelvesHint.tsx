@@ -18,13 +18,9 @@ export default function ShelvesHint({
   username,
 }: Readonly<{ counts: LibraryCounts; username: string }>) {
   const live = useShelfCounts(username, counts);
-  const snoozed = live?.snoozed ?? 0;
   const stopped = live?.stopped ?? 0;
   useEffect(() => {
-    persistShelvesHint(readDisplayUsername(document.cookie), {
-      snoozed,
-      stopped,
-    });
-  }, [snoozed, stopped]);
+    persistShelvesHint(readDisplayUsername(document.cookie), { stopped });
+  }, [stopped]);
   return null;
 }

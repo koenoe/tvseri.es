@@ -98,34 +98,19 @@ describe('the phone’s shelf chips', () => {
   it('leave out the shelves the counts don’t carry', () => {
     render(chips());
     expect(chipNames()).not.toContain('Up to date');
-    expect(chipNames()).not.toContain('Snoozed');
   });
 
-  it('show Up to date even at 0, and Snoozed, like Stopped, only above 0', () => {
-    const { rerender } = render(
-      chips({ ...COUNTS, snoozed: 1, 'up-to-date': 0 }),
-    );
-    expect(chipNames()).toEqual([
-      'Watching',
-      'Watchlist',
-      'Snoozed',
-      'Stopped',
-      'Finished',
-      'Favourites',
-      'All',
-    ]);
+  it('show Up to date even at 0', () => {
+    render(chips({ ...COUNTS, 'up-to-date': 0 }));
     expect(screen.getByText('Up to date')).toBeTruthy();
-    rerender(chips({ ...COUNTS, snoozed: 0, 'up-to-date': 0 }));
-    expect(screen.queryByText('Snoozed')).toBeNull();
   });
 
-  it('show all eight in order: the open ones, then the done ones', () => {
-    render(chips({ ...COUNTS, snoozed: 2, 'up-to-date': 4 }));
+  it('show all seven in order: the open ones, then the done ones', () => {
+    render(chips({ ...COUNTS, 'up-to-date': 4 }));
     expect(chipNames()).toEqual([
       'Watching',
       'Up to date',
       'Watchlist',
-      'Snoozed',
       'Stopped',
       'Finished',
       'Favourites',

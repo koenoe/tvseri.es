@@ -68,26 +68,17 @@ test.describe('the Library, yours', () => {
     await signInAs(page.context(), 'alex');
   });
 
-  // each shelf is its own static route: Up to date has tiles, alex's
-  // Snoozed is empty (its empty state, once the shelf lands)
-  for (const { description, filled, name, shelf } of [
+  // each shelf is its own static route
+  for (const { description, name, shelf } of [
     {
       description: 'Saved and not started.',
-      filled: true,
       name: 'Watchlist',
       shelf: 'watchlist',
     },
     {
       description: 'Series you’ve caught up on that are still running.',
-      filled: true,
       name: 'Up to date',
       shelf: 'up-to-date',
-    },
-    {
-      description: 'Series you snoozed.',
-      filled: false,
-      name: 'Snoozed',
-      shelf: 'snoozed',
     },
   ]) {
     test(`a shelf is instant on a hard load: header, toolbar and 24 ghosts (${shelf})`, async ({
@@ -110,10 +101,9 @@ test.describe('the Library, yours', () => {
         },
         { baseURL },
       );
-      const landed = filled
-        ? tiles(page).first()
-        : page.getByText('Nothing snoozed');
-      await expect(landed).toBeVisible({ timeout: afterRelease() });
+      await expect(tiles(page).first()).toBeVisible({
+        timeout: afterRelease(),
+      });
     });
   }
 

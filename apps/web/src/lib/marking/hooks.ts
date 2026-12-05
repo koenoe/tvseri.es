@@ -7,7 +7,6 @@ import type {
   StoppedAt,
   UpNextItem,
 } from '@tvseri.es/schemas';
-import { isSnoozed } from '@tvseri.es/utils';
 import {
   useCallback,
   useEffect,
@@ -212,39 +211,6 @@ export function useStoppedPlace(seriesId: number): StoppedAt | null {
 /** Shows this tab stopped (`true`) or is watching again (`false`) */
 export function useStoppedShows(): Readonly<Record<number, boolean>> {
   return useMarkingStore((state) => state.stopped);
-}
-
-/** "7:1,9:0": each seeded show with prefs and whether it is snoozed now */
-const snoozedKeyOf = (state: MarkingStore) => {
-  const now = Date.now();
-  return Object.entries(state.series)
-    .flatMap(([id, entry]) =>
-      entry?.view.prefs
-        ? [`${id}:${isSnoozed(entry.view.prefs, now) ? 1 : 0}`]
-        : [],
-    )
-    .join(',');
-};
-
-/**
- * The seeded shows' snoozes (`isSnoozed`): true while snoozed, false once
- * not (Back to watching, a stop, an Undo); absent while unseeded. Read as one
- * string, so the record is new only when a snooze changes.
- */
-export function useSnoozedShows(): Readonly<Record<number, boolean>> {
-  const key = useMarkingStore(snoozedKeyOf);
-  return useMemo(
-    () =>
-      Object.fromEntries(
-        key
-          ? key.split(',').map((pair) => {
-              const [id = '', on] = pair.split(':');
-              return [Number(id), on === '1'];
-            })
-          : [],
-      ),
-    [key],
-  );
 }
 
 /** Favourite / watchlist state: `null` signed out or unknown. */

@@ -551,7 +551,7 @@ export const toLibraryItem = (
         : null,
     ...(shelf === 'up-to-date' && show && { returns: returnsOf(show) }),
     slug: entry.slug,
-    ...(shelf === 'snoozed' &&
+    ...(shelf === 'watching' &&
       entry.snoozedUntil !== null && { snoozedUntil: entry.snoozedUntil }),
     stoppedAt: stoppedPlaceOf(name, entry.id),
     title: entry.title,

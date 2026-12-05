@@ -131,7 +131,6 @@ describe('GET /user/:id/library (shelf counts)', () => {
         all: 8,
         favourites: 2,
         finished: 2,
-        snoozed: 0,
         stopped: 1,
         'up-to-date': 0,
         watching: 2,
@@ -144,7 +143,6 @@ describe('GET /user/:id/library (shelf counts)', () => {
       all: 8,
       favourites: 2,
       finished: 2,
-      snoozed: 0,
       stopped: 1,
       'up-to-date': 0,
       watching: 2,
@@ -708,7 +706,7 @@ describe('GET /user/:id/library/:shelf', () => {
   });
 });
 
-describe('Up to date and Snoozed', () => {
+describe('Up to date, and snoozed series on Watching', () => {
   const NOW = Date.parse('2026-11-12T12:00:00Z');
   /** 10 Pluribus (up to date, S2 dated), 11 Slow Horses (up to date, no facts read yet), 12 Shrinking (snoozed), 13 Hacks (snoozed, run out) */
   const shelves = () => {
@@ -752,7 +750,7 @@ describe('Up to date and Snoozed', () => {
     ]);
   };
 
-  it('counts both shelves; a run-out snooze is back on Watching', async () => {
+  it('counts Up to date; a snoozed series stays on Watching', async () => {
     shelves();
     const response = await request(`/user/${OWNER}/library`, { as: VISITOR });
     expect(
@@ -760,9 +758,8 @@ describe('Up to date and Snoozed', () => {
     ).toMatchObject({
       all: 12,
       finished: 2,
-      snoozed: 1,
       'up-to-date': 2,
-      watching: 3,
+      watching: 4,
     });
   });
 
@@ -781,16 +778,18 @@ describe('Up to date and Snoozed', () => {
     expect(result.items[1]?.returns).not.toHaveProperty('date');
   });
 
-  it('Snoozed: what was snoozed, dated when, for visitors too', async () => {
+  it('a snoozed series on Watching says when it is back, for visitors too', async () => {
     shelves();
-    const result = await page('snoozed', VISITOR);
-    expect(ids(result)).toEqual([12]);
-    expect(result.items[0]).toMatchObject({
-      addedAt: NOW - 5,
-      on: { snoozed: true, watching: false },
+    const result = await page('watching', VISITOR);
+    expect(ids(result)).toEqual(expect.arrayContaining([12, 13]));
+    expect(result.items.find((entry) => entry.id === 12)).toMatchObject({
+      on: { snoozed: true, watching: true },
       snoozedUntil: NOW + 1000,
     });
-    expect(ids(await page('watching'))).toContain(13);
+    // run out: no longer snoozed
+    const hacks = result.items.find((entry) => entry.id === 13);
+    expect(hacks?.on.snoozed).toBe(false);
+    expect(hacks).not.toHaveProperty('snoozedUntil');
   });
 });
 
@@ -819,11 +818,10 @@ describe('a series taken out of In progress by hand', () => {
     expect(response.status).toBe(200);
   };
 
-  it('a snooze places it by its watches, so Snoozed holds it', async () => {
+  it('a snooze places it by its watches, so Watching holds it', async () => {
     unlisted();
     await answer({ paused: 'snooze' });
-    expect(ids(await page('snoozed'))).toContain(14);
-    expect(ids(await page('watching'))).not.toContain(14);
+    expect(ids(await page('watching'))).toContain(14);
   });
 
   it('Back to watching (or Watching again) puts it on Watching', async () => {

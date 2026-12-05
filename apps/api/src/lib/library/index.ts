@@ -607,7 +607,7 @@ export const getShelfPage = async (
             : null,
         ...(returns && { returns }),
         slug: entry.slug || showFacts?.slug || '',
-        ...(input.shelf === 'snoozed' &&
+        ...(input.shelf === 'watching' &&
           entry.snoozedUntil !== null && { snoozedUntil: entry.snoozedUntil }),
         stoppedAt: stops.get(entry.id) ?? null,
         title: entry.title || showFacts?.title || '',

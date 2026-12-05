@@ -12,7 +12,6 @@ const COUNTS = {
   all: 10,
   favourites: 3,
   finished: 4,
-  snoozed: 3,
   stopped: 1,
   watching: 2,
   watchlist: 5,
@@ -25,7 +24,6 @@ const ids = (tiles: ReadonlyArray<TileView>) => tiles.map((entry) => entry.id);
 
 type Props = Readonly<{
   first: object;
-  snoozed?: Readonly<Record<number, boolean>>;
   stopped: Readonly<Record<number, boolean>>;
   items: ReadonlyArray<TileView>;
   shelf: LibraryShelf;
@@ -151,55 +149,6 @@ describe('useShelfTiles: leave, come back, Undo', () => {
     act(() => result.current.shelf.leave([1], 'watchlist-remove'));
     act(() => result.current.shelf.settled());
     expect(result.current.shelf.moving).toBe(false);
-  });
-});
-
-describe('a snooze (the Remote’s S) moves tiles as a stop does', () => {
-  const on = (
-    rerender: (props: Props) => void,
-    shelf: LibraryShelf,
-    snoozed: Readonly<Record<number, boolean>>,
-    stopped: Readonly<Record<number, boolean>> = {},
-  ) =>
-    rerender({
-      first: FIRST,
-      items: [tile(1), tile(2), tile(3)],
-      shelf,
-      snoozed,
-      stopped,
-    });
-
-  it('leaves Watching for Snoozed at once; Undo brings it back', () => {
-    const { rerender, result } = setup('tess', { shelf: 'watching' });
-    on(rerender, 'watching', { 1: false, 2: true });
-    expect(ids(result.current.shelf.tiles)).toEqual([1, 3]);
-    expect(result.current.counts).toMatchObject({ snoozed: 4, watching: 1 });
-    on(rerender, 'watching', { 1: false, 2: false });
-    expect(ids(result.current.shelf.tiles)).toEqual([1, 2, 3]);
-    expect(result.current.counts).toMatchObject({ snoozed: 3, watching: 2 });
-  });
-
-  it('Back to watching leaves Snoozed for Watching; a stop leaves it for Stopped', () => {
-    const { rerender, result } = setup('uma', {
-      shelf: 'snoozed',
-      snoozed: { 1: true, 2: true, 3: true },
-    });
-    expect(ids(result.current.shelf.tiles)).toEqual([1, 2, 3]);
-    on(rerender, 'snoozed', { 1: false, 2: true, 3: true });
-    expect(ids(result.current.shelf.tiles)).toEqual([2, 3]);
-    expect(result.current.counts).toMatchObject({ snoozed: 2, watching: 3 });
-    on(rerender, 'snoozed', { 1: false, 2: false, 3: true }, { 2: true });
-    expect(ids(result.current.shelf.tiles)).toEqual([3]);
-    expect(result.current.counts).toMatchObject({
-      snoozed: 1,
-      stopped: 2,
-      watching: 3,
-    });
-  });
-
-  it('a series the store knows nothing about stays where the server put it', () => {
-    const { result } = setup('vic', { shelf: 'snoozed' });
-    expect(ids(result.current.shelf.tiles)).toEqual([1, 2, 3]);
   });
 });
 

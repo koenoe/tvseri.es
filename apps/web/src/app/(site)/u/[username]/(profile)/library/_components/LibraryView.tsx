@@ -5,11 +5,7 @@ import { useCallback, useRef } from 'react';
 import PaginationNotice from '@/components/ui/pagination/PaginationNotice';
 import { earlierLabel } from '@/lib/library/earlierLabel';
 import { SHELVES } from '@/lib/library/shelves';
-import {
-  useLoadLibraryIds,
-  useSnoozedShows,
-  useStoppedShows,
-} from '@/lib/marking/hooks';
+import { useLoadLibraryIds, useStoppedShows } from '@/lib/marking/hooks';
 import usePaginated from '@/lib/pagination/usePaginated';
 import type { ShelfPageView } from '@/lib/profile/shelfPage';
 import { type ShelfQuery, toSearch } from '@/lib/profile/shelfQuery';
@@ -60,16 +56,13 @@ export default function LibraryView({
   });
 
   // A stop or Watching again (the Remote's Q, a new watch, Paused, their
-  // Undo) changes the store's `stopped` at once, a snooze or Back to
-  // watching (S) the seeded show's prefs: on Watching, Stopped and Snoozed
-  // they decide (useShelfTiles)
+  // Undo) changes the store's `stopped` at once: on Watching and Stopped it
+  // decides (useShelfTiles)
   const stopped = useStoppedShows();
-  const snoozed = useSnoozedShows();
   const { comeBack, leave, list, moving, settled, tiles } = useShelfTiles({
     first,
     items: paged.items,
     shelf,
-    snoozed,
     stopped,
     username,
   });

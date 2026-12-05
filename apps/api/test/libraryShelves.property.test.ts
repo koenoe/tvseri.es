@@ -65,7 +65,7 @@ const seed = (shows: ReadonlyArray<Show>) => {
 };
 
 describe('the Library’s shelves from the stored prefs (library-3)', () => {
-  it('puts a show in progress on exactly one of Watching, Snoozed or Stopped, by isStopped and isSnoozed at the read', async () => {
+  it('puts a show in progress on exactly one of Watching or Stopped by isStopped, snoozed (isSnoozed at the read) only on Watching', async () => {
     await fc.assert(
       fc.asyncProperty(libraryArb, async (shows) => {
         seed(shows);
@@ -83,12 +83,10 @@ describe('the Library’s shelves from the stored prefs (library-3)', () => {
           const inProgress = lists.includes('IN_PROGRESS');
           const snoozed = isSnoozed(pref as Pref | null, NOW);
           expect(on.stopped).toBe(stopped);
-          expect(on.snoozed).toBe(inProgress && snoozed);
-          expect(on.watching).toBe(inProgress && !stopped && !snoozed);
+          expect(on.watching).toBe(inProgress && !stopped);
+          expect(on.snoozed).toBe(on.watching && snoozed);
           if (inProgress) {
-            expect(
-              [on.watching, on.snoozed, on.stopped].filter(Boolean),
-            ).toHaveLength(1);
+            expect([on.watching, on.stopped].filter(Boolean)).toHaveLength(1);
           }
         }
       }),

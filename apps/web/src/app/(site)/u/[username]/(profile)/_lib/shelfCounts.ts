@@ -120,9 +120,6 @@ export function useShelfCounts(
     all: add('all', counts.all),
     favourites: add('favourites', counts.favourites),
     finished: add('finished', counts.finished),
-    ...(counts.snoozed !== undefined && {
-      snoozed: add('snoozed', counts.snoozed),
-    }),
     stopped: add('stopped', counts.stopped),
     ...(upToDate !== undefined && {
       'up-to-date': add('up-to-date', upToDate),

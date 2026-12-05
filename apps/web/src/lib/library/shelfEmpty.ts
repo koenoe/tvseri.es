@@ -2,7 +2,6 @@ import type { LibraryShelf } from '@tvseri.es/schemas';
 import {
   bookmarkGlyph,
   checkGlyph,
-  clockGlyph,
   completeGlyph,
   heartGlyph,
   progressGlyph,
@@ -33,11 +32,6 @@ export const OWNER_EMPTY: Readonly<Record<LibraryShelf, ShelfEmptyCopy>> = {
     glyph: completeGlyph,
     sub: 'Series you watch to the end land here.',
     title: 'Nothing finished yet',
-  },
-  snoozed: {
-    glyph: clockGlyph,
-    sub: 'Snooze a series you’ve paused and it waits here, then comes back to Watching.',
-    title: 'Nothing snoozed',
   },
   stopped: {
     glyph: stopGlyph,

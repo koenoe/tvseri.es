@@ -33,6 +33,26 @@ runs:
         cache: ${{ inputs.filter == '' && 'pnpm' || '' }}
         package-manager-cache: ${{ inputs.filter == '' }}
 
+    # SST's own downloads outside node_modules: the vendored pulumi and bun
+    # (~/.config/sst/bin, fetched by the root's `sst install`), the provider
+    # plugins (~/.config/sst/plugins, fetched by the first deploy or diff)
+    # and the generated .sst/platform. A run then needs no download from
+    # SST's release hosting, whose outage failed a deploy's `sst install`.
+    # Keyed exactly on the lockfile (the SST version) and sst.config.ts (the
+    # providers), with no fallback key, so a restore is never another
+    # version's binaries. Per job: an entry is never rewritten, so a test
+    # job's (no plugins) must not be the one a deploy restores. A tool
+    # cache, not a build cache: nothing it holds is built from this repo.
+    - name: Cache SST's binaries and providers
+      if: inputs.ignore-scripts != 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.config/sst/bin
+          ~/.config/sst/plugins
+          .sst/platform
+        key: sst-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'sst.config.ts') }}
+
     - name: Install dependencies
       shell: bash
       env:

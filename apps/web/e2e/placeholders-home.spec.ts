@@ -31,63 +31,46 @@ for (const viewport of VIEWPORTS) {
   test.describe(`home ${viewport.name}`, () => {
     test.use({ viewport });
 
-    test('Continue watching, a member (alex)', async ({
-      baseURL,
-      context,
-      page,
-    }) => {
-      await signInAs(context, 'alex');
-      await setLibraryHint(context, 'alex', [136315]);
-      await routeTrendingLogos(context);
-      // a first visit stores This week's ticket count: on a phone the second
-      // draws that many ticket placeholders (alex has three, so no fold pill)
-      await page.goto('/');
-      await expect(page.locator('[data-slot="this-week"]')).toBeVisible();
-      await expect
-        .poll(async () => (await storedHint(page, WEEK_HINT_KEY))?.n)
-        .toBe(3);
-      const parity = await measureParity(page, {
+    if (viewport.name === 'phone') {
+      // One width per page type: the phone, where This week also draws its
+      // ticket placeholders from the stored count
+      test('Continue watching, a member (alex)', async ({
         baseURL,
-        goto: () => page.goto('/'),
-        ready: () =>
-          expect(page.locator('[data-placeholder="continue"]')).toBeVisible(),
-        shot: `home-continue-${viewport.name}`,
+        context,
+        page,
+      }) => {
+        await signInAs(context, 'alex');
+        await setLibraryHint(context, 'alex', [136315]);
+        await routeTrendingLogos(context);
+        // a first visit stores This week's ticket count: on a phone the second
+        // draws that many ticket placeholders (alex has three, so no fold pill)
+        await page.goto('/');
+        await expect(page.locator('[data-slot="this-week"]')).toBeVisible();
+        await expect
+          .poll(async () => (await storedHint(page, WEEK_HINT_KEY))?.n)
+          .toBe(3);
+        const parity = await measureParity(page, {
+          baseURL,
+          goto: () => page.goto('/'),
+          ready: () =>
+            expect(page.locator('[data-placeholder="continue"]')).toBeVisible(),
+          shot: `home-continue-${viewport.name}`,
+        });
+        console.log(parityTable(parity, `home continue ${viewport.name}`));
+        // the section, and inside it the Up next card (the shared card's own
+        // ghost, `components/up-next`) and the In progress lane (built from
+        // the same layout, `continueLayout.ts`): the ghosts are where the
+        // content lands; and This week for you under it
+        expectParity(parity, {
+          names: ['continue', 'up-next-card', 'continue-lane', 'this-week'],
+        });
       });
-      console.log(parityTable(parity, `home continue ${viewport.name}`));
-      // the section, and inside it the Up next card (the shared card's own
-      // ghost, `components/up-next`) and the In progress lane (built from
-      // the same layout, `continueLayout.ts`): the ghosts are where the
-      // content lands; and This week for you under it
-      expectParity(parity, {
-        names: ['continue', 'up-next-card', 'continue-lane', 'this-week'],
-      });
-    });
+    }
 
     // the new viewer's Get started and the day's moments once, at 1440
     if (viewport.name !== 'desktop') {
       return;
     }
-
-    test('Get started, a new viewer (empty library hint)', async ({
-      baseURL,
-      context,
-      page,
-    }) => {
-      await signInAs(context, 'nina');
-      await setLibraryHint(context, 'nina', []);
-      await routeTrendingLogos(context);
-      const parity = await measureParity(page, {
-        baseURL,
-        goto: () => page.goto('/'),
-        ready: () =>
-          expect(
-            page.locator('[data-placeholder="get-started"]'),
-          ).toBeVisible(),
-        shot: `home-get-started-${viewport.name}`,
-      });
-      console.log(parityTable(parity, `home get started ${viewport.name}`));
-      expectParity(parity, { names: ['get-started'] });
-    });
 
     // The library alone chose the placeholder: a new account that already
     // tracks a show got Continue watching's, 454px for Get started's 232

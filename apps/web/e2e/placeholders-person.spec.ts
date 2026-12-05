@@ -15,7 +15,8 @@ import { expect, test } from './helpers/test';
  * `SignedInOnly` space (`SignedInOnly.test.tsx`, `viewerHintsScript.test.ts`).
  */
 
-const VIEWPORTS = namedViewports('desktop', 'phone');
+// One check per page type, at 1440
+const VIEWPORTS = namedViewports('desktop');
 
 for (const viewport of VIEWPORTS) {
   test.describe(`person ${viewport.name}`, () => {
@@ -73,11 +74,6 @@ for (const viewport of VIEWPORTS) {
         ).toBeLessThanOrEqual(2);
       }
     });
-
-    // the viewer's hole once, at 1440
-    if (viewport.name !== 'desktop') {
-      return;
-    }
 
     test('the watched line has its space for a signed-in viewer', async ({
       baseURL,

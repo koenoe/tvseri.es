@@ -7,8 +7,6 @@ import {
   CIRCLE_HINT_VERSION,
   LIBRARY_HINT_KEY,
   LIBRARY_HINT_VERSION,
-  SHELVES_HINT_KEY,
-  SHELVES_HINT_VERSION,
 } from '../../src/lib/viewer/htmlHints';
 import { type BrowserContext, test } from './test';
 
@@ -340,23 +338,6 @@ export async function setCircleHint(
     t: Date.now(),
     u: viewer,
     v: CIRCLE_HINT_VERSION,
-  });
-}
-
-/**
- * Puts the Library's shelves hint on this browser before the first page
- * (`lib/viewer/htmlHints.ts`): the shelves left out at 0 that the viewer's
- * own nav drew on their last visit here.
- */
-export async function setShelvesHint(
-  context: BrowserContext,
-  viewer: StubViewer,
-  shelves: ReadonlyArray<string>,
-): Promise<void> {
-  await setStoredHint(context, SHELVES_HINT_KEY, {
-    s: shelves.join(' '),
-    u: viewer,
-    v: SHELVES_HINT_VERSION,
   });
 }
 

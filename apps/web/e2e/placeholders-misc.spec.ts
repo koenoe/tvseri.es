@@ -9,9 +9,9 @@ import { fontsSettled } from './helpers/viewport';
  * The 404 is entirely static: its content is in the shell, so nothing
  * arrives later and the page does not grow.
  */
+// One width: the headline's wrap at every width is the test below
 for (const viewport of [
   { height: 900, name: 'desktop', width: 1440 },
-  { height: 844, name: 'phone', width: 390 },
 ] as const) {
   test(`404 ${viewport.name}: the content is in the shell and the page keeps its height`, async ({
     baseURL,

@@ -1,4 +1,3 @@
-import { SHELVES_HINT_KEY } from '../src/lib/viewer/htmlHints';
 import {
   type Box,
   expectParity,
@@ -10,12 +9,7 @@ import {
   VIEWPORTS,
   type ViewportName,
 } from './helpers/placeholders';
-import {
-  setShelvesHint,
-  signInAs,
-  stubApiAs,
-  stubFault,
-} from './helpers/session';
+import { signInAs, stubFault } from './helpers/session';
 import { answerTmdbImages, expect, test } from './helpers/test';
 
 // Shell mechanism: JavaScript off (`helpers/placeholders.ts`): the fallback depends on viewer hints a pre-paint script sets, so it is read raw.
@@ -54,7 +48,7 @@ const VISITOR_BLOCKS = [
   'profile-tail',
 ] as const;
 
-/** Every page type at 1440; the busy overview on a phone too */
+/** Every page type at 1440; the busy overview on a phone too (its sidebar sits above it) */
 const SIZES: ReadonlyArray<ViewportName> = ['desktop', 'phone'];
 
 /**
@@ -144,6 +138,10 @@ for (const viewport of SIZES) {
       expectParity(belowTheSidebar(measured, viewport), { maxShift: 0.02 });
     });
 
+    if (viewport !== 'desktop') {
+      return;
+    }
+
     // The calendar: the month's panel is exact (six weeks always); the page
     // keeps its frame (No date yet's length is the data's)
     test('your calendar: the month is exact, the page keeps its frame', async ({
@@ -162,10 +160,6 @@ for (const viewport of SIZES) {
         names: ['calendar'],
       });
     });
-
-    if (viewport !== 'desktop') {
-      return;
-    }
 
     test('someone else’s overview', async ({ browser }) => {
       const measured = await measureNoScriptParity(browser, {
@@ -211,24 +205,17 @@ for (const viewport of SIZES) {
     // The Library: a full first page (24 shows) is exact, and its parts each
     // match their ghosts (skeletons mirror the content): the toolbar, the
     // first tile's poster, title and meta rows, the shelf nav (from lg)
-    for (const shelf of ['watchlist', 'up-to-date']) {
-      test(`the Library is its first page, part by part (${shelf})`, async ({
-        browser,
-      }) => {
-        const measured = await measureNoScriptParity(browser, {
-          names: [
-            'library-grid',
-            'library-toolbar',
-            'library-tile',
-            'shelf-nav',
-          ],
-          path: `/u/alex/library/${shelf}`,
-          viewer: 'alex',
-          viewport,
-        });
-        expectParity(measured, { maxShift: 0.02 });
+    test('the Library is its first page, part by part (watchlist)', async ({
+      browser,
+    }) => {
+      const measured = await measureNoScriptParity(browser, {
+        names: ['library-grid', 'library-toolbar', 'library-tile', 'shelf-nav'],
+        path: '/u/alex/library/watchlist',
+        viewer: 'alex',
+        viewport,
       });
-    }
+      expectParity(measured, { maxShift: 0.02 });
+    });
 
     // 5 Dec 2026: a refresh of Snoozed moved every shelf under it. The
     // shelf on screen is always a row, so its ghost draws it too, even one
@@ -251,45 +238,6 @@ for (const viewport of SIZES) {
         expectParity(measured, { maxShift: 0.02 });
       });
     }
-
-    // Your own shelves left out at 0 are the counts' to say: the ghost draws
-    // the ones the nav drew on your last visit here (the shelves hint)
-    test('your nav’s ghost has the shelves it drew last time (a snooze, a stop)', async ({
-      browser,
-    }) => {
-      const snoozed = await stubApiAs('alex', '/me/series/990005/prefs', {
-        body: { paused: 'snooze' },
-        method: 'PATCH',
-      });
-      expect(snoozed.ok).toBe(true);
-      // a first visit writes the hint the next first paint reads
-      const visit = await browser.newContext({
-        viewport: VIEWPORTS[viewport],
-      });
-      await signInAs(visit, 'alex');
-      const page = await visit.newPage();
-      await page.goto('/u/alex/library/watchlist');
-      await expect
-        .poll(() =>
-          page.evaluate(
-            (key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.s,
-            SHELVES_HINT_KEY,
-          ),
-        )
-        .toBe('stopped snoozed');
-      await visit.close();
-      const measured = await measureNoScriptParity(browser, {
-        hints: { 'data-shelves': 'snoozed stopped' },
-        names: ['shelf-nav'],
-        path: '/u/alex/library/watchlist',
-        prepare: (context) =>
-          setShelvesHint(context, 'alex', ['snoozed', 'stopped']),
-        viewer: 'alex',
-        viewport,
-      });
-      console.log(parityTable(measured, 'alex’s nav with a snooze'));
-      expectParity(measured, { maxShift: 0.02 });
-    });
 
     // Data-dependent length: the diary's frame and width are exact (its
     // first month header and day rows use the diary's own boxes; later

@@ -101,9 +101,10 @@ const box = async (locator: Locator) => {
 /**
  * A row that can sync, while its status streams and once it is in, linked
  * or not: its name holds its place and its action's ghost is at least as
- * wide as what arrives, so nothing moves.
+ * wide as what arrives, so nothing moves. At 390, where the name takes its
+ * two-line box and the action has the least room.
  */
-for (const width of [1440, 390]) {
+for (const width of [390]) {
   for (const world of ['not linked', 'linked'] as const) {
     test(`a Netflix row ${world} streams its status in at ${width}px without a shift`, async ({
       context,

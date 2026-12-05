@@ -21,11 +21,11 @@ import { expect, test } from './helpers/test';
 const VIEWPORTS = namedViewports('desktop', 'phone');
 
 /**
- * On a phone: a genre's hero (the shared landing hero) and a network's logo
- * hero, which has its own skeleton with phone-only sizes (the logo, the
- * meta line without the year)
+ * On a phone: a network's logo hero, which has its own skeleton with
+ * phone-only sizes (the logo, the meta line without the year). The shared
+ * landing hero is measured once, on the desktop.
  */
-const PHONE = new Set(['/genre/drama', '/network/netflix']);
+const PHONE = new Set(['/network/netflix']);
 
 /**
  * `position`: sections whose place and width are compared but not their

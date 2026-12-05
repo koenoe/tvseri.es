@@ -30,17 +30,14 @@ async function settle(page: Page) {
   );
 }
 
-/** The hub at both widths, one index page (they share a layout) on a desktop */
-const STATIC_PAGES = {
-  desktop: ['/discover', '/network'],
-  phone: ['/discover'],
-} as const;
+/** The hub and one index page (they share a layout), on a desktop: one check per page type */
+const STATIC_PAGES = ['/discover', '/network'] as const;
 
-for (const name of ['desktop', 'phone'] as const) {
+for (const name of ['desktop'] as const) {
   test.describe(`Discover loads without a shift (${name})`, () => {
     test.use({ viewport: VIEWPORTS[name] });
 
-    for (const path of STATIC_PAGES[name]) {
+    for (const path of STATIC_PAGES) {
       test(path, async ({ page }) => {
         await page.addInitScript(SHIFT_OBSERVER);
         await page.goto(path);

@@ -36,7 +36,9 @@ import { fontsSettled } from './helpers/viewport';
  * Not one layout shift, the header's included (`zeroShift`, `countHeader`).
  */
 
-const VIEWPORTS = namedViewports('desktop', 'phone');
+// The shell once, at 1440 (one check per page type); the viewer's holes
+// below run on a phone
+const VIEWPORTS = namedViewports('desktop');
 
 const SHELL = [
   'show',

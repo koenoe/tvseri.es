@@ -59,7 +59,7 @@ function ShowKeys({
   seriesName,
 }: KeysProps & Readonly<{ extraSection?: RemoteSection; seriesName: string }>) {
   const marking = useRemoteMarking(seriesId);
-  const models = smallKeys('show', marking.status);
+  const models = smallKeys(marking.status);
   return (
     <>
       <BigKey

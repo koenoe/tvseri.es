@@ -152,8 +152,6 @@ export type SmallKeyModel = Readonly<{
   shortcut: string;
 }>;
 
-export type RemoteVariant = 'show' | 'tile';
-
 const HISTORY: SmallKeyModel = {
   id: 'history',
   label: 'Edit watch history',
@@ -161,17 +159,13 @@ const HISTORY: SmallKeyModel = {
 };
 
 /**
- * The small keys, in focus order. Snooze and Stopped are the This series
- * section's S and Q, on the show page and a tile. The toggles flip their
- * label.
+ * The small keys, in focus order, the same on the show page and every tile.
+ * Snooze and Stopped are the This series section's S and Q. The toggles flip
+ * their label.
  */
 export function smallKeys(
-  variant: RemoteVariant,
   status: ListStatus | null,
 ): ReadonlyArray<SmallKeyModel> {
-  if (variant === 'tile') {
-    return [HISTORY];
-  }
   const isFavorited = status?.isFavorited ?? false;
   const isWatchlisted = status?.isWatchlisted ?? false;
   return [

@@ -106,7 +106,7 @@ export default function RemoteSection() {
         label="In progress tile"
         note="Frame 5 (448 × 440 tile)"
       >
-        <State name="5 · N, E and H">
+        <State name="5 · N, E, F, W, then S and Q">
           <TileFrame name="tile" />
         </State>
         <State name="Admin row (extraSection)">

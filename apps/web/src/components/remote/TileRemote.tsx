@@ -41,7 +41,6 @@ export type TileRemoteProps = KeysProps &
   }>;
 
 const NO_EPISODES: ReadonlyArray<RemoteEpisode> = [];
-const MODELS = smallKeys('tile', null);
 
 function TileKeys({
   binge,
@@ -53,6 +52,7 @@ function TileKeys({
   seriesName,
 }: KeysProps & Readonly<{ seriesName: string }>) {
   const marking = useRemoteMarking(seriesId);
+  const models = smallKeys(marking.status);
   return (
     <>
       <BigKey
@@ -61,7 +61,7 @@ function TileKeys({
         marking={marking}
         seriesId={seriesId}
       />
-      <SmallKeys historyHref={historyHref} marking={marking} models={MODELS} />
+      <SmallKeys historyHref={historyHref} marking={marking} models={models} />
       <SeasonSection
         binge={binge}
         keepOpen={false}
@@ -81,7 +81,7 @@ function TileKeys({
 
 /**
  * The ⋯ on the owner's In progress tile and its Remote: Watched next episode
- * (N), Edit watch history (E), while a season airs weekly its Season
+ * (N), Edit watch history (E), favourites (F), watchlist (W), while a season airs weekly its Season
  * section: Wait for the full season (B, closes as Q does; the lanes fold the
  * show out), then This series: Snooze (S; latched on the Library's Snoozed
  * shelf: Back to watching) and Stopped watching (Q; latched on its Stopped

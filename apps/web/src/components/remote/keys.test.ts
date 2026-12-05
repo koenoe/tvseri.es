@@ -204,8 +204,8 @@ describe('bigKey before the show is seeded (a tile)', () => {
 });
 
 describe('smallKeys', () => {
-  it('show page: E, F, W with production wording, the toggles unlatched by default', () => {
-    expect(smallKeys('show', null)).toEqual([
+  it('E, F, W on the show page and every tile, the toggles unlatched by default', () => {
+    expect(smallKeys(null)).toEqual([
       { id: 'history', label: 'Edit watch history', shortcut: 'E' },
       {
         checked: false,
@@ -223,7 +223,7 @@ describe('smallKeys', () => {
   });
 
   it('latches and flips the label when on (F latched)', () => {
-    const [, favorites, watchlist] = smallKeys('show', {
+    const [, favorites, watchlist] = smallKeys({
       isFavorited: true,
       isWatchlisted: true,
     });
@@ -235,12 +235,6 @@ describe('smallKeys', () => {
       checked: true,
       label: 'Remove from watchlist',
     });
-  });
-
-  it('in progress tile: E alone (Stopped is its own section, Q)', () => {
-    expect(smallKeys('tile', null)).toEqual([
-      { id: 'history', label: 'Edit watch history', shortcut: 'E' },
-    ]);
   });
 });
 

@@ -174,7 +174,7 @@ describe('LazyShowRemote', () => {
 });
 
 describe('LazyTileRemote', () => {
-  it('opens the tile Remote (N, E; signed out, no Q) on a click', async () => {
+  it('opens the tile Remote (N, E, F, W; signed out, no Q) on a click', async () => {
     renderWith(
       <LazyTileRemote
         historyHref="/136315/the-bear?season=3&history"
@@ -188,7 +188,7 @@ describe('LazyTileRemote', () => {
         Array.from(document.querySelectorAll('[data-remote-key]')).map((key) =>
           key.getAttribute('aria-keyshortcuts'),
         ),
-      ).toEqual(['N', 'E']),
+      ).toEqual(['N', 'E', 'F', 'W']),
     );
   });
 });

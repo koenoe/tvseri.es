@@ -446,7 +446,7 @@ const signedIn = () => {
 };
 
 describe('TileRemote', () => {
-  it('has N, E and This series’ S and Q; Q stops the series, closes and the tile leaves', async () => {
+  it('has N, E, F, W and This series’ S and Q; Q stops the series, closes and the tile leaves', async () => {
     const signOut = signedIn();
     const onLeave = vi.fn();
     const onStop = vi.fn();
@@ -466,7 +466,7 @@ describe('TileRemote', () => {
     await flush();
     expect(
       keysOf().map((key) => key.getAttribute('aria-keyshortcuts')),
-    ).toEqual(['N', 'E', 'S', 'Q']);
+    ).toEqual(['N', 'E', 'F', 'W', 'S', 'Q']);
     expect(screen.getByText('Members see Snoozed and Stopped')).toBeTruthy();
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'q' });
     expect(onStop).toHaveBeenCalledWith(true);
@@ -490,7 +490,7 @@ describe('TileRemote', () => {
     await flush();
     expect(
       keysOf().map((key) => key.getAttribute('aria-keyshortcuts')),
-    ).toEqual(['N', 'E']);
+    ).toEqual(['N', 'E', 'F', 'W']);
   });
 });
 
@@ -775,7 +775,7 @@ describe('B: Wait for the full season', () => {
     expect(keysOf()).toHaveLength(4);
   });
 
-  it('a tile: N, E, then B, which closes as Q does', async () => {
+  it('a tile: N, E, F, W, then B, which closes as Q does', async () => {
     render(
       <RemoteMarkingProvider value={fake({})}>
         <TileRemote
@@ -789,7 +789,7 @@ describe('B: Wait for the full season', () => {
     await userEvent.click(trigger());
     expect(
       keysOf().map((key) => key.getAttribute('aria-keyshortcuts')),
-    ).toEqual(['N', 'E', 'B']);
+    ).toEqual(['N', 'E', 'F', 'W', 'B']);
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'b' });
     await closed();
   });
@@ -837,7 +837,7 @@ describe('no B where the tile can’t know the show airs (History, Favourites)',
     await userEvent.click(trigger());
     expect(
       keysOf().map((key) => key.getAttribute('aria-keyshortcuts')),
-    ).toEqual(['N', 'E']);
+    ).toEqual(['N', 'E', 'F', 'W']);
     expect(
       fetchSpy.mock.calls.filter(([url]) => String(url).includes('/binge')),
     ).toEqual([]);

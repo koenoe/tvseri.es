@@ -153,47 +153,54 @@ export function createMarks(core: Core, { markUndo, unmarkToast }: UndoToasts) {
     }
     const now = deps.now();
     const merged = merge.join(seriesId, ref, now);
-    if (merged) {
-      const sent = sendWithToast(
-        seriesId,
-        runToast(merged.refs, markUndo(seriesId, merged.prior, merged.refs)),
-        () => mark(seriesId, [ref], { kind: 'now' }),
-      );
-      // from the view before this mark, not the run's start
-      culminate(seriesId, prior);
-      return sent;
-    }
+    const toast = merged
+      ? runToast(merged.refs, markUndo(seriesId, merged.prior, merged.refs))
+      : startRun(seriesId, ref, label, where, prior, now);
+    const sent = sendWithToast(seriesId, toast, () =>
+      mark(seriesId, [ref], { kind: 'now' }),
+    );
+    // from the view before this mark, not a merged run's start
+    culminate(seriesId, prior);
+    return sent;
+  }
+
+  /**
+   * A Just-now mark that starts a merge run: its own toast, which on the
+   * page offers the open episodes before it ("Mark the N before too")
+   */
+  function startRun(
+    seriesId: number,
+    ref: EpisodeRef,
+    label: string,
+    where: 'page' | 'sheet',
+    prior: SeriesBase,
+    now: number,
+  ) {
     const before =
       where === 'page' && !prior.prefs?.neverAskBefore
         ? openBefore(prior, ref)
         : [];
     merge.start(seriesId, ref, prior, now);
-    const sent = sendWithToast(
+    return markedToast({
+      choice: { kind: 'now' },
+      extra:
+        before.length > 0
+          ? {
+              label: beforeTooLabel(before.length),
+              onClick: () =>
+                markWith(
+                  seriesId,
+                  before,
+                  { kind: 'now' },
+                  beforeWhat(before.length),
+                ),
+            }
+          : undefined,
+      prior,
+      refs: [ref],
       seriesId,
-      markedToast({
-        choice: { kind: 'now' },
-        extra:
-          before.length > 0
-            ? {
-                label: beforeTooLabel(before.length),
-                onClick: () =>
-                  markWith(
-                    seriesId,
-                    before,
-                    { kind: 'now' },
-                    beforeWhat(before.length),
-                  ),
-              }
-            : undefined,
-        prior,
-        refs: [ref],
-        seriesId,
-        what: label,
-      }),
-      () => mark(seriesId, [ref], { kind: 'now' }),
-    );
-    culminate(seriesId, prior);
-    return sent;
+      what: label,
+    });
   }
 
   /** Unmarks `refs` with one toast ("Unmarked …") and Undo */

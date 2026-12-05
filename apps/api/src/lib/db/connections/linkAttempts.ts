@@ -5,7 +5,7 @@ import { ipNetwork } from '@tvseri.es/utils';
 import { Resource } from 'sst';
 
 import client from '../client';
-import { writeIf } from '../conditional';
+import { takeBelowCap } from '../conditional';
 
 /**
  * Link attempts as atomic hourly counters, as the auth server counts wrong
@@ -71,20 +71,13 @@ const countersOf = (address: string | null, now: number): Counter[] => {
 };
 
 const reserveOne = ({ key, max }: Counter, ttl: number) =>
-  writeIf(
-    new UpdateItemCommand({
-      ConditionExpression: 'attribute_not_exists(#n) OR #n < :max',
-      ExpressionAttributeNames: { '#n': 'n', '#ttl': 'ttl' },
-      ExpressionAttributeValues: marshall({
-        ':max': max,
-        ':one': 1,
-        ':ttl': ttl,
-      }),
-      Key: marshall(key),
-      TableName: table(),
-      UpdateExpression: 'ADD #n :one SET #ttl = :ttl',
-    }),
-  );
+  takeBelowCap({
+    attributes: { count: 'n', expiry: 'ttl' },
+    cap: max,
+    expiresAt: ttl,
+    key: marshall(key),
+    table: table(),
+  });
 
 const releaseAll = (counters: ReadonlyArray<Counter>) =>
   Promise.all(

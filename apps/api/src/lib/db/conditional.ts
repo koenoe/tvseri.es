@@ -5,8 +5,9 @@ import {
   type PutItemCommand,
   TransactionCanceledException,
   type TransactWriteItemsCommand,
-  type UpdateItemCommand,
+  UpdateItemCommand,
 } from '@aws-sdk/client-dynamodb';
+import { marshall } from '@aws-sdk/util-dynamodb';
 
 import client from './client';
 
@@ -28,6 +29,49 @@ export const writeIf = async (
     throw error;
   }
 };
+
+type Counter = Readonly<{
+  table: string;
+  key: Record<string, AttributeValue>;
+  /** The table's own attribute names: the count, and the TTL attribute */
+  attributes: Readonly<{ count: string; expiry: string }>;
+  cap: number;
+  /** Epoch seconds: set when the counter starts, kept by later takes */
+  expiresAt: number;
+}>;
+
+/**
+ * Takes one from a counter shared by every Lambda: one conditional
+ * UpdateItem adds 1 while it is below `cap`, so a parallel burst can't slip
+ * past a read. False once it has reached `cap`. The counter's key names its
+ * window (a day, an hour), so the expiry set by the first take is the
+ * window's: later takes never move it.
+ */
+export const takeBelowCap = ({
+  attributes,
+  cap,
+  expiresAt,
+  key,
+  table,
+}: Counter): Promise<boolean> =>
+  writeIf(
+    new UpdateItemCommand({
+      ConditionExpression: 'attribute_not_exists(#count) OR #count < :cap',
+      ExpressionAttributeNames: {
+        '#count': attributes.count,
+        '#expiry': attributes.expiry,
+      },
+      ExpressionAttributeValues: marshall({
+        ':cap': cap,
+        ':expiresAt': expiresAt,
+        ':one': 1,
+      }),
+      Key: key,
+      TableName: table,
+      UpdateExpression:
+        'ADD #count :one SET #expiry = if_not_exists(#expiry, :expiresAt)',
+    }),
+  );
 
 /**
  * Null when it went through, else the indexes that failed their condition.

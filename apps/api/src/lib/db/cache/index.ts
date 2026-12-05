@@ -10,6 +10,7 @@ import { Resource } from 'sst';
 
 import { batchGet, batchWrite } from '../batch';
 import client from '../client';
+import { takeBelowCap } from '../conditional';
 
 const DEFAULT_TTL = 86400;
 const KEY_PREFIX = 'CACHE#';
@@ -414,11 +415,10 @@ export const replaceCounter = async (
 };
 
 /**
- * Takes one from a daily-style allowance: atomically adds 1 to the counter
- * at `key` while it is below `cap` (one conditional UpdateItem; a missing
- * counter starts at 1 and expires after `ttl` seconds). Returns whether the
- * one was taken: false once the counter has reached `cap`. Keeps an external
- * service under its quota across every Lambda (lib/upstream/allowance.ts).
+ * Takes one from a daily-style allowance at `key` (`takeBelowCap`; a new
+ * counter expires after `ttl` seconds): false once it has reached `cap`.
+ * Keeps an external service under its quota across every Lambda
+ * (lib/upstream/allowance.ts).
  */
 export const takeFromAllowance = async (
   key: string,
@@ -426,26 +426,14 @@ export const takeFromAllowance = async (
   ttl: number,
 ): Promise<boolean> => {
   try {
-    await client.send(
-      new UpdateItemCommand({
-        ConditionExpression: 'attribute_not_exists(pk) OR #value < :cap',
-        ExpressionAttributeNames: { '#value': 'value' },
-        ExpressionAttributeValues: marshall({
-          ':cap': cap,
-          ':expiresAt': nowInSeconds() + ttl,
-          ':one': 1,
-        }),
-        Key: toKey(key),
-        TableName: Resource.Cache.name,
-        UpdateExpression:
-          'ADD #value :one SET expiresAt = if_not_exists(expiresAt, :expiresAt)',
-      }),
-    );
-    return true;
+    return await takeBelowCap({
+      attributes: { count: 'value', expiry: 'expiresAt' },
+      cap,
+      expiresAt: nowInSeconds() + ttl,
+      key: toKey(key),
+      table: Resource.Cache.name,
+    });
   } catch (error) {
-    if (error instanceof ConditionalCheckFailedException) {
-      return false;
-    }
     throw new Error(`Failed to take from allowance ${key}`, { cause: error });
   }
 };

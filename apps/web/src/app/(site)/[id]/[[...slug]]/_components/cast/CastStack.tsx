@@ -1,7 +1,6 @@
 import { formatGrouped } from '@tvseri.es/utils';
 import Image from 'next/image';
 import { PANEL_GLASS } from '@/components/ui/glass/glass';
-import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
 import { peopleCount } from '@/lib/series/castAndCrew';
 
@@ -60,7 +59,15 @@ export default function CastStack({ cast }: Readonly<{ cast: ShowCast }>) {
 
 const GHOST_FACES = Array.from({ length: 6 }, (_, index) => index);
 
-const GHOST_CIRCLE = cn(CIRCLE, 'border-transparent', GHOST_FILL);
+/**
+ * Stacked like the photos (opaque, ringed): the ghost fill's tone made solid
+ * (white at 5% over the page), ringed in the page colour, so an overlap shows
+ * the face in front instead of the fill painted twice
+ */
+const GHOST_CIRCLE = cn(
+  CIRCLE,
+  'border-(--color-page) bg-[color-mix(in_srgb,var(--color-page)_95%,white)]',
+);
 
 export function CastStackSkeleton() {
   return (

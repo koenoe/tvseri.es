@@ -4,11 +4,11 @@ import { afterRelease } from './helpers/instantRelease';
 import { expect, type Page, test } from './helpers/test';
 
 /**
- * The Decade and Language landings: on a hard load of the sample slug the
- * prerendered shell (crumb, title, meta line, script switch, the treemap with
- * its card, the title wall, the first rows) commits under `instant()`; a client
- * navigation from the hub commits the App Shell every slug shares (the crumb),
- * and the slug's content follows.
+ * The Decade and Language landings: on a hard load of a prerendered slug
+ * (every decade, the language seed ja) the shell (crumb, title, meta line,
+ * script switch, the treemap with its card, the title wall, the first rows)
+ * commits under `instant()`; a client navigation from the hub commits the App
+ * Shell every slug shares (the crumb), and the slug's content follows.
  */
 
 // Cache Components keeps the page you left mounted but hidden (Activity), so

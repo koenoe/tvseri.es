@@ -2,13 +2,14 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 
 import { NOT_FOUND_METADATA } from '../../_discover/landing/notFoundMetadata';
+import { everyLanding } from '../../_discover/landing/staticParams';
 import DecadeLanding, { DecadeLandingShell } from './_components/DecadeLanding';
 import { decadeOf } from './_data/loaders';
 
 type Props = Readonly<{ params: Promise<{ slug: string }> }>;
 
-/** One sample slug (Cache Components needs one); others render on demand */
-export const generateStaticParams = () => [{ slug: '2010s' }];
+/** Every decade prerendered (`everyLanding`) */
+export const generateStaticParams = () => everyLanding('decade');
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;

@@ -5,11 +5,11 @@ import { prefetched } from './helpers/prefetched';
 import { expect, type Page, test } from './helpers/test';
 
 /**
- * The sample slugs (crime, dystopia) prerender at build: on a hard load their
- * hero and first rows are in the shell. A client navigation commits the route's
- * App Shell (Partial Prefetching: a link prefetches the shell every slug
- * shares, the ground and the crumb); the slug's content follows from the
- * prerender.
+ * Every genre and theme prerenders at build (`everyLanding`): on a hard load
+ * of crime or dystopia the hero and first rows are in the shell. A client
+ * navigation commits the route's App Shell (Partial Prefetching: a link
+ * prefetches the shell every slug shares, the ground and the crumb); the
+ * slug's content follows from the prerender.
  */
 // Cache Components keeps the page you left mounted but hidden (Activity), so
 // only a visible crumb counts.

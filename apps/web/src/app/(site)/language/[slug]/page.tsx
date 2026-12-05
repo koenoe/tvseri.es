@@ -8,7 +8,10 @@ import LanguageLanding, {
 
 type Props = Readonly<{ params: Promise<{ slug: string }> }>;
 
-/** One sample slug (Cache Components needs one); others render on demand */
+/**
+ * One seed (Cache Components needs one): the other 184 render on first visit
+ * and are cached; why not all of them: `everyLanding`
+ */
 export const generateStaticParams = () => [{ slug: 'ja' }];
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

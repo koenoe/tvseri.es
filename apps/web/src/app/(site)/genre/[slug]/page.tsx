@@ -3,13 +3,12 @@ import { Suspense } from 'react';
 
 import { genreNameBySlug } from '../../_discover/data/genreNames';
 import { NOT_FOUND_METADATA } from '../../_discover/landing/notFoundMetadata';
+import { everyLanding } from '../../_discover/landing/staticParams';
 import GenreLanding, { GenreLandingShell } from '../_components/GenreLanding';
 import { genreLine } from '../_data/genreLines';
 
-/** One sample slug (Cache Components needs one); every other genre renders on first visit and is cached. */
-export function generateStaticParams() {
-  return [{ slug: 'crime' }];
-}
+/** Every genre prerendered (`everyLanding`) */
+export const generateStaticParams = () => everyLanding('genre');
 
 export async function generateMetadata({
   params,

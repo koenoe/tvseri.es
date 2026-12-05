@@ -5,11 +5,11 @@ import { expect, type Page, test } from './helpers/test';
 import { expectShellFilled } from './helpers/warm';
 
 /**
- * The sample slugs (hbo, gb) and the index pages prerender at build, so on a
- * hard load their hero (logo, counts, the tile) and first rows are in the shell
- * inside `instant()`. A client navigation to a slug commits the route's App
- * Shell (Partial Prefetching shares it across slugs: the crumb and the rows'
- * place); the slug's content follows.
+ * Every network, the country seed (gb) and the index pages prerender at
+ * build, so on a hard load their hero (logo, counts, the tile) and first rows
+ * are in the shell inside `instant()`. A client navigation to a slug commits
+ * the route's App Shell (Partial Prefetching shares it across slugs: the crumb
+ * and the rows' place); the slug's content follows.
  */
 
 // visible only: while a streamed part waits for its swap, the resolved hero's

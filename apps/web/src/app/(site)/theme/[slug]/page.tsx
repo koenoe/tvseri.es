@@ -4,13 +4,12 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 
 import { NOT_FOUND_METADATA } from '../../_discover/landing/notFoundMetadata';
+import { everyLanding } from '../../_discover/landing/staticParams';
 import ThemeLanding, { ThemeLandingShell } from '../_components/ThemeLanding';
 import { themeSeries } from '../_data/themeCopy';
 
-/** One sample slug (Cache Components needs one); every other theme renders on first visit and is cached. */
-export function generateStaticParams() {
-  return [{ slug: 'dystopia' }];
-}
+/** Every theme prerendered (`everyLanding`) */
+export const generateStaticParams = () => everyLanding('theme');
 
 export async function generateMetadata({
   params,

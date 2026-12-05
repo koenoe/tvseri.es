@@ -7,7 +7,10 @@ import CountryLanding, {
   isCountrySlug,
 } from '../_components/CountryLanding';
 
-/** One sample code (Cache Components needs one); every other country renders on demand and is cached */
+/**
+ * One seed (Cache Components needs one): the other 248 render on first visit
+ * and are cached; why not all of them: `everyLanding`
+ */
 export function generateStaticParams() {
   return [{ slug: 'gb' }];
 }

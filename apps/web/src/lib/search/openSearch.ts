@@ -15,6 +15,7 @@ export type OpenSearchDetail = Readonly<{
 }>;
 
 declare global {
+  // biome-ignore lint/style/useConsistentTypeDefinitions: declaration merging needs an interface
   interface WindowEventMap {
     [OPEN_SEARCH_EVENT]: CustomEvent<OpenSearchDetail>;
   }

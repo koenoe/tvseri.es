@@ -75,6 +75,10 @@
       "style": {
         "noNonNullAssertion": "off",
         "useComponentExportOnlyModules": "off",
+        "useConsistentTypeDefinitions": {
+          "level": "error",
+          "options": { "style": "type" }
+        },
         "useTemplate": "error"
       },
       "suspicious": {
@@ -95,6 +99,12 @@
   "overrides": [
     { "includes": [".editorconfig"] },
     { "includes": ["LICENSE"] },
+    {
+      "includes": ["**/*.d.ts"],
+      "linter": {
+        "rules": { "style": { "useConsistentTypeDefinitions": "off" } }
+      }
+    },
     {
       "includes": ["**/*.test.tsx"],
       "linter": {

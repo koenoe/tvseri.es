@@ -76,12 +76,6 @@ export const handler = async (event: DynamoDBStreamEvent) => {
       image as Record<string, AttributeValue>,
     ) as FollowItem;
 
-    // Legacy self-follow records (the route blocks new ones) don't count
-    if (followItem.followerId === followItem.followingId) {
-      console.warn(`[SKIP] Self-follow record for ${followItem.followerId}`);
-      continue;
-    }
-
     const delta = record.eventName === 'INSERT' ? 1 : -1;
 
     followerCountChanges.set(

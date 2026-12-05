@@ -96,7 +96,7 @@ export const disneyReader: ServiceReader = {
     };
   },
   open: async (secret, profileId) => {
-    // A refresh token stored before manual sync reads as run out too
+    // A secret it can't read is run out too: only a Sync now hands over another
     const access = fromSecret(secret);
     if (!access || !usable(access.expiresAt)) {
       return readFailure('expired');

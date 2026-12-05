@@ -24,10 +24,7 @@ export const toSecret = ({
 }: DisneyAccess): string =>
   JSON.stringify({ accessToken, country, expiresAt, kids });
 
-/**
- * Null for anything else: a refresh token stored before manual sync, which
- * the server can no longer use
- */
+/** Null for anything that isn't a sealed access token */
 export const fromSecret = (secret: string): DisneyAccess | null => {
   let parsed: unknown;
   try {

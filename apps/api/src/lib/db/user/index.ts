@@ -259,8 +259,7 @@ export const claimWatchedStatusRecheck = async (
 
 /**
  * Frees a user's name (after a rename, with the account): its claim is
- * deleted only when it names this user; an older claim without a user, or
- * another user's, stays. Throws on anything but that condition.
+ * deleted only when it names this user; another user's stays. Throws on anything but that condition.
  */
 export const releaseHandleClaim = async (username: string, userId: string) => {
   try {
@@ -363,15 +362,14 @@ export const updateUser = async (
     if (newUsername) {
       // The name's claim and the user in one transaction: two people who
       // pick the same free name at once can't both get it (the lookup above
-      // reads an index that can lag). A claim from before claims named their
-      // user doesn't block; it becomes this user's.
+      // reads an index that can lag).
       await client.send(
         new TransactWriteItemsCommand({
           TransactItems: [
             {
               Put: {
                 ConditionExpression:
-                  'attribute_not_exists(pk) OR attribute_not_exists(userId) OR userId = :userId',
+                  'attribute_not_exists(pk) OR userId = :userId',
                 ExpressionAttributeValues: marshall({ ':userId': user.id }),
                 Item: marshall({
                   pk: handleClaimKey(newUsername),

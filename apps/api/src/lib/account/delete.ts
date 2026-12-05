@@ -52,9 +52,9 @@ const releaseEmailClaim = async (email: string, userId: string) => {
 
 /**
  * The user's claims: their handle (`HANDLE#<username>`) and their email
- * (`EMAIL#…`), each deleted only when it names this user, so a claim
- * written before claims named their user, or another user's, is never
- * touched. Read before the Users item goes; a re-run finds no user and stops.
+ * (`EMAIL#…`), each deleted only when it names this user, so another
+ * user's is never touched. Read before the Users item goes; a re-run finds
+ * no user and stops.
  */
 const deleteClaims = async (userId: string) => {
   const { Item } = await client.send(

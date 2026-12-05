@@ -59,7 +59,6 @@ describe('the nightly connection sync', () => {
       failed: 0,
       manual: 0,
       queued: 2,
-      scrubbed: 0,
       signedOut: 1,
       waiting: 0,
     });

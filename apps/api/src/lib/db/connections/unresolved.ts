@@ -214,8 +214,8 @@ export const listUnresolved = async (
 
 export type OpenEntry = Readonly<{
   key: string;
-  /** The chain whose run kept it (absent on entries from before chains) */
-  chainId: string | null;
+  /** The chain whose run kept it */
+  chainId: string;
   /** Named by a guess: the member's to pick, never the re-check's */
   guessed: boolean;
   kind: ConnectionUnresolved['kind'];
@@ -224,7 +224,7 @@ export type OpenEntry = Readonly<{
 }>;
 
 const OpenEntrySchema = v.object({
-  chainId: v.optional(v.string()),
+  chainId: v.string(),
   guessed: v.optional(v.boolean(), false),
   kind: ConnectionUnresolvedSchema.entries.kind,
   row: ConnectionUnresolvedSchema.entries.row,
@@ -263,7 +263,7 @@ export const openEntriesAfter = async (
     const { chainId, guessed, kind, row, sk, watchedAt } = parsed.output;
     return [
       {
-        chainId: chainId ?? null,
+        chainId,
         guessed,
         key: sk.slice(prefix.length),
         kind,

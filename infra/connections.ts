@@ -28,8 +28,7 @@ export const connections = new sst.aws.Dynamo('Connections', {
     // version the open review entries were last re-checked with).
     // Sync run items: USER#{userId} / SYNC#{service}: userId, service, sync
     // (the last run: state, runId, chainId, checkpoint, counts; sync.cursor,
-    // a cursor-paged history's next page {page, token}). A run stored before
-    // it had its own item is `sync` on the connection item, moved when read.
+    // a cursor-paged history's next page {page, token}).
     // Review entries: USER#{userId} / UNRESOLVED#{service}#{id}; resolved
     // or dismissed ones move to USER#{userId} / CLOSED#{service}#{id}; the
     // open count: USER#{userId} / UNRESOLVEDCOUNT#{service}.

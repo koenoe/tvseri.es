@@ -30,7 +30,7 @@ type SyncInput = Readonly<{
  * doesn't drop the sync. Throws only when neither has the show.
  * Null: TMDB doesn't know it.
  */
-export const placementSeries = async (
+const placementSeries = async (
   seriesId: number,
 ): Promise<PlacementSeries | null> => {
   try {

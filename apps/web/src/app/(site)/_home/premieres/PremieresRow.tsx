@@ -1,4 +1,5 @@
 import type { Premiere } from '@tvseri.es/schemas';
+import { useId } from 'react';
 import { PULSE } from '@/components/ui/ghost/ghosts';
 import { calendarGlyph } from '@/components/ui/icon/glyphs';
 import RowArrows from '@/components/ui/row/RowArrows';
@@ -13,7 +14,6 @@ import PremiereTicket, { TICKET_WIDTH } from './PremiereTicket';
 import TicketGhost from './TicketGhost';
 
 const ID = 'premieres';
-const TITLE_ID = `${ID}-title`;
 const TITLE = HOME_TITLE.premieres;
 const SUBTITLE = HOME_SUBTITLE.premieres;
 
@@ -81,6 +81,8 @@ export default function PremieresRow({
  * from the ticket's own layout (`PremiereTicket`, `TicketStub`).
  */
 export function PremieresSkeleton() {
+  // Home holds both copies of a shared row while they load: one id each
+  const titleId = useId();
   return (
     <RowFrame
       aria-busy
@@ -88,13 +90,13 @@ export function PremieresSkeleton() {
       look="home"
       name={ID}
       tiles="backdrop"
-      titleId={TITLE_ID}
+      titleId={titleId}
     >
       <RowHeader
         subtitle={SUBTITLE}
         subtitleGlyph={calendarGlyph}
         title={TITLE}
-        titleId={TITLE_ID}
+        titleId={titleId}
       />
       <div aria-hidden className={GHOST_RAIL}>
         {GHOST_TICKETS.map((index) => (

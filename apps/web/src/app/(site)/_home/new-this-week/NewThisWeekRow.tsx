@@ -1,4 +1,5 @@
 import type { NewRelease } from '@tvseri.es/schemas';
+import { useId } from 'react';
 
 import { Ghost, Line, PULSE } from '@/components/ui/ghost/ghosts';
 import { ROW_RAIL } from '@/components/ui/row/Row';
@@ -17,7 +18,6 @@ import { ID, LEAD_COLUMN, LEAD_HEIGHT, LEAD_WIDTH } from './layout';
 const TITLE = HOME_TITLE['new-this-week'];
 
 /** The placeholder's title id (it stands in for either copy, one at a time) */
-const TITLE_ID = `${ID}-title`;
 
 /** A tile's place in the rail, as `Row` gives it */
 const SLOT = 'shrink-0 snap-start';
@@ -90,6 +90,8 @@ const GHOST_RAIL = cn(
 );
 
 export function NewThisWeekSkeleton() {
+  // Home holds both copies of a shared row while they load: one id each
+  const titleId = useId();
   return (
     <RowFrame
       aria-busy
@@ -97,9 +99,9 @@ export function NewThisWeekSkeleton() {
       look="home"
       name={ID}
       tiles="poster"
-      titleId={TITLE_ID}
+      titleId={titleId}
     >
-      <RowHeader title={TITLE} titleId={TITLE_ID} />
+      <RowHeader title={TITLE} titleId={titleId} />
       <div aria-hidden className={GHOST_RAIL}>
         <span className={GHOST_LEAD}>
           <Ghost className={GHOST_LEAD_PICTURE} />

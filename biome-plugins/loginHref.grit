@@ -1,0 +1,11 @@
+language js
+
+// A sign-in link built by hand: loginHref keeps returnTo same-origin
+or {
+  JsStringLiteralExpression(),
+  JsTemplateExpression(),
+  JsxString()
+} as $value where {
+  $value <: r"(?s).*/api/auth/login.*",
+  register_diagnostic(span=$value, message="Link to sign-in with loginHref(returnTo) or LOGIN_PATH from '@/auth/loginHref': it keeps returnTo a same-origin path.", severity="error")
+}

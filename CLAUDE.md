@@ -84,7 +84,7 @@ Biome, not ESLint/Prettier: single quotes, semicolons, trailing commas, `(x) => 
 - Fetch data in Server Components. Avoid `cookies()`/`headers()` where they'd make a route dynamic for no reason.
 - Watch the size of props serialised from RSC to client components.
 - Request interception lives in `src/proxy.ts` (Next 16), not `middleware.ts`.
-- **Auth**: sign-in is `apps/auth` (Google OIDC or an email code); sign-in links use `loginHref` (`src/auth/loginHref.ts`). Use `auth()` from `src/auth`, which resolves the OpenAuth session per context (`RSC`, `RouteHandler`, `Proxy`).
+- **Auth**: sign-in is `apps/auth` (Google OIDC or an email code). Use `auth()` from `src/auth`, which resolves the OpenAuth session per context (`RSC`, `RouteHandler`, `Proxy`).
   - Only the proxy refreshes tokens (one refresh per refresh token per instance, `src/auth/refresh.ts`). OpenAuth rotates refresh tokens and RSC can't write the new cookie, so a refresh in RSC would sign the user out. RSC and route handlers only read the cookie the proxy forwards.
   - Route handlers read the session with `readRouteSession(req)` and must be in the proxy's matcher (`src/proxyMatcher.test.ts` checks). `auth()` and `getViewer()` share one token check (`verifySubject`, `src/auth/requestSession.ts`).
   - A session ends only when its cookie can't be decrypted, the auth server refuses the refresh token (`invalid_grant`), or `/me` says the account is gone (`AccountGone`). Any other failure keeps it for the next request.

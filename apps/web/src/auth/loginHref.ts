@@ -1,12 +1,18 @@
 import { toSafeReturnTo } from './returnTo';
 
 /**
+ * The login route on its own: with no `returnTo` it comes back to the
+ * Referer, so a Sign in link works before its `href` is filled in.
+ */
+export const LOGIN_PATH = '/api/auth/login';
+
+/**
  * Sign in: the login route (a full navigation, never a client route), coming
  * back to `returnTo` (a same-origin path with its query; anything else is
  * '/', `toSafeReturnTo`) afterwards. No `server-only`: links build it too.
  */
 export function loginHref(returnTo: unknown): string {
-  return `/api/auth/login?returnTo=${encodeURIComponent(toSafeReturnTo(returnTo))}`;
+  return `${LOGIN_PATH}?returnTo=${encodeURIComponent(toSafeReturnTo(returnTo))}`;
 }
 
 /** `loginHref` back to this page, path and query (browser only) */

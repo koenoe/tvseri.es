@@ -2,7 +2,7 @@
 
 import type { MouseEventHandler, ReactNode } from 'react';
 
-import { fillLoginHref } from '@/auth/loginHref';
+import { fillLoginHref, LOGIN_PATH } from '@/auth/loginHref';
 
 /** A plain link: signing in is a full navigation through the auth route. */
 export default function SignInLink({
@@ -25,7 +25,7 @@ export default function SignInLink({
     <a
       {...data}
       className={className}
-      href="/api/auth/login"
+      href={LOGIN_PATH}
       onClick={handleClick}
       onFocus={fillLoginHref}
       onPointerEnter={fillLoginHref}

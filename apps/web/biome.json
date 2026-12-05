@@ -81,6 +81,15 @@
     {
       "includes": ["src/**", "!**/*.test.ts", "!**/*.test.tsx"],
       "plugins": ["../../biome-plugins/cacheControl.grit"]
+    },
+    {
+      "includes": [
+        "src/**",
+        "!src/auth/loginHref.ts",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ],
+      "plugins": ["../../biome-plugins/loginHref.grit"]
     }
   ],
   "root": false

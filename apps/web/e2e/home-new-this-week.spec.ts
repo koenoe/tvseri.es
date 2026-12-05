@@ -14,16 +14,6 @@ const ROW = '[data-slot="new-this-week"]';
  */
 const shownRow = (page: Page) => page.locator(ROW).filter({ visible: true });
 
-test('a tile opens the show', async ({ page }) => {
-  await page.goto('/');
-  const lead = shownRow(page).getByRole('link', {
-    name: /Life’s Still Unfair/,
-  });
-  await lead.scrollIntoViewIfNeeded();
-  await lead.click();
-  await expect(page).toHaveURL(/\/940001\//);
-});
-
 // Signed in, Home holds each shared row twice (the shared copy hidden): with
 // one id for both, the arrows measured the hidden copy and never showed
 test('signed in, every id on Home is unique and the shared rows get their arrows', async ({

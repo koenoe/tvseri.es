@@ -7,18 +7,11 @@ import { expect, type Page, test } from './helpers/test';
  * when the viewer truly has nothing in progress; or the failed row in the
  * space its placeholder held, with Try again. Never a held space that
  * closes on a failure, never a skeleton that waits forever. `kit` is
- * partway through The Bear (stub viewer), a member on this browser.
+ * partway through The Bear (stub viewer), a member on this browser. The
+ * nothing-in-progress case is `placeholders-home.spec.ts`'s.
  */
 
 const OVERVIEW = '/me/overview';
-const EMPTY_OVERVIEW = {
-  almostDone: { closest: null, items: [] },
-  catchingUp: [],
-  comingUp: [],
-  outNow: [],
-  paused: [],
-  upNext: [],
-};
 
 /** A full server render of Home under load (a refresh, a reload) */
 const PAGE_LOAD = 15_000;
@@ -97,20 +90,6 @@ test.describe('at 1440', () => {
     await fetches.settled();
     await failed(page).getByRole('button', { name: 'Try again' }).click();
     await expect(row(page)).toBeVisible({ timeout: PAGE_LOAD });
-    await expect(failed(page)).toHaveCount(0);
-  });
-
-  test('nothing in progress: no row and no held space', async ({ page }) => {
-    await stubFault('kit', {
-      body: EMPTY_OVERVIEW,
-      includes: OVERVIEW,
-      mode: 'answer',
-    });
-    await page.goto('/');
-    await expect(topPicks(page)).toHaveCount(1);
-    await expect(topPicks(page)).toBeVisible();
-    await expect(row(page)).toHaveCount(0);
-    await expect(placeholder(page)).toHaveCount(0);
     await expect(failed(page)).toHaveCount(0);
   });
 

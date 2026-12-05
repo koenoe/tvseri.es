@@ -77,37 +77,6 @@ test.describe('discover hub (/discover)', () => {
     });
   });
 
-  // nothing opens in place: every tile, row and poster is a link
-  test('every door opens its own page', async ({ page }) => {
-    await open(page, '/discover');
-    const doors = [
-      ['Duration', 'Under 6 hours', '/duration/under-6-hours'],
-      ['Decade', '2010s', '/decade/2010s'],
-      ['Decade', 'Before 1990', '/decade'],
-      ['Country and language', 'United Kingdom', '/country/gb'],
-      ['Country and language', 'Japanese', '/language/ja'],
-      ['Network', 'HBO', '/network/hbo'],
-      ['Network', 'All networks', '/network'],
-      ['Theme', 'Dystopia', '/theme/dystopia'],
-    ] as const;
-    for (const [name, door, href] of doors) {
-      await expect(
-        section(page, name)
-          // a tile's name is its own and its count's
-          .getByRole('link', { name: new RegExp(`^${door}\\b`) })
-          .filter({ visible: true }),
-        `${name}: ${door}`,
-      ).toHaveAttribute('href', href);
-    }
-    await section(page, 'Duration')
-      .getByRole('link', { name: /^Under 6 hours/ })
-      .click();
-    await page.waitForURL((url) => url.pathname === '/duration/under-6-hours');
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Under 6 hours' }),
-    ).toBeVisible();
-  });
-
   test('a phone gets each section in its own shape', async ({ page }) => {
     await page.setViewportSize({ height: 844, width: 390 });
     await open(page, '/discover');

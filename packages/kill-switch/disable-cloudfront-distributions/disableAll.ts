@@ -9,10 +9,9 @@ export type CloudFrontDeps<Config extends DistributionConfig> = Readonly<{
 }>;
 
 /**
- * Disables every CloudFront distribution in the account; already disabled
- * ones are skipped. Each is tried even when another fails, then any failure
- * is thrown (so the invocation errors and Lambda's async retries run again;
- * the skip makes a retry safe).
+ * Each is tried even when another fails, then any failure is thrown, so the
+ * invocation errors and Lambda's async retries run again; skipping already
+ * disabled ones makes a retry safe.
  */
 export const disableAll = async <Config extends DistributionConfig>(
   deps: CloudFrontDeps<Config>,

@@ -6,10 +6,9 @@ export type MetricDataPage = Pick<
 >;
 
 /**
- * Sums every value per metric label over all of GetMetricData's pages. One
- * call returns at most 100,800 data points and the rest behind `NextToken`
- * (newest first by default), so reading only the first page would drop the
- * month's oldest days and undercount.
+ * One GetMetricData call returns at most 100,800 data points and the rest
+ * behind `NextToken` (newest first by default), so reading only the first page
+ * would drop the month's oldest days and undercount.
  * https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_GetMetricData.html
  */
 export const sumMetricPages = async (

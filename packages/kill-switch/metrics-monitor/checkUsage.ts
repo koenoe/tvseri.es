@@ -42,7 +42,6 @@ const query = (
   ReturnData: true,
 });
 
-/** The CloudFront Functions on any behaviour of any distribution, once each */
 const functionNames = (distributions: ReadonlyArray<DistributionSummary>) => [
   ...new Set(
     distributions
@@ -59,10 +58,9 @@ const functionNames = (distributions: ReadonlyArray<DistributionSummary>) => [
 ];
 
 /**
- * Sums this month's CloudFront usage over every distribution and function
- * and alerts the kill switch when a limit is reached. Errors are thrown, not
- * caught: a run that can't read the metrics must fail (the Lambda's Errors
- * metric, the scheduler's retries), never pass as "under the limits".
+ * Errors are thrown, not caught: a run that can't read the metrics must fail
+ * (the Lambda's Errors metric, the scheduler's retries), never pass as "under
+ * the limits".
  */
 export const checkUsage = async (deps: UsageDeps) => {
   const distributions = await deps.listDistributions();

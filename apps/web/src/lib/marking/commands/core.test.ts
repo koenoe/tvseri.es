@@ -7,18 +7,17 @@ vi.mock('next/navigation', () => ({
 }));
 
 import { viewerTimeZone } from '@/lib/format/viewerZone';
-
-import { createMarkingCommands } from './commands';
 import {
   airedInSeason,
   airedRegularEpisodes,
   codeOf,
   parseCode,
-} from './progress';
-import { isStoppedHere } from './stop';
-import { createMarkingStore } from './store';
-import type { ToastInput } from './toasts';
-import type { SeriesSeed } from './types';
+} from '../progress';
+import { isStoppedHere } from '../stop';
+import { createMarkingStore } from '../store';
+import type { ToastInput } from '../toasts';
+import type { SeriesSeed } from '../types';
+import { createMarkingCommands } from './index';
 
 const NOW = Date.UTC(2026, 10, 12, 21, 40);
 const SERIES = 136315;

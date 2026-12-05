@@ -8,26 +8,25 @@ vi.mock('next/navigation', () => ({
 }));
 
 import { viewerTimeZone } from '@/lib/format/viewerZone';
-
-import { createMarkingCommands } from './commands';
 import {
   airedInSeason,
   airedRegularEpisodes,
   codeOf,
   parseCode,
-} from './progress';
-import { libraryAfter, withMembership } from './state';
-import { createMarkingStore } from './store';
-import { NOW, seasons as seasonsArb } from './testing/arbitraries';
-import type { ToastInput } from './toasts';
+} from '../progress';
+import { libraryAfter, withMembership } from '../state';
+import { createMarkingStore } from '../store';
+import { NOW, seasons as seasonsArb } from '../testing/arbitraries';
+import type { ToastInput } from '../toasts';
 import type {
   EpisodeCode,
   EpisodeRef,
   SeasonInfo,
   SeriesBase,
   SeriesSeed,
-} from './types';
-import type { WhenChoice } from './when';
+} from '../types';
+import type { WhenChoice } from '../when';
+import { createMarkingCommands } from './index';
 
 fc.configureGlobal({ numRuns: 100, seed: 20261130 });
 

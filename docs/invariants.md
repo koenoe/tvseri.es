@@ -1,6 +1,6 @@
 # Invariants
 
-The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, stated by the test that cites it most narrowly; Where lists every test file that checks it. Ids only ever checked together share a row. An open bug’s test pins today’s wrong answer and says so in its comment. Families: async (the nightly validation cron), auth (sessions and the proxy), cache (cache lifetimes), calendar (the calendar’s days and months), counters, history (the diary), home, import (CSV import, the matcher and the service sync), library (the Library’s shelves and paging), lists, marking, metrics (the dashboard’s numbers), nightly (the crons), overview (the profile overview’s blocks), summaries. A new invariant takes the next free number of its family and a row here.
+The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, stated by the test that cites it most narrowly; Where lists every test file that checks it. Ids only ever checked together share a row. An open bug’s test pins today’s wrong answer and says so in its comment. Families: async (the nightly validation cron), auth (sessions and the proxy), cache (cache lifetimes), calendar (the calendar’s days and months), counters, facts (series facts read from TMDB), history (the diary), home, import (CSV import, the matcher and the service sync), library (the Library’s shelves and paging), lists, marking, metrics (the dashboard’s numbers), nightly (the crons), overview (the profile overview’s blocks), summaries. A new invariant takes the next free number of its family and a row here.
 
 | Id | Rule | Where |
 | --- | --- | --- |
@@ -52,6 +52,7 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | counters-13 | the read path never answers a negative or partial value | `apps/api/test/profileCounters.property.test.ts` |
 | counters-14 | writes nothing back for a user who is gone or being deleted | `apps/api/test/watchedCounters.property.test.ts` |
 | counters-15 | every counter key a user gets is in profileCounterCacheKeys (what delete account clears) | `apps/api/test/profileCounters.property.test.ts` |
+| facts-1 | a show’s total length is the sum of its regular episodes’ own runtimes, however they vary, specials left out | `apps/api/test/seriesFactsRuntime.property.test.ts` |
 | history-1 | Properties of the History diary (invariants history-1 to -9 and -11 to | `apps/web/src/lib/profile/diary.property.test.ts` |
 | history-2 | one zone per view: a jump’s items group into months up to the jumped one; a month’s read into exactly it | `apps/web/src/app/api/u/[username]/watched/route.property.test.ts`, `apps/web/src/lib/profile/diary.property.test.ts`, `apps/web/src/lib/profile/history.property.test.ts` |
 | history-3 | a jump reads from the API’s lowest watchedAt: starts at MIN_WATCHED_AT, so the API never looks for `older` on a jump | `apps/web/src/lib/profile/diary.property.test.ts` |

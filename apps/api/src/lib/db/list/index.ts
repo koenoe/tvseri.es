@@ -300,7 +300,7 @@ export const removeFromList = async (
  */
 export type ReadEntry = Readonly<{ createdAt: number | undefined }> | null;
 
-export const unchangedSince = (read: ReadEntry) =>
+const unchangedSince = (read: ReadEntry) =>
   read === null
     ? { ConditionExpression: 'attribute_not_exists(pk)' }
     : read.createdAt === undefined

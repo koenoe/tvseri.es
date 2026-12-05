@@ -536,8 +536,8 @@ const hasNothingAiredSince = (tvSeries: TvSeries, watchedAt: number | null) => {
 };
 
 /**
- * The caught-up lists: Up to date, and Finished as some running shows are
- * still stored in from before Up to date existed
+ * The caught-up lists: Up to date, and Finished as a show renewed since it
+ * was finished is still in it
  */
 type CaughtUpList = Extract<PlacedList, 'UP_TO_DATE' | 'WATCHED'>;
 
@@ -546,8 +546,7 @@ type CaughtUpRead = Readonly<{ listId: CaughtUpList; read: ReadEntry }>;
 
 /**
  * A show already where it belongs: its plan's list. A running series in
- * Finished doesn't (a renewal, or a show stored there before Up to date
- * existed): it moves to Up to date, its place kept.
+ * Finished doesn't (a renewal): it moves to Up to date, its place kept.
  */
 const staysIn = (from: PlacedList, to: PlacedList | null) => to === from;
 
@@ -602,10 +601,9 @@ const createResumingSoon = (userId: string) => {
 /**
  * The caught-up shows the nightly job checks, with the list each was read
  * in: every Up to date show, and the Finished shows not over. Those are
- * Finished shows stored before Up to date existed or renewed since: their
- * list item says Returning Series, or their stored facts say the series is
- * not over (`isOver`; TMDB calls a show Canceled while its last episodes
- * air). The facts are a read of the Cache table, no TMDB call; a show
+ * Finished shows renewed since: their list item says Returning Series, or
+ * their stored facts say the series is not over (`isOver`; TMDB calls a show
+ * Canceled while its last episodes air). The facts are a read of the Cache table, no TMDB call; a show
  * without stored facts is judged by its item. A show in both lists is left
  * to the reconcile.
  */

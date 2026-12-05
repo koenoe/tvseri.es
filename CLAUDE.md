@@ -135,8 +135,6 @@ Several agents share one machine through `pnpm agents:*` (`tools/agents/README.m
 
 ## Tools
 
-- **Context7**: use it for library/API docs, setup and configuration, without being asked.
-- **Exa**: web search for current information.
 - **grep.app**: real-world usage examples from public GitHub code.
 - **Browser checks**: the Claude Chrome plugin against `http://localhost:3000` (`sst dev`). Never agent-browser, DevTools MCP or Playwright MCP.
 

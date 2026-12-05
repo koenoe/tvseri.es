@@ -77,6 +77,7 @@ describe('getLandscape', () => {
               networks: [{ id: 49, name: 'HBO' }],
               numberOfEpisodes: 73,
               numberOfSeasons: 8,
+              over: true,
               status: 'Ended',
               totalMinutes: 4380,
               year: 2011,

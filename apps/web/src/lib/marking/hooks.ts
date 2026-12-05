@@ -45,7 +45,7 @@ import type {
   WatchRecord,
 } from './types';
 import { liveUpNext } from './upNext';
-import { setAsideByWait } from './wait';
+import { isSetAsideHere } from './wait';
 
 /** The show as every control draws it (base + pending), once seeded. */
 export function useSeriesView(seriesId: number): SeriesBase | undefined {
@@ -155,11 +155,10 @@ const knownBingesOf = (items: ReadonlyArray<Readonly<{ seriesId: number }>>) =>
   items.map((item) => knownBinge(item.seriesId)?.season ?? '').join(',');
 
 /**
- * The shows of these items this tab set aside: stopped (Q),
- * snoozed until a date still to come (`isSnoozed`; one that ran out counts as
- * watching again), or waiting for the full season (B, `setAsideByWait`, with the binge day
- * its Remote read). Every "watch this now" lane folds them out with this
- * one rule, as the next load leaves them out.
+ * The shows of these items this tab set aside (`isSetAsideHere`): stopped
+ * (Q), snoozed, or waiting for the full season (B, with the binge day its
+ * Remote read). Every "watch this now" lane folds them out with this one
+ * rule, as the next load leaves them out.
  */
 export function useSetAsideShows(
   items: ReadonlyArray<Readonly<{ seriesId: number }>>,
@@ -177,9 +176,11 @@ export function useSetAsideShows(
     const now = Date.now();
     return new Set(
       items.flatMap((item, index) =>
-        stopped[item.seriesId] === true ||
-        isSnoozed(views[index]?.prefs, now) ||
-        setAsideByWait(views[index], knownBinge(item.seriesId))
+        isSetAsideHere(views[index], {
+          binge: knownBinge(item.seriesId),
+          now,
+          stopped: stopped[item.seriesId] === true,
+        })
           ? [item.seriesId]
           : [],
       ),

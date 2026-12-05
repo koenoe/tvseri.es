@@ -1,5 +1,5 @@
 import type { AiringBinge } from '@tvseri.es/schemas';
-import { endsWait, isSetAside } from '@tvseri.es/utils';
+import { endsWait, isSetAside, isSnoozed } from '@tvseri.es/utils';
 import { waitingIn } from '@/lib/series/binge';
 
 import { nextEpisode, parseCode } from './progress';
@@ -22,6 +22,24 @@ export function setAsideByWait(
     isSetAside(waiting, view && nextEpisode(view)?.seasonNumber)
   );
 }
+
+/**
+ * The lanes' one set-aside rule for a show in this tab, as the overview's
+ * blocks leave it out on the next load: stopped here, snoozed until a time
+ * still to come (`isSnoozed`; one that ran out counts as watching again),
+ * or waiting for the full season (`setAsideByWait`)
+ */
+export const isSetAsideHere = (
+  view: SeriesBase | undefined,
+  here: Readonly<{
+    stopped: boolean;
+    binge: AiringBinge | null | undefined;
+    now: number;
+  }>,
+): boolean =>
+  here.stopped ||
+  isSnoozed(view?.prefs, here.now) ||
+  setAsideByWait(view, here.binge);
 
 /**
  * The prefs change a write's marks make, as the API makes it in the same

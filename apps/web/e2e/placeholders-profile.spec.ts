@@ -1,3 +1,4 @@
+import { SHELVES_HINT_KEY } from '../src/lib/viewer/htmlHints';
 import {
   type Box,
   expectParity,
@@ -261,6 +262,22 @@ for (const viewport of SIZES) {
         method: 'PATCH',
       });
       expect(snoozed.ok).toBe(true);
+      // a first visit writes the hint the next first paint reads
+      const visit = await browser.newContext({
+        viewport: VIEWPORTS[viewport],
+      });
+      await signInAs(visit, 'alex');
+      const page = await visit.newPage();
+      await page.goto('/u/alex/library/watchlist');
+      await expect
+        .poll(() =>
+          page.evaluate(
+            (key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.s,
+            SHELVES_HINT_KEY,
+          ),
+        )
+        .toBe('stopped snoozed');
+      await visit.close();
       const measured = await measureNoScriptParity(browser, {
         hints: { 'data-shelves': 'snoozed stopped' },
         names: ['shelf-nav'],

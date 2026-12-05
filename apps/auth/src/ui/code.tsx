@@ -68,7 +68,6 @@ const checkClaims = (
  * is the code page.
  */
 export function CodeUI(options: CodeUIOptions): CodeProviderOptions {
-  const hasGoogle = Object.hasOwn(options.providers, 'google');
   // Email refused (a failed send, this address's 5 codes in 15 minutes or
   // its tries today, from this network or in all, the network's or the
   // day's send cap): say so
@@ -78,25 +77,19 @@ export function CodeUI(options: CodeUIOptions): CodeProviderOptions {
   const startNotes: Partial<Record<CodeProviderError['type'], NoteCopy>> = {
     rate_limited: warn(
       'Email codes for this address are paused for 15 minutes.',
-      hasGoogle ? 'Continue with Google to sign in now.' : 'Ask again then.',
+      'Continue with Google to sign in now.',
     ),
     send_failed: warn(
       'Email codes are unavailable right now.',
-      hasGoogle
-        ? 'Continue with Google to sign in now, or try email again later.'
-        : 'Try again in a few minutes.',
+      'Continue with Google to sign in now, or try email again later.',
     ),
     send_limited: warn(
       'Email codes are paused for now.',
-      hasGoogle
-        ? 'Continue with Google to sign in now, or try email again later.'
-        : 'Try again later.',
+      'Continue with Google to sign in now, or try email again later.',
     ),
     too_many_tries: warn(
       'Too many tries.',
-      hasGoogle
-        ? 'Try again tomorrow, or continue with Google to sign in now.'
-        : 'Try again tomorrow.',
+      'Try again tomorrow, or continue with Google to sign in now.',
     ),
   };
   // A failed resend keeps the person on the code page (our patch)
@@ -140,7 +133,7 @@ export function CodeUI(options: CodeUIOptions): CodeProviderOptions {
           <StartPage
             email={formValue(form, 'email')}
             emailError={emailError}
-            focus={emailRefused && hasGoogle ? 'provider' : undefined}
+            focus={emailRefused ? 'provider' : undefined}
             note={error ? startNotes[error.type] : undefined}
             providers={options.providers}
             site={options.site}

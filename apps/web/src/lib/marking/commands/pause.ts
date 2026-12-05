@@ -3,6 +3,7 @@ import { SNOOZE_MS } from '@tvseri.es/utils';
 
 import { STOPPED_NOTICE, snoozedMessage, stoppedMessage } from '../copy';
 import { placeToStop } from '../stop';
+import type { ToastInput } from '../toasts';
 import type { MarkingOp } from '../types';
 import type { Core } from './core';
 import { stopFor } from './stopFor';
@@ -79,6 +80,37 @@ export function createPause({
     return null;
   }
 
+  /**
+   * A stop or a snooze: the pref written, then its toast (`toastOf`), whose
+   * Undo puts the prefs back as they were (the wait it ended too). Resolves
+   * whether the API took it.
+   */
+  async function pauseWith(
+    seriesId: number,
+    paused: 'stop' | 'snooze',
+    toastOf: (
+      stored: NonNullable<Awaited<ReturnType<typeof writeStop>>>,
+      undo: () => ReturnType<typeof writeStop>,
+    ) => ToastInput,
+  ): Promise<boolean> {
+    if (!signedIn()) {
+      return false;
+    }
+    const prior = view(seriesId)?.prefs;
+    const stored = await writeStop(seriesId, { paused });
+    if (!stored) {
+      return false;
+    }
+    const wait = prior?.waitSeason ?? null;
+    const undo = () =>
+      writeStop(seriesId, {
+        paused: prior?.paused ?? null,
+        ...(wait && { waitSeason: wait }),
+      });
+    deps.toast(toastOf(stored, undo));
+    return true;
+  }
+
   return {
     /**
      * Watching again (Q latched, Select on the Stopped shelf) and Back to
@@ -96,12 +128,12 @@ export function createPause({
     /**
      * Snooze (Paused's Snooze): the `paused: 'snooze'` pref, which the API
      * dates to end in 3 months (`snoozedUntil`). The toast says when it is
-     * back, and its Undo puts the prefs back as they were. A lane that let
-     * the show go takes it back at once (`onUndo`, optimistic); the page
-     * refreshes only once the write has landed (`onUndone`), and a refused
-     * write puts the snooze back (`onUndoFailed`). Back to watching is `resume`. Resolves whether the API took it.
+     * back. A lane that let the show go takes it back at once on Undo
+     * (`onUndo`, optimistic); the page refreshes only once the write has
+     * landed (`onUndone`), and a refused write puts the snooze back
+     * (`onUndoFailed`). Back to watching is `resume`.
      */
-    async snooze(
+    snooze(
       seriesId: number,
       title: string,
       options: Readonly<{
@@ -110,27 +142,14 @@ export function createPause({
         onUndone?: () => void;
       }> = {},
     ): Promise<boolean> {
-      if (!signedIn()) {
-        return false;
-      }
-      const prior = view(seriesId)?.prefs;
-      const stored = await writeStop(seriesId, { paused: 'snooze' });
-      if (!stored) {
-        return false;
-      }
-      const wait = prior?.waitSeason ?? null;
-      const until = stored.snoozedUntil ?? deps.now() + SNOOZE_MS;
-      deps.toast({
+      return pauseWith(seriesId, 'snooze', (stored, undo) => ({
         action: {
           label: 'Undo',
           onClick: () => {
             options.onUndo?.();
             // the page refreshes only once the write has landed, or it would
             // read the snooze still in place
-            void writeStop(seriesId, {
-              paused: prior?.paused ?? null,
-              ...(wait && { waitSeason: wait }),
-            }).then((undone) => {
+            void undo().then((undone) => {
               if (undone) {
                 options.onUndone?.();
               } else {
@@ -139,43 +158,30 @@ export function createPause({
             });
           },
         },
-        title: snoozedMessage(title, until),
-      });
-      return true;
+        title: snoozedMessage(
+          title,
+          stored.snoozedUntil ?? deps.now() + SNOOZE_MS,
+        ),
+      }));
     },
 
     /**
      * Stopped (Paused's Stopped, the Remote's Q): the `paused: 'stop'` pref,
      * placed by the API at the last watch. The show keeps its lists and
      * leaves every lane at once; the toast says where ("Stopped The Bear at
-     * S02E03"), on a first stop ever who sees it, and its Undo puts the
-     * prefs back as they were (the wait the stop ended too). Resolves
-     * whether the API took it.
+     * S02E03"), on a first stop ever who sees it.
      */
-    async stop(seriesId: number, title: string): Promise<boolean> {
-      if (!signedIn()) {
-        return false;
-      }
-      const prior = view(seriesId)?.prefs;
-      const stored = await writeStop(seriesId, { paused: 'stop' });
-      if (!stored) {
-        return false;
-      }
-      const wait = prior?.waitSeason ?? null;
-      deps.toast({
+    stop(seriesId: number, title: string): Promise<boolean> {
+      return pauseWith(seriesId, 'stop', (stored, undo) => ({
         action: {
           label: 'Undo',
           onClick: () => {
-            void writeStop(seriesId, {
-              paused: prior?.paused ?? null,
-              ...(wait && { waitSeason: wait }),
-            });
+            void undo();
           },
         },
         ...(stored.firstStop && { note: STOPPED_NOTICE }),
         title: stoppedMessage(title, stored.stoppedAt?.code ?? null),
-      });
-      return true;
+      }));
     },
   };
 }

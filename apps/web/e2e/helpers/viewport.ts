@@ -125,7 +125,11 @@ export async function layoutSettled(page: Page): Promise<void> {
 /**
  * Polls `read` (every 100ms) until it has returned the same value for
  * `quietMs`: a layout that has stopped moving, where a fixed sleep would
- * guess.
+ * guess. The quiet is timed on the clock, from the end of the first read
+ * that saw the value to the start of the latest, not counted in reads: on a
+ * loaded machine one read took over 3 s (the renderer busy booting the
+ * page), so counting four of them ran out the timeout on a page that never
+ * moved.
  */
 export async function untilStable(
   read: () => Promise<unknown>,
@@ -135,16 +139,20 @@ export async function untilStable(
     timeout?: number;
   }>,
 ): Promise<void> {
-  const reads = Math.max(1, Math.ceil((options.quietMs ?? 200) / 100));
-  let last = '';
-  let same = 0;
+  const quietMs = options.quietMs ?? 200;
+  let last: string | undefined;
+  let since = 0;
   await expect
     .poll(
       async () => {
+        const start = Date.now();
         const now = JSON.stringify(await read());
-        same = now === last ? same + 1 : 0;
-        last = now;
-        return same;
+        if (now !== last) {
+          last = now;
+          since = Date.now();
+          return -1;
+        }
+        return start - since;
       },
       {
         intervals: [100],
@@ -152,5 +160,5 @@ export async function untilStable(
         timeout: options.timeout ?? 10_000,
       },
     )
-    .toBeGreaterThanOrEqual(reads);
+    .toBeGreaterThanOrEqual(quietMs);
 }

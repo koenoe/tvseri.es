@@ -6,6 +6,8 @@ const REFUSED: Readonly<Record<string, unknown>> = {
   markEpisodes: SETTLED,
   markNext: Promise.resolve(null),
   resume: Promise.resolve(false),
+  setWait: Promise.resolve(false),
+  snooze: Promise.resolve(false),
   stop: Promise.resolve(false),
   toggleEpisode: SETTLED,
   toggleScope: SETTLED,

@@ -1,6 +1,18 @@
 # Marking
 
-Every mark, unmark, skip and list change goes through one path: a control → `useMarking()` (`useMarking.tsx`) → the command layer (`commands.ts`) → a server action (`actions.ts`) → the write core (`server/write.ts`, `writeMarks`) → the API. The Library's bulk edits skip `useMarking()` and the command layer: `useBulk()` (`bulk.ts`) calls the `bulkLibrary` action directly, with its own optimism, toast and Undo. The actions only parse, read the cookie's viewer (`auth/viewerContext.ts`) and call the core, so another adapter (a native app's route handler, with a Bearer token) runs the same rules. With `?include=state` the API's watched and list writes also answer the touched shows' new state (`WriteState` in `@tvseri.es/schemas`); the web doesn't ask for it. Signed out, every press opens the sign-in prompt and writes nothing. One path keeps the rules below in one place.
+Every mark, unmark, skip and list change goes through one path: a control → `useMarking()` (`useMarking.tsx`) → the command layer (`commands/`) → a server action (`actions.ts`) → the write core (`server/write.ts`, `writeMarks`) → the API. The Library's bulk edits skip `useMarking()` and the command layer: `useBulk()` (`bulk.ts`) calls the `bulkLibrary` action directly, with its own optimism, toast and Undo. The actions only parse, read the cookie's viewer (`auth/viewerContext.ts`) and call the core, so another adapter (a native app's route handler, with a Bearer token) runs the same rules. With `?include=state` the API's watched and list writes also answer the touched shows' new state (`WriteState` in `@tvseri.es/schemas`); the web doesn't ask for it. Signed out, every press opens the sign-in prompt and writes nothing. One path keeps the rules below in one place.
+
+## The command layer
+
+`createMarkingCommands` (`commands/index.ts`) builds every command family over one write core, so one merge run and one write chain per show serve them all:
+
+- `core.ts`: the sign-in guard; `command` (a press's toast, the end of a merge run, its culmination); `run` (optimistic ops → the show's write chain → settle, or keep what saved and roll back the rest with Try again); `savePrefs`.
+- `undo.ts` and `notThisShow.ts`: Undo and the toasts that carry it.
+- `marks.ts` (the eye, painted runs, picker dates and the mark toast), `picker.ts` (`setWhen`), `scope.ts` (a season or the whole series, Seen it, first tracking), `markUpTo.ts`, `markNext.ts`.
+- `pause.ts` (stop, snooze, resume; `stopFor.ts` moves the lists), `prefs.ts` (wait, Never for this show), `lists.ts` (heart and bookmark).
+- `refuseUnavailable.ts`: every command refuses a show whose marks failed to load.
+
+Each file's tests sit beside it, over `testing/commandsHarness.ts` (examples) and `testing/markingServer.ts` (a fake API for the property tests).
 
 ## States
 

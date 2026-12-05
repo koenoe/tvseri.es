@@ -3,6 +3,7 @@
 import {
   type ReadonlyURLSearchParams,
   usePathname,
+  // biome-ignore lint/style/noRestrictedImports: the one wrapper around it
   useSearchParams,
 } from 'next/navigation';
 import { useState } from 'react';

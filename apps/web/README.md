@@ -14,7 +14,6 @@ Plain "on mount / on unmount" logic therefore runs at the wrong moments. The rul
 - **Do the work in setup, not cleanup.** State updates during deactivation can be dropped.
 - **Record on change, not on unmount.** A hidden page has no layout, so measuring on hide reads 0.
 - **Restore per history entry, in a layout effect**, with `getHistoryKey()` and `isBackNavigation()` (`src/lib/navigation/README.md`).
-- **A hidden page must not react to another page's URL.**
 
 ### Workarounds, and why each exists
 

@@ -26,7 +26,11 @@
                 "importNames": ["m", "motion"],
                 "message": "Use `import * as m from 'motion/react-m'`: LazyMotion is set up once (components/motion/MotionProvider). `motion` ships the whole library and throws under the strict provider."
               },
-              "motion/react-client": "Use `import * as m from 'motion/react-m'`: `motion` ships the whole library and throws under the strict provider."
+              "motion/react-client": "Use `import * as m from 'motion/react-m'`: `motion` ships the whole library and throws under the strict provider.",
+              "next/navigation": {
+                "importNames": ["useSearchParams"],
+                "message": "Use `useOwnSearchParams` (lib/navigation): Next keeps hidden pages mounted (Activity) and `useSearchParams` hands them the URL of the page showing now, so a hidden page must keep its own query."
+              }
             },
             "patterns": [
               {

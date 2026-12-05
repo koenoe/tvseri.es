@@ -30,7 +30,7 @@ export const writeAnswer = async <T>(
   body: T,
   status: 200 | 201,
   { include, seriesIds, userId }: WriteTarget,
-) => {
+): Promise<Response> => {
   if (!include) {
     return c.json(body, status);
   }

@@ -1,6 +1,6 @@
 # Invariants
 
-The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, stated by the test that cites it most narrowly; Where lists every test file that checks it. Ids only ever checked together share a row. An open bug’s test pins today’s wrong answer and says so in its comment. Families: async (the nightly validation cron), auth (sessions and the proxy), calendar (the calendar’s days and months), counters, history (the diary), home, import (CSV import, the matcher and the service sync), library (the Library’s shelves and paging), lists, marking, nightly (the crons), overview (the profile overview’s blocks), summaries. A new invariant takes the next free number of its family and a row here.
+The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, stated by the test that cites it most narrowly; Where lists every test file that checks it. Ids only ever checked together share a row. An open bug’s test pins today’s wrong answer and says so in its comment. Families: async (the nightly validation cron), auth (sessions and the proxy), cache (cache lifetimes), calendar (the calendar’s days and months), counters, history (the diary), home, import (CSV import, the matcher and the service sync), library (the Library’s shelves and paging), lists, marking, nightly (the crons), overview (the profile overview’s blocks), summaries. A new invariant takes the next free number of its family and a row here.
 
 | Id | Rule | Where |
 | --- | --- | --- |
@@ -36,6 +36,7 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | auth-34 | createUser: generates the public handle from chance alone, never from the email or the name | `apps/auth/src/lib/db/user.property.test.ts` |
 | auth-35 | A hung SES call must not wait out the Lambda's own timeout | `apps/auth/src/lib/emailTimeout.test.ts`, `apps/web/src/auth/sessionCookies.property.test.ts`, `packages/utils/src/authServerFetch.property.test.ts` |
 | auth-36 | the auth pages’ site links: point at the local Next server under sst dev, otherwise at www on the stage’s domain | `apps/auth/src/lib/clients.property.test.ts` |
+| cache-1 | one lifetime per profile: a `use cache` profile keeps what its Cache-Control header says: fresh for s-maxage, then stale-while-revalidate, browsers max-age | `apps/web/src/lib/cache/cacheLifeProfiles.property.test.ts` |
 | calendar-1 | the calendar’s days: hold every episode dated in the window once, on its air day, in one ticket per show, season and day, in any order of the shows | `apps/api/src/lib/calendar/build.property.test.ts` |
 | calendar-2 | the calendar’s months: Previous and Next land in the month that many on, on the same day or that month’s last; a month’s grid is six weeks from a Monday holding every day of it | `apps/web/src/app/(site)/u/[username]/(profile)/calendar/_lib/calendarDates.property.test.ts` |
 | counters-1 | a batch moves the sources by what it moves the count | `apps/api/test/watchedCounters.property.test.ts` |

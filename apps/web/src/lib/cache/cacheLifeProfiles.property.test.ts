@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { CACHE_LIFE, type CacheLifeProfile } from '@tvseri.es/constants';
+import {
+  CACHE_LIFE,
+  type CacheLifeProfile,
+  cacheControlHeader,
+} from '@tvseri.es/constants';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -67,6 +71,38 @@ describe('the cacheLife profiles the web uses', () => {
         // never a blocking render
         expect(life.expire).toBeGreaterThan(life.revalidate);
       }),
+    );
+  });
+});
+
+/** A header's `name=seconds` directives */
+const secondsIn = (header: string) =>
+  Object.fromEntries(
+    header
+      .split(', ')
+      .map((part) => part.split('='))
+      .filter((pair) => pair.length === 2)
+      .map(([name, value]) => [name, Number(value)]),
+  );
+
+describe('one lifetime per profile (cache-1)', () => {
+  it('a `use cache` profile keeps what its Cache-Control header says: fresh for s-maxage, then stale-while-revalidate, browsers max-age', () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...(Object.keys(CACHE_LIFE) as CacheLifeProfile[])),
+        (profile) => {
+          const header = secondsIn(
+            cacheControlHeader(profile, { scope: 'public' }),
+          );
+          expect(lifeOf(profile)).toEqual({
+            expire:
+              (header['s-maxage'] ?? 0) +
+              (header['stale-while-revalidate'] ?? 0),
+            revalidate: header['s-maxage'],
+            stale: header['max-age'],
+          });
+        },
+      ),
     );
   });
 });

@@ -80,7 +80,10 @@ export default function SearchOverlay({
           panelRef.current,
         );
       }
-      inputRef.current?.focus();
+      // Safari scrolls the page to a focused field; the overlay is fixed
+      // and full screen on a phone, so that scroll only shifts the panel
+      // off screen when the page was scrolled
+      inputRef.current?.focus({ preventScroll: true });
       // The keys typed while the overlay loaded keep arriving (the launcher
       // keeps them until the field has the focus) after its first render:
       // the latest `initialQuery` is read here, or a slow device loses the

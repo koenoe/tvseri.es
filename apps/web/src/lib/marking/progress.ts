@@ -316,6 +316,16 @@ export const isStarted = (series: SeriesMarks) => progressOf(series).started;
 
 const isRegularCode = (code: string) => !code.startsWith('S00');
 
+/**
+ * The API parks a show's watchlist entry while a regular episode is
+ * watched and puts it back when none is: `isWatchlisted` in a base is the
+ * entry, this is the list as drawn.
+ */
+export const withParkedWatchlist = (series: SeriesBase): SeriesBase =>
+  series.status?.isWatchlisted && isStarted(series)
+    ? { ...series, status: { ...series.status, isWatchlisted: false } }
+    : series;
+
 /** Regular episodes watched, aired or not (the profile's counters) */
 export const regularWatchedCount = (series: Pick<SeriesBase, 'watched'>) =>
   Object.keys(series.watched).filter(isRegularCode).length;

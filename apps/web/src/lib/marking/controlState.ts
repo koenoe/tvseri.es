@@ -6,9 +6,8 @@ import type {
 import { firstEpisodeOf, seriesViewerState } from '@tvseri.es/utils';
 
 import { librarySets } from './librarySets';
-import { placementOf, progressOf } from './progress';
+import { placementOf, progressOf, withParkedWatchlist } from './progress';
 import { withServerSeason } from './serverSeason';
-import { withParkedWatchlist } from './state';
 import type { SeriesBase } from './types';
 
 /*

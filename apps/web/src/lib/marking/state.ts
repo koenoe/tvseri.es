@@ -5,7 +5,7 @@ import {
   type MarkWhen,
   watchSourceOf,
 } from '@tvseri.es/schemas';
-import { isStarted, placementOf } from './progress';
+import { placementOf, withParkedWatchlist } from './progress';
 
 import type {
   EpisodeCode,
@@ -127,16 +127,6 @@ export function applyOp(base: SeriesBase, op: MarkingOp): SeriesBase {
 }
 
 export type PendingOp = Readonly<{ id: number; op: MarkingOp }>;
-
-/**
- * The API parks a show's watchlist entry while a regular episode is
- * watched and puts it back when none is: `isWatchlisted` in a base is the
- * entry, this is the list as drawn.
- */
-export const withParkedWatchlist = (series: SeriesBase): SeriesBase =>
-  series.status?.isWatchlisted && isStarted(series)
-    ? { ...series, status: { ...series.status, isWatchlisted: false } }
-    : series;
 
 /** What every control draws: the base with the pending changes on top. */
 export const applyPending = (

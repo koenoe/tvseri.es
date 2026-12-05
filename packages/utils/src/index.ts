@@ -157,7 +157,13 @@ export { formatSeriesYears } from './series/seriesYears';
 export { isSnoozed, SNOOZE_MS } from './series/snoozed';
 export { hasEndedStatus, isOver, isRunning } from './series/status';
 export { isStopped, stoppedAtOf, stoppedSeason } from './series/stopped';
-export { endsWait, isSetAside, movedFrom, waitingSeason } from './series/wait';
+export {
+  endsWait,
+  isSetAside,
+  movedFrom,
+  waitingSeason,
+  waitingSeasonAt,
+} from './series/wait';
 export { sleep } from './sleep';
 export { formatGrouped, plural, pluralNoun } from './text/count';
 export { sentenceCase } from './text/sentenceCase';

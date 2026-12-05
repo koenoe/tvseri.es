@@ -81,7 +81,14 @@ export default async function ShelfEmpty({
   if (shelf === 'favourites') {
     const finished = await loadShelfPage(
       { ...withToken(profile), userId: profile.user.id },
-      { from: null, q: '', shelf: 'finished', sort: 'recent', with: null },
+      {
+        filter: null,
+        from: null,
+        q: '',
+        shelf: 'finished',
+        sort: 'recent',
+        with: null,
+      },
     ).catch(() => null);
     const picks = (finished?.items ?? [])
       .slice(0, FAVOURITE_PICKS)

@@ -53,6 +53,7 @@ function Shelf({ query }: Readonly<{ query: ShelfQuery }>) {
 }
 
 const at = (q: string, patch: Partial<ShelfQuery> = {}): ShelfQuery => ({
+  filter: null,
   from: null,
   q,
   shelf: 'watchlist',
@@ -188,6 +189,21 @@ describe('Find while sorting, filtering or jumping', () => {
     expect(replace).toHaveBeenCalledExactlyOnceWith(`${PATH}?q=dun&with=new`, {
       scroll: false,
     });
+  });
+
+  it('Watching’s filter carries the text, at the filter’s own default sort', () => {
+    render(shelf(at('', { shelf: 'watching', sort: 'az' })));
+    const [watching] = screen.getAllByRole('searchbox', {
+      name: 'Find in Watching',
+    });
+    fireEvent.change(watching as HTMLInputElement, {
+      target: { value: 'dun' },
+    });
+    act(() => navigation().onWatchingFilter('snoozed'));
+    expect(replace).toHaveBeenCalledExactlyOnceWith(
+      `${PATH}?filter=snoozed&q=dun`,
+      { scroll: false },
+    );
   });
 
   it('the rail links carry the text, and a jump settles the pause', () => {

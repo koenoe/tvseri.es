@@ -26,7 +26,8 @@ async function Body({ params, searchParams, shelf }: Props) {
     searchParams,
     shelf,
   );
-  const filtered = query.q !== '' || query.with !== null;
+  const filtered =
+    query.q !== '' || query.with !== null || query.filter !== null;
   const owner = profile.viewer === 'owner';
   const view: ReactNode =
     first.total === 0 && !filtered ? (

@@ -204,6 +204,87 @@ describe('sorts', () => {
   });
 });
 
+describe('Watching’s filters', () => {
+  const library = [
+    // waiting to binge: dated Dec 18, Jan 5, and not dated yet
+    entry(1, 'Andor', { activeAt: 100 }),
+    entry(2, 'Bear', { activeAt: 200 }),
+    entry(3, 'Cobra Kai', { activeAt: 300 }),
+    // snoozed: back Mar 5 and Feb 1
+    entry(4, 'Dune', { activeAt: 400, snoozedAt: 450, snoozedUntil: 5000 }),
+    entry(5, 'Euphoria', { activeAt: 500, snoozedAt: 550, snoozedUntil: 3000 }),
+    entry(6, 'Fargo', { activeAt: 600 }),
+    // stopped while waiting: off Watching, so off its filters too
+    entry(7, 'Ghosts', { activeAt: 700, stoppedAt: 750 }),
+  ];
+  const waiting = new Map<number, string | null>([
+    [1, '2027-01-05'],
+    [2, null],
+    [3, '2026-12-18'],
+    [7, '2026-12-01'],
+  ]);
+  const watching = (query: Partial<ShelfQuery>) =>
+    queryShelf(library, {
+      limit: 24,
+      owner: true,
+      shelf: 'watching',
+      sort: 'last',
+      waiting,
+      ...query,
+    } as ShelfQuery);
+
+  it('counts All, Waiting to binge and Snoozed over the whole shelf, before find', () => {
+    expect(watching({ q: 'zzz' }).watchingFilters).toEqual({
+      all: 6,
+      snoozed: 2,
+      waiting: 3,
+    });
+    expect(page({ shelf: 'finished' }).watchingFilters).toBeNull();
+  });
+
+  it('Waiting to binge: the binge day soonest first, undated last', () => {
+    const result = watching({ filter: 'waiting', sort: 'binge' });
+    expect(ids(result)).toEqual([3, 1, 2]);
+    expect(result.total).toBe(3);
+  });
+
+  it('Snoozed: back soonest first', () => {
+    expect(ids(watching({ filter: 'snoozed', sort: 'back' }))).toEqual([5, 4]);
+  });
+
+  it('keeps A–Z and find under a filter', () => {
+    expect(ids(watching({ filter: 'waiting', sort: 'az' }))).toEqual([1, 2, 3]);
+    expect(ids(watching({ filter: 'waiting', q: 'b', sort: 'binge' }))).toEqual(
+      [2],
+    );
+  });
+
+  it('pages a filter’s own order with its cursor, and refuses another’s', () => {
+    const first = watching({ filter: 'waiting', limit: 2, sort: 'binge' });
+    expect(ids(first)).toEqual([3, 1]);
+    const next = watching({
+      cursor: first.nextCursor!,
+      filter: 'waiting',
+      limit: 2,
+      sort: 'binge',
+    });
+    expect(ids(next)).toEqual([2]);
+    expect(() =>
+      watching({ cursor: first.nextCursor!, filter: 'snoozed', sort: 'back' }),
+    ).toThrow(LibraryQueryError);
+  });
+
+  it('refuses a filter’s sort without it, a shelf’s sort under it, and a filter off Watching', () => {
+    expect(() => watching({ sort: 'binge' })).toThrow(LibraryQueryError);
+    expect(() => watching({ filter: 'snoozed', sort: 'last' })).toThrow(
+      LibraryQueryError,
+    );
+    expect(() =>
+      page({ filter: 'snoozed', shelf: 'finished', sort: 'az' }),
+    ).toThrow(LibraryQueryError);
+  });
+});
+
 describe('find and letters', () => {
   it('finds by prefix with or without the article', () => {
     expect(ids(page({ q: 'white', shelf: 'all' }))).toEqual([3]);

@@ -1,4 +1,7 @@
-import type { WaitSeason } from '@tvseri.es/schemas';
+import type { SeriesFacts, WaitSeason } from '@tvseri.es/schemas';
+
+import { allOutSeasonsAt } from './airedAt';
+import { isOver } from './status';
 
 /**
  * Wait for the full season, the one rule for every place that shows it
@@ -21,6 +24,25 @@ export const waitingSeason = <T extends Readonly<{ season: number }>>(
   }>,
 ): T | null =>
   wait && !show.over && !show.isAllOut(wait.season) ? wait : null;
+
+/** `waitingSeason` read from the show's facts at `now`: the calendar's and the Library's */
+export const waitingSeasonAt = <T extends Readonly<{ season: number }>>(
+  wait: T | null | undefined,
+  facts: Pick<
+    SeriesFacts,
+    'lastEpisodeToAir' | 'nextEpisodeToAir' | 'seasons' | 'status'
+  >,
+  now: number,
+): T | null => {
+  if (!wait) {
+    return null;
+  }
+  const allOut = allOutSeasonsAt(facts, now);
+  return waitingSeason(wait, {
+    isAllOut: (season) => allOut.has(season),
+    over: isOver(facts),
+  });
+};
 
 /**
  * A waiting season sets the show aside from every "watch this now" block while

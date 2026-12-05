@@ -90,8 +90,30 @@ describe('/api/u/:username/library/:shelf', () => {
     expect(await response.json()).toEqual(PAGE);
     expect(loadShelfPage).toHaveBeenCalledWith(
       { accessToken: 'token', userId: 'u1' },
-      { from: 'p', q: 'the', shelf: 'finished', sort: 'az', with: 'new' },
+      {
+        filter: null,
+        from: 'p',
+        q: 'the',
+        shelf: 'finished',
+        sort: 'az',
+        with: 'new',
+      },
       { before: undefined, cursor: 'c1' },
+    );
+  });
+
+  it('reads Watching’s next page under its filter; Snoozed is no shelf now', async () => {
+    await get(
+      '/api/u/juno/library/watching?filter=snoozed&cursor=c1',
+      'watching',
+    );
+    expect(loadShelfPage).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ filter: 'snoozed', sort: 'back' }),
+      { before: undefined, cursor: 'c1' },
+    );
+    expect((await get('/api/u/juno/library/snoozed', 'snoozed')).status).toBe(
+      404,
     );
   });
 
@@ -103,7 +125,14 @@ describe('/api/u/:username/library/:shelf', () => {
     );
     expect(loadShelfPage).toHaveBeenCalledWith(
       expect.anything(),
-      { from: null, q: '', shelf: 'watchlist', sort: 'newest', with: null },
+      {
+        filter: null,
+        from: null,
+        q: '',
+        shelf: 'watchlist',
+        sort: 'newest',
+        with: null,
+      },
       { before: 'b1', cursor: undefined },
     );
   });

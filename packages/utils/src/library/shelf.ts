@@ -6,6 +6,7 @@ import {
   type LibraryIds,
   type LibraryShelf,
   type LibrarySort,
+  type WatchingFilter,
 } from '@tvseri.es/schemas';
 
 import { isOnShelf, type LibraryEntry, shelfDate } from './entry';
@@ -29,6 +30,14 @@ export class LibraryQueryError extends Error {
 export type ShelfQuery = Readonly<{
   shelf: LibraryShelf;
   sort: LibrarySort;
+  /** Watching only: its Waiting to binge or Snoozed part */
+  filter?: WatchingFilter;
+  /**
+   * Watching: its series waiting to binge while that holds
+   * (`waitingSeason`), each with its binge day (`YYYY-MM-DD`, null while not
+   * dated): Waiting to binge's selection, count and `binge` sort
+   */
+  waiting?: ReadonlyMap<number, string | null>;
   /** The viewer is the library's owner (no visitor filters) */
   owner: boolean;
   /** Find: a title prefix */
@@ -60,6 +69,12 @@ export type ShelfResult = Readonly<{
   letters: ReadonlyArray<LibraryLetter>;
   /** Visitor filter counts over the shelf (before `q`); null for the owner or without `viewer` */
   filters: Readonly<{ new: number; shared: number }> | null;
+  /** Watching's filter counts over the whole shelf; null on the other shelves */
+  watchingFilters: Readonly<{
+    all: number;
+    snoozed: number;
+    waiting: number;
+  }> | null;
 }>;
 
 type SortKey = ReadonlyArray<number | string>;
@@ -67,9 +82,16 @@ type SortKey = ReadonlyArray<number | string>;
 /** The ordering of each sort as a key (ascending), compared left to right; ties by id */
 const sortKey = (
   entry: LibraryEntry,
-  query: Pick<ShelfQuery, 'shelf' | 'sort' | 'progress'>,
+  query: Pick<ShelfQuery, 'shelf' | 'sort' | 'progress' | 'waiting'>,
 ): SortKey => {
   switch (query.sort) {
+    case 'binge': {
+      // the binge day soonest first, undated last
+      const date = query.waiting?.get(entry.id);
+      return date ? [0, Date.parse(date)] : [1, 0];
+    }
+    case 'back':
+      return [entry.snoozedUntil ?? 0];
     case 'az': {
       const title = sortTitle(entry.title);
       return [letterRank(initialOf(entry.title)), title];
@@ -125,7 +147,7 @@ const encodeCursor = (sort: LibrarySort, position: Positioned): string =>
 const keyShape = (sort: LibrarySort): ReadonlyArray<'number' | 'string'> =>
   sort === 'az'
     ? ['number', 'string']
-    : sort === 'left'
+    : sort === 'left' || sort === 'binge'
       ? ['number', 'number']
       : ['number'];
 
@@ -187,9 +209,18 @@ const filterOf = (
         ((entry.favouriteAt !== null && sets.favorites.has(entry.id)) ||
           (entry.stoppedAt !== null) === sets.stopped.has(entry.id));
 
+/** Whether a show on Watching is in its filter's part */
+const inWatchingFilter = (
+  filter: WatchingFilter,
+  waiting: ReadonlyMap<number, string | null>,
+) =>
+  filter === 'snoozed'
+    ? (entry: LibraryEntry) => entry.snoozedAt !== null
+    : (entry: LibraryEntry) => waiting.has(entry.id);
+
 /**
  * One page of a shelf, in memory, from the owner's whole library: shelf →
- * visitor filter → find → sort → page. Seek pagination: a cursor holds the
+ * Watching's filter → visitor filter → find → sort → page. Seek pagination: a cursor holds the
  * last item's sort key and id, so a show added or removed between two reads
  * never repeats or skips another one. Throws `LibraryQueryError` for a bad
  * cursor or a sort the shelf doesn't have.
@@ -198,10 +229,26 @@ export const queryShelf = (
   entries: ReadonlyArray<LibraryEntry>,
   query: ShelfQuery,
 ): ShelfResult => {
-  if (!isLibrarySortOf(query.shelf, query.sort)) {
+  if (query.filter && query.shelf !== 'watching') {
+    throw new LibraryQueryError(`${query.shelf} has no filter ${query.filter}`);
+  }
+  if (!isLibrarySortOf(query.shelf, query.sort, query.filter)) {
     throw new LibraryQueryError(`${query.shelf} has no sort ${query.sort}`);
   }
-  const onShelf = entries.filter((entry) => isOnShelf(entry, query.shelf));
+  const shelved = entries.filter((entry) => isOnShelf(entry, query.shelf));
+
+  const waiting = query.waiting ?? new Map<number, string | null>();
+  const watchingFilters =
+    query.shelf === 'watching'
+      ? {
+          all: shelved.length,
+          snoozed: shelved.filter(inWatchingFilter('snoozed', waiting)).length,
+          waiting: shelved.filter(inWatchingFilter('waiting', waiting)).length,
+        }
+      : null;
+  const onShelf = query.filter
+    ? shelved.filter(inWatchingFilter(query.filter, waiting))
+    : shelved;
 
   const sets = query.viewer && !query.owner ? viewerSets(query.viewer) : null;
   const filters = sets
@@ -260,5 +307,6 @@ export const queryShelf = (
       last && end < ordered.length ? encodeCursor(query.sort, last) : null,
     prevCursor: first && start > 0 ? encodeCursor(query.sort, first) : null,
     total: ordered.length,
+    watchingFilters,
   };
 };

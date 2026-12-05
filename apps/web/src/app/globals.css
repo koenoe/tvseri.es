@@ -398,6 +398,11 @@ html:not([data-shelves]) .ph-owner [data-ghost-shelf=stopped] {
   display: contents;
 }
 
+/* Your Watching's filter row (`ShelfSkeleton`), where it drew last here */
+html[data-shelves~=watching-filters] .ph-owner [data-ghost-filters] {
+  display: flex;
+}
+
 /*
  * Toasts arrive in .3s, not sonner's own 400ms, moving on the compositor only
  * (no `height` or `box-shadow`, which sonner also transitions: each frame of

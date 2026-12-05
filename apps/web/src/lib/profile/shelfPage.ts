@@ -41,6 +41,7 @@ export async function loadShelfPage(
     query: {
       before: at.before,
       cursor: at.cursor,
+      filter: query.filter ?? undefined,
       from: at.cursor || at.before ? undefined : (query.from ?? undefined),
       limit: LIBRARY_PAGE_SIZE,
       q: query.q || undefined,

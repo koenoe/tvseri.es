@@ -2,10 +2,10 @@ import { vValidator } from '@hono/valibot-validator';
 import {
   isLibrarySortOf,
   LIBRARY_PAGE_SIZE,
-  LIBRARY_SORTS,
   LibraryQuerySchema,
   type LibraryShelf,
   type LibrarySummary,
+  librarySortsOf,
 } from '@tvseri.es/schemas';
 import { type LibraryLetter, LibraryQueryError } from '@tvseri.es/utils';
 import { Hono } from 'hono';
@@ -46,8 +46,12 @@ app.get(
         message: 'with is for someone else’s library',
       });
     }
-    const sort = query.sort ?? LIBRARY_SORTS[shelf][0];
-    if (!isLibrarySortOf(shelf, sort)) {
+    if (query.filter && shelf !== 'watching') {
+      throw new HTTPException(400, { message: 'filter is Watching’s only' });
+    }
+    const filter = query.filter ?? null;
+    const sort = query.sort ?? librarySortsOf(shelf, filter)[0];
+    if (!isLibrarySortOf(shelf, sort, filter)) {
       throw new HTTPException(400, { message: `${shelf} has no sort ${sort}` });
     }
 
@@ -55,6 +59,7 @@ app.get(
       const page = await getShelfPage({
         before: query.before,
         cursor: query.cursor,
+        filter: query.filter,
         from: query.from as LibraryLetter | undefined,
         limit: query.limit ?? LIBRARY_PAGE_SIZE,
         now: Date.now(),

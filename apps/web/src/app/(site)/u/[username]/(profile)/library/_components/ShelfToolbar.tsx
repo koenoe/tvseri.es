@@ -4,12 +4,13 @@ import type {
   LibraryFilter,
   LibraryShelf,
   LibrarySort,
+  WatchingFilter,
 } from '@tvseri.es/schemas';
-import { formatGrouped } from '@tvseri.es/utils';
 import { AnimatePresence } from 'motion/react';
 import {
   type ChangeEvent,
   type KeyboardEvent,
+  type ReactNode,
   useCallback,
   useState,
 } from 'react';
@@ -32,8 +33,9 @@ import cn from '@/lib/cn';
 
 import { SHELVES } from '@/lib/library/shelves';
 import type { FindText } from '../_lib/useFindText';
+import FilterChip from './FilterChip';
 import SortMenu from './SortMenu';
-import { CHIP, FIELD, PILL, PILL_ON, SELECT_PILL } from './toolbarStyles';
+import { FIELD, PILL, PILL_ON, SELECT_PILL } from './toolbarStyles';
 
 /**
  * The phone's Find field folds in under the row: it takes the column's 12px
@@ -45,6 +47,8 @@ const SELECT_MARK = { [SELECT_PILL]: '' };
 
 export type ToolbarProps = Readonly<{
   shelf: LibraryShelf;
+  /** Watching's filter: its sorts are the filter's */
+  watchingFilter?: WatchingFilter | null;
   sort: LibrarySort;
   /** Find's text and its handlers (`useShelfNavigation`) */
   find: FindText;
@@ -57,6 +61,8 @@ export type ToolbarProps = Readonly<{
   onSort: (sort: LibrarySort) => void;
   onFilter: (filter: LibraryFilter | null) => void;
   onSelect: () => void;
+  /** A row under the toolbar's (Watching's filters) */
+  children?: ReactNode;
 }>;
 
 const FIND_SLOT = `${SMALL_INPUT_SLOT} h-5`;
@@ -113,7 +119,8 @@ function FindField({
   );
 }
 
-function FilterChip({
+/** A visitor's filter: New to you (green) or You both; pressed again, off */
+function VisitorChip({
   count,
   filter,
   on,
@@ -129,38 +136,21 @@ function FilterChip({
     () => onFilter(on ? null : filter),
     [filter, on, onFilter],
   );
-  const className = cn(
-    CHIP,
-    fresh
-      ? on
-        ? 'bg-[#b9ec95] text-[#152010]'
-        : 'bg-[rgb(143_220_90/0.14)] text-[#b9ec95] shadow-[inset_0_0_0_1px_rgb(143_220_90/0.22)]'
-      : on
-        ? 'bg-white text-ink'
-        : 'bg-white/6 text-white/80',
-  );
-  const countClass = fresh
-    ? 'opacity-70'
-    : on
-      ? 'text-[rgb(23_23_23/0.6)]'
-      : 'text-white/60';
-  const figureClass = cn('tabular-nums', countClass);
   return (
-    <button
-      aria-pressed={on}
-      className={className}
-      onClick={toggle}
-      type="button"
-    >
-      <Icon glyph={fresh ? sparkleGlyph : heartGlyph} size={13} />
-      {fresh ? 'New to you' : 'You both'}
-      <span className={figureClass}>{formatGrouped(count)}</span>
-    </button>
+    <FilterChip
+      count={count}
+      glyph={fresh ? sparkleGlyph : heartGlyph}
+      label={fresh ? 'New to you' : 'You both'}
+      on={on}
+      onPress={toggle}
+      tone={fresh ? 'fresh' : 'plain'}
+    />
   );
 }
 
 export default function ShelfToolbar({
   canSelect,
+  children,
   filter,
   filters,
   onFilter,
@@ -170,6 +160,7 @@ export default function ShelfToolbar({
   selecting,
   shelf,
   sort,
+  watchingFilter = null,
 }: ToolbarProps) {
   const [finding, setFinding] = useState(find.text !== '');
   const findLabel = `Find in ${SHELVES[shelf].label}`;
@@ -182,7 +173,12 @@ export default function ShelfToolbar({
   return (
     <div className="flex flex-col gap-3" ref={find.stopOnUnmount}>
       <div className="flex flex-wrap items-center gap-2.5">
-        <SortMenu onSort={onSort} shelf={shelf} sort={sort} />
+        <SortMenu
+          filter={watchingFilter}
+          onSort={onSort}
+          shelf={shelf}
+          sort={sort}
+        />
         <FindField
           className="max-md:hidden"
           label={findLabel}
@@ -192,13 +188,13 @@ export default function ShelfToolbar({
         />
         {filters ? (
           <>
-            <FilterChip
+            <VisitorChip
               count={filters.new}
               filter="new"
               on={newOn}
               onFilter={onFilter}
             />
-            <FilterChip
+            <VisitorChip
               count={filters.shared}
               filter="shared"
               on={sharedOn}
@@ -248,6 +244,7 @@ export default function ShelfToolbar({
           </FoldPresence>
         ) : null}
       </AnimatePresence>
+      {children}
     </div>
   );
 }

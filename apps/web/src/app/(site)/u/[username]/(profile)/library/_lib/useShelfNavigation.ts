@@ -1,9 +1,11 @@
 'use client';
 
-import type {
-  LIBRARY_LETTERS,
-  LibraryFilter,
-  LibrarySort,
+import {
+  type LIBRARY_LETTERS,
+  type LibraryFilter,
+  type LibrarySort,
+  librarySortsOf,
+  type WatchingFilter,
 } from '@tvseri.es/schemas';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useTransition } from 'react';
@@ -47,6 +49,9 @@ export default function useShelfNavigation(
     /** A rail link's click: its href already carries the text */
     onJump: () => void find.settle(),
     onSort: (sort: LibrarySort) => goWithFind({ sort }),
+    /** Watching's filter, at its own default sort (the sorts differ) */
+    onWatchingFilter: (filter: WatchingFilter | null) =>
+      goWithFind({ filter, sort: librarySortsOf(query.shelf, filter)[0] }),
     pending,
     railHref: (letter: Letter) =>
       `${pathname}${toSearch({ ...query, from: letter, q: find.text.trim(), sort: 'az' })}`,

@@ -1,13 +1,16 @@
 import {
   type BulkLibraryOp,
-  LIBRARY_SORTS,
   type LibraryShelf,
   type LibrarySort,
+  librarySortsOf,
+  type WatchingFilter,
 } from '@tvseri.es/schemas';
 
 import {
+  bingeGlyph,
   bookmarkGlyph,
   checkGlyph,
+  clockGlyph,
   completeGlyph,
   heartGlyph,
   playGlyph,
@@ -146,6 +149,8 @@ export const SHELVES: Readonly<Record<LibraryShelf, ShelfMeta>> = {
 const SORT_LABEL: Readonly<Record<LibrarySort, string>> = {
   active: 'Recently active',
   az: 'A–Z',
+  back: 'Back soonest',
+  binge: 'Binge day',
   last: 'Last watched',
   left: 'Most left',
   newest: 'Newest added',
@@ -168,9 +173,23 @@ export function sortLabel(shelf: LibraryShelf, sort: LibrarySort): string {
   return SORT_LABEL[sort];
 }
 
-/** The shelf's sorts, the default first */
-export const sortsOf = (shelf: LibraryShelf): ReadonlyArray<LibrarySort> =>
-  LIBRARY_SORTS[shelf];
+/** The shelf's sorts, or its filter's, the default first */
+export const sortsOf = (
+  shelf: LibraryShelf,
+  filter: WatchingFilter | null = null,
+): ReadonlyArray<LibrarySort> => librarySortsOf(shelf, filter);
+
+/** Watching's filter chips: All, then each filter */
+export const WATCHING_FILTER_CHIPS: Readonly<
+  Record<
+    WatchingFilter | 'all',
+    Readonly<{ glyph: Glyph | ToggleGlyph; label: string }>
+  >
+> = {
+  all: { glyph: progressGlyph, label: 'All' },
+  snoozed: { glyph: clockGlyph, label: 'Snoozed' },
+  waiting: { glyph: bingeGlyph, label: 'Waiting to binge' },
+};
 
 /**
  * A visitor's line: "rowan’s favourites. The green ones

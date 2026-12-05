@@ -253,6 +253,30 @@ test.describe('someone else’s Library', () => {
     ).toBeVisible();
   });
 
+  test('Watching’s filters: Waiting to binge and Snoozed narrow it, in the URL', async ({
+    page,
+  }) => {
+    await page.goto('/u/mira/library/watching');
+    const filters = page.getByRole('group', { name: 'Filter Watching' });
+    await expect(filters).toHaveText('All8Waiting to binge3Snoozed2');
+    await expect(tiles(page)).toHaveCount(8);
+
+    await filters.getByRole('button', { name: /^Waiting to binge/ }).click();
+    await page.waitForURL(/\/u\/mira\/library\/watching\?filter=waiting$/);
+    await expect(tiles(page)).toHaveCount(3);
+    await expect(
+      page.getByRole('button', { name: 'Sort: Binge day' }),
+    ).toBeVisible();
+
+    await filters.getByRole('button', { name: /^Snoozed/ }).click();
+    await page.waitForURL(/\/u\/mira\/library\/watching\?filter=snoozed$/);
+    await expect(tiles(page)).toHaveCount(2);
+
+    await filters.getByRole('button', { name: /^Snoozed/ }).click();
+    await page.waitForURL(/\/u\/mira\/library\/watching$/);
+    await expect(tiles(page)).toHaveCount(8);
+  });
+
   test('shows their Stopped shelf: where each one stopped, no ⋯', async ({
     page,
   }) => {

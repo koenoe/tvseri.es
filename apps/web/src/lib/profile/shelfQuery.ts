@@ -2,12 +2,15 @@ import {
   LIBRARY_FILTERS,
   LIBRARY_FIND_MAX,
   LIBRARY_LETTERS,
-  LIBRARY_SORTS,
   type LibraryCounts,
   type LibraryFilter,
   type LibraryShelf,
   type LibrarySort,
+  librarySortsOf,
+  type WatchingFilter,
+  WatchingFilterSchema,
 } from '@tvseri.es/schemas';
+import * as v from 'valibot';
 
 import type { ProfileViewer } from '@/lib/profile/user';
 
@@ -16,6 +19,9 @@ type Letter = (typeof LIBRARY_LETTERS)[number];
 /** What a shelf's URL says, every value valid */
 export type ShelfQuery = Readonly<{
   shelf: LibraryShelf;
+  /** Watching's Waiting to binge or Snoozed; null for all of it */
+  filter: WatchingFilter | null;
+  /** The shelf's sort, or its filter's */
   sort: LibrarySort;
   /** Find: trimmed, '' for none */
   q: string;
@@ -43,18 +49,23 @@ const oneOf = <T extends string>(
 /**
  * A shelf's URL, read leniently: an unknown or invalid value falls back to
  * the shelf's default and never fails the page (the API is strict, so only
- * valid values are sent). `from` only with A–Z, `with` only for a visitor.
+ * valid values are sent). `filter` only on Watching (else all of it), its
+ * sorts under it; `from` only with A–Z, `with` only for a visitor.
  */
 export function parseShelfQuery(
   params: SearchParams,
   shelf: LibraryShelf,
   viewer: ProfileViewer,
 ): ShelfQuery {
-  const sorts = LIBRARY_SORTS[shelf] as ReadonlyArray<LibrarySort>;
-  const sort = oneOf(sorts, first(params.sort)) ?? sorts[0] ?? 'az';
+  const asked = first(params.filter);
+  const filter =
+    shelf === 'watching' && v.is(WatchingFilterSchema, asked) ? asked : null;
+  const sorts = librarySortsOf(shelf, filter);
+  const sort = oneOf(sorts, first(params.sort)) ?? sorts[0];
   const from =
     sort === 'az' ? oneOf(LIBRARY_LETTERS, first(params.from)) : null;
   return {
+    filter,
     from,
     q: (first(params.q) ?? '').trim().slice(0, LIBRARY_FIND_MAX),
     shelf,
@@ -67,13 +78,16 @@ export function parseShelfQuery(
 /** The query part of a shelf's URL: defaults left out, keys in a fixed order */
 export function toSearch(query: ShelfQuery): string {
   const search = new URLSearchParams();
+  if (query.filter) {
+    search.set('filter', query.filter);
+  }
   if (query.from) {
     search.set('from', query.from);
   }
   if (query.q) {
     search.set('q', query.q);
   }
-  if (query.sort !== LIBRARY_SORTS[query.shelf][0]) {
+  if (query.sort !== librarySortsOf(query.shelf, query.filter)[0]) {
     search.set('sort', query.sort);
   }
   if (query.with) {

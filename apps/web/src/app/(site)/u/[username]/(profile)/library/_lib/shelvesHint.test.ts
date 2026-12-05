@@ -49,6 +49,17 @@ describe('persistShelvesHint', () => {
     expect(shelves()).toBeNull();
   });
 
+  it('says whether your Watching drew its filter row, whatever the nav drew', () => {
+    persistShelvesHint('kit', { stopped: 2 });
+    persistShelvesHint('kit', { watchingFilters: true });
+    expect(shelves()).toBe('stopped watching-filters');
+    // the nav's next write keeps the row's
+    persistShelvesHint('kit', { stopped: 0 });
+    expect(shelves()).toBe('watching-filters');
+    persistShelvesHint('kit', { watchingFilters: false });
+    expect(shelves()).toBe('');
+  });
+
   it('writes nothing signed out', () => {
     persistShelvesHint(null, { stopped: 1 });
     expect(window.localStorage.length).toBe(0);

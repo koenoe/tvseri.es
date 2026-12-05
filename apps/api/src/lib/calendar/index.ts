@@ -6,12 +6,10 @@ import type {
   WaitSeason,
 } from '@tvseri.es/schemas';
 import {
-  allOutSeasonsAt,
   buildPosterImageUrl,
-  isOver,
   movedFrom,
   todayUtc,
-  waitingSeason,
+  waitingSeasonAt,
   withCalendarWords,
 } from '@tvseri.es/utils';
 
@@ -174,13 +172,8 @@ export const getCalendar = async (
     getSeriesFacts([...tracked, ...saved].map((item) => item.id)),
     getAllSeriesPrefs(userId),
   ]);
-  const waitingOf = (showFacts: SeriesFacts) => {
-    const allOut = allOutSeasonsAt(showFacts, now);
-    return waitingSeason(prefs.get(showFacts.id)?.waitSeason, {
-      isAllOut: (season) => allOut.has(season),
-      over: isOver(showFacts),
-    });
-  };
+  const waitingOf = (showFacts: SeriesFacts) =>
+    waitingSeasonAt(prefs.get(showFacts.id)?.waitSeason, showFacts, now);
 
   // Coming up's shows, in its order; a show without facts is left out
   const factsOf = (id: number) => facts.get(id) ?? finished.facts.get(id);

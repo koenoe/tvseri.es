@@ -2,10 +2,10 @@ import {
   type CreateListItem,
   isLibrarySortOf,
   LIBRARY_SHELVES,
-  LIBRARY_SORTS,
   LibraryQuerySchema,
   type LibraryShelf,
   type LibrarySort,
+  librarySortsOf,
   type PausedChoice,
   type SeriesPrefs,
   type SeriesStatus,
@@ -39,6 +39,7 @@ import {
   snoozeOf,
   stoppedPlaceOf,
   toLibraryItem,
+  waitingOf,
 } from './user-profile/pages-library.ts';
 import { type PersonName, personById } from './user-profile/people.ts';
 
@@ -130,15 +131,20 @@ const shelfPage = (
   if (query.with && isOwner) {
     return fail(400, 'with is for visitors');
   }
-  const sort: LibrarySort = query.sort ?? LIBRARY_SORTS[shelf][0];
-  if (!isLibrarySortOf(shelf, sort)) {
+  if (query.filter && shelf !== 'watching') {
+    return fail(400, 'filter is Watching’s only');
+  }
+  const filter = query.filter ?? null;
+  const sort: LibrarySort = query.sort ?? librarySortsOf(shelf, filter)[0];
+  if (!isLibrarySortOf(shelf, sort, filter)) {
     return fail(400, `${shelf} has no sort ${sort}`);
   }
   const entries = entriesOf(owner);
   try {
-    const result = queryShelf(entries, {
+    const { watchingFilters, ...result } = queryShelf(entries, {
       before: query.before,
       cursor: query.cursor,
+      filter: query.filter,
       from: query.from as LibraryLetter | undefined,
       limit: query.limit ?? 24,
       owner: isOwner,
@@ -147,10 +153,12 @@ const shelfPage = (
       shelf,
       sort,
       viewer: !isOwner && viewer ? libraryIdsOf(viewer) : undefined,
+      waiting: shelf === 'watching' ? waitingOf(owner) : undefined,
       with: query.with,
     });
     return ok({
       ...result,
+      ...(watchingFilters && { watchingFilters }),
       items: result.items.map((entry) => toLibraryItem(owner, entry, shelf)),
     });
   } catch (error) {

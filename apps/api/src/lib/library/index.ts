@@ -13,6 +13,7 @@ import {
   type SeriesFacts,
   type SeriesPrefs,
   type StoppedAt,
+  type WatchingFilter,
   type WatchingNow,
 } from '@tvseri.es/schemas';
 import {
@@ -37,6 +38,7 @@ import {
   shelvesOf,
   stoppedAtOf,
   type WatchedEpisode,
+  waitingSeasonAt,
 } from '@tvseri.es/utils';
 import { Resource } from 'sst';
 import { bingeKey, readBingeDays } from '@/lib/bingeDay';
@@ -269,32 +271,97 @@ const toProgress = (
   };
 };
 
+/** Binge days by show id; a show whose season read failed is absent */
+type Waiting = ReadonlyMap<number, Readonly<{ date: string | null }>>;
+
 /**
- * The page's waiting shows with their season's binge day as it is now (the
- * shared season cache, `readBingeDays`' one cap), not the one the wait was
- * chosen with
+ * The shows' binge days as they are now (the shared season cache,
+ * `readBingeDays`' one cap), not the ones their waits were chosen with,
+ * for the waiting seasons given
  */
+const bingeDaysOf = async (
+  waits: ReadonlyArray<Readonly<{ facts: SeriesFacts; season: number }>>,
+): Promise<Waiting> => {
+  const days = await readBingeDays(waits);
+  return new Map(
+    waits.flatMap(({ facts, season }) => {
+      const binge = days.get(bingeKey(facts.id, season));
+      return binge ? [[facts.id, { date: binge.date }] as const] : [];
+    }),
+  );
+};
+
+/** The page's waiting shows with their season's binge day as it is now (`bingeDaysOf`) */
 const withBingeDays = async (
   progress: Map<number, LibraryProgress>,
   ids: ReadonlyArray<number>,
   facts: ReadonlyMap<number, SeriesFacts>,
   prefs: ReadonlyMap<number, Prefs>,
+  known: Waiting,
 ) => {
-  const reads = ids.flatMap((id) => {
+  const waits = ids.flatMap((id) => {
     const season = prefs.get(id)?.waitSeason?.season;
     const showFacts = facts.get(id);
-    return progress.get(id)?.waiting && season !== undefined && showFacts
+    return progress.get(id)?.waiting &&
+      !known.has(id) &&
+      season !== undefined &&
+      showFacts
       ? [{ facts: showFacts, season }]
       : [];
   });
-  const days = await readBingeDays(reads);
-  for (const { facts: showFacts, season } of reads) {
-    const value = progress.get(showFacts.id);
-    const binge = days.get(bingeKey(showFacts.id, season));
-    if (value && binge) {
-      progress.set(showFacts.id, { ...value, waiting: { date: binge.date } });
+  const days = new Map([...known, ...(await bingeDaysOf(waits))]);
+  for (const id of ids) {
+    const value = progress.get(id);
+    const binge = days.get(id);
+    if (value?.waiting && binge) {
+      progress.set(id, { ...value, waiting: binge });
     }
   }
+};
+
+/**
+ * Watching's shows waiting to binge while the wait holds (`waitingSeasonAt`,
+ * the rule the tiles' progress follows too), each with its binge day as it
+ * is now (null while not dated, or when its season read failed): Waiting
+ * to binge's count, selection and order. Reads the facts of the shows with
+ * a wait only (into `facts`, so the page reuses them).
+ */
+const readWatchingWaits = async (
+  entries: ReadonlyArray<LibraryEntry>,
+  prefs: ReadonlyMap<number, Prefs>,
+  facts: Map<number, SeriesFacts>,
+  now: number,
+): Promise<
+  Readonly<{ dates: ReadonlyMap<number, string | null>; days: Waiting }>
+> => {
+  const waited = entries
+    .filter(
+      (entry) =>
+        isOnShelf(entry, 'watching') && prefs.get(entry.id)?.waitSeason,
+    )
+    .map((entry) => entry.id);
+  for (const [id, value] of await getSeriesFacts(
+    waited.filter((id) => !facts.has(id)),
+  )) {
+    facts.set(id, value);
+  }
+  const waits = waited.flatMap((id) => {
+    const showFacts = facts.get(id);
+    const wait = showFacts
+      ? waitingSeasonAt(prefs.get(id)?.waitSeason, showFacts, now)
+      : null;
+    return showFacts && wait ? [{ facts: showFacts, season: wait.season }] : [];
+  });
+  const days = await bingeDaysOf(waits);
+  return {
+    dates: new Map(
+      waits.map(({ facts: showFacts }) => [
+        showFacts.id,
+        days.get(showFacts.id)?.date ?? null,
+      ]),
+    ),
+    days,
+  };
 };
 
 /** Progress for each show TMDB knows, from its watched items */
@@ -466,6 +533,7 @@ export type ShelfPageInput = Readonly<{
   visitorId: string | null;
   shelf: LibraryShelf;
   sort: LibrarySort;
+  filter?: WatchingFilter;
   q?: string;
   from?: LibraryLetter;
   with?: LibraryFilter;
@@ -480,7 +548,9 @@ export type ShelfPageInput = Readonly<{
  * own list ids (1 keys-only Query, for the filters); then, side by side, the
  * facts of the page's shows (Cache table, TMDB on a miss) and one per-show
  * summaries read for the shows whose tiles draw progress or "Seen, no date".
- * `sort=left` first reads facts and progress for up to 200 watching shows.
+ * `sort=left` first reads facts and progress for up to 200 watching shows;
+ * Watching first reads the facts and binge days of its shows with a wait
+ * (`readWatchingWaits`).
  * Throws `LibraryQueryError` (400).
  */
 export const getShelfPage = async (
@@ -494,6 +564,15 @@ export const getShelfPage = async (
   const shelved = await named(library.entries, input.shelf);
 
   const facts = new Map<number, SeriesFacts>(shelved.facts);
+  const waits =
+    input.shelf === 'watching'
+      ? await readWatchingWaits(
+          shelved.entries,
+          library.prefs,
+          facts,
+          input.now,
+        )
+      : null;
   let progress = new Map<number, LibraryProgress>();
   if (input.sort === 'left') {
     const watching = shelved.entries
@@ -514,6 +593,7 @@ export const getShelfPage = async (
   const result = queryShelf(shelved.entries, {
     before: input.before,
     cursor: input.cursor,
+    filter: input.filter,
     from: input.from,
     limit: input.limit,
     owner,
@@ -525,6 +605,7 @@ export const getShelfPage = async (
     shelf: input.shelf,
     sort: input.sort,
     viewer,
+    waiting: waits?.dates,
     with: input.with,
   });
 
@@ -570,13 +651,16 @@ export const getShelfPage = async (
     result.items.map((entry) => entry.id),
     facts,
     library.prefs,
+    waits?.days ?? new Map(),
   );
   const undated = undatedOf(finished, items);
   const stops = stopsOf(result.items, library.prefs, items);
 
+  const { watchingFilters, ...rest } = result;
   return {
-    ...result,
+    ...rest,
     filters: result.filters,
+    ...(watchingFilters && { watchingFilters }),
     items: result.items.map((entry): LibraryItem => {
       const showFacts = facts.get(entry.id);
       const posterPath = entry.posterPath ?? showFacts?.posterPath ?? null;

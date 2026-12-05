@@ -1,6 +1,10 @@
 'use client';
 
-import type { LibraryShelf, LibrarySort } from '@tvseri.es/schemas';
+import type {
+  LibraryShelf,
+  LibrarySort,
+  WatchingFilter,
+} from '@tvseri.es/schemas';
 import { useCallback } from 'react';
 
 import {
@@ -20,10 +24,13 @@ import { PILL } from './toolbarStyles';
  * returns to the pill.
  */
 export default function SortMenu({
+  filter = null,
   onSort,
   shelf,
   sort,
 }: Readonly<{
+  /** Watching's filter: its own sorts */
+  filter?: WatchingFilter | null;
   onSort: (sort: LibrarySort) => void;
   shelf: LibraryShelf;
   sort: LibrarySort;
@@ -41,7 +48,7 @@ export default function SortMenu({
     focus: '[aria-checked="true"]',
     items: '[role="menuitemradio"]',
   });
-  const sorts = sortsOf(shelf);
+  const sorts = sortsOf(shelf, filter);
 
   const pick = (next: LibrarySort) => {
     close();

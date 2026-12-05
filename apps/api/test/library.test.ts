@@ -382,6 +382,10 @@ describe('GET /user/:id/library/:shelf', () => {
     ['all?from=ab&sort=az', 'from not one letter'],
     [`all?q=${'x'.repeat(101)}`, 'q over 100'],
     [`all?cursor=${'x'.repeat(513)}`, 'a cursor over 512'],
+    ['finished?filter=snoozed', 'a filter off Watching'],
+    ['watching?filter=hidden', 'a filter Watching has not'],
+    ['watching?sort=binge', 'a filter’s sort without it'],
+    ['watching?filter=snoozed&sort=last', 'a shelf sort under a filter'],
   ])('400 for %s (%s)', async (path) => {
     setup();
     expect((await shelf(path)).status).toBe(400);
@@ -703,6 +707,80 @@ describe('GET /user/:id/library/:shelf', () => {
     expect(result.items.map((entry) => entry.progress?.watched)).toEqual([
       2, 8,
     ]);
+  });
+});
+
+describe('Watching’s filters: Waiting to binge and Snoozed', () => {
+  const NOW = Date.parse('2026-11-12T12:00:00Z');
+  /**
+   * 3 The White Lotus waits to binge S2 (all eight out Dec 8); 1 The Bear
+   * waited for S1, all out long ago (no longer waiting), and is snoozed
+   */
+  const filtered = () => {
+    setup();
+    fakeShow({
+      extra: {
+        last_episode_to_air: tmdbEpisode(2, 3, '2026-11-03'),
+        next_episode_to_air: tmdbEpisode(2, 4, '2026-11-17'),
+      },
+      id: 3,
+      seasons: [
+        { airDate: '2025-01-01', episodes: 4, finale: true },
+        { airDate: '2026-10-20', episodes: 8, finale: true },
+      ],
+      status: 'Returning Series',
+    });
+    fakeShow({
+      id: 1,
+      seasons: [{ airDate: '2020-01-01', episodes: 5, finale: true }],
+      status: 'Returning Series',
+    });
+    seedWatched(OWNER, 3, episodes(1, 1, 4));
+    seedWatched(OWNER, 1, episodes(1, 1, 2));
+    db.seed('Lists', [
+      {
+        pk: `USER#${OWNER}`,
+        seriesId: 3,
+        sk: 'PREF#SERIES#3',
+        waitAt: 1,
+        waitSeason: 2,
+        waitUntil: '2026-12-08',
+      },
+      {
+        paused: 'snooze',
+        pausedAt: NOW - 5,
+        pk: `USER#${OWNER}`,
+        seriesId: 1,
+        sk: 'PREF#SERIES#1',
+        snoozedUntil: NOW + 1000,
+        waitAt: 1,
+        waitSeason: 1,
+        waitUntil: '2020-01-29',
+      },
+    ]);
+  };
+
+  it('counts all of Watching, the waits that hold and the snoozes, for visitors too', async () => {
+    filtered();
+    const counts = { all: 2, snoozed: 1, waiting: 1 };
+    expect((await page('watching?q=zzz')).watchingFilters).toEqual(counts);
+    expect((await page('watching', VISITOR)).watchingFilters).toEqual(counts);
+    expect((await page('finished')).watchingFilters).toBeUndefined();
+  });
+
+  it('Waiting to binge holds the series whose wait holds, dated by its binge day', async () => {
+    filtered();
+    const result = await page('watching?filter=waiting');
+    expect(ids(result)).toEqual([3]);
+    expect(result.total).toBe(1);
+    expect(result.items[0]?.progress?.waiting).toEqual({ date: '2026-12-08' });
+  });
+
+  it('Snoozed holds the snoozed series, saying when each is back', async () => {
+    filtered();
+    const result = await page('watching?filter=snoozed', VISITOR);
+    expect(ids(result)).toEqual([1]);
+    expect(result.items[0]).toMatchObject({ snoozedUntil: NOW + 1000 });
   });
 });
 

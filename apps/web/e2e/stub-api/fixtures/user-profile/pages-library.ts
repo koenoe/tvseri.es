@@ -26,7 +26,7 @@ import {
   showById,
   showOf,
 } from './shows.ts';
-import { daysAgo } from './time.ts';
+import { day, daysAgo } from './time.ts';
 
 /**
  * The Library per person: every show a person has on a list, merged into
@@ -48,6 +48,9 @@ import { daysAgo } from './time.ts';
  *   progress (12 stopped), 48 on the watchlist over three years, 210
  *   finished, 98 favourites across finished and watching.
  * - `seenit`: two finished shows.
+ * - mira (alex visiting): Watching's filters: three series waiting to binge
+ *   (binge days in 9 and 30 days, one not dated) and two snoozed (back in
+ *   20 and 60 days).
  */
 
 const HEAVY = 'marathonwatcher-2026';
@@ -166,6 +169,28 @@ const STOPPED: Partial<Record<PersonName, ReadonlyArray<[ShowKey, number]>>> = {
   oskar: [['ringsOfPower', daysAgo(1)]],
 };
 
+/** Running snoozes (prefs `paused: 'snooze'`): show id, back in this many days */
+const SNOOZED: Partial<Record<PersonName, ReadonlyArray<[number, number]>>> = {
+  mira: [
+    [992007, 60],
+    [992008, 20],
+  ],
+};
+
+/**
+ * Waits to binge that hold (prefs `waitSeason`, `waitingSeason`): show id and
+ * the binge day in this many days, null while not dated
+ */
+const WAITING: Partial<
+  Record<PersonName, ReadonlyArray<[number, number | null]>>
+> = {
+  mira: [
+    [992003, 30],
+    [992004, null],
+    [992005, 9],
+  ],
+};
+
 /** Library-only: caught up on running shows (UP_TO_DATE), older than every list item */
 const UP_TO_DATE: Partial<Record<PersonName, ReadonlyArray<ShowKey>>> = {
   alex: heavyKeys(0, 26),
@@ -212,8 +237,26 @@ const listSeed = (name: PersonName): Seed => {
   for (const [key, at] of STOPPED[name] ?? []) {
     seed.stopped.set(showOf(key).id, at);
   }
+  for (const [id, days] of SNOOZED[name] ?? []) {
+    const until = daysAgo(-days);
+    seed.snoozed.set(id, { at: until - SNOOZE_MS, until });
+  }
   return seed;
 };
+
+/**
+ * A person's Watching series waiting to binge, with the binge day (null:
+ * not dated), as the API reads them (`readWatchingWaits`)
+ */
+export const waitingOf = (
+  name: PersonName,
+): ReadonlyMap<number, string | null> =>
+  new Map(
+    (WAITING[name] ?? []).map(([id, days]) => [
+      id,
+      days === null ? null : day(days),
+    ]),
+  );
 
 /** The heavy Library: roles from a seeded shuffle, dates over three years */
 const heavySeed = (): Seed => {
@@ -522,6 +565,16 @@ const returnsOf = (show: ProfileShow): NextSeasonOutlook | undefined => {
   }
 };
 
+/** A series waiting to binge says so, with its binge day */
+const withWaiting = (
+  progress: LibraryProgress,
+  waiting: ReadonlyMap<number, string | null>,
+  id: number,
+): LibraryProgress =>
+  waiting.has(id)
+    ? { ...progress, waiting: { date: waiting.get(id) ?? null } }
+    : progress;
+
 /** One tile as the API answers it */
 export const toLibraryItem = (
   name: PersonName,
@@ -547,7 +600,7 @@ export const toLibraryItem = (
       seedOf(name).shows.get(entry.id)?.posterImage ?? show?.poster ?? '',
     progress:
       show && entry.activeAt !== null && PROGRESS_SHELVES.includes(shelf)
-        ? progressOf(show)
+        ? withWaiting(progressOf(show), waitingOf(name), entry.id)
         : null,
     ...(shelf === 'up-to-date' && show && { returns: returnsOf(show) }),
     slug: entry.slug,

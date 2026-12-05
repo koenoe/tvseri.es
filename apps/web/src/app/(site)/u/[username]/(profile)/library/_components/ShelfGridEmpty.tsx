@@ -16,12 +16,12 @@ export default function ShelfGridEmpty({
   username,
 }: Readonly<{
   owner: boolean;
-  query: Pick<ShelfQuery, 'q' | 'with'>;
+  query: Pick<ShelfQuery, 'filter' | 'q' | 'with'>;
   shelf: LibraryShelf;
   username: string;
 }>) {
   const meta = SHELVES[shelf];
-  if (!query.q && !query.with) {
+  if (!query.q && !query.with && !query.filter) {
     const visitorTitle = `Nothing on ${username}’s ${meta.visitorNoun} yet.`;
     return owner ? (
       <EmptyState

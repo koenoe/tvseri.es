@@ -14,6 +14,7 @@ const counts = {
 describe('parseShelfQuery', () => {
   it('reads the defaults from an empty query', () => {
     expect(parseShelfQuery({}, 'watchlist', 'owner')).toEqual({
+      filter: null,
       from: null,
       q: '',
       shelf: 'watchlist',
@@ -30,6 +31,7 @@ describe('parseShelfQuery', () => {
         'visitor',
       ),
     ).toEqual({
+      filter: null,
       from: 'p',
       q: 'the wh',
       shelf: 'favourites',
@@ -68,6 +70,32 @@ describe('parseShelfQuery', () => {
     ).toMatchObject({ q: 'a'.repeat(100), sort: 'az' });
   });
 
+  it('reads Watching’s filter, with its own sorts, the default first', () => {
+    expect(
+      parseShelfQuery({ filter: 'waiting' }, 'watching', 'visitor'),
+    ).toMatchObject({ filter: 'waiting', sort: 'binge' });
+    expect(
+      parseShelfQuery({ filter: 'snoozed', sort: 'az' }, 'watching', 'owner'),
+    ).toMatchObject({ filter: 'snoozed', sort: 'az' });
+    // a shelf's sort under a filter, or a filter's without it: the default
+    expect(
+      parseShelfQuery({ filter: 'snoozed', sort: 'left' }, 'watching', 'owner')
+        .sort,
+    ).toBe('back');
+    expect(parseShelfQuery({ sort: 'binge' }, 'watching', 'owner').sort).toBe(
+      'last',
+    );
+  });
+
+  it('falls back to all of Watching for an unknown filter, and has none elsewhere', () => {
+    expect(
+      parseShelfQuery({ filter: 'stopped' }, 'watching', 'owner').filter,
+    ).toBeNull();
+    expect(
+      parseShelfQuery({ filter: 'snoozed' }, 'finished', 'owner').filter,
+    ).toBeNull();
+  });
+
   it('reads # as a letter', () => {
     expect(
       parseShelfQuery({ from: '#', sort: 'az' }, 'finished', 'owner').from,
@@ -78,6 +106,18 @@ describe('parseShelfQuery', () => {
 describe('toSearch', () => {
   it('leaves out the defaults', () => {
     expect(toSearch(parseShelfQuery({}, 'watching', 'owner'))).toBe('');
+  });
+
+  it('keeps a filter, leaving out its default sort', () => {
+    const query = parseShelfQuery(
+      { filter: 'waiting', q: 'bre' },
+      'watching',
+      'owner',
+    );
+    expect(toSearch(query)).toBe('?filter=waiting&q=bre');
+    expect(toSearch({ ...query, sort: 'az' })).toBe(
+      '?filter=waiting&q=bre&sort=az',
+    );
   });
 
   it('round-trips a query in a fixed order', () => {

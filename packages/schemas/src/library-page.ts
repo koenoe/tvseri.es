@@ -48,10 +48,32 @@ export const LIBRARY_SORTS = {
   Record<LibraryShelf, readonly [string, ...string[]]>
 >;
 
-export type LibrarySortOf<S extends LibraryShelf> =
-  (typeof LIBRARY_SORTS)[S][number];
+/**
+ * Watching's filters (`?filter=`): `waiting` waits to binge the full season
+ * while that holds (`waitingSeason`), `snoozed` is set aside until a date
+ * (`isSnoozed`). None is all of Watching.
+ */
+export const WATCHING_FILTERS = ['waiting', 'snoozed'] as const;
 
-export type LibrarySort = LibrarySortOf<LibraryShelf>;
+export const WatchingFilterSchema = v.picklist(WATCHING_FILTERS);
+
+export type WatchingFilter = v.InferOutput<typeof WatchingFilterSchema>;
+
+/**
+ * Each Watching filter's sorts, the default first: `binge` "Binge day" (the
+ * day all of the season is out, undated last), `back` "Back soonest" (when
+ * the snooze runs out)
+ */
+export const WATCHING_FILTER_SORTS = {
+  snoozed: ['back', 'az'],
+  waiting: ['binge', 'az'],
+} as const satisfies Readonly<
+  Record<WatchingFilter, readonly [string, ...string[]]>
+>;
+
+export type LibrarySort =
+  | (typeof LIBRARY_SORTS)[LibraryShelf][number]
+  | (typeof WATCHING_FILTER_SORTS)[WatchingFilter][number];
 
 const LIBRARY_SORT_VALUES = [
   'last',
@@ -61,13 +83,25 @@ const LIBRARY_SORT_VALUES = [
   'oldest',
   'recent',
   'active',
+  'binge',
+  'back',
 ] as const satisfies ReadonlyArray<LibrarySort>;
 
-export const isLibrarySortOf = <S extends LibraryShelf>(
-  shelf: S,
+/** A shelf's sorts, or Watching's under a filter; the default first */
+export const librarySortsOf = (
+  shelf: LibraryShelf,
+  filter: WatchingFilter | null = null,
+): readonly [LibrarySort, ...LibrarySort[]] =>
+  shelf === 'watching' && filter
+    ? WATCHING_FILTER_SORTS[filter]
+    : LIBRARY_SORTS[shelf];
+
+export const isLibrarySortOf = (
+  shelf: LibraryShelf,
   sort: string,
-): sort is LibrarySortOf<S> =>
-  (LIBRARY_SORTS[shelf] as ReadonlyArray<string>).includes(sort);
+  filter: WatchingFilter | null = null,
+): sort is LibrarySort =>
+  (librarySortsOf(shelf, filter) as ReadonlyArray<string>).includes(sort);
 
 /** The visitor filters: `new` = in none of the viewer's lists; `shared` = in the viewer's finished, in progress or favourites */
 export const LIBRARY_FILTERS = ['new', 'shared'] as const;
@@ -92,12 +126,14 @@ const LIBRARY_CURSOR_MAX = 512;
 /**
  * `GET /user/:id/library/:shelf` query. Strict: anything off is a 400 (the
  * web parses its URL leniently and only sends valid values). `sort` is also
- * checked against the shelf's own set by the route.
+ * checked against the shelf's own set (or its filter's) by the route, and
+ * `filter` is Watching's only.
  */
 export const LibraryQuerySchema = v.pipe(
   v.object({
     before: v.optional(v.pipe(v.string(), v.maxLength(LIBRARY_CURSOR_MAX))),
     cursor: v.optional(v.pipe(v.string(), v.maxLength(LIBRARY_CURSOR_MAX))),
+    filter: v.optional(WatchingFilterSchema),
     /** Only with `sort=az`: start at this letter (`#` is sent as `%23`) */
     from: v.optional(v.pipe(v.string(), v.regex(/^[a-z#]$/))),
     limit: v.optional(
@@ -248,8 +284,16 @@ export const LibraryPageSchema = v.object({
   nextCursor: v.nullable(v.string()),
   /** `?before=` for the page above; null at the top */
   prevCursor: v.nullable(v.string()),
-  /** Entries matching the shelf, `with` and `q` */
+  /** Entries matching the shelf, `filter`, `with` and `q` */
   total: v.number(),
+  /**
+   * Watching's filter counts over the whole shelf (before `filter`, `with`
+   * and `q`): all of it, waiting to binge and snoozed. Absent on the other
+   * shelves, and from an API before the filters.
+   */
+  watchingFilters: v.optional(
+    v.object({ all: v.number(), snoozed: v.number(), waiting: v.number() }),
+  ),
 });
 
 export type LibraryPage = v.InferOutput<typeof LibraryPageSchema>;

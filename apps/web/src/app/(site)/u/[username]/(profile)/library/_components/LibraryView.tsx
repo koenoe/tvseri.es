@@ -21,6 +21,7 @@ import ShelfBody from './ShelfBody';
 import ShelfGridEmpty from './ShelfGridEmpty';
 import ShelfToolbar from './ShelfToolbar';
 import { TileContext } from './tileContext';
+import WatchingFilterChips from './WatchingFilterChips';
 
 const getId = (tile: TileView) => tile.id;
 
@@ -84,8 +85,15 @@ export default function LibraryView({
     () => selection.getState().stop(),
     [selection],
   );
-  const { find, onFilter, onJump, onSort, pending, railHref } =
-    useShelfNavigation(query, stopSelecting);
+  const {
+    find,
+    onFilter,
+    onJump,
+    onSort,
+    onWatchingFilter,
+    pending,
+    railHref,
+  } = useShelfNavigation(query, stopSelecting);
 
   // A–Z: the rail, and the row that loads the shows above a jump
   const listRef = useRef<HTMLUListElement>(null);
@@ -130,7 +138,15 @@ export default function LibraryView({
             selecting={selecting}
             shelf={shelf}
             sort={query.sort}
-          />
+            watchingFilter={query.filter}
+          >
+            <WatchingFilterChips
+              active={query.filter}
+              counts={first.watchingFilters}
+              onFilter={onWatchingFilter}
+              owner={owner}
+            />
+          </ShelfToolbar>
         </div>
         <div
           aria-busy={busy}

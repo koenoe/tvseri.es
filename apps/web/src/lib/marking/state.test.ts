@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   applyOp,
   applyPending,
+  codesOp,
   libraryAfter,
   recordOf,
   restoreOps,
@@ -263,5 +264,14 @@ describe('recordOf: the optimistic record a mark draws until the server answers'
       runtime: 0,
       watchedAt: 900,
     });
+  });
+});
+
+describe('codesOp: one op for a list of episodes', () => {
+  it('is no op for no episodes, and one op of its kind for some', () => {
+    expect(codesOp('unmark', [])).toEqual([]);
+    expect(codesOp('skip', ['S01E01', 'S01E02'])).toEqual([
+      { codes: ['S01E01', 'S01E02'], kind: 'skip' },
+    ]);
   });
 });

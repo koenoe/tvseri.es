@@ -288,3 +288,27 @@ describe('an episode write moves the store past older page data', () => {
     expect(t.view().watched.S01E01).toBeDefined();
   });
 });
+
+describe('a run of quick Just-now marks (the merge run)', () => {
+  it('ends at any other command: the next mark starts its own toast', () => {
+    const t = setup();
+    t.commands.toggleEpisode(SERIES, { episodeNumber: 3, seasonNumber: 3 });
+    t.commands.setWhen(
+      SERIES,
+      [{ episodeNumber: 8, seasonNumber: 3 }],
+      { kind: 'unknown' },
+      'S03E08',
+    );
+    t.commands.toggleEpisode(SERIES, { episodeNumber: 4, seasonNumber: 3 });
+    expect(t.toasts.at(-1)?.title).toBe('Marked S03E04 · Just now');
+  });
+
+  it('ends when a write fails: the next mark starts its own toast', async () => {
+    const t = setup();
+    t.actions.markEpisodes.mockImplementationOnce(failed);
+    t.commands.toggleEpisode(SERIES, { episodeNumber: 3, seasonNumber: 3 });
+    await flush();
+    t.commands.toggleEpisode(SERIES, { episodeNumber: 4, seasonNumber: 3 });
+    expect(t.toasts.at(-1)?.title).toBe('Marked S03E04 · Just now');
+  });
+});

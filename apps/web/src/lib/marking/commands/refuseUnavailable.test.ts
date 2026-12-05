@@ -34,6 +34,21 @@ describe('a show whose viewer read failed (unavailable)', () => {
     expect(t.toasts.at(-1)).toMatchObject({ tone: 'error' });
   });
 
+  it('answers a refused press with its nothing-happened value, so the press gate still opens', async () => {
+    const t = setup();
+    t.store.setState({ series: {} });
+    t.store.getState().seed(unavailableSeed, 'unavailable');
+    const ref = { episodeNumber: 5, seasonNumber: 3 };
+    await expect(t.commands.toggleEpisode(SERIES, ref)).resolves.toBe(
+      undefined,
+    );
+    await expect(t.commands.toggleScope(SERIES)).resolves.toBe(undefined);
+    await expect(
+      t.commands.markEpisodes(SERIES, [ref], { kind: 'now' }, 'S03E05'),
+    ).resolves.toBe(undefined);
+    await expect(t.commands.resume(SERIES)).resolves.toBe(false);
+  });
+
   it('works again once the retry seeds the real state', async () => {
     const t = setup();
     t.store.setState({ series: {} });

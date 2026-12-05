@@ -1,3 +1,4 @@
+import { MAX_EPISODES_PER_SERIES_MARK } from '@tvseri.es/constants';
 import {
   compareEpisodes,
   MIN_WATCHED_AT,
@@ -10,7 +11,6 @@ import {
   airedEpisodes,
   DISNEY_PROVIDER,
   episodesOf,
-  MAX_EPISODES_PER_SERIES_MARK,
   type StubEpisode,
   type StubShow,
   TODAY,

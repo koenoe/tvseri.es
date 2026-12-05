@@ -41,9 +41,6 @@ export const SHOW_IDS = {
   unreleased: 900005,
 } as const;
 
-/** A show with more aired episodes than this answers 413 to the show mark. */
-export const MAX_EPISODES_PER_SERIES_MARK = 1000;
-
 /** `STUB_ASSETS_URL/img/<name>` (the auth/assets stub), or '' without it. */
 export const img = (name: string): string =>
   name && process.env.STUB_ASSETS_URL

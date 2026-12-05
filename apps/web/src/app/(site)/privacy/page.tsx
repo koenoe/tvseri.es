@@ -60,9 +60,10 @@ export default function PrivacyPage() {
                 file, plus a note to undo it.
               </li>
               <li>
-                With a connected streaming service: its sign-in, encrypted, your
-                browser’s user agent, the profile it reads, entries the sync
-                couldn’t match, and recent episodes left unfinished there.
+                With a connected streaming service: its session, encrypted
+                (AES-256-GCM, with a key held in AWS KMS), your browser’s user
+                agent, the profile it reads, entries the sync couldn’t match,
+                and recent episodes left unfinished there.
               </li>
             </ul>
             <p>
@@ -98,63 +99,42 @@ export default function PrivacyPage() {
           >
             <ul>
               <li>
-                It sends a service’s sign-in only when you press Connect on it
-                in{' '}
+                It acts only when you press Connect (or Sync now on Disney+) in{' '}
                 <Link href="/settings/connected-apps">
                   Settings › Connected apps
                 </Link>{' '}
-                and then Continue in its popup, or Sync now on Disney+ there.
+                and confirm in its popup.
               </li>
               <li>
-                Then it sends all of that service’s cookies (Netflix, Prime
-                Video, HBO Max, Paramount+, Apple TV+ or BBC iPlayer) and your
-                browser’s user agent to us once, over HTTPS, with a one-time
-                code. Never your password. For HBO Max we keep the sign-in token
-                those cookies give us, not the cookies.
+                It then sends us that service’s session once, over HTTPS: its
+                cookies and your browser’s user agent (Netflix, Prime Video, HBO
+                Max, Paramount+, Apple TV+, BBC iPlayer). Never your password.
+                For HBO Max we keep only the token those cookies give us.
               </li>
               <li>
-                Disney+ keeps its sign-in in disneyplus.com’s own storage, not
-                in cookies, and won’t renew it for our servers. So each time you
-                press Sync now on Disney+, the extension renews it in a
-                disneyplus.com tab (opened in the background and closed again if
-                none is open), as the site itself does, and sends us the same
-                way only the sign-in token that gives, which lasts a few hours
-                (or the site’s own, while it has half an hour left), which
-                profile is open, the country Disney+ says you’re in and whether
-                it’s a kids profile. Your own sign-in stays in your browser, and
-                we delete that token when the sync ends (or the night it runs
-                out, if no sync ran). It asks you to press Continue first unless
-                this browser connected Disney+ to the same tvseri.es account
-                before.
+                Disney+ keeps its session in its own site storage, so the
+                extension gets a token from a disneyplus.com tab it opens in the
+                background and closes again. That token lasts a few hours, and
+                we delete it after the sync or when it runs out. With it go the
+                open profile, your Disney+ country and whether it’s a kids
+                profile.
               </li>
               <li>
-                We check the sign-in works, encrypt what we keep of it (the
-                cookies, or the token for HBO Max and Disney+) with AES-256-GCM
-                and a key held in AWS KMS, and store it in London, with the user
-                agent the sync reads as.
+                Only the sync can read what we keep. It reads your watch history
+                there and marks the episodes you finished. It never plays,
+                changes or buys anything.
               </li>
               <li>
-                Only the sync can decrypt it. It reads your watch history on
-                that service and marks the episodes you finished. It never
-                plays, changes or buys anything there.
-              </li>
-              <li>
-                To show what’s connected, it asks tvseri.es which services your
-                account has connected, using your tvseri.es sign-in in this
-                browser, when you open its popup or a tvseri.es page that shows
-                them. It sends nothing else with that question.
-              </li>
-              <li>
-                The extension keeps in this browser what tvseri.es last said is
-                connected, the last result per service, and the tvseri.es
-                account it went to. It doesn’t read your browsing, and runs
-                nothing on a page but the Disney+ renewal above.
+                Its popup asks tvseri.es which services you’ve connected and
+                keeps that answer, each service’s last result and which
+                tvseri.es account it connected in this browser. It doesn’t read
+                your browsing, and runs nothing on a page but the Disney+ step
+                above.
               </li>
             </ul>
             <p>
-              Disconnect deletes the stored sign-in at once; your synced
-              episodes stay, and where the sync got to, so connecting again
-              carries on.
+              Disconnect deletes what we stored at once. Your synced episodes
+              stay, and so does where the sync got to.
             </p>
           </PrivacySection>
 
@@ -216,7 +196,7 @@ export default function PrivacyPage() {
             </p>
             <p>
               Deleting your account there removes your marks, lists, follows,
-              settings, Plex link and streaming sign-ins, then the account.
+              settings, Plex link and streaming sessions, then the account.
             </p>
           </PrivacySection>
 

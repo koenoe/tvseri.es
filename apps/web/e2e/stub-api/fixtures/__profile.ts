@@ -680,6 +680,11 @@ export const routes: readonly StubRoute[] = [
     handle: (request) => withOwner(request, () => ok({ timeZone: 'UTC' })),
     path: '/user/:id/stats/zone',
   },
+  {
+    // the year's Share card reads it from December (no series per week here)
+    handle: (request) => withOwner(request, () => ok({ shows: [] })),
+    path: '/user/:id/stats/:year/shows',
+  },
 
   {
     handle: ({ params }) => {

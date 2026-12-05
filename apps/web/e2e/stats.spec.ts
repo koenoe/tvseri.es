@@ -1,7 +1,7 @@
 import { instant } from '@next/playwright';
 import { expectHydrated } from './helpers';
 import { afterRelease } from './helpers/instantRelease';
-import { watchRequests } from './helpers/network';
+import { prefetched } from './helpers/prefetched';
 import { signInAs } from './helpers/session';
 import { expect, type Page, test } from './helpers/test';
 import { fontsSettled, phoneScrollbars } from './helpers/viewport';
@@ -54,16 +54,19 @@ test.describe('stats', () => {
   }) => {
     await signInAs(page.context(), 'alex');
     await page.setViewportSize({ height: 900, width: 1440 });
-    const fetches = watchRequests(page);
+    const path = `/u/alex/stats/${THIS_YEAR}`;
+    // The link's own prefetch in view (the route's App Shell), not the
+    // whole page's: the profile prefetches about 40 segments four at a
+    // time, plus the year's ISR-fallback retries 2s apart, and on a loaded
+    // machine they outlasted the 10s wait for all of them
+    const statsShell = prefetched(page, (pathname) => pathname === path);
     await page.goto('/u/alex');
     await hydrated(page);
     const block = page.locator('section[aria-labelledby="i-yr"]');
     const stats = block.getByRole('link', { name: 'Stats' });
     await stats.scrollIntoViewIfNeeded();
     await expect(stats).toBeVisible();
-    // the link's own prefetch in view (the route's App Shell) is in
-    await fetches.settled();
-    const path = `/u/alex/stats/${THIS_YEAR}`;
+    await statsShell;
     await instant(
       page,
       async () => {

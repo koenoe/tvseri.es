@@ -21,7 +21,6 @@ export type ViewerContext = Readonly<{
   user: () => Promise<User | null>;
 }>;
 
-/** A profile read made on the first ask, and that answer kept for later asks */
 function onFirstAsk(
   read: () => Promise<User | null>,
 ): () => Promise<User | null> {

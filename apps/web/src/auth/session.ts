@@ -64,7 +64,6 @@ const STALE: SessionState = { status: 'stale' };
 
 const toSeconds = (ms: number) => Math.floor(ms / 1000);
 
-/** Tokens from the auth server as stored in the session cookie. */
 export function toTokenPayload(
   { access, expiresIn, refresh }: Tokens,
   nowMs: number = Date.now(),

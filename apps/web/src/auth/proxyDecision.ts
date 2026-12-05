@@ -29,7 +29,6 @@ export type ProxyDecision = Readonly<{
 
 type RequestFacts = Readonly<{
   hasDisplayCookie: boolean;
-  /** A route that requires a session (see `isProtectedApiPath`). */
   isProtectedApi: boolean;
 }>;
 

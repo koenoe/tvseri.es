@@ -28,7 +28,6 @@ export const fakeCookieStore = {
     const value = jar.get(name);
     return value === undefined ? undefined : { name, value };
   },
-  /** Empties the jar and sets these request cookies. */
   reset(cookies: Readonly<Record<string, string>> = {}) {
     jar.clear();
     writes.length = 0;

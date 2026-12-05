@@ -21,7 +21,8 @@ const without = (
 /**
  * The lane's answers: a Snooze leaves without waiting for the API (its row
  * folds out) and goes through the marking core's `snooze`, whose toast says
- * when the series is back and offers Undo, which brings the row back; a
+ * when the series is back and offers Undo, which brings the row back at once (the refresh waits for the write, and a
+ * refused write sends the row away again); a
  * refusal brings it back with the core's error toast. Once the API took it,
  * the page refreshes, as every "watch this now" lane leaves a snoozed
  * series out (`isSnoozed`). Stop all is
@@ -41,12 +42,15 @@ export default function usePausedAnswers() {
     setAnswered((previous) => new Set([...previous, seriesId]));
     const comeBack = () =>
       setAnswered((previous) => without(previous, [seriesId]));
-    const onUndone = () => {
-      comeBack();
-      router.refresh();
+    const options = {
+      // Undo brings the row back at once; a refused write sends it away again
+      onUndo: comeBack,
+      onUndoFailed: () =>
+        setAnswered((previous) => new Set([...previous, seriesId])),
+      onUndone: () => router.refresh(),
     };
     startTransition(async () => {
-      if (await marking.snooze(seriesId, title, { onUndone })) {
+      if (await marking.snooze(seriesId, title, options)) {
         router.refresh();
       } else {
         comeBack();

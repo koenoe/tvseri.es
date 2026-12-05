@@ -1193,14 +1193,19 @@ export function createMarkingCommands(deps: MarkingDeps) {
     /**
      * Snooze (Paused's Snooze): the `paused: 'snooze'` pref, which the API
      * dates to end in 3 months (`snoozedUntil`). The toast says when it is
-     * back, and its Undo puts the prefs back as they were (and, once that
-     * write has landed, calls `onUndone`, so a lane that let the show go
-     * takes it back). Back to watching is `resume`. Resolves whether the API took it.
+     * back, and its Undo puts the prefs back as they were. A lane that let
+     * the show go takes it back at once (`onUndo`, optimistic); the page
+     * refreshes only once the write has landed (`onUndone`), and a refused
+     * write puts the snooze back (`onUndoFailed`). Back to watching is `resume`. Resolves whether the API took it.
      */
     async snooze(
       seriesId: number,
       title: string,
-      options: Readonly<{ onUndone?: () => void }> = {},
+      options: Readonly<{
+        onUndo?: () => void;
+        onUndoFailed?: () => void;
+        onUndone?: () => void;
+      }> = {},
     ): Promise<boolean> {
       if (!signedIn()) {
         return false;
@@ -1216,6 +1221,7 @@ export function createMarkingCommands(deps: MarkingDeps) {
         action: {
           label: 'Undo',
           onClick: () => {
+            options.onUndo?.();
             // the page refreshes only once the write has landed, or it would
             // read the snooze still in place
             void writeStop(seriesId, {
@@ -1224,6 +1230,8 @@ export function createMarkingCommands(deps: MarkingDeps) {
             }).then((undone) => {
               if (undone) {
                 options.onUndone?.();
+              } else {
+                options.onUndoFailed?.();
               }
             });
           },

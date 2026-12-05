@@ -123,13 +123,58 @@ describe('PausedLane: Snooze or Stop watching', () => {
     );
     expect(within(lane).getByText('1', SAID)).toBeTruthy();
     act(() => showToast.mock.lastCall?.[0].action.onClick());
+    // the row is back on the click, not after the write
+    expect(within(lane).getByText('2', SAID)).toBeTruthy();
     await vi.waitFor(() =>
       expect(updateSeriesPrefs).toHaveBeenLastCalledWith(1, { paused: null }),
     );
-    // the row comes back once the undoing write has landed
-    await vi.waitFor(() =>
-      expect(within(lane).getByText('2', SAID)).toBeTruthy(),
+  });
+
+  it('Undo refreshes the page only once the undoing write has landed', async () => {
+    updateSeriesPrefs.mockResolvedValueOnce({
+      data: { paused: 'snooze', snoozedUntil: Date.UTC(2027, 2, 4) },
+      ok: true,
+    });
+    const lane = setup();
+    fireEvent.click(
+      within(lane).getByRole('button', { name: 'Snooze Andor' }),
+      CLICK,
     );
+    await vi.waitFor(() => expect(showToast).toHaveBeenCalled());
+    refresh.mockClear();
+    let land: () => void = () => {};
+    updateSeriesPrefs.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          land = () => resolve({ data: { paused: null }, ok: true });
+        }),
+    );
+    act(() => showToast.mock.lastCall?.[0].action.onClick());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(refresh).not.toHaveBeenCalled();
+    land();
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+  });
+
+  it('an Undo the API refuses sends the row away again', async () => {
+    updateSeriesPrefs.mockResolvedValueOnce({
+      data: { paused: 'snooze', snoozedUntil: Date.UTC(2027, 2, 4) },
+      ok: true,
+    });
+    const lane = setup();
+    fireEvent.click(
+      within(lane).getByRole('button', { name: 'Snooze Andor' }),
+      CLICK,
+    );
+    await vi.waitFor(() => expect(showToast).toHaveBeenCalled());
+    refresh.mockClear();
+    updateSeriesPrefs.mockResolvedValueOnce({ error: 'failed', ok: false });
+    act(() => showToast.mock.lastCall?.[0].action.onClick());
+    expect(within(lane).getByText('2', SAID)).toBeTruthy();
+    await vi.waitFor(() =>
+      expect(within(lane).getByText('1', SAID)).toBeTruthy(),
+    );
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it('a snooze the API refuses brings the row back', async () => {

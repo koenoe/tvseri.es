@@ -1855,13 +1855,21 @@ describe('Snoozed: set aside for 3 months, with Undo', () => {
   it('Undo that the API refuses does not tell the page, and shows the error toast', async () => {
     const t = setup();
     const onUndone = vi.fn();
-    await t.commands.snooze(SERIES, 'The Bear', { onUndone });
+    const onUndo = vi.fn();
+    const onUndoFailed = vi.fn();
+    await t.commands.snooze(SERIES, 'The Bear', {
+      onUndo,
+      onUndoFailed,
+      onUndone,
+    });
     t.actions.updateSeriesPrefs.mockImplementationOnce(failed);
 
     t.toasts[0]?.action?.onClick();
+    expect(onUndo).toHaveBeenCalledTimes(1);
     await flush();
 
     expect(onUndone).not.toHaveBeenCalled();
+    expect(onUndoFailed).toHaveBeenCalledTimes(1);
     expect(t.toasts.at(-1)?.tone).toBe('error');
   });
 

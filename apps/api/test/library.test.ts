@@ -43,9 +43,9 @@ const item = (
   title,
 });
 
-/** A stop as stored before Stopped existed (a Hide, no place): still a stop */
-const hide = (userId: string, id: number, pausedAt: number) => ({
-  paused: 'hide',
+/** A stop with no place stored (pressed with nothing regular watched) */
+const unplacedStop = (userId: string, id: number, pausedAt: number) => ({
+  paused: 'stop',
   pausedAt,
   pk: `USER#${userId}`,
   seriesId: id,
@@ -84,8 +84,8 @@ const setup = () => {
     item(OWNER, 'WATCHLIST', 6, 120, 'A Man on the Inside'),
     item(OWNER, 'WATCHLIST', 7, 120, 'Black Doves'),
     item(OWNER, 'WATCHLIST', 8, 100, 'Élite'),
-    hide(OWNER, 4, 650),
-    { ...hide(OWNER, 1, 10), paused: 'keep' },
+    unplacedStop(OWNER, 4, 650),
+    { ...unplacedStop(OWNER, 1, 10), paused: 'keep' },
     {
       item: { M: {} },
       parkedAt: 1,
@@ -830,7 +830,7 @@ describe('the heavy library', () => {
       ...items,
       ...favourites,
       ...Array.from({ length: 12 }, (_, index) =>
-        hide(OWNER, index * 5 + 1, 9),
+        unplacedStop(OWNER, index * 5 + 1, 9),
       ),
       ...Array.from({ length: 150 }, (_, index) => ({
         pk: `USER#${OWNER}`,

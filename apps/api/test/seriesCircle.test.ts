@@ -5,7 +5,12 @@ import { describe, expect, it } from 'vitest';
 import { userPk } from '@/lib/db/list/keys';
 import { db } from './db';
 import { fakeShow } from './fixtures/tmdb';
-import { hiddenPref, personId as id, seedFollow, stoppedPref } from './follows';
+import {
+  personId as id,
+  seedFollow,
+  stoppedPref,
+  unplacedStopPref,
+} from './follows';
 import { seedLibrary, seedWatched } from './library';
 import { measureReads } from './readUnits';
 import { request } from './request';
@@ -147,9 +152,9 @@ describe('GET /me/series/:id/circle', () => {
     ).not.toHaveProperty('stopped');
   });
 
-  it('places a stop from before Stopped by its last watch', async () => {
+  it('places a stop with no place stored by its last watch', async () => {
     await setup();
-    db.seed('Lists', [hiddenPref(id('kai'), SHOW)]);
+    db.seed('Lists', [unplacedStopPref(id('kai'), SHOW)]);
     seedWatched(id('kai'), SHOW, [
       [1, 1],
       [1, 2],
@@ -255,7 +260,9 @@ describe('GET /me/series/:id/circle', () => {
   it('is one BatchGetItem on the Lists table once the snapshot is stored (measured)', async () => {
     await setup();
     // nobody stopped it: no facts read for a stop's season
-    db.seed('Lists', [{ ...hiddenPref(id('kai'), SHOW), paused: 'keep' }]);
+    db.seed('Lists', [
+      { ...unplacedStopPref(id('kai'), SHOW), paused: 'keep' },
+    ]);
     await seriesCircle();
     const { report } = await measureReads(() => seriesCircle());
     console.info('series circle reads per view', JSON.stringify(report));

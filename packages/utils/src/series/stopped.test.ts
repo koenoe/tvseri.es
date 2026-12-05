@@ -6,9 +6,8 @@ const DEC = Date.UTC(2026, 11, 3);
 const JUN = Date.UTC(2025, 5, 14);
 
 describe('isStopped', () => {
-  it('is a stop, and a hide stored before Stopped existed', () => {
+  it('is a stop', () => {
     expect(isStopped({ paused: 'stop' })).toBe(true);
-    expect(isStopped({ paused: 'hide' })).toBe(true);
   });
 
   it('is no answer, Keep, or no prefs at all', () => {
@@ -30,10 +29,10 @@ describe('stoppedAtOf', () => {
     ).toEqual(stoppedAt);
   });
 
-  it('takes a migrated hide’s place and month from its last watch', () => {
+  it('takes the place and month of a stop with none recorded from its last watch', () => {
     expect(
       stoppedAtOf(
-        { paused: 'hide', pausedAt: DEC, stoppedAt: null },
+        { paused: 'stop', pausedAt: DEC, stoppedAt: null },
         { episodeNumber: 3, seasonNumber: 1, watchedAt: JUN },
       ),
     ).toEqual({ at: JUN, code: 'S01E03' });
@@ -42,7 +41,7 @@ describe('stoppedAtOf', () => {
   it('dates an undated last watch by when it was stopped', () => {
     expect(
       stoppedAtOf(
-        { paused: 'hide', pausedAt: DEC },
+        { paused: 'stop', pausedAt: DEC },
         { episodeNumber: 3, seasonNumber: 1, watchedAt: null },
       ),
     ).toEqual({ at: DEC, code: 'S01E03' });
@@ -62,7 +61,7 @@ describe('stoppedAtOf', () => {
   });
 
   it('is null for a stop with nothing regular watched', () => {
-    expect(stoppedAtOf({ paused: 'hide', pausedAt: DEC }, null)).toBeNull();
+    expect(stoppedAtOf({ paused: 'stop', pausedAt: DEC }, null)).toBeNull();
   });
 });
 

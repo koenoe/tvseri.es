@@ -551,12 +551,12 @@ describe('per-show prefs', () => {
     ).not.toHaveProperty('firstStop');
   });
 
-  it('a hide stored before Stopped reads as a stop', async () => {
+  it('a stop with no place stored takes it from its last watch', async () => {
     setup();
     db.seed('Lists', [
       listItem(USER_ID, 'IN_PROGRESS', SHOW, 500),
       {
-        paused: 'hide',
+        paused: 'stop',
         pausedAt: Date.UTC(2026, 0, 2),
         pk: `USER#${USER_ID}`,
         seriesId: SHOW,
@@ -624,11 +624,11 @@ describe('a new watch ends a stop', () => {
     }
   });
 
-  it('a hide stored before Stopped ends the same way', async () => {
+  it('a stop with no place stored ends the same way', async () => {
     setup();
     db.seed('Lists', [
       {
-        paused: 'hide',
+        paused: 'stop',
         pausedAt: 1,
         pk: `USER#${USER_ID}`,
         seriesId: SHOW,

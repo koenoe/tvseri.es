@@ -20,9 +20,9 @@ export const seedFollow = (from: string, to: string, at: number) =>
     },
   ]);
 
-/** A stop as stored before Stopped existed: a Hide, with no place */
-export const hiddenPref = (userId: string, seriesId: number) => ({
-  paused: 'hide',
+/** A stop with no place stored (pressed with nothing regular watched) */
+export const unplacedStopPref = (userId: string, seriesId: number) => ({
+  paused: 'stop',
   pausedAt: 1,
   pk: `USER#${userId}`,
   sk: `PREF#SERIES#${seriesId}`,

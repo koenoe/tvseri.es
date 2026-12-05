@@ -138,7 +138,7 @@ describe('GET /me/library-ids', () => {
       // the prompt answered (on another device too)
       pref(22, { firstTrackingAnsweredAt: 1 }),
       // paused, nothing marked
-      pref(23, { paused: 'hide' }),
+      pref(23, { paused: 'stop' }),
       {
         asOf: 1,
         c: [10_001],
@@ -154,7 +154,6 @@ describe('GET /me/library-ids', () => {
     ).json()) as { started?: number[]; stopped?: number[] };
 
     expect(ids.started).toEqual([7, 20, 22]);
-    // a hide from before Stopped is a stop
     expect(ids.stopped).toEqual([23]);
   });
 

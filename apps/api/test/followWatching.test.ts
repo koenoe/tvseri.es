@@ -3,7 +3,11 @@ import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 
 import { db } from './db';
-import { hiddenPref as hidden, personId as id, seedFollow } from './follows';
+import {
+  personId as id,
+  seedFollow,
+  unplacedStopPref as stopped,
+} from './follows';
 import { listItem } from './library';
 import { measureReads } from './readUnits';
 import { request } from './request';
@@ -24,12 +28,12 @@ const setup = () => {
     listItem(id('watcher'), 'IN_PROGRESS', 2, 200),
     listItem(id('hider'), 'IN_PROGRESS', 3, 100),
     listItem(id('hider'), 'IN_PROGRESS', 4, 300),
-    hidden(id('hider'), 4),
+    stopped(id('hider'), 4),
     listItem(id('idle'), 'WATCHED', 5, 100),
     ...[6, 7, 8, 9, 10, 11].map((show, index) =>
       listItem(id('allhidden'), 'IN_PROGRESS', show, 1000 - index),
     ),
-    ...[6, 7, 8, 9, 10].map((show) => hidden(id('allhidden'), show)),
+    ...[6, 7, 8, 9, 10].map((show) => stopped(id('allhidden'), show)),
   ]);
   ['watcher', 'hider', 'idle', 'allhidden'].forEach((name, index) => {
     seedFollow(OWNER, id(name), 10 + index);

@@ -3,7 +3,7 @@ import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 
 import { db } from './db';
-import { hiddenPref, personId as id, seedFollow } from './follows';
+import { personId as id, seedFollow, unplacedStopPref } from './follows';
 import { seedLibrary } from './library';
 import { measureReads } from './readUnits';
 import { request } from './request';
@@ -34,7 +34,7 @@ const setup = () => {
     WATCHLIST: [20],
   });
   seedLibrary(id('tom'), { IN_PROGRESS: [40, 41], WATCHED: [3] });
-  db.seed('Lists', [hiddenPref(id('tom'), 40)]);
+  db.seed('Lists', [unplacedStopPref(id('tom'), 40)]);
   seedFollow(ME, id('mara'), 1000);
   seedFollow(ME, id('tom'), 1001);
 };

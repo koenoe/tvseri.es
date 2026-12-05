@@ -521,7 +521,6 @@ describe('createEpisodeMatcher', () => {
     expect(await matcher.match(row('Top Boy', 1, 3))).toMatchObject({
       tvSeries: { id: 1 },
     });
-    // ...with one search for the title
     expect(catalog.searchTvSeries).toHaveBeenCalledTimes(1);
   });
 

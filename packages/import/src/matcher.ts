@@ -161,7 +161,6 @@ const COUNTRY_OF_TAG: Readonly<Record<string, string>> = {
 };
 
 type Tag = Readonly<{
-  /** The title without its tag */
   base: string;
   /** Whether a series is the one the tag names */
   fits: (series: TvSeries) => boolean;
@@ -190,7 +189,6 @@ const readTag = (title: string): Tag | null => {
   return { base, fits: (series) => series.originCountry?.code === code };
 };
 
-/** A series as the review list offers it */
 export const seriesCandidateOf = (series: TvSeries): SeriesCandidate => ({
   id: series.id,
   network: series.network?.name ?? series.originCountry?.name ?? null,
@@ -327,10 +325,6 @@ const lookupOnly = (
     : { found: null, hasSimilar: true };
 };
 
-/**
- * One season: its exact title, else its numbered episode, else the one a
- * cut title starts, else the one loose title.
- */
 const lookupIn = (episodes: ReadonlyArray<Found>, cell: ImportCell): Lookup => {
   const found =
     episodes.find(({ episode }) => fitOf(episode, cell) === 'exact') ??
@@ -412,7 +406,6 @@ export const createEpisodeMatcher = (catalog: Catalog) => {
     return pending;
   };
 
-  /** A cut title ("Biggest...") is searched for the text before the cut */
   const searchFor = (title: string) => search(cutPrefix(title) ?? title);
 
   const seasonNumbersOf = (series: TvSeries): ReadonlyArray<number> => {
@@ -423,7 +416,6 @@ export const createEpisodeMatcher = (catalog: Catalog) => {
     return Array.from({ length: series.numberOfSeasons }, (_, i) => i + 1);
   };
 
-  /** The season's episodes, paired with the season they were asked for. */
   const episodesIn = async (
     series: TvSeries,
     seasonNumber: number,
@@ -442,7 +434,6 @@ export const createEpisodeMatcher = (catalog: Catalog) => {
     return all;
   };
 
-  /** The show's only regular season (specials aside), if it has one. */
   const onlySeasonOf = (series: TvSeries): number | null => {
     const regular = seasonNumbersOf(series).filter((n) => n >= 1);
     return regular.length === 1 ? regular[0]! : null;
@@ -489,7 +480,6 @@ export const createEpisodeMatcher = (catalog: Catalog) => {
     );
   };
 
-  /** The episodes to pick from: the row's season (else all), best fit first. */
   const episodesToPick = async (
     series: TvSeries,
     { season, episode }: Target,
@@ -520,7 +510,6 @@ export const createEpisodeMatcher = (catalog: Catalog) => {
     tvSeries: series,
   });
 
-  /** The series the user picked: exactly it, and exactly the episode they picked. */
   const matchPicked = async (
     row: Pick<
       ImportRow,

@@ -45,7 +45,6 @@ const checkItem = (
   ep: Episode,
   seasonNumber: number,
 ) => {
-  // The episode and show it names, as matched
   expect(item.episode).toMatchObject({
     airDate: ep.airDate ?? '',
     episodeNumber: ep.episodeNumber,

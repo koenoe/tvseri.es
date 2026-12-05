@@ -27,7 +27,6 @@ const VERSION_TAG =
 /** "[US]": the matcher reads a country tag as "(US)" */
 const COUNTRY_TAG = /\[([a-z]{2})\]/gi;
 
-/** A title without its version labels, with its country tag the matcher's way */
 export const primeTitle = (text: string): string =>
   text
     .replace(VERSION_TAG, '')
@@ -70,13 +69,11 @@ export const primeEpisode = (
   return match && number > 0 ? { name: (match[2] ?? '').trim(), number } : null;
 };
 
-/** The watch provider name a synced Prime Video row carries */
 const PRIME_VIDEO = 'Amazon Prime Video';
 
 /**
- * One watched Prime Video episode as an import row: the season the caller
- * resolved (from the title, else its detail page) and the episode's
- * "Episode <n>: …" text. `null` for a trailer or extra.
+ * The caller resolves the season (from the title, else its detail page). `null`
+ * for a trailer or extra.
  */
 export const primeRow = (
   where: Readonly<{ part?: number; season: number; show: string }>,

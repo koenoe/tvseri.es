@@ -2,15 +2,11 @@ import type { ImportRow } from '@tvseri.es/schemas';
 
 import { namesEpisode } from './netflixRow';
 
-/**
- * The watch provider name a synced Paramount+ row carries: TMDB's, as the
- * sync's provider (`PARAMOUNT_PLUS_WATCH_PROVIDER`) names it
- */
+/** TMDB's name, as `PARAMOUNT_PLUS_WATCH_PROVIDER` has it */
 const PARAMOUNT_PLUS = 'Paramount Plus';
 
 /**
- * An episode as a Paramount+ show's episode list gives it: the season and
- * episode numbers as strings, empty when it has none
+ * As a show's episode list gives it: numbers as strings, empty when it has none
  */
 type ParamountEpisode = Readonly<{
   episodeNumber: string;
@@ -23,9 +19,8 @@ const numberOf = (text: string): number | null =>
   /^\d+$/.test(text.trim()) ? Number(text.trim()) : null;
 
 /**
- * One played Paramount+ episode as an import row, dated by the caller.
- * Without a number, the episode's title is what the matcher has. `null` when
- * it names no show or no episode.
+ * Dated by the caller. Without a number, the matcher has the episode's title.
+ * `null` when it names no show or no episode.
  */
 export const paramountRow = (
   episode: ParamountEpisode,

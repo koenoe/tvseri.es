@@ -1,8 +1,6 @@
 /**
- * Reads viewing-history entries such as
- * "Stranger Things: Stranger Things 4: Chapter One: The Hellfire Club".
- * The importer splits a combined column into title/season/episode with it;
- * the route's matcher turns season/episode labels into numbers.
+ * Reads viewing-history entries such as "Stranger Things: Stranger Things 4:
+ * Chapter One: The Hellfire Club".
  */
 
 const CARDINALS = [
@@ -150,9 +148,8 @@ export type SplitEntry = Readonly<{
 }>;
 
 /**
- * Splits a combined viewing-history value into its title, season label and
- * episode label. Season/episode are returned as text; use
- * `recogniseSeasonNumber`/`parseEpisodeNumber` to turn them into numbers.
+ * Season and episode come back as text:
+ * `recogniseSeasonNumber`/`parseEpisodeNumber` turn them into numbers.
  */
 export const splitEntry = (value: string): SplitEntry => {
   const seasonMatch = SEASON_REGEX.exec(value);
@@ -223,12 +220,10 @@ export const splitEntry = (value: string): SplitEntry => {
 };
 
 /**
- * The season a label or number names, or null when it names none: empty, or a
- * label we don't know ("Book Two"). Null means "any season": the matcher
- * looks the episode up by its title, and takes a number only when the show
- * has one regular season, so an unreadable season is never guessed. Season 0
- * ("Specials", "Season 0") is a season like any other; "Limited Series" is
- * season 1.
+ * Null for an empty or unknown label ("Book Two"), read as "any season": the
+ * matcher looks the episode up by its title and takes a number only when the
+ * show has one regular season, so an unreadable season is never guessed. Season
+ * 0 ("Specials") counts; "Limited Series" is season 1.
  */
 export const recogniseSeasonNumber = (
   value: string | number,
@@ -252,7 +247,6 @@ export const recogniseSeasonNumber = (
     : toNumber(undefined, match?.[2]);
 };
 
-/** Episode number from an episode label or number, or null if there is none. */
 export const parseEpisodeNumber = (value: string | number): number | null => {
   if (typeof value === 'number') {
     return Number.isInteger(value) && value > 0 ? value : null;

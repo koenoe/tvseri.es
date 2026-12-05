@@ -2,7 +2,6 @@ import type { ImportRow, NetflixViewedItem } from '@tvseri.es/schemas';
 
 import { splitEntry } from './parseEntry';
 
-/** The watch provider name an imported or synced Netflix row carries */
 const NETFLIX = 'Netflix';
 
 type NetflixRow =
@@ -19,9 +18,9 @@ export const namesEpisode = (
 ) => row.title.trim() !== '' && String(row.episode).trim() !== '';
 
 /**
- * One viewing-history entry as an import row. Only an entry without a show
- * title falls back to splitting the combined title, as the CSV import does.
- * Every entry counts as watched: Netflix lists a title once it has been played.
+ * Only an entry without a show title falls back to splitting the combined
+ * title, as the CSV import does. Every entry counts as watched: Netflix lists a
+ * title once it has been played.
  */
 export const netflixRow = (
   entry: NetflixViewedItem,

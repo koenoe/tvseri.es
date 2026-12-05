@@ -7,7 +7,6 @@ import type {
 
 import type { MatchResult } from './matcher';
 
-/** A row matched to an episode, ready to be written. */
 export type ImportItemRow = Readonly<{
   watchedAt: number | null;
   watchProvider: WatchProvider | null;

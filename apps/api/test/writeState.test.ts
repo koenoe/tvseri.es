@@ -344,7 +344,7 @@ describe('a write answers the series’ new state when asked (?include=state)', 
 
     const stopped = await prefs({ paused: 'stop' });
     // the prefs as before, beside the state
-    expect(stopped).toMatchObject({ firstStop: true, paused: 'stop' });
+    expect(stopped).toMatchObject({ paused: 'stop' });
     // set aside, not unknown: no Up next with the facts stored
     expect(stopped.series).toMatchObject({
       factsKnown: true,
@@ -443,7 +443,7 @@ describe('a write answers the series’ new state when asked (?include=state)', 
       method: 'PATCH',
     });
     expect(await stopped.text()).toMatchInlineSnapshot(
-      `"{"firstTrackingAnsweredAt":null,"neverAskBefore":false,"paused":"stop","pausedAt":1794484800000,"skipped":[],"snoozedUntil":null,"stoppedAt":{"at":1794484800000,"code":"S01E02"},"waitSeason":null,"firstStop":true}"`,
+      `"{"firstTrackingAnsweredAt":null,"neverAskBefore":false,"paused":"stop","pausedAt":1794484800000,"skipped":[],"snoozedUntil":null,"stoppedAt":{"at":1794484800000,"code":"S01E02"},"waitSeason":null}"`,
     );
     // A skip of nothing TMDB lists changes nothing: the prefs as they are
     const unchanged = await request(`/me/series/${show}/prefs`, {

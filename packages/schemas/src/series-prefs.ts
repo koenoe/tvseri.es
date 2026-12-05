@@ -84,17 +84,6 @@ export const SeriesPrefsSchema = readonlyObject(seriesPrefsEntries);
 
 export type SeriesPrefs = v.InferOutput<typeof SeriesPrefsSchema>;
 
-/**
- * `PATCH /me/series/:id/prefs`: the prefs as stored; `firstStop` on the
- * member's first stop ever, so its toast says once who sees Stopped
- */
-export const UpdatedSeriesPrefsSchema = readonlyObject({
-  ...seriesPrefsEntries,
-  firstStop: v.optional(v.literal(true)),
-});
-
-export type UpdatedSeriesPrefs = v.InferOutput<typeof UpdatedSeriesPrefsSchema>;
-
 /** List status and prefs in one read (`GET /me/series/:id/status`) */
 export const SeriesStatusSchema = readonlyObject({
   isFavorited: v.boolean(),

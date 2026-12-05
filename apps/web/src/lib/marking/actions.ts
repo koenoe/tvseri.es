@@ -6,10 +6,10 @@ import {
   MarkEpisodesInputSchema,
   MarkScopeInputSchema,
   SeriesIdInputSchema,
+  type SeriesPrefs,
   SetInListInputSchema,
   UnmarkEpisodesInputSchema,
   UnmarkScopeInputSchema,
-  type UpdatedSeriesPrefs,
   type UpdateSeriesPrefs,
   UpdateSeriesPrefsSchema,
 } from '@tvseri.es/schemas';
@@ -153,7 +153,7 @@ const PrefsInputSchema = v.tuple([
 export async function updateSeriesPrefs(
   seriesIdInput: number,
   patchInput: UpdateSeriesPrefs,
-): Promise<ActionResult<UpdatedSeriesPrefs>> {
+): Promise<ActionResult<SeriesPrefs>> {
   return act(
     PrefsInputSchema,
     [{ seriesId: seriesIdInput }, patchInput],

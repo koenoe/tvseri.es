@@ -467,7 +467,6 @@ describe('TileRemote', () => {
     expect(
       keysOf().map((key) => key.getAttribute('aria-keyshortcuts')),
     ).toEqual(['N', 'E', 'F', 'W', 'S', 'Q']);
-    expect(screen.getByText('Members see Snoozed and Stopped')).toBeTruthy();
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'q' });
     expect(onStop).toHaveBeenCalledWith(true);
     expect(onLeave).toHaveBeenCalledOnce();

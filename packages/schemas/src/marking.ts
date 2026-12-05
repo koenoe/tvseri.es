@@ -166,8 +166,6 @@ export type BulkLibraryInput = v.InferInput<typeof BulkLibraryInputSchema>;
 export type BulkLibraryResult = Readonly<{
   done: ReadonlyArray<number>;
   failed: ReadonlyArray<number>;
-  /** A stop among them was the member's first ever: its toast says who sees it */
-  firstStop?: true;
 }>;
 
 /**

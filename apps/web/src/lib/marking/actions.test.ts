@@ -209,15 +209,6 @@ describe('hide and the Library’s bulk actions (lists and prefs only)', () => {
     }
   };
 
-  it('says when a stop was the member’s first ever', async () => {
-    vi.mocked(api.patchPrefs).mockResolvedValueOnce({
-      firstStop: true,
-    } as never);
-    expect(
-      await bulkLibrary({ items: [{ id: 1 }, { id: 2 }], op: 'stop' }),
-    ).toMatchObject({ data: { done: [1, 2], firstStop: true }, ok: true });
-  });
-
   it('stops, undoes and watches again through the paused pref', async () => {
     for (const op of ['stop', 'unstop', 'resume'] as const) {
       await bulkLibrary({ items: [{ id: 136315 }], op });

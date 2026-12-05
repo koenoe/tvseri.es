@@ -2,7 +2,6 @@ import { vValidator } from '@hono/valibot-validator';
 import {
   episodeCode,
   type StoppedAt,
-  type UpdatedSeriesPrefs,
   UpdateSeriesPrefsSchema,
 } from '@tvseri.es/schemas';
 import { lastWatchOf } from '@tvseri.es/utils';
@@ -12,7 +11,6 @@ import { HTTPException } from 'hono/http-exception';
 import { readBingeDay } from '@/lib/bingeDay';
 import { getSeriesStatus } from '@/lib/db/list';
 import { getSeriesPrefs, updateSeriesPrefs } from '@/lib/db/prefs';
-import { markStoppedNotice } from '@/lib/db/user';
 import { getSeriesWatchSummary } from '@/lib/db/watched';
 import { syncListsForPrefs } from '@/lib/listSync';
 import { listedEpisodeCodes } from '@/lib/marking/listedEpisodes';
@@ -127,8 +125,6 @@ app.patch(
       return writeAnswer(c, await getSeriesPrefs(user.id, id), 200, target);
     }
     const prefs = await updateSeriesPrefs(user.id, id, update);
-    // stamped only once the stop is stored, so a failed write keeps the notice
-    const firstStop = stops && (await markStoppedNotice(user.id, Date.now()));
     // A skipped episode counts as done for Finished. A snooze, Back to
     // watching and Watching again (paused null) say the series is being
     // watched: one taken out of In progress by hand (an old Hide) is placed
@@ -138,10 +134,7 @@ app.patch(
     if (update.skip || update.unskip || placesAgain) {
       await syncListsForPrefs(user.id, [id]);
     }
-    const body: UpdatedSeriesPrefs = firstStop
-      ? { ...prefs, firstStop }
-      : prefs;
-    return writeAnswer(c, body, 200, target);
+    return writeAnswer(c, prefs, 200, target);
   },
 );
 

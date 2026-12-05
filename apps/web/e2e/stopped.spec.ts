@@ -64,7 +64,6 @@ test('the show page: Q latches as Watching again, the line says where, and N end
   const more = page.getByRole('button', { name: 'More actions for The Bear' });
   await more.click();
   const menu = page.getByRole('menu', { name: /^Actions for/ });
-  await expect(menu.getByText('Members see Snoozed and Stopped')).toBeVisible();
   await menu.getByRole('menuitem', { name: 'Stopped watching' }).click();
   // the Remote stays open: Q latched, with where and when
   const latched = menu.getByRole('menuitem', { name: 'Watching again' });

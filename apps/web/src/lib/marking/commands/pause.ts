@@ -1,7 +1,7 @@
 import type { PausedChoice, WaitSeason } from '@tvseri.es/schemas';
 import { SNOOZE_MS } from '@tvseri.es/utils';
 
-import { STOPPED_NOTICE, snoozedMessage, stoppedMessage } from '../copy';
+import { snoozedMessage, stoppedMessage } from '../copy';
 import { placeToStop } from '../stop';
 import type { ToastInput } from '../toasts';
 import type { MarkingOp } from '../types';
@@ -182,7 +182,6 @@ export function createPause({
             void undo();
           },
         },
-        ...(stored.firstStop && { note: STOPPED_NOTICE }),
         title: stoppedMessage(title, stored.stoppedAt?.code ?? null),
       }));
     },

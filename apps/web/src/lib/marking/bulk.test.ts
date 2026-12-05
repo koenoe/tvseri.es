@@ -15,7 +15,7 @@ function setup(
   answer: (input: {
     op: string;
     items: ReadonlyArray<{ id: number; addedAt?: number }>;
-  }) => { done: number[]; failed: number[]; firstStop?: true } | null,
+  }) => { done: number[]; failed: number[] } | null,
 ) {
   const store = createMarkingStore();
   store.getState().setLibrary({ ids: IDS, status: 'ready' });
@@ -131,18 +131,6 @@ describe('bulk', () => {
     });
     expect(store.getState().stopped).toEqual({ 3: false, 5: false });
     expect(stopped()).toEqual([]);
-  });
-
-  it('a first stop ever through Stop all says once who sees it', async () => {
-    const { bulk, toasts } = setup((input) => ({
-      ...allDone(input),
-      firstStop: true,
-    }));
-    await bulk('stop', [{ id: 3 }]);
-    expect(toasts[0]).toMatchObject({
-      note: 'Members see Stopped on your profile.',
-      title: 'Stopped 1 series',
-    });
   });
 
   it('rolls back the shows that failed and offers Try again', async () => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { stopGlyph } from '@/components/ui/icon/glyphs';
 import type { Glyph, ToggleGlyph } from '@/components/ui/icon/types';
@@ -41,9 +41,6 @@ const S_GLYPH: ToggleGlyph = {
 
 const HEAD_GLYPH: Glyph = { outline: stopGlyph.outline };
 
-/** The section's note: the privacy rule at the moment of choice (members see both shelves) */
-const NOTE = 'Members see Snoozed and Stopped';
-
 const stateOf = (stop: RemoteMarking['stop']): StopKeyInput['state'] => {
   if (stop.unavailable) return 'unavailable';
   return stop.stopped === undefined ? 'loading' : 'ready';
@@ -80,7 +77,6 @@ export default function StopSection({
   /** Names the series in the toast ("Stopped The Bear at S02E03") */
   seriesName: string;
 }>) {
-  const noteId = useId();
   const signedIn = useIsSignedIn();
   const [pressed, setPressed] = useState<Pressed | null>(null);
   const { nextEpisode, setSnoozed, setStopped, stop } = marking;
@@ -120,13 +116,8 @@ export default function StopSection({
   const keepOpen = onLeave === undefined;
   return (
     <>
-      <SectionHead
-        glyph={HEAD_GLYPH}
-        note={NOTE}
-        noteId={noteId}
-        title="This series"
-      />
-      <KeyRow describedBy={noteId} label="This series">
+      <SectionHead glyph={HEAD_GLYPH} title="This series" />
+      <KeyRow label="This series">
         <KeyButton
           disabled={snoozeModel.disabled}
           icon={S_GLYPH}

@@ -25,7 +25,7 @@ export type ToastOptions = Readonly<{
   id?: number | string;
   /**
    * A quiet second line under the title, said once where it matters (a first
-   * stop: “Members see Stopped on your profile.”)
+   * stop: “Others who are signed in see Stopped on your profile.”)
    */
   note?: string;
   /** The quiet button before the action: “Use release dates”. */

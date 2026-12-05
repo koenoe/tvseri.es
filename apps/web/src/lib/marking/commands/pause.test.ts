@@ -6,14 +6,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 import { isStoppedHere } from '../stop';
-import {
-  failed,
-  flush,
-  NOW,
-  ok,
-  SERIES,
-  setup,
-} from '../testing/commandsHarness';
+import { failed, flush, NOW, SERIES, setup } from '../testing/commandsHarness';
 
 describe('Stopped: a pref, the show stays yours', () => {
   const LIBRARY = {
@@ -56,18 +49,6 @@ describe('Stopped: a pref, the show stays yours', () => {
     });
     expect(t.store.getState().library).toMatchObject({
       ids: { stopped: [] },
-    });
-  });
-
-  it('says once, on the first stop ever, who sees it', async () => {
-    const t = setup();
-    t.actions.updateSeriesPrefs.mockImplementationOnce(() =>
-      ok({ firstStop: true, paused: 'stop', stoppedAt: null }),
-    );
-    await t.commands.stop(SERIES, 'The Bear');
-    expect(t.toasts[0]).toMatchObject({
-      note: 'Members see Stopped on your profile.',
-      title: 'Stopped The Bear',
     });
   });
 

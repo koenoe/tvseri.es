@@ -5,9 +5,9 @@ import type {
   DeleteWatchedItemBatch,
   EpisodeRef,
   LibraryIds,
+  SeriesPrefs,
   SeriesStatus,
   TvSeries,
-  UpdatedSeriesPrefs,
   UpdateSeriesPrefs,
   WatchProvider,
   WatchSource,
@@ -252,8 +252,8 @@ export function patchPrefs(
   accessToken: string,
   seriesId: number,
   patch: UpdateSeriesPrefs,
-): Promise<UpdatedSeriesPrefs> {
-  return apiFetch<UpdatedSeriesPrefs>('/me/series/:id/prefs', {
+): Promise<SeriesPrefs> {
+  return apiFetch<SeriesPrefs>('/me/series/:id/prefs', {
     accessToken,
     body: patch,
     method: 'PATCH',

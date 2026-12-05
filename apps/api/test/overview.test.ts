@@ -1,4 +1,4 @@
-import { type Overview, UpdatedSeriesPrefsSchema } from '@tvseri.es/schemas';
+import { type Overview, SeriesPrefsSchema } from '@tvseri.es/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { readAnswer, readOverview } from './answer';
@@ -183,7 +183,7 @@ describe('profile overview', () => {
       body: { waitSeason: 2 },
       method: 'PATCH',
     });
-    expect(await readAnswer(waited, UpdatedSeriesPrefsSchema)).toMatchObject({
+    expect(await readAnswer(waited, SeriesPrefsSchema)).toMatchObject({
       waitSeason: { season: 2, until: '2026-11-27' },
     });
 

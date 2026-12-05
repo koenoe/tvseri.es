@@ -8,11 +8,11 @@ import type {
   MarkEpisodesInputSchema,
   MarkScopeInputSchema,
   MarkWhen,
+  SeriesPrefs,
   SetInListInputSchema,
   TvSeries,
   UnmarkEpisodesInputSchema,
   UnmarkScopeInputSchema,
-  UpdatedSeriesPrefs,
   UpdateSeriesPrefs,
   User,
   WatchProvider,
@@ -91,7 +91,7 @@ export type WriteData = Readonly<{
   'mark-episodes': MarkData;
   'mark-next': MarkNextData;
   'mark-scope': MarkData;
-  prefs: UpdatedSeriesPrefs;
+  prefs: SeriesPrefs;
   'set-in-list': undefined;
   'unmark-episodes': undefined;
   'unmark-scope': undefined;
@@ -418,7 +418,7 @@ async function markNext(
 async function updatePrefs(
   ctx: ViewerContext,
   { patch, seriesId }: CommandOf<'prefs'>,
-): Promise<WriteResult<UpdatedSeriesPrefs>> {
+): Promise<WriteResult<SeriesPrefs>> {
   try {
     const prefs = await patchPrefs(ctx.accessToken, seriesId, patch);
     // a skip can finish a show, and Stats counts the finished ones
@@ -483,22 +483,12 @@ async function bulkLibrary(
   try {
     const auth = { accessToken: ctx.accessToken, userId: ctx.id };
     const limit = createLimiter(BULK_CONCURRENCY);
-    // a stop that was the member's first ever (the API says so once)
-    const notice = { firstStop: false };
     const one = async ({ addedAt, id }: (typeof items)[number]) => {
       switch (op) {
         case 'stop':
         case 'unstop':
         case 'resume':
-          if (
-            (
-              await patchPrefs(auth.accessToken, id, {
-                paused: PAUSED_OF[op],
-              })
-            ).firstStop
-          ) {
-            notice.firstStop = true;
-          }
+          await patchPrefs(auth.accessToken, id, { paused: PAUSED_OF[op] });
           return;
         case 'watchlist-remove':
           await removeFromList(auth, 'watchlist', id);
@@ -545,11 +535,7 @@ async function bulkLibrary(
     if (done.length > 0 && op.startsWith('favourites')) {
       historyChanged(ctx.id);
     }
-    return okResult({
-      done,
-      failed: failedIds,
-      ...(notice.firstStop ? { firstStop: true as const } : {}),
-    });
+    return okResult({ done, failed: failedIds });
   } catch (error) {
     return failed(error);
   }

@@ -153,8 +153,6 @@ export const stoppedMessage = (title: string, code: string | null) =>
 /** The toast after a snooze (with Undo): "Snoozed The Bear · back Mar 4" */
 export const snoozedMessage = (title: string, until: number) =>
   `Snoozed ${title} · back ${formatMonthDay(until)}`;
-/** Under the member's first stop ever, once: who sees it */
-export const STOPPED_NOTICE = 'Members see Stopped on your profile.';
 /** After a mark's own title when it ended a stop */
 export const WATCHING_AGAIN = 'Watching again';
 /** Watchlist on a show already started: it lives in progress (or Finished) instead */

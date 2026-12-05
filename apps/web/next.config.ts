@@ -167,6 +167,14 @@ const nextConfig = {
     '@tvseri.es/schemas',
     '@tvseri.es/utils',
   ],
+  turbopack: {
+    resolveAlias: {
+      // pnpm keeps two valibot instances (packages/schemas resolves its
+      // optional `typescript` peer to TypeScript 6), so every page shipped
+      // valibot twice. One copy for the whole bundle.
+      valibot: './node_modules/valibot/dist/index.mjs',
+    },
+  },
 } satisfies NextConfig;
 
 export default nextConfig;

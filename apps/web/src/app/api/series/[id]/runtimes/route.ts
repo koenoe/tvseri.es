@@ -8,12 +8,7 @@ import { isTmdbId } from '@/app/api/handlers';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { loadRuntimes } from '@/lib/series/loaders';
 
-/**
- * Every regular season's episode runtimes for the show page's client parts
- * (the season panel's lines, the history sheet's time left): one request
- * for the whole show instead of one per season. Public, CDN-cached like the
- * API's `short` profile.
- */
+/** One request for the whole show instead of one per season. */
 export async function GET(
   _req: Request,
   { params }: Readonly<{ params: Promise<{ id: string }> }>,

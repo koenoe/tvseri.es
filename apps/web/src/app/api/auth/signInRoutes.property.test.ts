@@ -196,7 +196,6 @@ describe('sign-in routes: properties (auth-23)', () => {
           } else if (outcome === 'signed-in') {
             expect(res.headers.get('location')).toBe(safe);
           } else {
-            // The error page offers to try again, back to the same path
             expect(res.headers.get('location')).toBe(signInErrorPath(safe));
           }
         },

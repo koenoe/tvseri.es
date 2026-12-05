@@ -14,7 +14,6 @@ vi.mock('next/headers', async () => {
 const authClient = vi.hoisted(() => ({ authorize: vi.fn() }));
 vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
 
-// `/me` for a signed-in visitor (`checkUser`)
 const userCheck = vi.hoisted(() => vi.fn());
 vi.mock('@/auth/me', () => ({ checkUser: userCheck }));
 

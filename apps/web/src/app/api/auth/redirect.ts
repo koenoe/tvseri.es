@@ -11,7 +11,6 @@ export function redirect(location: string, status: 302 | 303): Response {
   });
 }
 
-/** The site's “Sign-in broke” page (error code S05E00) */
 const SIGN_IN_ERROR_PATH = '/sign-in/error';
 
 /**

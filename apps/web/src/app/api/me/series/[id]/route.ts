@@ -6,9 +6,8 @@ import { isTmdbId, viewerRoute } from '../../../handlers';
 type Context = Readonly<{ params: Promise<{ id: string }> }>;
 
 /**
- * A show's marking state for the viewer (`SeriesSeed`): seasons, watched
- * episodes, lists and prefs. Seeds the store where a page didn't (the Remote
- * on a tile, `useEnsureSeries`). The proxy answers 401 signed out.
+ * Seeds the store where a page didn't (the Remote on a tile,
+ * `useEnsureSeries`). The proxy answers 401 signed out.
  */
 export const GET = viewerRoute(async (viewer, _req, { params }: Context) => {
   const { id } = await params;

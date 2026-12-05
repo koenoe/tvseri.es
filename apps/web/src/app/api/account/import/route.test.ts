@@ -77,7 +77,6 @@ const SEARCH: Record<string, ReadonlyArray<number>> = {
   'black mirror': [4],
   'top boy': [10, 11],
 };
-// Every series has the same two episodes in season 1
 const EPISODES = [episode(1, 1, 'Common People'), episode(1, 2, 'Bête Noire')];
 
 type Call = Readonly<{
@@ -305,7 +304,6 @@ describe('POST /api/account/import', () => {
         kind: 'failed',
         row: { episode: 'Common People', season: 'Season 1' },
       });
-      // What comes back for display is short
       const shown = problems[0]?.row as { title: string } | undefined;
       expect(shown?.title.length).toBeLessThanOrEqual(200);
     });
@@ -792,7 +790,6 @@ describe('POST /api/account/import', () => {
 });
 
 describe('the viewer’s stats after an import', () => {
-  /** Runs what the route left for after the response, as Next would */
   const runAfter = async () => {
     for (const [task] of vi.mocked(after).mock.calls) {
       await (typeof task === 'function' ? task() : task);

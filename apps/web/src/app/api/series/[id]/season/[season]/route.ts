@@ -6,11 +6,6 @@ import { toShowSeasonEpisodes } from '@/lib/series/seasonEpisodes';
 // Four digits: TMDB numbers some shows' seasons by year
 const SEASON = /^\d{1,4}$/;
 
-/**
- * A season's episodes for the show page's client parts (season select, the
- * history sheet, the episode modal): public, CDN-cached like the API's
- * `short` profile, trimmed to `ShowSeasonEpisodes`.
- */
 export async function GET(
   _req: Request,
   { params }: Readonly<{ params: Promise<{ id: string; season: string }> }>,

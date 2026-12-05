@@ -10,7 +10,6 @@ export const CACHE_HEADERS = {
   short: cacheControlHeader('short', { scope: 'cdn' }),
 } as const;
 
-/** How long the CDN keeps a public answer: a profile, or never */
 type Life = keyof typeof CACHE_HEADERS | 'no-store';
 
 /**

@@ -27,7 +27,6 @@ function refusalOf(error: unknown): Response {
   return refuse(reason, status);
 }
 
-/** The link itself: the code, and the session the extension read */
 export const POST = linkForward(
   ConnectionLinkRequestSchema,
   async ({ address, body, service }) => {

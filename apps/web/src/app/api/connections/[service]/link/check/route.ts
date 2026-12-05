@@ -8,9 +8,8 @@ import { apiFetch } from '@/lib/api/client';
 import { codeRefusal, linkForward, refuse } from '../linkForward';
 
 /**
- * The consent screen's check: which account a code links to, shown before
- * Continue. The API never spends the code here but counts a wrong one
- * against the link's hourly limit.
+ * The API never spends the code here but counts a wrong one against the link's
+ * hourly limit.
  */
 export const POST = linkForward(
   ConnectionLinkCheckRequestSchema,

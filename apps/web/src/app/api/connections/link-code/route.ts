@@ -24,8 +24,8 @@ const syncRefusal = (error: unknown): Response | null => {
 };
 
 /**
- * Mints the card's link code; the API sets its lifetime and binding. A
- * manual-sync service's Sync now mints one whose link runs the sync
+ * The API sets its lifetime and binding. A manual-sync service's Sync now mints
+ * one whose link runs the sync
  */
 export const POST = ownPagesRoute(async (viewer, req) => {
   const body: unknown = await req.json().catch(() => null);

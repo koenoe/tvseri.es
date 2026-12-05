@@ -67,10 +67,6 @@ type Forward<T> = (
   }>,
 ) => Promise<Response>;
 
-/**
- * A POST that checks the service, parses the body and counts the address
- * before `forward` reaches the API.
- */
 export function linkForward<S extends v.GenericSchema>(
   schema: S,
   forward: Forward<v.InferOutput<S>>,

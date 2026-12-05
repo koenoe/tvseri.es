@@ -12,10 +12,8 @@ import { ApiError } from '@/lib/api/client';
  * later): private headers, and one mapping of a failed read.
  */
 
-/** Per viewer: never kept by the browser or a shared cache */
 export const PRIVATE_CACHE_CONTROL = 'private, no-store';
 
-/** A JSON answer only this viewer's browser sees */
 export const privateJson = (body: unknown, status = 200): Response =>
   Response.json(body, {
     headers: { 'Cache-Control': PRIVATE_CACHE_CONTROL },

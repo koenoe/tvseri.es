@@ -7,9 +7,8 @@ import { isEmptyRatings, loadSeasonRatings } from '@/lib/series/loaders';
 const SEASON = /^\d{1,2}$/;
 
 /**
- * A season's IMDb ratings by episode, for the episode modal (the only place
- * they show): public, CDN-cached like the API's `medium` profile. An empty
- * answer may be OMDb being unavailable, so it is never stored (`no-store`).
+ * An empty answer may be OMDb being unavailable, so it is never stored
+ * (`no-store`).
  */
 export async function GET(
   _req: Request,

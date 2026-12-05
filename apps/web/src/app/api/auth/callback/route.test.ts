@@ -80,7 +80,6 @@ describe('GET /api/auth/callback', () => {
       sameSite: 'lax',
     });
     expect(lastWrite('__tvseries_login')?.value).toBe('');
-    // Returning: no welcome toast
     expect(lastWrite('__tvseries_welcome')).toBeUndefined();
   });
 
@@ -127,7 +126,6 @@ describe('GET /api/auth/callback', () => {
       expect(location.origin).toBe('https://auth.tvseri.es');
       expect(location.searchParams.get('notice')).toBe(notice);
       expect(authClient.exchange).not.toHaveBeenCalled();
-      // The new login keeps where the first one was going
       const login = JSON.parse(lastWrite('__tvseries_login')?.value ?? '{}');
       expect(login).toMatchObject({ returnTo: '/u/avery', state: 'state-2' });
     },

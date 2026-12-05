@@ -26,10 +26,8 @@ const withSlug = (person: EpisodePerson) => ({
 type Params = Readonly<{ id: string; season: string; episode: string }>;
 
 /**
- * An episode's guest stars and crew plus the show's regulars, for the
- * episode modal: public, CDN-cached like the API's `short` profile, trimmed
- * to `EpisodeModalCredits`. The regulars are best effort: without them the
- * modal still has the episode's own credits.
+ * The regulars are best effort: without them the modal still has the episode's
+ * own credits.
  */
 export async function GET(
   _req: Request,

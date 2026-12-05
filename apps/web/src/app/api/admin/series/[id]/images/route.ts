@@ -6,10 +6,9 @@ import { adminRoute, isTmdbId } from '../../../../handlers';
 type Context = Readonly<{ params: Promise<{ id: string }> }>;
 
 /**
- * The admin image tray's choices for a show (`SeriesImages`), read when the
- * tray opens. Admins only, never stored: the tray shows what is saved now.
- * A GET, not a server action: Next runs a tab's actions one at a time, so
- * this read would hold up the tray's Save.
+ * Admins only, never stored: the tray shows what is saved now. A GET, not a
+ * server action: Next runs a tab's actions one at a time, so this read would
+ * hold up the tray's Save.
  */
 export const GET = adminRoute(async (_viewer, _req, { params }: Context) => {
   const { id } = await params;

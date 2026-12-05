@@ -1,4 +1,3 @@
-import { isOver } from '@tvseri.es/utils';
 import { readShow } from '@/lib/catalogue';
 import { getSeriesPrefs } from '@/lib/db/prefs';
 import {
@@ -8,9 +7,8 @@ import {
 import { getSeriesFacts, peekSeriesFacts } from '@/lib/seriesFacts';
 import { logWarn } from '@/utils/logWarn';
 import { within } from '@/utils/within';
-import { fromFacts } from './plan';
-import { decideListState } from './state';
-import { listPlaceOf, type PlacementSeries, type Plan } from './writes';
+import { fromFacts, planOf } from './plan';
+import type { PlacementSeries, Plan } from './writes';
 
 type SyncInput = Readonly<{
   userId: string;
@@ -43,7 +41,7 @@ export const placementSeries = async (
       throw error;
     }
     logWarn(`TMDB failed for ${seriesId}: placed from its stored facts`, error);
-    return fromFacts(facts);
+    return fromFacts(facts, Date.now());
   }
 };
 
@@ -59,7 +57,7 @@ export const placementForMark = async (
 ): Promise<PlacementSeries | null | undefined> => {
   const facts = (await peekSeriesFacts([seriesId])).get(seriesId);
   if (facts) {
-    return fromFacts(facts);
+    return fromFacts(facts, Date.now());
   }
   const stored = await readShow(seriesId, 'stored');
   if (stored) {
@@ -72,9 +70,14 @@ export const placementForMark = async (
   return outcome.timedOut ? undefined : (outcome.value ?? null);
 };
 
+/** The user's skips of a show, read consistently */
+export const readSkips = async (userId: string, seriesId: number) =>
+  (await getSeriesPrefs(userId, seriesId, { consistent: true })).skipped;
+
 /**
- * Every writer's plan for a show: its watched items, its skips (prefs) and
- * its aired episodes, through the one rule (`decideListState`).
+ * Every writer's plan for a show: reads its watched items, its skips (prefs)
+ * and its aired episodes, whichever the writer didn't read already, and
+ * plans from them (`planOf`).
  */
 export const planSeriesLists = async ({
   userId,
@@ -99,31 +102,18 @@ export const planSeriesLists = async ({
   // Read last and consistently: the closer this read is to the write, the
   // less a skip made meanwhile is missed (a request's write is conditional on
   // the lists, which that skip's placement changes)
-  const skipped =
-    knownSkips ??
-    (await getSeriesPrefs(userId, seriesId, { consistent: true })).skipped;
-  // Without its seasons the aired episodes are unknown: no placement
-  if (!tvSeries.seasons) {
+  const skipped = knownSkips ?? (await readSkips(userId, seriesId));
+  const plan = planOf({ skipped, tvSeries, watched });
+  if (!plan) {
     console.error(
       `[ERROR] No seasons for TV series "${seriesId}" | User: ${userId}`,
     );
     return null;
   }
-  const state = decideListState({
-    seasons: tvSeries.seasons,
-    skipped,
-    watched: watched.regularCodes,
-  });
 
   console.log(
-    `[SYNC] ${tvSeries.title} | User: ${userId} | ${watched.regularCount} watched, ${skipped.length} skipped, ${tvSeries.numberOfAiredEpisodes} aired | ${state}`,
+    `[SYNC] ${tvSeries.title} | User: ${userId} | ${watched.regularCount} watched, ${skipped.length} skipped, ${tvSeries.numberOfAiredEpisodes} aired | ${plan.state}`,
   );
 
-  return {
-    lastWatchedAt: listPlaceOf(watched.items),
-    over: isOver(tvSeries),
-    regularCount: watched.regularCount,
-    state,
-    tvSeries,
-  };
+  return plan;
 };

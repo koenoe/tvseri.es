@@ -1,11 +1,42 @@
 import type { SeriesFacts, TvSeries } from '@tvseri.es/schemas';
+import { isOver } from '@tvseri.es/utils';
 
+import type { SeriesWatchSummary } from '@/lib/db/watched';
 import { airedEpisodesAt } from '@/lib/seriesFacts/aired';
-import type { PlacementSeries, Plan } from './writes';
+import { decideListState } from './state';
+import { listPlaceOf, type PlacementSeries, type Plan } from './writes';
+
+/**
+ * A show's plan from what its writer read, through the one rule
+ * (`decideListState`): no IO, so every writer plans alike. Null without its
+ * seasons: the aired episodes are unknown, so nothing is placed.
+ */
+export const planOf = ({
+  skipped,
+  tvSeries,
+  watched,
+}: Readonly<{
+  tvSeries: PlacementSeries;
+  watched: SeriesWatchSummary;
+  skipped: ReadonlyArray<string>;
+}>): Plan | null =>
+  tvSeries.seasons
+    ? {
+        lastWatchedAt: listPlaceOf(watched.items),
+        over: isOver(tvSeries),
+        regularCount: watched.regularCount,
+        state: decideListState({
+          seasons: tvSeries.seasons,
+          skipped,
+          watched: watched.regularCodes,
+        }),
+        tvSeries,
+      }
+    : null;
 
 /** What placing a show reads from its stored facts (the same aired rule) */
-export const fromFacts = (facts: SeriesFacts): PlacementSeries => {
-  const aired = airedEpisodesAt(facts, Date.now());
+export const fromFacts = (facts: SeriesFacts, now: number): PlacementSeries => {
+  const aired = airedEpisodesAt(facts, now);
   return {
     id: facts.id,
     nextEpisodeToAir: facts.nextEpisodeToAir,

@@ -1,11 +1,10 @@
-import { getSeriesPrefs } from '@/lib/db/prefs';
 import {
   getSeriesWatchSummary,
   type SeriesWatchSummary,
 } from '@/lib/db/watched';
 import { writeRollup } from '@/lib/rollups';
 import { applyPlan, applyPlanIfUnchanged, type ReadPlacement } from './apply';
-import { planSeriesLists } from './io';
+import { planSeriesLists, readSkips } from './io';
 import type { ListState } from './state';
 import type { PlacementSeries } from './writes';
 
@@ -55,15 +54,13 @@ const placeFromStream = async (
   seriesId: number,
   summary: SeriesWatchSummary,
 ): Promise<ListState | null> => {
-  const readSkips = async () =>
-    (await getSeriesPrefs(userId, seriesId, { consistent: true })).skipped;
-  const skipped = await readSkips();
+  const skipped = await readSkips(userId, seriesId);
   const plan = await planSeriesLists({ seriesId, skipped, summary, userId });
   if (!plan) {
     return null;
   }
   await applyPlan(userId, plan);
-  const skippedNow = await readSkips();
+  const skippedNow = await readSkips(userId, seriesId);
   if (skippedNow.join() === skipped.join()) {
     return plan.state;
   }

@@ -334,13 +334,13 @@ describe('buildDiary: the month header line', () => {
     ]);
   });
 
-  it('without months (an answer cached before them) counts what is loaded', () => {
+  it('with the month at 0, or without the years, counts what is loaded', () => {
     const diary = buildDiary(
       [
         item(1, 1, 1, '2024-03-16T20:00:00.000Z'),
         item(1, 1, 2, '2024-03-16T21:00:00.000Z'),
       ],
-      [{ episodes: 140, year: 2024 }],
+      [{ episodes: 140, months: twelve({}), year: 2024 }],
     );
     expect(diary[0]?.line).toBe('2 episodes');
     expect(
@@ -365,8 +365,8 @@ describe('monthIndex: Jump to', () => {
         months: twelve({ 0: [13, 600], 2: [18, 900] }),
         year: 2026,
       },
-      { episodes: 7, year: 2025 },
-      { episodes: 0, year: 2024 },
+      { episodes: 7, months: twelve({}), year: 2025 },
+      { episodes: 0, months: twelve({}), year: 2024 },
     ]);
     expect(index).toEqual([
       {
@@ -406,7 +406,7 @@ describe('monthIndex: Jump to', () => {
 describe('openingMonth: the month Jump to shows white on the first paint', () => {
   const index = monthIndex([
     { episodes: 9, months: twelve({ 0: [9, 0] }), year: 2026 },
-    { episodes: 4, year: 2025 },
+    { episodes: 4, months: twelve({}), year: 2025 },
     { episodes: 9, months: twelve({ 2: [5, 0], 3: [4, 0] }), year: 2024 },
   ]);
 
@@ -428,7 +428,7 @@ describe('openingMonth: the month Jump to shows white on the first paint', () =>
     expect(openingMonth(twoYears, '2026-02')).toBe('2024-04');
   });
 
-  it('none when the index can’t tell: a year without its months, or nothing that old', () => {
+  it('none when the index can’t tell: a year of specials only, or nothing that old', () => {
     expect(openingMonth(index, '2025-08')).toBeNull();
     expect(openingMonth(index, '2024-01')).toBeNull();
     expect(openingMonth([], null)).toBeNull();

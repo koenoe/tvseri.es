@@ -20,7 +20,6 @@ describe('seriesLine', () => {
     expect(seriesLine(names('A', 'B'), 5)).toBe('A, B and 3 more');
   });
   it('is absent without names', () => {
-    expect(seriesLine(undefined, 5)).toBeNull();
     expect(seriesLine([], 5)).toBeNull();
   });
 });
@@ -35,6 +34,7 @@ describe('buildServices', () => {
     defaultColor: '#000',
     logo: `${name}.png`,
     name,
+    series: [],
     ...extra,
   });
   const listed = [

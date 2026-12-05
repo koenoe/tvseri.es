@@ -298,6 +298,7 @@ export const statsYears = (
     years.set(year, row);
   }
   return {
+    timeZone: 'UTC',
     undated,
     years: [...years]
       .map(([year, row]) => ({ ...row, year }))

@@ -656,7 +656,7 @@ it('identityOf names what the diary dedupes on', () => {
 /**
  * Years as /stats/years sends them (calendar.ts): newest first, a year's
  * total its months'. Now and then a year whose months are all 0 (a month
- * entry left at 0) or one without months (an answer cached before them).
+ * entry left at 0) or one of specials only (episodes no month counts).
  */
 const yearsArb = fc
   .uniqueArray(fc.integer({ max: 2025, min: 2000 }), { maxLength: 5 })
@@ -676,7 +676,7 @@ const yearsArb = fc
               }),
               { maxLength: 12, minLength: 12 },
             ),
-            shape: fc.constantFrom('full', 'full', 'full', 'zero', 'old'),
+            shape: fc.constantFrom('full', 'full', 'full', 'zero', 'specials'),
             year: fc.constant(year),
           }),
         ),
@@ -685,12 +685,12 @@ const yearsArb = fc
   .map((years) =>
     years.map(({ months, shape, year }) => {
       const kept =
-        shape === 'zero'
-          ? months.map((month) => ({ ...month, episodes: 0 }))
-          : months;
+        shape === 'full'
+          ? months
+          : months.map((month) => ({ ...month, episodes: 0 }));
       const episodes = kept.reduce((sum, month) => sum + month.episodes, 0);
-      return shape === 'old'
-        ? { episodes: Math.max(episodes, 1), year }
+      return shape === 'specials'
+        ? { episodes: 1, months: kept, year }
         : { episodes, months: kept, year };
     }),
   );
@@ -698,7 +698,7 @@ const yearsArb = fc
 /** Every month key with regular episodes in the years */
 const keysWithEpisodes = (years: Years) =>
   years.flatMap((year) =>
-    (year.months ?? []).flatMap((month, index) =>
+    year.months.flatMap((month, index) =>
       month.episodes > 0
         ? [`${year.year}-${String(index + 1).padStart(2, '0')}`]
         : [],
@@ -732,7 +732,7 @@ describe('history-14: the month index', () => {
         fc.option(monthKeyArb, { nil: null }),
         (years, from) => {
           // newest year first: the first year at or before the jump with a
-          // month up to it answers; one without its months can't tell (null)
+          // month up to it answers; one of specials only can't tell (null)
           let expected: string | null = null;
           for (const year of years) {
             if (
@@ -741,7 +741,7 @@ describe('history-14: the month index', () => {
             ) {
               continue;
             }
-            if (!year.months) {
+            if (year.months.every((month) => month.episodes === 0)) {
               break;
             }
             const candidates = keysWithEpisodes([year])

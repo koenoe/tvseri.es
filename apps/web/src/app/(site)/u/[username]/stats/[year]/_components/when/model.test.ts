@@ -80,7 +80,6 @@ describe('daytimeText', () => {
   });
 
   it('leaves the line out without daytime watching', () => {
-    expect(daytimeText(undefined)).toBeUndefined();
     expect(daytimeText({ weekday: 0, weekend: 0 })).toBeUndefined();
   });
 });

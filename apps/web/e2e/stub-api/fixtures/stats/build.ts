@@ -46,17 +46,14 @@ const RAW: Readonly<Record<number, YearRaw>> = {
 /** A time of day when the stub's episodes were watched (UTC, evening) */
 const at = (date: string) => Date.parse(`${date}T20:00:00.000Z`);
 
-export type StatsWhenWithDaytime = StatsWhen &
-  Readonly<{
-    /** Episodes 06:00 to 18:00 local, by weekday or weekend */
-    daytime?: Readonly<{ weekday: number; weekend: number }>;
-  }>;
-
 const YEARS_WITH_DATA = [2026, 2025, 2024] as const;
 
 export const years = (): StatsYears => ({
+  timeZone: 'UTC',
+  undated: 0,
   years: YEARS_WITH_DATA.map((year) => ({
     episodes: METRICS[year]?.episodeCount ?? 0,
+    months: Array.from({ length: 12 }, () => ({ episodes: 0, minutes: 0 })),
     year,
   })),
 });
@@ -272,7 +269,7 @@ const night = (item: YearRaw['nights'][number]): StatsNight => {
   };
 };
 
-const when = (raw: YearRaw | undefined): StatsWhenWithDaytime => {
+const when = (raw: YearRaw | undefined): StatsWhen => {
   if (!raw) {
     return {
       biggestNight: null,

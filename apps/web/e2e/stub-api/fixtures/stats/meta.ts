@@ -9,12 +9,6 @@ import type {
 import { imgUrl } from './images';
 import { seriesByTitle } from './series';
 
-export type ProviderWithSeries = StatsProviderItem &
-  Readonly<{
-    /** The provider's top series by episodes ("Billions, Barry, The Pitt and 30 more") */
-    series?: ReadonlyArray<Readonly<{ id: number; title: string }>>;
-  }>;
-
 export const ZERO_METRICS: StatsMetrics = {
   avgPerDay: 0,
   episodeCount: 0,
@@ -110,7 +104,7 @@ const provider = (
   count: number,
   titles: ReadonlyArray<string>,
   id?: number,
-): ProviderWithSeries => {
+): StatsProviderItem => {
   const [file, defaultColor] = PROVIDER_FILES[name] ?? ['', '#777777'];
   return {
     count,
@@ -125,7 +119,7 @@ const provider = (
   };
 };
 
-export const providers = (year: number): ProviderWithSeries[] => {
+export const providers = (year: number): StatsProviderItem[] => {
   switch (year) {
     case 2025:
       return [

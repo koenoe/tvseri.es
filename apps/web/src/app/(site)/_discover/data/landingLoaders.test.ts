@@ -34,6 +34,7 @@ const summary = (id: number) => ({
   ],
   numberOfEpisodes: 62,
   numberOfSeasons: 5,
+  over: true,
   status: 'Ended',
   totalMinutes: 2914,
   year: 2008,
@@ -62,17 +63,12 @@ describe('getShowSummaries', () => {
     });
   });
 
-  it('takes the API’s word on whether a show is over, the status’s for older answers', async () => {
+  it('takes the API’s word on whether a show is over', async () => {
     apiFetch.mockResolvedValueOnce({
       '1': { ...summary(1), over: false, status: 'Canceled' },
-      '2': { ...summary(2), status: 'Canceled' },
     });
-    const summaries = await getShowSummaries('1,2');
-    expect(
-      isUnavailable(summaries)
-        ? null
-        : [summaries[1]?.over, summaries[2]?.over],
-    ).toEqual([false, true]);
+    const summaries = await getShowSummaries('1');
+    expect(isUnavailable(summaries) ? null : summaries[1]?.over).toBe(false);
   });
 
   it('splits more than 50 ids into calls of 50 (the API limit)', async () => {

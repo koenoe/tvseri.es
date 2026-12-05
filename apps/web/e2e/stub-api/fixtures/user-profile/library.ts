@@ -347,8 +347,17 @@ export const statsProviders = (name: PersonName): StatsProviderItem[] =>
           defaultColor: '#0064ff',
           logo: null,
           name: 'Paramount Plus Apple TV Channel',
+          series: [],
         },
       ]
     : name === 'alex' || name === 'juno' || name === 'mira'
-      ? [{ count: 60, defaultColor: '#e50914', logo: null, name: 'Netflix' }]
+      ? [
+          {
+            count: 60,
+            defaultColor: '#e50914',
+            logo: null,
+            name: 'Netflix',
+            series: [],
+          },
+        ]
       : [];

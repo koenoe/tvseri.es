@@ -23,7 +23,7 @@ export const target = path.join(
 
 // Drawings in the design set that no screen uses yet: exporting them would
 // trip knip's unused-export check.
-const SKIP = new Set(['hide', 'pause']);
+const SKIP = new Set(['pause']);
 
 // The doc comment above a glyph, keyed by its file; a line break starts a
 // new line of a block comment.

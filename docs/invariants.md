@@ -161,6 +161,7 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | import-43 | Disney+’s sweep keeps every dated catalogue title once, newest first, whatever names they share | `apps/api/src/lib/disney/reader.property.test.ts` |
 | import-44 | a history swept again in each step: a play that stayed is handed out once, none twice, newest first, whatever was added or removed between steps | `apps/api/src/lib/connections/sweptPages.property.test.ts` |
 | import-45 | Paramount+: a play named once keeps its name on every later sync, whatever the show’s list read again leaves out | `apps/api/src/lib/paramount/reader.property.test.ts` |
+| import-46 | Netflix: a sync reads a history only on the profile on screen (`userGuid`), the linked one, never the account’s or another guid on the page | `apps/api/src/lib/netflix/viewingActivity.property.test.ts` |
 | library-1 | seek pagination over any shelf and sort: either cursor reads every show on the shelf once, in the order of one unpaged read; a show added or removed between reads never repeats or skips one that stayed | `packages/utils/src/library/shelf.property.test.ts` |
 | library-2 | shelf counts: a shelf’s count is the total its owner pages through | `packages/utils/src/library/shelf.property.test.ts` |
 | library-3 | the Library’s shelves from the stored prefs: a show in progress is on exactly one of Watching, Snoozed or Stopped, by isStopped and isSnoozed at the read | `apps/api/test/libraryShelves.property.test.ts` |

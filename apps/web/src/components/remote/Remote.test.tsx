@@ -592,7 +592,10 @@ describe('S: Snooze', () => {
       name: 'Back to watching',
     });
     expect(latched.hasAttribute('data-latched')).toBe(true);
-    expect(describedText(latched)).toMatch(/^Back \w{3} \d{1,2}$/);
+    // "Saving…" until the write settles, which a slow runner can catch
+    await waitFor(() =>
+      expect(describedText(latched)).toMatch(/^Back \w{3} \d{1,2}$/),
+    );
     // the stop is still there, keeping its place
     expect(
       describedText(screen.getByRole('menuitem', { name: 'Stopped watching' })),

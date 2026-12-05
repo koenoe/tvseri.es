@@ -1,6 +1,6 @@
 # Invariants
 
-The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, stated by the test that cites it most narrowly; Where lists every test file that checks it. Ids only ever checked together share a row. An open bug’s test pins today’s wrong answer and says so in its comment. Families: async (the nightly validation cron), auth (sessions and the proxy), cache (cache lifetimes), calendar (the calendar’s days and months), counters, history (the diary), home, import (CSV import, the matcher and the service sync), library (the Library’s shelves and paging), lists, marking, nightly (the crons), overview (the profile overview’s blocks), summaries. A new invariant takes the next free number of its family and a row here.
+The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, stated by the test that cites it most narrowly; Where lists every test file that checks it. Ids only ever checked together share a row. An open bug’s test pins today’s wrong answer and says so in its comment. Families: async (the nightly validation cron), auth (sessions and the proxy), cache (cache lifetimes), calendar (the calendar’s days and months), counters, history (the diary), home, import (CSV import, the matcher and the service sync), library (the Library’s shelves and paging), lists, marking, metrics (the dashboard’s numbers), nightly (the crons), overview (the profile overview’s blocks), summaries. A new invariant takes the next free number of its family and a row here.
 
 | Id | Rule | Where |
 | --- | --- | --- |
@@ -211,6 +211,7 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | marking-47 | a service's recent marks: `recent` reaches back past a quiet week for the latest five, `week` holds only the last 8 days, and the read stops at 2,000 marks | `apps/api/src/lib/db/watched/watched.property.test.ts` |
 | marking-48 | firstEpisodeNumbers: starts every regular season at 1, or numbers them on without a gap or an overlap; reads the same in any order of the seasons, and specials never move a number | `packages/utils/src/series/episodeNumbers.property.test.ts` |
 | marking-49 | Up to: leaves everything up to the target done and nothing after it in its season watched; the same target again changes nothing | `apps/web/src/lib/marking/progress.property.test.ts` |
+| metrics-1 | web vitals: a metric reported again counts once, by its final value, whatever order the reports arrive in | `apps/api/src/lib/metrics/webVitalsAggregation.property.test.ts` |
 | nightly-1 | the nightly cron: queues exactly the users active within the window, never throws for refused sends, and throws when the index read fails | `apps/api/test/nightlyQueue.property.test.ts` |
 | nightly-2 | queueWatchedStatusValidation: sends batches of at most 10 ids only, retries exactly the refused once, and counts what still failed | `apps/api/test/nightlyQueue.property.test.ts` |
 | nightly-3 | recheckWatchedStatusIfInactive: queues a returning user at most once per window, only when both dates are older, and never throws | `apps/api/test/nightlyQueue.property.test.ts` |

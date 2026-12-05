@@ -1,3 +1,5 @@
+import { HISTORY_APPS_IN_PROSE } from '@/lib/watchSource/inProse';
+
 /**
  * Get started's layout classes and static copy, shared by the card's client
  * parts and its placeholder (`GetStartedGhost`, a server module).
@@ -47,7 +49,7 @@ export const STEPS = [
     title: 'Already seen',
   },
   {
-    line: 'Every episode you finish on Netflix, Prime Video, Disney+, HBO Max, Paramount+, Apple TV+, iPlayer or Plex, or years of episodes in one go.',
+    line: `Every episode you finish on ${HISTORY_APPS_IN_PROSE}, or years of episodes in one go.`,
     title: 'Your history elsewhere',
   },
 ] as const;

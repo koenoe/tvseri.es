@@ -1,5 +1,6 @@
 import ButtonLink from '@/components/ui/button/ButtonLink';
 import { arrowRightGlyph, historyGlyph } from '@/components/ui/icon/glyphs';
+import { HISTORY_APPS_IN_PROSE } from '@/lib/watchSource/inProse';
 
 import EmptyState from '../../_components/blocks/EmptyState';
 
@@ -33,9 +34,8 @@ export default function HistoryDayZero({
         Bring your history in
       </h3>
       <p className="mt-1 text-meta text-white/60">
-        Years of episodes in one go, or every episode you finish on Netflix,
-        Prime Video, Disney+, HBO Max, Paramount+, Apple TV+, iPlayer or Plex
-        from now on. Either is enough.
+        Years of episodes in one go, or every episode you finish on{' '}
+        {HISTORY_APPS_IN_PROSE} from now on. Either is enough.
       </p>
       <div className="mt-4 flex flex-wrap gap-2.5">
         <ButtonLink

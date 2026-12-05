@@ -12,6 +12,7 @@ import {
   statsGlyph,
   usersGlyph,
 } from '@/components/ui/icon/glyphs';
+import { SYNCED_SERVICES_IN_PROSE } from '@/lib/watchSource/inProse';
 
 import PrivacySection from './_components/PrivacySection';
 
@@ -199,9 +200,8 @@ export default function PrivacyPage() {
               <li>OMDb, for IMDb ratings. We ask about series, never you.</li>
               <li>Plex, if connected: it sends us your plays.</li>
               <li>
-                Netflix, Prime Video, Disney+, HBO Max, Paramount+, Apple TV+
-                and BBC iPlayer, if connected: our sync reads your watch history
-                there, signed in as you.
+                {SYNCED_SERVICES_IN_PROSE}, if connected: our sync reads your
+                watch history there, signed in as you.
               </li>
             </ul>
           </PrivacySection>

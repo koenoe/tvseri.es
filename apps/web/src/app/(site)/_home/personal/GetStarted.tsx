@@ -7,6 +7,7 @@ import SectionHead, {
 } from '@/components/ui/section/SectionHead';
 import cn from '@/lib/cn';
 import profilePath from '@/lib/routing/profilePath';
+import { HISTORY_APPS_IN_PROSE } from '@/lib/watchSource/inProse';
 
 import { PAGE_COLUMN } from '../frame';
 import { HOME_TITLE } from '../homeCopy';
@@ -26,7 +27,7 @@ export const STEP_COPY = {
     title: 'Series you’ve seen',
   },
   history: {
-    body: 'Connect Netflix, Prime Video, Disney+, HBO Max, Paramount+, Apple TV+, iPlayer or Plex, or import a CSV.',
+    body: `Connect ${HISTORY_APPS_IN_PROSE}, or import a CSV.`,
     number: 3,
     title: 'Your history',
   },

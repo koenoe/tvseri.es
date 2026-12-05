@@ -5,14 +5,14 @@ import { HowItWorksDialog } from '@/components/extension/HowItWorks';
 import { PAGE_COLUMN } from '@/components/ui/page/pageColumn';
 import StreamedSlot from '@/components/ui/StreamedSlot';
 import cn from '@/lib/cn';
+import { SYNCED_SERVICES_IN_PROSE } from '@/lib/watchSource/inProse';
 import { CtaSkeleton } from './_components/CtaParts';
 import ExtensionCta from './_components/ExtensionCta';
 import InstallSection from './_components/InstallSection';
 import ServiceLogos from './_components/ServiceLogos';
 
 export const metadata: Metadata = {
-  description:
-    'Sync your streaming history from Netflix, Prime Video, Disney+, HBO Max, Paramount+, Apple TV+ and BBC iPlayer. Connect once, choose how far back, and it updates every night; Disney+ whenever you press Sync now.',
+  description: `Sync your streaming history from ${SYNCED_SERVICES_IN_PROSE}. Connect once, choose how far back, and it updates every night; Disney+ whenever you press Sync now.`,
   title: { absolute: 'Chrome Extension · tvseri.es' },
 };
 
@@ -33,9 +33,8 @@ export default function ExtensionPage() {
             Sync your streaming history
           </h1>
           <p className="max-w-140 text-body-sm text-white/80 md:text-body">
-            From Netflix, Prime Video, Disney+, HBO Max, Paramount+, Apple TV+
-            and BBC iPlayer. Connect once, choose how far back, and it updates
-            every night; Disney+ whenever you press Sync now.
+            From {SYNCED_SERVICES_IN_PROSE}. Connect once, choose how far back,
+            and it updates every night; Disney+ whenever you press Sync now.
           </p>
           <ServiceLogos />
           <div className="mt-3">

@@ -1,4 +1,28 @@
 {
   "extends": "//",
+  "linter": {
+    "rules": {
+      "style": {
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "patterns": [
+              {
+                "group": [
+                  "zod",
+                  "zod/*",
+                  "@hono/zod-validator",
+                  "yup",
+                  "joi",
+                  "arktype"
+                ],
+                "message": "Validate with Valibot: `valibot` schemas (shared ones in @tvseri.es/schemas) and `vValidator` from '@hono/valibot-validator'."
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
   "root": false
 }

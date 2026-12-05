@@ -290,9 +290,9 @@ const UpNextItemSchema = readonlyObject({
    */
   allOutOn: v.optional(v.string()),
   /**
-   * This season and the later ones that are all out by the one rule
-   * (`allOutOf`), so a client says "Season finale" after a mark without the
-   * facts. Absent from older answers: no finale then.
+   * Every season that is all out by the one rule (`allOutOf`), so a client
+   * says "Season finale" after a mark or an unmark without the facts.
+   * Absent from older answers: no finale then.
    */
   allOutSeasons: v.optional(readonlyArray(v.number())),
   /**

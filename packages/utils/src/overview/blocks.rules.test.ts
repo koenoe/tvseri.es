@@ -317,18 +317,19 @@ describe('the finale guard: a season is all out only with a sign', () => {
     ]);
   });
 
-  it('tells a client which seasons are all out, for a finale after a mark', () => {
+  it('tells a client which seasons are all out, earlier ones too, for a finale after a mark or an unmark', () => {
     const [item] = buildUpNext([
       state({ watched: watched([...range(1, 1, 8), ...range(2, 1, 5)]) }),
     ]);
-    expect(item?.allOutSeasons).toEqual([2]);
+    expect(item?.allOutSeasons).toEqual([1, 2]);
     const [running] = buildUpNext([
       state({
         facts: unmarked,
         watched: watched([...range(1, 1, 6), ...range(2, 1, 5)]),
       }),
     ]);
-    expect(running?.allOutSeasons).toEqual([]);
+    // the season before the one airing is all out; the airing one isn't
+    expect(running?.allOutSeasons).toEqual([1]);
   });
 
   it('a season as long as the one before is all out on its last day: the finale and Season complete', () => {

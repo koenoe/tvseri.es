@@ -76,8 +76,17 @@ export {
   type ShowState,
   type WatchedEpisode,
 } from './overview/showState';
-export { buildUpNext, upNextStates } from './overview/upNext';
-export { seriesViewerState } from './overview/viewerState';
+export {
+  buildUpNext,
+  type UpNextPlace,
+  upNextPlaceOf,
+  upNextStates,
+} from './overview/upNext';
+export {
+  seriesViewerState,
+  type ViewerStateSeries,
+  viewerStateSeriesOf,
+} from './overview/viewerState';
 export { crewWork } from './person/crewWork';
 export { rankKnownFor } from './person/knownFor';
 export { default as pick } from './pick';

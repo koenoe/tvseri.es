@@ -14,6 +14,7 @@ import {
   shelfCounts,
   shelvesOf,
   stoppedAtOf,
+  viewerStateSeriesOf,
 } from '@tvseri.es/utils';
 
 import { EMPTY_PREFS } from '@/lib/db/prefs';
@@ -78,11 +79,12 @@ export const readWriteState = async (
       return show;
     };
     const seriesState = seriesViewerState({
-      facts: showFacts,
       finished: Boolean(entry && entry.finishedAt !== null),
       inProgress,
       onWatchlist: Boolean(entry && entry.watchlistAt !== null),
-      show: stateOf,
+      series:
+        showFacts &&
+        viewerStateSeriesOf(showFacts, () => stateOf(showFacts).progress),
       upToDate: Boolean(entry && entry.upToDateAt !== null),
     });
     const upNext =

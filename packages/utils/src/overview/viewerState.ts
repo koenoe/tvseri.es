@@ -1,16 +1,44 @@
 import type { SeriesFacts, SeriesViewerState } from '@tvseri.es/schemas';
 
 import { caughtUpState } from '../series/caughtUp';
+import type { CountedSeason } from '../series/episodeKind';
+import type { ShowProgress } from '../series/progress';
 import { isOver } from '../series/status';
-import { seasonProgress } from './shared';
-import type { ShowState } from './showState';
+import { seasonCountsOf } from './shared';
 
-/** Up to date, with the next episode's date when TMDB has one */
+/**
+ * A series as the viewer's state reads it: the API takes it from TMDB's
+ * facts (`viewerStateSeriesOf`), a client from the series answer it keeps,
+ * so both work the state out by this one rule
+ */
+export type ViewerStateSeries = Readonly<{
+  /** No more episodes are coming (`isOver`) */
+  over: boolean;
+  /** The next episode's date (`YYYY-MM-DD`), when one is known */
+  nextAirDate: string | null | undefined;
+  /** Each season's announced episodes: Continue's "3 of 10" */
+  seasons: ReadonlyArray<CountedSeason>;
+  /** The viewer's progress (`showProgress`), read only for a show in progress */
+  progress: () => Pick<ShowProgress, 'nextUp' | 'seasons'>;
+}>;
+
+/** The series the state reads, from TMDB's facts */
+export const viewerStateSeriesOf = (
+  facts: SeriesFacts,
+  progress: ViewerStateSeries['progress'],
+): ViewerStateSeries => ({
+  nextAirDate: facts.nextEpisodeToAir?.airDate,
+  over: isOver(facts),
+  progress,
+  seasons: facts.seasons,
+});
+
+/** Up to date, with the next episode's date when there is one */
 const upToDate = (
-  facts: SeriesFacts | undefined,
+  series: ViewerStateSeries | undefined,
   onWatchlist: boolean,
 ): SeriesViewerState => {
-  const nextAirDate = facts?.nextEpisodeToAir?.airDate;
+  const nextAirDate = series?.nextAirDate;
   return {
     ...(nextAirDate && { nextAirDate }),
     onWatchlist,
@@ -21,65 +49,64 @@ const upToDate = (
 /**
  * Everything aired is watched, its list not saying which (In progress
  * caught up, or Finished from before Up to date): `caughtUpState`, finished
- * also when the facts couldn't be read
+ * also when the series couldn't be read
  */
 const caughtUp = (
-  facts: SeriesFacts | undefined,
+  series: ViewerStateSeries | undefined,
   onWatchlist: boolean,
 ): SeriesViewerState =>
-  !facts || caughtUpState({ over: isOver(facts) }) === 'finished'
+  !series || caughtUpState(series) === 'finished'
     ? { onWatchlist, state: 'finished' }
-    : upToDate(facts, onWatchlist);
+    : upToDate(series, onWatchlist);
 
 /** What one show's state is worked out from */
 type ViewerStateInput = Readonly<{
   inProgress: boolean;
-  /** In Up to date: the list says so, facts or not */
+  /** In Up to date: the list says so, series or not */
   upToDate: boolean;
   finished: boolean;
   onWatchlist: boolean;
-  /** Absent when they couldn't be read */
-  facts: SeriesFacts | undefined;
-  /** In progress only: the show as the profile's Up next reads it */
-  show: (facts: SeriesFacts) => ShowState;
+  /** Absent when it couldn't be read */
+  series: ViewerStateSeries | undefined;
 }>;
 
 /**
  * The viewer's relationship with one show (`SeriesViewerState`), pure: an
- * in-progress show's next episode is the profile's Up next rule
- * (`analyzeShow`, through `show`), so this and Continue watching agree
+ * in-progress show's next episode is its first open one (`showProgress`'s
+ * `nextUp`, the profile's Up next rule too), so this and Continue watching
+ * agree
  */
 export const seriesViewerState = ({
-  facts,
   finished,
   inProgress,
   onWatchlist,
-  show: stateOfShow,
+  series,
   upToDate: isUpToDate,
 }: ViewerStateInput): SeriesViewerState => {
   if (inProgress) {
-    if (!facts) {
+    if (!series) {
       return { onWatchlist, state: 'watching' };
     }
-    const show = stateOfShow(facts);
-    if (!show.nextUp) {
-      return caughtUp(facts, onWatchlist);
+    const progress = series.progress();
+    const next = progress.nextUp;
+    if (!next) {
+      return caughtUp(series, onWatchlist);
     }
     return {
       next: {
-        episodeNumber: show.nextUp.episode,
-        seasonNumber: show.nextUp.season,
+        episodeNumber: next.episodeNumber,
+        seasonNumber: next.seasonNumber,
       },
       onWatchlist,
-      ...seasonProgress(show, show.nextUp.season),
+      ...seasonCountsOf(series.seasons, progress, next.seasonNumber),
       state: 'watching',
     };
   }
   if (isUpToDate) {
-    return upToDate(facts, onWatchlist);
+    return upToDate(series, onWatchlist);
   }
   if (finished) {
-    return caughtUp(facts, onWatchlist);
+    return caughtUp(series, onWatchlist);
   }
   return { onWatchlist, state: onWatchlist ? 'watchlist' : 'new' };
 };

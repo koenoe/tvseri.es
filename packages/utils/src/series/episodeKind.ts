@@ -3,7 +3,8 @@ import { firstEpisodeOf } from './episodeNumbers';
 /** What a coming episode is to its season */
 export type EpisodeKind = 'episode' | 'season-finale' | 'season-premiere';
 
-type CountedSeason = Readonly<{
+/** A season as its bounds read it: its number, first number and announced episodes */
+export type CountedSeason = Readonly<{
   seasonNumber: number;
   episodeCount: number;
   firstEpisodeNumber?: number;

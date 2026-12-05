@@ -3,7 +3,11 @@ import type {
   SeriesStates,
   SeriesViewerState,
 } from '@tvseri.es/schemas';
-import { analyzeShow, seriesViewerState } from '@tvseri.es/utils';
+import {
+  analyzeShow,
+  seriesViewerState,
+  viewerStateSeriesOf,
+} from '@tvseri.es/utils';
 import { getLibraryIds } from '@/lib/db/list';
 import { getSeriesPrefsMany } from '@/lib/db/prefs';
 import { readShowItems } from '@/lib/rollups';
@@ -44,19 +48,24 @@ export const getSeriesStates = async (
   ]);
 
   const stateOf = (id: number): SeriesViewerState => {
+    const showFacts = facts.get(id);
     return seriesViewerState({
-      facts: facts.get(id),
       finished: finished.has(id),
       inProgress: inProgress.has(id),
       onWatchlist: watchlist.has(id),
-      show: (showFacts) =>
-        analyzeShow(
-          {
-            facts: showFacts,
-            prefs: prefs.get(id) ?? NO_PREFS,
-            watched: watched.get(id) ?? [],
-          },
-          now,
+      series:
+        showFacts &&
+        viewerStateSeriesOf(
+          showFacts,
+          () =>
+            analyzeShow(
+              {
+                facts: showFacts,
+                prefs: prefs.get(id) ?? NO_PREFS,
+                watched: watched.get(id) ?? [],
+              },
+              now,
+            ).progress,
         ),
       upToDate: upToDateIds.has(id),
     });

@@ -17,8 +17,12 @@ import YearsList from './YearsList';
 import YearsSheet from './YearsSheet';
 import type { YearRow } from './years';
 
-/** Scrolls with the page (no sticky bars under the sticky glass header) */
-const YEARS_CLASSES = '-mx-gutter mt-3 overflow-hidden px-gutter pt-3.5 pb-4';
+/**
+ * Scrolls with the page (no sticky bars under the sticky glass header); a
+ * container, so the pill row fits its pills to its width (`YearPills`)
+ */
+const YEARS_CLASSES =
+  '@container -mx-gutter mt-3 overflow-hidden px-gutter pt-3.5 pb-4';
 
 /**
  * The phone's identity and years (in the Stats layout, so a year switch keeps

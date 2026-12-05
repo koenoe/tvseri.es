@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { visiblePills, yearLabel } from './model';
+import { pillRow, visiblePills, yearLabel } from './model';
 
 describe('yearLabel', () => {
   it('says "so far" for the year in progress only', () => {
@@ -44,6 +44,41 @@ describe('visiblePills', () => {
     expect(visiblePills(years, 2030, 3)).toEqual({
       more: true,
       years: [2026, 2025, 2024],
+    });
+  });
+});
+
+describe('pillRow', () => {
+  const years = [2026, 2025, 2024, 2023, 2022];
+  const wideOnly = (selected: number, list = years) =>
+    pillRow(list, selected)
+      .pills.filter((pill) => pill.wideOnly)
+      .map((pill) => pill.year);
+
+  it('draws the 390 row; a narrower phone drops the third pill', () => {
+    expect(pillRow(years, 2026)).toEqual({
+      more: true,
+      pills: [
+        { wideOnly: false, year: 2026 },
+        { wideOnly: false, year: 2025 },
+        { wideOnly: true, year: 2024 },
+      ],
+    });
+  });
+
+  it('never drops the page’s year, wherever it is', () => {
+    for (const selected of years) {
+      expect(wideOnly(selected)).toHaveLength(1);
+      expect(wideOnly(selected)).not.toContain(selected);
+    }
+    expect(wideOnly(2024, [2026, 2025, 2024])).toEqual([2025]);
+  });
+
+  it('drops nothing with two years or fewer', () => {
+    expect(wideOnly(2025, [2026, 2025])).toEqual([]);
+    expect(pillRow([2025], 2025)).toEqual({
+      more: false,
+      pills: [{ wideOnly: false, year: 2025 }],
     });
   });
 });

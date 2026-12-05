@@ -84,7 +84,6 @@ export {
 } from './overview/upNext';
 export {
   seriesViewerState,
-  type ViewerStateSeries,
   viewerStateSeriesOf,
 } from './overview/viewerState';
 export { crewWork } from './person/crewWork';

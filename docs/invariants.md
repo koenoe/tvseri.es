@@ -1,6 +1,6 @@
 # Invariants
 
-The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, stated by the test that cites it most narrowly; Where lists every test file that checks it. Ids only ever checked together share a row. An open bug’s test pins today’s wrong answer and says so in its comment. Families: async (the nightly validation cron), auth (sessions and the proxy), counters, history (the diary), home, import (CSV import, the matcher and the service sync), lists, marking, nightly (the crons), summaries. A new invariant takes the next free number of its family and a row here.
+The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, stated by the test that cites it most narrowly; Where lists every test file that checks it. Ids only ever checked together share a row. An open bug’s test pins today’s wrong answer and says so in its comment. Families: async (the nightly validation cron), auth (sessions and the proxy), counters, history (the diary), home, import (CSV import, the matcher and the service sync), library (the Library’s shelves and paging), lists, marking, nightly (the crons), summaries. A new invariant takes the next free number of its family and a row here.
 
 | Id | Rule | Where |
 | --- | --- | --- |
@@ -151,6 +151,9 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | import-38 | undoable means really undoable: undoableImport offers an import that wrote episodes and whose Undo never started | `apps/web/src/app/(site)/settings/import/_lib/lastImport.property.test.ts` |
 | import-39 | MATCHER_VERSION pins the matching rules: is the version this table was written for | `packages/import/src/matcherVersion.test.ts` |
 | import-40 | the episodes offered are capped: a season with no fitting title offers its episodes, at most 60 | `packages/import/src/matcher.property.test.ts` |
+| library-1 | seek pagination over any shelf and sort: either cursor reads every show on the shelf once, in the order of one unpaged read; a show added or removed between reads never repeats or skips one that stayed | `packages/utils/src/library/shelf.property.test.ts` |
+| library-2 | shelf counts: a shelf’s count is the total its owner pages through | `packages/utils/src/library/shelf.property.test.ts` |
+| library-3 | the Library’s shelves from the stored prefs: a show in progress is on exactly one of Watching, Snoozed or Stopped, by isStopped and isSnoozed at the read | `apps/api/test/libraryShelves.property.test.ts` |
 | lists-1 | Waiting for: adds a Finished show resuming soon only while it is still Finished as read | `apps/api/src/lib/listSync/writes.property.test.ts`, `apps/api/test/listSyncTmdb.property.test.ts` |
 | lists-2 | listWrites: puts the show's own list fields, the same on every run | `apps/api/src/lib/listSync/writes.property.test.ts` |
 | lists-3 | decideListState: is Finished exactly when a regular episode is watched and no aired one is open; rows outside the aired episodes never close one | `apps/api/src/lib/listSync/state.property.test.ts`, `apps/api/src/lib/seriesFacts/aired.property.test.ts` |

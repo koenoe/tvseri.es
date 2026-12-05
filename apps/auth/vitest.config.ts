@@ -48,5 +48,9 @@ export default defineConfig({
       }),
     },
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
+    // Property runs pass 5 s on a machine shared by parallel checks. Time
+    // limits a test means are its own assertions; this only catches a hang
+    // (as in apps/web and apps/api).
+    testTimeout: 30_000,
   },
 });

@@ -175,7 +175,8 @@ function NightCard({
               {line}
             </span>
           </span>
-          <MetaRow>
+          {/* the card clips: on a phone the runtime drops whole, never cut */}
+          <MetaRow fit="drop">
             <MetaItem icon={calendarGlyph}>
               {shortDay(dateMs(night.date))}
             </MetaItem>

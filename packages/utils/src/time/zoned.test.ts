@@ -66,12 +66,16 @@ describe('startOfDayIn', () => {
   });
 
   it('is exact across a DST change', () => {
-    // the day the clocks go forward and back in London
+    // London's clocks go forward on 29 March and back on 25 October: each
+    // of those days starts at the offset before it, the next at the new one
     expect(startOfDayIn('2026-03-29', 'Europe/London')).toBe(
       at('2026-03-29T00:00:00Z'),
     );
     expect(startOfDayIn('2026-03-30', 'Europe/London')).toBe(
       at('2026-03-29T23:00:00Z'),
+    );
+    expect(startOfDayIn('2026-10-25', 'Europe/London')).toBe(
+      at('2026-10-24T23:00:00Z'),
     );
     expect(startOfDayIn('2026-10-26', 'Europe/London')).toBe(
       at('2026-10-26T00:00:00Z'),

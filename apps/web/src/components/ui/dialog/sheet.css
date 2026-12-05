@@ -1,0 +1,10 @@
+/*
+ * A bottom sheet's height: 48px of the page stays above it, so it remains a
+ * sheet that swipes down (`fillsScreen` reads a panel at the top as full
+ * screen, which only scrolls), and what outgrows the screen scrolls inside it.
+ * A sheet with a lower cap of its own sets `--sheet-max`.
+ */
+@utility sheet-fit {
+  max-height: min(var(--sheet-max, 100dvh), calc(100dvh - 48px));
+  @apply overflow-y-auto overscroll-contain;
+}

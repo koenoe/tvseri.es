@@ -16,7 +16,7 @@ import DayTickets from './DayTickets';
 
 /** 28px corners, concentric with the 12px tickets 16px in */
 const PANEL =
-  'flex max-h-[calc(100dvh-48px)] w-full flex-col gap-3 self-end overflow-y-auto overscroll-contain rounded-[28px] bg-ground-deep px-4 pt-2.5 pb-6 shadow-[0_-1px_0_0_rgb(255_255_255/0.12),0_-30px_60px_-20px_rgb(0_0_0/0.9)]';
+  'sheet-fit flex w-full flex-col gap-3 self-end rounded-[28px] bg-ground-deep px-4 pt-2.5 pb-6 shadow-[0_-1px_0_0_rgb(255_255_255/0.12),0_-30px_60px_-20px_rgb(0_0_0/0.9)]';
 
 /** Opening a day is rare on a phone: its tickets rise one by one, once */
 const LIST: Variants = { hidden: {}, visible: {} };

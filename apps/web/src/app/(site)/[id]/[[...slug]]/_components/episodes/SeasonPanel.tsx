@@ -45,7 +45,7 @@ const POPOVER = cn(
 );
 
 const SHEET = cn(
-  'flex max-h-160 w-full flex-col gap-2 self-end rounded-t-[28px] px-3 pt-2 pb-7 shadow-[0_-20px_40px_-10px_rgb(0_0_0/0.6),0_0_0_1px_rgb(255_255_255/0.08)]',
+  'sheet-fit flex w-full flex-col gap-2 self-end [--sheet-max:40rem] rounded-t-[28px] px-3 pt-2 pb-7 shadow-[0_-20px_40px_-10px_rgb(0_0_0/0.6),0_0_0_1px_rgb(255_255_255/0.08)]',
   SURFACE.dialog,
 );
 

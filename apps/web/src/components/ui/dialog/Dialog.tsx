@@ -23,7 +23,7 @@ const HANDLE = 'absolute top-2 left-1/2 -translate-x-1/2 sm:hidden';
 const PANEL = cn(
   'flex max-h-[calc(100dvh-32px)] max-w-[calc(100vw-32px)] flex-col gap-5 self-center justify-self-center overflow-y-auto overscroll-contain rounded-18 p-6 *:shrink-0',
   SHADOW.dialog,
-  'max-sm:max-h-[calc(100dvh-48px)] max-sm:w-full max-sm:max-w-none max-sm:gap-4.5 max-sm:self-end max-sm:rounded-b-none max-sm:px-gutter max-sm:pt-5.5 max-sm:pb-7',
+  'max-sm:sheet-fit max-sm:w-full max-sm:max-w-none max-sm:gap-4.5 max-sm:self-end max-sm:rounded-b-none max-sm:px-gutter max-sm:pt-5.5 max-sm:pb-7',
 );
 
 /**

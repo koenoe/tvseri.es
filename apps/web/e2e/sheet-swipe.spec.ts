@@ -100,3 +100,29 @@ test('the ⋯ sheet swipes down to close, and opens again in place', async ({
     .toBe('');
   await expect(again.getByRole('menu')).toBeInViewport();
 });
+
+// A Remote taller than the screen (Season, This series and Admin on a short
+// phone) filled it from the top: read as a full-screen panel, it neither
+// swiped nor scrolled, and its last keys sat under the browser's bar
+test('a ⋯ sheet taller than the screen stays a sheet: it scrolls and swipes', async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize({ height: 420, width: 390 });
+  await signInAs(context, 'alex');
+  await page.goto('/u/alex/library/watchlist');
+  const sheet = await openRemote(page);
+  const fit = await page.evaluate((css) => {
+    const node = document.querySelector<HTMLElement>(css);
+    return (
+      node && {
+        scrolls: node.scrollHeight > node.clientHeight,
+        top: node.offsetTop,
+      }
+    );
+  }, PANEL);
+  expect(fit?.top).toBeGreaterThan(0);
+  expect(fit?.scrolls).toBe(true);
+  await swipe(handle(sheet), 200);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});

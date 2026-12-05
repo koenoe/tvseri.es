@@ -112,7 +112,7 @@ describe('liveWatchingTile', () => {
   });
 });
 
-describe('liveWatchingTile: Wait for the full season', () => {
+describe('liveWatchingTile: Wait to binge', () => {
   const BINGE = { count: 6, date: '2026-12-18', season: 2 };
   const WAIT = { at: 1, season: 2, until: '2026-12-18' };
   const waiting = (wait: typeof WAIT | null) => ({
@@ -129,17 +129,22 @@ describe('liveWatchingTile: Wait for the full season', () => {
     meta: [{ kind: 'plain', text: '3 new · airing' }],
   };
 
-  it('says Waiting at once after B, with the day the tab read', () => {
+  it('says what it waits for at once after B, with the day the tab read', () => {
     const live = liveWatchingTile(airing, waiting(WAIT), BINGE);
-    expect(live.meta).toEqual([{ kind: 'plain', text: 'Waiting · Dec 18' }]);
+    expect(live.meta).toEqual([
+      expect.objectContaining({
+        kind: 'binge',
+        text: 'All 6 out Fri Dec 18',
+      }),
+    ]);
     expect(live.code).toBeNull();
   });
 
   it('back to what is left on Undo, airing kept', () => {
     const waited: TileView = {
       ...airing,
-      meta: [{ kind: 'plain', text: 'Waiting · Dec 18' }],
-      waiting: { date: '2026-12-18' },
+      meta: [{ kind: 'binge', text: 'All 6 out Fri Dec 18' }],
+      waiting: { count: 6, date: '2026-12-18' },
     };
     const live = liveWatchingTile(
       waited,
@@ -149,10 +154,56 @@ describe('liveWatchingTile: Wait for the full season', () => {
     expect(live.meta[0]?.text).toBe('3 new · airing');
   });
 
-  it('keeps the server’s Waiting while the tab hasn’t read the binge day', () => {
-    const waited: TileView = { ...airing, waiting: { date: '2026-12-18' } };
+  it('keeps the server’s wait while the tab hasn’t read the binge day', () => {
+    const waited: TileView = {
+      ...airing,
+      waiting: { count: 6, date: '2026-12-18' },
+    };
     expect(
       liveWatchingTile(waited, waiting(WAIT), undefined).meta[0]?.text,
-    ).toBe('Waiting · Dec 18');
+    ).toBe('All 6 out Fri Dec 18');
+  });
+});
+
+describe('liveWatchingTile: a snooze', () => {
+  const NOW = Date.UTC(2026, 11, 1);
+  const UNTIL = Date.UTC(2027, 1, 28, 12);
+  const prefs = (snoozedUntil: number | null) => ({
+    ...view(['S01E01']),
+    prefs: {
+      firstTrackingAnsweredAt: null,
+      neverAskBefore: false,
+      paused: snoozedUntil === null ? null : ('snooze' as const),
+      snoozedUntil,
+    },
+  });
+
+  it('says when it is back at once after S, and leaves it on Back to watching', () => {
+    expect(
+      liveWatchingTile(TILE, prefs(UNTIL), undefined, NOW).meta.map(
+        (fact) => fact.text,
+      ),
+    ).toEqual(['Snoozed · back Feb 28', '3 to go']);
+    const snoozed: TileView = {
+      ...TILE,
+      on: { ...TILE.on, snoozed: true },
+      snoozedUntil: UNTIL,
+    };
+    expect(
+      liveWatchingTile(snoozed, prefs(null), undefined, NOW).meta.map(
+        (fact) => fact.text,
+      ),
+    ).toEqual(['3 to go']);
+  });
+
+  it('keeps the server’s snooze while the store has no prefs', () => {
+    const snoozed: TileView = {
+      ...TILE,
+      on: { ...TILE.on, snoozed: true },
+      snoozedUntil: UNTIL,
+    };
+    expect(
+      liveWatchingTile(snoozed, view(['S01E01']), undefined, NOW).meta[0]?.text,
+    ).toBe('Snoozed · back Feb 28');
   });
 });

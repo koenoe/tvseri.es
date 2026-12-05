@@ -9,6 +9,7 @@ export default function TileText({
   const facts = tile.meta.map((fact) => ({
     bare: fact.bare,
     glyph: FACT_GLYPH[fact.kind],
+    narrow: fact.narrow,
     spoken: fact.spoken,
     text: fact.text,
   }));

@@ -1,7 +1,7 @@
 import type { LibraryItem } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { toTileView, watchingText } from './tileView';
+import { toTileView, watchingFacts } from './tileView';
 
 const NOW = Date.UTC(2026, 10, 13);
 const THIS_YEAR = Date.UTC(2026, 2, 15);
@@ -99,21 +99,73 @@ describe('toTileView on Watching', () => {
     expect(view.line).toEqual({ aired: 25, watched: 12.5 });
   });
 
-  it('says Waiting with the binge day for a season waited for in full', () => {
-    const waiting = (date: string | null) =>
+  it('says what a season waited for in full waits for: all of it out, and when', () => {
+    const waiting = (date: string | null, count?: number) =>
       toTileView(
         item({
-          progress: progress({ airing: true, toWatch: 7, waiting: { date } }),
+          progress: progress({
+            airing: true,
+            toWatch: 7,
+            waiting: { date, ...(count !== undefined && { count }) },
+          }),
         }),
         'watching',
         NOW,
-      ).meta[0]?.text;
-    expect(waiting('2026-12-18')).toBe('Waiting · Dec 18');
-    expect(waiting(null)).toBe('Waiting');
+      ).meta;
+    expect(waiting('2026-12-18', 10)).toEqual([
+      {
+        kind: 'binge',
+        narrow: { below: 155, text: 'Fri Dec 18' },
+        spoken: 'Waiting to binge: all 10 out Friday December 18',
+        text: 'All 10 out Fri Dec 18',
+      },
+    ]);
+    expect(waiting(null, 10)).toEqual([
+      {
+        kind: 'binge',
+        narrow: { below: 165, text: 'Date to come' },
+        spoken: 'Waiting to binge: all 10 out, date to come',
+        text: 'All 10 out: date to come',
+      },
+    ]);
+    // the season's size unknown (its read failed)
+    expect(waiting('2026-12-18')[0]?.text).toBe('All out Fri Dec 18');
     // the next episode isn't asked for: no code badge beside the wait
     expect(
       toTileView(
         item({ progress: progress({ waiting: { date: null } }) }),
+        'watching',
+        NOW,
+      ).code,
+    ).toBeNull();
+  });
+
+  it('says a snoozed series is back on a day, over its wait', () => {
+    const snoozed = (snoozedUntil?: number) =>
+      toTileView(
+        item({
+          on: { ...item().on, snoozed: true, watching: true },
+          progress: progress({ waiting: { count: 8, date: '2026-12-18' } }),
+          snoozedUntil,
+        }),
+        'watching',
+        NOW,
+      ).meta;
+    // never more than three months off, so the day is enough
+    expect(snoozed(Date.UTC(2027, 2, 5, 21))).toEqual([
+      {
+        kind: 'snoozed',
+        narrow: { below: 165, text: 'Back Mar 5' },
+        text: 'Snoozed · back Mar 5',
+      },
+      expect.objectContaining({ kind: 'binge', text: 'All 8 out Fri Dec 18' }),
+    ]);
+    // an API before it sends no date
+    expect(snoozed()[0]).toEqual({ kind: 'snoozed', text: 'Snoozed' });
+    // the next episode isn't asked for: no code badge beside the snooze
+    expect(
+      toTileView(
+        item({ on: { ...item().on, snoozed: true, watching: true } }),
         'watching',
         NOW,
       ).code,
@@ -290,22 +342,21 @@ describe('toTileView on the other shelves', () => {
         NOW,
       ).meta;
 
-    it('names the season and its month', () => {
-      // no tile is wide enough for the day: it's the screen reader's
+    it('names the day of the next episode, the day alone on a phone', () => {
       expect(upToDate({ date: '2026-12-04', season: 5 })).toEqual([
         {
-          bare: true,
-          kind: 'ongoing',
-          spoken: 'Season 5, Friday December 4, 2026',
-          text: 'S05 · Dec 2026',
+          kind: 'nextEpisode',
+          narrow: { below: 185, text: 'Fri Dec 4' },
+          spoken: 'Next episode Friday December 4',
+          text: 'Next episode Fri Dec 4',
         },
       ]);
       expect(upToDate({ date: '2027-03-04', season: 5 })).toEqual([
         {
-          bare: true,
-          kind: 'ongoing',
-          spoken: 'Season 5, Thursday March 4, 2027',
-          text: 'S05 · Mar 2027',
+          kind: 'nextEpisode',
+          narrow: { below: 185, text: 'Mar 4, 2027' },
+          spoken: 'Next episode Thursday March 4, 2027',
+          text: 'Next episode Mar 4, 2027',
         },
       ]);
     });
@@ -386,21 +437,38 @@ describe('toTileView on the other shelves', () => {
   });
 });
 
-describe('watchingText: the one Watching line, server tile and live tile', () => {
+describe('watchingFacts: the one Watching line, server tile and live tile', () => {
+  const text = (state: Parameters<typeof watchingFacts>[0]) =>
+    watchingFacts(state).map((fact) => fact.text);
+
   it('says what is left, airing, up to date or waiting', () => {
-    expect(watchingText({ airing: false, toWatch: 5 })).toBe('5 to go');
-    expect(watchingText({ airing: true, toWatch: 1 })).toBe('1 new · airing');
-    expect(watchingText({ airing: true, toWatch: 0 })).toBe('Up to date');
-    expect(watchingText(null)).toBe('Up to date');
+    expect(text({ progress: { airing: false, toWatch: 5 } })).toEqual([
+      '5 to go',
+    ]);
+    expect(text({ progress: { airing: true, toWatch: 1 } })).toEqual([
+      '1 new · airing',
+    ]);
+    expect(text({ progress: { airing: true, toWatch: 0 } })).toEqual([
+      'Up to date',
+    ]);
+    expect(text({ progress: null })).toEqual(['Up to date']);
     expect(
-      watchingText({
-        airing: true,
-        toWatch: 3,
-        waiting: { date: '2026-12-18' },
+      text({
+        progress: {
+          airing: true,
+          toWatch: 3,
+          waiting: { count: 10, date: '2026-12-18' },
+        },
       }),
-    ).toBe('Waiting · Dec 18');
+    ).toEqual(['All 10 out Fri Dec 18']);
+  });
+
+  it('puts a snooze first', () => {
     expect(
-      watchingText({ airing: false, toWatch: 0, waiting: { date: null } }),
-    ).toBe('Waiting');
+      text({
+        progress: { airing: false, toWatch: 3 },
+        snoozedUntil: Date.UTC(2027, 0, 9, 12),
+      }),
+    ).toEqual(['Snoozed · back Jan 9', '3 to go']);
   });
 });

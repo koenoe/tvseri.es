@@ -271,8 +271,11 @@ const toProgress = (
   };
 };
 
-/** Binge days by show id; a show whose season read failed is absent */
-type Waiting = ReadonlyMap<number, Readonly<{ date: string | null }>>;
+/** Binge days (and the season's size) by show id; a show whose season read failed is absent */
+type Waiting = ReadonlyMap<
+  number,
+  Readonly<{ count: number; date: string | null }>
+>;
 
 /**
  * The shows' binge days as they are now (the shared season cache,
@@ -286,7 +289,9 @@ const bingeDaysOf = async (
   return new Map(
     waits.flatMap(({ facts, season }) => {
       const binge = days.get(bingeKey(facts.id, season));
-      return binge ? [[facts.id, { date: binge.date }] as const] : [];
+      return binge
+        ? [[facts.id, { count: binge.count, date: binge.date }] as const]
+        : [];
     }),
   );
 };

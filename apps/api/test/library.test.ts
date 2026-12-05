@@ -773,7 +773,10 @@ describe('Watching’s filters: Waiting to binge and Snoozed', () => {
     const result = await page('watching?filter=waiting');
     expect(ids(result)).toEqual([3]);
     expect(result.total).toBe(1);
-    expect(result.items[0]?.progress?.waiting).toEqual({ date: '2026-12-08' });
+    expect(result.items[0]?.progress?.waiting).toEqual({
+      count: 8,
+      date: '2026-12-08',
+    });
   });
 
   it('Snoozed holds the snoozed series, saying when each is back', async () => {

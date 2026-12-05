@@ -1,6 +1,7 @@
 'use client';
 
 import { type AiringBinge, episodeCode } from '@tvseri.es/schemas';
+import { isSnoozed } from '@tvseri.es/utils';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useToastShowing } from '@/components/ui/toast/toastShowing';
 import { useSeriesView } from '@/lib/marking/hooks';
@@ -14,7 +15,7 @@ import type { SeriesBase } from '@/lib/marking/types';
 import {
   progressPercent,
   type TileView,
-  watchingText,
+  watchingFacts,
 } from '@/lib/profile/tileView';
 import { knownBinge } from '@/lib/series/airingBingeClient';
 import { waitingIn } from '@/lib/series/binge';
@@ -35,31 +36,61 @@ const waitsNow = (
     : waitingIn(binge, view.prefs?.waitSeason) !== null;
 
 /**
+ * When the tile's snooze runs out, as the store's prefs say now (S in this
+ * tab), else as the server read it; `null` snoozed with no date, absent
+ * when not snoozed
+ */
+const snoozedUntilNow = (
+  tile: TileView,
+  view: SeriesBase,
+  now: number,
+): number | null | undefined => {
+  if (!view.prefs) {
+    return tile.on.snoozed ? (tile.snoozedUntil ?? null) : undefined;
+  }
+  return isSnoozed(view.prefs, now)
+    ? (view.prefs.snoozedUntil ?? null)
+    : undefined;
+};
+
+/**
  * A Watching tile as the marking store has the show once the Remote seeded
- * it (pure): the next code, what is left (or Waiting, B in this tab), the
- * progress line, worded by `watchingText` as the server's tile is.
+ * it (pure): the next code, what is left (or what it waits for, B in this
+ * tab; a snooze, S), the progress line, worded by `watchingFacts` as the
+ * server's tile is.
  */
 export function liveWatchingTile(
   tile: TileView,
   view: SeriesBase,
   binge?: AiringBinge | null,
+  now = Date.now(),
 ): TileView {
   const progress = seriesProgress(view);
   const next = nextEpisode(view);
   const total = episodeTotalOf(view);
   // What is left: aired, neither watched nor skipped (the server's toWatch)
   const waits = waitsNow(tile, view, binge);
-  const text = watchingText({
-    airing: tile.airing === true,
-    toWatch: progress.left,
-    ...(waits && {
-      waiting: { date: binge?.date ?? tile.waiting?.date ?? null },
-    }),
+  const count = binge?.count ?? tile.waiting?.count;
+  const snoozedUntil = snoozedUntilNow(tile, view, now);
+  const meta = watchingFacts({
+    progress: {
+      airing: tile.airing === true,
+      toWatch: progress.left,
+      ...(waits && {
+        waiting: {
+          ...(count !== undefined && { count }),
+          date: binge?.date ?? tile.waiting?.date ?? null,
+        },
+      }),
+    },
+    ...(snoozedUntil !== undefined && { snoozedUntil }),
   });
   return {
     ...tile,
-    // Waiting, the next episode isn't asked for: the wait takes its place
-    code: next && !waits ? episodeCode(next) : null,
+    // Waiting or snoozed, the next episode isn't asked for: what it waits
+    // for takes its place
+    code:
+      next && !waits && snoozedUntil === undefined ? episodeCode(next) : null,
     line:
       total > 0
         ? {
@@ -68,7 +99,7 @@ export function liveWatchingTile(
             watched: progressPercent(progress.done, total),
           }
         : tile.line,
-    meta: [{ kind: 'plain', text }],
+    meta,
   };
 }
 

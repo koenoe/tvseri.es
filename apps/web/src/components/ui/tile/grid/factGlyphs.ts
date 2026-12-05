@@ -1,5 +1,7 @@
 import {
+  bingeGlyph,
   bookmarkGlyph,
+  calendarGlyph,
   checkGlyph,
   clockGlyph,
   completeGlyph,
@@ -17,9 +19,11 @@ import type { TileFactKind } from '@/lib/profile/tileView';
 export const FACT_GLYPH: Readonly<
   Record<TileFactKind, Glyph | ToggleGlyph | null>
 > = {
+  binge: bingeGlyph,
   ended: flagGlyph,
   favourite: heartGlyph,
   finished: completeGlyph,
+  nextEpisode: calendarGlyph,
   ongoing: onAirGlyph,
   plain: null,
   runtime: clockGlyph,

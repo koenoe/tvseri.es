@@ -8,7 +8,10 @@ import {
 } from '@tvseri.es/schemas';
 import { formatRuntime, initialOf, type LibraryLetter } from '@tvseri.es/utils';
 
-import { spokenAirDate } from '@/lib/format/airDate';
+import type { NarrowBelow } from '@/components/ui/tile/caption/CaptionFacts';
+
+import { formatAirWeekdayDate, spokenAirDate } from '@/lib/format/airDate';
+import { formatMonthDay } from '@/lib/format/calendarDay';
 import {
   formatMonthYear,
   formatMonthYearSpoken,
@@ -17,19 +20,23 @@ import {
 import { finishedLabel } from '@/lib/format/finished';
 import { estimateNote, estimateShort } from '@/lib/format/returnEstimate';
 import { statusFact } from '@/lib/format/status';
-import { libraryWaiting } from '@/lib/series/bingeCopy';
+import { bingeTileWords } from '@/lib/series/bingeCopy';
 
 /** Which glyph a tile fact wears; `plain` has none */
 export type TileFactKind =
+  /** Waiting to binge: "All 10 out Fri Dec 18" */
+  | 'binge'
   | 'ended'
   | 'favourite'
   | 'finished'
+  /** Up to date: "Next episode Fri Dec 12" */
+  | 'nextEpisode'
   | 'ongoing'
   | 'plain'
   | 'runtime'
   /** "Seen, no date": finished with every episode "I don't remember" */
   | 'seen'
-  /** "Snoozed" */
+  /** "Snoozed · back Mar 4", or "Snoozed" */
   | 'snoozed'
   /** Where a show was stopped ("S03E02"), or "Stopped" */
   | 'stopped'
@@ -43,6 +50,11 @@ export type TileFact = Readonly<{
   text: string;
   /** What a screen reader reads instead of `text` ("Stopped at S03E02") */
   spoken?: string;
+  /**
+   * Shorter words for a line narrower than `below` px, where `text` would
+   * clip ("Fri Dec 18"); `below` is `text`'s widest form and its glyph
+   */
+  narrow?: Readonly<{ text: string; below: NarrowBelow }>;
   /** Words that need a phone tile's whole line: no glyph there ("S05 · Mar 2027") */
   bare?: true;
 }>;
@@ -76,8 +88,10 @@ export type TileView = Readonly<{
   undated: boolean;
   /** Watching: its season airs ("3 new · airing"), so the live tile keeps the wording */
   airing?: true;
-  /** Watching: waiting for the full season, as the server read it ("Waiting · Dec 18") */
-  waiting?: Readonly<{ date: string | null }>;
+  /** Watching: waiting to binge, as the server read it ("All 10 out Fri Dec 18") */
+  waiting?: LibraryProgress['waiting'];
+  /** Watching: when a snooze runs out, as the server read it ("Snoozed · back Mar 4") */
+  snoozedUntil?: number;
 }>;
 
 const seasonOf = (code: string | null): number | null =>
@@ -100,26 +114,59 @@ function sizeFacts(item: LibraryItem): ReadonlyArray<TileFact> {
   return present([hours ? { kind: 'runtime', text: hours } : null, status]);
 }
 
-/**
- * Watching: "5 to go", "1 new · airing", "Up to date"; a season waited for
- * in full says when it is all out instead ("Waiting · Dec 18"). The one
- * rule: the server's tile and the live tile (`liveTile.ts`) both say it.
- */
-export function watchingText(
-  progress:
-    | Readonly<Pick<LibraryProgress, 'airing' | 'toWatch' | 'waiting'>>
-    | null
-    | undefined,
+/** "5 to go", "1 new · airing", "Up to date" */
+function leftText(
+  progress: Readonly<Pick<LibraryProgress, 'airing' | 'toWatch'>> | null,
 ): string {
-  if (progress?.waiting) {
-    return libraryWaiting(progress.waiting.date);
-  }
   if (!progress || progress.toWatch === 0) {
     return 'Up to date';
   }
   return progress.airing
     ? `${progress.toWatch} new · airing`
     : `${progress.toWatch} to go`;
+}
+
+/**
+ * "Snoozed · back Mar 4" ("Back Mar 4" on a narrow tile: "Snoozed · back
+ * Dec 30" is 162px with its glyph): the day it is back in Up next, never
+ * more than three months off, so no year; "Snoozed" from an API that sends
+ * no date
+ */
+const snoozeFact = (snoozedUntil: number | undefined): TileFact => {
+  if (snoozedUntil === undefined) {
+    return SNOOZED;
+  }
+  const day = formatMonthDay(snoozedUntil);
+  return {
+    kind: 'snoozed',
+    narrow: { below: 165, text: `Back ${day}` },
+    text: `Snoozed · back ${day}`,
+  };
+};
+
+/**
+ * Watching: "5 to go", "1 new · airing", "Up to date"; a season waited for
+ * in full says what it waits for instead ("All 10 out Fri Dec 18", binge
+ * glyph); a snooze leads ("Snoozed · back Mar 4"). The one rule: the
+ * server's tile and the live tile (`liveTile.ts`) both say it.
+ */
+export function watchingFacts({
+  progress,
+  snoozedUntil,
+}: Readonly<{
+  progress:
+    | Readonly<Pick<LibraryProgress, 'airing' | 'toWatch' | 'waiting'>>
+    | null
+    | undefined;
+  /** Snoozed: when it runs out (`null` snoozed with no date); absent: not snoozed */
+  snoozedUntil?: number | null;
+}>): ReadonlyArray<TileFact> {
+  const main: TileFact = progress?.waiting
+    ? { kind: 'binge', ...bingeTileWords(progress.waiting) }
+    : { kind: 'plain', text: leftText(progress ?? null) };
+  return snoozedUntil === undefined
+    ? [main]
+    : [snoozeFact(snoozedUntil ?? undefined), main];
 }
 
 /**
@@ -160,21 +207,31 @@ const UP_TO_DATE: TileFact = { kind: 'upToDate', text: 'Up to date' };
 const SNOOZED: TileFact = { kind: 'snoozed', text: 'Snoozed' };
 
 /**
- * When it is back, short enough for any tile ("S05 · Mar 2027", "S05 ·
- * 2027", "Renewed"; the day and "probably" don't fit even a 158px one),
- * and in full for a screen reader
+ * "Next episode Fri Dec 12" ("Next episode Mar 4, 2027" in another year),
+ * the day alone on a narrower tile ("Next episode Wed Dec 30" is 180px with
+ * its glyph: only the widest tiles have room)
+ */
+function nextEpisodeFact(date: string, now: number): TileFact {
+  const day = formatAirWeekdayDate(date, now);
+  const year = Number(date.slice(0, 4));
+  const spokenYear =
+    year === new Date(now).getUTCFullYear() ? '' : yearSuffix(year);
+  return {
+    kind: 'nextEpisode',
+    narrow: { below: 185, text: day },
+    spoken: `Next episode ${spokenAirDate(date)}${spokenYear}`,
+    text: `Next episode ${day}`,
+  };
+}
+
+/**
+ * When it is back without a day, short enough for any tile ("S05 · Mar
+ * 2027", "S05 · 2027", "Renewed"; "probably" doesn't fit even a 158px
+ * one), and in full for a screen reader
  */
 function returnWords(
-  returns: NonNullable<LibraryItem['returns']>,
+  returns: Exclude<NonNullable<LibraryItem['returns']>, { date: string }>,
 ): Readonly<{ spoken: string; text: string }> {
-  const code = seasonCode(returns.season);
-  if ('date' in returns) {
-    const year = yearSuffix(Number(returns.date.slice(0, 4)));
-    return {
-      spoken: `Season ${returns.season}, ${spokenAirDate(returns.date)}${year}`,
-      text: `${code} · ${formatMonthYear(returns.date)}`,
-    };
-  }
   if (returns.estimate) {
     return {
       spoken: estimateNote(returns.season, returns.estimate).spoken,
@@ -185,14 +242,18 @@ function returnWords(
 }
 
 /**
- * Up to date: when the series is back (`returnWords`); its status when no
- * coming season is known ("Returning")
+ * Up to date: the day of the next episode (`nextEpisodeFact`), else when
+ * the series is probably back (`returnWords`); its status when no coming
+ * season is known ("Returning")
  */
-function returnFacts(item: LibraryItem): ReadonlyArray<TileFact> {
+function returnFacts(item: LibraryItem, now: number): ReadonlyArray<TileFact> {
   const { returns } = item;
   if (!returns) {
     const status = item.facts ? statusFact(item.facts) : null;
     return status ? [status] : [];
+  }
+  if ('date' in returns) {
+    return [nextEpisodeFact(returns.date, now)];
   }
   return [{ bare: true, kind: 'ongoing', ...returnWords(returns) }];
 }
@@ -259,7 +320,10 @@ function metaOf(
 ): ReadonlyArray<TileFact> {
   switch (shelf) {
     case 'watching':
-      return [{ kind: 'plain', text: watchingText(item.progress) }];
+      return watchingFacts({
+        progress: item.progress,
+        ...(item.on.snoozed && { snoozedUntil: item.snoozedUntil ?? null }),
+      });
     case 'watchlist':
       return sizeFacts(item);
     case 'finished':
@@ -267,7 +331,7 @@ function metaOf(
         ? []
         : [finishedFact(item, item.finishedAt, now)];
     case 'up-to-date':
-      return returnFacts(item);
+      return returnFacts(item, now);
     case 'favourites':
       return stateFacts(item, now) ?? sizeFacts(item).slice(0, 1);
     case 'stopped':
@@ -300,8 +364,11 @@ export function toTileView(
     addedAt: item.addedAt,
     ...(watching && progress?.airing && { airing: true }),
     ...(watching && progress?.waiting && { waiting: progress.waiting }),
-    // Waiting, the next episode isn't asked for: "Waiting · Dec 18" takes its place
-    code: watching && !progress?.waiting ? nextCode : null,
+    ...(watching &&
+      item.snoozedUntil !== undefined && { snoozedUntil: item.snoozedUntil }),
+    // Waiting or snoozed, the next episode isn't asked for: what it waits
+    // for takes its place
+    code: watching && !progress?.waiting && !item.on.snoozed ? nextCode : null,
     hasAired: item.facts?.hasAired ?? true,
     heart: shelfShowsHearts(shelf) && item.on.favourite,
     historySeason:

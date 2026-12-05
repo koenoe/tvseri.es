@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   allOutText,
   backText,
-  libraryWaiting,
+  bingeTileWords,
   movedFromText,
   waitingText,
   waitOffer,
@@ -41,8 +41,12 @@ describe('the binge copy', () => {
     expect(waitOffer(UNDATED)).toBe(
       'All out: no date yet · back when the last one airs',
     );
-    expect(libraryWaiting('2026-12-18')).toBe('Waiting · Dec 18');
-    expect(libraryWaiting(null)).toBe('Waiting');
+    expect(bingeTileWords(BINGE)).toEqual({
+      narrow: { below: 155, text: 'Fri Dec 18' },
+      spoken: 'Waiting to binge: all 10 out Friday December 18',
+      text: 'All 10 out Fri Dec 18',
+    });
+    expect(bingeTileWords(UNDATED).text).toBe('All 10 out: date to come');
     expect(waitToast('Tulsa King', BINGE)).toBe(
       'Tulsa King waits for all 10 · Back Fri Dec 18',
     );

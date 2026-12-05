@@ -1,4 +1,8 @@
-import { formatAirDayMonth, formatAirWeekdayDate } from '@/lib/format/airDate';
+import {
+  formatAirDayMonth,
+  formatAirWeekdayDate,
+  spokenAirDate,
+} from '@/lib/format/airDate';
 
 /**
  * The binge day's words, one place for all of them: the tickets (every
@@ -72,9 +76,37 @@ export const laterWaitingText = (
 /** "Starts Jan 15": a held season still to premiere */
 export const startsText = (date: string) => `Starts ${formatAirDayMonth(date)}`;
 
-/** The Library tile: "Waiting · Dec 18", "Waiting" with no date yet */
-export const libraryWaiting = (date: string | null) =>
-  date ? `Waiting · ${formatAirDayMonth(date)}` : 'Waiting';
+/**
+ * A Library tile waiting to binge: "All 10 out Fri Dec 18", "All 10 out:
+ * date to come"; "All out …" when the season's size isn't known. On a
+ * narrower tile the day alone ("Fri Dec 18", "Date to come"): the widest
+ * forms, "All 13 out Wed Dec 30" and "All 13 out: date to come", are 154
+ * and 163px with the glyph. Screen readers hear the wait first.
+ */
+export function bingeTileWords({
+  count,
+  date,
+}: Readonly<{ count?: number; date: string | null }>): Readonly<{
+  narrow: Readonly<{ text: string; below: 155 | 165 }>;
+  spoken: string;
+  text: string;
+}> {
+  const all = count === undefined ? 'All out' : allOutLabel(count);
+  if (!date) {
+    return {
+      narrow: { below: 165, text: 'Date to come' },
+      spoken: `Waiting to binge: ${lowerAll(all)}, date to come`,
+      text: `${all}: date to come`,
+    };
+  }
+  return {
+    narrow: { below: 155, text: formatAirWeekdayDate(date) },
+    spoken: `Waiting to binge: ${lowerAll(all)} ${spokenAirDate(date)}`,
+    text: `${all} ${formatAirWeekdayDate(date)}`,
+  };
+}
+
+const lowerAll = (words: string) => words.replace(/^All/, 'all');
 
 /** "Tulsa King waits for all 10 · Back Fri Dec 18", the toast after B */
 export const waitToast = (title: string, binge: Binge) =>

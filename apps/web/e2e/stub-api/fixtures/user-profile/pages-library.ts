@@ -565,14 +565,14 @@ const returnsOf = (show: ProfileShow): NextSeasonOutlook | undefined => {
   }
 };
 
-/** A series waiting to binge says so, with its binge day */
+/** A series waiting to binge says so, with its binge day (a season of 10) */
 const withWaiting = (
   progress: LibraryProgress,
   waiting: ReadonlyMap<number, string | null>,
   id: number,
 ): LibraryProgress =>
   waiting.has(id)
-    ? { ...progress, waiting: { date: waiting.get(id) ?? null } }
+    ? { ...progress, waiting: { count: 10, date: waiting.get(id) ?? null } }
     : progress;
 
 /** One tile as the API answers it */

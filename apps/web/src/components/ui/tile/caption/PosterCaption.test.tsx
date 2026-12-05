@@ -45,6 +45,29 @@ describe('CaptionFacts', () => {
     expect(container.firstElementChild?.children).toHaveLength(0);
   });
 
+  it('swaps in a fact’s narrow words on a line too narrow for its own, by the line’s width', () => {
+    const { container, rerender } = render(
+      <CaptionFacts
+        facts={[
+          {
+            narrow: { below: 155, text: 'Fri Dec 18' },
+            text: 'All 10 out Fri Dec 18',
+          },
+        ]}
+      />,
+    );
+    const line = container.firstElementChild;
+    expect(line?.className).toContain('@container');
+    const [long, narrow] = [...(line?.firstElementChild?.children ?? [])];
+    expect(long?.textContent).toBe('All 10 out Fri Dec 18');
+    expect(long?.className).toContain('@max-[155px]:hidden');
+    expect(narrow?.textContent).toBe('Fri Dec 18');
+    expect(narrow?.className).toContain('@min-[155px]:hidden');
+    // a line with no narrow words is no container: other captions are as they were
+    rerender(<CaptionFacts facts={[{ text: '2022' }]} />);
+    expect(container.firstElementChild?.className).not.toContain('@container');
+  });
+
   it('draws a glyph only for a fact that has one', () => {
     const { container } = render(
       <CaptionFacts

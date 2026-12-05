@@ -8,9 +8,8 @@ import { untilStable } from './viewport';
  * included (the router kept the diary from the first visit and shows it
  * again with a new first page: only a Jump to scrolls to the diary's top),
  * and Back and Forward land where you left it. Run by
- * `navigation-scroll.spec.ts` (Chromium) and
- * `navigation-scroll.webkit.spec.ts` (WebKit, a phone only), at a phone's and a
- * desktop's width.
+ * `navigation-scroll.spec.ts` (Chromium, a desktop) and
+ * `navigation-scroll.webkit.spec.ts` (WebKit, a phone).
  */
 
 const USER = 'marathonwatcher-2026';
@@ -30,7 +29,11 @@ async function tabToTop(page: Page, name: string, path: RegExp) {
   await expect.poll(() => scrollY(page)).toBe(0);
 }
 
-export function historyScrollSuite(width: number, height: number) {
+export function historyScrollSuite(
+  width: number,
+  height: number,
+  { tabs = true }: Readonly<{ tabs?: boolean }> = {},
+) {
   test.describe(`History’s scroll at ${width}px`, () => {
     test.use({ viewport: { height, width } });
 
@@ -38,14 +41,18 @@ export function historyScrollSuite(width: number, height: number) {
       await signInAs(context, USER);
     });
 
-    test('its tab opens it at the top, on a revisit too', async ({ page }) => {
-      await open(page, `/u/${USER}`);
-      await tabToTop(page, 'History', /\/history$/);
-      await tabToTop(page, 'Library', /\/library$/);
-      await tabToTop(page, 'History', /\/history$/);
-      await tabToTop(page, 'Overview', new RegExp(`/u/${USER}$`));
-      await tabToTop(page, 'History', /\/history$/);
-    });
+    if (tabs) {
+      test('its tab opens it at the top, on a revisit too', async ({
+        page,
+      }) => {
+        await open(page, `/u/${USER}`);
+        await tabToTop(page, 'History', /\/history$/);
+        await tabToTop(page, 'Library', /\/library$/);
+        await tabToTop(page, 'History', /\/history$/);
+        await tabToTop(page, 'Overview', new RegExp(`/u/${USER}$`));
+        await tabToTop(page, 'History', /\/history$/);
+      });
+    }
 
     test('Back and Forward return to the place in the diary, its pages kept', async ({
       page,

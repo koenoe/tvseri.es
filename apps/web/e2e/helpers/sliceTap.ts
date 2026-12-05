@@ -14,8 +14,7 @@ function visibleMiddle(page: Page, box: Box): number {
   return (top + bottom) / 2;
 }
 
-/** `mouse`: the hover-then-click case, which only Chromium needs to run */
-export function sliceTapSuite({ mouse = true } = {}) {
+export function sliceTapSuite() {
   const openFavourites = async (page: Page) => {
     await page.goto('/u/alex');
     // hydrated: the header's username slot stops pulsing
@@ -50,13 +49,9 @@ export function sliceTapSuite({ mouse = true } = {}) {
       await expect(slices.first()).toHaveAttribute('data-open', 'false');
       expect(new URL(page.url()).pathname).toBe('/u/alex');
 
-      // The second tap lands where the settled slice is, with no scroll:
-      // desktop WebKit's touch emulation leaves a mouse cursor at the first
-      // tap, and when a locator tap scrolled (the slice still growing), WebKit
-      // sent that cursor's pointerenter (`mouse`) to the slice now under it,
-      // which hovered it open; the tap then only reopened its own slice, and
-      // each retry scrolled again until the test timed out (1 in 5 runs on CI).
-      // A phone has no cursor.
+      // The second tap waits for the open slice to settle and aims at its
+      // box, with no scroll: a locator tap that scrolled flaked in desktop
+      // WebKit's touch emulation (its leftover cursor hovered the slice under it)
       await expect(second).not.toHaveAttribute('data-moving', 'true');
       await untilStable(() => second.boundingBox(), {
         message: 'the open slice kept moving',
@@ -68,21 +63,19 @@ export function sliceTapSuite({ mouse = true } = {}) {
     });
   });
 
-  if (mouse) {
-    test.describe('the slice accordion with a mouse', () => {
-      test.use({ viewport: { height: 844, width: 390 } });
+  test.describe('the slice accordion with a mouse', () => {
+    test.use({ viewport: { height: 844, width: 390 } });
 
-      test('a click on a closed slice follows it (hover has opened it)', async ({
-        context,
-        page,
-      }) => {
-        await signInAs(context, 'alex');
-        const slices = await openFavourites(page);
-        const second = slices.nth(1);
-        const href = await second.locator('a').first().getAttribute('href');
-        await second.click({ position: { x: 40, y: 28 } });
-        await page.waitForURL((url) => url.pathname === href);
-      });
+    test('a click on a closed slice follows it (hover has opened it)', async ({
+      context,
+      page,
+    }) => {
+      await signInAs(context, 'alex');
+      const slices = await openFavourites(page);
+      const second = slices.nth(1);
+      const href = await second.locator('a').first().getAttribute('href');
+      await second.click({ position: { x: 40, y: 28 } });
+      await page.waitForURL((url) => url.pathname === href);
     });
-  }
+  });
 }

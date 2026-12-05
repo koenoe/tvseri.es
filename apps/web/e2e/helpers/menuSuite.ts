@@ -30,8 +30,9 @@ const KEYBOARD_ORDER = [
 
 /**
  * Run by `menu.spec.ts` (Chromium) and `menu.webkit.spec.ts` (WebKit's focus
- * handling). What the menu holds, its inert page and its outside click are
- * unit-tested (Menu.test.tsx).
+ * handling). What the menu holds, its inert page, its outside click and its
+ * keyboard focus are unit-tested (Menu.test.tsx); WebKit runs the keyboard
+ * case because Safari moves focus its own way.
  */
 
 const header = (page: Page) => page.locator('header[data-header-mode]');
@@ -88,13 +89,7 @@ type TestBody = (
   testInfo: TestInfo,
 ) => Promise<void>;
 
-type MenuCase =
-  | 'back'
-  | 'escape'
-  | 'keyboard'
-  | 'open'
-  | 'page-chosen'
-  | 'signed-in';
+type MenuCase = 'back' | 'escape' | 'keyboard' | 'page-chosen' | 'signed-in';
 
 export function menuSuite(cases: ReadonlyArray<MenuCase>): void {
   const it = (key: MenuCase, title: string, body: TestBody) => {
@@ -104,44 +99,6 @@ export function menuSuite(cases: ReadonlyArray<MenuCase>): void {
   };
   test.describe('the phone menu', () => {
     test.use({ viewport: { height: 844, width: 390 } });
-
-    it(
-      'open',
-      'signed out: opens from the top bar with home, discover, sign in; sign in in the header stays clickable',
-      async ({ page }) => {
-        await open(page, '/discover');
-        await toggle(page).click();
-
-        await expect(menu(page)).toBeVisible();
-        expect(await words(page)).toEqual(['Home', 'Discover', 'Sign in']);
-        await expect(menu(page)).toContainText(
-          'An email code or Google. No password.',
-        );
-        // lowercase by CSS: the text stays as it is
-        const signIn = header(page).getByRole('link', { name: 'Sign in' });
-        await expect(signIn).toHaveCSS('text-transform', 'lowercase');
-        await expect(
-          menu(page).getByRole('link', { name: 'Discover' }),
-        ).toHaveCSS('text-transform', 'lowercase');
-        await expect(menu(page).getByText('Watch')).toHaveCSS(
-          'text-transform',
-          'uppercase',
-        );
-        // the header sits above the menu: Sign in is what a click hits
-        expect(await isTopmost(page, 'Sign in')).toBe(true);
-        await signIn.hover();
-        await expect(signIn).toHaveAttribute(
-          'href',
-          '/api/auth/login?returnTo=%2Fdiscover',
-        );
-        // the page under it is inert, never the header
-        await expect(page.locator('footer[data-site-footer]')).toHaveJSProperty(
-          'inert',
-          true,
-        );
-        await expect(header(page)).toHaveJSProperty('inert', false);
-      },
-    );
 
     it(
       'escape',

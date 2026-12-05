@@ -94,5 +94,6 @@ test.describe('a new page opens at the top', () => {
   });
 });
 
-// The phone runs in WebKit (`navigation-scroll.webkit.spec.ts`)
+// History's Back and Forward on a phone run in WebKit
+// (`navigation-scroll.webkit.spec.ts`)
 historyScrollSuite(1440, 900);

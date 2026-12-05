@@ -212,6 +212,8 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | marking-48 | firstEpisodeNumbers: starts every regular season at 1, or numbers them on without a gap or an overlap; reads the same in any order of the seasons, and specials never move a number | `packages/utils/src/series/episodeNumbers.property.test.ts` |
 | marking-49 | Up to: leaves everything up to the target done and nothing after it in its season watched; the same target again changes nothing | `apps/web/src/lib/marking/progress.property.test.ts` |
 | metrics-1 | web vitals: a metric reported again counts once, by its final value, whatever order the reports arrive in | `apps/api/src/lib/metrics/webVitalsAggregation.property.test.ts` |
+| metrics-2 | an API route’s label is its plain pattern: every constraint gone, however its braces nest, and nothing else | `apps/api/src/middleware/metrics.property.test.ts` |
+| metrics-3 | a metric’s route label is a page template or (other), never the path or anything in it; a page’s own path gets its template | `apps/web/src/lib/routeTemplate.property.test.ts` |
 | nightly-1 | the nightly cron: queues exactly the users active within the window, never throws for refused sends, and throws when the index read fails | `apps/api/test/nightlyQueue.property.test.ts` |
 | nightly-2 | queueWatchedStatusValidation: sends batches of at most 10 ids only, retries exactly the refused once, and counts what still failed | `apps/api/test/nightlyQueue.property.test.ts` |
 | nightly-3 | recheckWatchedStatusIfInactive: queues a returning user at most once per window, only when both dates are older, and never throws | `apps/api/test/nightlyQueue.property.test.ts` |

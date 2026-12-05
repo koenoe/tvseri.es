@@ -2,6 +2,9 @@
  * A show whose read answers 200 with a body the page can't render (lists
  * that aren't lists), so the page throws a plain error and the root error
  * boundary draws its 500 (`app-error.spec.ts`). Used by that spec only.
+ * Its throw is the server log's `TypeError: … .map is not a function`
+ * (`toShowSummary` mapping `seasons`): expected, and the API never sends it
+ * (`seasons` is an optional array in `TvSeriesSchema`).
  */
 import type { StubRoute } from '../types.ts';
 import { findShow, SHOW_IDS, toSeries } from './show/catalog.ts';

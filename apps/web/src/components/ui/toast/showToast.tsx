@@ -23,11 +23,6 @@ export type ToastOptions = Readonly<{
    * S03E05–S03E07"); its timer starts over. A different id replaces it.
    */
   id?: number | string;
-  /**
-   * A quiet second line under the title, said once where it matters (a first
-   * stop: “Others who are signed in see Stopped on your profile.”)
-   */
-  note?: string;
   /** The quiet button before the action: “Use release dates”. */
   secondaryAction?: ToastAction;
   /**
@@ -66,7 +61,6 @@ export function showToast({
   duration = DEFAULT_DURATION,
   icon,
   id,
-  note,
   secondaryAction,
   title,
   tone = 'default',
@@ -91,7 +85,6 @@ export function showToast({
             action={action}
             duration={duration}
             icon={disc}
-            note={note}
             secondaryAction={secondaryAction}
             title={title}
             toastId={sonnerId}

@@ -26,9 +26,9 @@ describe('shelf copy', () => {
     expect(seenOnlyLine(12)).toContain('marked these 12 as seen');
   });
 
-  it('says on Stopped that members see it, and where each one stopped', () => {
+  it('says on Stopped where each one stopped', () => {
     expect(SHELVES.stopped.description).toBe(
-      'Series you stopped watching, and where. Members can see this shelf.',
+      'Series you stopped watching, and where.',
     );
     expect(visitorDescription('stopped', 'koen')).toBe(
       'koen’s stopped series, and where each one stopped.',

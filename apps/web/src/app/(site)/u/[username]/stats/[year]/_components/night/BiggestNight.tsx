@@ -175,16 +175,18 @@ function NightCard({
               {line}
             </span>
           </span>
-          {/* the card clips: on a phone the runtime drops whole, never cut */}
+          {/* The card clips: facts drop whole from the end, never cut. The
+              runtime is what made the night the biggest, so it leads and the
+              episode count drops first on a narrow phone */}
           <MetaRow fit="drop">
+            <MetaItem icon={clockGlyph}>
+              {formatDuration(night.runtimeMinutes)}
+            </MetaItem>
             <MetaItem icon={calendarGlyph}>
               {shortDay(dateMs(night.date))}
             </MetaItem>
             <MetaItem icon={eyeGlyph}>
               {plural(night.episodes, 'episode')}
-            </MetaItem>
-            <MetaItem icon={clockGlyph}>
-              {formatDuration(night.runtimeMinutes)}
             </MetaItem>
           </MetaRow>
         </span>

@@ -73,7 +73,6 @@ export default function ToastCard({
   action,
   duration,
   icon,
-  note,
   secondaryAction,
   title,
   toastId,
@@ -83,7 +82,6 @@ export default function ToastCard({
   action?: ToastAction;
   duration: number;
   icon: ReactNode;
-  note?: string;
   secondaryAction?: ToastAction;
   title: string;
   toastId: number | string;
@@ -110,24 +108,12 @@ export default function ToastCard({
   return (
     <div className={card} {...pauseHandlers}>
       <span className={iconClasses}>{icon}</span>
-      {note ? (
-        <div className="min-w-0 flex-1">
-          <p
-            className="line-clamp-2 text-body-sm font-medium max-[600px]:leading-5"
-            title={title}
-          >
-            {title}
-          </p>
-          <p className="text-meta text-white/60">{note}</p>
-        </div>
-      ) : (
-        <p
-          className="line-clamp-2 min-w-0 flex-1 text-body-sm font-medium max-[600px]:leading-5"
-          title={title}
-        >
-          {title}
-        </p>
-      )}
+      <p
+        className="line-clamp-2 min-w-0 flex-1 text-body-sm font-medium max-[600px]:leading-5"
+        title={title}
+      >
+        {title}
+      </p>
       {secondaryAction || action ? (
         <div className={actions}>
           {secondaryAction ? (

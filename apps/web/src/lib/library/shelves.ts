@@ -105,8 +105,7 @@ export const SHELVES: Readonly<Record<LibraryShelf, ShelfMeta>> = {
       short: 'Watching again',
     },
     chip: 'Stopped',
-    description:
-      'Series you stopped watching, and where. Members can see this shelf.',
+    description: 'Series you stopped watching, and where.',
     glyph: stopGlyph,
     label: 'Stopped',
     visitorLine: 'stopped series, and where each one stopped.',

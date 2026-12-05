@@ -126,11 +126,15 @@ app.patch(
     }
     const prefs = await updateSeriesPrefs(user.id, id, update);
     // A skipped episode counts as done for Finished. A snooze, Back to
-    // watching and Watching again (paused null) say the series is being
+    // watching, Watching again (paused null) and Wait for the full season say
+    // the series is being
     // watched: one taken out of In progress by hand (an old Hide) is placed
     // again, or it lands on no shelf. Keep answers for a series In progress
     // already; a stop keeps whatever list holds it
-    const placesAgain = update.paused === 'snooze' || update.paused === null;
+    const placesAgain =
+      update.paused === 'snooze' ||
+      update.paused === null ||
+      Boolean(update.waitSeason);
     if (update.skip || update.unskip || placesAgain) {
       await syncListsForPrefs(user.id, [id]);
     }

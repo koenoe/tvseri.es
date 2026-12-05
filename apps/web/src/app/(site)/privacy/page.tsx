@@ -103,7 +103,8 @@ export default function PrivacyPage() {
                 <Link href="/settings/connected-apps">
                   Settings › Connected apps
                 </Link>{' '}
-                and confirm in its popup.
+                and confirm in its popup (Disney+ skips that once this browser
+                connected it before).
               </li>
               <li>
                 It then sends us that service’s session once, over HTTPS: its
@@ -125,11 +126,12 @@ export default function PrivacyPage() {
                 changes or buys anything.
               </li>
               <li>
-                Its popup asks tvseri.es which services you’ve connected and
-                keeps that answer, each service’s last result and which
-                tvseri.es account it connected in this browser. It doesn’t read
-                your browsing, and runs nothing on a page but the Disney+ step
-                above.
+                To show what’s connected, it asks tvseri.es which services
+                you’ve connected (when installed, when the browser starts, and
+                when its popup or a tvseri.es page asks) and keeps that answer,
+                each service’s last result and which tvseri.es account it
+                connected in this browser. It doesn’t read your browsing, and
+                runs nothing on a page but the Disney+ step above.
               </li>
             </ul>
             <p>

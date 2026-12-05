@@ -17,7 +17,6 @@ export type ToastInput = Readonly<{
   id?: string;
   title: string;
   /** A quiet second line (a first stop says who sees it) */
-  note?: string;
   tone?: 'default' | 'error';
   icon?: 'eye' | 'skipped';
   action?: Readonly<{ label: string; onClick: () => void }>;

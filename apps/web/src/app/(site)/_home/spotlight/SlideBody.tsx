@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 import Badge from '@/components/ui/button/Badge';
+import { PULSE, TextLine } from '@/components/ui/ghost/ghosts';
 import {
   calendarGlyph,
   seasonGlyph,
@@ -61,13 +62,9 @@ const releaseLogoBox = (event: SyntheticEvent<HTMLImageElement>) => {
   event.currentTarget.style.removeProperty(LOGO_RATIO);
 };
 
-/**
- * The hook line's ghost while a signed-in viewer's own line loads: one line
- * tall (`1lh`), so the text that lands takes its place without a shift. A
- * width of its own: its paragraph sizes to it (a share of it was 0 wide)
- */
-const HOOK_GHOST =
-  'hidden h-[1lh] w-72 max-w-full animate-ghost rounded-4 bg-white/10 max-md:mx-auto';
+/** Hidden until the pre-paint rule shows it to a signed-in viewer */
+const HOOK_GHOST = cn('hidden', PULSE);
+const HOOK_GHOST_LINE = 'h-[1lh] max-md:justify-center';
 const SIGNED_IN = { [SIGNED_IN_ONLY]: '' };
 const SIGNED_OUT = { [SIGNED_OUT_ONLY]: '' };
 
@@ -186,7 +183,10 @@ function SlideBody({
       {hookPending ? (
         <p className="m-0 max-w-full truncate text-body text-white/80">
           {hook ? <span {...SIGNED_OUT}>{hook}</span> : null}
-          <span {...SIGNED_IN} aria-hidden className={HOOK_GHOST} />
+          {/* the shared ghost line, one line tall: the text that lands takes its place */}
+          <span {...SIGNED_IN} aria-hidden className={HOOK_GHOST}>
+            <TextLine className={HOOK_GHOST_LINE} width="w-72 max-w-full" />
+          </span>
         </p>
       ) : hook ? (
         <p className="m-0 max-w-full truncate text-body text-white/80">

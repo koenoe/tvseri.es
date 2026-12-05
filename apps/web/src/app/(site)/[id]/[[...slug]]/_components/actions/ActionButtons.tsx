@@ -92,7 +92,6 @@ function useAdminSection(
                 letter: 'T',
               },
             ],
-            note: 'Only you see these',
             onShow: () => wantImages(seriesId),
             title: 'Admin',
           }

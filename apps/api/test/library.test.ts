@@ -794,11 +794,11 @@ describe('Up to date and Snoozed', () => {
   });
 });
 
-describe('a snooze on a series in no list', () => {
-  // Hijack: taken out of In progress by hand long ago, S2 out since; the ⋯
-  // offers Snooze (there is a next episode), and the snooze must land on
-  // Snoozed (In progress and snoozed), not leave the series on no shelf
-  it('places it by its watches, so Snoozed holds it', async () => {
+describe('a series taken out of In progress by hand', () => {
+  // Hijack: hidden from In progress long ago, S2 out since. Snooze, Back to
+  // watching (or Watching again) and Wait for the full season each say it
+  // is being watched, so each lands it on a shelf, never on none
+  const unlisted = () => {
     setup();
     fakeShow({
       id: 14,
@@ -809,33 +809,33 @@ describe('a snooze on a series in no list', () => {
       status: 'Returning Series',
     });
     seedWatched(OWNER, 14, episodes(1, 1, 7));
+  };
+  const answer = async (body: Readonly<Record<string, unknown>>) => {
     const response = await request('/me/series/14/prefs', {
       as: OWNER,
-      body: { paused: 'snooze' },
+      body,
       method: 'PATCH',
     });
     expect(response.status).toBe(200);
+  };
+
+  it('a snooze places it by its watches, so Snoozed holds it', async () => {
+    unlisted();
+    await answer({ paused: 'snooze' });
     expect(ids(await page('snoozed'))).toContain(14);
     expect(ids(await page('watching'))).not.toContain(14);
   });
 
   it('Back to watching (or Watching again) puts it on Watching', async () => {
-    setup();
-    fakeShow({
-      id: 14,
-      seasons: [
-        { airDate: '2023-06-28', episodes: 7 },
-        { airDate: '2026-01-14', episodes: 8 },
-      ],
-      status: 'Returning Series',
-    });
-    seedWatched(OWNER, 14, episodes(1, 1, 7));
-    const response = await request('/me/series/14/prefs', {
-      as: OWNER,
-      body: { paused: null },
-      method: 'PATCH',
-    });
-    expect(response.status).toBe(200);
+    unlisted();
+    await answer({ paused: null });
+    expect(ids(await page('watching'))).toContain(14);
+  });
+
+  it('Wait for the full season places it too', async () => {
+    unlisted();
+    await answer({ waitSeason: 2 });
+    expect(ids(await page('all'))).toContain(14);
     expect(ids(await page('watching'))).toContain(14);
   });
 });

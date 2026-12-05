@@ -70,7 +70,8 @@ describe('the hook line while a signed-in viewer’s own line loads', () => {
     expect(tagline.closest('[data-signed-out-only]')).not.toBeNull();
     const ghost = container.querySelector('[data-signed-in-only]');
     expect(ghost?.getAttribute('aria-hidden')).toBe('true');
-    expect(ghost?.textContent).toBe('');
+    // a ghost line: no words of its own
+    expect(ghost?.textContent).not.toMatch(/\w/);
   });
 
   it('draws the line alone once it is known', () => {

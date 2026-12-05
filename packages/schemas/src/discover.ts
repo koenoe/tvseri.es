@@ -18,7 +18,6 @@ const DEFAULT_DISCOVER_SORT_BY = 'popularity.desc';
 /** TMDB serves at most 500 pages for discover. */
 const MAX_DISCOVER_PAGE = 500;
 
-/** Upper bound for the number of values in a list filter (e.g. `with_genres=18,35`). */
 const MAX_DISCOVER_LIST_VALUES = 20;
 
 /**
@@ -206,8 +205,8 @@ export function normalizeDiscoverQuery(
 }
 
 /**
- * Parses a discover page cursor. A missing cursor means the first page.
- * Returns `null` for anything that isn't an integer within 1..MAX_DISCOVER_PAGE.
+ * A missing cursor means the first page; `null` for anything but an integer
+ * within 1..MAX_DISCOVER_PAGE.
  */
 export function parseDiscoverPage(cursor: string | null | undefined) {
   if (!cursor) {

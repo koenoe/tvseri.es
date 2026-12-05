@@ -27,7 +27,6 @@ export const DependencyMetricSchema = v.object({
 });
 
 const HistogramSchema = v.object({
-  /** Count of values in each histogram bin */
   bins: v.array(v.number()),
 });
 
@@ -58,14 +57,9 @@ const ErrorFields = {
  */
 export const APDEX_T = 300;
 
-/**
- * Apdex statistics for API latency.
- * Based on the open Apdex standard (apdex.org).
- */
+/** Per the open Apdex standard (apdex.org). */
 export const ApdexSchema = v.object({
-  /** Count of requests > 4T (user is frustrated) */
   frustrated: v.number(),
-  /** Count of requests ≤ T (user is satisfied) */
   satisfied: v.number(),
   /**
    * Apdex score (0-1).
@@ -79,7 +73,6 @@ export const ApdexSchema = v.object({
    * - 0.00-0.49: Unacceptable
    */
   score: v.number(),
-  /** Count of requests where T < latency ≤ 4T (user tolerates) */
   tolerating: v.number(),
 });
 
@@ -91,11 +84,8 @@ export const ApdexSchema = v.object({
  * - Slow: >500ms
  */
 export const LatencyRatingsSchema = v.object({
-  /** Count of requests with latency <200ms */
   fast: v.number(),
-  /** Count of requests with latency 200-500ms */
   moderate: v.number(),
-  /** Count of requests with latency >500ms */
   slow: v.number(),
 });
 
@@ -104,11 +94,9 @@ export const PercentileStatsSchema = v.object({
   /** Histogram for accurate multi-day percentile aggregation */
   histogram: v.optional(HistogramSchema),
   ...PercentileFields,
-  /** Latency ratings breakdown for distribution visualisation */
   ratings: v.optional(LatencyRatingsSchema),
 });
 
-/** Daily series point for dependency operation sparklines */
 const DependencyOperationSeriesPointSchema = v.object({
   date: v.string(),
   errorRate: v.number(),
@@ -123,7 +111,6 @@ export const DependencyOperationStatsSchema = v.object({
   histogram: HistogramSchema,
   operation: v.string(),
   ...PercentileFields,
-  /** Daily series for sparkline visualisation */
   series: v.optional(v.array(DependencyOperationSeriesPointSchema)),
 });
 
@@ -222,8 +209,8 @@ export const MetricRecordSchema = v.variant('type', [
 ]);
 
 /**
- * A browser's batch of web vitals. Capped so one request can't enqueue an unbounded number of SQS messages
- * (the browser flushes a handful of metrics per page).
+ * Capped so one request can't enqueue an unbounded number of SQS messages (the
+ * browser flushes a handful of metrics per page).
  */
 export const WebVitalsBatchSchema = v.pipe(
   v.array(WebVitalRecordSchema),
@@ -231,18 +218,11 @@ export const WebVitalsBatchSchema = v.pipe(
 );
 
 export const StatusCodeBreakdownSchema = v.object({
-  /** 4xx client errors */
   clientError: v.number(),
-  /**
-   * Individual status code counts for detailed analysis.
-   * Keys are status codes as strings (e.g., "200", "401", "500").
-   */
+  /** Keys are status codes as strings (e.g., "200", "401", "500"). */
   codes: v.optional(v.record(v.string(), v.number())),
-  /** 3xx redirect responses */
   redirect: v.number(),
-  /** 5xx server errors */
   serverError: v.number(),
-  /** 2xx success responses */
   success: v.number(),
 });
 
@@ -254,7 +234,6 @@ const ApiTopCountrySchema = v.object({
   /** Histogram for accurate multi-day percentile aggregation */
   histogram: HistogramSchema,
   ...PercentileFields,
-  /** Number of requests from this country */
   requestCount: v.number(),
 });
 
@@ -298,10 +277,7 @@ export const ApiMetricAggregateSchema = v.object({
   apdex: ApdexSchema,
   /** YYYY-MM-DD */
   date: v.string(),
-  /**
-   * Dependency latencies (TMDB, DynamoDB, etc.)
-   * Only populated for SUMMARY and ENDPOINT items.
-   */
+  /** Only populated for SUMMARY and ENDPOINT items. */
   dependencies: v.optional(v.record(v.string(), DependencyStatsSchema)),
   /** (4xx + 5xx) / total: a fraction (0-1), unlike the percentages in `ErrorFields` */
   errorRate: v.number(),
@@ -309,21 +285,16 @@ export const ApiMetricAggregateSchema = v.object({
   expiresAt: v.number(),
   /** EndpointTimeIndex: "E#<endpoint>", on the unfiltered pk's endpoint items only */
   GSI1PK: v.optional(v.string()),
-  /** The date */
   GSI1SK: v.optional(v.string()),
   /** PlatformTimeIndex: "P#<platform>", on the unfiltered pk's platform items only */
   GSI2PK: v.optional(v.string()),
-  /** The date */
   GSI2SK: v.optional(v.string()),
   /** CountryTimeIndex: "C#<country>", on the unfiltered pk's country items only */
   GSI3PK: v.optional(v.string()),
-  /** The date */
   GSI3SK: v.optional(v.string()),
   latency: PercentileStatsSchema,
-  /** "<date>", then optionally "#P#<platform>" and "#C#<country>" */
   pk: v.string(),
   requestCount: v.number(),
-  /** "SUMMARY", "E#<endpoint>", or "P#<platform>" / "C#<country>" when pk has no such filter */
   sk: v.string(),
   statusCodes: StatusCodeBreakdownSchema,
   /** Top countries by request count, embedded in endpoint items */
@@ -333,7 +304,6 @@ export const ApiMetricAggregateSchema = v.object({
   type: v.literal('api-aggregate'),
 });
 
-/** Ratings breakdown for a single web vital metric */
 export const WebVitalRatingsSchema = v.object({
   good: v.number(),
   needsImprovement: v.number(),
@@ -341,14 +311,13 @@ export const WebVitalRatingsSchema = v.object({
 });
 
 /**
- * Aggregated stats for a single web vital metric. The histogram's bin edges
- * per metric are in `webVitalHistogram.ts` (@tvseri.es/utils).
+ * The histogram's bin edges per metric are in `webVitalHistogram.ts`
+ * (@tvseri.es/utils).
  */
 export const WebVitalMetricStatsSchema = v.object({
   count: v.number(),
   /**
-   * Histogram for accurate percentile calculation across multiple days.
-   * Optional for backward compatibility with existing data.
+   * For accurate percentiles across days; optional because older data lacks it.
    */
   histogram: v.optional(HistogramSchema),
   ...PercentileFields,
@@ -400,25 +369,20 @@ export const WebVitalAggregateSchema = v.object({
   FCP: WebVitalMetricStatsSchema,
   /** RouteTimeIndex: "R#<route>", on the unfiltered pk's route items only */
   GSI1PK: v.optional(v.string()),
-  /** The date */
   GSI1SK: v.optional(v.string()),
   /** CountryTimeIndex: "C#<country>", on the unfiltered pk's country items only */
   GSI2PK: v.optional(v.string()),
-  /** The date */
   GSI2SK: v.optional(v.string()),
   /** DeviceTimeIndex: "D#<device>", on the unfiltered pk's device items only */
   GSI3PK: v.optional(v.string()),
-  /** The date */
   GSI3SK: v.optional(v.string()),
   INP: WebVitalMetricStatsSchema,
   LCP: WebVitalMetricStatsSchema,
   /** Number of page views (unique metric.id count) */
   pageviews: v.number(),
-  /** "<date>", then optionally "#D#<device>" and "#C#<country>" */
   pk: v.string(),
   /** Real Experience Score (0-100), from the p75s (`computeRESFromStats`) */
   score: v.number(),
-  /** "SUMMARY", "R#<route>", or "C#<country>" / "D#<device>" when pk has no such filter */
   sk: v.string(),
   TTFB: WebVitalMetricStatsSchema,
   /** Top countries, embedded in SUMMARY items */
@@ -545,14 +509,8 @@ const WebVitalsMetricsObject = {
   TTFB: WebVitalMetricStatsSchema,
 };
 
-/**
- * Aggregated metrics for a time period (all 5 web vitals + pageviews/score)
- */
 export const AggregatedMetricsSchema = v.object(WebVitalsMetricsObject);
 
-/**
- * Daily data point for time series charts
- */
 export const MetricSeriesItemSchema = v.object({
   ...WebVitalsMetricsObject,
   date: v.string(),
@@ -605,9 +563,6 @@ const ApiMetricsObject = {
   requestCount: v.number(),
 };
 
-/**
- * Aggregated API metrics for a time period
- */
 export const AggregatedApiMetricsSchema = v.object({
   ...ApiMetricsObject,
   dependencies: v.optional(v.record(v.string(), DependencyStatsSchema)),
@@ -615,9 +570,6 @@ export const AggregatedApiMetricsSchema = v.object({
   throughput: v.number(),
 });
 
-/**
- * Daily data point for API metrics time series charts
- */
 const ApiMetricSeriesItemSchema = v.object({
   ...ApiMetricsObject,
   date: v.string(),
@@ -633,7 +585,6 @@ export const ApiMetricsSummaryResponseSchema = v.object({
   startDate: v.string(),
 });
 
-/** Daily series item for endpoint sparklines */
 const EndpointDailySeriesItemSchema = v.object({
   date: v.string(),
   errorRate: v.number(),
@@ -648,7 +599,6 @@ export const EndpointMetricsSchema = v.object({
   ...ApiMetricsObject,
   dependencies: v.optional(v.record(v.string(), DependencyStatsSchema)),
   endpoint: v.string(),
-  /** Daily metrics for sparkline visualisation */
   series: v.optional(v.array(EndpointDailySeriesItemSchema)),
   throughput: v.number(),
 });

@@ -53,7 +53,6 @@ export const UpNextItemSchema = v.object({
   toWatch: count,
 });
 
-/** One series after a write */
 export const SeriesAfterWriteSchema = v.object({
   /**
    * False when the series' facts aren't stored yet (a write never asks TMDB
@@ -69,7 +68,6 @@ export const SeriesAfterWriteSchema = v.object({
    * leaves those out)
    */
   inProgress: v.boolean(),
-  /** Which shelves it sits on now */
   library: LibraryOnSchema,
   /** The "+ Watchlist / Seen it" control's state (`GET /me/series-states`) */
   seriesState: SeriesViewerStateSchema,
@@ -88,7 +86,6 @@ export const SeriesAfterWriteSchema = v.object({
 export type SeriesAfterWrite = v.InferOutput<typeof SeriesAfterWriteSchema>;
 
 export const WriteStateSchema = v.object({
-  /** The viewer's Library counts after the write */
   counts: LibraryCountsSchema,
   /** Every series the write touched, by its id as a string */
   series: v.record(v.string(), SeriesAfterWriteSchema),

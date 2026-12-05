@@ -20,10 +20,9 @@ const PickItemSchema = readonlyObject({
 export type PickItem = v.InferOutput<typeof PickItemSchema>;
 
 /**
- * `GET /me/home/because-you-watched` and `/me/home/if-you-liked`: the show
- * the row is about and shows like it, minus everything in the viewer's
- * library. `source` is null (and `items` empty) when the viewer has no show
- * to start from.
+ * `GET /me/home/because-you-watched` and `/me/home/if-you-liked`: shows like
+ * the row's show, minus the viewer's library; `source` null (`items` empty)
+ * without a show to start from.
  */
 export const BecauseYouWatchedSchema = readonlyObject({
   items: readonlyArray(PickItemSchema),
@@ -32,7 +31,6 @@ export const BecauseYouWatchedSchema = readonlyObject({
       /** Where the pick came from: a favourite or a finished show */
       from: v.picklist(['favorite', 'watched']),
       id: v.number(),
-      /** The show itself (poster, year, seasons) */
       series: TvSeriesSchema,
       title: v.string(),
     }),
@@ -51,7 +49,6 @@ export const MoreGenreSchema = readonlyObject({
 
 export type MoreGenre = v.InferOutput<typeof MoreGenreSchema>;
 
-/** What opens on the date: a new show, or a returning show's next season */
 const PremiereKindSchema = v.picklist(['new-series', 'season-premiere']);
 
 export type PremiereKind = v.InferOutput<typeof PremiereKindSchema>;
@@ -107,7 +104,6 @@ const SeasonStillSchema = readonlyObject({
   title: v.string(),
 });
 
-/** One show in the Binge calculator's choice */
 const BingeShowSchema = readonlyObject({
   episodeRuntime: v.number(),
   /** Aired episodes, the sum of `seasons` */
@@ -134,10 +130,10 @@ export type ArchiveStanding = v.InferOutput<typeof ArchiveStandingSchema>;
 
 const DidYouKnowFactSchema = readonlyObject({
   /**
-   * Minutes an episode, unrounded: the series facts' total over its
-   * episodes, else the last episode's. The hours are the episodes times it,
-   * so a sentence that states both agrees, and they match the show's length
-   * everywhere else. Absent from a deck cached before it was added.
+   * Minutes an episode, unrounded: the series facts' total over its episodes,
+   * else the last episode's. Hours are episodes times it, so a sentence stating
+   * both agrees, as does the show's length elsewhere. Absent from decks cached
+   * before it existed.
    */
   episodeRuntime: v.optional(v.number()),
   series: TvSeriesSchema,
@@ -147,7 +143,6 @@ const DidYouKnowFactSchema = readonlyObject({
 
 export type DidYouKnowFact = v.InferOutput<typeof DidYouKnowFactSchema>;
 
-/** From the archive's show of the day */
 const archivePickEntries = {
   /** Its place in the all-time top rated list; null when outside the top 20 */
   allTime: v.nullable(ArchiveStandingSchema),
@@ -161,7 +156,6 @@ const ArchivePickSchema = readonlyObject(archivePickEntries);
 
 export type ArchivePick = v.InferOutput<typeof ArchivePickSchema>;
 
-/** Season in stills: one show's season */
 const stillsPickEntries = {
   season: readonlyObject({
     airDate: v.string(),
@@ -363,10 +357,9 @@ export const ToyOfTheDaySchema = readonlyObject({
 export type ToyOfTheDay = v.InferOutput<typeof ToyOfTheDaySchema>;
 
 /**
- * Why a trending show in the spotlight is for this viewer (signed in, the
- * line under the meta row): like a favourite, like a show they finished,
- * like a show they're watching and up to date with, or top rated in its
- * genre and not seen. The web writes the sentence.
+ * Why a trending show in the spotlight suits this signed-in viewer (the line
+ * under the meta row): like a favourite, a finished show or one they're up to
+ * date with, or top rated in its genre and unseen. The web writes the sentence.
  */
 const SpotlightLineSchema = v.pipe(
   v.variant('kind', [

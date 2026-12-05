@@ -1,6 +1,5 @@
 import type { TvSeries } from './tv-series';
 
-/** A whole new series, or a new season of one that ran before */
 export type NewReleaseKind = 'new-season' | 'new-series';
 
 /** One show that premiered (a new series or a new season) in the last week */

@@ -12,15 +12,11 @@ export const episodeCode = (
 ) => `S${pad(ref.seasonNumber)}E${pad(ref.episodeNumber)}`;
 
 /**
- * "E05": an episode inside a season's own list or line, where the season is
- * clear from the context. Same zero-padding as `episodeCode`.
+ * "E05": for a season's own list or line, where the context gives the season.
  */
 export const shortCode = (episodeNumber: number) => `E${pad(episodeNumber)}`;
 
-/**
- * "S03": a season named in a line ("Watching S03", "S04 renewed"). Same
- * zero-padding as `episodeCode`.
- */
+/** "S03": a season named in a line ("Watching S03", "S04 renewed"). */
 export const seasonCode = (seasonNumber: number) => `S${pad(seasonNumber)}`;
 
 /** Episode order, for `sort`: by season, then by episode (S01E10 before S02E01) */

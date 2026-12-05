@@ -13,8 +13,8 @@ import {
 } from './watched';
 
 /**
- * Inputs of the web's marking server actions (`apps/web/src/lib/marking`).
- * Every action validates its arguments with these before it calls the API.
+ * Inputs of the web's marking server actions (`apps/web/src/lib/marking`),
+ * validated before each calls the API.
  */
 
 const count = (max: number) =>
@@ -63,10 +63,9 @@ const episodeList = <T extends v.GenericSchema>(item: T) =>
   );
 
 /**
- * Undo of an unmark: the record exactly as it was. `provider` names where it
- * was watched; the server keeps it only when it is a service it knows.
- * `source` is where the record came from (a sync, Plex, an import, here),
- * so a restored mark keeps its tag.
+ * Undo of an unmark: the record exactly as it was. The server keeps `provider`
+ * only when it's a service it knows; `source` (a sync, Plex, an import, here)
+ * lets a restored mark keep its tag.
  */
 export const RestoreWhenSchema = v.object({
   dateUnknown: v.optional(DateUnknownSchema),
@@ -145,7 +144,6 @@ export const BULK_LIBRARY_OPS = [
 
 export type BulkLibraryOp = (typeof BULK_LIBRARY_OPS)[number];
 
-/** The most shows one bulk action takes */
 export const BULK_LIBRARY_MAX = 50;
 
 export const BulkLibraryInputSchema = v.object({
@@ -165,7 +163,6 @@ export const BulkLibraryInputSchema = v.object({
 
 export type BulkLibraryInput = v.InferInput<typeof BulkLibraryInputSchema>;
 
-/** Which shows a bulk action did, and which failed */
 export type BulkLibraryResult = Readonly<{
   done: ReadonlyArray<number>;
   failed: ReadonlyArray<number>;

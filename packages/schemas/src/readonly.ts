@@ -1,9 +1,8 @@
 import * as v from 'valibot';
 
 /**
- * Response schemas build the `Readonly<>` types the API and the web have
- * always used: an object or array schema whose output is readonly. Only the
- * type changes; parsing is the plain `object`/`array`/`record`.
+ * Response schemas whose output is the `Readonly<>` types the API and the web
+ * use. Only the type changes; parsing is the plain `object`/`array`/`record`.
  */
 export const readonlyObject = <const TEntries extends v.ObjectEntries>(
   entries: TEntries,

@@ -19,10 +19,8 @@ const DaySchema = v.pipe(v.string(), v.isoDate());
  */
 const CalendarEpisodeKindSchema = v.picklist([
   'season-premiere',
-  /** The first episode after a mid-season break */
   'mid-season-return',
   'episode',
-  /** The last episode before a mid-season break */
   'mid-season-finale',
   'season-finale',
   /** The last season's finale of a show TMDB says has ended */

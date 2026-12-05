@@ -102,7 +102,6 @@ const BROWSER_LINK_FAILURES = [
 ] as const;
 export type ConnectionStorage = v.InferOutput<typeof ConnectionStorageSchema>;
 
-/** The body the extension posts to the public link route. */
 export const ConnectionLinkRequestSchema = v.object({
   code: LinkCodeValueSchema,
   cookies: v.pipe(
@@ -144,7 +143,6 @@ export const ConnectionSyncRequestSchema = v.object({
       v.number(),
       v.integer(),
       v.minValue(0),
-      // A day that has started, never one to come
       v.check((since) => since <= Date.now(), 'How far back is in the future'),
     ),
   ),

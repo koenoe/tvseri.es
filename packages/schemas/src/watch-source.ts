@@ -7,25 +7,19 @@ import {
 } from './connection-service';
 
 /**
- * Where a watched episode came from: a connected service's sync, a Plex
- * scrobble, a CSV import, or a mark made here. Stored on every write since
- * History sources shipped (`WatchedItem.source`); older records get theirs
- * from `watchSourceOf`, or none.
+ * Where a watched episode came from. Stored on every write
+ * (`WatchedItem.source`); older records get theirs from `watchSourceOf`, or
+ * none.
  */
 
-/** A sync's source: `<service>-sync`, one per connectable service */
 export type SyncSource = `${ConnectionService}-sync`;
 
 export type WatchSource = SyncSource | 'plex' | 'csv' | 'here';
 
-/** A service's sync source */
 const syncSourceOf = (service: ConnectionService): SyncSource =>
   `${service}-sync`;
 
-/**
- * Every source, in the order Came from lists them: the services in
- * `CONNECTION_SERVICES` order, then Plex, an imported CSV, marked here
- */
+/** In the order Came from lists them. */
 export const WATCH_SOURCES: ReadonlyArray<WatchSource> = [
   ...CONNECTION_SERVICES.map(syncSourceOf),
   'plex',
@@ -43,13 +37,11 @@ export const WatchSourceSchema = v.picklist(WATCH_SOURCES);
  * healed nightly, so a moment's drift is possible.
  */
 export type WatchSourceCounts = Readonly<{
-  /** Every source, 0 included */
   sources: Readonly<Record<WatchSource, number>>;
   /** Older marks nothing names (`watchSourceOf` is undefined) */
   unknown: number;
 }>;
 
-/** The service a sync source came from; null for Plex, CSV and here */
 export const serviceOfSource = (
   source: WatchSource,
 ): ConnectionService | null =>
@@ -72,8 +64,8 @@ const serviceOfSyncTag = (tag: string): ConnectionService | null =>
   }) ?? null;
 
 /**
- * Whether an import id is a sync's tag (`<service>-sync:<id>`, any service):
- * a sync's writes carry one in place of an import id.
+ * A sync's writes carry its tag (`<service>-sync:<id>`, any service) in place
+ * of an import id.
  */
 export const isSyncTag = (tag: string): boolean =>
   serviceOfSyncTag(tag) !== null;
@@ -84,9 +76,7 @@ export const isSyncTag = (tag: string): boolean =>
  */
 export const PLEX_PROVIDER_NAME = 'Plex';
 
-/** The fields of a watched record that say where it came from */
 export type WatchSourceFields = Readonly<{
-  /** Stored on every write since History sources shipped */
   source?: unknown;
   importId?: string | null;
   watchProviderName?: string | null;

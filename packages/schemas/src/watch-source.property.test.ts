@@ -69,7 +69,6 @@ const provider = fc.oneof(
   ),
   fc.string(),
 );
-/** Any record, any field missing */
 const record = fc.record(
   {
     importId: anyImportId,

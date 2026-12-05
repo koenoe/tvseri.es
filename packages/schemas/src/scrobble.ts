@@ -5,11 +5,10 @@ export type JellyfinMetadata = unknown;
 const whole = v.pipe(v.number(), v.integer(), v.minValue(0));
 
 /**
- * What the scrobble Lambda reads from a Plex episode's `Metadata`: the
- * route validates the webhook's with it and queues only these fields (the
- * rest of Plex's metadata is not ours to keep), and the Lambda checks a
- * queued message with it again. The numbers go into TMDB URLs. All
- * optional: an episode Plex couldn't number may still be found by its ids.
+ * A Plex episode's `Metadata` as the route validates and queues it (only these
+ * fields: the rest is not ours to keep) and the scrobble Lambda checks it
+ * again. The numbers go into TMDB URLs. All optional: an episode Plex couldn't
+ * number may still be found by its ids.
  */
 export const PlexMetadataSchema = v.object({
   /** `imdb://tt…`, `tmdb://…`, `tvdb://…` */

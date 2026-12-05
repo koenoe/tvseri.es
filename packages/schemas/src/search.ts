@@ -3,7 +3,6 @@ import * as v from 'valibot';
 import { readonlyArray, readonlyObject } from './readonly';
 import { TvSeriesSchema } from './tv-series';
 
-/** A person in the search panel: a round face, a name and what they're known for */
 const SearchPersonSchema = readonlyObject({
   id: v.number(),
   image: v.string(),

@@ -18,7 +18,7 @@ export const WatchingNowSchema = v.object({
 
 export type WatchingNow = v.InferOutput<typeof WatchingNowSchema>;
 
-/** The six compatibility levels, weakest first */
+/** Weakest first */
 export const TASTE_LEVELS = [
   'very-low',
   'low',
@@ -55,7 +55,6 @@ export type CircleMatch = v.InferOutput<typeof CircleMatchSchema>;
 export const CircleRowSchema = v.object({
   /** You follow them */
   following: v.boolean(),
-  /** They follow you */
   followsYou: v.boolean(),
   id: v.string(),
   match: CircleMatchSchema,
@@ -103,7 +102,6 @@ export const SERIES_CIRCLE_STATES = [
 
 export type SeriesCircleState = (typeof SERIES_CIRCLE_STATES)[number]['state'];
 
-/** The states in their order, strongest first */
 export const SERIES_CIRCLE_STATE_ORDER: ReadonlyArray<SeriesCircleState> =
   SERIES_CIRCLE_STATES.map(({ state }) => state);
 

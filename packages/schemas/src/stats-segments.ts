@@ -1,9 +1,8 @@
-/** Stats segments for the stats page. All dates are UTC unless noted. */
+/** All dates are UTC unless noted. */
 
 /** One calendar month (UTC) of dated regular episodes: History's month header */
 export type StatsMonth = Readonly<{
   episodes: number;
-  /** Sum of the episodes' runtimes */
   minutes: number;
 }>;
 
@@ -115,7 +114,6 @@ export type StatsWhen = Readonly<{
   hours: ReadonlyArray<number>;
   /** Episodes per local weekday, Monday first, 7 values */
   weekdays: ReadonlyArray<number>;
-  /** Episodes counted */
   episodes: number;
   /** Episodes left out: marked watched in bulk (same timestamp as another) */
   bulkExcluded: number;

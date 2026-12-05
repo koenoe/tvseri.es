@@ -39,14 +39,13 @@ export const EpisodeForWatchedSchema = v.object({
 
 export type EpisodeForWatched = v.InferOutput<typeof EpisodeForWatchedSchema>;
 
-/** Earliest plausible watch date: 2000-01-01 */
 export const MIN_WATCHED_AT = Date.UTC(2000, 0, 1);
 /** Some slack for clock skew between the client and the API */
 const MAX_WATCHED_AT_AHEAD_MS = 24 * 60 * 60 * 1000;
 
 /**
- * When an episode was watched (epoch ms): from 2000-01-01 up to a day from
- * now. Future dates would land in the stats of a year that hasn't happened.
+ * Epoch ms, from 2000-01-01 to a day from now: a future date would land in the
+ * stats of a year that hasn't happened.
  */
 export const WatchedAtSchema = v.pipe(
   v.number(),
@@ -81,8 +80,8 @@ export const WatchedItemSchema = v.object({
   seriesId: v.number(),
   slug: v.string(),
   /**
-   * Where it came from, stored on every write since History sources
-   * shipped; read through `watchSourceOf`, which knows older records too
+   * Stored on every write; read it through `watchSourceOf`, which knows older
+   * records too.
    */
   source: v.optional(WatchSourceSchema),
   title: v.string(),

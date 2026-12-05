@@ -1,13 +1,10 @@
 import * as v from 'valibot';
 
 /**
- * Responses for the person page: links, merged credits, career,
- * collaborators, family and awards, Known for and the viewer's watched
- * line. Each answer is a schema (unknown keys stripped) that the API's
- * route tests parse; the types are their outputs.
+ * Each answer is a schema (unknown keys stripped) that the API's route tests
+ * parse; the types are their outputs.
  */
 
-/** A list in an answer: read-only, like the rest of the answer */
 const list = <TItem extends v.GenericSchema>(item: TItem) =>
   v.pipe(v.array(item), v.readonly());
 
@@ -116,7 +113,6 @@ const PersonCareerWeightSchema = v.picklist([1, 2, 3]);
 
 export type PersonCareerWeight = v.InferOutput<typeof PersonCareerWeightSchema>;
 
-/** One row of the Career chart: a series, years across */
 const PersonCareerRowSchema = v.object({
   /** First and last year the show aired (a person's own span is not in TMDB) */
   endYear: v.number(),
@@ -176,7 +172,6 @@ export const PersonCareerSchema = v.object({
 
 export type PersonCareer = Readonly<v.InferOutput<typeof PersonCareerSchema>>;
 
-/** A person who shares shows with the person */
 const PersonCollaboratorSchema = v.object({
   /** As cast: their character with the most episodes across the shared shows, self roles left out ("Lois") */
   character: v.optional(v.string()),
@@ -293,7 +288,6 @@ export type PersonFamilyAndAwards = Readonly<
   v.InferOutput<typeof PersonFamilyAndAwardsSchema>
 >;
 
-/** The viewer's progress in one of the person's shows */
 const PersonWatchedItemSchema = v.object({
   /** Episodes he is credited in (0 when TMDB has no count) */
   episodeCount: v.number(),
@@ -326,7 +320,6 @@ export const PersonWatchedSchema = v.object({
 
 export type PersonWatched = Readonly<v.InferOutput<typeof PersonWatchedSchema>>;
 
-/** The fields every Known for item has */
 const KNOWN_FOR_ITEM = {
   id: v.number(),
   /** The part: the characters, the crew work ("Created, wrote 2 episodes"), or "Film" */

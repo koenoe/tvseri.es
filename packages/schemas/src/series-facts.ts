@@ -3,7 +3,6 @@ import * as v from 'valibot';
 import { readonlyArray, readonlyObject } from './readonly';
 import { EpisodeSchema } from './tv-series';
 
-/** An episode as the series facts keep it */
 const SeriesFactsEpisodeSchema = readonlyObject({
   /** YYYY-MM-DD */
   airDate: v.string(),

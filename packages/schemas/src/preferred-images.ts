@@ -47,7 +47,6 @@ const TmdbImagePathSchema = v.pipe(
   v.regex(/^\/[A-Za-z0-9_-]+\.(?:jpe?g|png|svg|webp)$/),
 );
 
-/** The web's admin save: the pick for one show, paths and colour checked. */
 export const SavePreferredImagesInputSchema = v.object({
   preferred: v.object({
     backdropColor: HexColorSchema,

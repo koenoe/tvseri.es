@@ -23,7 +23,6 @@ export const EXACT_COUNT_BUCKETS: ReadonlySet<DurationBucket> = new Set([
 
 const DurationBucketSchema = v.picklist(DURATION_BUCKETS);
 
-/** A show as the Duration lens draws it: title, episodes, year, length */
 const DurationShowSchema = readonlyObject({
   backdropImage: v.string(),
   id: v.number(),
@@ -44,7 +43,6 @@ export type DurationShow = v.InferOutput<typeof DurationShowSchema>;
 
 const DurationTileSchema = readonlyObject({
   bucket: DurationBucketSchema,
-  /** The number on the tile */
   count: v.number(),
   /** false: an estimate scaled up from a sample of popular shows */
   exact: v.boolean(),
@@ -72,7 +70,6 @@ export type DurationTiles = v.InferOutput<typeof DurationTilesSchema>;
 export const DurationPageSchema = readonlyObject({
   bucket: DurationBucketSchema,
   items: readonlyArray(DurationShowSchema),
-  /** The next page to ask for, null at the end */
   nextPage: v.nullable(v.number()),
   page: v.number(),
 });

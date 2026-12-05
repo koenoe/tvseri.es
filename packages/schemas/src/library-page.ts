@@ -65,7 +65,6 @@ const LIBRARY_SORT_VALUES = [
   'active',
 ] as const satisfies ReadonlyArray<LibrarySort>;
 
-/** Whether `sort` is one of the shelf's sorts */
 export const isLibrarySortOf = <S extends LibraryShelf>(
   shelf: S,
   sort: string,
@@ -210,12 +209,10 @@ export const LibraryItemSchema = v.object({
   /** In-progress shows on Watching, Stopped and Favourites; null elsewhere */
   progress: v.nullable(LibraryProgressSchema),
   /**
-   * On Up to date: when the series is back, as the show page's Next season
-   * says it (`nextSeasonOutlook`): the season and its date when TMDB has
-   * one (while a season airs, its next episode's), else when it is
-   * probably back (`estimate`, null when there is no guess). The web words
-   * it as the show page does ("S05 · probably Mar 2027"). Absent elsewhere,
-   * and when no coming season is known.
+   * On Up to date: when the series is back, as the show page's Next season says
+   * and words it (`nextSeasonOutlook`, "S05 · probably Mar 2027"): TMDB's date
+   * (while a season airs, its next episode's), else `estimate` (null without a
+   * guess). Absent elsewhere, and when no coming season is known.
    */
   returns: v.optional(NextSeasonOutlookSchema),
   slug: v.string(),
@@ -259,8 +256,8 @@ export const LibraryPageSchema = v.object({
 export type LibraryPage = v.InferOutput<typeof LibraryPageSchema>;
 
 /**
- * Each shelf's count, keyed by the shelf (`counts[shelf]`). The two newer
- * shelves are optional on the wire while the web and the API deploy apart.
+ * The two newer shelves are optional on the wire while the web and the API
+ * deploy apart.
  */
 export const LibraryCountsSchema = v.object({
   all: v.number(),

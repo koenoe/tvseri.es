@@ -1,5 +1,3 @@
-/** Responses for the profile page */
-
 import * as v from 'valibot';
 
 import type { ListItem } from './list';
@@ -49,7 +47,6 @@ export const WaitingForItemSchema = v.object({
   nextDate: v.optional(v.string()),
   nextEpisode: v.optional(v.number()),
   nextKind: v.optional(TicketKindSchema),
-  /** The season that is coming (S03) */
   nextSeason: v.number(),
   posterImage: v.string(),
   seriesId: v.number(),
@@ -63,7 +60,6 @@ export type WaitingForItem = Readonly<
   v.InferOutput<typeof WaitingForItemSchema>
 >;
 
-/** The full overview's finished shows that are coming back */
 const WaitingForSchema = readonlyObject({
   /** Dated first (soonest), then renewed by when each is probably back (`byExpectedReturn`) */
   items: readonlyArray(v.pipe(WaitingForItemSchema, v.readonly())),
@@ -115,7 +111,6 @@ export type SharedShowNext = Readonly<
     }
 >;
 
-/** A show in both libraries, with what the two of you have in common */
 export type SharedShow = TasteShow &
   Readonly<{
     /**
@@ -150,7 +145,6 @@ export type SharedShow = TasteShow &
 
 /** One side of "Where your tastes split": a genre only one of you watches */
 export type TasteSplitGenre = Readonly<{
-  /** TMDB genre name */
   genre: string;
   /** TMDB genre id: the row opens its landing */
   genreId: number;
@@ -186,7 +180,6 @@ export type TasteMatchResponse = Readonly<{
   }>;
 }>;
 
-/** One person behind a From your circle pick */
 export type CirclePerson = Readonly<{
   id: string;
   username: string;

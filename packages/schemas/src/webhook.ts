@@ -12,15 +12,13 @@ export type WebhookToken = Readonly<{
   paused?: boolean;
   /** Only this account's plays count ("Whose plays count"); absent = everyone */
   onlyAccount?: ScrobbleAccount;
-  /** The account of the last scrobble received */
   lastAccount?: ScrobbleAccount;
-  /** When the last scrobble was received (epoch ms) */
+  /** Epoch ms */
   lastReceivedAt?: number;
   /**
-   * When this token's key was last written to the API's edge store (epoch
-   * ms), and to which store (its id). Absent on tokens from before the edge
-   * check; a row without them, or marked for a replaced store, gets its key
-   * on the next status read.
+   * When (epoch ms) and to which store (its id) the token's key last reached
+   * the API's edge store. Without them, or marked for a replaced store, the row
+   * gets its key on the next status read.
    */
   edgeAt?: number;
   edgeStore?: string;
@@ -47,9 +45,9 @@ export type WebhookStatus =
       connected: true;
       createdAt: string;
       /**
-       * Whether the URL passes the edge. False only when the token's key is
-       * missing from the edge store and couldn't be written: the URL is
-       * refused until the user creates a new one.
+       * False only when the token's key is missing from the edge store and
+       * couldn't be written: the URL is refused until the user creates a new
+       * one.
        */
       urlWorks: boolean;
       paused: boolean;

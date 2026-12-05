@@ -6,5 +6,4 @@ export const StatsZoneSchema = v.object({
   timeZone: v.string(),
 });
 
-/** `GET /user/:id/stats/zone` */
 export type StatsZone = v.InferOutput<typeof StatsZoneSchema>;

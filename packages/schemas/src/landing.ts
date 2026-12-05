@@ -39,7 +39,6 @@ export type LandingSwitchOption = v.InferOutput<
   typeof LandingSwitchOptionSchema
 >;
 
-/** What every landing's facts carry, `type` naming the landing */
 const landingFactsBase = <const TType extends string>(type: TType) => ({
   /** Every show of the landing on TMDB (with at least one air date) */
   count: v.number(),

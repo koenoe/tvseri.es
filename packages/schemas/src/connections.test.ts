@@ -170,7 +170,6 @@ describe('ConnectionLinkRequestSchema', () => {
     }
   });
 
-  // The extension's renewal failed: it says why, sending no session
   it('takes why the browser had no session to send, and nothing else as one', () => {
     for (const failed of [
       'no-profile',
@@ -193,7 +192,6 @@ describe('ConnectionLinkRequestSchema', () => {
 });
 
 describe('LinkCodeRequestSchema', () => {
-  // How far back is a day that has started: never one to come
   it('refuses a sync from a day in the future', () => {
     expect(
       v.is(LinkCodeRequestSchema, {

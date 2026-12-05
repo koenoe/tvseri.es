@@ -33,8 +33,8 @@ export const canSyncNow = (
 const MANUAL_SYNC_COOLDOWN_MS = 10 * 60_000;
 
 /**
- * When a manual-sync service may sync again: ten minutes after its last
- * full sync; null when it may now. A run under way is the claim's to refuse
+ * Counts from its last full sync; null when it may sync now. A run under way is
+ * the claim's to refuse
  */
 export const manualSyncAgainAt = (
   lastSyncedAt: number | null,

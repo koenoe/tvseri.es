@@ -48,24 +48,20 @@ export const isReservedUsername = (username: string): boolean =>
   RESERVED_USERNAMES.has(username);
 
 /**
- * The longest username a person can choose: a generated handle is at most
- * 25 ("honorable-hummingbird-999"). Usernames chosen
- * before the cap (up to 128) stay valid to read and are never rewritten:
- * only a new choice is checked (`UsernameSchema`).
+ * A generated handle is at most 25 ("honorable-hummingbird-999"). Older
+ * usernames (up to 128) stay valid to read and are never rewritten: only a new
+ * choice is checked (`UsernameSchema`).
  */
 export const USERNAME_MAX_LENGTH = 30;
 
-/** What the form and the API say about a username past the cap */
 export const USERNAME_TOO_LONG = `Use ${USERNAME_MAX_LENGTH} characters or fewer.`;
 
-/** A username's shape: lowercase letters and digits in groups joined by single hyphens */
 const USERNAME_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 /**
- * A new username: its own URL slug (`/u/<username>`), lowercase letters and
- * digits in groups joined by single hyphens, 3 to 30 characters. Lookups
- * slugify, so anything else would be unfindable. For writes only: reads take
- * any stored username.
+ * A new username: its own URL slug (`/u/<username>`). Lookups slugify, so
+ * anything else would be unfindable. For writes only: reads take any stored
+ * username.
  */
 export const UsernameSchema = v.pipe(
   v.string(),

@@ -99,7 +99,7 @@ export const CIRCLE_HINT_VERSION = 1;
  * (`persistShelvesHint`), one entry per browser.
  */
 export const SHELVES_HINT_KEY = 'tvseries:shelves-hint';
-export const SHELVES_HINT_VERSION = 1;
+const SHELVES_HINT_VERSION = 1;
 
 /**
  * What belongs to a signed-in viewer: a browser signed out (the pre-paint

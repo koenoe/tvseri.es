@@ -1,14 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import {
-  buildCatchingUp,
-  buildComingUp,
-  buildHeldLater,
-  buildOutNow,
-  buildPaused,
-  buildUpNext,
-} from './blocks';
+import { buildCatchingUp } from './catchingUp';
+import { buildComingUp, buildHeldLater } from './comingUp';
 import { DAY, day, ep, facts, NOW, range, state, watched } from './fixtures';
+import { buildOutNow } from './outNow';
+import { buildPaused } from './paused';
 import type { ShowInput } from './showState';
+import { buildUpNext } from './upNext';
 
 describe('Wait for the full season', () => {
   // S3: ten weekly episodes from day −42; seven out (the latest yesterday),

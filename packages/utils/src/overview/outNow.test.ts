@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildAlmostDone, buildCatchingUp, buildOutNow } from './blocks';
+import { buildAlmostDone } from './almostDone';
+import { buildCatchingUp } from './catchingUp';
 import { DAY, day, ep, facts, NOW, range, state, watched } from './fixtures';
+import { buildOutNow } from './outNow';
 
 describe('Out now, Season complete, Catching up', () => {
   it('leaves a show in Almost done out of Catching up', () => {

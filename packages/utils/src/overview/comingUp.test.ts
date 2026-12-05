@@ -5,7 +5,7 @@ import type {
 } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { buildComingUp, waitingForLater } from './blocks';
+import { buildComingUp, waitingForLater } from './comingUp';
 import { day, ep, facts, NOW, state } from './fixtures';
 
 describe('Coming up', () => {

@@ -4,15 +4,13 @@ import { describe, expect, it } from 'vitest';
 import { isSnoozed } from '../series/snoozed';
 import { isStopped } from '../series/stopped';
 import { isSetAside } from '../series/wait';
-import {
-  buildAlmostDone,
-  buildCatchingUp,
-  buildOutNow,
-  buildPaused,
-  buildUpNext,
-} from './blocks';
+import { buildAlmostDone } from './almostDone';
+import { buildCatchingUp } from './catchingUp';
 import { DAY, day, facts, NOW } from './fixtures';
+import { buildOutNow } from './outNow';
+import { buildPaused } from './paused';
 import { analyzeShow } from './showState';
+import { buildUpNext } from './upNext';
 
 fc.configureGlobal({ numRuns: 400, seed: 20261130 });
 

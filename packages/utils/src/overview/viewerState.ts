@@ -2,7 +2,7 @@ import type { SeriesFacts, SeriesViewerState } from '@tvseri.es/schemas';
 
 import { caughtUpState } from '../series/caughtUp';
 import { isOver } from '../series/status';
-import { seasonProgress } from './blocks';
+import { seasonProgress } from './shared';
 import type { ShowState } from './showState';
 
 /** Up to date, with the next episode's date when TMDB has one */

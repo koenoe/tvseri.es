@@ -1,14 +1,12 @@
 import type { SeriesFacts } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
-import {
-  buildAlmostDone,
-  buildCatchingUp,
-  buildComingUp,
-  buildOutNow,
-  buildUpNext,
-} from './blocks';
+import { buildAlmostDone } from './almostDone';
+import { buildCatchingUp } from './catchingUp';
+import { buildComingUp } from './comingUp';
 import { day, ep, facts, NOW, range, state, watched } from './fixtures';
+import { buildOutNow } from './outNow';
 import type { ShowInput } from './showState';
+import { buildUpNext } from './upNext';
 
 describe('Time left (the show page’s rule: each episode’s own runtime)', () => {
   // Season 2's lengths vary; the show-level runtime (55) fits none of them

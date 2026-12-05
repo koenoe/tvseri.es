@@ -59,27 +59,24 @@ export {
 export { LibraryQueryError, queryShelf } from './library/shelf';
 export { initialOf, type LibraryLetter } from './library/title';
 export { normalizeSearchQuery } from './normalizeSearchQuery';
+export { buildAlmostDone } from './overview/almostDone';
+export { buildCatchingUp } from './overview/catchingUp';
 export {
-  buildAlmostDone,
-  buildCatchingUp,
   buildComingUp,
   buildHeldLater,
-  buildOutNow,
-  buildPaused,
-  buildUpNext,
   datedLater,
-  isStale,
-  needsNextAirDate,
   returnsSoon,
-  upNextStates,
   waitingForLater,
-} from './overview/blocks';
+} from './overview/comingUp';
+export { buildOutNow } from './overview/outNow';
+export { buildPaused, isStale, needsNextAirDate } from './overview/paused';
 export {
   analyzeShow,
   bingeSeasonOf,
   type ShowState,
   type WatchedEpisode,
 } from './overview/showState';
+export { buildUpNext, upNextStates } from './overview/upNext';
 export { seriesViewerState } from './overview/viewerState';
 export { crewWork } from './person/crewWork';
 export { rankKnownFor } from './person/knownFor';

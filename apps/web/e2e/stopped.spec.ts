@@ -70,7 +70,9 @@ test('the show page: Q latches as Watching again, the line says where, and N end
   // the Remote stays open: Q latched, with where and when
   const latched = menu.getByRole('menuitem', { name: 'Watching again' });
   await expect(latched).toBeVisible();
-  await expect(latched).toContainText(/Stopped at S\d{2}E\d{2} · \w{3} \d{4}/);
+  await expect(latched).toContainText(
+    /Stopped at S\d{2}E\d{2}\s·\s\w{3}\s\d{4}/,
+  );
   await expect(page.getByText(STOPPED_TOAST)).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(

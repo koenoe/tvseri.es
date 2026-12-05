@@ -14,6 +14,12 @@ export type LeaveReason =
   | 'finished'
   /** Watching again (Q latched, a new watch, Select): off Stopped */
   | 'resume'
+  /** Snoozed (S, Paused): off Watching */
+  | 'snooze'
+  /** Stopped while snoozed (Q on the Snoozed shelf): off Snoozed */
+  | 'snooze-stop'
+  /** Back to watching (S latched, a snooze running out): off Snoozed */
+  | 'unsnooze'
   /** Marked from the Watchlist shelf: the API parks its watchlist entry */
   | 'started'
   /** ...and every aired episode is done */
@@ -32,9 +38,12 @@ const COUNT_CHANGE: Readonly<
   'favourites-remove': { favourites: -1 },
   finished: { finished: 1, watching: -1 },
   resume: { stopped: -1, watching: 1 },
+  snooze: { snoozed: 1, watching: -1 },
+  'snooze-stop': { snoozed: -1, stopped: 1 },
   started: { watching: 1, watchlist: -1 },
   'started-finished': { finished: 1, watchlist: -1 },
   stop: { stopped: 1, watching: -1 },
+  unsnooze: { snoozed: -1, watching: 1 },
   'watchlist-remove': { watchlist: -1 },
 };
 
@@ -67,26 +76,56 @@ const reverse = (change: Partial<Record<LibraryShelf, number>>) =>
     Object.entries(change).map(([shelf, by]) => [shelf, -(by ?? 0)]),
   );
 
-/** The shelves the store's stops decide (Watching leaves a stop, Stopped keeps one) */
-const STOP_SHELVES: ReadonlyArray<LibraryShelf> = ['watching', 'stopped'];
+/** What the store says about a series' `paused` answer; absent: nothing */
+type SetAside = Readonly<{
+  /** The store's stopped (`true`) and watching again (`false`) shows */
+  stopped: Readonly<Record<number, boolean>>;
+  /** The seeded shows' snoozes (`useSnoozedShows`) */
+  snoozed: Readonly<Record<number, boolean>>;
+}>;
 
-/** Why a tile on a stop shelf is off it by the store's word; null: on it */
-const offByStop = (
+/**
+ * Why a tile is off its shelf by the store's word; null: on it, or the
+ * store doesn't know. Watching leaves a stop or a snooze, Stopped keeps a
+ * stop, Snoozed keeps a snooze; every other shelf ignores them.
+ */
+const offBySetAside = (
   shelf: LibraryShelf,
-  state: boolean | undefined,
+  id: number,
+  { snoozed, stopped }: SetAside,
 ): LeaveReason | null => {
-  if (state === undefined || !STOP_SHELVES.includes(shelf)) {
-    return null;
-  }
   if (shelf === 'watching') {
-    return state ? 'stop' : null;
+    if (stopped[id] === true) return 'stop';
+    return snoozed[id] === true ? 'snooze' : null;
   }
-  return state ? null : 'resume';
+  if (shelf === 'stopped') {
+    return stopped[id] === false ? 'resume' : null;
+  }
+  if (shelf === 'snoozed' && snoozed[id] === false) {
+    return stopped[id] === true ? 'snooze-stop' : 'unsnooze';
+  }
+  return null;
 };
 
-const isStopReason = (
-  reason: LeaveReason | undefined,
-): reason is 'resume' | 'stop' => reason === 'stop' || reason === 'resume';
+/** Whether the store decides the tile here (see `offBySetAside`) */
+const decides = (shelf: LibraryShelf, id: number, aside: SetAside) =>
+  (shelf === 'watching' &&
+    (aside.stopped[id] !== undefined || aside.snoozed[id] !== undefined)) ||
+  (shelf === 'stopped' && aside.stopped[id] !== undefined) ||
+  (shelf === 'snoozed' && aside.snoozed[id] !== undefined);
+
+const SET_ASIDE_REASONS: ReadonlyArray<LeaveReason> = [
+  'resume',
+  'snooze',
+  'snooze-stop',
+  'stop',
+  'unsnooze',
+];
+
+const isSetAsideReason = (reason: LeaveReason | undefined) =>
+  reason !== undefined && SET_ASIDE_REASONS.includes(reason);
+
+const NONE: Readonly<Record<number, boolean>> = {};
 
 /**
  * A shelf's tiles as they stand on this page: the loaded `items`
@@ -94,7 +133,9 @@ const isStopReason = (
  * a bulk action), and on Watching and Stopped as the marking store's
  * `stopped` says: a stop (Q, Paused, Select) leaves Watching at once, and
  * Watching again (Q latched, a new watch of a regular episode) leaves
- * Stopped; their Undo brings the tile back. The counts move with every
+ * Stopped; on Watching and Snoozed as its `snoozed` says: a snooze (S)
+ * leaves Watching, Back to watching or a stop leaves Snoozed. Their Undo
+ * brings the tile back. The counts move with every
  * leave and come back with it. A new first page (`first`, another object)
  * is a new list (`list`): nothing has left it.
  *
@@ -105,6 +146,7 @@ export default function useShelfTiles({
   first,
   items,
   shelf,
+  snoozed = NONE,
   stopped,
   username,
 }: Readonly<{
@@ -112,6 +154,8 @@ export default function useShelfTiles({
   first: object;
   items: ReadonlyArray<TileView>;
   shelf: LibraryShelf;
+  /** The seeded shows' snoozes (`useSnoozedShows`): true while snoozed */
+  snoozed?: Readonly<Record<number, boolean>>;
   /** The store's stopped (`true`) and watching again (`false`) shows */
   stopped: Readonly<Record<number, boolean>>;
   username: string;
@@ -128,23 +172,22 @@ export default function useShelfTiles({
     setMoving(false);
   }
 
+  const aside = useMemo(() => ({ snoozed, stopped }), [snoozed, stopped]);
   const tiles = useMemo(
     () =>
       items.filter((tile) => {
-        const state = stopped[tile.id];
         const reason = left.get(tile.id);
-        // The store's stop wins over a stop or Watching again leaving (its
+        // The store's stop or snooze wins over a set-aside leaving (its
         // Undo); any other leave (N finishing the show) still stands
         if (
-          state !== undefined &&
-          STOP_SHELVES.includes(shelf) &&
-          (reason === undefined || isStopReason(reason))
+          decides(shelf, tile.id, aside) &&
+          (reason === undefined || isSetAsideReason(reason))
         ) {
-          return offByStop(shelf, state) === null;
+          return offBySetAside(shelf, tile.id, aside) === null;
         }
         return reason === undefined;
       }),
-    [items, left, shelf, stopped],
+    [aside, items, left, shelf],
   );
   const leave = useCallback(
     (ids: ReadonlyArray<number>, reason: LeaveReason, how?: LeaveHow) => {
@@ -173,20 +216,20 @@ export default function useShelfTiles({
     [username],
   );
 
-  // The store's stops move the tiles and the counts: a stop made anywhere on
-  // this page leaves (counted once: a bulk action counted its own), and its
-  // Undo comes back
+  // The store's stops and snoozes move the tiles and the counts: one made
+  // anywhere on this page leaves (counted once: a bulk action counted its
+  // own), and its Undo comes back
   useEffect(() => {
     for (const tile of items) {
       const reason = left.get(tile.id);
-      const off = offByStop(shelf, stopped[tile.id]);
+      const off = offBySetAside(shelf, tile.id, aside);
       if (off && reason === undefined) {
         leave([tile.id], off);
-      } else if (!off && isStopReason(reason)) {
+      } else if (!off && reason !== undefined && isSetAsideReason(reason)) {
         comeBack([tile.id], reason);
       }
     }
-  }, [comeBack, items, leave, left, shelf, stopped]);
+  }, [aside, comeBack, items, leave, left, shelf]);
 
   const settled = useCallback(() => setMoving(false), []);
 

@@ -268,21 +268,22 @@ test.describe('someone else’s Library', () => {
       page.getByRole('button', { name: 'Sort: Binge day' }),
     ).toBeVisible();
 
+    // the long or the narrow words by the tile's width: the spoken ones always
     await expect(
       tiles(page)
         .first()
-        .getByText(/^All 10 out \w{3} \w{3} \d{1,2}$/),
-    ).toBeVisible();
+        .getByText(/^Waiting to binge: all 10 out \w+ \w+ \d{1,2}$/),
+    ).toBeAttached();
 
     await filters.getByRole('button', { name: /^Snoozed/ }).click();
     await page.waitForURL(/\/u\/mira\/library\/watching\?filter=snoozed$/);
     await expect(tiles(page)).toHaveCount(2);
-    // a 158px tile has no room for "Snoozed · back Dec 30": the day alone
+    // "Snoozed · back Dec 30" on a wide tile, "Back Dec 30" on a narrower one
     await expect(
       tiles(page)
         .first()
-        .getByText(/^Back \w{3} \d{1,2}$/),
-    ).toBeVisible();
+        .getByText(/^Snoozed · back \w{3} \d{1,2}$/),
+    ).toBeAttached();
 
     await filters.getByRole('button', { name: /^Snoozed/ }).click();
     await page.waitForURL(/\/u\/mira\/library\/watching$/);

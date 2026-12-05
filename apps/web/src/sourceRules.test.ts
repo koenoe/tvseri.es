@@ -136,3 +136,60 @@ describe('transitions', () => {
     ).toEqual([]);
   });
 });
+
+/** The page container's width: `max-w-page`, 1280px with its padding */
+const PAGE_PX = 1280;
+const PX_PER_REM = 16;
+const PX_PER_SPACING_STEP = 4;
+
+/** A max width: `max-w-180`, `max-w-[973px]`, `max-w-[90rem]`, `max-w-screen-2xl`, or CSS `max-width: 1400px` */
+const MAX_WIDTH =
+  /\bmax-w-(?:(\d+(?:\.\d+)?)\b(?![\w-])|\[(\d+(?:\.\d+)?)(px|rem)\]|(screen)\b)|\bmax-width\s*:\s*(\d+(?:\.\d+)?)(px|rem)\b/g;
+
+/** `file: class` for every max width above the page container's */
+function widerThanPage(sources: ReadonlyArray<Source>): ReadonlyArray<string> {
+  return sources.flatMap(({ file, text }) =>
+    [...withoutComments(text).matchAll(MAX_WIDTH)]
+      .filter(([, steps, bracket, bracketUnit, screen, css, cssUnit]) => {
+        if (screen) {
+          return true;
+        }
+        const px = steps
+          ? Number(steps) * PX_PER_SPACING_STEP
+          : Number(bracket ?? css) *
+            ((bracketUnit ?? cssUnit) === 'rem' ? PX_PER_REM : 1);
+        return px > PAGE_PX;
+      })
+      .map(([match]) => `${file}: ${match}`),
+  );
+}
+
+describe('the page width', () => {
+  it('catches a seeded wider column', () => {
+    expect(
+      widerThanPage([
+        seed(
+          'a.tsx',
+          "'max-w-page max-w-180 max-w-[1472px] max-w-400 max-w-[90rem] max-w-screen-2xl max-w-full'",
+        ),
+        seed('b.css', '.x { max-width: 1400px; } .y { max-width: 600px; }'),
+      ]),
+    ).toEqual([
+      'a.tsx: max-w-[1472px]',
+      'a.tsx: max-w-400',
+      'a.tsx: max-w-[90rem]',
+      'a.tsx: max-w-screen',
+      'b.css: max-width: 1400px',
+    ]);
+  });
+
+  it('stays the page container: 1280px, and nothing is wider', () => {
+    const container = SOURCES.find(
+      ({ file }) => file === 'app/globals.css',
+    )?.text.match(/--container-page:\s*(\d+)px/)?.[1];
+    const message =
+      'The page container is max-w-page (1280px with its padding, a 1216px column); a wider page was tried and reverted';
+    expect(Number(container), message).toBe(PAGE_PX);
+    expect(widerThanPage(SOURCES), message).toEqual([]);
+  });
+});

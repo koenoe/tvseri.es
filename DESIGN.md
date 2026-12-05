@@ -23,7 +23,6 @@ The values live in code. This file says how to use them.
 
 ## Layout
 
-- The page container is `max-w-page` (1280px with its padding, a 1216px column). Don't widen it.
 - Rows and columns that sit side by side keep even heights; a button under one column of two looks broken.
 - Phones get no bottom tab bar: it fights Safari's bottom address bar.
 - Safari colours its toolbar from fixed elements at the top. Nothing is fixed at the top except the header while it floats.

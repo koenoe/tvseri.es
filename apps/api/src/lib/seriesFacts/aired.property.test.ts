@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { airedBySeason } from './aired';
+import { airedBySeason, countedSeasonsAt } from './aired';
 
 fc.configureGlobal({ numRuns: 400, seed: 20261130 });
 
@@ -233,6 +233,84 @@ describe('airedBySeason on shows as they aired (lists-3)', () => {
         }
         if (allOut && over) {
           expect(bySeason).toEqual(truth);
+        }
+      }),
+    );
+  });
+});
+
+/**
+ * Past bug c012869cd: TMDB's last episode a special (dropped from the facts)
+ * left every season's aired count at 0, so a show that had aired read as one
+ * still to premiere and counted its dated, unaired season too.
+ */
+describe('countedSeasonsAt (lists-12)', () => {
+  const facts = fc
+    .record({
+      counts: fc.array(fc.integer({ max: 8, min: 1 }), {
+        maxLength: 4,
+        minLength: 4,
+      }),
+      dates: fc.array(fc.constantFrom(PAST, FUTURE, ''), {
+        maxLength: 4,
+        minLength: 1,
+      }),
+      // TMDB's last episode a special, or missing: the facts hold none
+      lastIn: fc.option(fc.nat(), { nil: null }),
+      status: fc.constantFrom(
+        'Returning Series',
+        'Canceled',
+        'Ended',
+        'In Production',
+      ),
+    })
+    .map(({ counts, dates, lastIn, status }) => {
+      // Seasons air in order: none still to start comes before one that aired
+      const inOrder = [
+        ...dates.filter((date) => date !== FUTURE),
+        ...dates.filter((date) => date === FUTURE),
+      ];
+      const seasons = inOrder.map((airDate, index) => ({
+        airDate,
+        episodeCount: counts[index]!,
+        seasonNumber: index + 1,
+      }));
+      const aired = seasons.filter((season) => season.airDate === PAST);
+      const lastSeason =
+        lastIn === null || aired.length === 0
+          ? null
+          : aired[lastIn % aired.length]!;
+      return {
+        lastEpisodeToAir: lastSeason && {
+          airDate: PAST,
+          episodeNumber: 1 + (lastIn! % lastSeason.episodeCount),
+          runtime: null,
+          seasonNumber: lastSeason.seasonNumber,
+        },
+        nextEpisodeToAir: null,
+        seasons,
+        status,
+      };
+    });
+
+  it('lists-12: counts every season whose air date has passed, and none still to start once one has, whatever TMDB names as last aired', () => {
+    fc.assert(
+      fc.property(facts, (show) => {
+        const counted = new Set(
+          countedSeasonsAt(show, NOW).map((season) => season.seasonNumber),
+        );
+        const started = show.seasons.filter(
+          (season) => season.airDate === PAST,
+        );
+        for (const season of started) {
+          expect(counted.has(season.seasonNumber)).toBe(true);
+        }
+        if (started.length > 0) {
+          for (const season of show.seasons) {
+            if (season.airDate === FUTURE) {
+              expect(counted.has(season.seasonNumber)).toBe(false);
+            }
+          }
         }
       }),
     );

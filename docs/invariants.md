@@ -170,6 +170,7 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | lists-8, lists-9 | resyncShow: writes the summary and places the show independently (one failing never skips the other), and never takes a watched show TMDB lists nothing aired for out of its lists | `apps/api/test/listSync.property.test.ts` |
 | lists-10 | the watchlist entry is parked while the show is watched, and put back at its place only once nothing regular is | `apps/api/src/lib/listSync/writes.property.test.ts`, `apps/api/test/listSync.property.test.ts` |
 | lists-11 | the stream places a show while TMDB is down: places it from its stored facts by the same aired rule | `apps/api/test/listSyncTmdb.property.test.ts` |
+| lists-12 | the seasons every total counts: every season whose air date has passed, and none still to start once one has, whatever TMDB names as last aired | `apps/api/src/lib/seriesFacts/aired.property.test.ts` |
 | marking-1 | episode codes: round-trip: parse(code(ref)) is ref | `packages/schemas/src/episode-code.property.test.ts` |
 | marking-2 | the Watched key formats: an episode sort key parses back to its show, season and episode | `apps/api/src/lib/db/watched/watched.property.test.ts` |
 | marking-3 | applyOp: mark, unmark, skip and unskip do what they say and nothing else | `apps/web/src/lib/marking/state.property.test.ts` |

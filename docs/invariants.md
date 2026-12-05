@@ -206,7 +206,7 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | marking-31 | pressMark: one press per write: no multi-click, one per key, none at a pending press’s spot, re-armed when it settles | `apps/web/src/lib/marking/pressGate.property.test.ts` |
 | marking-32 | the overview when a Watched read fails: fails the request instead of drawing the shows as unwatched | `apps/api/test/overviewWatchedRead.property.test.ts`, `apps/web/src/lib/marking/commands/refuseUnavailable.property.test.ts` |
 | marking-33 | lastWatchOf: is one record’s episode and date: the newest dated regular watch, highest on a tie | `packages/utils/src/series/progress.property.test.ts` |
-| marking-34 | useLiveUpNext: follows every mark through the store with the page’s clock, never its own | `apps/web/src/lib/marking/hooks.property.test.tsx`, `apps/web/src/lib/marking/upNext.property.test.ts` |
+| marking-34 | useLiveUpNext: follows every mark through the store with the page’s clock, never its own | `apps/web/src/lib/marking/hooks.property.test.tsx` |
 | marking-35 | the picker’s dates: Yesterday, Last weekend and a picked day are never after now | `apps/web/src/lib/marking/when.property.test.ts` |
 | marking-36 | toPercentage: is 0 only for nothing, 100 only for everything, else at least 1 and rounded down | `apps/web/src/lib/marking/progress.property.test.ts` |
 | marking-37 | the library hint: holds every show with history: finished, in progress or started at all | `apps/web/src/lib/marking/libraryHint.property.test.ts` |

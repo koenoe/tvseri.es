@@ -14,7 +14,7 @@ import {
   openBefore,
   openEpisodes,
   openInSeason,
-  seasonCountsOf,
+  progressOf,
   seriesProgress,
   toPercentage,
   upToPlan,
@@ -213,9 +213,11 @@ describe('the show page’s counts (marking-23, marking-24)', () => {
           aired.filter((ref) => view.watched[code(ref)]).length,
         );
         for (const season of view.seasons.filter((s) => s.seasonNumber > 0)) {
-          const counts = seasonCountsOf(view, season.seasonNumber);
+          const counts = progressOf(view).seasons.find(
+            (each) => each.seasonNumber === season.seasonNumber,
+          );
           const inSeason = airedInSeason(view, season.seasonNumber);
-          expect(counts.watched).toBe(
+          expect(counts?.watched).toBe(
             inSeason.filter((ref) => view.watched[code(ref)]).length,
           );
           // numbered on: the season runs first..first+aired-1, nothing below
@@ -237,8 +239,10 @@ describe('the show page’s counts (marking-23, marking-24)', () => {
     fc.assert(
       fc.property(progressBase, (view) => {
         const state = liveControlState(NEW_TO_YOU, view, null, view.seriesId);
+        // nothing aired: the API can't place it, the streamed state stays
+        const placeable = seriesProgress(view).aired > 0;
         expect(['new', 'watchlist'].includes(state.kind)).toBe(
-          !isStarted(view),
+          !(isStarted(view) && placeable),
         );
       }),
     );

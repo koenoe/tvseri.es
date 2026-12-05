@@ -40,6 +40,7 @@ const item: UpNextItem = {
   posterImage: '/p.jpg',
   runtime: 40,
   season: 2,
+  seasonDone: 1,
   seasonFinale: false,
   // Season 2's lengths vary; E05 and E06 haven't aired (no runtime yet)
   seasonRuntimes: [50, 40, 45, 55, 0, 0],
@@ -57,8 +58,61 @@ describe('liveUpNext', () => {
     expect(liveUpNext(item, undefined)).toBe(item);
   });
 
-  it('is the server item while its episode is not marked', () => {
+  it('a seed that agrees is the server item itself (a warm-up never redraws)', () => {
     expect(liveUpNext(item, view())).toBe(item);
+    // an older answer, without the season's done count
+    const { seasonDone: _, ...older } = item;
+    expect(liveUpNext(older, view())).toBe(older);
+  });
+
+  it('a seed a day behind on release day keeps the item: the overview saw its episodes aired', () => {
+    const behind = view({
+      seasons: [
+        { airedEpisodeCount: 3, episodeCount: 3, seasonNumber: 1 },
+        { airedEpisodeCount: 1, episodeCount: 4, seasonNumber: 2 },
+      ],
+    });
+    expect(liveUpNext(item, behind)).toBe(item);
+  });
+
+  it('an unmark before its episode moves it back, as the next load does', () => {
+    const { S01E02: _, ...watched } = view().watched;
+    expect(liveUpNext(item, view({ watched }))).toEqual({
+      ...item,
+      airDate: undefined,
+      code: 'S01E02',
+      episode: 2,
+      episodeTitle: undefined,
+      isLatest: false,
+      runtime: null,
+      season: 1,
+      seasonDone: 2,
+      seasonRuntimes: undefined,
+      seasonTotal: 3,
+      seasonWatched: 2,
+      timeLeftMinutes: null,
+      toWatch: 1,
+    });
+  });
+
+  it('a mark later in the season recounts it, on the same episode', () => {
+    const marked = view({
+      watched: { ...view().watched, S02E04: { runtime: 0, watchedAt: NOW } },
+    });
+    expect(liveUpNext(item, marked)).toEqual({
+      ...item,
+      lastWatchedAt: NOW,
+      lastWatchedCode: 'S02E04',
+      seasonDone: 2,
+      seasonWatched: 2,
+      // E02 + E03
+      timeLeftMinutes: 85,
+      toWatch: 2,
+    });
+  });
+
+  it('leaves Up next once nothing regular is watched: the show leaves In progress', () => {
+    expect(liveUpNext(item, view({ watched: {} }))).toBeNull();
   });
 
   it('moves on to the next episode after a mark', () => {
@@ -94,6 +148,31 @@ describe('liveUpNext', () => {
     expect(liveUpNext(back, marked)).not.toHaveProperty('allOutOn');
   });
 
+  it('keeps the comeback while the wait is still kept for its season', () => {
+    const waited = view({
+      prefs: {
+        firstTrackingAnsweredAt: null,
+        neverAskBefore: false,
+        waitSeason: { at: NOW - 30 * DAY, season: 2, until: null },
+      },
+    });
+    const { S01E01: _, ...watched } = waited.watched;
+    const back = { ...item, allOutOn: '2026-11-11' };
+    // an unmark in another season ends no wait; the tile moves back to it
+    expect(liveUpNext(back, { ...waited, watched })).not.toHaveProperty(
+      'allOutOn',
+    );
+    const recounted = {
+      ...waited,
+      skipped: ['S02E04' as const],
+    };
+    expect(liveUpNext(back, recounted)).toMatchObject({
+      allOutOn: '2026-11-11',
+      code: 'S02E02',
+      toWatch: 2,
+    });
+  });
+
   it('says Last watched from the newest dated regular watch, never a special', () => {
     const marked = view({
       watched: {
@@ -122,6 +201,7 @@ describe('liveUpNext', () => {
   });
 
   it('says nothing about time once it moves on to another season', () => {
+    const onShortS2 = { ...item, seasonTotal: 2, toWatch: 1 };
     const marked = view({
       seasons: [
         { airedEpisodeCount: 3, episodeCount: 3, seasonNumber: 1 },
@@ -130,7 +210,7 @@ describe('liveUpNext', () => {
       ],
       watched: { ...view().watched, S02E02: { runtime: 0, watchedAt: NOW } },
     });
-    expect(liveUpNext(item, marked)).toMatchObject({
+    expect(liveUpNext(onShortS2, marked)).toMatchObject({
       code: 'S03E01',
       runtime: null,
       seasonRuntimes: undefined,
@@ -259,20 +339,48 @@ describe('liveUpNext', () => {
         seasonNumber: 2,
       },
     ];
-    const onS1 = { ...item, code: 'S01E03', episode: 3, season: 1 };
+    const onS1 = {
+      ...item,
+      code: 'S01E03',
+      episode: 3,
+      season: 1,
+      seasonDone: 2,
+      seasonTotal: 3,
+      toWatch: 1,
+    };
     const moved = liveUpNext(
       onS1,
-      view({ seasons, watched: { S01E03: { runtime: 0, watchedAt: NOW } } }),
+      view({
+        seasons,
+        watched: {
+          S01E01: { runtime: 0, watchedAt: NOW },
+          S01E02: { runtime: 0, watchedAt: NOW },
+          S01E03: { runtime: 0, watchedAt: NOW },
+        },
+      }),
     );
     expect(moved).toMatchObject({ code: 'S02E04', firstEpisodeNumber: 4 });
     const back = liveUpNext(
-      { ...item, code: 'S02E06', episode: 6, firstEpisodeNumber: 4 },
+      {
+        ...item,
+        code: 'S02E06',
+        episode: 6,
+        firstEpisodeNumber: 4,
+        seasonDone: 2,
+        seasonTotal: 3,
+        toWatch: 1,
+      },
       view({
         seasons: [
           ...seasons,
           { airedEpisodeCount: 2, episodeCount: 2, seasonNumber: 3 },
         ],
         watched: {
+          S01E01: { runtime: 0, watchedAt: NOW },
+          S01E02: { runtime: 0, watchedAt: NOW },
+          S01E03: { runtime: 0, watchedAt: NOW },
+          S02E04: { runtime: 0, watchedAt: NOW },
+          S02E05: { runtime: 0, watchedAt: NOW },
           S02E06: { runtime: 0, watchedAt: NOW },
         },
       }),
@@ -291,19 +399,6 @@ describe('liveUpNext', () => {
       },
     });
     expect(liveUpNext(item, caughtUp)).toBeNull();
-  });
-
-  it('never moves on a seed alone, even one that disagrees', () => {
-    // The store thinks less has aired, or has an older history: no mark of
-    // the item's episode, so the overview's item stands
-    const disagrees = view({
-      seasons: [
-        { airedEpisodeCount: 3, episodeCount: 3, seasonNumber: 1 },
-        { airedEpisodeCount: 1, episodeCount: 6, seasonNumber: 2 },
-      ],
-      watched: {},
-    });
-    expect(liveUpNext(item, disagrees)).toBe(item);
   });
 
   it('skips past episodes already marked after the item', () => {

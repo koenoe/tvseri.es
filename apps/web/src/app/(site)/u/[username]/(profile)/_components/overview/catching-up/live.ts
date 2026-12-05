@@ -47,13 +47,12 @@ function runMarks(item: CatchingUpItem, view: SeriesBase | undefined) {
 
 /**
  * A Catching up item (`GET /me/overview`) as the marking store has the show
- * now, the way `liveUpNext` follows Up next. Anchored on the episodes the
- * API sent: while none of them has a mark and nothing before them was
- * opened again, the server's item, untouched. Otherwise the marked ones
- * leave the run and the next ones slide into their spots: the rest of the
- * codes sent, then the show's open episodes after them from the store (the
- * API sends eight), so the run never runs dry before the next overview
- * comes. Episodes before the codes sent that are open again (an Undo after
+ * now. Anchored on the episodes the API sent: while none of them has a mark
+ * and nothing before them was opened again, the server's item, untouched.
+ * Otherwise the marked ones leave the run and the next ones slide into
+ * their spots: the rest of the codes sent, then the show's open episodes
+ * after them from the store (the API sends eight), so the run never runs
+ * dry before the next overview comes. Episodes before the codes sent that are open again (an Undo after
  * the overview was read) come first. The count, the time left (each marked
  * episode's own runtime; none where a runtime isn't known) and Next up
  * follow; an Undo or a failed write brings them back. `null` when nothing

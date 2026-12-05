@@ -10,6 +10,7 @@ import {
   firstEpisodeOf,
   hasAiredAt,
   isDone,
+  listStateOf,
   type ShowProgress,
   seasonCounts,
   showProgress,
@@ -46,7 +47,7 @@ const toProgressSeason = (season: SeasonInfo) => ({
 });
 
 /** The view's progress by the shared rule (`showProgress`) */
-function progressOf(series: SeriesMarks): ShowProgress {
+export function progressOf(series: SeriesMarks): ShowProgress {
   const cached = progressCache.get(series);
   if (cached) {
     return cached;
@@ -195,17 +196,6 @@ const NO_COUNTS = {
 } as const;
 
 /**
- * A regular season's counts by the shared rule (none for a season the show
- * doesn't list): watched and done count its aired episodes only, so a record
- * outside them (a made-up code below the first number on a show TMDB numbers
- * on across seasons, an episode yet to air) doesn't count.
- */
-export const seasonCountsOf = (series: SeriesMarks, seasonNumber: number) =>
-  progressOf(series).seasons.find(
-    (season) => season.seasonNumber === seasonNumber,
-  ) ?? NO_COUNTS;
-
-/**
  * A watched (or done) share as a whole percent, the one rule for every place that
  * prints it: rounded down, but 1 once anything is watched; 0 only when
  * nothing is and 100 only when everything is.
@@ -272,6 +262,35 @@ export const caughtUpOf = (
   seriesProgress(series).isFinished
     ? caughtUpState({ over: series.over })
     : null;
+
+/** Where the API's list rule places a show (`listStateOf`, `caughtUpState`) */
+export type Placement = Readonly<{
+  inProgress: boolean;
+  /** Caught up: Finished, and Up to date too */
+  finished: boolean;
+  /** Caught up on a series still running: the Finished subset in Up to date */
+  upToDate: boolean;
+}>;
+
+/**
+ * The lists the API places the show in for these marks; null for a started
+ * show with nothing aired, which it can't place (its lists stay as they were)
+ */
+export function placementOf(
+  series: SeriesMarks & Pick<SeriesBase, 'over'>,
+): Placement | null {
+  const progress = progressOf(series);
+  const state = listStateOf(progress);
+  if (progress.started && state === 'none') {
+    return null;
+  }
+  const finished = state === 'watched';
+  return {
+    finished,
+    inProgress: state === 'in_progress',
+    upToDate: finished && caughtUpState(series) === 'up-to-date',
+  };
+}
 
 /**
  * A regular season that reads "Watched": every announced episode aired, and

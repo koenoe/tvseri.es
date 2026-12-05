@@ -49,7 +49,7 @@ const WATCHING: ControlState = {
   kind: 'watching',
   next: { episodeNumber: 4, seasonNumber: 2 },
   onWatchlist: false,
-  seasonTotal: 15,
+  seasonTotal: 6,
   seasonWatched: 3,
 };
 
@@ -76,7 +76,7 @@ describe('toControlState: the API’s state to what a control draws', () => {
       toControlState({
         next: { episodeNumber: 4, seasonNumber: 2 },
         onWatchlist: false,
-        seasonTotal: 15,
+        seasonTotal: 6,
         seasonWatched: 3,
         state: 'watching',
       }),
@@ -122,7 +122,7 @@ describe('toControlState: up to date', () => {
 });
 
 describe('isOnWatchlist', () => {
-  it('is on for the watchlist and for a started show whose entry is parked', () => {
+  it('is on for the watchlist and for any state the API reads an entry for', () => {
     expect(isOnWatchlist({ kind: 'watchlist', onWatchlist: true })).toBe(true);
     expect(isOnWatchlist({ ...WATCHING, onWatchlist: true })).toBe(true);
     expect(isOnWatchlist(WATCHING)).toBe(false);
@@ -177,9 +177,37 @@ describe('liveControlState: the server’s state until the tab knows better', ()
     ).toBe(NEW_TO_YOU);
   });
 
-  it('a seeded show that agrees keeps the streamed facts (a warm-up never redraws)', () => {
+  it('a seeded show that agrees keeps the streamed state (a warm-up never redraws)', () => {
     const seeded = view([...all(1, 8), 'S02E01', 'S02E02', 'S02E03']);
     expect(liveControlState(WATCHING, seeded, null, ID)).toBe(WATCHING);
+  });
+
+  it('a seed a day behind on release day keeps the streamed state: its next episode aired', () => {
+    // the series answer still says S2 has 3 of 4 out; the server read E04 aired, of 6
+    const behind = view([...all(1, 8), 'S02E01', 'S02E02', 'S02E03'], false, [
+      { airedEpisodeCount: 8, episodeCount: 8, seasonNumber: 1 },
+      { airedEpisodeCount: 3, episodeCount: 4, seasonNumber: 2 },
+    ]);
+    expect(liveControlState(WATCHING, behind, null, ID)).toBe(WATCHING);
+  });
+
+  it('a mark past Continue’s episode recounts the season, as the server does', () => {
+    const seeded = view([...all(1, 8), 'S02E01', 'S02E02', 'S02E03', 'S02E05']);
+    expect(liveControlState(WATCHING, seeded, null, ID)).toEqual({
+      ...WATCHING,
+      seasonWatched: 4,
+    });
+  });
+
+  it('the first mark of a show on the watchlist takes it off: the API parks the entry', () => {
+    const listed: ControlState = { kind: 'watchlist', onWatchlist: true };
+    expect(liveControlState(listed, view(['S01E01'], true), null, ID)).toEqual({
+      kind: 'watching',
+      next: { episodeNumber: 2, seasonNumber: 1 },
+      onWatchlist: false,
+      seasonTotal: 8,
+      seasonWatched: 1,
+    });
   });
 
   it('a mark moves Continue on, with the season’s count from the marks', () => {
@@ -253,6 +281,13 @@ describe('liveControlState: the server’s state until the tab knows better', ()
     expect(
       liveControlState(upToDate, view([...all(1, 8), ...all(2, 6)]), null, ID),
     ).toBe(upToDate);
+  });
+
+  it('a show started with nothing aired keeps the streamed state: the API can’t place it', () => {
+    const unaired = view(['S01E01'], false, [
+      { airedEpisodeCount: 0, episodeCount: 8, seasonNumber: 1 },
+    ]);
+    expect(liveControlState(NEW_TO_YOU, unaired, null, ID)).toBe(NEW_TO_YOU);
   });
 
   it('a show started only past its aired episodes is watching, as the lists have it', () => {

@@ -12,10 +12,12 @@ import { describe, expect, it } from 'vitest';
  */
 const MODULES = {
   'components/remote/keys': () => import('@/components/remote/keys'),
+  'lib/marking/controlState': () => import('@/lib/marking/controlState'),
   'lib/marking/copy': () => import('@/lib/marking/copy'),
   'lib/marking/history/chips': () => import('@/lib/marking/history/chips'),
   'lib/marking/history/status': () => import('@/lib/marking/history/status'),
   'lib/marking/recordStubText': () => import('@/lib/marking/recordStubText'),
+  'lib/marking/upNext': () => import('@/lib/marking/upNext'),
   'lib/marking/upTo': () => import('@/lib/marking/upTo'),
   'lib/series/episodes/facts': () => import('@/lib/series/episodes/facts'),
   'lib/series/episodes/format': () => import('@/lib/series/episodes/format'),

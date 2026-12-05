@@ -3,10 +3,12 @@ import type {
   LibraryIds,
   SeriesViewerState,
 } from '@tvseri.es/schemas';
-import { caughtUpState } from '@tvseri.es/utils';
+import { firstEpisodeOf, seriesViewerState } from '@tvseri.es/utils';
 
 import { librarySets } from './librarySets';
-import { nextEpisode, seasonCountsOf, seriesProgress } from './progress';
+import { placementOf, progressOf } from './progress';
+import { withServerSeason } from './serverSeason';
+import { withParkedWatchlist } from './state';
 import type { SeriesBase } from './types';
 
 /*
@@ -17,8 +19,8 @@ import type { SeriesBase } from './types';
 /**
  * What the marking controls draw for one series (`MarkControl`,
  * `WatchlistToggle`): the viewer's state, reduced to what a control shows.
- * `onWatchlist` is kept in every state: the watchlist-only control is "on"
- * for a started show whose watchlist entry is parked.
+ * `onWatchlist` is the watchlist entry the API reads, kept in every state;
+ * a started show's entry is parked (`withParkedWatchlist`), so it is off.
  */
 export type ControlState = Readonly<
   | { kind: 'new'; onWatchlist: boolean }
@@ -82,7 +84,7 @@ export function toControlState(state: SeriesViewerState): ControlState {
   }
 }
 
-/** The watchlist-only control's answer: on the watchlist, parked entry included */
+/** The watchlist-only control's answer: on the watchlist */
 export const isOnWatchlist = (state: ControlState): boolean =>
   state.kind === 'watchlist' || state.onWatchlist;
 
@@ -109,63 +111,72 @@ function membershipIn(ids: LibraryIds, seriesId: number): Membership {
   return sets.watchlist.has(seriesId) ? 'watchlist' : 'new';
 }
 
-/** The state a seeded show's marks give (the store's view) */
-function stateOfView(view: SeriesBase, streamed: ControlState): ControlState {
-  const progress = seriesProgress(view);
-  if (!progress.started) {
-    const listed = view.status?.isWatchlisted ?? streamed.onWatchlist;
-    return listed
-      ? { kind: 'watchlist', onWatchlist: true }
-      : { kind: 'new', onWatchlist: false };
+/**
+ * What the streamed state proves of its next episode's season: it aired up
+ * to that episode, and the season has the count it said
+ */
+function withStreamedSeason(
+  view: SeriesBase,
+  streamed: ControlState,
+): SeriesBase {
+  if (streamed.kind !== 'watching' || !streamed.next) {
+    return view;
   }
-  // a started show's watchlist entry is parked: only the server's read knows it
-  const { onWatchlist } = streamed;
-  const next = progress.isFinished ? null : nextEpisode(view);
-  if (next) {
-    const season = view.seasons.find(
-      (item) => item.seasonNumber === next.seasonNumber,
-    );
-    return {
-      kind: 'watching',
-      next,
-      onWatchlist,
-      seasonTotal: season?.episodeCount ?? null,
-      seasonWatched: seasonCountsOf(view, next.seasonNumber).watched,
-    };
-  }
-  if (streamed.kind === 'up-to-date') {
-    return streamed;
-  }
-  // caught up: Finished only once the series is over (`caughtUpState`)
-  return caughtUpState({ over: view.over }) === 'finished'
-    ? { kind: 'finished', onWatchlist }
-    : { kind: 'up-to-date', nextAirDate: null, onWatchlist };
+  const { episodeNumber, seasonNumber } = streamed.next;
+  const season = view.seasons.find(
+    (candidate) => candidate.seasonNumber === seasonNumber,
+  );
+  return season
+    ? withServerSeason(view, {
+        airedCount: episodeNumber - firstEpisodeOf(season) + 1,
+        episodeCount: streamed.seasonTotal ?? 0,
+        seasonNumber,
+      })
+    : view;
 }
 
-const sameEpisode = (a: EpisodeRef | null, b: EpisodeRef | null) =>
-  a?.seasonNumber === b?.seasonNumber && a?.episodeNumber === b?.episodeNumber;
-
-/** Same state as far as a control can tell from the marks (kind and next episode) */
-function sameAsStreamed(live: ControlState, streamed: ControlState): boolean {
-  if (
-    live.kind !== streamed.kind ||
-    live.onWatchlist !== streamed.onWatchlist
-  ) {
-    return false;
+/**
+ * The state the tab's marks give a seeded show, by the API's rules: its
+ * lists (`placementOf`), its watchlist entry parked once a regular episode
+ * is watched (`withParkedWatchlist`) and the viewer's state
+ * (`seriesViewerState`). Null when the API can't place it (started, nothing
+ * aired): it keeps the lists, and the control the server's state.
+ */
+function stateOfView(
+  view: SeriesBase,
+  streamed: ControlState,
+): ControlState | null {
+  const seen = withStreamedSeason(view, streamed);
+  const placement = placementOf(seen);
+  if (!placement) {
+    return null;
   }
-  return live.kind === 'watching' && streamed.kind === 'watching'
-    ? sameEpisode(live.next, streamed.next)
-    : true;
+  const listed = withParkedWatchlist(view).status?.isWatchlisted;
+  return toControlState(
+    seriesViewerState({
+      ...placement,
+      onWatchlist: listed ?? streamed.onWatchlist,
+      series: {
+        // TMDB's next episode isn't in the store: the server's date stands
+        nextAirDate:
+          streamed.kind === 'up-to-date' ? streamed.nextAirDate : null,
+        over: view.over,
+        progress: () => progressOf(seen),
+        seasons: seen.seasons,
+      },
+    }),
+  );
 }
 
 /**
  * The control's state now: the server's (`streamed`) until this tab knows
  * better. A seeded show (the store's `view`: a press, a hover warm-up, a
- * mark anywhere in the tab) decides, but while it agrees with the server on
- * the kind and the next episode the server's state stays, with its facts
- * (the next air date, the season's count), so a warm-up never redraws a
- * control. Without a view, the library ids can only move a series between
- * new and the watchlist (a list press); for the rest the server knows more.
+ * mark anywhere in the tab) decides by the API's rules, with what the
+ * server's state proves (its next episode aired, its season's count, the
+ * next air date) kept, so a warm-up that agrees returns `streamed` itself
+ * and never redraws a control. Without a view, the library ids can only
+ * move a series between new and the watchlist (a list press); for the rest
+ * the server knows more.
  */
 export function liveControlState(
   streamed: ControlState,
@@ -175,7 +186,9 @@ export function liveControlState(
 ): ControlState {
   if (view && !view.unavailable) {
     const live = stateOfView(view, streamed);
-    return sameAsStreamed(live, streamed) ? streamed : live;
+    return live === null || controlKey(live) === controlKey(streamed)
+      ? streamed
+      : live;
   }
   if (!library) {
     return streamed;

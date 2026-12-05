@@ -125,10 +125,11 @@ export function useSeriesViews(
 
 /**
  * Up next items (`GET /me/overview`) as the store has their shows now
- * (`liveUpNext`): a mark made anywhere in the tab moves an item on at once,
- * an Undo moves it back, and a show with nothing aired left drops out. The
- * server items until a show is seeded (the store is empty during SSR and
- * hydration, so the HTML matches).
+ * (`liveUpNext`, the overview's rules): a mark or an unmark anywhere in the
+ * tab moves an item at once, an Undo moves it back, and a show that leaves
+ * In progress or has nothing aired left drops out. The server items until
+ * a show is seeded (the store is empty during SSR and hydration, so the
+ * HTML matches).
  */
 export function useLiveUpNext(
   items: ReadonlyArray<UpNextItem>,

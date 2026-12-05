@@ -15,13 +15,13 @@ import {
   listStateOf,
   progressAt,
   seriesViewerState,
+  viewerStateSeriesOf,
 } from '@tvseri.es/utils';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { liveControlState, toControlState } from './controlState';
-import { markedIn } from './progress';
-import { applyOp } from './state';
+import { applyPending } from './state';
 import {
   NOW,
   type Scenario,
@@ -67,19 +67,6 @@ import { isSetAsideHere } from './wait';
  *   episode runtimes aren't generated, so minutes are the series average.
  * - Undo back to nothing watched of a show started before the page loaded:
  *   the store never saw its parked watchlist entry (marking README).
- *
- * Open differences, where the tab has the marks but draws otherwise. Left
- * out here, not pinned, until the owner says which side is right:
- * - The first mark of a series on the watchlist: the API parks the entry
- *   and its reads say off the watchlist; the control keeps the streamed
- *   `onWatchlist`, on.
- * - A press that leaves the kind and the next episode as they were keeps
- *   the server's season count (`liveControlState` keeps the streamed state
- *   so a warm-up never redraws), where the server counts the new mark.
- * - Up next moves on only once its own episode has a mark (`liveUpNext`'s
- *   anchor): any other press leaves the server's tile, its Last watched
- *   and counts included, and an unmark of an earlier episode leaves it
- *   ahead of what the next load shows.
  */
 
 /** The API's input for one show: its facts, prefs and watched items */
@@ -103,6 +90,21 @@ const showInputOf = (view: SeriesBase, scenario: Scenario) => ({
   }),
 });
 
+/** The API's list placement for these marks (`listStateOf`) */
+const apiPlacementOf = (view: SeriesBase, scenario: Scenario) =>
+  listStateOf(
+    progressAt(
+      scenario.facts,
+      {
+        skipped: view.skipped,
+        watched: showInputOf(view, scenario)
+          .watched.filter((item) => item.seasonNumber > 0)
+          .map((item) => episodeCode(item)),
+      },
+      NOW,
+    ),
+  );
+
 /**
  * The API's viewer state for these marks: list placement by the API's rule
  * (`listStateOf` on the aired episodes; caught up is Up to date while the
@@ -110,34 +112,28 @@ const showInputOf = (view: SeriesBase, scenario: Scenario) => ({
  */
 const apiStateOf = (view: SeriesBase, scenario: Scenario) => {
   const input = showInputOf(view, scenario);
-  const placed = listStateOf(
-    progressAt(
-      scenario.facts,
-      {
-        skipped: view.skipped,
-        watched: input.watched
-          .filter((item) => item.seasonNumber > 0)
-          .map((item) => episodeCode(item)),
-      },
-      NOW,
-    ),
-  );
+  const placed = apiPlacementOf(view, scenario);
   const finished = placed === 'watched';
   return seriesViewerState({
-    facts: scenario.facts,
     finished,
     inProgress: placed === 'in_progress',
     // a placed show's entry is parked, and no read counts a parked entry
     onWatchlist: scenario.listed && placed === 'none',
-    show: (facts) => analyzeShow({ ...input, facts }, NOW),
+    series: viewerStateSeriesOf(
+      scenario.facts,
+      () => analyzeShow(input, NOW).progress,
+    ),
     upToDate:
       finished &&
       caughtUpState({ over: isOver(scenario.facts) }) === 'up-to-date',
   });
 };
 
+/** The overview's Up next tile: In progress shows only (`writeState`, the overview) */
 const upNextOf = (view: SeriesBase, scenario: Scenario) =>
-  buildUpNext([analyzeShow(showInputOf(view, scenario), NOW)])[0] ?? null;
+  apiPlacementOf(view, scenario) === 'in_progress'
+    ? (buildUpNext([analyzeShow(showInputOf(view, scenario), NOW)])[0] ?? null)
+    : null;
 
 /** The binge day the tab read for the airing season, while it isn't all out */
 const bingeOf = (facts: SeriesFacts): AiringBinge | null => {
@@ -188,25 +184,21 @@ describe('the web’s prediction is the API’s rule (marking-51)', () => {
           ...seeded,
           status: { isFavorited: false, isWatchlisted: streamed.onWatchlist },
         };
-        const after = applyOp(before, scenario.op);
+        // the store's view: the press on top of the seed (`applyPending`)
+        const after = applyPending(before, [{ id: 1, op: scenario.op }]);
         const truth = toControlState(apiStateOf(after, scenario));
         const drawn = liveControlState(streamed, after, null, SERIES_ID);
         const started = (state: typeof truth) =>
           state.kind !== 'new' && state.kind !== 'watchlist';
         // Undo back to nothing watched: the parked entry the store never saw
         fc.pre(!(scenario.listed && !streamed.onWatchlist && !started(truth)));
-        // open: the first mark parks the entry (see above)
-        fc.pre(!(streamed.onWatchlist && started(truth)));
 
         expect(drawn.kind).toBe(truth.kind);
         expect(drawn.onWatchlist).toBe(truth.onWatchlist);
         if (drawn.kind === 'watching' && truth.kind === 'watching') {
           expect(drawn.next).toEqual(truth.next);
-          // open: a press that keeps the next episode keeps the old count
-          if (drawn !== streamed) {
-            expect(drawn.seasonTotal).toBe(truth.seasonTotal);
-            expect(drawn.seasonWatched).toBe(truth.seasonWatched);
-          }
+          expect(drawn.seasonTotal).toBe(truth.seasonTotal);
+          expect(drawn.seasonWatched).toBe(truth.seasonWatched);
         }
       }),
       { numRuns: 500, seed: 20261205 },
@@ -220,10 +212,7 @@ describe('the web’s prediction is the API’s rule (marking-51)', () => {
         const item = upNextOf(before, scenario);
         // the server listed the show: the tab only moves items it was sent
         fc.pre(item !== null);
-        const after = applyOp(before, scenario.op);
-        // open: until its episode has a mark the tab draws the server's
-        // tile, untouched (`liveUpNext`'s anchor, see above)
-        fc.pre(markedIn(after)(item.code));
+        const after = applyPending(before, [{ id: 1, op: scenario.op }]);
         const truth = upNextOf(after, scenario);
         const setAside = isSetAsideHere(after, {
           binge: bingeOf(scenario.facts),

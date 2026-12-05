@@ -5,9 +5,7 @@ import {
   type MarkWhen,
   watchSourceOf,
 } from '@tvseri.es/schemas';
-import { caughtUpState } from '@tvseri.es/utils';
-
-import { isStarted, seriesProgress } from './progress';
+import { isStarted, placementOf } from './progress';
 
 import type {
   EpisodeCode,
@@ -135,7 +133,7 @@ export type PendingOp = Readonly<{ id: number; op: MarkingOp }>;
  * watched and puts it back when none is: `isWatchlisted` in a base is the
  * entry, this is the list as drawn.
  */
-const withParkedWatchlist = (series: SeriesBase): SeriesBase =>
+export const withParkedWatchlist = (series: SeriesBase): SeriesBase =>
   series.status?.isWatchlisted && isStarted(series)
     ? { ...series, status: { ...series.status, isWatchlisted: false } }
     : series;
@@ -249,30 +247,23 @@ export function withMembership(
 
 /**
  * The library ids after a write to a show: its lists and progress decide,
- * by the API's rule (`listStateOf`). Caught up is `watched`, and also its
- * `upToDate` subset while the series runs on (`caughtUpState`). A started
- * show with nothing aired can't be placed: the API leaves its lists as they
- * are, and so does this.
+ * by the API's rule (`placementOf`). A started show with nothing aired
+ * can't be placed: the API leaves its lists as they are, and so does this.
  */
 export function libraryAfter(
   ids: LibraryIds,
   seriesId: number,
   series: SeriesBase,
 ): LibraryIds {
-  const progress = seriesProgress(series);
-  const placed = !progress.started || progress.aired > 0;
+  const placement = placementOf(series);
   const lists: ReadonlyArray<readonly [LibraryList | 'upToDate', boolean]> = [
     ['favorites', series.status?.isFavorited === true],
-    ...(placed
+    ...(placement
       ? ([
           // skipped counts as done for Finished
-          ['inProgress', progress.started && !progress.isFinished],
-          ['watched', progress.isFinished],
-          [
-            'upToDate',
-            progress.isFinished &&
-              caughtUpState({ over: series.over }) === 'up-to-date',
-          ],
+          ['inProgress', placement.inProgress],
+          ['watched', placement.finished],
+          ['upToDate', placement.upToDate],
         ] as const)
       : []),
     ['watchlist', series.status?.isWatchlisted === true],

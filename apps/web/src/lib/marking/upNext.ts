@@ -1,28 +1,15 @@
 import { episodeCode, type UpNextItem } from '@tvseri.es/schemas';
 import {
   episodeMinutes,
-  firstEpisodeOf,
   lastWatchOf,
   minutesFor,
+  type UpNextPlace,
+  upNextPlaceOf,
 } from '@tvseri.es/utils';
 
-import {
-  airedInSeason,
-  airedRegularEpisodes,
-  codeOf,
-  markedIn,
-  parseCode,
-  seasonCountsOf,
-} from './progress';
+import { parseCode, placementOf, progressOf } from './progress';
+import { withServerSeason } from './serverSeason';
 import type { SeriesBase } from './types';
-
-const sameRef = (
-  a: Readonly<{ seasonNumber: number; episodeNumber: number }> | undefined,
-  b: Readonly<{ seasonNumber: number; episodeNumber: number }>,
-) =>
-  a !== undefined &&
-  a.seasonNumber === b.seasonNumber &&
-  a.episodeNumber === b.episodeNumber;
 
 /** "Last watched" by the one rule (`lastWatchOf`): the newest dated regular watch */
 export function lastWatched(view: SeriesBase) {
@@ -38,17 +25,57 @@ export function lastWatched(view: SeriesBase) {
   };
 }
 
+/** What the item proves of its season: it aired up to the counts it sent */
+const withItemSeason = (view: SeriesBase, item: UpNextItem) =>
+  withServerSeason(view, {
+    // done and to watch are the season's aired episodes; an older answer
+    // without `seasonDone` proves its own episode at least
+    airedCount: Math.max(
+      item.episode - (item.firstEpisodeNumber ?? 1) + 1,
+      (item.seasonDone ?? 0) + item.toWatch,
+    ),
+    episodeCount: item.seasonTotal,
+    seasonNumber: item.season,
+  });
+
+const PLACE_KEYS = [
+  'code',
+  'firstEpisodeNumber',
+  'isLatest',
+  'lastWatchedAt',
+  'lastWatchedCode',
+  'seasonDone',
+  'seasonFinale',
+  'seasonTotal',
+  'seasonWatched',
+  'toWatch',
+] as const;
+
+/**
+ * The item already says all of this: nothing to redraw (an older answer
+ * without `seasonDone` says nothing of it)
+ */
+const says = (
+  item: UpNextItem,
+  live: UpNextPlace & Pick<UpNextItem, 'lastWatchedAt' | 'lastWatchedCode'>,
+) =>
+  PLACE_KEYS.every(
+    (key) =>
+      item[key] === live[key] ||
+      (key === 'seasonDone' && item.seasonDone === undefined),
+  );
+
 /**
  * An Up next item (`GET /me/overview`) as the marking store has the show
- * now. Anchored on the server's episode: while the store has it unmarked
- * the item is the server's, untouched (a seed alone never moves it, even if
- * the store's idea of "aired" differs a little from the overview's). Once
- * that episode is marked (the eye, the Remote, the show page in the same
- * tab) the item moves on to the next aired episode after it with nothing on
- * it, with the season's counts, "Last watched" and the finale / latest flags
- * re-derived by the overview's rules; an Undo moves it back. `null` when no
- * aired episode is left after it (the show leaves Up next, as it does on the
- * next load).
+ * now, by the overview's rules: the show stays while it is In progress
+ * (`placementOf`), on its first open aired episode with that season's
+ * counts, Latest episode and Season finale (`upNextPlaceOf`) and Last
+ * watched (`lastWatchOf`). So a mark anywhere in the tab (the eye, the
+ * Remote, the show page) moves it on, an unmark or an Undo moves it back,
+ * and a mark elsewhere in the season recounts it. The season's aired count
+ * is at least what the item proves (`withItemSeason`), so a seed that agrees
+ * returns the item itself and a warm-up never redraws it. `null` when the
+ * show leaves Up next, as it does on the next load.
  */
 export function liveUpNext(
   item: UpNextItem,
@@ -57,69 +84,55 @@ export function liveUpNext(
   if (!view) {
     return item;
   }
-  const isMarked = markedIn(view);
-  if (!isMarked(item.code)) {
-    return item;
-  }
-  const aired = airedRegularEpisodes(view);
-  const at = aired.findIndex(
-    (ref) =>
-      ref.seasonNumber === item.season && ref.episodeNumber === item.episode,
-  );
-  const next = aired.slice(at + 1).find((ref) => !isMarked(codeOf(ref)));
-  if (!next) {
+  const seen = withItemSeason(view, item);
+  if (!placementOf(seen)?.inProgress) {
     return null;
   }
-  const inSeason = airedInSeason(view, next.seasonNumber);
-  const counts = seasonCountsOf(view, next.seasonNumber);
-  const season = view.seasons.find(
-    (candidate) => candidate.seasonNumber === next.seasonNumber,
-  );
-  const seasonTotal = season?.episodeCount ?? 0;
-  // All out by the overview's one rule (its facts, not this store's counts)
-  const seasonFinale =
-    season !== undefined &&
-    next.episodeNumber === firstEpisodeOf(season) + seasonTotal - 1 &&
-    (item.allOutSeasons?.includes(next.seasonNumber) ?? false);
-  const first = season ? firstEpisodeOf(season) : 1;
+  const progress = progressOf(seen);
+  const place = upNextPlaceOf({
+    allOut: new Set(item.allOutSeasons),
+    progress,
+    seasons: seen.seasons,
+  });
+  if (!place) {
+    return null;
+  }
   const last = lastWatched(view);
+  const live = { ...place, lastWatchedAt: last.at, lastWatchedCode: last.code };
+  if (says(item, live)) {
+    return item;
+  }
+  const sameEpisode = place.code === item.code;
   // Time by the overview's rule (each episode's own runtime), from the
   // season's minutes it sent; another season's aren't known here: nothing
   const sameSeason =
-    next.seasonNumber === item.season && item.seasonRuntimes !== undefined;
+    place.season === item.season && item.seasonRuntimes !== undefined;
   const runtimes = sameSeason ? { [item.season]: item.seasonRuntimes } : {};
-  const left = inSeason
-    .filter((ref) => !isMarked(codeOf(ref)))
+  const left = progress.open
+    .filter((ref) => ref.seasonNumber === place.season)
     .map((ref) => ({ episode: ref.episodeNumber, season: ref.seasonNumber }));
-  // The season's first number is the next episode's season's (absent: 1);
-  // a mark ends a wait, so the comeback ("All 10 out today") goes with it
-  const { allOutOn: _back, firstEpisodeNumber: _, ...rest } = item;
+  // The season's first number is the next episode's season's (absent: 1).
+  // The comeback ("All 10 out today") stays while the wait it ended is
+  // still kept for that season: a watch in it ends the wait (`waitEndedBy`)
+  const { allOutOn, firstEpisodeNumber: _, ...rest } = item;
+  const back = view.prefs?.waitSeason?.season === place.season;
   return {
     ...rest,
-    ...(first === 1 ? {} : { firstEpisodeNumber: first }),
-    airDate: undefined,
-    code: episodeCode(next),
-    episode: next.episodeNumber,
-    episodeTitle: undefined,
-    isLatest: sameRef(aired.at(-1), next),
-    lastWatchedAt: last.at,
-    lastWatchedCode: last.code,
+    ...(allOutOn && back && { allOutOn }),
+    ...live,
+    // the episode's own date and title, while it is still the one
+    airDate: sameEpisode ? item.airDate : undefined,
+    episodeTitle: sameEpisode ? item.episodeTitle : undefined,
     // "Next season TBA" is the show's state on a finale; a new finale keeps it
-    nextSeasonTba: seasonFinale && item.nextSeasonTba,
+    nextSeasonTba: place.seasonFinale && item.nextSeasonTba,
     runtime: sameSeason
       ? episodeMinutes(
           runtimes,
-          { episode: next.episodeNumber, season: next.seasonNumber },
+          { episode: place.episode, season: place.season },
           null,
         )
       : null,
-    season: next.seasonNumber,
-    seasonDone: counts.done,
-    seasonFinale,
     seasonRuntimes: sameSeason ? item.seasonRuntimes : undefined,
-    seasonTotal,
-    seasonWatched: counts.watched,
     timeLeftMinutes: sameSeason ? minutesFor(left, runtimes, null) : null,
-    toWatch: left.length,
   };
 }

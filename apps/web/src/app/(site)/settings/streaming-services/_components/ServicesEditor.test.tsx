@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import ServicesEditor from './ServicesEditor';
 
@@ -63,6 +63,12 @@ describe('ServicesEditor', () => {
         screen.queryByRole('button', { name: 'Use Netherlands' }),
       ).toBeNull(),
     );
+  });
+
+  // The country list arrives through a lazy import; loaded once up front so a
+  // busy machine's first import can't outlast findByRole's wait
+  beforeAll(async () => {
+    await import('./CountryCombobox');
   });
 
   it('Change points only at a country list that is there', async () => {

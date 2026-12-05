@@ -6,9 +6,9 @@ import type {
   StatsWeeklyItem,
   WatchedItem,
 } from '@tvseri.es/schemas';
-
+import { fakeId } from '../fakeId.ts';
 import { HEAVY_LIBRARY, heavyHistoryKeys, MIRA_LIBRARY } from './heavy.ts';
-import { fakeId, type PersonName } from './people.ts';
+import type { PersonName } from './people.ts';
 import { bulkKeys, listItem, type ShowKey, showOf } from './shows.ts';
 import { daysAgo } from './time.ts';
 

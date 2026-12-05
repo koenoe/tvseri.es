@@ -7,11 +7,11 @@ import {
   WatchSourceSchema,
 } from '@tvseri.es/schemas';
 import * as v from 'valibot';
-
+import { fakeId } from '../fakeId.ts';
 import { historyOf } from './library.ts';
 import { heavyShows } from './pages-library.ts';
 import { seeded } from './pages-shows.ts';
-import { fakeId, type PersonName } from './people.ts';
+import type { PersonName } from './people.ts';
 import type { ProfileShow } from './shows.ts';
 import { withSources } from './sources.ts';
 

@@ -1,5 +1,5 @@
 import type { User, WatchProvider } from '@tvseri.es/schemas';
-
+import { fakeId } from '../fakeId.ts';
 import { img } from './shows.ts';
 
 /**
@@ -19,10 +19,6 @@ import { img } from './shows.ts';
  * - `mira`: a medium profile, a few rows in every lane.
  * - `seenit`: two finished shows marked "Seen it" (undated only).
  */
-
-/** A fake ULID-shaped id: `01STUB<NAME>` padded with zeros to 26 chars */
-export const fakeId = (name: string): string =>
-  `01STUB${name.toUpperCase()}`.padEnd(26, '0');
 
 const provider = (id: number, name: string, logo: string): WatchProvider => ({
   id,

@@ -4,7 +4,7 @@ import type {
   User,
   WatchedItem,
 } from '@tvseri.es/schemas';
-import { fakeId } from '../user-profile/people.ts';
+import { fakeId } from '../fakeId.ts';
 import {
   DISNEY_PROVIDER,
   findShow,

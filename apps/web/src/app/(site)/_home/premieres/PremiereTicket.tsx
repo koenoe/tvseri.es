@@ -1,6 +1,7 @@
 import type { Premiere } from '@tvseri.es/schemas';
 import Image from 'next/image';
 import WatchlistToggle from '@/components/marking/WatchlistToggle';
+import { releaseLabel } from '@/components/ticket/ticketText';
 import { calendarGlyph, seasonGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
@@ -13,7 +14,7 @@ import TitleArt, {
 import { titleArt } from '@/components/ui/title/titleArtSpec';
 import type { ControlStatesRead } from '@/lib/marking/controlState';
 import showPath from '@/lib/routing/showPath';
-import { kindLabel, releaseLabel, ticketDate, ticketLabel } from './format';
+import { kindLabel, ticketDate, ticketLabel } from './format';
 import TicketStub from './TicketStub';
 
 /**
@@ -101,7 +102,8 @@ export default function PremiereTicket({
         </div>
         <div className={TICKET_BODY}>
           <div className={TICKET_LINES}>
-            <span className="truncate text-caption font-medium text-pink">
+            {/* the Coming up ticket's label colour (pink is under AA on the card) */}
+            <span className="truncate text-caption font-medium text-pink-light">
               {kindLabel(premiere.kind, premiere.seasonNumber)}
             </span>
             <MetaRow>

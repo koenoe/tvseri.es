@@ -37,9 +37,7 @@ function LeadMeta({ release }: Readonly<{ release: NewRelease }>) {
       <MetaItem icon={tagGlyph} shrink>
         {firstGenre(release.series)}
       </MetaItem>
-      {/* the premiere tickets' light pink: text-pink is 4.27:1 on Home's
-          ground, under AA for a caption; pink-light is 5.27:1 */}
-      <MetaItem className="text-pink-light" icon={calendarGlyph}>
+      <MetaItem icon={calendarGlyph} tone="pink">
         {premiere}
       </MetaItem>
     </MetaRow>

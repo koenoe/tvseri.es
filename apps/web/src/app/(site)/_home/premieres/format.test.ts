@@ -8,7 +8,6 @@ import {
   countdownSeason,
   countdownUnit,
   kindLabel,
-  releaseLabel,
   ticketDate,
   ticketLabel,
   ticketStub,
@@ -67,14 +66,6 @@ describe('kindLabel', () => {
   it('names what opens on the date', () => {
     expect(kindLabel('season-premiere', 4)).toBe('Season 4 premiere');
     expect(kindLabel('new-series', 1)).toBe('New series');
-  });
-});
-
-describe('releaseLabel', () => {
-  it('names the release, or nothing when unknown', () => {
-    expect(releaseLabel('weekly')).toBe('Weekly');
-    expect(releaseLabel('full-season')).toBe('Full season');
-    expect(releaseLabel(null)).toBeNull();
   });
 });
 

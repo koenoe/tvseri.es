@@ -1,6 +1,6 @@
 import type { Premiere, PremiereKind } from '@tvseri.es/schemas';
 import { plural } from '@tvseri.es/utils';
-import { premiereLabel } from '@/components/ticket/ticketText';
+import { premiereLabel, releaseLabel } from '@/components/ticket/ticketText';
 import { countdownOf, type StubUnit, stubUnit } from '@/lib/format/countdown';
 import { DAY_MONTH_PATTERN, WEEKDAY_PATTERN } from '@/lib/format/date';
 
@@ -40,13 +40,6 @@ export function ticketDate(date: string): string {
 
 export const kindLabel = (kind: PremiereKind, seasonNumber: number) =>
   kind === 'new-series' ? 'New series' : premiereLabel(seasonNumber);
-
-export function releaseLabel(release: Premiere['release']): string | null {
-  if (release === 'weekly') {
-    return 'Weekly';
-  }
-  return release === 'full-season' ? 'Full season' : null;
-}
 
 /**
  * The ticket link's name: "Dept. Q, Season 2 premiere, Thu Nov 12, full

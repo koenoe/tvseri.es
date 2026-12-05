@@ -51,13 +51,19 @@ type TicketExtras = Readonly<{
 export const premiereLabel = (season: number | null) =>
   season === null ? 'Series premiere' : `Season ${season} premiere`;
 
+/** How a season comes out, every ticket's word: "Weekly", "Full season" */
+export const releaseLabel = (release: ComingUpItem['release']) =>
+  release === 'weekly'
+    ? 'Weekly'
+    : release === 'full-season'
+      ? 'Full season'
+      : null;
+
 /** How the season comes out: "Weekly until Dec 29" once its end is dated */
-const releaseText = (item: ComingUpItem) => {
-  if (item.release === 'weekly') {
-    return item.allOut ? weeklyUntilText(item.allOut.date) : 'Weekly';
-  }
-  return item.release === 'full-season' ? 'Full season' : null;
-};
+const releaseText = (item: ComingUpItem) =>
+  item.release === 'weekly' && item.allOut
+    ? weeklyUntilText(item.allOut.date)
+    : releaseLabel(item.release);
 
 /**
  * A calendar ticket that holds more than one episode says so: "Full season ·

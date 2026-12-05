@@ -2,7 +2,12 @@ import type { ComingUpItem } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 import { formatAirWeekdayDate } from '@/lib/format/airDate';
 
-import { countdown, monthsBetween, ticketText } from './ticketText';
+import {
+  countdown,
+  monthsBetween,
+  releaseLabel,
+  ticketText,
+} from './ticketText';
 
 const item = (over: Partial<ComingUpItem>): ComingUpItem => ({
   date: '2026-11-11',
@@ -204,5 +209,13 @@ describe('ticketText', () => {
 
   it('measures the wait in months', () => {
     expect(monthsBetween(Date.UTC(2026, 3, 16), '2027-01-07')).toBe(9);
+  });
+});
+
+describe('releaseLabel', () => {
+  it('names the release, or nothing when unknown', () => {
+    expect(releaseLabel('weekly')).toBe('Weekly');
+    expect(releaseLabel('full-season')).toBe('Full season');
+    expect(releaseLabel(null)).toBeNull();
   });
 });

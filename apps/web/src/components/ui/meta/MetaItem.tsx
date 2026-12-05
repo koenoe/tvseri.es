@@ -14,8 +14,11 @@ const item = cva('group/meta-item inline-flex min-w-0 items-center gap-1.5', {
       default: '',
       /** the fact that matters most in the line */
       highlight: 'text-white/80',
-      /** premieres, upcoming dates */
-      pink: 'text-pink',
+      /**
+       * premieres, upcoming dates: the light pink, as pink is under AA for
+       * a caption on the page's ground (4.27:1) and on cards
+       */
+      pink: 'text-pink-light',
     },
   },
 });

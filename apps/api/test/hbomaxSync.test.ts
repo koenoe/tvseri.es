@@ -229,7 +229,9 @@ describe('the HBO Max nights', () => {
     ).length;
 
   beforeEach(async () => {
-    night0 = Date.now();
+    // A fixed day: the member's weekly full sweep falls on a night hashed from
+    // their id, so starting from today made "night 1" a full sweep one day in seven
+    night0 = Date.UTC(2026, 11, 4, 9);
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(night0);
     hbo.state.shows.set('show-two', 'Show Two');

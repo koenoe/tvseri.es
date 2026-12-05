@@ -16,8 +16,13 @@ import {
 } from './constants';
 
 function formatDate(dateStr: string): string {
+  // The key is a UTC day, so label it in UTC too.
   const date = new Date(dateStr);
-  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  return date.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
 }
 
 /** RES is the score from each metric's value at `percentile`; the others are in threshold units. */
@@ -72,13 +77,6 @@ export function getTickConfig(
   return { color: 'rgb(115, 115, 115)', indicator: null };
 }
 
-function toDateKey(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
 /**
  * One point per day for the last `days` days, ending yesterday because the
  * data is aggregated nightly. Days without data keep their slot, valueless.
@@ -89,14 +87,14 @@ export function buildChartData(
   metric: MetricType,
 ): ChartDataPoint[] {
   const byDate = new Map(series.map((item) => [item.date, item]));
+  // The API aggregates per UTC day, so the keys are UTC days in every zone.
   const today = new Date();
-  today.setHours(12, 0, 0, 0);
 
   const result: ChartDataPoint[] = [];
   for (let i = days; i >= 1; i--) {
     const date = new Date(today);
-    date.setDate(date.getDate() - i);
-    const dateStr = toDateKey(date);
+    date.setUTCDate(date.getUTCDate() - i);
+    const dateStr = date.toISOString().slice(0, 10);
     const formattedDate = formatDate(dateStr);
     const item = byDate.get(dateStr);
 

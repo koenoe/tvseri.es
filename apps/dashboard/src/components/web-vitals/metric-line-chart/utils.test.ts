@@ -97,16 +97,34 @@ describe('buildChartData', () => {
 });
 
 describe('chart dates', () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date(2026, 10, 18, 9));
-  });
+  // The API aggregates per UTC day, so keys and labels are UTC days whatever
+  // the viewer's zone; 02:00Z and 11:00Z sit on different local days in the
+  // zones west and east of UTC.
+  const zones = [
+    'UTC',
+    'America/Los_Angeles',
+    'America/New_York',
+    'Pacific/Kiritimati',
+  ];
+  const clocks = ['2026-11-18T02:00:00Z', '2026-11-18T11:00:00Z'];
+  const originalTz = process.env.TZ;
+
   afterEach(() => {
     vi.useRealTimers();
+    if (originalTz === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTz;
   });
 
-  it('read day first, as in "17 Nov"', () => {
+  it.each(
+    zones.flatMap((zone) => clocks.map((clock) => [zone, clock] as const)),
+  )('reads yesterday UTC day first, as in "17 Nov" (%s, %s)', (zone, clock) => {
+    process.env.TZ = zone;
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(clock));
+
     const [yesterday] = buildChartData([], 1, 'lcp');
+
+    expect(yesterday?.date).toBe('2026-11-17');
     expect(yesterday?.formattedDate).toBe('17 Nov');
   });
 });

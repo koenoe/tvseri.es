@@ -218,13 +218,21 @@ const IOS_GLYPHS = [
   ['eye', 24],
   ['heart', 24],
   ['heart-filled', 24],
+  // Home: the Spotlight's rank pill at 12; Hidden gems' subtitle at 13; the
+  // bordered capsules' Watchlist and Roll again at 16 (the web's Button).
+  ['trending', 12],
+  ['variant-burst', 13],
+  ['plus', 16],
+  ['variant-dice', 16],
 ];
 
 // Stroke per point size, in viewBox units: the boards' (Guide-Chrome: tabs,
 // Search and Account at 22 pt, 1.7; meta at 13, 1.7; the hero's circles at
-// 24, 1.8). Bold Text steps it up, as it steps SF Symbols up a weight.
+// 24, 1.8; the rank pill at 12, 1.7; buttons at 16, 2). Bold Text steps it up, as it steps SF Symbols up a weight.
 const IOS_STROKE = {
+  12: { bold: 2.2, regular: 1.7 },
   13: { bold: 2.2, regular: 1.7 },
+  16: { bold: 2.5, regular: 2 },
   20: { bold: 2.3, regular: 1.8 },
   22: { bold: 2.2, regular: 1.7 },
   24: { bold: 2.3, regular: 1.8 },

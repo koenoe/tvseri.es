@@ -77,21 +77,25 @@ struct HomeSnapshotTests {
         return SnapshotWindow.draw(window)
     }
 
-    /// The page a screen at a time: the frames as laid out at the top (the
-    /// page's own coordinates), then each screen drawn and stacked.
+    /// The page a screen at a time. Home's scroll view is given a viewport
+    /// as tall as the page (`pageHeight`), so the whole page lays out at
+    /// once and the frames are the page's own coordinates; the window shows
+    /// one screen of it, shifted up a screen at a time (setting the scroll
+    /// view's offset from outside doesn't stick under SwiftUI).
     private func renderWholePage(_ view: some View, in pose: SnapshotWindow.Pose) async throws -> (UIImage, [String: CGRect]) {
-        let window = try SnapshotWindow.show(view, in: pose)
+        let shift = PageShift()
+        let window = try SnapshotWindow.show(Shifted(shift: shift, height: Self.pageHeight, content: view), in: pose)
         defer { window.isHidden = true }
         try await Task.sleep(for: .milliseconds(1200))
         let frames = SnapshotFrames.frames
         let height = pose.size.height
-        let scroll = try #require(Self.pageScroll(in: window))
-        let total = max(height, scroll.contentSize.height)
+        let bottom = (frames.values.map(\.maxY).max() ?? height) + 64
+        let total = min(Self.pageHeight, max(height, bottom))
         var slices: [(y: CGFloat, image: UIImage)] = []
         var y: CGFloat = 0
         while y < total {
             let offset = min(y, total - height)
-            scroll.setContentOffset(CGPoint(x: 0, y: offset - scroll.adjustedContentInset.top), animated: false)
+            shift.y = offset
             try await Task.sleep(for: .milliseconds(700))
             slices.append((offset, SnapshotWindow.draw(window)))
             y += height
@@ -106,15 +110,26 @@ struct HomeSnapshotTests {
         return (page, frames)
     }
 
-    /// Home's vertical scroll view: the one whose content runs past it.
-    private static func pageScroll(in view: UIView) -> UIScrollView? {
-        if let scroll = view as? UIScrollView, scroll.contentSize.height > scroll.bounds.height + 1 {
-            return scroll
-        }
-        for subview in view.subviews {
-            if let found = pageScroll(in: subview) { return found }
-        }
-        return nil
+    /// Taller than any Home page in any pose.
+    private static let pageHeight: CGFloat = 5000
+}
+
+/// How far the page is shifted up in the window.
+@MainActor @Observable
+private final class PageShift {
+    var y: CGFloat = 0
+}
+
+/// The page at its full height, shifted up by `shift.y`.
+private struct Shifted<Content: View>: View {
+    let shift: PageShift
+    let height: CGFloat
+    let content: Content
+
+    var body: some View {
+        content
+            .frame(height: height, alignment: .top)
+            .offset(y: -shift.y)
     }
 }
 

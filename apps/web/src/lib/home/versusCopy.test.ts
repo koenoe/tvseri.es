@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { versusAnnouncement } from './copy';
+import { versusAnnouncement } from './versusCopy';
 
 describe('Versus copy', () => {
   it('announces the pair, then the choice', () => {

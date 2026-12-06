@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { seasonFacts, stillLabel } from './stillsCopy';
+import {
+  STILLS_MAX,
+  seasonFacts,
+  seasonInStills,
+  seasonStills,
+  stillLabel,
+} from './stillsCopy';
 
 /** The facts as written, with their non-breaking spaces as plain ones */
 const facts = (season: Parameters<typeof seasonFacts>[0]) =>
@@ -54,5 +60,34 @@ describe('stillLabel', () => {
         title: '',
       }),
     ).toBe('The Bear S02E11');
+  });
+});
+
+describe('seasonStills', () => {
+  const still = (episodeNumber: number) => ({
+    episodeNumber,
+    image: `https://img/${episodeNumber}.jpg`,
+    title: `Episode ${episodeNumber}`,
+  });
+
+  it('keeps the first twelve stills, each with its code and link name', () => {
+    const stills = seasonStills({
+      seasonNumber: 2,
+      seriesTitle: 'The Bear',
+      stills: Array.from({ length: 14 }, (_, index) => still(index + 1)),
+    });
+    expect(stills).toHaveLength(STILLS_MAX);
+    expect(stills[0]).toEqual({
+      code: 'E01',
+      episodeNumber: 1,
+      image: 'https://img/1.jpg',
+      label: 'The Bear S02E01 Episode 1',
+    });
+  });
+});
+
+describe('seasonInStills', () => {
+  it('names the season the headline follows the title with', () => {
+    expect(seasonInStills(6)).toBe('season 6 in stills');
   });
 });

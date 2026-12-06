@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/tile/tileHover';
 import { TitleArtFoot } from '@/components/ui/title/TitleArt';
 import cn from '@/lib/cn';
+import { setIn, setInLabel } from '@/lib/home/whereSetCopy';
 
 import {
   ARROWS_ROOM,
@@ -112,8 +113,8 @@ export default function PlaceDetail({
   const count = place.shows.length;
   const many = count > 1;
   const room = many ? ARROWS_ROOM : undefined;
-  const name = `${show.title}, set in ${place.name}`;
-  const setIn = `Set in ${place.name}`;
+  const name = setInLabel(show.title, place.name);
+  const chip = setIn(place.name);
 
   return (
     <div className={DETAIL} style={room}>
@@ -130,7 +131,7 @@ export default function PlaceDetail({
           arrows, as on every card with controls on it */}
       <div aria-hidden="true" className={WORDS}>
         <GlassPill className={CHIP} glyph={pinGlyph}>
-          {setIn}
+          {chip}
         </GlassPill>
         <TitleArtFoot variant="card">
           <span className={DETAIL_TITLE}>

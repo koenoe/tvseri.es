@@ -57,6 +57,9 @@ export const FEATURE_TITLE: Readonly<Record<FeatureKind, string>> = {
   stills: 'One season in stills',
 };
 
+/** The Countdown's name (it takes the feature's slot): its label and its placeholder's */
+export const COUNTDOWN_TITLE = 'Next big premiere';
+
 export const TOY_TITLE: Readonly<Record<ToyKind, string>> = {
   'connected-by': 'Connected by',
   /** no title above the card: its heading line names it; this is its accessible name */

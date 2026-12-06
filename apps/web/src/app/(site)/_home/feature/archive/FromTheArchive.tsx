@@ -10,13 +10,13 @@ import {
 } from '@/components/ui/tile/tileHover';
 import MomentLabel from '@/components/ui/title/MomentLabel';
 import cn from '@/lib/cn';
+import { archiveLine, archiveWhy } from '@/lib/home/archiveLine';
 import { FEATURE_TITLE } from '@/lib/home/homeCopy';
 import showPath from '@/lib/routing/showPath';
 import { PAGE_COLUMN } from '../../frame';
 import { PICTURE_BLEED, PICTURE_CARD } from '../../pictureCard';
 import { MomentFrame } from '../Moment';
 import ShowMeta from '../ShowMeta';
-import { archiveLine, archiveWhy } from './archiveLine';
 
 type Archive = Extract<Feature, Readonly<{ kind: 'archive' }>>;
 

@@ -1,10 +1,9 @@
 import type { VersusPair } from '@tvseri.es/schemas';
 
 import cn from '@/lib/cn';
-
+import { type CompareRow, compareRows, type Side } from '@/lib/home/versusRows';
 import { VERSUS_ROW, VERSUS_ROWS_LIST, VERSUS_VALUE } from './layout';
 import RowLabel from './RowLabel';
-import { type CompareRow, compareRows, type Side } from './rows';
 
 /**
  * The higher value white and bold, the other at 60%, the site's contrast

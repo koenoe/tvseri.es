@@ -13,7 +13,10 @@ import type { HomeSection } from '@/lib/home/order';
 import { pickMeta, pickWhy } from '@/lib/home/pickWhy';
 import { kindLabel, ticketDate } from '@/lib/home/premiereFormat';
 import { releaseLine } from '@/lib/home/releaseLine';
-import { logoRatioOf, toSlide } from '@/lib/home/slide';
+import { toSlide } from '@/lib/home/slide';
+
+import { appFeature, appToy } from './homeMoments';
+import { factsOf, tile } from './homeTile';
 
 /**
  * Home's sections (`resolveHome`: the page's slots, planned as the page
@@ -22,28 +25,6 @@ import { logoRatioOf, toSlide } from '@/lib/home/slide';
  */
 
 type Kind = AppHomeSection['kind'];
-
-/** The meta line's parts that have a value (the page draws no empty one) */
-const factsOf = (...facts: ReadonlyArray<string | null | undefined>) =>
-  facts.filter((fact): fact is string => !!fact);
-
-const tile = (
-  series: TvSeries,
-  parts: Partial<AppHomeTile> = {},
-): AppHomeTile => ({
-  airDate: '',
-  backdrop: series.backdropImage ?? '',
-  color: '',
-  facts: [],
-  id: series.id,
-  label: '',
-  line: '',
-  logo: series.titleTreatmentImage ?? '',
-  logoRatio: logoRatioOf(series),
-  poster: series.posterImage,
-  title: series.title,
-  ...parts,
-});
 
 const spotlightTile = (
   series: TvSeries,
@@ -93,30 +74,42 @@ const subtitleOf = (kind: Kind): string =>
     ? HOME_SUBTITLE[kind as keyof typeof HOME_SUBTITLE]
     : '';
 
+/** What fills a section: a row's tiles, the feature or the toy */
+type Filling = Readonly<{
+  feature?: AppHomeSection['feature'];
+  items?: ReadonlyArray<AppHomeTile>;
+  toy?: AppHomeSection['toy'];
+}>;
+
+/** A failed read is null: the section's failed state, nothing in it */
 const sectionOf = (
   kind: Kind,
   day: string,
-  items: ReadonlyArray<AppHomeTile> | null,
+  filling: Filling | null,
 ): AppHomeSection => ({
-  failed: items === null,
-  items: items ? [...items] : [],
+  failed: filling === null,
+  feature: filling?.feature ?? null,
+  items: [...(filling?.items ?? [])],
   kind,
   subtitle: subtitleOf(kind),
   title: titleOf(kind, day),
+  toy: filling?.toy ?? null,
 });
 
-/** A failed read is null: the section's failed state */
 const ready = <T>(
   data: T | Unavailable,
   toTiles: (value: T) => ReadonlyArray<AppHomeTile>,
-): ReadonlyArray<AppHomeTile> | null =>
-  isUnavailable(data) ? null : toTiles(data);
+): Filling | null => (isUnavailable(data) ? null : { items: toTiles(data) });
 
-/** The tiles of a section the app draws; undefined for a kind it doesn't yet */
-function tilesOf(
+/**
+ * What fills a section the app draws: null for a failed read, undefined
+ * for a kind it doesn't draw (yet), or the day's feature or toy the web
+ * draws as nothing
+ */
+function fillingOf(
   section: HomeSection,
   day: string,
-): ReadonlyArray<AppHomeTile> | null | undefined {
+): Filling | null | undefined {
   switch (section.kind) {
     case 'spotlight':
       return ready(section.data, (shows) =>
@@ -135,8 +128,22 @@ function tilesOf(
       return ready(section.data, (releases) => releases.map(newThisWeekTile));
     case 'premieres':
       return ready(section.data, (premieres) => premieres.map(premiereTile));
+    case 'feature': {
+      if (isUnavailable(section.data)) {
+        return null;
+      }
+      const feature = appFeature(section.data);
+      return feature ? { feature } : undefined;
+    }
+    case 'toy': {
+      if (isUnavailable(section.data)) {
+        return null;
+      }
+      const toy = appToy(section.data);
+      return toy ? { toy } : undefined;
+    }
     default:
-      // TODO(app home): the day's feature and toy, and the viewer's own rows
+      // TODO(app home): the viewer's own rows (`/home/me`)
       return undefined;
   }
 }
@@ -147,9 +154,9 @@ export function appSections(
   day: string,
 ): ReadonlyArray<AppHomeSection> {
   return sections.flatMap((section) => {
-    const tiles = tilesOf(section, day);
-    return tiles === undefined
+    const filling = fillingOf(section, day);
+    return filling === undefined
       ? []
-      : [sectionOf(section.kind as Kind, day, tiles)];
+      : [sectionOf(section.kind as Kind, day, filling)];
   });
 }

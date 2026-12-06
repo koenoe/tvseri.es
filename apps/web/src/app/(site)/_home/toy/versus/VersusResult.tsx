@@ -5,13 +5,13 @@ import WatchlistToggle from '@/components/marking/WatchlistToggle';
 import CrossFade from '@/components/motion/CrossFade';
 import ButtonLink from '@/components/ui/button/ButtonLink';
 import { arrowRightGlyph } from '@/components/ui/icon/glyphs';
+import { VERSUS_HINT } from '@/lib/home/versusCopy';
 import showPath from '@/lib/routing/showPath';
 import {
   ACTION_PAIR,
   ACTION_PAIR_BUTTON,
   ACTION_PAIR_SOLID,
 } from '../../actionPair';
-import { VERSUS_HINT } from './copy';
 import {
   VERSUS_RESULT,
   VERSUS_RESULT_SLOT,

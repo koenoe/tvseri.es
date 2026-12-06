@@ -1,7 +1,7 @@
 import type { VersusSide } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { compareRows } from './rows';
+import { compareRows } from './versusRows';
 
 const side = (overrides: Partial<VersusSide>): VersusSide => ({
   episodes: 26,

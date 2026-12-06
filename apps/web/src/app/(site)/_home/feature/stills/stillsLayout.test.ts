@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { STILLS_MAX } from '@/lib/home/stillsCopy';
 import {
-  STILLS_MAX,
   STILLS_MIN,
   stackedStillsRows,
   stillsGrid,

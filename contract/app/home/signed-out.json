@@ -3,6 +3,7 @@
   "sections": [
     {
       "failed": false,
+      "feature": null,
       "items": [
         {
           "airDate": "",
@@ -177,10 +178,12 @@
       ],
       "kind": "spotlight",
       "subtitle": "",
-      "title": "Trending this week"
+      "title": "Trending this week",
+      "toy": null
     },
     {
       "failed": false,
+      "feature": null,
       "items": [
         {
           "airDate": "",
@@ -341,10 +344,12 @@
       ],
       "kind": "top-picks",
       "subtitle": "",
-      "title": "Top Picks for November"
+      "title": "Top Picks for November",
+      "toy": null
     },
     {
       "failed": false,
+      "feature": null,
       "items": [
         {
           "airDate": "",
@@ -468,10 +473,12 @@
       ],
       "kind": "pick-one",
       "subtitle": "",
-      "title": "Can’t decide? Let us pick"
+      "title": "Can’t decide? Let us pick",
+      "toy": null
     },
     {
       "failed": false,
+      "feature": null,
       "items": [
         {
           "airDate": "",
@@ -606,10 +613,49 @@
       ],
       "kind": "hidden-gems",
       "subtitle": "Loved by the few who found them",
-      "title": "Hidden gems"
+      "title": "Hidden gems",
+      "toy": null
     },
     {
       "failed": false,
+      "feature": {
+        "archive": {
+          "line": "Five seasons, one city, every institution in it. The oldest series in the all-time top 5, and the one nobody is talking about this week.",
+          "show": {
+            "airDate": "",
+            "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_wire_bd.jpg",
+            "color": "#1c2223",
+            "facts": [
+              "2002",
+              "5 seasons",
+              "Crime"
+            ],
+            "id": 1438,
+            "label": "",
+            "line": "",
+            "logo": "",
+            "logoRatio": null,
+            "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_wire_p.jpg",
+            "title": "The Wire"
+          },
+          "why": "24 years old, not trending this week"
+        },
+        "binge": null,
+        "countdown": null,
+        "didYouKnow": null,
+        "stills": null,
+        "kind": "archive",
+        "label": "From the archive"
+      },
+      "items": [],
+      "kind": "feature",
+      "subtitle": "",
+      "title": "Today’s feature",
+      "toy": null
+    },
+    {
+      "failed": false,
+      "feature": null,
       "items": [
         {
           "airDate": "",
@@ -689,10 +735,12 @@
       ],
       "kind": "new-this-week",
       "subtitle": "",
-      "title": "New this week"
+      "title": "New this week",
+      "toy": null
     },
     {
       "failed": false,
+      "feature": null,
       "items": [
         {
           "airDate": "2026-11-11",
@@ -776,7 +824,8 @@
       ],
       "kind": "premieres",
       "subtitle": "New series and new seasons, next 60 days",
-      "title": "Premieres"
+      "title": "Premieres",
+      "toy": null
     }
   ]
 }

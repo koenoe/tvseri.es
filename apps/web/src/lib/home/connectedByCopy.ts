@@ -20,3 +20,7 @@ export const roleLine = (characters: ReadonlyArray<string>): string => {
     ? `${first}, in both`
     : `${first} · ${second}`;
 };
+
+/** A person's link name: "Bryan Cranston, Hal · Walter White", or the name alone */
+export const personLabel = (name: string, roles: string) =>
+  roles ? `${name}, ${roles}` : name;

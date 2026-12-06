@@ -1,9 +1,9 @@
 import type { Feature } from '@tvseri.es/schemas';
+import { deckCopy } from '@/lib/home/didYouKnowFacts';
 import { PAGE_COLUMN } from '../../frame';
 import { MomentFrame } from '../Moment';
 import FactDeck from './FactDeck';
 import FactSlide from './FactSlide';
-import { deckCopy } from './facts';
 
 type DidYouKnowFeature = Extract<Feature, Readonly<{ kind: 'did-you-know' }>>;
 

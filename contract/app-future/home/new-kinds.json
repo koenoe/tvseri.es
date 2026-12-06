@@ -4,6 +4,7 @@
   "sections": [
     {
       "failed": false,
+      "feature": null,
       "items": [
         {
           "airDate": "",
@@ -22,15 +23,18 @@
       ],
       "kind": "watch-party",
       "subtitle": "",
-      "title": "Watch together"
+      "title": "Watch together",
+      "toy": null
     },
     {
       "failed": false,
+      "feature": null,
       "items": [],
       "kind": "top-picks",
       "more": "See all",
       "subtitle": "",
-      "title": "Top Picks for November"
+      "title": "Top Picks for November",
+      "toy": null
     }
   ]
 }

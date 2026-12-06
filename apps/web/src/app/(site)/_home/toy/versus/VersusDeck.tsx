@@ -8,9 +8,10 @@ import { TEXT_ARRIVAL_VARIANTS } from '@/components/motion/textArrival';
 import Button from '@/components/ui/button/Button';
 import { shuffleGlyph } from '@/components/ui/icon/glyphs';
 import { TOY_TITLE } from '@/lib/home/homeCopy';
+import { ANOTHER_PAIR_LABEL, versusAnnouncement } from '@/lib/home/versusCopy';
+import type { Side } from '@/lib/home/versusRows';
 import { PAGE_COLUMN } from '../../frame';
 import useWarmSet from '../useWarmSet';
-import { ANOTHER_PAIR_LABEL, versusAnnouncement } from './copy';
 import { nextChoice } from './deck';
 import {
   VERSUS_CARD,
@@ -19,7 +20,6 @@ import {
   VERSUS_ROWS_PLACE,
   VERSUS_SIDE,
 } from './layout';
-import type { Side } from './rows';
 import VersusHeading from './VersusHeading';
 import VersusPoster, { type PosterState } from './VersusPoster';
 import VersusResult from './VersusResult';

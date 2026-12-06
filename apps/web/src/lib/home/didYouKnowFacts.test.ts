@@ -1,7 +1,7 @@
 import type { DidYouKnowFact, Episode, TvSeries } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { deckCopy, pickPhrasings } from './facts';
+import { deckCopy, pickPhrasings } from './didYouKnowFacts';
 
 const series = (extra: Partial<TvSeries>) =>
   ({

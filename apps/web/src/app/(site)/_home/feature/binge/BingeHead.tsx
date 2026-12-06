@@ -1,6 +1,5 @@
 'use client';
 
-import { formatDuration } from '@tvseri.es/utils';
 import Image from 'next/image';
 import { useState } from 'react';
 
@@ -8,7 +7,7 @@ import CrossFade from '@/components/motion/CrossFade';
 import Button from '@/components/ui/button/Button';
 import { refreshGlyph } from '@/components/ui/icon/glyphs';
 
-import type { BingeChoice } from '@/lib/home/bingeChoices';
+import { type BingeChoice, bingeFacts } from '@/lib/home/bingeChoices';
 import {
   ANOTHER_LABEL,
   BINGE_ANOTHER,
@@ -22,12 +21,6 @@ import {
 
 /** The show's part of the head: it swaps as a whole when the show does */
 const SHOW_SWAP = 'flex min-w-0 items-center gap-3';
-
-/** "186 episodes · 76h 39m" */
-const showFacts = (choice: BingeChoice) => {
-  const episodes = choice.seasons.reduce((sum, count) => sum + count, 0);
-  return `${episodes} episodes · ${formatDuration(episodes * choice.runtime)}`;
-};
 
 /**
  * The show being planned (its poster, title and size; not a link: the
@@ -76,7 +69,7 @@ export default function BingeHead({
         </span>
         <span className={BINGE_SHOW}>
           <b className={BINGE_SHOW_TITLE}>{choice.title}</b>
-          <span className={BINGE_SHOW_FACTS}>{showFacts(choice)}</span>
+          <span className={BINGE_SHOW_FACTS}>{bingeFacts(choice)}</span>
         </span>
       </CrossFade>
       {next ? (

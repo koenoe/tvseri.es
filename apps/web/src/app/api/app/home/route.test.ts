@@ -31,6 +31,98 @@ beforeEach(async () => {
 
 type Tile = Readonly<{ logo: string; logoRatio: number | null }>;
 
+const FEATURE_KINDS = [
+  'archive',
+  'binge',
+  'countdown',
+  'did-you-know',
+  'stills',
+] as const;
+const TOY_KINDS = ['connected-by', 'versus', 'whats-on', 'where-set'] as const;
+
+/** Each kind's own part of its section's feature or toy */
+const PART: Readonly<Record<string, string>> = {
+  archive: 'archive',
+  binge: 'binge',
+  'connected-by': 'connectedBy',
+  countdown: 'countdown',
+  'did-you-know': 'didYouKnow',
+  stills: 'stills',
+  versus: 'versus',
+  'whats-on': 'whatsOn',
+  'where-set': 'whereSet',
+};
+
+type Json = Record<string, unknown>;
+
+/** The reads `plannedKinds` may change */
+const CHANGED = new Set([
+  '/collection/top-rated',
+  '/home/feature',
+  '/home/toy',
+]);
+
+/**
+ * The day's feature and toy as the API's `?kind=` plans them (the stub
+ * answers the kind it is asked for), optionally changing what it answers
+ */
+function plannedKinds(
+  kinds: Readonly<{ feature?: string; toy?: string }>,
+  change: (path: string, body: unknown) => unknown = (_, body) => body,
+) {
+  const stub = vi.mocked(fetch).getMockImplementation();
+  vi.mocked(fetch).mockImplementation(async (input, init) => {
+    const url = new URL(String(input));
+    const kind =
+      url.pathname === '/home/feature'
+        ? kinds.feature
+        : url.pathname === '/home/toy'
+          ? kinds.toy
+          : undefined;
+    if (kind) {
+      url.searchParams.set('kind', kind);
+    }
+    const res = await (stub?.(url.href, init) ??
+      Promise.reject(new Error('no stub')));
+    if (!res.ok || !CHANGED.has(url.pathname)) {
+      return res;
+    }
+    return Response.json(change(url.pathname, await res.json()));
+  });
+}
+
+/** Breaking Bad, which every stub chain runs through */
+const BREAKING_BAD = 1396;
+
+/**
+ * Pick one without Breaking Bad: dealt, it claims every stub chain's
+ * middle, and Connected by then draws nothing (no series twice on Home)
+ */
+const withoutPicked = (path: string, body: unknown) =>
+  path === '/collection/top-rated' && Array.isArray(body)
+    ? body.filter((series: { id: number }) => series.id !== BREAKING_BAD)
+    : body;
+
+type MomentSection = Readonly<{
+  feature: Json & { archive: Json & { show: Json & { facts: unknown[] } } } & {
+    stills: Json;
+  };
+  toy: {
+    connectedBy: { paths: { nodes: { kind: string }[]; title: string }[] };
+  };
+}>;
+
+/** The answer's feature and toy sections */
+async function sectionsOf(res: Response) {
+  const body = (await res.json()) as {
+    sections: ReadonlyArray<MomentSection & { kind: string }>;
+  };
+  return {
+    feature: body.sections.find((section) => section.kind === 'feature'),
+    toy: body.sections.find((section) => section.kind === 'toy'),
+  };
+}
+
 /** Home's stub member (`e2e/fixtures/home/viewer.ts`) */
 const MEMBER = 'stub-user-nina';
 
@@ -50,10 +142,13 @@ describe('GET /api/app/home', () => {
       ['top-picks', 'Top Picks for November'],
       ['pick-one', 'Can’t decide? Let us pick'],
       ['hidden-gems', 'Hidden gems'],
+      ['feature', 'Today’s feature'],
       ['new-this-week', 'New this week'],
       ['premieres', 'Premieres'],
+      // the day's toy, Connected by, draws nothing: Pick one deals the
+      // series every chain runs through (no series twice on Home)
     ]);
-    const [spotlight, , pick, , newThisWeek, premieres] = body.sections;
+    const [spotlight, , pick, , , newThisWeek, premieres] = body.sections;
     expect(spotlight.items[0]).toEqual({
       airDate: '',
       backdrop:
@@ -94,6 +189,91 @@ describe('GET /api/app/home', () => {
     await expectContract('home', 'signed-out', body);
   });
 
+  it.each(FEATURE_KINDS)(
+    'answers the day’s feature, %s, in the words its card draws',
+    async (kind) => {
+      plannedKinds({ feature: kind });
+      const body = await (await home(null)).json();
+      const section = body.sections.find(
+        (each: { kind: string }) => each.kind === 'feature',
+      );
+      expect(section).toMatchObject({ failed: false, items: [], toy: null });
+      expect(section.feature.kind).toBe(kind);
+      // only its own kind's part
+      expect(
+        Object.entries(section.feature)
+          .filter(([, value]) => value !== null && typeof value === 'object')
+          .map(([key]) => key),
+      ).toEqual([PART[kind]]);
+      await expectContract('home', `feature-${kind}`, body);
+    },
+  );
+
+  it.each(TOY_KINDS)(
+    'answers the day’s toy, %s, in the words its card draws',
+    async (kind) => {
+      plannedKinds({ toy: kind }, withoutPicked);
+      const body = await (await home(null)).json();
+      const section = body.sections.find(
+        (each: { kind: string }) => each.kind === 'toy',
+      );
+      expect(section).toMatchObject({
+        failed: false,
+        feature: null,
+        items: [],
+      });
+      expect(section.toy.kind).toBe(kind);
+      expect(
+        Object.entries(section.toy)
+          .filter(([, value]) => value !== null && typeof value === 'object')
+          .map(([key]) => key),
+      ).toEqual([PART[kind]]);
+      await expectContract('home', `toy-${kind}`, body);
+    },
+  );
+
+  it('words the archive and a connected chain as the web’s cards do', async () => {
+    plannedKinds({ feature: 'archive', toy: 'connected-by' }, withoutPicked);
+    const archive = await sectionsOf(await home(null));
+    expect(archive.feature?.feature.archive).toMatchObject({
+      line: expect.stringMatching(/this week\.$/),
+      why: expect.stringMatching(/^\d+ years old, not trending this week$/),
+    });
+    expect(archive.feature?.feature.archive.show.facts).toHaveLength(3);
+    const [path] = archive.toy?.toy.connectedBy.paths ?? [];
+    expect(path?.title).toMatch(/ to .+, in 2 steps$/);
+    expect(path?.nodes.map((node) => node.kind)).toEqual([
+      'show',
+      'person',
+      'show',
+      'person',
+      'show',
+    ]);
+  });
+
+  it('words the stills as the web’s card does', async () => {
+    plannedKinds({ feature: 'stills' });
+    const stills = await sectionsOf(await home(null));
+    expect(stills.feature?.feature.stills).toMatchObject({
+      stills: expect.arrayContaining([
+        expect.objectContaining({ code: 'E01', episodeNumber: 1 }),
+      ]),
+      title: expect.stringMatching(/, season \d+ in stills$/),
+    });
+  });
+
+  it('leaves out a feature the web draws as nothing', async () => {
+    plannedKinds({ feature: 'did-you-know' }, (path, body) =>
+      path === '/home/feature'
+        ? { ...(body as Json), feature: { facts: [], kind: 'did-you-know' } }
+        : body,
+    );
+    const body = await (await home(null)).json();
+    expect(
+      body.sections.map((section: { kind: string }) => section.kind),
+    ).not.toContain('feature');
+  });
+
   it('is kept by the CDN until midnight, when the day turns over', async () => {
     const res = await home(null);
     expect(res.headers.get('cache-control')).toBe(
@@ -117,10 +297,12 @@ describe('GET /api/app/home', () => {
       ),
     ).toEqual({
       failed: true,
+      feature: null,
       items: [],
       kind: 'hidden-gems',
       subtitle: 'Loved by the few who found them',
       title: 'Hidden gems',
+      toy: null,
     });
     expect(res.headers.get('cache-control')).toBe(
       'public, s-maxage=30, stale-while-revalidate=86400',

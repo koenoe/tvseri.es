@@ -1,5 +1,3 @@
-import { pad2 } from '@/lib/format/pad2';
-
 /**
  * What's on's layout, shared by the toy (`WhatsOnRemote`, `Screen`,
  * `ChannelList`, `ChannelButton`, `ChannelCaption`) and its placeholder
@@ -71,6 +69,3 @@ export const CHANNEL_ON = 'hover:bg-transparent';
  */
 export const CHANNEL_PILL =
   'absolute inset-0 -z-1 rounded-[inherit] bg-white/12';
-
-/** "01" … "06": the channel numbers on the remote */
-export const channelNumber = (index: number) => pad2(index + 1);

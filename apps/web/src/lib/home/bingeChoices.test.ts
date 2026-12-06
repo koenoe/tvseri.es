@@ -1,7 +1,7 @@
 import type { Feature, TvSeries } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { bingeChoices } from './bingeChoices';
+import { bingeChoices, bingeFacts } from './bingeChoices';
 
 type Binge = Extract<Feature, Readonly<{ kind: 'binge' }>>;
 
@@ -92,5 +92,13 @@ describe('bingeChoices', () => {
 
   it('falls back to one block of episodes without seasons', () => {
     expect(bingeChoices(binge({}))[0]?.seasons).toEqual([26]);
+  });
+});
+
+describe('bingeFacts', () => {
+  it('sums the episodes and their time', () => {
+    expect(bingeFacts({ runtime: 25, seasons: [100, 86] })).toBe(
+      '186 episodes · 77h 30m',
+    );
   });
 });

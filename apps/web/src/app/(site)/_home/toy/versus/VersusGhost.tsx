@@ -6,8 +6,9 @@ import {
 } from '@/components/ui/ghost/ghosts';
 import { shuffleGlyph } from '@/components/ui/icon/glyphs';
 import cn from '@/lib/cn';
+import { ANOTHER_PAIR_LABEL, VERSUS_HINT } from '@/lib/home/versusCopy';
+import { ROW_LABELS } from '@/lib/home/versusRows';
 import { PAGE_COLUMN } from '../../frame';
-import { ANOTHER_PAIR_LABEL, VERSUS_HINT } from './copy';
 import {
   VERSUS_CARD,
   VERSUS_MIDDLE,
@@ -22,7 +23,6 @@ import {
   VERSUS_VALUE,
 } from './layout';
 import RowLabel from './RowLabel';
-import { ROW_LABELS } from './rows';
 import VersusHeading from './VersusHeading';
 
 const CARD = cn(VERSUS_CARD, PULSE);

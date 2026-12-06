@@ -7,6 +7,9 @@ on:
       - '**/*.md'
       - '.claude/**'
       - 'skills-lock.json'
+      # The iOS app ships through Xcode Cloud (ios.yml checks it); a change
+      # only there leaves every deployed service as it is
+      - 'apps/ios/**'
 
 # Shared with cleanup-pr.yml, so a cleanup waits for a running deploy
 # instead of failing on the stage lock.

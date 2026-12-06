@@ -10,9 +10,16 @@ export const SLIDE_BODY =
 /**
  * The stage: 788 on desktop (the text ends 24px above its foot, so with the
  * rows' 40px the first row sits one row gap, 64px, under the hook line), on
- * a phone 553px of art + 23px for the text's foot and the dots
+ * a phone 553px of art + 23px for the text's foot and the dots.
+ *
+ * On a desktop-width screen shorter than that (a Duo held open wide, a
+ * landscape tablet, a short laptop window) it is the screen's height, so the
+ * text and the dots stay on the first screen; `svh`, the height with
+ * Safari's bars shown, so the stage doesn't resize as they hide on scroll.
+ * Never under 400: the text is 310px from the foot, under the 80px header.
  */
-export const SPOTLIGHT_STAGE = 'relative h-[576px] md:h-[788px]';
+export const SPOTLIGHT_STAGE =
+  'relative h-[576px] md:h-[clamp(400px,100svh,788px)]';
 
 /** The text's frame: the stage (the phone's art starts 47px above it, under the header) */
 export const SPOTLIGHT_TEXT_FRAME =

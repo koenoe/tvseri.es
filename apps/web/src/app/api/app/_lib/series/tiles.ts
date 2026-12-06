@@ -16,7 +16,7 @@ export const runtimeWords = (minutes: number): string =>
  * An air date as the app reads it, its calendar day: `YYYY-MM-DD` (the API
  * sends a midnight UTC instant), '' when it has none
  */
-export const airDateOf = (airDate: string | undefined): string =>
+const airDateOf = (airDate: string | undefined): string =>
   airDate && airDay(airDate) ? airDate.slice(0, 10) : '';
 
 /** An episode as a tile or row of the wall draws it, with the viewer's mark */

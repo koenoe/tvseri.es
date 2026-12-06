@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { markEpisodes } from './marks';
 import { record, season, view } from './testData';
 import {
+  focusContext,
   INITIAL_WALL_VIEW,
   planWall,
+  recordWords,
   stackLine,
   stackTitle,
   type WallSlot,
@@ -356,5 +358,42 @@ describe('wallReducer', () => {
       type: 'openStack',
     });
     expect([...opened.openStacks]).toEqual([4]);
+  });
+});
+
+describe('focusContext', () => {
+  it('says what is left in the season, and its time once known', () => {
+    expect(focusContext({ left: 6, leftMinutes: 226 }, 3)).toBe(
+      '6 left in Season 3 · 3h 46m',
+    );
+    expect(focusContext({ left: 1, leftMinutes: 0 }, 2)).toBe(
+      '1 left in Season 2',
+    );
+  });
+});
+
+describe('recordWords', () => {
+  it('words a skip and a watch without a date whole', () => {
+    expect(recordWords('skipped', undefined)).toEqual({
+      at: null,
+      text: 'Skipped',
+    });
+    expect(recordWords('unknown', record(JUL_2025))).toEqual({
+      at: null,
+      text: 'Watched · don’t remember when',
+    });
+  });
+
+  it('leaves a dated watch’s day to the reader, with its instant', () => {
+    expect(recordWords('watched', record(JUL_2025))).toEqual({
+      at: JUL_2025,
+      text: 'Watched {when}',
+    });
+  });
+
+  it('has no words for an episode with no record', () => {
+    expect(recordWords('next', undefined)).toBeNull();
+    expect(recordWords('open', undefined)).toBeNull();
+    expect(recordWords('unaired', undefined)).toBeNull();
   });
 });

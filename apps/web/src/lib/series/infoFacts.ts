@@ -1,6 +1,7 @@
 import {
   type NextSeasonOutlook,
   type ReturnConfidence,
+  type SeriesDetails,
   type SeriesRuntimes,
   seasonCode,
   type TvSeries,
@@ -119,7 +120,7 @@ type InfoItem = Readonly<{ label: string; value: string }>;
  */
 export function informationItems(
   series: Pick<
-    TvSeries,
+    SeriesDetails,
     | 'firstAirDate'
     | 'languages'
     | 'lastAirDate'
@@ -135,7 +136,7 @@ export function informationItems(
     | 'type'
   >,
   runtimes: SeriesRuntimes,
-): ReadonlyArray<InfoItem> {
+): InfoItem[] {
   const range = runtimeRange(runtimes);
   const items: ReadonlyArray<InfoItem | null> = [
     series.originalTitle
@@ -173,5 +174,7 @@ export function informationItems(
       ? { label: INFO_LABELS.network, value: series.network.name }
       : null,
   ];
-  return items.filter((item) => item !== null && item.value !== '');
+  return items.filter(
+    (item): item is InfoItem => item !== null && item.value !== '',
+  );
 }

@@ -5,7 +5,7 @@ import { VIEWERS } from '../../../../../../e2e/stub-api/fixtures/show/store.ts';
 import { stubApiFetch, stubToken } from './stubApi';
 
 /** The stub API's "today" (`e2e/stub-api/README.md`): its airing dates are around it */
-export const STUB_TODAY = Date.UTC(2026, 10, 12, 12);
+const STUB_TODAY = Date.UTC(2026, 10, 12, 12);
 
 /**
  * The auth server's verify as the tests fake it: every token is the `ios`

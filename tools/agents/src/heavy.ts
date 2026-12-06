@@ -37,7 +37,12 @@ export type HeavyRecord = Readonly<{
 
 export type HeavyConfig = Readonly<{ maxWaitMinutes: number; slots: number }>;
 
-const DEFAULT_CONFIG: HeavyConfig = { maxWaitMinutes: 60, slots: 2 };
+/**
+ * One heavy job on the machine at a time: a second one froze the laptop,
+ * and the slow pass (`E2E_SLOW`) runs its browser and server on the two
+ * efficiency cores at background QoS, which another job's run takes over
+ */
+const DEFAULT_CONFIG: HeavyConfig = { maxWaitMinutes: 60, slots: 1 };
 
 export const heavyDir = (shared: string): string => join(shared, 'heavy');
 const queueDir = (dir: string) => join(dir, 'queue');

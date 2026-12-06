@@ -102,8 +102,10 @@ describe('heavy semaphore', () => {
     expect(existsSync(ticket)).toBe(false);
   });
 
-  it('reads slots from config.json, with an env override', () => {
-    expect(readConfig(dir, {}).slots).toBe(2);
+  // one heavy job at a time: the slow pass's clamped browser and server
+  // share two efficiency cores, which a second job's run takes over
+  it('reads slots from config.json (one by default), with an env override', () => {
+    expect(readConfig(dir, {}).slots).toBe(1);
     expect(readConfig(dir, { AGENTS_HEAVY_SLOTS: '3' }).slots).toBe(3);
   });
 });

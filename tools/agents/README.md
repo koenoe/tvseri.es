@@ -7,7 +7,7 @@ Shared state lives outside every worktree, in `.tvseries-agents/` next to the ma
 ```
 servers/<port>.json   one entry per running server (PIDs, start times, ports, command, log)
 logs/                 server logs, <worktree>--<name>[--role].log
-heavy/config.json     {"slots": 2, "maxWaitMinutes": 60}
+heavy/config.json     {"slots": 1, "maxWaitMinutes": 60}
 heavy/queue/          waiting heavy jobs (FIFO by file name)
 heavy/slots/          held slots
 e2e-failures/         the test-results of the last 20 e2e runs that failed, <UTC time>-<worktree>-<branch>[-<gate step>]
@@ -41,7 +41,8 @@ pnpm agents:checks --quick    # format-and-lint, then types and tests of package
 pnpm agents:gate              # what goes to main: format-and-lint + check-types + knip, test, the whole e2e suite, then the placeholder specs slowed
 ```
 
-- A machine-wide counting semaphore: `slots` jobs at a time (default 2, `heavy/config.json`; `AGENTS_HEAVY_SLOTS` overrides per call). Waiters queue FIFO and see their position and who holds the slots.
+- A machine-wide counting semaphore: `slots` jobs at a time (default 1, `heavy/config.json`; `AGENTS_HEAVY_SLOTS` overrides per call). Waiters queue FIFO and see their position and who holds the slots.
+- One slot, because the slow pass (`E2E_SLOW`) runs Chromium and `next start` at background QoS, which on this M1 Pro means its two efficiency cores: any other work on those cores slows it by as much as it takes (a second slot's full e2e made a cold Home load take 84 s and timed the placeholder specs out). Non-heavy background work (Xcode, simulators, Spotlight indexing) can still starve it, so start a gate only with load under 20 (`uptime`) and at least 40% memory free (`memory_pressure | tail -1`).
 - A slot is an exclusive lock file with the wrapper's PID, the PIDs of the jobs it runs, start times and a heartbeat. It is released when the job exits, on Ctrl-C/SIGTERM, and, if the wrapper is killed, by the next waiter once both processes are gone.
 - `--max-wait <minutes>` (default 60) gives up with exit code 75: back off and retry later. Jobs run at nice 10 (`--no-nice` to skip). A heavy job that calls `agents:heavy` again reuses its slot.
 - `agents:checks` holds one slot for the whole run. Lint, check-types and knip run at once, each step's output printed as one block when it ends; it stops at the first failure and prints a summary. Turbo runs at `--concurrency=2` inside it.

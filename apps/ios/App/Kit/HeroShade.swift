@@ -24,7 +24,7 @@ struct HeroShade: View {
     @Environment(\.kitWide) private var wide
 
     var body: some View {
-        let recipe = Recipe(kind, wide: wide)
+        let recipe = HeroShadeRecipe(kind, wide: wide)
         let ink = Color(ink: color)
         ZStack(alignment: .top) {
             ambient(recipe, ink: ink)
@@ -39,7 +39,7 @@ struct HeroShade: View {
         .accessibilityHidden(true)
     }
 
-    private func ambient(_ recipe: Recipe, ink: Color) -> some View {
+    private func ambient(_ recipe: HeroShadeRecipe, ink: Color) -> some View {
         let box = height + recipe.reach
         return Picture(Self.ambientSource(backdrop), .backdrop)
             .frame(height: box)
@@ -70,7 +70,7 @@ struct HeroShade: View {
     /// The header's tint (the colour at half brightness, so the bars read on
     /// bright art) and, open wide, the foot's and the side's; they run to the
     /// ambient's foot so the glow never shows a hard line.
-    private func tints(_ recipe: Recipe, ink: Color) -> some View {
+    private func tints(_ recipe: HeroShadeRecipe, ink: Color) -> some View {
         let box = height + recipe.reach
         let half = Color(halfInk: color)
         return ZStack {
@@ -101,46 +101,11 @@ struct HeroShade: View {
         guard url.hasPrefix("https://image.tmdb.org/t/p/"),
               let size = url.dropFirst("https://image.tmdb.org/t/p/".count).split(separator: "/").first
         else { return url }
-        return url.replacingOccurrences(of: "/t/p/\(size)/", with: "/t/p/w300/")
+        return url.replacing("/t/p/\(size)/", with: "/t/p/w300/")
     }
 
     private func stops(_ stops: [(Double, Double)], from: UnitPoint = .top, to: UnitPoint = .bottom, color: (Double) -> Color) -> LinearGradient {
         LinearGradient(stops: stops.map { .init(color: color($0.0), location: $0.1 / 100) }, startPoint: from, endPoint: to)
-    }
-}
-
-/// `heroShade.ts`' RECIPE: [alpha, at %] stops per kind and width.
-private struct Recipe {
-    let mask: [(Double, Double)]
-    let reach: CGFloat
-    let header: CGFloat
-    let blur: CGFloat
-    var foot: [(Double, Double)]?
-    var side: [(Double, Double)]?
-
-    init(_ kind: HeroShade.Kind, wide: Bool) {
-        blur = wide ? 60 : 44
-        switch (kind, wide) {
-        case (.show, false):
-            mask = [(1, 0), (1, 42), (0.5, 64), (0, 90)]
-            reach = 200
-            header = 130
-        case (.show, true):
-            mask = [(1, 0), (1, 48), (0.55, 72), (0, 96)]
-            reach = 0
-            header = 150
-            foot = [(1, 0), (0.5, 18), (0, 40)]
-            side = [(0.78, 0), (0.6, 22), (0.3, 44), (0, 66)]
-        case (.spotlight, false):
-            mask = [(1, 0), (1, 46), (0.55, 68), (0, 92)]
-            reach = 220
-            header = 130
-        case (.spotlight, true):
-            mask = [(1, 0), (1, 50), (0.6, 70), (0, 94)]
-            reach = 260
-            header = 150
-            side = [(0.55, 0), (0.3, 28), (0, 55)]
-        }
     }
 }
 

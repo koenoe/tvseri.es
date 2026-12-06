@@ -16,8 +16,13 @@ extension Series {
 
 private enum Placeholders {
     static func decode<Value: Decodable>(_ json: String) -> Value {
-        // A broken placeholder is a build-time mistake, caught by the tests.
-        try! JSONDecoder().decode(Value.self, from: Data(json.utf8))
+        do {
+            return try JSONDecoder().decode(Value.self, from: Data(json.utf8))
+        } catch {
+            // Fixed text in the app: a broken one is a build mistake, which
+            // PlaceholderTests catches before it ships.
+            fatalError("Placeholder answer doesn't decode as \(Value.self): \(error)")
+        }
     }
 
     static let home = #"""

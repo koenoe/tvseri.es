@@ -100,39 +100,7 @@ extension Pose {
     }
 }
 
-/// One slide: the backdrop under the web's hero shade (spotlight), its glow
-/// running on into the page, and the words bottom-left: the rank, title
-/// art, the meta line, the hook.
-private struct SpotlightSlide: View {
-    let tile: Home.Tile
-    let insets: EdgeInsets
-    /// Closed, the page control sits under the words: they keep its room.
-    let reservesPages: Bool
-
-    @Environment(\.pose) private var pose
-
-    var body: some View {
-        let route = SeriesRoute(id: tile.id, source: "spotlight")
-        NavigationLink(value: route) {
-            ZStack(alignment: .bottomLeading) {
-                HeroShade(kind: .spotlight, backdrop: tile.backdrop, color: tile.color, height: pose.spotlightHeight)
-                SpotlightWords(tile: tile)
-                    .frame(maxWidth: pose.spotlightWordsWidth, alignment: .leading)
-                    .padding(.leading, Spacing.page + insets.leading)
-                    .padding(.trailing, Spacing.page + insets.trailing)
-                    .padding(.bottom, pose.spotlightFoot + (reservesPages ? 26 + Spacing.s12 : 0))
-            }
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .seriesZoomSource(route)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(tile.title)
-        .accessibilityHint(tile.line)
-    }
-}
-
-private extension Pose {
+extension Pose {
     /// The words' column: 338 closed, 541 held tall, 560 open wide.
     var spotlightWordsWidth: CGFloat {
         switch self {
@@ -149,79 +117,5 @@ private extension Pose {
         case .tall: CGSize(width: 214, height: 96)
         case .wide: CGSize(width: 232, height: 104)
         }
-    }
-}
-
-private struct SpotlightWords: View {
-    let tile: Home.Tile
-
-    @Environment(\.pose) private var pose
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.s12) {
-            if !tile.label.isEmpty {
-                RankPill(text: tile.label)
-            }
-            if tile.logo.isEmpty {
-                // In the logo's own box: one height for every slide, logo or not.
-                Text(tile.title)
-                    .kitFont(.display)
-                    .foregroundStyle(.white)
-                    .lineLimit(pose == .wide ? 2 : 1)
-                    .minimumScaleFactor(0.4)
-                    .frame(width: pose.spotlightLogo.width, height: pose.spotlightLogo.height, alignment: .bottomLeading)
-            } else {
-                Picture(tile.logo, .logo)
-                    .frame(width: pose.spotlightLogo.width, height: pose.spotlightLogo.height, alignment: .bottomLeading)
-            }
-            if !tile.facts.isEmpty {
-                SpotlightFacts(facts: tile.facts)
-            }
-            if !tile.line.isEmpty {
-                Text(tile.line)
-                    .kitFont(.body)
-                    .foregroundStyle(.white.opacity(0.8))
-                    .lineLimit(1)
-            }
-        }
-    }
-}
-
-/// The meta line: year, seasons and genres with the web's icons.
-private struct SpotlightFacts: View {
-    let facts: [String]
-
-    var body: some View {
-        HStack(spacing: Spacing.s16) {
-            ForEach(Array(facts.prefix(3).enumerated()), id: \.offset) { index, fact in
-                MetaItem(text: fact, glyph: Self.glyphs[index])
-                    .layoutPriority(index == 2 ? 0 : 1)
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private static let glyphs: [Glyph] = [.calendar13, .season13, .tag13]
-}
-
-/// "#1 trending this week": a 24 pt outlined pill, the web's rank chip.
-private struct RankPill: View {
-    let text: String
-
-    @Environment(\.legibilityWeight) private var legibility
-
-    var body: some View {
-        HStack(spacing: Spacing.s6) {
-            Image(Glyph.trending13.image(bold: legibility == .bold))
-                .accessibilityHidden(true)
-            Text(text)
-                .kitFont(.meta)
-                .monospacedDigit()
-                .lineLimit(1)
-        }
-        .foregroundStyle(.white.opacity(0.6))
-        .padding(.horizontal, 10)
-        .frame(height: 24)
-        .overlay(Capsule().strokeBorder(.white.opacity(0.2), lineWidth: 1))
     }
 }

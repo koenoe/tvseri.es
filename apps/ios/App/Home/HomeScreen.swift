@@ -16,15 +16,10 @@ struct HomeScreen: View {
 
     var body: some View {
         content
-            .background {
-                // The whole window, bars included: the pose and the fold.
-                Color.clear
-                    .ignoresSafeArea()
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
-                        pose = Pose(frame.size)
-                        // The window's middle: the fold open wide.
-                        foldX = frame.width / 2
-                    }
+            .onWindowSize { size in
+                pose = Pose(size)
+                // The window's middle: the fold open wide.
+                foldX = size.width / 2
             }
             .environment(\.pose, pose)
             .environment(\.foldX, foldX)

@@ -22,7 +22,7 @@ enum FrameRecorder {
                     window.drawHierarchy(in: window.bounds, afterScreenUpdates: false)
                 }
                 try? image.jpegData(compressionQuality: 0.6)?
-                    .write(to: folder.appending(path: String(format: "f%03d.jpg", index)))
+                    .write(to: folder.appending(path: "f\(index.formatted(.number.precision(.integerLength(3)).grouping(.never))).jpg"))
             }
         }
     }

@@ -13,7 +13,7 @@ const config = vi.hoisted(() => ({
 }));
 vi.mock('./appConfig', () => ({ readAppConfig: async () => config }));
 
-const { appRoute } = await import('./appRoute');
+const { AppNotFound, appRoute } = await import('./appRoute');
 
 const CONTEXT = { params: Promise.resolve({}) };
 
@@ -120,6 +120,15 @@ describe('appRoute', () => {
     expect(res.headers.get('cache-control')).toBe('private, no-store');
     expect(res.headers.get('etag')).toBeNull();
     await expectContract('error', 'failed', await res.json());
+  });
+
+  it('is 404 NotFound when the handler finds nothing there, with nothing kept', async () => {
+    handler.mockRejectedValue(new AppNotFound());
+    const res = await route(request(), CONTEXT);
+    expect(res.status).toBe(404);
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+    expect(res.headers.get('etag')).toBeNull();
+    await expectContract('error', 'not-found', await res.json());
   });
 
   it('is 503 with Retry-After when the auth server’s keys can’t be reached: the session stays', async () => {

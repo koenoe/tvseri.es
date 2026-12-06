@@ -14,7 +14,7 @@ import {
   estimateReason,
   noEstimateReason,
 } from '@/lib/format/returnEstimate';
-import { seriesSeasons } from '@/lib/format/status';
+import { seriesSeasons, statusLabel } from '@/lib/format/status';
 
 import { formatAirDate } from '@/lib/series/episodes/format';
 
@@ -95,4 +95,83 @@ export function nextSeasonFact(outlook: NextSeasonOutlook): Readonly<{
     },
     value: estimateLine(season, estimate).text,
   };
+}
+
+/** The Information block's labels, one place for the page and the app */
+export const INFO_LABELS = {
+  aired: 'Aired',
+  country: 'Country of origin',
+  episodes: 'Episodes',
+  languages: 'Spoken languages',
+  network: 'Network',
+  nextSeason: 'Next season',
+  originalTitle: 'Original title',
+  status: 'Status',
+  type: 'Type',
+} as const;
+
+type InfoItem = Readonly<{ label: string; value: string }>;
+
+/**
+ * The Information block as words, in the page's order (column by column):
+ * what the native app lists. The page draws the same facts with its links
+ * and the network's logo; the outside links stay on the page.
+ */
+export function informationItems(
+  series: Pick<
+    TvSeries,
+    | 'firstAirDate'
+    | 'languages'
+    | 'lastAirDate'
+    | 'network'
+    | 'nextEpisodeToAir'
+    | 'nextSeason'
+    | 'numberOfEpisodes'
+    | 'numberOfSeasons'
+    | 'originCountry'
+    | 'originalTitle'
+    | 'seasons'
+    | 'status'
+    | 'type'
+  >,
+  runtimes: SeriesRuntimes,
+): ReadonlyArray<InfoItem> {
+  const range = runtimeRange(runtimes);
+  const items: ReadonlyArray<InfoItem | null> = [
+    series.originalTitle
+      ? { label: INFO_LABELS.originalTitle, value: series.originalTitle }
+      : null,
+    {
+      label: INFO_LABELS.status,
+      value: statusLabel({
+        renewedSeason: seriesSeasons(series).renewedSeason,
+        status: series.status,
+      }),
+    },
+    series.nextSeason
+      ? {
+          label: INFO_LABELS.nextSeason,
+          value: nextSeasonFact(series.nextSeason).value,
+        }
+      : null,
+    series.type ? { label: INFO_LABELS.type, value: series.type } : null,
+    { label: INFO_LABELS.aired, value: airedRange(series) },
+    series.originCountry
+      ? { label: INFO_LABELS.country, value: series.originCountry.name }
+      : null,
+    {
+      label: INFO_LABELS.languages,
+      value: series.languages
+        .map((language) => language.englishName)
+        .join(', '),
+    },
+    {
+      label: INFO_LABELS.episodes,
+      value: [episodesFact(series), range].filter(Boolean).join(' · '),
+    },
+    series.network
+      ? { label: INFO_LABELS.network, value: series.network.name }
+      : null,
+  ];
+  return items.filter((item) => item !== null && item.value !== '');
 }

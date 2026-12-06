@@ -1,0 +1,102 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  appRequest,
+  paramsOf,
+  useStubApi,
+  verifyStubToken,
+} from '../../_lib/testing/appCall';
+import { expectContract } from '../../_lib/testing/contract';
+
+const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
+vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
+// The cached reads (`'use cache'`) run uncached here, against the stub API
+vi.mock('next/cache', () => ({
+  cacheLife: () => undefined,
+  cacheTag: () => undefined,
+}));
+
+const { GET } = await import('./route');
+
+const get = (id: string, ifNoneMatch?: string) =>
+  GET(appRequest(`/series/${id}`, { ifNoneMatch }), paramsOf({ id }));
+
+beforeEach(async () => {
+  await useStubApi();
+  authClient.verify.mockImplementation(verifyStubToken);
+});
+
+const apiPaths = () =>
+  vi.mocked(fetch).mock.calls.map(([url]) => new URL(String(url)).pathname);
+
+describe('GET /api/app/series/:id', () => {
+  it('answers the series page as it is for everyone, from the page’s cached reads', async () => {
+    const res = await get('136315');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe('private, no-cache');
+    const body = await res.json();
+    expect(body.id).toBe(136315);
+    expect(body.title).toBe('The Bear');
+    expect(body.facts.slice(1, 2)).toEqual(['5 seasons']);
+    expect(body.seasons.map((season: { name: string }) => season.name)).toEqual(
+      ['Season 1', 'Season 2', 'Season 3', 'Season 4', 'Season 5'],
+    );
+    expect(body.seasons[0].sub).toMatch(/· 8 episodes$/);
+    expect(body.information).toContainEqual({
+      label: 'Episodes',
+      value: expect.stringMatching(/^5 seasons · 47 episodes/),
+    });
+    // the page's reads, no others (the viewer's are /me's)
+    expect(new Set(apiPaths())).toEqual(
+      new Set([
+        '/config',
+        '/series/136315',
+        '/series/136315/credits',
+        '/series/136315/keywords',
+        '/series/136315/rating',
+        '/series/136315/recommendations',
+        '/series/136315/runtimes',
+      ]),
+    );
+    await expectContract('series', 'the-bear', body);
+  });
+
+  it('is a 304 for the app that already holds the answer', async () => {
+    const first = await get('136315');
+    const etag = first.headers.get('etag') ?? '';
+    const again = await get('136315', etag);
+    expect(again.status).toBe(304);
+    expect(again.headers.get('etag')).toBe(etag);
+  });
+
+  it('answers specials last in the season menu', async () => {
+    const body = await (await get('900006')).json();
+    expect(body.seasons.map((season: { name: string }) => season.name)).toEqual(
+      ['Season 1', 'Season 2', 'Specials'],
+    );
+  });
+
+  it.each(['abc', '0', '01', '12345678901'])(
+    'is 404 for %s without asking the API for a series',
+    async (id) => {
+      const res = await get(id);
+      expect(res.status).toBe(404);
+      expect(await res.json()).toEqual({ error: 'NotFound' });
+      expect(apiPaths().filter((path) => path.startsWith('/series'))).toEqual(
+        [],
+      );
+    },
+  );
+
+  it('is 404 for a series the API doesn’t know', async () => {
+    const res = await get('999999');
+    expect(res.status).toBe(404);
+  });
+
+  it('is a failed read, not a page, when the series can’t be read', async () => {
+    vi.mocked(fetch).mockResolvedValue(Response.json({}, { status: 503 }));
+    const res = await get('136315');
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: 'Failed' });
+  });
+});

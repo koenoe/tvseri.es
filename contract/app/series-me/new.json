@@ -1,0 +1,70 @@
+{
+  "lists": {
+    "favourite": false,
+    "watchlist": false
+  },
+  "nextUp": {
+    "episodeNumber": 1,
+    "seasonNumber": 1
+  },
+  "progress": {
+    "aired": 100,
+    "airing": false,
+    "facts": [
+      {
+        "icon": false,
+        "kind": "count",
+        "short": null,
+        "text": "0 of 47 watched"
+      },
+      {
+        "icon": false,
+        "kind": "left",
+        "short": null,
+        "text": "27h left"
+      }
+    ],
+    "label": "0% watched: 0 of 47, 27 hours left",
+    "percent": "0%",
+    "runs": [
+      {
+        "count": 47,
+        "state": "open"
+      }
+    ],
+    "share": 0
+  },
+  "season": 1,
+  "seasons": [
+    {
+      "label": "Season 1, 8 episodes, not started",
+      "number": 1,
+      "state": "Not started",
+      "tone": "default"
+    },
+    {
+      "label": "Season 2, 10 episodes, not started",
+      "number": 2,
+      "state": "Not started",
+      "tone": "default"
+    },
+    {
+      "label": "Season 3, 10 episodes, not started",
+      "number": 3,
+      "state": "Not started",
+      "tone": "default"
+    },
+    {
+      "label": "Season 4, 10 episodes, not started",
+      "number": 4,
+      "state": "Not started",
+      "tone": "default"
+    },
+    {
+      "label": "Season 5, 9 episodes, not started",
+      "number": 5,
+      "state": "Not started",
+      "tone": "default"
+    }
+  ]
+}

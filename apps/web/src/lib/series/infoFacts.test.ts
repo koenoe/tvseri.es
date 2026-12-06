@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   airedRange,
   episodesFact,
+  informationItems,
   nextSeasonFact,
   runtimeRange,
 } from './infoFacts';
@@ -114,5 +115,38 @@ describe('nextSeasonFact', () => {
     expect(nextSeasonFact({ date: '2027-01-28', season: 21 })).toEqual({
       value: 'S21 · Thu Jan 28, 2027',
     });
+  });
+});
+
+describe('informationItems', () => {
+  const series = {
+    firstAirDate: '2022-06-23T00:00:00.000Z',
+    languages: [
+      { code: 'en', englishName: 'English', name: 'English' },
+      { code: 'es', englishName: 'Spanish', name: 'Español' },
+    ],
+    lastAirDate: '2026-06-25T00:00:00.000Z',
+    network: { id: 453, logo: '', name: 'Hulu' },
+    nextEpisodeToAir: null,
+    nextSeason: { date: '2027-01-28', season: 6 },
+    numberOfEpisodes: 47,
+    numberOfSeasons: 5,
+    originalTitle: '',
+    originCountry: { code: 'US', name: 'United States' },
+    seasons: [],
+    status: 'Returning Series' as const,
+    type: '',
+  } as unknown as Parameters<typeof informationItems>[0];
+
+  it('lists the facts in the page’s order as words, leaving out what is empty', () => {
+    expect(informationItems(series, { 1: [28, 34] })).toEqual([
+      { label: 'Status', value: 'Returning' },
+      { label: 'Next season', value: 'S06 · Thu Jan 28, 2027' },
+      { label: 'Aired', value: 'Jun 23, 2022 – present' },
+      { label: 'Country of origin', value: 'United States' },
+      { label: 'Spoken languages', value: 'English, Spanish' },
+      { label: 'Episodes', value: '5 seasons · 47 episodes · 28–34 min' },
+      { label: 'Network', value: 'Hulu' },
+    ]);
   });
 });

@@ -1,0 +1,74 @@
+{
+  "lists": {
+    "favourite": false,
+    "watchlist": false
+  },
+  "nextUp": {
+    "episodeNumber": 1,
+    "seasonNumber": 1
+  },
+  "progress": {
+    "aired": 87.2340425531915,
+    "airing": true,
+    "facts": [
+      {
+        "icon": false,
+        "kind": "count",
+        "short": null,
+        "text": "0 of 47 watched"
+      },
+      {
+        "icon": false,
+        "kind": "next",
+        "short": null,
+        "text": "next Fri Nov 13"
+      }
+    ],
+    "label": "0% watched: 0 of 47, next episode Friday November 13",
+    "percent": "0%",
+    "runs": [
+      {
+        "count": 41,
+        "state": "open"
+      },
+      {
+        "count": 6,
+        "state": "unaired"
+      }
+    ],
+    "share": 0
+  },
+  "season": 1,
+  "seasons": [
+    {
+      "label": "Season 1, 8 episodes, not started",
+      "number": 1,
+      "state": "Not started",
+      "tone": "default"
+    },
+    {
+      "label": "Season 2, 10 episodes, not started",
+      "number": 2,
+      "state": "Not started",
+      "tone": "default"
+    },
+    {
+      "label": "Season 3, 10 episodes, not started",
+      "number": 3,
+      "state": "Not started",
+      "tone": "default"
+    },
+    {
+      "label": "Season 4, 10 episodes, not started",
+      "number": 4,
+      "state": "Not started",
+      "tone": "default"
+    },
+    {
+      "label": "Season 5, airing, 0 of 3 aired watched, next episode 4 on Fri",
+      "number": 5,
+      "state": "E04 Fri",
+      "tone": "pink"
+    }
+  ]
+}

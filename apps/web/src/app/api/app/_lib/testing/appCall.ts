@@ -31,6 +31,8 @@ export async function useStubApi(): Promise<void> {
   const fetchStub = await stubApiFetch();
   vi.stubEnv('API_URL', 'https://api.test');
   vi.stubEnv('API_KEY', 'stub');
+  // the stub's images as URLs, as the fixtures' real answers carry them
+  vi.stubEnv('STUB_ASSETS_URL', 'https://assets.test');
   vi.stubGlobal('fetch', vi.fn(fetchStub));
   vi.useFakeTimers({ now: STUB_TODAY, toFake: ['Date'] });
 }

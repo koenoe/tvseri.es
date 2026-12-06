@@ -11,3 +11,11 @@ export const ratingText = (score: number | null | undefined): string => {
   const value = formatScore(score);
   return value ? `★ ${value}` : '';
 };
+
+const votesFormat = new Intl.NumberFormat('en', {
+  maximumFractionDigits: 1,
+  notation: 'compact',
+});
+
+/** A vote count as the IMDb badge writes it: "350K", "1.2M" */
+export const formatVotes = (votes: number): string => votesFormat.format(votes);

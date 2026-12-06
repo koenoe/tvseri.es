@@ -28,7 +28,8 @@ import { readAppConfig } from './appConfig';
  * 2. reads the viewer from the Bearer token, the app's (`aud` `ios`) only:
  *    401 without one or for a bad one, 503 when the keys can't be reached;
  * 3. runs the handler on the shared core (`answerFor`: a failed read is
- *    `failed`'s answer, an `AccountGone` passing through as the sign-out);
+ *    `failed`'s answer, an `AccountGone` passing through as the sign-out;
+ *    `AppNotFound` is a 404);
  * 4. answers its data `private, no-cache` with a weak ETag, and 304 without
  *    a body when the app already holds it;
  * 5. adds `x-app-upgrade: recommended` under the recommended build.
@@ -192,6 +193,24 @@ function finish(
 }
 
 /**
+ * What a handler throws when there is nothing at the path: no such series
+ * (an adult one neither), season or episode, or an id that can't be one
+ */
+export class AppNotFound extends Error {
+  constructor() {
+    super('Not found');
+    this.name = 'AppNotFound';
+  }
+}
+
+const notFoundAsAnswer = (error: unknown): Response => {
+  if (error instanceof AppNotFound) {
+    return appError('NotFound', 404);
+  }
+  throw error;
+};
+
+/**
  * What an app handler gets: the viewer, the request, the route's context;
  * it returns the answer's data, or a refusal of its own (`appError`)
  */
@@ -216,9 +235,11 @@ export function appRoute<Context>(
     // Every API call the handler makes goes out as this app and build
     const response = await asCaller(build.caller, async () =>
       answerFor(await bearerSource(req), (viewer) =>
-        handler(viewer, req, context).then((data) =>
-          data instanceof Response ? data : answerData(req, data),
-        ),
+        handler(viewer, req, context)
+          .then((data) =>
+            data instanceof Response ? data : answerData(req, data),
+          )
+          .catch(notFoundAsAnswer),
       ),
     );
     return finish(req, response, build.place);

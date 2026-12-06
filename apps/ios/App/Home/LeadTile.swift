@@ -11,7 +11,7 @@ struct LeadTile: View {
     let size: CGSize
 
     var body: some View {
-        let route = SeriesRoute(id: tile.id, source: NewThisWeekRow.source)
+        let route = SeriesRoute(id: tile.id, source: NewThisWeekRow.source, color: tile.color)
         VStack(alignment: .leading, spacing: Spacing.s12) {
             NavigationLink(value: route) {
                 TileArt(backdrop: tile.backdrop, logo: tile.logo, title: tile.title, style: .lead(width: size.width))
@@ -22,6 +22,7 @@ struct LeadTile: View {
             }
             .buttonStyle(TileButton())
             .seriesZoomSource(route)
+            .seriesContextMenu(in: .rect(cornerRadius: 12))
             .accessibilityLabel(tile.title)
             MetaRow(items: facts)
                 .frame(width: size.width, alignment: .leading)

@@ -1,9 +1,10 @@
+import Artwork
 import SwiftUI
 
 /// A Home backdrop with its title art at the foot (the web's `TitleArt`,
 /// tile variant): the picture cropped to fill, a fade from the foot, and the
-/// logo bottom-left, fitted in its box; without a logo, the title written in
-/// its place, two lines at most. New this week's lead (size L) and the
+/// logo bottom-left in its box (`TitleArt`, which writes the title when the
+/// logo is missing or fails). New this week's lead (size L) and the
 /// Premieres ticket draw it; their boards set the fade, box and insets.
 struct TileArt: View {
     enum Style {
@@ -21,32 +22,26 @@ struct TileArt: View {
     let style: Style
 
     var body: some View {
-        Picture(backdrop, .backdrop)
+        // Filling its frame (a lead narrower than 16:9 on a small display
+        // crops rather than letterboxes); white/5 while it loads and without
+        // art, as `k-backdrop`.
+        Picture(backdrop, .hero, slot: slot)
+            .background(.white.opacity(0.05))
             .overlay {
                 LinearGradient(stops: fade, startPoint: .bottom, endPoint: .top)
             }
             .overlay(alignment: .bottomLeading) {
-                titleArt
+                TitleArt(logo: logo, title: title, variant: variant, box: logoBox)
                     .padding(.leading, Spacing.s16)
                     .padding(.bottom, footInset)
             }
             .clipped()
     }
 
-    @ViewBuilder private var titleArt: some View {
-        if logo.isEmpty {
-            Text(verbatim: title)
-                .kitFont(writtenFont)
-                .foregroundStyle(.white)
-                .lineLimit(2)
-                .multilineTextAlignment(.leading)
-                .shadow(color: .black.opacity(0.45), radius: 6, y: 2)
-                .padding(.trailing, Spacing.s16)
-        } else {
-            Picture(logo, .logo)
-                .frame(width: logoBox.width, height: logoBox.height)
-                .shadow(color: .black.opacity(0.45), radius: 6, y: 2)
-                .accessibilityHidden(true)
+    private var slot: DecodeSlot {
+        switch style {
+        case .lead: .card
+        case .ticket: .still
         }
     }
 
@@ -59,6 +54,8 @@ struct TileArt: View {
         }
     }
 
+    /// The web's `tile-l` box (h-14, min(300, 60%)) and the ticket's board
+    /// box (its two logos drawn at 94 × 44 and 160 × 30: fitted in 160 × 44).
     private var logoBox: CGSize {
         switch style {
         case let .lead(width): CGSize(width: min(300, width * 0.6), height: 56)
@@ -73,10 +70,12 @@ struct TileArt: View {
         }
     }
 
-    private var writtenFont: KitFont {
+    /// The written title: title2 on the lead (`tile-l`), title3 on a ticket
+    /// (the board's 诸神黄昏).
+    private var variant: TitleArt.Variant {
         switch style {
-        case .lead: .title2
-        case .ticket: .title3
+        case .lead: .card
+        case .ticket: .tile
         }
     }
 }

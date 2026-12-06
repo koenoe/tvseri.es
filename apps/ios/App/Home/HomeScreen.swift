@@ -55,12 +55,14 @@ struct HomeScreen: View {
                         // Signed out no personal rows follow (Home · states):
                         // sign-in lives on You and the tracking keys.
                         SpotlightCarousel(items: section.items, position: $spotlight, insets: insets)
+                            .recordsSnapshotFrame(section.kind.rawValue)
                     } else {
                         // Each section keeps its own horizontal margins: the
                         // header on the page margin, rows edge to edge.
                         HomeSectionView(section: section) {
                             Task { await load() }
                         }
+                        .recordsSnapshotFrame(section.kind.rawValue)
                         .padding(.top, gap(before: index, in: home))
                     }
                 }
@@ -109,7 +111,24 @@ struct HomeScreen: View {
     }
 }
 
+extension View {
+    /// Debug builds: where a Home section lands in the window, by its kind,
+    /// for the snapshot tests' crops (`HomeSnapshotTests`).
+    @ViewBuilder func recordsSnapshotFrame(_ name: String) -> some View {
+        #if DEBUG
+        onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { SnapshotFrames.frames[name] = $0 }
+        #else
+        self
+        #endif
+    }
+}
+
 #if DEBUG
+/// The frames `recordsSnapshotFrame` saw last.
+enum SnapshotFrames {
+    static var frames: [String: CGRect] = [:]
+}
+
 /// Debug's start (`LaunchOptions.openSeries`) pushes a series, for
 /// screenshots and snapshots.
 private struct OpenSeriesAtLaunch: ViewModifier {

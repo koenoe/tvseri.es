@@ -15,6 +15,9 @@ struct PageControl: UIViewRepresentable {
     var autoAdvance: TimeInterval?
     /// Holds the timer, as a touch on the deck does (the pill stays where it is).
     var paused = false
+    /// A new value starts the current page's countdown from zero (the
+    /// deck came back into view).
+    var run = 0
     var onAdvance: (Int) -> Void = { _ in }
 
     func makeCoordinator() -> Coordinator {
@@ -49,6 +52,10 @@ struct PageControl: UIViewRepresentable {
                 control.progress = timer
                 return timer
             }()
+            if context.coordinator.run != run {
+                context.coordinator.run = run
+                timer.currentProgress = 0
+            }
             if paused, timer.isRunning {
                 timer.pauseTimer()
             } else if !paused, !timer.isRunning {
@@ -68,9 +75,11 @@ struct PageControl: UIViewRepresentable {
 
     final class Coordinator: NSObject, UIPageControlTimerProgressDelegate {
         var parent: PageControl
+        var run = 0
 
         init(_ parent: PageControl) {
             self.parent = parent
+            run = parent.run
         }
 
         @objc func changed(_ control: UIPageControl) {

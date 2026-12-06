@@ -5,8 +5,11 @@ import SwiftUI
 /// a time, full-bleed under the side bar, words bottom-left. A paging scroll
 /// view, so its offset is the one source for the page control and for the
 /// page's ground, which mixes from one slide's colour to the next as the
-/// finger moves (`position`, fractional). It moves on by itself every 7 s,
-/// except with Reduce Motion or VoiceOver; a swipe restarts the wait.
+/// finger moves (`position`, fractional). It moves on by itself every 7 s
+/// and holds still by the web's one rule (`useAutoAdvance`): a finger on
+/// it, less than half of it on screen, the app not active, a page pushed
+/// over Home; never with Reduce Motion or VoiceOver. Held, the slide (and
+/// so the page's colour) stays; back in view its countdown starts again.
 struct SpotlightCarousel: View {
     let items: [Home.Tile]
     /// Where the deck is, in slides: 1.5 is halfway from the second to the third.
@@ -16,6 +19,7 @@ struct SpotlightCarousel: View {
     let insets: EdgeInsets
 
     @Environment(\.pose) private var pose
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var page: Int? = 0
@@ -25,12 +29,18 @@ struct SpotlightCarousel: View {
     /// slide so the zoom back lands where it left (from the tap until Home
     /// shows again).
     @State private var holding = false
+    /// Less than half of the Spotlight on screen (`VISIBLE_SHARE`).
+    @State private var offscreen = false
+    /// Bumped when it comes back into view: the countdown starts from zero.
+    @State private var run = 0
+    /// The page control's height, which the closed words keep under them.
+    @State private var pagesHeight: CGFloat = 26
 
     var body: some View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 ForEach(Array(items.enumerated()), id: \.offset) { index, tile in
-                    SpotlightSlide(tile: tile, index: index, insets: insets, reservesPages: pose == .closed && pageControl != nil)
+                    SpotlightSlide(tile: tile, index: index, insets: insets, pagesRoom: pose == .closed && items.count > 1 ? pagesHeight : 0)
                         .containerRelativeFrame(.horizontal)
                         .id(index)
                 }
@@ -45,6 +55,10 @@ struct SpotlightCarousel: View {
             touched = phase == .interacting || phase == .tracking
         }
         .scrollIndicators(.hidden)
+        .onScrollVisibilityChange(threshold: 0.5) { visible in
+            if visible, offscreen { run += 1 }
+            offscreen = !visible
+        }
         .simultaneousGesture(TapGesture().onEnded { holding = true })
         .onAppear { holding = false }
         .onDisappear { holding = true }
@@ -61,11 +75,16 @@ struct SpotlightCarousel: View {
         .overlay(alignment: pose == .closed ? .bottomLeading : .bottomTrailing) {
             if let pageControl {
                 pageControl
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pagesHeight = $0 }
                     .padding(.leading, Spacing.page + insets.leading)
                     .padding(.trailing, Spacing.page + insets.trailing)
                     .padding(.bottom, pose.spotlightFoot)
             }
         }
+    }
+
+    private var paused: Bool {
+        touched || holding || offscreen || scenePhase != .active
     }
 
     private var autoAdvances: Bool {
@@ -81,7 +100,7 @@ struct SpotlightCarousel: View {
         } set: { index in
             withAnimation(.smooth(duration: 0.4)) { page = index }
         }
-        return PageControl(count: items.count, page: current, autoAdvance: autoAdvances ? 7 : nil, paused: touched || holding) { index in
+        return PageControl(count: items.count, page: current, autoAdvance: autoAdvances ? 7 : nil, paused: paused, run: run) { index in
             withAnimation(.smooth(duration: 0.6)) { page = index }
         }
     }
@@ -97,12 +116,13 @@ extension Pose {
         }
     }
 
-    /// The words' distance from the Spotlight's foot: 24, 28, 32.
+    /// The words' and the dots' distance from the Spotlight's foot: 24,
+    /// 28 (the tall board's own, off the scale), 32.
     var spotlightFoot: CGFloat {
         switch self {
-        case .closed: 24
+        case .closed: Spacing.s24
         case .tall: 28
-        case .wide: 32
+        case .wide: Spacing.s32
         }
     }
 }

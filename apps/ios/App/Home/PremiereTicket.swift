@@ -13,7 +13,7 @@ struct PremiereTicket: View {
     @Environment(\.pose) private var pose
 
     var body: some View {
-        let route = SeriesRoute(id: tile.id, source: Self.source)
+        let route = SeriesRoute(id: tile.id, source: Self.source, color: tile.color)
         NavigationLink(value: route) {
             VStack(alignment: .leading, spacing: 0) {
                 TileArt(backdrop: tile.backdrop, logo: tile.logo, title: tile.title, style: .ticket)
@@ -33,6 +33,7 @@ struct PremiereTicket: View {
         }
         .buttonStyle(TileButton())
         .seriesZoomSource(route)
+        .seriesContextMenu(in: TicketShape(stub: Self.stub))
         .accessibilityLabel(accessibilityLabel)
         // Over its room, above the ticket's link: it doesn't open the series.
         .watchlistOverRoom(title: tile.title)

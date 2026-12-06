@@ -4,7 +4,7 @@ import SwiftUI
 /// `k-btn k-sm k-borderedbtn k-has-icon`, its icon then bodySm 500 words.
 struct ToyCapsule: View {
     let title: LocalizedStringResource
-    let icon: ToyIcon.Name
+    let icon: Glyph
     let action: () -> Void
 
     var body: some View {
@@ -13,7 +13,8 @@ struct ToyCapsule: View {
                 Text(title)
                     .kitFont(.bodySm, weight: .medium)
             } icon: {
-                ToyIcon(name: icon, textStyle: .callout)
+                GlyphIcon(glyph: icon)
+                    .accessibilityHidden(true)
             }
             .lineLimit(1)
         }

@@ -41,10 +41,10 @@ struct WhatsOnCard: View {
     private var remote: some View {
         VStack(spacing: Spacing.s8) {
             HStack(spacing: Spacing.s8) {
-                ToyLabel(icon: .tv, title: label)
+                ToyLabel(icon: .tv16, title: label)
                 Spacer(minLength: 0)
-                arrow(.chevronUp, title: ToyWords.channelUp, step: -1)
-                arrow(.chevronDown, title: ToyWords.channelDown, step: 1)
+                arrow(up: true, title: ToyWords.channelUp, step: -1)
+                arrow(up: false, title: ToyWords.channelDown, step: 1)
             }
             .frame(minHeight: 44)
             VStack(spacing: Spacing.s8) {
@@ -59,9 +59,16 @@ struct WhatsOnCard: View {
     }
 
     /// A 32 pt bordered circle (the board's `k-borderedbtn k-circle k-c32`), its target 44.
-    private func arrow(_ icon: ToyIcon.Name, title: LocalizedStringResource, step: Int) -> some View {
+    private func arrow(up: Bool, title: LocalizedStringResource, step: Int) -> some View {
         Button { tune(current + step) } label: {
-            ToyIcon(name: icon, textStyle: .callout)
+            // Chevron up has no drawing in the web's set: the symbol itself.
+            Group {
+                if up {
+                    GlyphIcon(systemName: "chevron.up", size: 16)
+                } else {
+                    GlyphIcon(glyph: .chevronDown16)
+                }
+            }
                 .foregroundStyle(.white.opacity(0.8))
                 .frame(width: Spacing.s32, height: Spacing.s32)
                 .background(.white.opacity(0.08), in: .circle)

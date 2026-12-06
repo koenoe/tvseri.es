@@ -46,7 +46,7 @@ struct ConnectedByCard: View {
     /// the head is as tall whatever the day's series are called).
     private func heading(_ path: Home.Toy.ConnectedBy.Path, font: KitFont, lines: Int) -> some View {
         VStack(alignment: pose == .wide ? .leading : .center, spacing: 0) {
-            ToyLabel(icon: .link, title: label)
+            ToyLabel(icon: .link16, title: label)
             Text(verbatim: path.title)
                 .kitFont(font)
                 .foregroundStyle(.white)
@@ -59,7 +59,7 @@ struct ConnectedByCard: View {
 
     @ViewBuilder private var another: some View {
         if connected.paths.count > 1 {
-            ToyCapsule(title: ToyWords.anotherPath, icon: .shuffle) {
+            ToyCapsule(title: ToyWords.anotherPath, icon: .shuffle16) {
                 withAnimation(.easeOut(duration: 0.3)) {
                     current = (current + 1) % connected.paths.count
                 }

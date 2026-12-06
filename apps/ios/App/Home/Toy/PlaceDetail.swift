@@ -47,7 +47,8 @@ struct PlaceDetail: View {
     /// material, caption 500 white/80 with the pin).
     private var chip: some View {
         HStack(spacing: Spacing.iconGap) {
-            ToyIcon(name: .pin, textStyle: .footnote)
+            GlyphIcon(glyph: .pin16, textStyle: .footnote)
+                .accessibilityHidden(true)
             Text(verbatim: place.chip)
                 .kitFont(.caption, weight: .medium)
                 .lineLimit(1)
@@ -65,19 +66,20 @@ struct PlaceDetail: View {
     @ViewBuilder private var arrows: some View {
         if place.shows.count > 1 {
             HStack(spacing: Spacing.s8) {
-                arrow(.chevronLeft, title: ToyWords.previousSet(in: place.name), to: step - 1)
-                arrow(.chevronRight, title: ToyWords.nextSet(in: place.name), to: step + 1)
+                arrow(.chevronLeft16, title: ToyWords.previousSet(in: place.name), to: step - 1)
+                arrow(.chevronRight16, title: ToyWords.nextSet(in: place.name), to: step + 1)
             }
             .padding(Spacing.s8)
         }
     }
 
-    private func arrow(_ icon: ToyIcon.Name, title: LocalizedStringResource, to target: Int) -> some View {
+    private func arrow(_ icon: Glyph, title: LocalizedStringResource, to target: Int) -> some View {
         let enabled = place.shows.indices.contains(target)
         return Button {
             withAnimation(.easeOut(duration: 0.3)) { step = target }
         } label: {
-            ToyIcon(name: icon, textStyle: .callout)
+            GlyphIcon(glyph: icon)
+                .accessibilityHidden(true)
                 .foregroundStyle(.white.opacity(0.8))
                 .frame(width: Spacing.s32, height: Spacing.s32)
                 .glassEffect(.regular.interactive(), in: .circle)

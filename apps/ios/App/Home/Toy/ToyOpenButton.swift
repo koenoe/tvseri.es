@@ -14,7 +14,8 @@ struct ToyOpenButton: View {
             Label {
                 Text(ToyWords.open(title))
             } icon: {
-                ToyIcon(name: .arrowRight, textStyle: .callout)
+                GlyphIcon(glyph: .arrowRight16)
+                    .accessibilityHidden(true)
             }
         }
         .buttonStyle(.primaryCapsule)

@@ -34,7 +34,8 @@ struct VersusCard: View {
     private func wide(_ pair: Home.Toy.Versus.Pair) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s24) {
             HStack(spacing: Spacing.s12) {
-                ToyIcon(name: .versus, textStyle: .title3)
+                GlyphIcon(glyph: .swap16, textStyle: .title3)
+                    .accessibilityHidden(true)
                     .foregroundStyle(.white)
                 Text(verbatim: versus.line)
                     .kitFont(.title2)
@@ -60,7 +61,8 @@ struct VersusCard: View {
     private func stacked(_ pair: Home.Toy.Versus.Pair) -> some View {
         VStack(spacing: Spacing.s16) {
             HStack(spacing: Spacing.s8) {
-                ToyIcon(name: .versus, textStyle: .footnote)
+                GlyphIcon(glyph: .swap16, textStyle: .footnote)
+                    .accessibilityHidden(true)
                 Text(verbatim: versus.line)
                     .kitFont(.meta, weight: .semibold)
                     .accessibilityAddTraits(.isHeader)
@@ -94,7 +96,7 @@ struct VersusCard: View {
 
     @ViewBuilder private var another: some View {
         if versus.pairs.count > 1 {
-            ToyCapsule(title: ToyWords.anotherPair, icon: .shuffle) {
+            ToyCapsule(title: ToyWords.anotherPair, icon: .shuffle16) {
                 withAnimation(.easeOut(duration: 0.3)) {
                     shown = (shown + 1) % versus.pairs.count
                     chosen = nil

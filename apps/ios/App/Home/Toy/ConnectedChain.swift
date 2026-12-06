@@ -42,7 +42,8 @@ struct ConnectedChain: View {
             RoundedRectangle(cornerRadius: 2)
                 .fill(.white.opacity(0.2))
                 .frame(height: Spacing.s2)
-            ToyIcon(name: .chevronRight, textStyle: .footnote)
+            GlyphIcon(glyph: .chevronRight16, textStyle: .footnote)
+                .accessibilityHidden(true)
                 .foregroundStyle(.white.opacity(0.4))
         }
         .frame(minWidth: Spacing.s24, maxWidth: pose == .wide ? .infinity : Spacing.s32)

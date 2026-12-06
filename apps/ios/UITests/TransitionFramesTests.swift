@@ -22,7 +22,8 @@ final class TransitionFramesTests: XCTestCase {
                 app.launchArguments = ["-TVSDemo", "signedOut"]
                 app.launch()
                 XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 60))
-                let page = app.buttons["More actions for The Bear"]
+                // A slide opens its own series (the demo answers with its art and title).
+                let page = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "More actions for")).firstMatch
 
                 if entrance == "spotlight" {
                     // The slide's art, above its words: the whole slide is the zoom's source.

@@ -16,7 +16,7 @@ import {
 } from './lib/sendLimits';
 import { contentSecurityPolicy, FONT } from './ui/assets';
 import { CodeUI } from './ui/code';
-import { CLIENT_HINT_COOKIE, clientHint, doorFor } from './ui/door';
+import { clientHint, doorFor, hintCookie } from './ui/door';
 import { lostStateResponse } from './ui/error';
 import { changeAddressPage, SelectUI } from './ui/select';
 
@@ -94,6 +94,11 @@ const hasAuthorization = (req: Request) =>
   /(?:^|;\s*)authorization=/.test(req.headers.get('cookie') ?? '');
 
 const YEAR = 60 * 60 * 24 * 365;
+
+const endsSignIn = (res: Response) =>
+  res.headers
+    .getSetCookie()
+    .some((line) => /^authorization=;.*max-age=0/i.test(line));
 
 /**
  * OpenAuth builds its URLs (the discovery document, which CloudFront caches for
@@ -222,6 +227,12 @@ export function createApp(config: AppConfig) {
         // the router's edge key arrives
         checkEdgeKey(c.req.raw);
         await next();
+        // The issuer dropped its authorization: the sign-in is over (a
+        // success or an error sent to the client), and an app's page hint
+        // goes with it, so a later lost page here is the website's again
+        if (clientHint(c.req.raw) && endsSignIn(c.res)) {
+          c.res.headers.append('Set-Cookie', hintCookie(undefined, c.req.raw));
+        }
         if (c.res.headers.get('content-type')?.startsWith('text/html')) {
           c.res.headers.set('Content-Security-Policy', csp);
           c.res.headers.set('X-Content-Type-Options', 'nosniff');
@@ -294,17 +305,10 @@ export function createApp(config: AppConfig) {
           return;
         }
         const clientID = c.req.query('client_id');
-        const secure = c.req.url.startsWith('https://') ? '; Secure' : '';
         if (clientOf(clientID)?.native) {
-          c.res.headers.append(
-            'Set-Cookie',
-            `${CLIENT_HINT_COOKIE}=${clientID}; Max-Age=86400; Path=/; HttpOnly; SameSite=Lax${secure}`,
-          );
+          c.res.headers.append('Set-Cookie', hintCookie(clientID, c.req.raw));
         } else if (clientHint(c.req.raw)) {
-          c.res.headers.append(
-            'Set-Cookie',
-            `${CLIENT_HINT_COOKIE}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax${secure}`,
-          );
+          c.res.headers.append('Set-Cookie', hintCookie(undefined, c.req.raw));
         }
       })
       // `mount` (not `route`) keeps the issuer's own error handling

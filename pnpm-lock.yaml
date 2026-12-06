@@ -197,7 +197,7 @@ catalogs:
       version: 7.0.2
 
 patchedDependencies:
-  '@openauthjs/openauth@0.4.3': 40ba188b15604ee9a3a80d002ade7af45c608fef23f78404be0eb42ab8415e18
+  '@openauthjs/openauth@0.4.3': f97c7d5195661c4ecbc299185fa83e17e2e4ac95c5c0d33034f21ce8e2084e15
 
 importers:
 
@@ -263,7 +263,7 @@ importers:
         version: 0.6.2(hono@4.13.23)(valibot@1.5.0(typescript@7.0.2))
       '@openauthjs/openauth':
         specifier: 0.4.3
-        version: 0.4.3(patch_hash=40ba188b15604ee9a3a80d002ade7af45c608fef23f78404be0eb42ab8415e18)(arctic@2.3.4)(hono@4.13.23)
+        version: 0.4.3(patch_hash=f97c7d5195661c4ecbc299185fa83e17e2e4ac95c5c0d33034f21ce8e2084e15)(arctic@2.3.4)(hono@4.13.23)
       '@tvseri.es/constants':
         specifier: workspace:*
         version: link:../../packages/constants
@@ -324,7 +324,7 @@ importers:
         version: 3.996.9(@aws-sdk/client-dynamodb@3.1184.0)
       '@openauthjs/openauth':
         specifier: 0.4.3
-        version: 0.4.3(patch_hash=40ba188b15604ee9a3a80d002ade7af45c608fef23f78404be0eb42ab8415e18)(arctic@2.3.4)(hono@4.13.23)
+        version: 0.4.3(patch_hash=f97c7d5195661c4ecbc299185fa83e17e2e4ac95c5c0d33034f21ce8e2084e15)(arctic@2.3.4)(hono@4.13.23)
       '@tvseri.es/constants':
         specifier: workspace:*
         version: link:../../packages/constants
@@ -379,7 +379,7 @@ importers:
         version: 5.3.0
       '@openauthjs/openauth':
         specifier: 0.4.3
-        version: 0.4.3(patch_hash=40ba188b15604ee9a3a80d002ade7af45c608fef23f78404be0eb42ab8415e18)(arctic@2.3.4)(hono@4.13.23)
+        version: 0.4.3(patch_hash=f97c7d5195661c4ecbc299185fa83e17e2e4ac95c5c0d33034f21ce8e2084e15)(arctic@2.3.4)(hono@4.13.23)
       '@radix-ui/react-dialog':
         specifier: ^1.3.1
         version: 1.3.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -479,7 +479,7 @@ importers:
     dependencies:
       '@openauthjs/openauth':
         specifier: 0.4.3
-        version: 0.4.3(patch_hash=40ba188b15604ee9a3a80d002ade7af45c608fef23f78404be0eb42ab8415e18)(arctic@2.3.4)(hono@4.13.23)
+        version: 0.4.3(patch_hash=f97c7d5195661c4ecbc299185fa83e17e2e4ac95c5c0d33034f21ce8e2084e15)(arctic@2.3.4)(hono@4.13.23)
       '@tvseri.es/constants':
         specifier: workspace:*
         version: link:../../packages/constants
@@ -708,7 +708,7 @@ importers:
     dependencies:
       '@openauthjs/openauth':
         specifier: 0.4.3
-        version: 0.4.3(patch_hash=40ba188b15604ee9a3a80d002ade7af45c608fef23f78404be0eb42ab8415e18)(arctic@2.3.4)(hono@4.13.23)
+        version: 0.4.3(patch_hash=f97c7d5195661c4ecbc299185fa83e17e2e4ac95c5c0d33034f21ce8e2084e15)(arctic@2.3.4)(hono@4.13.23)
       valibot:
         specifier: ^1.5.0
         version: 1.5.0(@typescript/typescript6@6.0.2)
@@ -796,7 +796,7 @@ importers:
         version: 3.1184.0
       '@openauthjs/openauth':
         specifier: 0.4.3
-        version: 0.4.3(patch_hash=40ba188b15604ee9a3a80d002ade7af45c608fef23f78404be0eb42ab8415e18)(arctic@2.3.4)(hono@4.13.23)
+        version: 0.4.3(patch_hash=f97c7d5195661c4ecbc299185fa83e17e2e4ac95c5c0d33034f21ce8e2084e15)(arctic@2.3.4)(hono@4.13.23)
       '@tvseri.es/utils':
         specifier: workspace:*
         version: link:../../packages/utils
@@ -7152,7 +7152,7 @@ snapshots:
       fastq: 1.20.3
     optional: true
 
-  '@openauthjs/openauth@0.4.3(patch_hash=40ba188b15604ee9a3a80d002ade7af45c608fef23f78404be0eb42ab8415e18)(arctic@2.3.4)(hono@4.13.23)':
+  '@openauthjs/openauth@0.4.3(patch_hash=f97c7d5195661c4ecbc299185fa83e17e2e4ac95c5c0d33034f21ce8e2084e15)(arctic@2.3.4)(hono@4.13.23)':
     dependencies:
       '@standard-schema/spec': 1.0.0-beta.3
       arctic: 2.3.4

@@ -156,6 +156,22 @@ describe('the website after an app sign-in in the same browser', () => {
   });
 });
 
+describe('after the app’s sign-in', () => {
+  it('drops the hint, so a later lost page in this browser is the website’s', async () => {
+    const { b, lastCode } = setup();
+    await b.get(iosAuthorize());
+    await requestCode(b);
+    await b.post('/code/authorize', {
+      action: 'verify',
+      code: lastCode('ana@example.com') ?? '',
+    });
+    expect(b.jar.has('tvs_client')).toBe(false);
+
+    const html = await (await b.get('/code/authorize')).text();
+    expect(html).toContain('href="https://www.example.com/api/auth/login"');
+  });
+});
+
 describe('the App Review code', () => {
   it('signs the review address in to the app with the fixed code, sending nothing', async () => {
     const { b, mail } = setup();
@@ -188,6 +204,20 @@ describe('the App Review code', () => {
     });
     expect(wrong.status).toBe(200);
     expect(await wrong.text()).toContain('That code isn’t right');
+  });
+
+  it('can’t be used by a website sign-in started in the same browser since', async () => {
+    const { b } = setup();
+    await b.get(iosAuthorize());
+    await requestCode(b, REVIEW);
+    await b.get(authorizeUrl(ORIGIN));
+
+    const res = await b.post('/code/authorize', {
+      action: 'verify',
+      code: '246810',
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('location')).toBeNull();
   });
 
   it('is an ordinary sent code for another address on the app', async () => {

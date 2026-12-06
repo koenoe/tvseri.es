@@ -12,6 +12,19 @@ export const CLIENT_HINT_COOKIE = 'tvs_client';
 
 const HINT = new RegExp(`(?:^|;\\s*)${CLIENT_HINT_COOKIE}=([^;]*)`);
 
+/**
+ * The hint's Set-Cookie: kept as long as the issuer's authorization (a
+ * day) for a client id, cleared without one. Secure on https only, so the
+ * local test runs keep it too.
+ */
+export const hintCookie = (
+  clientID: string | undefined,
+  req: Request,
+): string => {
+  const secure = req.url.startsWith('https://') ? '; Secure' : '';
+  return `${CLIENT_HINT_COOKIE}=${clientID ?? ''}; Max-Age=${clientID ? 86400 : 0}; Path=/; HttpOnly; SameSite=Lax${secure}`;
+};
+
 /** The hinted client id, when it names a known client */
 export const clientHint = (req: Request): string | undefined => {
   const id = req.headers.get('cookie')?.match(HINT)?.[1];

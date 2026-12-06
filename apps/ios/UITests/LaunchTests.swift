@@ -63,8 +63,10 @@ final class LaunchTests: XCTestCase {
         let alert = app.alerts["Delete your account?"]
         XCTAssertTrue(alert.waitForExistence(timeout: 5))
         XCTAssertFalse(alert.buttons["Delete my account"].isEnabled)
-        alert.textFields.firstMatch.typeText("alex")
-        XCTAssertTrue(alert.buttons["Delete my account"].isEnabled)
+        let field = alert.textFields.firstMatch
+        field.tap()
+        field.typeText("alex")
+        XCTAssertTrue(alert.buttons["Delete my account"].wait(for: \.isEnabled, toEqual: true, timeout: 5))
         shoot("delete-alert")
 
         alert.buttons["Delete my account"].tap()

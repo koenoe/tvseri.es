@@ -23,6 +23,9 @@ struct PickResult: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(.isHeader)
+                // UI tests find the pick by it: the deck is hidden from
+                // VoiceOver, and the card has no visible heading.
+                .accessibilityIdentifier("pick-one")
                 MetaRow(items: facts)
                 if !stacked, !tile.line.isEmpty {
                     MetaRow(items: [MetaItem(text: tile.line, glyph: .trending13)])

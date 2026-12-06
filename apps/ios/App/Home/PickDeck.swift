@@ -48,8 +48,6 @@ struct PickDeck: View {
         }
         .buttonStyle(TileButton())
         .seriesZoomSource(route)
-        // UI tests find the pick by it (the card has no visible heading).
-        .accessibilityIdentifier(front ? "pick-one" : "")
         .allowsHitTesting(front && phase == .rest)
         .scaleEffect(pose.scale)
         .rotationEffect(.degrees(pose.rotation))

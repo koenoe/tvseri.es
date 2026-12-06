@@ -1,10 +1,13 @@
 import Core
 import SwiftUI
 
-/// The episode modal, as the web's: a sheet zoomed out of its tile at the
-/// large detent with a grabber, ‹ › stepping through the episodes and Close.
-/// The still fills the sheet under the web's dim; the series' logo heads the
-/// facts, then the credits roll as text. Signed out there's no record row.
+/// The episode modal (`episode-modal/EpisodeModal.tsx`), made native: a
+/// sheet zoomed out of its tile at the large detent with a grabber, ‹ › as
+/// two glass circles and Close in its bar (DESIGN.md, Sheets). Open wide it's
+/// one large sheet across the open display. The still fills it under the
+/// web's dims (`EpisodeBackdrop`); the words and credits are
+/// `EpisodeDetails`. Its first frame is the real layout on a placeholder
+/// answer, as every screen's.
 struct EpisodeSheet: View {
     let series: Series
     let start: Episode.Ref
@@ -14,55 +17,54 @@ struct EpisodeSheet: View {
     @State private var ref: Episode.Ref?
     @State private var episode: Episode?
     @State private var failed = false
-    @State private var pose = Pose.closed
 
     var body: some View {
-        let ink = Color(ink: series.art.backdropColor)
         NavigationStack {
             content
+                .containerBackground(.clear, for: .navigation)
                 .navigationTitle(episode?.code ?? "")
                 .toolbarTitleDisplayMode(.inline)
-                .toolbar { toolbar }
-                .background(Color.clear)
+                .sheetChrome()
+                .toolbar {
+                    EpisodeSteps(previous: episode?.previous, next: episode?.next) { ref = $0 }
+                    SheetClose { dismiss() }
+                }
         }
-        .environment(\.pose, pose)
-        .onGeometryChange(for: CGSize.self) { $0.size } action: { pose = Pose($0) }
         .presentationDetents([.large])
+        // Open wide the one sheet spans the open display (the board); on the
+        // closed display and held tall it's the system's full-width sheet.
+        .presentationSizing(.page)
         .presentationDragIndicator(.visible)
+        // One detent, so a drag in the credits is always a scroll; at their
+        // top a drag down still takes the sheet away.
+        .presentationContentInteraction(.scrolls)
         .presentationBackground {
-            EpisodeBackdrop(still: episode?.still ?? "", ground: ink.mix(with: pose == .wide ? .white : .black, by: pose == .wide ? 0.05 : 0.3))
+            EpisodeBackdrop(still: episode?.still ?? "", ink: Color(ink: series.art.backdropColor))
         }
-        .task(id: ref ?? start) { await load(ref ?? start) }
+        .task(id: current) { await load(current) }
     }
+
+    private var current: Episode.Ref { ref ?? start }
 
     @ViewBuilder private var content: some View {
-        if let episode {
-            EpisodeDetails(series: series, episode: episode)
-                .id(episode.ref)
-        } else if failed {
-            RetryLine(message: .episodeUnavailable) {
-                Task { await load(ref ?? start) }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else {
-            ProgressView()
+        Group {
+            if let episode {
+                EpisodeDetails(series: series, episode: episode)
+                    // A step starts the new episode's credits from the top.
+                    .id(episode.ref)
+            } else if failed {
+                RetryLine(message: .episodeUnavailable) {
+                    Task { await load(current) }
+                }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                EpisodeDetails(series: series, episode: .placeholder)
+                    .placeholderState()
+            }
         }
-    }
-
-    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        ToolbarItemGroup(placement: .topBarLeading) {
-            Button(.previousEpisode, systemImage: "chevron.left") { step(to: episode?.previous) }
-                .disabled(episode?.previous == nil)
-            Button(.nextEpisode, systemImage: "chevron.right") { step(to: episode?.next) }
-                .disabled(episode?.next == nil)
-        }
-        SheetClose { dismiss() }
-    }
-
-    private func step(to target: Episode.Ref?) {
-        guard let target else { return }
-        ref = target
+        // A step crossfades the words, as the web's still does; Reduce
+        // Motion keeps fades.
+        .animation(.easeOut(duration: 0.2), value: episode?.ref)
     }
 
     private func load(_ target: Episode.Ref) async {
@@ -73,31 +75,10 @@ struct EpisodeSheet: View {
         }
         do {
             let fresh = try await model.load(screen)
-            guard (ref ?? start) == target else { return }
+            guard current == target else { return }
             episode = fresh
         } catch {
             if episode?.ref != target { failed = true }
         }
-    }
-}
-
-/// The sheet's ground: the series' ink, the still filling the top, and the
-/// web's two dims so the words read over it.
-private struct EpisodeBackdrop: View {
-    let still: String
-    let ground: Color
-
-    var body: some View {
-        ZStack(alignment: .top) {
-            ground
-            Picture(still, .hero)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .mask {
-                    LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.35), .init(color: .clear, location: 0.8)], startPoint: .top, endPoint: .bottom)
-                }
-                .opacity(0.6)
-            LinearGradient(colors: [ground.opacity(0.3), ground.opacity(0.9)], startPoint: .top, endPoint: .bottom)
-        }
-        .ignoresSafeArea()
     }
 }

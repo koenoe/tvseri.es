@@ -2,45 +2,73 @@ import Artwork
 import Core
 import SwiftUI
 
-/// Next up, as the web's Focus tile: the still, NEXT UP and its code in
-/// cyan, the title, two lines of overview, the date and length, and what is
-/// left in the season. Only a member with a next episode has one; marking it
-/// (the EyePill) comes with the marking slice.
+/// Next up (the web's `FocusTile`; Guide · Components, Focus tile): the
+/// still, then 16 in, 8 apart: NEXT UP and its code in cyan after a 6 pt
+/// dot, the title in `title3`, the overview in `bodySm` white/80 (two
+/// lines, three when it stands tall), the date and length, and what's left
+/// in the season in `meta` white/80. Standing tall beside two tiles (open
+/// wide) its still takes the room the text leaves (the web's 2 × 2 `tall`
+/// layout, `object-cover`).
 struct FocusTile: View {
     let focus: Season.Focus
+    /// The series' backdrop, for an episode without a still.
+    var standIn = ""
+    /// Open wide, beside two tiles: the still fills the tile's free height.
+    var tall = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Picture(focus.episode.still, .still, slot: .card)
-                .clipShape(UnevenRoundedRectangle(topLeadingRadius: 12, topTrailingRadius: 12))
+            still
+                .stillAnchor()
             VStack(alignment: .leading, spacing: Spacing.s8) {
-                HStack(spacing: Spacing.s6) {
+                HStack(spacing: Spacing.iconGap) {
                     Circle().fill(Color.cyan).frame(width: 6, height: 6)
-                    Text(verbatim: "NEXT UP · \(focus.episode.code)")
+                    Text(verbatim: "Next up · \(focus.episode.code)")
                         .kitFont(.overline)
+                        .textCase(.uppercase)
                         .foregroundStyle(Color.cyan)
                 }
                 Text(focus.episode.title)
                     .kitFont(.title3)
                     .foregroundStyle(.white)
-                if !focus.description.isEmpty {
-                    Text(focus.description)
+                    .lineLimit(1)
+                if !overview.isEmpty {
+                    Text(overview)
                         .kitFont(.bodySm)
                         .foregroundStyle(.white.opacity(0.8))
-                        .lineLimit(2)
+                        .lineLimit(tall ? 3 : 2)
                 }
                 EpisodeMeta(date: focus.episode.airDateText, runtime: focus.episode.runtime)
                 if !focus.left.isEmpty {
                     Text(focus.left)
                         .kitFont(.meta)
+                        .monospacedDigit()
                         .foregroundStyle(.white.opacity(0.8))
                 }
             }
             .multilineTextAlignment(.leading)
-            .padding(Spacing.s16)
+            .padding(Spacing.cardPad)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white.opacity(0.05), in: .rect(cornerRadius: 12))
+        .tileSurface(number: focus.episode.episodeNumber)
         .accessibilityElement(children: .combine)
+    }
+
+    /// The tile's overview, else the Focus answer's own (older answers).
+    private var overview: String {
+        focus.episode.description.isEmpty ? focus.description : focus.episode.description
+    }
+
+    @ViewBuilder private var still: some View {
+        if tall {
+            Color.black
+                .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+                .overlay {
+                    Picture(focus.episode.still.isEmpty ? standIn : focus.episode.still, .hero, slot: .card)
+                }
+                .clipShape(UnevenRoundedRectangle(topLeadingRadius: 12, topTrailingRadius: 12))
+        } else {
+            Picture(focus.episode.still, .still, standIn: standIn, slot: .card)
+                .clipShape(UnevenRoundedRectangle(topLeadingRadius: 12, topTrailingRadius: 12))
+        }
     }
 }

@@ -85,6 +85,18 @@
         }
       }
     },
+    "allCastAndCrew": {
+      "comment": "The cast and crew panel’s title (Overlays · Panels).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All cast & crew"
+          }
+        }
+      }
+    },
     "cancel": {
       "comment": "Cancels an alert.",
       "extractionState": "manual",
@@ -337,6 +349,54 @@
         }
       }
     },
+    "episodeAddDate": {
+      "comment": "The episode sheet's record row: opens the date panel (signed out: sign in).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a date"
+          }
+        }
+      }
+    },
+    "episodeMarkWatched": {
+      "comment": "Spoken label of the episode sheet's eye. %@ is the episode code (S04E01).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · Mark watched (just now)"
+          }
+        }
+      }
+    },
+    "episodeNotWatchedYet": {
+      "comment": "The episode sheet's record line with no watch.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not watched yet"
+          }
+        }
+      }
+    },
+    "episodeSeeFullHistory": {
+      "comment": "The episode sheet's record row: opens Watch history (signed out: sign in).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See full history"
+          }
+        }
+      }
+    },
     "episodeUnavailable": {
       "comment": "The episode sheet when its read failed.",
       "extractionState": "manual",
@@ -409,6 +469,30 @@
         }
       }
     },
+    "informationLinks": {
+      "comment": "Information: the outside links (IMDb, TMDB), as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Links"
+          }
+        }
+      }
+    },
+    "keywords": {
+      "comment": "The series page: the keyword chips beside Storyline, for VoiceOver (the web’s chip cloud label).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keywords"
+          }
+        }
+      }
+    },
     "markWholeSeries": {
       "comment": "The hero's eye circle, for VoiceOver: the web's label.",
       "extractionState": "manual",
@@ -453,6 +537,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "The link is broken, or the page has gone. Search for it."
+          }
+        }
+      }
+    },
+    "opensInBrowser": {
+      "comment": "Hint on Information’s outside links (the web’s “opens in a new tab”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens in the browser"
           }
         }
       }
@@ -649,6 +745,30 @@
         }
       }
     },
+    "showAllPeople": {
+      "comment": "A cast and crew section’s fold: the web’s “Show all N”. %lld is the section’s people.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show all %lld"
+          }
+        }
+      }
+    },
+    "showFewer": {
+      "comment": "A fold once open: the web’s “Show fewer”.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show fewer"
+          }
+        }
+      }
+    },
     "signIn": {
       "comment": "Sign in on the signed-out screen and its keys.",
       "extractionState": "manual",
@@ -789,6 +909,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "“Where everybody knows your name.”"
+          }
+        }
+      }
+    },
+    "synopsis": {
+      "comment": "Read more’s panel title, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synopsis"
           }
         }
       }

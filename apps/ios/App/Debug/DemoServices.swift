@@ -81,12 +81,16 @@ private struct DemoTransport: HTTPTransport {
         }
     }
 
-    /// The series page's answers: The Bear for every id. A member's (`…/me`)
-    /// seasons 1 and 3 carry marks.
+    /// The series page's answers: production's Tulsa King for 153312 (the
+    /// boards' series), The Bear for every other id. A member's (`…/me`)
+    /// seasons 1 and 3 of The Bear carry marks.
     private static func series(_ path: String) -> String {
         var parts = path.split(separator: "/").map(String.init) // api app series :id …
         let signedIn = parts.last == "me"
         if signedIn { parts.removeLast() }
+        if parts.dropFirst(3).first == "153312" {
+            return tulsaKing(Array(parts.dropFirst(4)))
+        }
         switch parts.dropFirst(4).first {
         case nil: return DemoSeriesData.series(for: Int(parts[3]) ?? 0)
         case "credits": return DemoSeriesData.credits
@@ -101,6 +105,27 @@ private struct DemoTransport: HTTPTransport {
             default:
                 // Production's season 1, for every season signed out.
                 return DemoSeriesData.seasonSignedOut
+            }
+        default: return "{}"
+        }
+    }
+
+    /// Tulsa King signed out, after `…/series/153312`: the page, its seasons
+    /// (Specials and 1–4), the credits, and S01E01 and S04E01 (S04E01 for
+    /// any other episode).
+    private static func tulsaKing(_ rest: [String]) -> String {
+        switch (rest.first ?? "", rest.count) {
+        case ("", _): return DemoTulsaKingData.series
+        case ("credits", _): return DemoTulsaKingData.credits
+        case ("seasons", 4...):
+            return rest[1] == "1" && rest[3] == "1" ? DemoTulsaKingData.episodeS1E1 : DemoTulsaKingData.episodeS4E1
+        case ("seasons", 2):
+            switch rest[1] {
+            case "0": return DemoTulsaKingData.season0
+            case "1": return DemoTulsaKingData.season1
+            case "2": return DemoTulsaKingData.season2
+            case "3": return DemoTulsaKingData.season3
+            default: return DemoTulsaKingData.season4
             }
         default: return "{}"
         }

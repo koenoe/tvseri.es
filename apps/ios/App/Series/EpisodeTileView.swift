@@ -1,33 +1,48 @@
+import Artwork
 import Core
 import SwiftUI
 
-/// An episode tile of the wall: the still, the code and title, then its date
-/// and length. An upcoming tile dims its still and says when in pink
-/// ("Fri · in 7 days"), with no mark. Titles reserve two lines so tiles in
-/// a row are the same height.
+/// A tile of the wall (the web's `EpisodeTile` and `UpcomingTile`; Guide ·
+/// Components, Episode tile; Show boards, The wall): the 16:9 still meeting
+/// the tile's top, then 16 in, 8 apart: the code and title on one line, two
+/// lines of overview, the date and length. An upcoming tile dims its still
+/// (the web's brightness 45%, grayscale 60%), says when in pink and keeps
+/// only the length. Beside another tile it takes the row's height
+/// (`maxHeight: .infinity`); the big episode number sits low on the right,
+/// cut by the edge.
 struct EpisodeTileView: View {
     let episode: EpisodeTile
+    /// The series' backdrop, for an episode without a still.
+    var standIn = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Picture(episode.still, .still)
-                .opacity(upcoming ? 0.5 : 1)
+            Picture(episode.still, .still, standIn: standIn, slot: .still)
+                .saturation(upcoming ? 0.4 : 1)
+                .colorMultiply(upcoming ? Color(white: 0.45) : .white)
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: 12, topTrailingRadius: 12))
-            VStack(alignment: .leading, spacing: Spacing.s6) {
+                .stillAnchor()
+            VStack(alignment: .leading, spacing: Spacing.s8) {
                 if upcoming {
-                    MetaItem(text: RelativeDate.countdown(airDate: episode.airDate, now: .now), glyph: .calendar13, color: .pinkLight)
-                        .fontWeight(.semibold)
+                    Countdown(airDate: episode.airDate)
                 }
                 EpisodeTitle(code: episode.shortCode, title: episode.title)
-                    .lineLimit(2, reservesSpace: true)
-                if !upcoming {
+                if !upcoming, !episode.description.isEmpty {
+                    Text(episode.description)
+                        .kitFont(.meta)
+                        .foregroundStyle(.white.opacity(0.8))
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                }
+                if upcoming {
+                    EpisodeMeta(date: "", runtime: episode.runtime)
+                } else {
                     EpisodeMeta(date: episode.airDateText, runtime: episode.runtime)
                 }
             }
-            .padding(Spacing.s16)
+            .padding(Spacing.cardPad)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white.opacity(0.05), in: .rect(cornerRadius: 12))
+        .tileSurface(number: episode.episodeNumber)
         .accessibilityElement(children: .combine)
     }
 
@@ -36,29 +51,103 @@ struct EpisodeTileView: View {
     }
 }
 
-/// "E02  Blind Rooster": the code quiet, the title in the tile face.
+/// "Fri · in 7 days" in pink-light, 13 pt semibold, with the calendar icon
+/// (the web's `UpcomingTile`).
+private struct Countdown: View {
+    let airDate: String
+
+    var body: some View {
+        MetaItem(text: RelativeDate.countdown(airDate: airDate, now: .now), glyph: .calendar13, color: .pinkLight)
+            .fontWeight(.semibold)
+    }
+}
+
+/// "E02  Blind Rooster" on one line: the code in `tileTitle` white/60, the
+/// title white, 8 apart, the title giving way with an ellipsis.
 struct EpisodeTitle: View {
     let code: String
     let title: String
 
     var body: some View {
-        let code = Text(code).foregroundStyle(.white.opacity(0.6)).fontWeight(.regular)
-        let title = Text(title).foregroundStyle(.white)
-        Text("\(code)  \(title)")
-            .kitFont(.tileTitle)
-            .multilineTextAlignment(.leading)
+        HStack(spacing: Spacing.s8) {
+            Text(code)
+                .foregroundStyle(.white.opacity(0.6))
+                .layoutPriority(1)
+            Text(title)
+                .foregroundStyle(.white)
+        }
+        .kitFont(.tileTitle)
+        .lineLimit(1)
     }
 }
 
-/// An episode's air date and length, each with its symbol.
+/// An episode's air date and length, each with its icon, 16 apart.
 struct EpisodeMeta: View {
     let date: String
     let runtime: String
 
     var body: some View {
-        HStack(spacing: Spacing.s16) {
+        HStack(spacing: Spacing.metaGap) {
             if !date.isEmpty { MetaItem(text: date, glyph: .calendar13) }
             if !runtime.isEmpty { MetaItem(text: runtime, glyph: .clock13) }
         }
+    }
+}
+
+extension View {
+    /// The wall's tile surface (the web's `TILE`): white/5, r12, the row's
+    /// height when it shares one, and the faded episode number (`FadedNumber`:
+    /// 120 pt closed and held tall, 200 open wide, 7.5%, cut by the edge).
+    func tileSurface(number: Int) -> some View {
+        modifier(TileSurface(number: number))
+    }
+
+    /// Marks the still, so the wall can put the EyePill on its foot.
+    func stillAnchor() -> some View {
+        anchorPreference(key: StillBoundsKey.self, value: .bounds) { $0 }
+    }
+}
+
+private struct TileSurface: ViewModifier {
+    let number: Int
+
+    @Environment(\.pose) private var pose
+
+    func body(content: Content) -> some View {
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(alignment: .bottomTrailing) {
+                Watermark(number: number, wide: pose == .wide)
+            }
+            .background(.white.opacity(0.05))
+            .clipShape(.rect(cornerRadius: 12))
+    }
+}
+
+/// The decorative episode number (DESIGN.md `watermark`): Inter 700 at a
+/// fixed size, white at 7.5%, its foot and right edge past the tile's
+/// (the web's -16/-10 on phones, -28/-16 from md), never read out.
+private struct Watermark: View {
+    let number: Int
+    let wide: Bool
+
+    var body: some View {
+        Text(verbatim: "\(number)")
+            .font(.custom("Inter", fixedSize: wide ? 200 : 120).weight(.bold))
+            .foregroundStyle(.white.opacity(0.075))
+            .lineLimit(1)
+            .fixedSize()
+            .offset(x: wide ? 16 : 10, y: wide ? 28 : 16)
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
+    }
+}
+
+/// The still's frame in the tile, for the EyePill.
+struct StillBoundsKey: PreferenceKey {
+    static var defaultValue: Anchor<CGRect>? { nil }
+
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = value ?? nextValue()
     }
 }

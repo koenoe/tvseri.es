@@ -1,47 +1,127 @@
 import Core
 import SwiftUI
 
-/// Information, in the web's order: one column closed, two held tall, four
-/// open wide (two per display: an even count divides at the fold, HIG
-/// Designing for iPhone Duo).
+/// Information (the web's `Information`; Show · lower page): each fact's
+/// label in `meta` white/60 over its value in `bodySm`, 4 apart. Closed and
+/// held tall one column, 16 apart (the web's phone column). Open wide four
+/// columns, two a display meeting at the fold, rows 24 apart, the facts in
+/// the web's order row by row, then Links across a whole row so no column
+/// dangles.
 struct InformationSection: View {
-    let information: [Series.Fact]
+    let series: Series
 
     @Environment(\.pose) private var pose
+    @Environment(\.leadingPane) private var leadingPane
 
     var body: some View {
-        if !information.isEmpty {
-            VStack(alignment: .leading, spacing: Spacing.s24) {
-                SectionHeader(title: .seriesInformation)
-                if pose == .wide {
-                    // Two columns a pane, the panes meeting at the fold.
-                    let half = (information.count + 1) / 2
-                    FoldPanes {
-                        grid(Array(information.prefix(half)), columns: 2)
-                    } trailing: {
-                        grid(Array(information.dropFirst(half)), columns: 2)
-                    }
-                } else {
-                    grid(information, columns: pose == .tall ? 2 : 1)
+        VStack(alignment: .leading, spacing: pose.bandHeadGap) {
+            SectionHeader(title: .seriesInformation)
+            // The board's `203 203 | 171 171` open wide: two columns a
+            // display, 16 between, rows 24 apart; one column, 16 apart,
+            // closed and held tall.
+            RowGrid(
+                columns: pose == .wide ? 4 : 1,
+                split: leadingPane,
+                columnGap: Spacing.s16,
+                rowGap: pose == .wide ? Spacing.s24 : Spacing.s16
+            ) {
+                ForEach(Array(series.information.enumerated()), id: \.offset) { _, fact in
+                    FactItem(fact: fact, network: series.network)
+                }
+                InformationLinks(series: series)
+                    .gridSpan(.row)
+            }
+        }
+    }
+}
+
+/// One fact. The network's value is its wordmark when the API has one.
+private struct FactItem: View {
+    let fact: Series.Fact
+    let network: Series.Network?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s4) {
+            Text(fact.label)
+                .kitFont(.meta)
+                .foregroundStyle(.white.opacity(0.6))
+            if let network, fact.value == network.name, !network.logo.isEmpty {
+                NetworkWordmark(network: network)
+            } else {
+                Text(fact.value)
+                    .kitFont(.bodySm)
+                    .foregroundStyle(.white)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The network's wordmark (the web's `NetworkWordmark`): 24 tall on the
+/// board, left-aligned in the web's 96 × 32 box; drawn white unless it can't
+/// be whitened, then in its own colours on a white/92 chip (r6, 4 in).
+private struct NetworkWordmark: View {
+    let network: Series.Network
+
+    var body: some View {
+        Group {
+            if network.silhouette {
+                LogoMark(network: network.logo, name: network.name, alignment: .leading)
+                    .frame(width: 96, height: 24, alignment: .leading)
+                    // The web's brightness(0) invert(1): every pixel white.
+                    .colorMultiply(.black)
+                    .colorInvert()
+            } else {
+                LogoMark(network: network.logo, name: network.name, alignment: .leading)
+                    .frame(maxWidth: 96 - Spacing.s4 * 2, maxHeight: 24 - Spacing.s4 * 2, alignment: .leading)
+                    .padding(Spacing.s4)
+                    .background(.white.opacity(0.92), in: .rect(cornerRadius: 6))
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel(network.name)
+    }
+}
+
+/// Links: IMDb and TMDB, each with the external icon, 16 apart, opening in
+/// the browser (`Links`). The web's Official site needs the series' website,
+/// which the app's answer doesn't carry yet.
+private struct InformationLinks: View {
+    let series: Series
+
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s4) {
+            Text(.informationLinks)
+                .kitFont(.meta)
+                .foregroundStyle(.white.opacity(0.6))
+            FlowLayout(spacing: Spacing.s16, lineSpacing: Spacing.s4) {
+                if let imdb = series.imdb?.url.flatMap(URL.init(string:)) {
+                    link(Text(verbatim: "IMDb"), to: imdb)
+                }
+                if let tmdb = URL(string: "https://www.themoviedb.org/tv/\(series.id)") {
+                    link(Text(verbatim: "TMDB"), to: tmdb)
                 }
             }
         }
     }
 
-    private func grid(_ facts: [Series.Fact], columns: Int) -> some View {
-        let items = Array(repeating: GridItem(.flexible(), spacing: Spacing.s16, alignment: .topLeading), count: columns)
-        return LazyVGrid(columns: items, alignment: .leading, spacing: Spacing.s16) {
-            ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(fact.label)
-                        .kitFont(.meta)
-                        .foregroundStyle(.white.opacity(0.6))
-                    Text(fact.value)
-                        .kitFont(.bodySm)
-                        .foregroundStyle(.white)
-                }
-                .accessibilityElement(children: .combine)
+    /// The board's k-link at its 24 pt row: 14/20 at 500, white/80, the
+    /// external icon 6 after it at white/40; a 44 pt target.
+    private func link(_ label: Text, to url: URL) -> some View {
+        Link(destination: url) {
+            HStack(spacing: Spacing.iconGap) {
+                label
+                    .kitFont(.bodySm, weight: .medium)
+                    .foregroundStyle(.white.opacity(0.8))
+                GlyphIcon(glyph: .external13, textStyle: .footnote)
+                    .foregroundStyle(.white.opacity(0.4))
+                    .accessibilityHidden(true)
             }
+            .frame(minHeight: 24)
+            .contentShape(Rectangle().inset(by: -Spacing.s8))
         }
+        .accessibilityHint(Text(.opensInBrowser))
     }
 }

@@ -70,11 +70,11 @@ private struct SeriesContent: View {
                 proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing
             } action: { windowWidth = $0 }
             #if DEBUG
-            // Debug's start: `-TVSOpenEpisode 4:1` opens that episode's sheet
-            // once the series is in (UI tests and screenshots).
+            // Debug's start: `-TVSOpenEpisode 4:1` or `-TVSOpenSheet credits`
+            // opens that sheet once the series is in (UI tests, snapshots).
             .task(id: page.series?.id) {
-                if page.series != nil, let ref = launchOptions.openEpisode, sheet == nil {
-                    sheet = .episode(ref)
+                if page.series != nil, let start = launchOptions.openSheet, sheet == nil {
+                    sheet = start
                 }
             }
             #endif

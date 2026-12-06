@@ -5,10 +5,12 @@ import SwiftUI
 
 /// Where the app starts, for screenshots and snapshots: Debug's launch
 /// arguments (`-TVSOpenSeries <id>`, and with it `-TVSOpenEpisode
-/// <season>:<episode>` for its episode sheet), or a test's.
+/// <season>:<episode>` or `-TVSOpenSheet credits|synopsis|remote` for one
+/// of its sheets), or a test's.
 struct LaunchOptions: Equatable {
     var openSeries: Int?
-    var openEpisode: Episode.Ref?
+    /// The series page's sheet to open once the series is in.
+    var openSheet: SeriesSheet?
 
     static var fromArguments: LaunchOptions {
         let arguments = ProcessInfo.processInfo.arguments
@@ -17,10 +19,13 @@ struct LaunchOptions: Equatable {
             return arguments[index + 1]
         }
         let episode = value("-TVSOpenEpisode")?.split(separator: ":").compactMap { Int($0) }
-        return LaunchOptions(
-            openSeries: value("-TVSOpenSeries").flatMap(Int.init),
-            openEpisode: episode.flatMap { $0.count == 2 ? Episode.Ref(seasonNumber: $0[0], episodeNumber: $0[1]) : nil }
-        )
+        let sheet: SeriesSheet? = switch value("-TVSOpenSheet") {
+        case "credits": .credits
+        case "synopsis": .storyline
+        case "remote": .remote
+        default: episode.flatMap { $0.count == 2 ? .episode(Episode.Ref(seasonNumber: $0[0], episodeNumber: $0[1])) : nil }
+        }
+        return LaunchOptions(openSeries: value("-TVSOpenSeries").flatMap(Int.init), openSheet: sheet)
     }
 }
 

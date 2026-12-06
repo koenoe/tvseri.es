@@ -26,6 +26,31 @@ enum SnapshotArtwork {
         await load([(series.art.backdrop, .hero), (series.art.backdrop, .ambient), (series.art.logo, .logo)])
     }
 
+    /// Tulsa King (the boards' series) as the series snapshots draw it: the
+    /// hero, the cast, season 1's wall, the recommendations, the credits'
+    /// first faces and S04E01's sheet.
+    static func tulsaKing() async {
+        let decoder = JSONDecoder()
+        guard let series = try? decoder.decode(Series.self, from: Data(DemoTulsaKingData.series.utf8)) else { return }
+        var pictures: [(String, DecodeSlot)] = [(series.art.backdrop, .hero), (series.art.backdrop, .ambient), (series.art.logo, .logo)]
+        pictures += (series.cast?.faces ?? []).map { ($0.image, .face) }
+        pictures += series.recommendations.map { ($0.poster, .poster) }
+        if let network = series.network { pictures.append((network.logo, .logo)) }
+        for json in [DemoTulsaKingData.season1, DemoTulsaKingData.season4] {
+            guard let season = try? decoder.decode(Season.self, from: Data(json.utf8)) else { continue }
+            if let focus = season.focus { pictures.append((focus.episode.still, .card)) }
+            pictures += season.open.map { ($0.still, .still) }
+        }
+        if let credits = try? decoder.decode(Credits.self, from: Data(DemoTulsaKingData.credits.utf8)) {
+            pictures += credits.cast.prefix(20).map { ($0.image, .face) }
+        }
+        if let episode = try? decoder.decode(Episode.self, from: Data(DemoTulsaKingData.episodeS4E1.utf8)) {
+            pictures += [(episode.still, .hero), (episode.still, .still), (episode.still, .card)]
+            pictures += episode.credits.flatMap(\.people).map { ($0.image, .face) }
+        }
+        await load(pictures.filter { !$0.0.isEmpty })
+    }
+
     /// The files the screens will ask for: each picture at its slot's TMDB
     /// size (`Picture.address`), at the simulator's scale.
     private static func load(_ pictures: [(String, DecodeSlot)]) async {

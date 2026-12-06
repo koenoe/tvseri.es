@@ -13,6 +13,9 @@ struct TabRoot: View {
     let transitions: Namespace.ID
 
     @Environment(AppModel.self) private var model
+    /// Open wide, where the fold band starts: the invitation stops short of
+    /// it instead of straddling the fold.
+    @State private var foldStart: CGFloat?
 
     var body: some View {
         NavigationStack {
@@ -24,12 +27,14 @@ struct TabRoot: View {
                         .accessibilityAddTraits(.isHeader)
                     if let invitation, model.phase == .signedOut {
                         SignInInvitation(line: invitation)
+                            .frame(maxWidth: paneWidth, alignment: .leading)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, Spacing.page)
                 .padding(.top, Spacing.s24)
             }
+            .onFoldStart { foldStart = $0 }
             .background(Color(.ground))
             // For VoiceOver and the app switcher; the page draws its own.
             .navigationTitle(title)
@@ -37,5 +42,10 @@ struct TabRoot: View {
             .toolbar(removing: .title)
             .toolbar { RootToolbar(sheet: $sheet, transitions: transitions) }
         }
+    }
+
+    /// The left pane's width inside the page margin, open wide.
+    private var paneWidth: CGFloat {
+        foldStart.map { max(0, $0 - Spacing.page) } ?? .infinity
     }
 }

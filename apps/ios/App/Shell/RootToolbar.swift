@@ -12,6 +12,7 @@ struct RootToolbar: ToolbarContent {
     let transitions: Namespace.ID
 
     @Environment(\.toolbarVerticalEdge) private var verticalEdge
+    @Environment(\.legibilityWeight) private var legibility
 
     var body: some ToolbarContent {
         if verticalEdge == nil {
@@ -27,7 +28,9 @@ struct RootToolbar: ToolbarContent {
 
     private var search: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            Button(.search, systemImage: "magnifyingglass") { sheet = .search }
+            Button { sheet = .search } label: {
+                Label(.search, glyph: .search22, bold: legibility == .bold)
+            }
         }
         // The search sheet zooms out of this circle, as the web's overlay
         // grows from its icon.

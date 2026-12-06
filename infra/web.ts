@@ -3,7 +3,7 @@
 import { execSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { apiRouter } from './api';
+import { apiRouter, apiWriteOrigin } from './api';
 import { auth } from './auth';
 import { domain, zone } from './dns';
 import * as secrets from './secrets';
@@ -167,6 +167,10 @@ export const web = $dev
         apiRouter.url,
         // Resolves once the API's distribution is deployed (see the wait below)
         apiRouter.distributionID,
+        // Resolves once both API functions, their URLs and routes exist. The
+        // wait below blocks the deploy's program, so a resource it hasn't
+        // created by then (a new stage's API) waits out the 5 minutes too
+        apiWriteOrigin.id,
         auth.url,
         secrets.apiKeyRandom.result,
         secrets.sessionSecret.value,

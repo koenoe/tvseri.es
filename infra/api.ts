@@ -159,6 +159,8 @@ const apiWriteFunction = new sst.aws.Function('ApiWriteFunction', {
 // the same auth (none) and CORS defaults as ApiFunction's, and the two
 // permissions a public function URL needs. The aliases keep the ones stages
 // already have from `url: true` (same names, then under the function).
+// The provider (aws 7.x) adds the same two itself while it creates the URL:
+// the permissions wait for it, as two policy writes at once fail with 409.
 const writeFunctionName = apiWriteFunction.nodes.function.name;
 const writeAliases = [{ parent: apiWriteFunction }];
 const apiWriteUrl = new aws.lambda.FunctionUrl(
@@ -180,7 +182,7 @@ const apiWriteUrlPermissions = [
       functionUrlAuthType: 'NONE',
       principal: '*',
     },
-    { aliases: writeAliases },
+    { aliases: writeAliases, dependsOn: [apiWriteUrl] },
   ),
   new aws.lambda.Permission(
     'ApiWriteFunctionInvokeFunction',
@@ -190,7 +192,7 @@ const apiWriteUrlPermissions = [
       invokedViaFunctionUrl: true,
       principal: '*',
     },
-    { aliases: writeAliases },
+    { aliases: writeAliases, dependsOn: [apiWriteUrl] },
   ),
 ];
 
@@ -199,7 +201,9 @@ const apiWriteUrlPermissions = [
 // until then the edge keeps every request on ApiFunction. It also waits for
 // the Router and ApiFunction (whose route SST writes to the same
 // KeyValueStore): two writers at once fail with "Pre-Condition failed".
-new aws.cloudfront.KeyvaluestoreKey(
+// So it is written after both functions, their URLs and routes: the web
+// deploy waits for it before probing the API (web.ts).
+export const apiWriteOrigin = new aws.cloudfront.KeyvaluestoreKey(
   'ApiWriteOrigin',
   {
     key: API_WRITE_ROUTES.kvKey,

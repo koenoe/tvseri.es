@@ -1,0 +1,426 @@
+{
+  "sourceLanguage": "en-GB",
+  "strings": {
+    "about": {
+      "comment": "Settings section.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About"
+          }
+        }
+      }
+    },
+    "account": {
+      "comment": "The Account circle: a menu with Settings and Sign out.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account"
+          }
+        }
+      }
+    },
+    "accountDeletedBody": {
+      "comment": "Welcome screen, after deleting the account: the same words as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You’re signed out. Your history, lists and profile are being removed and will be gone within about half an hour."
+          }
+        }
+      }
+    },
+    "accountDeletedTitle": {
+      "comment": "Welcome screen, after deleting the account.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account deleted"
+          }
+        }
+      }
+    },
+    "accountHandle": {
+      "comment": "The account menu's header and Settings' first row: the member's username. %@ is the username.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "@%@"
+          }
+        }
+      }
+    },
+    "acknowledgements": {
+      "comment": "Settings row and page: the fonts' and packages' licences.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acknowledgements"
+          }
+        }
+      }
+    },
+    "cancel": {
+      "comment": "Cancels an alert.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "close": {
+      "comment": "Closes a sheet (the × circle).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        }
+      }
+    },
+    "deleteAccount": {
+      "comment": "Your data: the section's title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete account"
+          }
+        }
+      }
+    },
+    "deleteAccountFooter": {
+      "comment": "Your data: under Delete my account, as the web's row.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your profile, history, lists and Plex link. This can’t be undone."
+          }
+        }
+      }
+    },
+    "deleteAccountMessage": {
+      "comment": "The alert's message.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your history, watchlist, favourites, Plex link and profile are deleted for good. Download your data at tvseri.es first if you want a copy."
+          }
+        }
+      }
+    },
+    "deleteAccountTitle": {
+      "comment": "The alert's title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete your account?"
+          }
+        }
+      }
+    },
+    "deleteFailed": {
+      "comment": "Your data: the refusal line when the deletion failed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t delete your account. Try again."
+          }
+        }
+      }
+    },
+    "deleteMismatch": {
+      "comment": "Your data: the refusal line when the typed name is wrong.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That isn’t your username."
+          }
+        }
+      }
+    },
+    "deleteMyAccount": {
+      "comment": "Your data: the row, and the alert's destructive button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete my account"
+          }
+        }
+      }
+    },
+    "deletingAccount": {
+      "comment": "VoiceOver: the deletion is under way.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleting your account…"
+          }
+        }
+      }
+    },
+    "privacy": {
+      "comment": "Settings row: opens the privacy page on the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy"
+          }
+        }
+      }
+    },
+    "search": {
+      "comment": "The Search circle and the search sheet's title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search"
+          }
+        }
+      }
+    },
+    "searchPrompt": {
+      "comment": "The search field's placeholder, as on the web's phone search.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Series and people"
+          }
+        }
+      }
+    },
+    "settings": {
+      "comment": "Account menu item and the settings sheet's title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        }
+      }
+    },
+    "signIn": {
+      "comment": "Welcome screen: the button that opens the sign-in pages.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in"
+          }
+        }
+      }
+    },
+    "signInNote": {
+      "comment": "Welcome screen: under Sign in. Sign-in is by email code only.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We’ll email you a code to sign in or create your account."
+          }
+        }
+      }
+    },
+    "signInRefused": {
+      "comment": "Welcome screen: the sign-in came back refused (an expired or used code).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That sign-in didn’t work. Try again."
+          }
+        }
+      }
+    },
+    "signInUnavailable": {
+      "comment": "Welcome screen: the sign-in got no answer (offline, server down).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t reach tvseri.es. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "signOut": {
+      "comment": "Account menu item and Settings row.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign out"
+          }
+        }
+      }
+    },
+    "tabCalendar": {
+      "comment": "Tab.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendar"
+          }
+        }
+      }
+    },
+    "tabHome": {
+      "comment": "Tab.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home"
+          }
+        }
+      }
+    },
+    "tabLibrary": {
+      "comment": "Tab.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library"
+          }
+        }
+      }
+    },
+    "typeToConfirm": {
+      "comment": "The alert's text field. %@ is the member's username.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type %@ to confirm"
+          }
+        }
+      }
+    },
+    "update": {
+      "comment": "Update screen: opens the store page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update"
+          }
+        }
+      }
+    },
+    "updateBody": {
+      "comment": "Update screen: why it shows.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This version of the app no longer works with tvseri.es. Update it to carry on."
+          }
+        }
+      }
+    },
+    "updateTitle": {
+      "comment": "Full screen when the server no longer accepts this build.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update tvseri.es"
+          }
+        }
+      }
+    },
+    "version": {
+      "comment": "Settings footer. %1$@ is the version, %2$@ the build number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "welcomeLine": {
+      "comment": "Welcome screen: what tvseri.es does, under the name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you’ve watched, where you are in a series, and when the series you follow continue."
+          }
+        }
+      }
+    },
+    "yourData": {
+      "comment": "Settings row and page title, as the web's settings page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your data"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

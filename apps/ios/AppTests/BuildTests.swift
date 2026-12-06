@@ -1,6 +1,7 @@
 import Core
 import Foundation
 import Testing
+@testable import tvseries
 
 /// What App Store Connect and the App Review checks need from the built app.
 struct BuildTests {
@@ -33,6 +34,6 @@ struct BuildTests {
         let configuration = try #require(AppConfiguration(Bundle.main.infoDictionary))
         #expect(configuration.apiHost == "www.tvseri.es")
         #expect(configuration.keychainGroup.hasSuffix(".es.tvseri.app"))
-        #expect(AppServices.live() != nil)
+        #expect(AppServices.live(notifications: UserNotificationsClearing(), background: UIKitBackground()) != nil)
     }
 }

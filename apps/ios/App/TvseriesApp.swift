@@ -3,15 +3,36 @@ import SwiftUI
 
 @main
 struct TvseriesApp: App {
-    /// Built once at launch; the shell (slice 1) reads it. `nil` only for a
-    /// misconfigured build, which the app's tests catch.
-    private let services = AppServices.live()
+    /// Built once at launch. `nil` only for a misconfigured build, which the
+    /// app's tests catch.
+    @State private var model = TvseriesApp.makeModel()
     private let diagnostics = DiagnosticsLog()
 
     var body: some Scene {
         WindowGroup {
-            PlaceholderView()
-                .task { await diagnostics.run() }
+            Group {
+                if let model {
+                    AppRoot()
+                        .environment(model)
+                        .task { await model.run() }
+                } else {
+                    Color(.ground).ignoresSafeArea()
+                }
+            }
+            .task { await diagnostics.run() }
         }
+    }
+
+    private static func makeModel() -> AppModel? {
+        #if DEBUG
+        if let demo = DemoServices.fromLaunchArguments() {
+            return AppModel(services: demo)
+        }
+        #endif
+        guard let services = AppServices.live(notifications: UserNotificationsClearing(), background: UIKitBackground()) else {
+            return nil
+        }
+        services.clearStaleSessionOnFirstLaunch()
+        return AppModel(services: services)
     }
 }

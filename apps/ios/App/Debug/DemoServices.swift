@@ -1,0 +1,75 @@
+#if DEBUG
+import Core
+import Foundation
+
+/// A signed-in or signed-out app with no network, for previews, screenshots
+/// and UI tests: the in-memory Keychain and a stub API answering as the
+/// contract's member. Debug builds only (`-TVSDemo signedIn|signedOut|update`).
+enum DemoServices {
+    enum Mode: String {
+        case signedIn, signedOut, update
+    }
+
+    static func fromLaunchArguments(_ arguments: [String] = ProcessInfo.processInfo.arguments) -> AppServices? {
+        guard let index = arguments.firstIndex(of: "-TVSDemo"),
+              arguments.indices.contains(index + 1),
+              let mode = Mode(rawValue: arguments[index + 1])
+        else { return nil }
+        return services(mode)
+    }
+
+    @MainActor
+    static func model(_ mode: Mode) -> AppModel {
+        AppModel(services: services(mode))
+    }
+
+    static func services(_ mode: Mode) -> AppServices {
+        let tokens = InMemoryTokenStore(
+            mode == .signedOut ? nil : Tokens(accessToken: "demo", refreshToken: "demo", expiresAt: .distantFuture)
+        )
+        let configuration = AppConfiguration([
+            "TVSAPIHost": "www.tvseri.es",
+            "TVSAuthHost": "auth.tvseri.es",
+            "TVSKeychainGroup": "DEMO.es.tvseri.app",
+            "CFBundleVersion": Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1",
+        ])!
+        return AppServices(
+            configuration: configuration,
+            tokens: tokens,
+            snapshots: FileSnapshotStore(directory: URL.temporaryDirectory.appending(path: "demo-snapshots-\(UUID().uuidString)")),
+            traces: SessionTraces(urlCache: URLCache(memoryCapacity: 0, diskCapacity: 0), notifications: NoNotifications(), consoleLog: nil),
+            transport: DemoTransport(update: mode == .update)
+        )
+    }
+}
+
+private struct NoNotifications: NotificationClearing {
+    func removeAll() async {}
+}
+
+/// The API as the contract's member sees it; 426 for every request in
+/// `update` mode.
+private struct DemoTransport: HTTPTransport {
+    let update: Bool
+
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        guard let url = request.url else { throw URLError(.badURL) }
+        if update {
+            return (Data(#"{"error":"UpgradeRequired"}"#.utf8), Self.response(url, 426))
+        }
+        switch (request.httpMethod ?? "GET", url.path()) {
+        case ("GET", "/api/app/me"):
+            let body = #"{"email":"alex@example.com","id":"01STUBALEX0000000000000000","name":"Alex Example","region":"GB","username":"alex"}"#
+            return (Data(body.utf8), Self.response(url, 200))
+        case ("DELETE", "/api/app/me"), ("POST", "/revoke"):
+            return (Data(), Self.response(url, 200))
+        default:
+            return (Data(), Self.response(url, 404))
+        }
+    }
+
+    private static func response(_ url: URL, _ status: Int) -> HTTPURLResponse {
+        HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"])!
+    }
+}
+#endif

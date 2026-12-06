@@ -38,6 +38,10 @@ TVS_BUNDLE_ID = es.tvseri.app
 MARKETING_VERSION = 0.1.0
 CURRENT_PROJECT_VERSION = 1
 
+// The App Store record's Apple ID, for "Update tvseri.es". Empty until the
+// record exists: the update screen then opens TestFlight.
+TVS_APP_STORE_ID =
+
 // The app's own Keychain group, explicit from day one so a later widget is an
 // entitlement change, not a data move.
 TVS_KEYCHAIN_GROUP = es.tvseri.app

@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { act, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   type MouseEvent,
@@ -15,6 +21,7 @@ import MarkingProvider, {
   useMarkingStoreApi,
 } from '@/lib/marking/MarkingProvider';
 import { resetIntents } from '@/lib/navigation/useLinkIntent';
+import { DEBOUNCE_MS } from '@/lib/search/controller';
 import { BRE } from '@/lib/search/testData';
 
 import SearchOverlay from './SearchOverlay';
@@ -206,13 +213,44 @@ it('a keystroke re-renders the field, not the results, until its answer lands', 
   // every earlier answer has landed
   await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
 
-  blockRenders.count = 0;
-  await user.type(field(), 'g');
-  // inside the debounce: the field has the letter, the results are as they were
-  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
-  expect(field()).toHaveProperty('value', 'badg');
-  expect(blockRenders.count).toBe(0);
+  // From the keystroke to the answer the clock stands still and the test
+  // holds the answer: a real wait raced the debounce, and on a loaded
+  // machine the answer landed inside it. The stall (STALL_MS after the
+  // request) never comes, as it would legitimately redraw the results.
+  let land: (response: Response) => void = ignore;
+  const answer = new Promise<Response>((resolve) => {
+    land = resolve;
+  });
+  fetchSearch.mockImplementation((url) =>
+    url === '/api/search?q=badg'
+      ? answer
+      : Promise.resolve(Response.json(BRE, { status: 200 })),
+  );
+  vi.useFakeTimers();
+  try {
+    blockRenders.count = 0;
+    // a change event, not user-event: its wrapper waits on a timer only
+    // Jest's fake clock is advanced for, so it hangs on a frozen one
+    fireEvent.change(field(), { target: { value: 'badg' } });
+    // inside the debounce: the field has the letter, the results are as they were
+    expect(field()).toHaveProperty('value', 'badg');
+    expect(blockRenders.count).toBe(0);
 
+    // the request is out, its answer is not in: still as they were
+    await act(() => vi.advanceTimersByTimeAsync(DEBOUNCE_MS));
+    expect(fetchSearch).toHaveBeenLastCalledWith(
+      '/api/search?q=badg',
+      expect.anything(),
+    );
+    expect(blockRenders.count).toBe(0);
+
+    await act(async () => {
+      land(Response.json(BRE, { status: 200 }));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+  } finally {
+    vi.useRealTimers();
+  }
   await waitFor(() => expect(blockRenders.count).toBeGreaterThan(0));
 });
 

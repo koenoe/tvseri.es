@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { appRequest, useStubApi } from '../_lib/testing/appCall';
+import {
+  appRequest,
+  useStubApi,
+  verifyStubToken,
+} from '../_lib/testing/appCall';
 import { expectContract } from '../_lib/testing/contract';
 
 const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
@@ -18,7 +22,11 @@ const home = (viewer?: string | null) =>
 
 beforeEach(async () => {
   await useStubApi();
+  authClient.verify.mockImplementation(verifyStubToken);
 });
+
+/** Home's stub member (`e2e/fixtures/home/viewer.ts`) */
+const MEMBER = 'stub-user-nina';
 
 describe('GET /api/app/home', () => {
   it('answers the signed-out page’s sections in its order, each with its words', async () => {
@@ -101,6 +109,15 @@ describe('GET /api/app/home', () => {
     expect(res.headers.get('cache-control')).toBe(
       'public, s-maxage=30, stale-while-revalidate=86400',
     );
+  });
+
+  it('answers a signed-in member the same sections for now: a public read never sees a viewer', async () => {
+    const [signedOut, signedIn] = await Promise.all([home(null), home(MEMBER)]);
+    expect(signedIn.status).toBe(200);
+    expect(signedIn.headers.get('cache-control')).toBe(
+      signedOut.headers.get('cache-control'),
+    );
+    expect(await signedIn.json()).toEqual(await signedOut.json());
   });
 
   it('is a failed read when every section failed, so the app keeps its last Home', async () => {

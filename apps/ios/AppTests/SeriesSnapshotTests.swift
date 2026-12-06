@@ -97,11 +97,13 @@ struct SeriesSnapshotTests {
         .windowLayout()
         .tint(.white)
         .safeAreaPadding(.trailing, bar)
-        .ignoresSafeArea(.container, edges: .horizontal)
     }
 
     private static func window(size: CGSize, root: some View) throws -> UIWindow {
         let controller = UIHostingController(rootView: root)
+        // The simulator's screen insets aren't the Duo's: the page gets only
+        // the bar room each pose's board gives it (`page(bar:)`).
+        controller.safeAreaRegions = []
         controller.view.backgroundColor = UIColor(named: "Ground")
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)

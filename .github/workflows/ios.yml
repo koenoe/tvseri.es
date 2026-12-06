@@ -163,7 +163,13 @@ jobs:
             xcrun simctl create "iPhone Duo" "$type"
           fi
           xcrun simctl list devices available | grep "iPhone Duo ("
-          destination='platform=iOS Simulator,name=iPhone Duo'
+          # The image can carry two "iPhone Duo"s: take the first by its id
+          # and boot it before any test, so xcodebuild never spends a suite's
+          # minutes booting (or picking) one
+          udid=$(xcrun simctl list devices available | grep -m1 "iPhone Duo (" | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          xcrun simctl boot "$udid" 2>/dev/null || true
+          xcrun simctl bootstatus "$udid" -b
+          destination="platform=iOS Simulator,id=$udid"
           xcodebuild build-for-testing \
             -project tvseries.xcodeproj \
             -scheme tvseries \

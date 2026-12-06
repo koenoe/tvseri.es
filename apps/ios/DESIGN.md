@@ -197,6 +197,10 @@ SF Symbols (owner, 6 Dec, as the Guide boards draw them): beside text they take 
 | arrow-right | `arrow.right` | Home's "go" rows (16) |
 | tv | `tv` | Home's TV (16) |
 | pin | `mappin` | Home's pin (16) |
+| info | `info.circle` | Did you know (14, subheadline) |
+| variant-film-strip | `film` | One season in stills (14, subheadline) |
+| variant-hourglass | `hourglass` | Binge calculator (14, subheadline) |
+| refresh | `arrow.clockwise` | Binge's "Another series" circle (18) |
 | chevrons | `chevron.right` (text links, 11 semibold) · `chevron.up.chevron.down` (season menu) | |
 | binge · skipped | `Glyph` | Season facts: no SF Symbol says "binge day" or "skipped", so the web's two marks stay; nothing else uses `Glyph` |
 

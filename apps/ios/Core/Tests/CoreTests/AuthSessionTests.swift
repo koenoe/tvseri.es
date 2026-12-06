@@ -133,4 +133,26 @@ struct AuthSessionTests {
         let used = try #require(await h.server.apiCalls.first)
         #expect(seen.values == [used])
     }
+
+    @Test func theRefreshAndItsKeychainWriteRunInsideOneBackgroundActivity() async throws {
+        let h = Harness()
+        try await h.signIn(validFor: -60)
+        let store = h.store
+        h.background.checkAtEnd { (try? store.read()?.accessToken) ?? "nothing stored" }
+
+        let access = try await h.session.accessToken()
+
+        // The activity ends only once the rotated pair is in the store, so a
+        // suspension can't fall between the rotation and the write.
+        #expect(h.background.events == ["begin Refresh the session", "end Refresh the session: \(access)"])
+    }
+
+    @Test func aValidTokenAsksForNoBackgroundTime() async throws {
+        let h = Harness()
+        try await h.signIn(validFor: 3600)
+
+        _ = try await h.session.accessToken()
+
+        #expect(h.background.events.isEmpty)
+    }
 }

@@ -7,7 +7,11 @@ import Foundation
 /// - every caller shares the refresh in flight, so concurrent 401s refresh once;
 /// - only `invalid_grant` signs out; any other failure keeps the session;
 /// - a rotated pair is written to the store before anyone uses it, so an app
-///   suspended right after a refresh never comes back holding a spent token.
+///   suspended right after a refresh never comes back holding a spent token;
+/// - the exchange and that write run inside one background activity, so iOS
+///   doesn't suspend the app between the rotation and the write. Should it
+///   still, the auth server's reuse window answers the spent token with the
+///   same successor for 5 minutes.
 public actor AuthSession {
     /// Refresh this long before the access token runs out.
     public static let refreshThreshold: TimeInterval = 60
@@ -15,16 +19,53 @@ public actor AuthSession {
     private let store: any TokenStore
     private let refresher: any TokenRefreshing
     private let now: @Sendable () -> Date
+    private let background: any BackgroundActivity
+    /// Runs when the auth server ends the session (`invalid_grant`), before
+    /// the caller hears `.signedOut`: the app's one `endSession()`.
+    private let onEnd: @Sendable () async -> Void
     /// The pair in use; read from the store when empty.
     private var current: Tokens?
     /// The refresh in flight. Stored rather than flagged: an actor is
     /// re-entrant across `await`, so a flag can't make callers wait for it.
     private var inflight: Task<Result<Tokens, AuthError>, Never>?
 
-    public init(store: any TokenStore, refresher: any TokenRefreshing, now: @escaping @Sendable () -> Date = Date.init) {
+    public init(
+        store: any TokenStore,
+        refresher: any TokenRefreshing,
+        now: @escaping @Sendable () -> Date = Date.init,
+        background: any BackgroundActivity = ForegroundOnly(),
+        onEnd: @escaping @Sendable () async -> Void = {}
+    ) {
         self.store = store
         self.refresher = refresher
         self.now = now
+        self.background = background
+        self.onEnd = onEnd
+    }
+
+    /// Starts a session with the sign-in's first pair, stored before it is
+    /// used. `false` when the Keychain refused it: a session that wouldn't
+    /// survive the next launch isn't started.
+    public func begin(_ grant: TokenGrant) -> Bool {
+        let tokens = Tokens(
+            accessToken: grant.accessToken,
+            refreshToken: grant.refreshToken,
+            expiresAt: now().addingTimeInterval(grant.expiresIn)
+        )
+        inflight?.cancel()
+        inflight = nil
+        do {
+            try store.write(tokens)
+        } catch {
+            return false
+        }
+        current = tokens
+        return true
+    }
+
+    /// The refresh token of the pair in use, for the sign-out's revoke.
+    public func refreshToken() -> String? {
+        (try? load())?.refreshToken
     }
 
     /// A usable access token, refreshed first when under 60 s are left.
@@ -58,12 +99,20 @@ public actor AuthSession {
         return try await refresh(tokens).accessToken
     }
 
-    /// Forgets the pair: sign-out, account deletion and `AccountGone`.
+    /// Forgets the pair. Only the app's `endSession()` calls it, which also
+    /// clears everything else the session left on the device.
     public func end() {
         inflight?.cancel()
         inflight = nil
         current = nil
         try? store.clear()
+    }
+
+    /// The API's word that the account was deleted (`AccountGone`): the
+    /// session is over, with no refresh.
+    public func accountGone() async {
+        end()
+        await onEnd()
     }
 
     // MARK: Private
@@ -93,6 +142,16 @@ public actor AuthSession {
     }
 
     private func exchange(_ tokens: Tokens) async -> Result<Tokens, AuthError> {
+        let result = await background.run("Refresh the session") {
+            await self.rotate(tokens)
+        }
+        if case .failure(.signedOut) = result, !Task.isCancelled {
+            await onEnd()
+        }
+        return result
+    }
+
+    private func rotate(_ tokens: Tokens) async -> Result<Tokens, AuthError> {
         let grant: TokenGrant
         do {
             grant = try await refresher.refresh(tokens.refreshToken)

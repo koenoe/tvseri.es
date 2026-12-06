@@ -1,7 +1,7 @@
 import Foundation
 
-/// The app's one door: `GET`s to `/api/app/*` with the build headers and the
-/// member's Bearer, retried once with a renewed token after a 401.
+/// The app's one door: requests to `/api/app/*` with the build headers and
+/// the member's Bearer, retried once with a renewed token after a 401.
 public final class APIClient: Sendable {
     private let base: URL
     private let info: ClientInfo
@@ -29,13 +29,26 @@ public final class APIClient: Sendable {
     /// - Parameter ifNoneMatch: the ETag of the stored answer; an unchanged
     ///   answer then comes back as a 304.
     public func get(_ path: String, ifNoneMatch: String? = nil) async throws(APIError) -> APIResponse {
+        try await send(APIRequest(method: "GET", path: path, ifNoneMatch: ifNoneMatch))
+    }
+
+    /// A `DELETE` with a JSON body (the account's deletion).
+    public func delete(_ path: String, json body: [String: String]) async throws(APIError) -> APIResponse {
+        let data = (try? JSONEncoder().encode(body)) ?? Data()
+        return try await send(APIRequest(method: "DELETE", path: path, body: data))
+    }
+
+    // MARK: Private
+
+    /// Every request's one path: the Bearer, then one renewal after a 401.
+    private func send(_ request: APIRequest) async throws(APIError) -> APIResponse {
         let token: String
         do {
             token = try await session.accessToken()
         } catch {
             throw APIError(error)
         }
-        let first = try await send(path, token: token, ifNoneMatch: ifNoneMatch)
+        let first = try await send(request, token: token)
         guard first.statusCode == 401 else {
             return try answer(first)
         }
@@ -47,7 +60,7 @@ public final class APIClient: Sendable {
         } catch {
             throw APIError(error)
         }
-        let second = try await send(path, token: renewed, ifNoneMatch: ifNoneMatch)
+        let second = try await send(request, token: renewed)
         guard second.statusCode == 401 else {
             return try answer(second)
         }
@@ -55,7 +68,12 @@ public final class APIClient: Sendable {
         throw .unauthorized
     }
 
-    // MARK: Private
+    private struct APIRequest {
+        var method: String
+        var path: String
+        var body: Data?
+        var ifNoneMatch: String?
+    }
 
     private struct Raw {
         let statusCode: Int
@@ -63,13 +81,18 @@ public final class APIClient: Sendable {
         let response: HTTPURLResponse
     }
 
-    private func send(_ path: String, token: String, ifNoneMatch: String?) async throws(APIError) -> Raw {
-        var request = URLRequest(url: base.appending(path: path))
+    private func send(_ api: APIRequest, token: String) async throws(APIError) -> Raw {
+        var request = URLRequest(url: base.appending(path: api.path))
+        request.httpMethod = api.method
+        request.httpBody = api.body
+        if api.body != nil {
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue(info.platform, forHTTPHeaderField: "x-client-platform")
         request.setValue(info.version, forHTTPHeaderField: "x-client-version")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        if let ifNoneMatch {
+        if let ifNoneMatch = api.ifNoneMatch {
             request.setValue(ifNoneMatch, forHTTPHeaderField: "If-None-Match")
         }
         do {
@@ -86,7 +109,7 @@ public final class APIClient: Sendable {
     /// the session ends, with no refresh.
     private func endIfAccountGone(_ raw: Raw) async throws(APIError) {
         guard (try? JSONDecoder().decode(AppErrorBody.self, from: raw.body))?.error == .accountGone else { return }
-        await session.end()
+        await session.accountGone()
         throw .signedOut
     }
 

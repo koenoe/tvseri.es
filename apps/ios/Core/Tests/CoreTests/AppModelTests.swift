@@ -1,0 +1,259 @@
+import Core
+import Foundation
+import Testing
+
+/// The app's phases and the member's session actions.
+@MainActor
+struct AppModelTests {
+    // MARK: Launch and update
+
+    @Test func launchesToTheWelcomeScreenWithNothingStored() {
+        let h = Harness()
+
+        #expect(h.model().phase == .signedOut)
+    }
+
+    @Test func launchesSignedInWithAStoredPairAndPaintsTheLastMemberFirst() async throws {
+        let h = Harness()
+        try await h.signIn()
+        try await h.answerMe()
+        await h.model().refresh()
+
+        let next = h.model() // the next launch, before any request
+
+        #expect(next.phase == .signedIn)
+        #expect(next.me?.username == "alex")
+    }
+
+    @Test func a426ShowsTheUpdateScreen() async throws {
+        let h = Harness()
+        try await h.signIn()
+        await h.server.answerAPI { _ in (426, ["Content-Type": "application/json"], Data(#"{"error":"UpgradeRequired"}"#.utf8)) }
+        let model = h.model()
+
+        await model.refresh()
+
+        #expect(model.phase == .updateRequired)
+        #expect(try h.store.read() != nil) // updating keeps the member signed in
+    }
+
+    @Test func aSessionEndingUnderTheUpdateScreenKeepsTheUpdateScreen() async throws {
+        let h = Harness()
+        try await h.signIn()
+        await h.server.answerAPI { _ in (426, [:], Data()) }
+        let model = h.model()
+        await model.refresh()
+
+        await model.endSession()
+
+        #expect(model.phase == .updateRequired)
+    }
+
+    // MARK: Sign in
+
+    /// The browser: the auth server's pages, with the member typing their code.
+    private func browser(_ h: Harness) -> (URL) async throws -> URL? {
+        { url in try await h.server.authorize(url) }
+    }
+
+    @Test func signingInExchangesTheCodeWithItsVerifierAndStoresThePairFirst() async throws {
+        let h = Harness()
+        try await h.answerMe()
+        let model = h.model()
+
+        await model.signIn(through: browser(h))
+
+        #expect(model.phase == .signedIn)
+        #expect(model.signInError == nil)
+        #expect(model.me?.username == "alex")
+        let stored = try #require(try h.store.read())
+        #expect(await h.server.apiCalls == [stored.accessToken])
+        #expect(stored.expiresAt == h.clock.now + 86_400)
+        #expect(h.background.events.first == "begin Finish signing in")
+    }
+
+    @Test func theSignInOpensTheAuthServerForTheAppsClientAndHttpsCallback() async throws {
+        let h = Harness()
+        let model = h.model()
+        var opened: URL?
+
+        await model.signIn { url in
+            opened = url
+            return nil
+        }
+
+        let url = try #require(opened)
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        let query = Dictionary(uniqueKeysWithValues: items.map { ($0.name, $0.value ?? "") })
+        #expect(url.host() == FakeServer.authHost)
+        #expect(url.path() == "/authorize")
+        #expect(query["client_id"] == "ios")
+        #expect(query["redirect_uri"] == "https://\(FakeServer.apiHost)/sign-in/ios")
+        #expect(query["response_type"] == "code")
+        #expect(query["code_challenge_method"] == "S256")
+        #expect(query["code_challenge"]?.count == 43)
+        #expect((query["state"]?.count ?? 0) >= 22)
+        #expect(query["provider"] == nil) // the ios client offers the email code only
+    }
+
+    @Test func cancellingTheSignInIsNoError() async {
+        let h = Harness()
+        let model = h.model()
+
+        await model.signIn { _ in nil }
+
+        #expect(model.phase == .signedOut)
+        #expect(model.signInError == nil)
+        #expect(!model.isSigningIn)
+    }
+
+    @Test func aCallbackForAnotherSignInIsNeverExchanged() async throws {
+        let h = Harness()
+        let model = h.model()
+
+        await model.signIn { url in
+            var callback = URLComponents(url: try await h.server.authorize(url), resolvingAgainstBaseURL: false)
+            let items = callback?.queryItems ?? []
+            callback?.queryItems = items.map { $0.name == "state" ? URLQueryItem(name: "state", value: "another") : $0 }
+            return callback?.url
+        }
+
+        #expect(model.phase == .signedOut)
+        #expect(model.signInError == .refused)
+        #expect(await h.server.tokenCalls == 0)
+    }
+
+    @Test func anErrorCallbackIsARefusedSignIn() async {
+        let h = Harness()
+        let model = h.model()
+
+        await model.signIn { _ in URL(string: "https://\(FakeServer.apiHost)/sign-in/ios?error=access_denied&state=x") }
+
+        #expect(model.signInError == .refused)
+        #expect(await h.server.tokenCalls == 0)
+    }
+
+    @Test func aCodeTheAuthServerRefusesIsARefusedSignIn() async throws {
+        let h = Harness()
+        let model = h.model()
+
+        await model.signIn { url in
+            let callback = try await h.server.authorize(url)
+            return URL(string: callback.absoluteString.replacing("code-", with: "code-9"))
+        }
+
+        #expect(model.phase == .signedOut)
+        #expect(model.signInError == .refused)
+        #expect(await h.server.tokenCalls == 1)
+        #expect(try h.store.read() == nil)
+    }
+
+    @Test func anAuthServerOutageDuringTheExchangeCanBeTriedAgain() async throws {
+        let h = Harness()
+        try await h.answerMe()
+        let model = h.model()
+        await h.server.answerToken(with: .timeout)
+
+        await model.signIn(through: browser(h))
+        #expect(model.signInError == .unavailable)
+        #expect(model.phase == .signedOut)
+
+        await h.server.answerToken(with: .issue)
+        await model.signIn(through: browser(h))
+        #expect(model.phase == .signedIn)
+        #expect(model.signInError == nil)
+    }
+
+    @Test func aBrowserThatFailsIsAnUnavailableSignIn() async {
+        let h = Harness()
+        let model = h.model()
+
+        await model.signIn { _ in throw URLError(.notConnectedToInternet) }
+
+        #expect(model.signInError == .unavailable)
+    }
+
+    // MARK: Sign out
+
+    @Test func signingOutEndsTheSessionThenRevokesItsRefreshToken() async throws {
+        let h = Harness()
+        let tokens = try await h.signIn()
+        let model = h.model()
+
+        await model.signOut()
+
+        #expect(model.phase == .signedOut)
+        #expect(try h.store.read() == nil)
+        #expect(await h.server.revoked == [tokens.refreshToken])
+    }
+
+    @Test func aFailedRevokeStillSignsOut() async throws {
+        let h = Harness()
+        try await h.signIn()
+        await h.server.failRevoke()
+        let model = h.model()
+
+        await model.signOut()
+
+        #expect(model.phase == .signedOut)
+        #expect(try h.store.read() == nil)
+    }
+
+    // MARK: Account deletion
+
+    @Test func deletingTheAccountSendsTheUsernameThenEndsAndRevokesTheSession() async throws {
+        let h = Harness()
+        let tokens = try await h.signIn()
+        try await h.answerMe()
+        let model = h.model()
+        await model.refresh()
+        await h.server.answerAPI { _ in (202, [:], Data()) }
+
+        let outcome = await model.deleteAccount(confirm: " alex ")
+
+        #expect(outcome == .deleted)
+        let request = try #require(await h.server.requests.first { $0.httpMethod == "DELETE" })
+        #expect(request.url?.path() == "/api/app/me")
+        #expect(try JSONDecoder().decode([String: String].self, from: request.httpBody ?? Data()) == ["confirm": "alex"])
+        #expect(model.phase == .signedOut)
+        #expect(model.notice == .accountDeleted)
+        #expect(try h.store.read() == nil)
+        #expect(await h.server.revoked == [tokens.refreshToken])
+    }
+
+    @Test func anotherUsernameRemovesNothing() async throws {
+        let h = Harness()
+        try await h.signIn()
+        try await h.answerMe()
+        let model = h.model()
+        await model.refresh()
+
+        let outcome = await model.deleteAccount(confirm: "koen")
+
+        #expect(outcome == .mismatch)
+        #expect(await h.server.requests.allSatisfy { $0.httpMethod != "DELETE" })
+        #expect(model.phase == .signedIn)
+    }
+
+    @Test func theServersMismatchIsAMismatch() async throws {
+        let h = Harness()
+        try await h.signIn()
+        await h.server.answerAPI { _ in (400, [:], Data()) }
+        let model = h.model() // no member loaded: the server decides
+
+        #expect(await model.deleteAccount(confirm: "alex") == .mismatch)
+        #expect(model.phase == .signedIn)
+    }
+
+    @Test func aFailedDeletionKeepsTheSession() async throws {
+        let h = Harness()
+        try await h.signIn()
+        await h.server.answerAPI { _ in (502, [:], Data(#"{"error":"Failed"}"#.utf8)) }
+        let model = h.model()
+
+        #expect(await model.deleteAccount(confirm: "alex") == .failed)
+        #expect(model.phase == .signedIn)
+        #expect(try h.store.read() != nil)
+        #expect(await h.server.revoked.isEmpty)
+    }
+}

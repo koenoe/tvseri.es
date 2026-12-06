@@ -26,7 +26,7 @@ struct InternalConsoleTests {
         let logger = InternalConsole.networkLogger(store: store, authHost: FakeServer.authHost)
         let transport = URLSessionTransport(configuration: StubURLProtocol.configuration(for: server), logger: logger)
         let tokens = InMemoryTokenStore()
-        let session = AuthSession(store: tokens, refresher: OpenAuthTokenEndpoint(host: FakeServer.authHost, transport: transport))
+        let session = AuthSession(store: tokens, refresher: AuthServer(host: FakeServer.authHost, transport: transport))
         let client = APIClient(host: FakeServer.apiHost, info: ClientInfo(version: "42"), session: session, transport: transport)
         let old = await server.issuePair()
         try tokens.write(Tokens(accessToken: old.access, refreshToken: old.refresh, expiresAt: .now - 60))

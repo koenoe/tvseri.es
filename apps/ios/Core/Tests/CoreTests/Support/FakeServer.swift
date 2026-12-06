@@ -1,4 +1,5 @@
 import Core
+import CryptoKit
 import Foundation
 
 /// The auth server and the API in one process, behind `HTTPTransport`.
@@ -26,6 +27,11 @@ actor FakeServer: HTTPTransport {
     static let apiHost = "api.test"
 
     private(set) var tokenCalls = 0
+    /// Refresh tokens sent to `/revoke`.
+    private(set) var revoked: [String] = []
+    /// The sign-ins the browser started: code → (challenge, redirect URI).
+    private var codes: [String: (challenge: String, redirectURI: String)] = [:]
+    private var revokeFails = false
     private(set) var apiCalls: [String] = []
     private(set) var requests: [URLRequest] = []
     private var tokenAnswer: TokenAnswer = .issue
@@ -54,6 +60,31 @@ actor FakeServer: HTTPTransport {
     /// The API stops accepting this access token (as if it were revoked).
     func refuse(_ access: String) {
         validAccess.remove(access)
+    }
+
+    /// What the auth server's sign-in pages do once the member typed their
+    /// code: remember the PKCE challenge and send the browser back to the
+    /// redirect URI with a code and the request's state.
+    func authorize(_ url: URL) throws -> URL {
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        func value(_ name: String) -> String? { items.first { $0.name == name }?.value }
+        guard url.host() == Self.authHost, url.path() == "/authorize",
+              value("client_id") == "ios", value("response_type") == "code",
+              value("code_challenge_method") == "S256",
+              let challenge = value("code_challenge"), let redirect = value("redirect_uri"),
+              var callback = URLComponents(string: redirect)
+        else { throw URLError(.badURL) }
+        serial += 1
+        let code = "code-\(serial)"
+        codes[code] = (challenge, redirect)
+        callback.queryItems = [URLQueryItem(name: "code", value: code), URLQueryItem(name: "state", value: value("state"))]
+        guard let answer = callback.url else { throw URLError(.badURL) }
+        return answer
+    }
+
+    /// `/revoke` answers 503 from now on.
+    func failRevoke() {
+        revokeFails = true
     }
 
     func answerToken(with answer: TokenAnswer) {
@@ -89,6 +120,10 @@ actor FakeServer: HTTPTransport {
         if url.host() == Self.authHost, url.path() == "/token" {
             return try await token(request)
         }
+        if url.host() == Self.authHost, url.path() == "/revoke" {
+            revoked.append(Self.form(request.httpBody)["token"] ?? "")
+            return Self.raw("", status: revokeFails ? 503 : 200, url: url)
+        }
         return try await api(request)
     }
 
@@ -99,6 +134,9 @@ actor FakeServer: HTTPTransport {
         if let gate = gates[.token] { await gate.arrive() }
         let form = Self.form(request.httpBody)
         let url = try Self.url(of: request)
+        if form["grant_type"] == "authorization_code", tokenAnswer == .issue {
+            return exchange(form, url: url)
+        }
         switch tokenAnswer {
         case .issue:
             return rotate(form["refresh_token"] ?? "", url: url)
@@ -125,6 +163,23 @@ actor FakeServer: HTTPTransport {
         case .timeout:
             throw URLError(.timedOut)
         }
+    }
+
+    /// OpenAuth's code exchange: the code once, for the client and redirect
+    /// it was issued to, with the verifier whose S256 is the challenge.
+    private func exchange(_ form: [String: String], url: URL) -> (Data, HTTPURLResponse) {
+        guard let code = form["code"], let issued = codes.removeValue(forKey: code),
+              form["client_id"] == "ios", form["redirect_uri"] == issued.redirectURI,
+              let verifier = form["code_verifier"], Self.s256(verifier) == issued.challenge
+        else {
+            return Self.json(["error": "invalid_grant"], status: 400, url: url)
+        }
+        return Self.grant(issuePair(), url: url)
+    }
+
+    private static func s256(_ verifier: String) -> String {
+        Data(SHA256.hash(data: Data(verifier.utf8))).base64EncodedString()
+            .replacing("+", with: "-").replacing("/", with: "_").replacing("=", with: "")
     }
 
     private func rotate(_ refresh: String, url: URL) -> (Data, HTTPURLResponse) {

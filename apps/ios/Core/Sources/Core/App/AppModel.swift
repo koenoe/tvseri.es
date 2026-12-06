@@ -1,0 +1,178 @@
+import Foundation
+import Observation
+
+/// What the app shows, and the member's session actions: sign in, sign out,
+/// delete the account. The views draw it; the rules live here, under test.
+@MainActor
+@Observable
+public final class AppModel {
+    public enum Phase: Sendable, Equatable {
+        case signedOut
+        case signedIn
+        /// The server refused this build (426): only "Update tvseri.es" shows,
+        /// above the welcome screen and the shell alike.
+        case updateRequired
+    }
+
+    /// A one-off line on the welcome screen.
+    public enum Notice: Sendable, Equatable {
+        case accountDeleted
+    }
+
+    public enum DeleteOutcome: Sendable, Equatable {
+        case deleted
+        /// The typed name isn't the member's username.
+        case mismatch
+        case failed
+    }
+
+    public private(set) var phase: Phase
+    /// The signed-in member, painted from the last answer first.
+    public private(set) var me: Me?
+    public private(set) var notice: Notice?
+    public private(set) var isSigningIn = false
+    public private(set) var signInError: SignInError?
+
+    @ObservationIgnored private let services: AppServices
+
+    /// The host the sign-in's https callback comes back to.
+    public var callbackHost: String { services.callbackHost }
+
+    public init(services: AppServices) {
+        self.services = services
+        phase = services.hasSession ? .signedIn : .signedOut
+        me = services.screens.stored(.me)
+    }
+
+    /// Follows every end of the session, wherever it started (a background
+    /// request's `invalid_grant` or `AccountGone`). Runs for the app's life.
+    public func run() async {
+        for await _ in services.ended {
+            signedOut()
+        }
+    }
+
+    /// Loads the member again (on launch and on returning to the app).
+    public func refresh() async {
+        guard phase == .signedIn else { return }
+        do {
+            me = try await services.screens.load(.me)
+        } catch .api(let error) {
+            await handle(error)
+        } catch {
+            // An answer this build can't read: keep the last one.
+        }
+    }
+
+    /// Signs in through the browser. `open` shows the URL and hands back the
+    /// callback URL, or `nil` when the member cancelled.
+    public func signIn(through open: (URL) async throws -> URL?) async {
+        guard !isSigningIn else { return }
+        isSigningIn = true
+        signInError = nil
+        notice = nil
+        defer { isSigningIn = false }
+
+        let request = SignInRequest(server: services.authServer, callbackHost: services.callbackHost)
+        let callback: URL?
+        do {
+            callback = try await open(request.url)
+        } catch {
+            signInError = .unavailable
+            return
+        }
+        guard let callback else { return }
+        do {
+            let code = try request.code(from: callback)
+            let grant = try await exchange(code, for: request)
+            guard await services.session.begin(grant) else {
+                signInError = .unavailable
+                return
+            }
+            phase = .signedIn
+            await refresh()
+        } catch {
+            signInError = error
+        }
+    }
+
+    /// Signs out on this device at once, then revokes the refresh token on
+    /// the auth server (best effort, as the web's logout).
+    public func signOut() async {
+        let refreshToken = await services.session.refreshToken()
+        await endSession()
+        await revoke(refreshToken)
+    }
+
+    /// Deletes the member's account once `confirm` is their username, then
+    /// ends the session as the web does after a deletion.
+    public func deleteAccount(confirm: String) async -> DeleteOutcome {
+        let typed = confirm.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let me, typed != me.username { return .mismatch }
+        do {
+            _ = try await services.client.delete("/api/app/me", json: ["confirm": typed])
+        } catch .unexpectedStatus(400) {
+            return .mismatch
+        } catch {
+            await handle(error)
+            return .failed
+        }
+        let refreshToken = await services.session.refreshToken()
+        await endSession()
+        await revoke(refreshToken)
+        notice = .accountDeleted
+        return .deleted
+    }
+
+    /// The one end of a session (`AppServices.endSession()`), and the
+    /// welcome screen.
+    public func endSession() async {
+        await services.endSession()
+        signedOut()
+    }
+
+    // MARK: Private
+
+    private func exchange(_ code: String, for request: SignInRequest) async throws(SignInError) -> TokenGrant {
+        let server = services.authServer
+        let result: Result<TokenGrant, RefreshFailure> = await services.withBackgroundTime("Finish signing in") {
+            do throws(RefreshFailure) {
+                return .success(try await server.exchange(code: code, verifier: request.verifier, redirectURI: request.redirectURI))
+            } catch {
+                return .failure(error)
+            }
+        }
+        switch result {
+        case let .success(grant): return grant
+        case .failure(.invalidGrant): throw .refused
+        case .failure(.unavailable): throw .unavailable
+        }
+    }
+
+    private func revoke(_ refreshToken: String?) async {
+        guard let refreshToken else { return }
+        let server = services.authServer
+        await services.withBackgroundTime("Sign out") {
+            await server.revoke(refreshToken)
+        }
+    }
+
+    private func handle(_ error: APIError) async {
+        switch error {
+        case .signedOut:
+            await endSession()
+        case .upgradeRequired:
+            phase = .updateRequired
+        default:
+            // No verdict: the session and the last answers stay.
+            break
+        }
+    }
+
+    private func signedOut() {
+        me = nil
+        if phase != .updateRequired {
+            phase = .signedOut
+        }
+    }
+}

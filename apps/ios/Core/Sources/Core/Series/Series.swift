@@ -92,6 +92,11 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
     public var slug: String
     public var title: String
 
+    /// The website's page for this series, as the web's `showPath`.
+    public var webPath: String {
+        slug.isEmpty ? "/\(id)" : "/\(id)/\(slug)"
+    }
+
     /// The season the wall opens on signed out: the first numbered one
     /// (specials come last), as the web.
     public var firstSeason: Int? {

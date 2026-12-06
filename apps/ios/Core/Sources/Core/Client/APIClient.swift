@@ -35,10 +35,13 @@ public final class APIClient: Sendable {
         self.now = now
     }
 
-    /// - Parameter ifNoneMatch: the ETag of the stored answer; an unchanged
-    ///   answer then comes back as a 304.
-    public func get(_ path: String, ifNoneMatch: String? = nil, access: Access = .member) async throws(APIError) -> APIResponse {
-        try await send(APIRequest(method: "GET", path: path, ifNoneMatch: ifNoneMatch, access: access))
+    /// - Parameters:
+    ///   - query: the query string's names and values, encoded here.
+    ///   - ifNoneMatch: the ETag of the stored answer; an unchanged answer
+    ///     then comes back as a 304.
+    public func get(_ path: String, query: KeyValuePairs<String, String> = [:], ifNoneMatch: String? = nil, access: Access = .member) async throws(APIError) -> APIResponse {
+        let items = query.map { URLQueryItem(name: $0.key, value: $0.value) }
+        return try await send(APIRequest(method: "GET", path: path, query: items, ifNoneMatch: ifNoneMatch, access: access))
     }
 
     /// A `DELETE` with a JSON body (the account's deletion).
@@ -85,6 +88,7 @@ public final class APIClient: Sendable {
     private struct APIRequest {
         var method: String
         var path: String
+        var query: [URLQueryItem] = []
         var body: Data?
         var ifNoneMatch: String?
         var access: Access = .member
@@ -96,8 +100,21 @@ public final class APIClient: Sendable {
         let response: HTTPURLResponse
     }
 
+    /// `&`, `+` and `=` are legal in a query string but would split or change
+    /// a value, so a value keeps only RFC 3986's unreserved characters.
+    private func url(_ api: APIRequest) -> URL {
+        let url = base.appending(path: api.path)
+        guard !api.query.isEmpty, var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url }
+        components.percentEncodedQueryItems = api.query.map { item in
+            URLQueryItem(name: item.name, value: item.value?.addingPercentEncoding(withAllowedCharacters: Self.unreserved))
+        }
+        return components.url ?? url
+    }
+
+    private static let unreserved = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+
     private func send(_ api: APIRequest, token: String?) async throws(APIError) -> Raw {
-        var request = URLRequest(url: base.appending(path: api.path))
+        var request = URLRequest(url: url(api))
         request.httpMethod = api.method
         request.httpBody = api.body
         if api.body != nil {

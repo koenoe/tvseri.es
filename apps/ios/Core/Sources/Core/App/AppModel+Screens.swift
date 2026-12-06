@@ -1,3 +1,5 @@
+import Foundation
+
 extension AppModel {
     /// A screen's last answer kept on the device, for its first frame.
     public func stored<Value>(_ screen: Screen<Value>) -> Value? {
@@ -14,5 +16,14 @@ extension AppModel {
             if case let .api(api) = error { await handle(api) }
             throw error
         }
+    }
+
+    /// A page on the website the app talks to, for Share.
+    public func webURL(_ path: String) -> URL? {
+        var components = URLComponents()
+        components.scheme = "https"
+        components.host = services.callbackHost
+        components.path = path
+        return components.url
     }
 }

@@ -8,6 +8,8 @@ import { cacheControlHeader } from '@tvseri.es/constants';
 export const CACHE_HEADERS = {
   medium: cacheControlHeader('medium', { scope: 'cdn' }),
   short: cacheControlHeader('short', { scope: 'cdn' }),
+  /** An answer built from a failed read: rebuilt by the next visit 30 s on */
+  unavailable: cacheControlHeader('unavailable', { scope: 'cdn' }),
 } as const;
 
 type Life = keyof typeof CACHE_HEADERS | 'no-store';

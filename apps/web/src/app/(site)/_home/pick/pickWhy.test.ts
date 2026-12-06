@@ -59,6 +59,19 @@ describe('pickWhy', () => {
     expect(pickWhy(saturday, TODAY)).toBe('Season 2 premieres Saturday');
   });
 
+  it('names the premiere’s date instead, for an answer read on another day', () => {
+    const tonight = show({
+      nextEpisodeToAir: episode(7, 1, '2026-11-11'),
+      numberOfSeasons: 7,
+    });
+    const saturday = show({
+      nextEpisodeToAir: episode(2, 1, '2026-11-14'),
+      numberOfSeasons: 2,
+    });
+    expect(pickWhy(tonight, TODAY, 'dated')).toBe('Season 7 premieres Nov 11');
+    expect(pickWhy(saturday, TODAY, 'dated')).toBe('Season 2 premieres Nov 14');
+  });
+
   it('names the premiere of a season TMDB numbers on from the last', () => {
     // S2 is E33…E53: E33 opens it
     const naruto = show({

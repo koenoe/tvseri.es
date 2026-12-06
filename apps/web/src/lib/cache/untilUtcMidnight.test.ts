@@ -4,6 +4,7 @@ import {
   MAX_DAY_LATENESS_SECONDS,
   secondsUntilNextUtcDay,
   untilUtcMidnight,
+  untilUtcMidnightHeader,
 } from './untilUtcMidnight';
 
 describe('secondsUntilNextUtcDay', () => {
@@ -69,5 +70,13 @@ describe('untilUtcMidnight', () => {
       revalidate: (60 + MAX_DAY_LATENESS_SECONDS) / 2,
       stale: 300,
     });
+  });
+});
+
+describe('untilUtcMidnightHeader', () => {
+  it('lets the CDN keep a day’s answer until midnight, then serve it stale only as late as the page may name the day before', () => {
+    expect(untilUtcMidnightHeader(new Date('2026-11-11T18:00:00Z'))).toBe(
+      'public, s-maxage=21600, stale-while-revalidate=900',
+    );
   });
 });

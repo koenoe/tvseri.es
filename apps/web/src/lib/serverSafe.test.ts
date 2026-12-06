@@ -4,13 +4,23 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * The series page's rules and wording, which route handlers (`/api/app/*`)
- * compose into their answers as well as the pages. Each must import in a
- * server context: no `'use client'` file, no React, Next, zustand or Motion,
- * no component or stylesheet anywhere in what it imports at runtime. Type
- * imports are erased, so they don't count.
+ * The series page's and Home's rules and wording, which route handlers
+ * (`/api/app/*`) compose into their answers as well as the pages. Each must
+ * import in a server context: no `'use client'` file, no React, Next,
+ * zustand or Motion, no component or stylesheet anywhere in what it imports
+ * at runtime. Type imports are erased, so they don't count.
  */
 const MODULES = {
+  'app/(site)/_home/genres': () => import('@/app/(site)/_home/genres'),
+  'app/(site)/_home/homeCopy': () => import('@/app/(site)/_home/homeCopy'),
+  'app/(site)/_home/new-this-week/releaseLine': () =>
+    import('@/app/(site)/_home/new-this-week/releaseLine'),
+  'app/(site)/_home/pick/pickWhy': () =>
+    import('@/app/(site)/_home/pick/pickWhy'),
+  'app/(site)/_home/premieres/format': () =>
+    import('@/app/(site)/_home/premieres/format'),
+  'app/(site)/_home/spotlight/slide': () =>
+    import('@/app/(site)/_home/spotlight/slide'),
   'components/remote/keys': () => import('@/components/remote/keys'),
   'lib/marking/controlState': () => import('@/lib/marking/controlState'),
   'lib/marking/copy': () => import('@/lib/marking/copy'),

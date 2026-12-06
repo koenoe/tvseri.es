@@ -1,3 +1,6 @@
+// before the fixtures below: their image URLs are fixed when first evaluated
+import './stubImages';
+
 import { NextRequest } from 'next/server';
 import { vi } from 'vitest';
 

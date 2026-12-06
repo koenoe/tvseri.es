@@ -1,4 +1,4 @@
-import { CACHE_LIFE } from '@tvseri.es/constants';
+import { CACHE_LIFE, cacheControlHeader } from '@tvseri.es/constants';
 
 const DAY_SECONDS = 86_400;
 
@@ -51,3 +51,19 @@ export function untilUtcMidnight(now: Date) {
     stale: fresh,
   } as const;
 }
+
+/**
+ * The same life as a route handler's CDN header, for an answer that names
+ * the UTC day (the app's Home): fresh until midnight, then served stale
+ * while it is rebuilt for as long as the page may name the day before
+ * (`MAX_DAY_LATENESS_SECONDS`). CDN only, like `CACHE_HEADERS`.
+ */
+export const untilUtcMidnightHeader = (now: Date): string =>
+  cacheControlHeader(
+    {
+      maxAge: 0,
+      sMaxAge: secondsUntilNextUtcDay(now),
+      staleWhileRevalidate: MAX_DAY_LATENESS_SECONDS,
+    },
+    { scope: 'cdn' },
+  );

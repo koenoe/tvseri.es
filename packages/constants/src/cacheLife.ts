@@ -156,6 +156,17 @@ export const CACHE_LIFE = {
 
 export type CacheLifeProfile = keyof typeof CACHE_LIFE;
 
+/**
+ * A life in a profile's terms, for the one life that isn't a profile: an
+ * answer that names the UTC day (`untilUtcMidnight` in the web), whose
+ * freshness runs to midnight
+ */
+type CacheLifeSpan = Readonly<{
+  maxAge: number;
+  sMaxAge: number;
+  staleWhileRevalidate: number;
+}>;
+
 type CacheControlOptions = Readonly<{
   /**
    * `public` (default): browser and CDN. `private`: the browser only, for
@@ -178,12 +189,15 @@ type CacheControlOptions = Readonly<{
  * @example
  * cacheControlHeader('medium', { scope: 'cdn' })
  * // => 'public, s-maxage=604800, stale-while-revalidate=86400'
+ *
+ * The life can be a span instead of a profile (see `CacheLifeSpan`).
  */
 export const cacheControlHeader = (
-  profile: CacheLifeProfile,
+  profile: CacheLifeProfile | CacheLifeSpan,
   { scope = 'public', staleIfError = false }: CacheControlOptions = {},
 ): string => {
-  const { maxAge, sMaxAge, staleWhileRevalidate } = CACHE_LIFE[profile];
+  const { maxAge, sMaxAge, staleWhileRevalidate } =
+    typeof profile === 'string' ? CACHE_LIFE[profile] : profile;
 
   if (scope === 'private') {
     return `private, max-age=${maxAge}`;

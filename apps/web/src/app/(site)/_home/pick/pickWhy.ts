@@ -7,6 +7,7 @@ import {
   plural,
 } from '@tvseri.es/utils';
 
+import { formatAirDayMonth } from '@/lib/format/airDate';
 import { formatDay } from '@/lib/format/datePattern';
 import { seasonPremieresText } from '@/lib/format/premiere';
 
@@ -33,8 +34,13 @@ import { seasonsLabel, showSeasons } from '../showFacts';
  * 8. Otherwise the size of it: "3 seasons, 24 episodes".
  *
  * `today` is `YYYY-MM-DD` (the cached home day), so the server and the
- * client draw the same line.
+ * client draw the same line. `dated` names a premiere's date ("Season 7
+ * premieres Nov 14") instead of its day from today: for an answer read
+ * on another day than it was written (the app's, which never carries
+ * words that depend on "now").
  */
+
+type PremiereWords = 'relative' | 'dated';
 
 const YEAR_DAYS = 365;
 const PERFECT_RATING = 8.5;
@@ -48,7 +54,11 @@ const daysFrom = (from: string, to: string) =>
 
 const episodesLabel = (count: number) => plural(count, 'episode');
 
-function premiereLine(series: TvSeries, today: string): string | null {
+function premiereLine(
+  series: TvSeries,
+  today: string,
+  words: PremiereWords,
+): string | null {
   const next = series.nextEpisodeToAir;
   if (!next?.airDate || !isSeasonPremiere(next, series.seasons ?? [])) {
     return null;
@@ -58,11 +68,13 @@ function premiereLine(series: TvSeries, today: string): string | null {
     return null;
   }
   const when =
-    days === 0
-      ? 'tonight'
-      : days === 1
-        ? 'tomorrow'
-        : formatDay(next.airDate.slice(0, 10), 'EEEE');
+    words === 'dated'
+      ? formatAirDayMonth(next.airDate)
+      : days === 0
+        ? 'tonight'
+        : days === 1
+          ? 'tomorrow'
+          : formatDay(next.airDate.slice(0, 10), 'EEEE');
   return seasonPremieresText(next.seasonNumber, when);
 }
 
@@ -92,10 +104,14 @@ function latestSeasonLine(series: TvSeries, today: string): string | null {
     : null;
 }
 
-export function pickWhy(series: TvSeries, today: string): string {
+export function pickWhy(
+  series: TvSeries,
+  today: string,
+  words: PremiereWords = 'relative',
+): string {
   const seasons = series.numberOfSeasons;
   const episodes = series.numberOfEpisodes;
-  const premiere = premiereLine(series, today);
+  const premiere = premiereLine(series, today, words);
   if (premiere) {
     return premiere;
   }

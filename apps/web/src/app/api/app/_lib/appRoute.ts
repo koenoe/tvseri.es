@@ -174,11 +174,18 @@ async function answerData(req: NextRequest, data: unknown): Promise<Response> {
 /**
  * How a door caches its reads: `private` for the viewer's own answers; a
  * public read is the same for everyone (its handler never sees a viewer),
- * so the CDN keeps it for its life
+ * so the CDN keeps it for the life its answer names (`Cache-Control`)
  */
-type Caching = Readonly<
-  { kind: 'private' } | { kind: 'public'; life: keyof typeof CACHE_HEADERS }
+type Caching<Data> = Readonly<
+  { kind: 'private' } | { kind: 'public'; lifeOf: (data: Data) => string }
 >;
+
+/**
+ * A public read's CDN life: a `CACHE_HEADERS` profile, or a header the
+ * answer names itself (one whose words name the day, or whose reads
+ * failed, lives shorter)
+ */
+type PublicLife<Data> = keyof typeof CACHE_HEADERS | ((data: Data) => string);
 
 /**
  * What a public read's answer varies by: the build, whose 426 gate and
@@ -199,14 +206,16 @@ function finish(
   req: NextRequest,
   response: Response,
   build: BuildPlace,
-  caching: Caching,
+  caching: Readonly<{ kind: 'private' | 'public' }>,
+  /** The CDN life the answer named, for a public read's answer */
+  life: string | null = null,
 ): Response {
   const revalidated =
     isRead(req) && (response.status === 200 || response.status === 304);
   response.headers.set(
     'Cache-Control',
-    revalidated && caching.kind === 'public'
-      ? CACHE_HEADERS[caching.life]
+    revalidated && caching.kind === 'public' && life
+      ? life
       : revalidated
         ? 'private, no-cache'
         : PRIVATE_CACHE_CONTROL,
@@ -246,19 +255,19 @@ const notFoundAsAnswer = (error: unknown): Response => {
  * What an app handler gets: the viewer, the request, the route's context;
  * it returns the answer's data, or a refusal of its own (`appError`)
  */
-type AppHandler<Viewer, Context> = (
+type AppHandler<Viewer, Context, Data = unknown> = (
   viewer: Viewer,
   req: NextRequest,
   context: Context,
-) => Promise<unknown>;
+) => Promise<Data | Response>;
 
 type Door<Context> = (req: NextRequest, context: Context) => Promise<Response>;
 
 /** The door's one run: the build gate, the viewer, the handler, the headers */
-function door<Viewer extends ViewerContext | null, Context>(
+function door<Viewer extends ViewerContext | null, Context, Data>(
   viewerOf: (req: NextRequest) => Promise<Viewer | Response>,
-  handler: AppHandler<Viewer, Context>,
-  caching: Caching,
+  handler: AppHandler<Viewer, Context, Data>,
+  caching: Caching<Data>,
 ): Door<Context> {
   return async (req, context) => {
     const build = placeBuild(await readAppConfig(), req.headers);
@@ -270,17 +279,22 @@ function door<Viewer extends ViewerContext | null, Context>(
         caching,
       );
     }
+    let life: string | null = null;
     // Every API call the handler makes goes out as this app and build
     const response = await asCaller(build.caller, async () =>
       answerFor(await viewerOf(req), (viewer) =>
         handler(viewer, req, context)
-          .then((data) =>
-            data instanceof Response ? data : answerData(req, data),
-          )
+          .then((data) => {
+            if (data instanceof Response) {
+              return data;
+            }
+            life = caching.kind === 'public' ? caching.lifeOf(data) : null;
+            return answerData(req, data);
+          })
           .catch(notFoundAsAnswer),
       ),
     );
-    return finish(req, response, build.place, caching);
+    return finish(req, response, build.place, caching, life);
   };
 }
 
@@ -310,16 +324,17 @@ const tokenIfAny = async (req: NextRequest): Promise<null | Response> => {
  * A door for what anyone may read (search, a series, its seasons): the app
  * works without an account, as the website does. The handler never sees a
  * viewer, so the answer is the same for everyone and the CDN keeps it for
- * `life`; the viewer's own parts are `appRoute`s (`…/me`).
+ * `life`: a `CACHE_HEADERS` profile, or the header the answer names itself.
+ * The viewer's own parts are `appRoute`s (`…/me`).
  *
  * @example
  * export const GET = publicAppRoute('short', async (req) => …);
  */
-export const publicAppRoute = <Context>(
-  life: keyof typeof CACHE_HEADERS,
-  handler: (req: NextRequest, context: Context) => Promise<unknown>,
+export const publicAppRoute = <Context, Data>(
+  life: PublicLife<Data>,
+  handler: (req: NextRequest, context: Context) => Promise<Data | Response>,
 ): Door<Context> =>
   door(tokenIfAny, (_none, req, context) => handler(req, context), {
     kind: 'public',
-    life,
+    lifeOf: typeof life === 'function' ? life : () => CACHE_HEADERS[life],
   });

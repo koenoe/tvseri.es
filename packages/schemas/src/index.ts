@@ -1,6 +1,7 @@
 export * from './app/config';
 export * from './app/episode';
 export * from './app/error';
+export * from './app/home';
 export * from './app/me';
 export * from './app/search';
 export * from './app/season';

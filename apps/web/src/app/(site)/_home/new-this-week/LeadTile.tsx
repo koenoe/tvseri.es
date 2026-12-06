@@ -1,5 +1,4 @@
 import type { NewRelease } from '@tvseri.es/schemas';
-import { premiereLabel } from '@/components/ticket/ticketText';
 import { calendarGlyph, tagGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
@@ -11,11 +10,11 @@ import TileLink from '@/components/ui/tile/TileLink';
 import WatchedOverlay from '@/components/ui/tile/WatchedOverlay';
 import TitleArt, { TitleArtFoot } from '@/components/ui/title/TitleArt';
 import cn from '@/lib/cn';
-import { formatAirDayMonth } from '@/lib/format/airDate';
 import showPath from '@/lib/routing/showPath';
 
 import { firstGenre } from '../genres';
 import { LEAD_COLUMN, LEAD_HEIGHT, LEAD_SIZES } from './layout';
+import { releaseLine } from './releaseLine';
 
 const FRAME = cn(BACKDROP_FRAME, LEAD_HEIGHT);
 
@@ -28,10 +27,7 @@ const OVERLAY = 'absolute top-2 left-2 z-2 md:top-2.5 md:left-2.5';
  * premiere · Dec 1"); no rank, as the Spotlight above ranks what trends
  */
 function LeadMeta({ release }: Readonly<{ release: NewRelease }>) {
-  const label = premiereLabel(
-    release.kind === 'new-series' ? null : release.seasonNumber,
-  );
-  const premiere = `${label} · ${formatAirDayMonth(release.date)}`;
+  const premiere = releaseLine(release);
   return (
     <MetaRow fit="drop">
       <MetaItem icon={tagGlyph} shrink>

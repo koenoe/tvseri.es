@@ -288,6 +288,18 @@ describe('publicAppRoute', () => {
     expect(res.headers.get('cache-control')).toBe('private, no-store');
   });
 
+  it('lets the handler’s answer name its own CDN life, the same with a token', async () => {
+    const lifeOf = vi.fn((_data: unknown) => 'public, s-maxage=60');
+    const named = publicAppRoute(lifeOf, (req, context) =>
+      handler(null, req, context),
+    );
+    const signedOut = await named(withoutAuthorization(), CONTEXT);
+    expect(lifeOf).toHaveBeenCalledWith({ hello: 'world' });
+    expect(signedOut.headers.get('cache-control')).toBe('public, s-maxage=60');
+    const signedIn = await named(request(), CONTEXT);
+    expect(signedIn.headers.get('cache-control')).toBe('public, s-maxage=60');
+  });
+
   it('never lets the CDN keep a failed or missing answer', async () => {
     handler.mockRejectedValue(new AppNotFound());
     const res = await read(withoutAuthorization(), CONTEXT);

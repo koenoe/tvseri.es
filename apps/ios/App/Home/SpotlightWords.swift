@@ -12,6 +12,8 @@ import SwiftUI
 /// there is no logo or it fails.
 struct SpotlightWords: View {
     let tile: Home.Tile
+    /// Open, the hook stops short of the dots beside it.
+    var hookWidth: CGFloat?
 
     @Environment(\.pose) private var pose
     /// The decoded logo's width / height, by its URL.
@@ -39,6 +41,7 @@ struct SpotlightWords: View {
                     .kitFont(.body)
                     .foregroundStyle(.white.opacity(0.8))
                     .lineLimit(1)
+                    .frame(maxWidth: hookWidth, alignment: .leading)
             }
         }
     }

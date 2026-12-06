@@ -389,7 +389,7 @@ From Guide · Chrome.
 - **Dialogs → native sheets, inspector, menus and confirmation dialogs:** headers and rows are the system's.
 - **Panels are plain system glass, not tinted with the page colour:** the glass already takes on the art's colour (HIG Liquid Glass).
 - **Watch history → full-screen cover:** a long, multi-part task (HIG Sheets).
-- **Segmented, season menu, page control, switch → native controls.** The toggle is tinted white/50 because its knob can't turn ink; season menu rows lose the web's pink.
+- **Segmented, season menu, page control, switch → native controls.** The toggle is tinted white/50 because its knob can't turn ink; season menu rows lose the web's pink. The Spotlight's page control draws Apple's dots and timer pill, sized by the system, not the board's 7 pt dots and 24 pt pill; its frame is placed so its end dot lands on the board's (`k-pages`, 10 in from its ends) and it centres on the board's 26 pt row.
 - **Underlined links → link + chevron:** iOS plain buttons aren't underlined.
 - **Date picker dialog → the date panel inline in its host:** one overlay at a time (HIG Sheets); a tap applies and Undo goes in the toast, so no Done.
 - **Dynamic Type:** the web's sizes are the default and scale with the reader's text size (the web leaves it to browser zoom).

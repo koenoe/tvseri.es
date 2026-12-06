@@ -33,14 +33,17 @@ struct SpotlightCarousel: View {
     @State private var offscreen = false
     /// Bumped when it comes back into view: the countdown starts from zero.
     @State private var run = 0
-    /// The page control's height, which the closed words keep under them.
-    @State private var pagesHeight: CGFloat = 26
+    /// The page control's drawn size: its height centres it on the board's
+    /// dots row, its width keeps the hook clear of it open.
+    @State private var pagesSize = CGSize(width: 0, height: Self.pagesRow)
+    /// The deck's width, for the hook's room beside the dots.
+    @State private var width: CGFloat = 0
 
     var body: some View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 ForEach(Array(items.enumerated()), id: \.offset) { index, tile in
-                    SpotlightSlide(tile: tile, index: index, insets: insets, pagesRoom: pose == .closed && items.count > 1 ? pagesHeight : 0)
+                    SpotlightSlide(tile: tile, index: index, insets: insets, pagesRoom: pagesRoom, hookWidth: hookWidth)
                         .containerRelativeFrame(.horizontal)
                         .id(index)
                 }
@@ -68,6 +71,7 @@ struct SpotlightCarousel: View {
             position = min(max(offset, 0), Double(max(items.count - 1, 0)))
         }
         .frame(height: pose.spotlightHeight)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         // Edge to edge: the art runs under the vertical bar, whose glass
         // floats over it; the words and dots keep the inset (`insets`).
         .ignoresSafeArea(.container, edges: .horizontal)
@@ -75,12 +79,36 @@ struct SpotlightCarousel: View {
         .overlay(alignment: pose == .closed ? .bottomLeading : .bottomTrailing) {
             if let pageControl {
                 pageControl
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pagesHeight = $0 }
-                    .padding(.leading, Spacing.page + insets.leading)
-                    .padding(.trailing, Spacing.page + insets.trailing)
-                    .padding(.bottom, pose.spotlightFoot)
+                    .onGeometryChange(for: CGSize.self) { $0.size } action: { pagesSize = $0 }
+                    // Its first dot (closed) or last (open) on the board's.
+                    .padding(.leading, Spacing.page + insets.leading + Self.dotsOffset)
+                    .padding(.trailing, Spacing.page + insets.trailing + Self.dotsOffset)
+                    // Centred on the board's 26 pt dots row at the foot.
+                    .padding(.bottom, max(0, pose.spotlightFoot + (Self.pagesRow - pagesSize.height) / 2))
             }
         }
+    }
+
+    /// The board's dots row (`k-pages`): 26 tall, its dots 10 in from its
+    /// ends. Apple's control draws its own dots (the owner's call) with
+    /// about 1.3 pt of its own inset (measured at 3×), so it shifts by the
+    /// rest to put its end dots where the board's are.
+    private static let pagesRow: CGFloat = 26
+    private static let dotsOffset: CGFloat = 10 - 4 / 3
+
+    /// Closed the dots get their own row 12 under the words (the board's
+    /// stack); open they sit beside the words.
+    private var pagesRoom: CGFloat {
+        pose == .closed && items.count > 1 ? Self.pagesRow : 0
+    }
+
+    /// Open, the hook line ends 24 before the dots, which sit level with it
+    /// at the foot (Home · open tall and wide); nil closed or without dots.
+    private var hookWidth: CGFloat? {
+        guard pose != .closed, items.count > 1, width > 0, pagesSize.width > 0 else { return nil }
+        let start = Spacing.page + insets.leading
+        let dots = Spacing.page + insets.trailing + Self.dotsOffset + pagesSize.width
+        return max(0, width - start - dots - Spacing.s24)
     }
 
     private var paused: Bool {

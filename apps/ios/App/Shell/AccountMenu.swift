@@ -6,9 +6,10 @@ import SwiftUI
 struct AccountMenu: View {
     @Binding var sheet: ShellSheet?
     @Environment(AppModel.self) private var model
+    @Environment(\.legibilityWeight) private var legibility
 
     var body: some View {
-        Menu(.account, systemImage: "person.crop.circle") {
+        Menu {
             Section {
                 Button(.settings, systemImage: "gearshape") { sheet = .settings }
                 Button(.signOut, systemImage: "rectangle.portrait.and.arrow.right") {
@@ -19,6 +20,8 @@ struct AccountMenu: View {
                     Text(.accountHandle(me.username))
                 }
             }
+        } label: {
+            Label(.account, glyph: .userRound22, bold: legibility == .bold)
         }
     }
 }

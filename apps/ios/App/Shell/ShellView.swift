@@ -8,6 +8,7 @@ import SwiftUI
 /// switch never drops one.
 struct ShellView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.legibilityWeight) private var legibility
     @State private var tab = AppTab.home
     @State private var sheet: ShellSheet?
     @Namespace private var transitions
@@ -17,17 +18,17 @@ struct ShellView: View {
             Tab(value: AppTab.home) {
                 TabRoot(title: .tabHome, sheet: $sheet, transitions: transitions)
             } label: {
-                Label(.tabHome, systemImage: "house")
+                Label(.tabHome, glyph: .home22, bold: bold)
             }
             Tab(value: AppTab.calendar) {
                 TabRoot(title: .tabCalendar, invitation: .calendarInvitation, sheet: $sheet, transitions: transitions)
             } label: {
-                Label(.tabCalendar, systemImage: "calendar")
+                Label(.tabCalendar, glyph: .calendar22, bold: bold)
             }
             Tab(value: AppTab.library) {
                 TabRoot(title: .tabLibrary, invitation: .libraryInvitation, sheet: $sheet, transitions: transitions)
             } label: {
-                Label(.tabLibrary, systemImage: "books.vertical")
+                Label(.tabLibrary, glyph: .library22, bold: bold)
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
@@ -49,6 +50,8 @@ struct ShellView: View {
             Text(.accountDeletedBody)
         }
     }
+
+    private var bold: Bool { legibility == .bold }
 
     private var showsSignInError: Binding<Bool> {
         Binding { model.signInError != nil } set: { if !$0 { model.dismissSignInError() } }

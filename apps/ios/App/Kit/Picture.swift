@@ -20,18 +20,21 @@ struct Picture: View {
 
     let url: String
     let kind: Kind
+    /// A poster's corners: 10, 12 over 160 wide (TOKENS.md).
+    var radius: CGFloat = 10
 
-    init(_ url: String, _ kind: Kind) {
+    init(_ url: String, _ kind: Kind, radius: CGFloat = 10) {
         self.url = url
         self.kind = kind
+        self.radius = radius
     }
 
     var body: some View {
         switch kind {
         case .poster:
             image.aspectRatio(2 / 3, contentMode: .fit)
-                .clipShape(.rect(cornerRadius: 10))
-                .overlay(rim(RoundedRectangle(cornerRadius: 10)))
+                .clipShape(.rect(cornerRadius: radius))
+                .overlay(rim(RoundedRectangle(cornerRadius: radius)))
         case .still:
             image.aspectRatio(16 / 9, contentMode: .fit)
                 .clipShape(.rect(cornerRadius: 12))

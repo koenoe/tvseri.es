@@ -1,9 +1,9 @@
 import Artwork
 import SwiftUI
 
-/// A row of posters that runs on under the side bar and scrolls by touch
-/// (the web's ‹ › arrows are for mice). A poster pushes its series, zooming
-/// out of it. Home's rows and a series' Recommendations share it.
+/// A row of posters (Home's Top Picks and Hidden gems, a series'
+/// Recommendations): edge to edge with the next one peeking, a poster
+/// pushing its series and zooming out of it.
 struct PosterRow: View {
     struct Item: Identifiable {
         let id: Int
@@ -20,42 +20,38 @@ struct PosterRow: View {
     @State private var prefetcher = ArtworkPrefetcher()
 
     var body: some View {
-        ScrollView(.horizontal) {
-            LazyHStack(spacing: pose.gutter) {
-                ForEach(items) { item in
-                    poster(item)
-                }
+        EdgeRow {
+            ForEach(items) { item in
+                PosterTile(id: item.id, poster: item.poster, title: item.title, source: source)
             }
-            .scrollTargetLayout()
         }
-        .scrollIndicators(.hidden)
-        .scrollClipDisabled()
-        .scrollTargetBehavior(.viewAligned)
         .onAppear {
+            let width = pose.posterWidth
             let urls = items.compactMap { URL(string: $0.poster) }
             prefetcher.prefetch(urls, drawnAt: CGSize(width: width, height: width * 1.5), scale: displayScale)
         }
         .onDisappear { prefetcher.stop() }
     }
+}
 
-    /// The grid's poster widths: 140 closed, about 172 held tall, 188 open wide.
-    private var width: CGFloat {
-        switch pose {
-        case .closed: 140
-        case .tall: 172
-        case .wide: 188
-        }
-    }
+/// One poster at the pose's width and radius (TOKENS.md, Poster tile).
+struct PosterTile: View {
+    let id: Int
+    let poster: String
+    let title: String
+    let source: String
 
-    private func poster(_ item: Item) -> some View {
-        let route = SeriesRoute(id: item.id, source: source)
-        return NavigationLink(value: route) {
-            Picture(item.poster, .poster)
-                .frame(width: width)
+    @Environment(\.pose) private var pose
+
+    var body: some View {
+        let route = SeriesRoute(id: id, source: source)
+        NavigationLink(value: route) {
+            Picture(poster, .poster, radius: pose.posterRadius)
+                .frame(width: pose.posterWidth)
                 .shadow(color: .black.opacity(0.7), radius: 12, y: 10)
         }
         .buttonStyle(TileButton())
         .seriesZoomSource(route)
-        .accessibilityLabel(item.title)
+        .accessibilityLabel(title)
     }
 }

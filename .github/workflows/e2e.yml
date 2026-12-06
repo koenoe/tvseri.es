@@ -3,10 +3,6 @@ name: e2e
 on:
   pull_request:
     branches: [main]
-  # By hand on any branch (`gh workflow run e2e.yml --ref <branch>`): the same
-  # gate and suite on GitHub's runners, without a PR, so without a preview
-  # stage, and without loading the laptop
-  workflow_dispatch:
 
 permissions:
   contents: read

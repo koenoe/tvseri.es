@@ -125,10 +125,9 @@ jobs:
           fi
           apps/ios/scripts/check-built-app.sh "$app"
 
-      # Review branches only (ios/**): the pose snapshots (AppTests'
-      # PoseSnapshotTests and their placeholder checks) on one iPhone Duo
-      # simulator, never in parallel, for the board-vs-build pairs. Main and
-      # PRs never run it
+      # Review branches only (ios/**): AppTests' PoseSnapshotTests alone, the
+      # screens under review on one iPhone Duo simulator, never in parallel,
+      # for the board-vs-build pairs. Main and PRs never run it
       - name: Pose snapshots
         if: startsWith(github.ref, 'refs/heads/ios/')
         working-directory: apps/ios
@@ -153,8 +152,6 @@ jobs:
             -derivedDataPath DerivedData \
             -parallel-testing-enabled NO \
             -only-testing:AppTests/PoseSnapshotTests \
-            -only-testing:AppTests/PlaceholderTests \
-            -only-testing:AppTests/PoseTests \
             CODE_SIGNING_ALLOWED=NO
 
       - name: Upload the snapshots

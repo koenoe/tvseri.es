@@ -11,6 +11,7 @@ struct ShellView: View {
     @Environment(\.legibilityWeight) private var legibility
     @State private var tab = AppTab.home
     @State private var sheet: ShellSheet?
+    @State private var query = ""
 
     var body: some View {
         TabView(selection: $tab) {
@@ -32,12 +33,26 @@ struct ShellView: View {
                 Label(.tabYou, glyph: .userRound22, bold: bold)
             }
             Tab(value: AppTab.search, role: .search) {
-                SearchRoot()
+                SearchRoot(query: query)
             } label: {
                 Label(.search, glyph: .search22, bold: bold)
             }
         }
+        // On the TabView, so the search tab is its own circle that turns
+        // into the field; where the vertical bar has no room for a field the
+        // system puts it at the top of the Search screen.
+        .searchable(text: $query, prompt: Text(.searchPrompt))
         .tabBarMinimizeBehavior(.onScrollDown)
+        #if DEBUG
+        // `-TVSSearch <query>` opens Search with a query, for device screenshots.
+        .task {
+            let arguments = ProcessInfo.processInfo.arguments
+            if let index = arguments.firstIndex(of: "-TVSSearch"), arguments.indices.contains(index + 1) {
+                tab = .search
+                query = arguments[index + 1]
+            }
+        }
+        #endif
         .sheet(item: $sheet) { _ in
             SettingsSheet()
         }

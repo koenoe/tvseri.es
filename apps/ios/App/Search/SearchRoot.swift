@@ -2,11 +2,12 @@ import Core
 import SwiftUI
 
 /// The search tab: tapping its circle turns it into the field (iOS 26's
-/// `Tab(role: .search)`), and the results live in this tab's own stack, so
-/// a result pushes its series here and Back returns to the results (Menu ·
-/// top-right per screen). Works signed out, as the web's search.
+/// `Tab(role: .search)` with the TabView's `searchable`), and the results
+/// live in this tab's own stack, so a result pushes its series here and Back
+/// returns to the results (Menu · top-right per screen). Works signed out,
+/// as the web's search.
 struct SearchRoot: View {
-    @State private var query = ""
+    let query: String
 
     var body: some View {
         NavigationStack {
@@ -16,7 +17,6 @@ struct SearchRoot: View {
                 .toolbar(removing: .title)
                 .seriesNavigation()
         }
-        .searchable(text: $query, prompt: Text(.searchPrompt))
     }
 }
 
@@ -39,7 +39,8 @@ private struct SearchScreen: View {
             }
         }
         .scrollDismissesKeyboard(.immediately)
-        .background(Color(.ground))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(.ground).ignoresSafeArea())
         .onGeometryChange(for: CGSize.self) { $0.size } action: { pose = Pose($0) }
         .environment(\.pose, pose)
         .task(id: trimmed) {

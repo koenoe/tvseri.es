@@ -34,7 +34,7 @@ struct PickOneCard: View {
                         .foregroundStyle(.white)
                     FlowLayout(spacing: Spacing.s16, lineSpacing: Spacing.s4) {
                         ForEach(Array(tile.facts.enumerated()), id: \.offset) { _, fact in
-                            MetaItem(text: fact, symbol: nil)
+                            MetaItem(text: fact, glyph: nil)
                         }
                     }
                     if !tile.line.isEmpty {

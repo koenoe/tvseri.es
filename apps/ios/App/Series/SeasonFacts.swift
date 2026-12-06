@@ -9,26 +9,26 @@ struct SeasonFacts: View {
 
     var body: some View {
         if !facts.date.isEmpty {
-            MetaItem(text: facts.date, symbol: "calendar")
+            MetaItem(text: facts.date, glyph: .calendar13)
         }
         if !facts.count.isEmpty {
-            MetaItem(text: facts.count, symbol: "square.stack")
+            MetaItem(text: facts.count, glyph: .season13)
         }
         if let last = facts.last, last.kind != .unknown || !last.text.isEmpty {
-            MetaItem(text: last.text, symbol: Self.symbol(last.kind), color: last.kind == .pink ? .pinkLight : .white.opacity(0.6))
+            MetaItem(text: last.text, glyph: Self.glyph(last.kind), color: last.kind == .pink ? .pinkLight : .white.opacity(0.6))
         }
         if let binge = facts.binge {
-            MetaItem(text: binge, symbol: "forward.fill")
+            MetaItem(text: binge, glyph: .binge13)
         }
         if let skipped = facts.skipped {
-            MetaItem(text: skipped, symbol: "arrow.uturn.forward")
+            MetaItem(text: skipped, glyph: .skipped13)
         }
     }
 
-    private static func symbol(_ kind: Season.Last.Kind) -> String? {
+    private static func glyph(_ kind: Season.Last.Kind) -> Glyph? {
         switch kind {
-        case .clock, .pink: "clock"
-        case .eye: "eye"
+        case .clock, .pink: .clock13
+        case .eye: .eye13
         case .unknown: nil
         }
     }

@@ -183,17 +183,48 @@ ${body}
 // The iOS app's glyphs: the drawing (its file here) at the point size the
 // Duo boards draw it. A glyph needed at a second size gets a second entry.
 const IOS_GLYPHS = [
+  // Meta lines: year, seasons, genres, a Spotlight rank, a person's role and
+  // known-for, as the web's MetaItem at 13 pt.
+  ['binge', 13],
+  ['calendar', 13],
+  ['clock', 13],
+  ['eye', 13],
+  ['season', 13],
+  ['skipped', 13],
+  ['star', 13],
+  ['tag', 13],
+  ['trending', 13],
+  ['user', 13],
+  // The Remote's keys (the web's BigKey eye and small keys at 20).
+  ['bookmark', 20],
+  ['eye', 20],
+  ['heart', 20],
+  ['history', 20],
+  // Tabs, the bar's Share and ⋯.
   ['calendar', 22],
   ['home', 22],
   ['library', 22],
+  ['more', 22],
   ['search', 22],
+  ['share', 22],
   ['user-round', 22],
+  // The series hero's glass circles: off outlined, on filled.
+  ['bookmark', 24],
+  ['bookmark-filled', 24],
+  ['eye', 24],
+  ['heart', 24],
+  ['heart-filled', 24],
 ];
 
 // Stroke per point size, in viewBox units: the boards' (Guide-Chrome: tabs,
-// Search and Account at 22 pt, 1.7). Bold Text steps it up, as it steps SF
-// Symbols up a weight.
-const IOS_STROKE = { 22: { bold: 2.2, regular: 1.7 } };
+// Search and Account at 22 pt, 1.7; meta at 13, 1.7; the hero's circles at
+// 24, 1.8). Bold Text steps it up, as it steps SF Symbols up a weight.
+const IOS_STROKE = {
+  13: { bold: 2.2, regular: 1.7 },
+  20: { bold: 2.3, regular: 1.8 },
+  22: { bold: 2.2, regular: 1.7 },
+  24: { bold: 2.3, regular: 1.8 },
+};
 
 export const iosCatalog = path.join(
   root,

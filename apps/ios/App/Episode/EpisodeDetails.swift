@@ -33,17 +33,17 @@ struct EpisodeDetails: View {
                     .accessibilityLabel(series.title)
             }
             HStack(spacing: Spacing.s16) {
-                MetaItem(text: episode.season, symbol: "square.stack")
-                MetaItem(text: episode.position, symbol: "tag")
+                MetaItem(text: episode.season, glyph: .season13)
+                MetaItem(text: episode.position, glyph: .tag13)
             }
             Text(episode.title)
                 .kitFont(.title1)
                 .foregroundStyle(.white)
                 .accessibilityAddTraits(.isHeader)
             HStack(spacing: Spacing.s16) {
-                if !episode.airDateText.isEmpty { MetaItem(text: episode.airDateText, symbol: "calendar") }
-                if !episode.runtime.isEmpty { MetaItem(text: episode.runtime, symbol: "clock") }
-                MetaItem(text: episode.rating.text, symbol: "star", color: .white.opacity(episode.rating.rated ? 0.6 : 0.4))
+                if !episode.airDateText.isEmpty { MetaItem(text: episode.airDateText, glyph: .calendar13) }
+                if !episode.runtime.isEmpty { MetaItem(text: episode.runtime, glyph: .clock13) }
+                MetaItem(text: episode.rating.text, glyph: .star13, color: .white.opacity(episode.rating.rated ? 0.6 : 0.4))
             }
             if !episode.description.isEmpty {
                 Text(episode.description)

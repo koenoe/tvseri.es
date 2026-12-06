@@ -77,18 +77,18 @@ private struct HeroFacts: View {
     var body: some View {
         FlowLayout(spacing: Spacing.s16, lineSpacing: Spacing.s4) {
             ForEach(Array(facts.enumerated()), id: \.offset) { index, fact in
-                MetaItem(text: fact, symbol: Self.symbol(index))
+                MetaItem(text: fact, glyph: Self.glyph(index))
             }
         }
         .accessibilityElement(children: .combine)
     }
 
     /// The web draws the year, the seasons and the genres in this order.
-    private static func symbol(_ index: Int) -> String? {
+    private static func glyph(_ index: Int) -> Glyph? {
         switch index {
-        case 0: "calendar"
-        case 1: "square.stack"
-        case 2: "tag"
+        case 0: .calendar13
+        case 1: .season13
+        case 2: .tag13
         default: nil
         }
     }

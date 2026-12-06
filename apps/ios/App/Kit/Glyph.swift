@@ -8,16 +8,58 @@ import SwiftUI
 /// boards' sizes: the tint colours them. Each has a heavier stroke for Bold
 /// Text, as SF Symbols step up a weight.
 enum Glyph: CaseIterable {
+    /// `binge.svg` at 13 pt
+    case binge13
+    /// `calendar.svg` at 13 pt
+    case calendar13
+    /// `clock.svg` at 13 pt
+    case clock13
+    /// `eye.svg` at 13 pt
+    case eye13
+    /// `season.svg` at 13 pt
+    case season13
+    /// `skipped.svg` at 13 pt
+    case skipped13
+    /// `star.svg` at 13 pt
+    case star13
+    /// `tag.svg` at 13 pt
+    case tag13
+    /// `trending.svg` at 13 pt
+    case trending13
+    /// `user.svg` at 13 pt
+    case user13
+    /// `bookmark.svg` at 20 pt
+    case bookmark20
+    /// `eye.svg` at 20 pt
+    case eye20
+    /// `heart.svg` at 20 pt
+    case heart20
+    /// `history.svg` at 20 pt
+    case history20
     /// `calendar.svg` at 22 pt
     case calendar22
     /// `home.svg` at 22 pt
     case home22
     /// `library.svg` at 22 pt
     case library22
+    /// `more.svg` at 22 pt
+    case more22
     /// `search.svg` at 22 pt
     case search22
+    /// `share.svg` at 22 pt
+    case share22
     /// `user-round.svg` at 22 pt
     case userRound22
+    /// `bookmark.svg` at 24 pt
+    case bookmark24
+    /// `bookmark-filled.svg` at 24 pt
+    case bookmarkFilled24
+    /// `eye.svg` at 24 pt
+    case eye24
+    /// `heart.svg` at 24 pt
+    case heart24
+    /// `heart-filled.svg` at 24 pt
+    case heartFilled24
 
     /// The image for the reader's legibility weight.
     func image(bold: Bool) -> ImageResource {
@@ -31,11 +73,32 @@ enum Glyph: CaseIterable {
 
     private var name: String {
         switch self {
+        case .binge13: "glyph.binge.13"
+        case .calendar13: "glyph.calendar.13"
+        case .clock13: "glyph.clock.13"
+        case .eye13: "glyph.eye.13"
+        case .season13: "glyph.season.13"
+        case .skipped13: "glyph.skipped.13"
+        case .star13: "glyph.star.13"
+        case .tag13: "glyph.tag.13"
+        case .trending13: "glyph.trending.13"
+        case .user13: "glyph.user.13"
+        case .bookmark20: "glyph.bookmark.20"
+        case .eye20: "glyph.eye.20"
+        case .heart20: "glyph.heart.20"
+        case .history20: "glyph.history.20"
         case .calendar22: "glyph.calendar.22"
         case .home22: "glyph.home.22"
         case .library22: "glyph.library.22"
+        case .more22: "glyph.more.22"
         case .search22: "glyph.search.22"
+        case .share22: "glyph.share.22"
         case .userRound22: "glyph.user-round.22"
+        case .bookmark24: "glyph.bookmark.24"
+        case .bookmarkFilled24: "glyph.bookmark-filled.24"
+        case .eye24: "glyph.eye.24"
+        case .heart24: "glyph.heart.24"
+        case .heartFilled24: "glyph.heart-filled.24"
         }
     }
 }

@@ -15,7 +15,7 @@ struct EpisodeTileView: View {
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: 12, topTrailingRadius: 12))
             VStack(alignment: .leading, spacing: Spacing.s6) {
                 if upcoming {
-                    MetaItem(text: RelativeDate.countdown(airDate: episode.airDate, now: .now), symbol: "calendar", color: .pinkLight)
+                    MetaItem(text: RelativeDate.countdown(airDate: episode.airDate, now: .now), glyph: .calendar13, color: .pinkLight)
                         .fontWeight(.semibold)
                 }
                 EpisodeTitle(code: episode.shortCode, title: episode.title)
@@ -57,8 +57,8 @@ struct EpisodeMeta: View {
 
     var body: some View {
         HStack(spacing: Spacing.s16) {
-            if !date.isEmpty { MetaItem(text: date, symbol: "calendar") }
-            if !runtime.isEmpty { MetaItem(text: runtime, symbol: "clock") }
+            if !date.isEmpty { MetaItem(text: date, glyph: .calendar13) }
+            if !runtime.isEmpty { MetaItem(text: runtime, glyph: .clock13) }
         }
     }
 }

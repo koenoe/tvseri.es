@@ -8,10 +8,11 @@ struct HomeScreen: View {
     @Environment(AppModel.self) private var model
     @State private var home: Home?
     @State private var failed = false
-    @State private var slide = 0
+    /// The Spotlight's position in slides, fractional mid-swipe: the ground follows it.
+    @State private var spotlight = 0.0
+    @State private var insets = EdgeInsets()
     @State private var pose = Pose.closed
     @State private var foldX: CGFloat = 0
-    @State private var firstScreen: CGFloat = 0
 
     var body: some View {
         content
@@ -35,15 +36,23 @@ struct HomeScreen: View {
     @ViewBuilder private var content: some View {
         if let home {
             ScrollView {
-                VStack(alignment: .leading, spacing: pose.sectionGap) {
-                    ForEach(Array(home.sections.enumerated()), id: \.offset) { _, section in
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(home.sections.enumerated()), id: \.offset) { index, section in
                         if section.kind == .spotlight {
-                            SpotlightCarousel(items: section.items, selection: $slide, firstScreen: firstScreen)
+                            SpotlightCarousel(items: section.items, position: $spotlight, insets: insets)
+                            // Signed out, Continue watching's place holds
+                            // the one sign-in card (Signed out · Home first).
+                            if model.phase != .signedIn {
+                                SignedOutHomeCard()
+                                    .padding(.horizontal, Spacing.page)
+                                    .padding(.top, Spacing.s16)
+                            }
                         } else {
                             HomeSectionView(section: section) {
                                 Task { await load() }
                             }
                             .padding(.horizontal, Spacing.page)
+                            .padding(.top, gap(before: index, in: home))
                         }
                     }
                 }
@@ -52,15 +61,12 @@ struct HomeScreen: View {
             // The Spotlight's art runs to the top edge, under the status bar.
             .ignoresSafeArea(.container, edges: .top)
             .scrollIndicators(.hidden)
-            .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                geometry.containerSize.height - geometry.contentInsets.bottom
-            } action: { _, height in
-                firstScreen = max(0, height)
-            }
+            .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets = $0 }
             .background {
+                // Driven by the scroll offset itself, so it moves with the
+                // finger and settles with the deck's own spring.
                 ground(home)
                     .ignoresSafeArea()
-                    .animation(.easeInOut(duration: 0.4), value: slide)
             }
         } else if failed {
             FullScreenMessage {
@@ -76,11 +82,22 @@ struct HomeScreen: View {
         }
     }
 
-    /// The page ground takes the showing slide's colour, as on the web.
+    /// The page ground takes the showing slide's colour, as on the web,
+    /// mixing into the next slide's as the deck moves between them.
     private func ground(_ home: Home) -> Color {
         let slides = home.sections.first { $0.kind == .spotlight }?.items ?? []
-        guard slides.indices.contains(slide) else { return Color(.ground) }
-        return Color(ink: slides[slide].color)
+        guard !slides.isEmpty else { return Color(.ground) }
+        let index = min(max(Int(spotlight.rounded(.down)), 0), slides.count - 1)
+        let next = min(index + 1, slides.count - 1)
+        let mix = spotlight - Double(index)
+        return Color(ink: slides[index].color).mix(with: Color(ink: slides[next].color), by: min(max(mix, 0), 1))
+    }
+
+    /// 16 under the Spotlight when nothing sits between (the board's), the
+    /// section gap otherwise.
+    private func gap(before index: Int, in home: Home) -> CGFloat {
+        let afterSpotlight = index > 0 && home.sections[index - 1].kind == .spotlight
+        return afterSpotlight && model.phase == .signedIn ? Spacing.s16 : pose.sectionGap
     }
 
     private func load() async {

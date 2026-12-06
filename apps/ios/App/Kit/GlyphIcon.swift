@@ -43,6 +43,10 @@ extension Glyph {
         case .arrowRight16: "arrow.right"
         case .tv16: "tv"
         case .pin16: "mappin"
+        case .info14: "info.circle"
+        case .variantFilmStrip14: "film"
+        case .variantHourglass14: "hourglass"
+        case .refresh18: "arrow.clockwise"
         }
     }
 
@@ -51,8 +55,10 @@ extension Glyph {
         switch self {
         case .trending12: 12
         case .binge13, .calendar13, .clock13, .eye13, .external13, .season13, .skipped13, .star13, .tag13, .trending13, .user13, .variantBurst13: 13
+        case .info14, .variantFilmStrip14, .variantHourglass14: 14
         case .chevronDown15: 15
         case .plus16, .variantDice16, .swap16, .shuffle16, .link16, .chevronRight16, .chevronLeft16, .chevronDown16, .arrowRight16, .tv16, .pin16: 16
+        case .refresh18: 18
         case .bookmark20, .eye20, .heart20, .history20: 20
         case .calendar22, .compass22, .home22, .library22, .more22, .search22, .settings22, .share22, .userRound22: 22
         case .bookmark24, .bookmarkFilled24, .eye24, .heart24, .heartFilled24: 24

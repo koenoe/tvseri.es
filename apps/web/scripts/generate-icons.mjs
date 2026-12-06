@@ -240,6 +240,12 @@ const IOS_GLYPHS = [
   ['arrow-right', 16],
   ['tv', 16],
   ['pin', 16],
+  // Home's feature labels at 14 (subheadline) and Binge's "Another series"
+  // circle at 18: Did you know, One season in stills, Binge calculator.
+  ['info', 14],
+  ['variant-film-strip', 14],
+  ['variant-hourglass', 14],
+  ['refresh', 18],
 ];
 
 // Stroke per point size, in viewBox units: the boards' (Guide-Chrome: tabs,
@@ -248,8 +254,10 @@ const IOS_GLYPHS = [
 const IOS_STROKE = {
   12: { bold: 2.2, regular: 1.7 },
   13: { bold: 2.2, regular: 1.7 },
+  14: { bold: 2.3, regular: 1.8 },
   15: { bold: 2.4, regular: 1.9 },
   16: { bold: 2.5, regular: 2 },
+  18: { bold: 2.3, regular: 1.8 },
   20: { bold: 2.3, regular: 1.8 },
   22: { bold: 2.2, regular: 1.7 },
   24: { bold: 2.3, regular: 1.8 },

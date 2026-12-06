@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 /// Every sheet's Close (TOKENS.md §7, Sheets): a 30 pt glass circle with a
@@ -9,7 +10,13 @@ struct SheetClose: ToolbarContent {
     /// Trailing, as the boards draw it (owner, 6 Dec). Apple's custom Close
     /// is a `.cancellationAction` item, which the system places itself: the
     /// one line to change if the owner picks Apple's placement.
-    static let placement = ToolbarItemPlacement.topBarTrailing
+    static var placement: ToolbarItemPlacement {
+        #if DEBUG
+        // `-TVSCloseCancellation`: Apple's placement, for the owner to compare.
+        if ProcessInfo.processInfo.arguments.contains("-TVSCloseCancellation") { return .cancellationAction }
+        #endif
+        return .topBarTrailing
+    }
 
     var body: some ToolbarContent {
         ToolbarItem(placement: Self.placement) {

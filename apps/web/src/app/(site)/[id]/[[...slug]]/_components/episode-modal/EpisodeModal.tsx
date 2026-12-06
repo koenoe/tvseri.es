@@ -24,7 +24,7 @@ export default function EpisodeModal({
     useEpisodeModalMotion(show.id, episode);
   const contentRef = useRef<HTMLDivElement>(null);
 
-  const step = useEpisodeStepping(show, current, contentRef);
+  const step = useEpisodeStepping(show, current, isOpen, contentRef);
   const season = useSeasonEpisodes(show.id, current?.seasonNumber ?? null);
   const found = season?.episodes.find(
     (item) => item.episodeNumber === current?.episodeNumber,

@@ -1,23 +1,15 @@
 'use client';
 
 import type { EpisodeRef } from '@tvseri.es/schemas';
-import { type RefObject, useCallback, useEffect } from 'react';
+import { type RefObject, useCallback, useEffect, useRef } from 'react';
 
 import { getTopLayer } from '@/components/ui/layer/topLayer';
+import { codeOf } from '@/lib/marking/progress';
 import { prefetchEpisode } from '@/lib/series/useEpisodeData';
 import { requestSeason } from '@/lib/series/useSeasonEpisodes';
 import type { ShowSummary } from '../../_lib/show';
-import { openEpisode, toNumberParam } from '../../_lib/urlState';
+import { openEpisode } from '../../_lib/urlState';
 import { stepEpisode } from './episodeSteps';
-
-function urlEpisode(): EpisodeRef | null {
-  const query = new URL(window.location.href).searchParams;
-  const seasonNumber = toNumberParam(query.get('season'));
-  const episodeNumber = toNumberParam(query.get('episode'));
-  return seasonNumber !== null && episodeNumber !== null && episodeNumber > 0
-    ? { episodeNumber, seasonNumber }
-    : null;
-}
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
@@ -32,15 +24,31 @@ const isTyping = (target: EventTarget | null) =>
 export default function useEpisodeStepping(
   show: Pick<ShowSummary, 'id' | 'seasons'>,
   current: EpisodeRef | null,
+  isOpen: boolean,
   contentRef: RefObject<HTMLElement | null>,
 ) {
+  // The episode the last step asked for, so two quick presses move two
+  // episodes before React has rendered the first. Not read back from the
+  // URL: Next writes each committed router state back to it, and under load
+  // an older step's commit lands after a newer step's write. `current` only
+  // passes through episodes these steps asked for; any other (closed, Back,
+  // a link) starts the steps from it again.
+  const asked = useRef<EpisodeRef | null>(null);
+  const trail = useRef(new Set<string>());
+  useEffect(() => {
+    if (!isOpen || !current || !trail.current.has(codeOf(current))) {
+      asked.current = null;
+      trail.current.clear();
+    }
+  }, [current, isOpen]);
+
   const step = useCallback(
     (direction: -1 | 1) => {
-      // From the URL, which each step updates at once: two quick presses
-      // move two episodes, even before React has rendered the first.
-      const from = urlEpisode() ?? current;
+      const from = asked.current ?? current;
       const next = from && stepEpisode(show.seasons, from, direction);
       if (next) {
+        asked.current = next;
+        trail.current.add(codeOf(next));
         openEpisode(next);
       }
     },

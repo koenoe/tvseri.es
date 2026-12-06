@@ -37,6 +37,9 @@ export type SearchSection = Readonly<{
   kind: 'members' | 'people' | 'shows';
 }>;
 
+/** The status line when a search finds nothing: "Nothing for “zzz”" */
+export const nothingFor = (query: string): string => `Nothing for “${query}”`;
+
 /** 8 posters (two rows of four); 6 on a phone (two rows of three). */
 export const MAX_SHOWS: Readonly<Record<SearchLayout, number>> = {
   desktop: 8,

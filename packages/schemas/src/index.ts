@@ -1,6 +1,7 @@
 export * from './app/config';
 export * from './app/error';
 export * from './app/me';
+export * from './app/search';
 export * from './binge';
 export * from './cache';
 export * from './calendar';

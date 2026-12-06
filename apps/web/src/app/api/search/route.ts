@@ -1,9 +1,8 @@
 import { normalizeSearchQuery } from '@tvseri.es/utils';
 import type { NextRequest } from 'next/server';
 
-import { apiFetch } from '@/lib/api/client';
+import { readSearch } from '@/lib/search/readSearch';
 import { MAX_QUERY_LENGTH } from '@/lib/search/searchKey';
-import { SearchViewSchema } from '@/lib/search/searchView';
 
 import { publicJson } from '../cacheHeaders';
 
@@ -24,10 +23,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const results = await apiFetch('/search', {
-      query: { q },
-      schema: SearchViewSchema,
-    });
+    const results = await readSearch(q);
     return publicJson(results, { life: 'medium' });
   } catch {
     // apiFetch already logged the path and status

@@ -4,6 +4,7 @@ import {
   AppErrorSchema,
   AppMeDeletedSchema,
   AppMeSchema,
+  AppSearchSchema,
 } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 import { expect } from 'vitest';
@@ -17,6 +18,7 @@ export const APP_CONTRACT = {
   error: AppErrorSchema,
   me: AppMeSchema,
   'me-delete': AppMeDeletedSchema,
+  search: AppSearchSchema,
 } as const;
 
 type AppEndpoint = keyof typeof APP_CONTRACT;

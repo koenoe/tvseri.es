@@ -1,0 +1,62 @@
+import { NextRequest } from 'next/server';
+import { vi } from 'vitest';
+
+import { VIEWERS } from '../../../../../../e2e/stub-api/fixtures/show/store.ts';
+import { stubApiFetch, stubToken } from './stubApi';
+
+/** The stub API's "today" (`e2e/stub-api/README.md`): its airing dates are around it */
+export const STUB_TODAY = Date.UTC(2026, 10, 12, 12);
+
+/**
+ * The auth server's verify as the tests fake it: every token is the `ios`
+ * app's, for the viewer the stub token names (`stubToken`)
+ */
+export function verifyStubToken(_subjects: unknown, token: string) {
+  const [, payload = ''] = token.split('.');
+  const { properties } = JSON.parse(
+    Buffer.from(payload, 'base64url').toString(),
+  ) as { properties: { id: string } };
+  return Promise.resolve({
+    aud: 'ios',
+    subject: { properties: { id: properties.id, role: 'user' }, type: 'user' },
+  });
+}
+
+/**
+ * Before each test of an app handler: the API is the stub in-process, and
+ * the clock is the stub's today (absolute words don't move with it; the
+ * pinned test clock is years away from the stub's airing dates)
+ */
+export async function useStubApi(): Promise<void> {
+  const fetchStub = await stubApiFetch();
+  vi.stubEnv('API_URL', 'https://api.test');
+  vi.stubEnv('API_KEY', 'stub');
+  vi.stubGlobal('fetch', vi.fn(fetchStub));
+  vi.useFakeTimers({ now: STUB_TODAY, toFake: ['Date'] });
+}
+
+type Call = Readonly<{
+  /** The viewer (default `alex`) */
+  viewer?: string;
+  ifNoneMatch?: string;
+}>;
+
+/** The app's GET of `/api/app<path>`: a viewer's token, build 1, a phone in the UK */
+export const appRequest = (
+  path: string,
+  { ifNoneMatch, viewer = VIEWERS.alex.id }: Call = {},
+): NextRequest =>
+  new NextRequest(`https://www.tvseri.es/api/app${path}`, {
+    headers: {
+      authorization: `Bearer ${stubToken(viewer)}`,
+      'x-client-platform': 'ios',
+      'x-client-version': '1',
+      'x-vercel-ip-country': 'GB',
+      ...(ifNoneMatch ? { 'if-none-match': ifNoneMatch } : {}),
+    },
+  });
+
+/** A route's context as Next passes it: its params, as a promise */
+export const paramsOf = <P extends Record<string, string>>(params: P) => ({
+  params: Promise.resolve(params),
+});

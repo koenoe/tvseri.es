@@ -19,6 +19,7 @@ const MODULES = {
   'lib/marking/recordStubText': () => import('@/lib/marking/recordStubText'),
   'lib/marking/upNext': () => import('@/lib/marking/upNext'),
   'lib/marking/upTo': () => import('@/lib/marking/upTo'),
+  'lib/search/sections': () => import('@/lib/search/sections'),
   'lib/series/episodes/facts': () => import('@/lib/series/episodes/facts'),
   'lib/series/episodes/format': () => import('@/lib/series/episodes/format'),
   'lib/series/episodes/marks': () => import('@/lib/series/episodes/marks'),

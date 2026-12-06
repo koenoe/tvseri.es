@@ -1,5 +1,6 @@
 import { HIT_Y } from '@/components/ui/button/hitArea';
 import cn from '@/lib/cn';
+import { nothingFor } from '@/lib/search/sections';
 import type { SessionView } from '@/lib/search/session';
 
 /** A 32px pill, 40px to the pointer */
@@ -21,9 +22,7 @@ type Props = Readonly<{
  */
 export default function StatusLine({ mode, onRetry, query }: Props) {
   if (mode === 'none') {
-    return (
-      <p className="py-6 text-body-sm text-rk-w64">Nothing for “{query}”</p>
-    );
+    return <p className="py-6 text-body-sm text-rk-w64">{nothingFor(query)}</p>;
   }
   if (mode !== 'error') {
     return null;

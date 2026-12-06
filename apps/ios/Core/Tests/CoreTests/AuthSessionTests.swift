@@ -1,6 +1,5 @@
 import Core
 import Foundation
-import Synchronization
 import Testing
 
 /// The session rules, ported from the dashboard's `auth-session.test.ts`:
@@ -134,11 +133,4 @@ struct AuthSessionTests {
         let used = try #require(await h.server.apiCalls.first)
         #expect(seen.values == [used])
     }
-}
-
-/// What the store held at the moment the API saw each request.
-final class SeenTokens: Sendable {
-    private let state = Mutex<[String?]>([])
-    var values: [String?] { state.withLock { $0 } }
-    func record(_ value: String?) { state.withLock { $0.append(value) } }
 }

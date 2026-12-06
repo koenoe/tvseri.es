@@ -1,12 +1,5 @@
 import Foundation
 
-/// Why a screen has no fresh answer. Its stored snapshot, if any, still paints.
-public enum LoadError: Error, Sendable, Equatable {
-    case api(APIError)
-    /// The server's answer didn't match this build's model.
-    case undecodable
-}
-
 /// Loads a screen's answer, painting the stored one first: `stored(_:)` for the
 /// first frame, then `load(_:)`, which revalidates with the stored ETag. A 304
 /// paints the stored snapshot; it's never an error.

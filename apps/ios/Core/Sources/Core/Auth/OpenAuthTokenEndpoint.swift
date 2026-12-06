@@ -8,7 +8,10 @@ public struct OpenAuthTokenEndpoint: TokenRefreshing {
     private let transport: any HTTPTransport
 
     public init(host: String, transport: any HTTPTransport) {
-        url = URL(string: "https://\(host)/token")!
+        guard let url = URL(string: "https://\(host)/token") else {
+            preconditionFailure("Not a host: \(host)")
+        }
+        self.url = url
         self.transport = transport
     }
 

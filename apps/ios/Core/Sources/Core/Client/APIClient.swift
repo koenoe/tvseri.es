@@ -16,7 +16,10 @@ public final class APIClient: Sendable {
         transport: any HTTPTransport,
         now: @escaping @Sendable () -> Date = Date.init
     ) {
-        base = URL(string: "https://\(host)")!
+        guard let base = URL(string: "https://\(host)") else {
+            preconditionFailure("Not a host: \(host)")
+        }
+        self.base = base
         self.info = info
         self.session = session
         self.transport = transport

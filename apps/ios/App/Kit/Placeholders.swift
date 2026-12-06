@@ -13,9 +13,23 @@ extension Home {
 
 extension Series {
     static let placeholder: Series = Placeholders.decode(Placeholders.series)
+
+    /// The placeholder on the opening tile's colour, so the loading page's
+    /// ground and hero shade are the series' own from the push's first frame
+    /// (DESIGN.md, Motion: Ground). Without a colour, the plain placeholder.
+    @MainActor static func placeholder(ground: String) -> Series {
+        guard HexColor(ground) != nil else { return placeholder }
+        if let kept = Placeholders.grounded[ground] { return kept }
+        let series: Series = Placeholders.decode(Placeholders.series.replacing(#""backdropColor":"""#, with: #""backdropColor":"\#(ground)""#))
+        Placeholders.grounded[ground] = series
+        return series
+    }
 }
 
 private enum Placeholders {
+    /// `Series.placeholder(ground:)`'s answers, one per colour seen.
+    @MainActor static var grounded: [String: Series] = [:]
+
     static func decode<Value: Decodable>(_ json: String) -> Value {
         do {
             return try JSONDecoder().decode(Value.self, from: Data(json.utf8))

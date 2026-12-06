@@ -6,7 +6,7 @@ import RowSkeleton from '@/components/ui/row/RowSkeleton';
 import { SIGNED_IN_ONLY, SIGNED_OUT_ONLY } from '@/components/ui/viewer/reveal';
 import cn from '@/lib/cn';
 
-import type { FeatureSlotKind } from './data/home';
+import type { FeatureSlotKind } from '@/lib/home/loaders';
 import ArchiveGhost from './feature/archive/ArchiveGhost';
 import BingeGhost from './feature/binge/BingeGhost';
 import DidYouKnowGhost from './feature/didYouKnow/DidYouKnowGhost';

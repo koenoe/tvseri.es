@@ -10,7 +10,7 @@ import RowScrollRestore from '@/components/ui/row/RowScrollRestore';
 import PosterTile from '@/components/ui/tile/PosterTile';
 import WatchedOverlay from '@/components/ui/tile/WatchedOverlay';
 import cn from '@/lib/cn';
-import { HOME_TITLE } from '../homeCopy';
+import { HOME_TITLE } from '@/lib/home/homeCopy';
 import { copyId, type RowCopy } from '../SharedRow';
 import LeadTile from './LeadTile';
 import { ID, LEAD_COLUMN, LEAD_HEIGHT, LEAD_WIDTH } from './layout';

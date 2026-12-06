@@ -1,9 +1,8 @@
 'use client';
 
+import { HOME_TITLE } from '@/lib/home/homeCopy';
 import type { ControlStatesRead } from '@/lib/marking/controlState';
-
 import { PAGE_COLUMN } from '../frame';
-import { HOME_TITLE } from '../homeCopy';
 import { DECK_FRAME, PICK_BODY, PICK_PANEL } from './layout';
 import PickDeck, { type PickCardItem } from './PickDeck';
 import PickResult from './PickResult';

@@ -7,7 +7,6 @@ import {
   GetStartedStatusSchema,
   type MoreGenre,
   type Overview,
-  type UpNextItem,
   type User,
 } from '@tvseri.es/schemas';
 import {
@@ -17,13 +16,12 @@ import {
 } from '@/app/(site)/_discover/data/summaries';
 import type { ViewerContext } from '@/auth/viewerContext';
 import { loadUpNextArt } from '@/components/up-next/loadUpNextArt';
-import type { UpNextArt } from '@/components/up-next/UpNextItemCard';
 import { apiFetch } from '@/lib/api/client';
 import { isUnavailable } from '@/lib/cache/unavailable';
+import { apiDate } from '@/lib/home/day';
+import type { ContinueWatchingData } from '@/lib/home/order';
 import { isGetStartedDone } from '@/lib/profile/getStartedDone';
 import { isNewAccount } from '@/lib/profile/isNewAccount';
-
-import { apiDate } from './day';
 import { thisWeekOf } from './thisWeek';
 
 /**
@@ -86,15 +84,6 @@ export async function readAsViewer<T>(
   ]);
   return viewer ? data : null;
 }
-
-export type ContinueWatchingData = Readonly<{
-  first: UpNextArt | null;
-  /** the second show's, for when the first leaves after a mark */
-  second: UpNextArt | null;
-  items: ReadonlyArray<UpNextItem>;
-  /** Every show in the viewer's Up next, not only the ones drawn */
-  count: number;
-}>;
 
 /**
  * The viewer's Up next (`/me/overview?view=up-next`, the API skips the

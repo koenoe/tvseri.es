@@ -1,7 +1,7 @@
 import type { Feature, TvSeries } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { bingeChoices } from './choices';
+import { bingeChoices } from './bingeChoices';
 
 type Binge = Extract<Feature, Readonly<{ kind: 'binge' }>>;
 

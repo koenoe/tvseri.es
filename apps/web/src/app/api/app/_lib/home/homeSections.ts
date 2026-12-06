@@ -5,20 +5,15 @@ import type {
   Premiere,
   TvSeries,
 } from '@tvseri.es/schemas';
-
-import type { HomeSection } from '@/app/(site)/_home/data/order';
-import { firstGenre } from '@/app/(site)/_home/genres';
-import {
-  HOME_SUBTITLE,
-  HOME_TITLE,
-  topPicksTitle,
-} from '@/app/(site)/_home/homeCopy';
-import { releaseLine } from '@/app/(site)/_home/new-this-week/releaseLine';
-import { pickMeta, pickWhy } from '@/app/(site)/_home/pick/pickWhy';
-import { kindLabel, ticketDate } from '@/app/(site)/_home/premieres/format';
-import { toSlide } from '@/app/(site)/_home/spotlight/slide';
 import { releaseLabel } from '@/components/ticket/ticketText';
 import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
+import { firstGenre } from '@/lib/home/genres';
+import { HOME_SUBTITLE, HOME_TITLE, topPicksTitle } from '@/lib/home/homeCopy';
+import type { HomeSection } from '@/lib/home/order';
+import { pickMeta, pickWhy } from '@/lib/home/pickWhy';
+import { kindLabel, ticketDate } from '@/lib/home/premiereFormat';
+import { releaseLine } from '@/lib/home/releaseLine';
+import { toSlide } from '@/lib/home/slide';
 
 /**
  * Home's sections (`resolveHome`: the page's slots, planned as the page

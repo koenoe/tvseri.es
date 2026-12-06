@@ -10,9 +10,8 @@ import type {
 import { describe, expect, it } from 'vitest';
 
 import { UNAVAILABLE } from '@/lib/cache/unavailable';
-
+import type { ContinueWatchingData } from './order';
 import { HOME_SLOTS, type HomeSection, resolveHome } from './order';
-import type { ContinueWatchingData } from './personal';
 import type { HomeRows } from './rows';
 
 const show = (id: number) => ({ id, title: `Show ${id}` }) as TvSeries;

@@ -11,17 +11,13 @@ import { describe, expect, it } from 'vitest';
  * at runtime. Type imports are erased, so they don't count.
  */
 const MODULES = {
-  'app/(site)/_home/genres': () => import('@/app/(site)/_home/genres'),
-  'app/(site)/_home/homeCopy': () => import('@/app/(site)/_home/homeCopy'),
-  'app/(site)/_home/new-this-week/releaseLine': () =>
-    import('@/app/(site)/_home/new-this-week/releaseLine'),
-  'app/(site)/_home/pick/pickWhy': () =>
-    import('@/app/(site)/_home/pick/pickWhy'),
-  'app/(site)/_home/premieres/format': () =>
-    import('@/app/(site)/_home/premieres/format'),
-  'app/(site)/_home/spotlight/slide': () =>
-    import('@/app/(site)/_home/spotlight/slide'),
   'components/remote/keys': () => import('@/components/remote/keys'),
+  'lib/home/genres': () => import('@/lib/home/genres'),
+  'lib/home/homeCopy': () => import('@/lib/home/homeCopy'),
+  'lib/home/pickWhy': () => import('@/lib/home/pickWhy'),
+  'lib/home/premiereFormat': () => import('@/lib/home/premiereFormat'),
+  'lib/home/releaseLine': () => import('@/lib/home/releaseLine'),
+  'lib/home/slide': () => import('@/lib/home/slide'),
   'lib/marking/controlState': () => import('@/lib/marking/controlState'),
   'lib/marking/copy': () => import('@/lib/marking/copy'),
   'lib/marking/history/chips': () => import('@/lib/marking/history/chips'),

@@ -8,8 +8,8 @@ import {
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 
-import { firstGenre } from '../genres';
-import { showSeasons, showYears } from '../showFacts';
+import { firstGenre } from '@/lib/home/genres';
+import { showSeasons, showYears } from '@/lib/home/showFacts';
 
 /**
  * The years are the shared format (`formatSeriesYears`): "2014–" while it runs,

@@ -12,9 +12,9 @@ import TitleArt, {
   TitleArtShade,
 } from '@/components/ui/title/TitleArt';
 import { titleArt } from '@/components/ui/title/titleArtSpec';
+import { kindLabel, ticketDate, ticketLabel } from '@/lib/home/premiereFormat';
 import type { ControlStatesRead } from '@/lib/marking/controlState';
 import showPath from '@/lib/routing/showPath';
-import { kindLabel, ticketDate, ticketLabel } from './format';
 import TicketStub from './TicketStub';
 
 /**

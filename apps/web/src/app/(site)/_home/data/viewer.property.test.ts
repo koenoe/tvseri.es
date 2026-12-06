@@ -2,7 +2,7 @@ import type { LibraryIds, Toy } from '@tvseri.es/schemas';
 import fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { SharedSources } from './rows';
+import type { SharedSources } from '@/lib/home/rows';
 
 /**
  * The viewer's reads, each answering after some milliseconds or never
@@ -70,7 +70,7 @@ vi.mock('../toy/connected-by/data', () => ({
   // a cold Connected by search can take the read's whole timeout
   getOwnPaths: () => when(answers.ownPaths, [path(500, 4, 5)]),
 }));
-vi.mock('./home', () => ({
+vi.mock('@/lib/home/loaders', () => ({
   homeSources: (): SharedSources => ({
     feature: Promise.resolve(null),
     hiddenGems: Promise.resolve([]),

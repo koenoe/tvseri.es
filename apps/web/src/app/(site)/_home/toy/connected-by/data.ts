@@ -18,8 +18,8 @@ import {
   type Unavailable,
 } from '@/lib/cache/unavailable';
 
-import { apiDate } from '../../data/day';
-import { viewerStart } from './viewerPaths';
+import { apiDate } from '@/lib/home/day';
+import { viewerStart } from '@/lib/home/viewerPaths';
 
 /**
  * The paths from one start show on `day` (`GET /home/connected`): the same

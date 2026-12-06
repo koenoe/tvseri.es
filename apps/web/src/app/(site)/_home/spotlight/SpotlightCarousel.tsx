@@ -4,7 +4,7 @@ import * as m from 'motion/react-m';
 import type { ComponentProps } from 'react';
 import MaxMotion from '@/components/motion/MaxMotion';
 import TileLink from '@/components/ui/tile/TileLink';
-
+import type { Slide } from '@/lib/home/slide';
 import {
   spotlightLineText,
   useSpotlightLines,
@@ -16,7 +16,6 @@ import {
   type SpotlightPreview,
   useSpotlightPreview,
 } from './SpotlightPreviewContext';
-import type { Slide } from './slide';
 import { SPOTLIGHT_STAGE, SPOTLIGHT_TEXT_FRAME } from './slideFrame';
 import type { StageLayer } from './stage';
 import useBackdrops from './useBackdrops';

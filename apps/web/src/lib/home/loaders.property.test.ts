@@ -27,7 +27,7 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
 
 const { ApiError } = await import('@/lib/api/client');
 const { getFeature, getSharedRows, getSpotlight, getToy } = await import(
-  './home'
+  './loaders'
 );
 
 const RUNS = { numRuns: 60, seed: 20261130 } as const;

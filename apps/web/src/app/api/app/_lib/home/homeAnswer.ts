@@ -2,13 +2,12 @@ import 'server-only';
 
 import type { AppHome } from '@tvseri.es/schemas';
 import { todayUtc } from '@tvseri.es/utils';
-
-import { getHomeDay, getSharedRows } from '@/app/(site)/_home/data/home';
-import { resolveHome } from '@/app/(site)/_home/data/order';
-import type { HomeRows } from '@/app/(site)/_home/data/rows';
 import { CACHE_HEADERS } from '@/app/api/cacheHeaders';
 import { ApiError } from '@/lib/api/client';
 import { untilUtcMidnightHeader } from '@/lib/cache/untilUtcMidnight';
+import { getHomeDay, getSharedRows, isStandInDay } from '@/lib/home/loaders';
+import { resolveHome } from '@/lib/home/order';
+import type { HomeRows } from '@/lib/home/rows';
 
 import { appSections } from './homeSections';
 
@@ -51,13 +50,18 @@ export async function sharedHome(): Promise<AppHome> {
 /**
  * How long the CDN keeps a signed-out Home: until midnight, as the page's
  * day (`untilUtcMidnightHeader`); only the outage life (`unavailable`, 30
- * s) when a section failed or the answer still names yesterday (the day's
- * entry turns over up to 15 minutes late), so the next visit builds it
- * again
+ * s) when a section failed, a list stood in with another day's
+ * (`isStandInDay`, as the page's plan) or the answer still names
+ * yesterday (the day's entry turns over up to 15 minutes late), so the
+ * next visit builds it again
  */
-export function homeLife(home: AppHome, now = new Date()): string {
+export async function homeLife(
+  home: AppHome,
+  now = new Date(),
+): Promise<string> {
   const settled =
     home.day === todayUtc(now.getTime()) &&
-    home.sections.every((section) => !section.failed);
+    home.sections.every((section) => !section.failed) &&
+    !(await isStandInDay(home.day));
   return settled ? untilUtcMidnightHeader(now) : CACHE_HEADERS.unavailable;
 }

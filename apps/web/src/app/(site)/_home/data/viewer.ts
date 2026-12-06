@@ -7,11 +7,11 @@ import { cache } from 'react';
 import type { ViewerContext } from '@/auth/viewerContext';
 import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
 import { resolveRegion } from '@/lib/geo';
+import { homeSources } from '@/lib/home/loaders';
+import { type HomeRows, planHome } from '@/lib/home/rows';
+import { startOf } from '@/lib/home/viewerPaths';
 import { fetchLibraryIds } from '@/lib/marking/server/api';
-
 import { getOwnPaths } from '../toy/connected-by/data';
-import { startOf } from '../toy/connected-by/viewerPaths';
-import { homeSources } from './home';
 import {
   continueShowIds,
   getIfYouLiked,
@@ -20,7 +20,6 @@ import {
   readMoreGenre,
   readThisWeek,
 } from './personal';
-import { type HomeRows, planHome } from './rows';
 import { within } from './within';
 
 /**

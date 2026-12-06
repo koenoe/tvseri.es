@@ -11,8 +11,8 @@ import { formatAirDayMonth } from '@/lib/format/airDate';
 import { formatDay } from '@/lib/format/datePattern';
 import { seasonPremieresText } from '@/lib/format/premiere';
 
-import { firstGenre } from '../genres';
-import { seasonsLabel, showSeasons } from '../showFacts';
+import { firstGenre } from './genres';
+import { seasonsLabel, showSeasons } from './showFacts';
 
 /**
  * The "why" line under a pick, derived from the

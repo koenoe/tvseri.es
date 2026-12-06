@@ -1,5 +1,5 @@
 {
-  "day": "2026-11-12",
+  "day": "2026-11-11",
   "sections": [
     {
       "failed": false,
@@ -326,6 +326,86 @@
       "items": [
         {
           "airDate": "",
+          "backdrop": "https://stub.test/img/backdrop/Sherlock.svg",
+          "color": "",
+          "facts": [
+            "2010",
+            "4 seasons",
+            "Crime"
+          ],
+          "id": 100029,
+          "label": "",
+          "line": "Ended: 4 seasons, 13 episodes",
+          "logo": "https://stub.test/img/logo/Sherlock.svg",
+          "poster": "https://stub.test/img/poster/Sherlock.svg",
+          "title": "Sherlock"
+        },
+        {
+          "airDate": "",
+          "backdrop": "https://stub.test/img/backdrop/Game%20of%20Thrones.svg",
+          "color": "",
+          "facts": [
+            "2011",
+            "8 seasons",
+            "Sci-Fi & Fantasy"
+          ],
+          "id": 100033,
+          "label": "",
+          "line": "Ended: 8 seasons, 73 episodes",
+          "logo": "https://stub.test/img/logo/Game%20of%20Thrones.svg",
+          "poster": "https://stub.test/img/poster/Game%20of%20Thrones.svg",
+          "title": "Game of Thrones"
+        },
+        {
+          "airDate": "",
+          "backdrop": "https://stub.test/img/backdrop/Breaking%20Bad.svg",
+          "color": "",
+          "facts": [
+            "2008",
+            "5 seasons",
+            "Crime"
+          ],
+          "id": 1396,
+          "label": "",
+          "line": "Ended: 5 seasons, 62 episodes",
+          "logo": "https://stub.test/img/logo/Breaking%20Bad.svg",
+          "poster": "https://stub.test/img/poster/Breaking%20Bad.svg",
+          "title": "Breaking Bad"
+        },
+        {
+          "airDate": "",
+          "backdrop": "https://stub.test/img/backdrop/Frieren%3A%20Beyond%20Journey%E2%80%99s%20End.svg",
+          "color": "",
+          "facts": [
+            "2023",
+            "2 seasons",
+            "Animation"
+          ],
+          "id": 100099,
+          "label": "",
+          "line": "2 seasons, 38 episodes",
+          "logo": "https://stub.test/img/logo/Frieren%3A%20Beyond%20Journey%E2%80%99s%20End.svg",
+          "poster": "https://stub.test/img/poster/Frieren%3A%20Beyond%20Journey%E2%80%99s%20End.svg",
+          "title": "Frieren: Beyond Journey’s End"
+        },
+        {
+          "airDate": "",
+          "backdrop": "https://stub.test/img/backdrop/Better%20Call%20Saul.svg",
+          "color": "",
+          "facts": [
+            "2015",
+            "6 seasons",
+            "Crime"
+          ],
+          "id": 100001,
+          "label": "",
+          "line": "Ended: 6 seasons, 63 episodes",
+          "logo": "https://stub.test/img/logo/Better%20Call%20Saul.svg",
+          "poster": "https://stub.test/img/poster/Better%20Call%20Saul.svg",
+          "title": "Better Call Saul"
+        },
+        {
+          "airDate": "",
           "backdrop": "https://stub.test/img/backdrop/Monster.svg",
           "color": "",
           "facts": [
@@ -355,86 +435,6 @@
           "logo": "https://stub.test/img/logo/Reply%201988.svg",
           "poster": "https://stub.test/img/poster/Reply%201988.svg",
           "title": "Reply 1988"
-        },
-        {
-          "airDate": "",
-          "backdrop": "https://stub.test/img/backdrop/Attack%20on%20Titan.svg",
-          "color": "",
-          "facts": [
-            "2013",
-            "4 seasons",
-            "Animation"
-          ],
-          "id": 100096,
-          "label": "",
-          "line": "Ended: 4 seasons, 94 episodes",
-          "logo": "https://stub.test/img/logo/Attack%20on%20Titan.svg",
-          "poster": "https://stub.test/img/poster/Attack%20on%20Titan.svg",
-          "title": "Attack on Titan"
-        },
-        {
-          "airDate": "",
-          "backdrop": "https://stub.test/img/backdrop/Fullmetal%20Alchemist%3A%20Brotherhood.svg",
-          "color": "",
-          "facts": [
-            "2009",
-            "1 season",
-            "Animation"
-          ],
-          "id": 100098,
-          "label": "",
-          "line": "Complete: 64 episodes",
-          "logo": "https://stub.test/img/logo/Fullmetal%20Alchemist%3A%20Brotherhood.svg",
-          "poster": "https://stub.test/img/poster/Fullmetal%20Alchemist%3A%20Brotherhood.svg",
-          "title": "Fullmetal Alchemist: Brotherhood"
-        },
-        {
-          "airDate": "",
-          "backdrop": "https://stub.test/img/backdrop/One%20Piece.svg",
-          "color": "",
-          "facts": [
-            "1999",
-            "22 seasons",
-            "Animation"
-          ],
-          "id": 100102,
-          "label": "",
-          "line": "Ended: 22 seasons, 1,140 episodes",
-          "logo": "https://stub.test/img/logo/One%20Piece.svg",
-          "poster": "https://stub.test/img/poster/One%20Piece.svg",
-          "title": "One Piece"
-        },
-        {
-          "airDate": "",
-          "backdrop": "https://stub.test/img/backdrop/The%20Pitt.svg",
-          "color": "",
-          "facts": [
-            "2025",
-            "1 season",
-            "Drama"
-          ],
-          "id": 100112,
-          "label": "",
-          "line": "1 season, 10 episodes",
-          "logo": "https://stub.test/img/logo/The%20Pitt.svg",
-          "poster": "https://stub.test/img/poster/The%20Pitt.svg",
-          "title": "The Pitt"
-        },
-        {
-          "airDate": "",
-          "backdrop": "https://stub.test/img/backdrop/The%20Sopranos.svg",
-          "color": "",
-          "facts": [
-            "1999",
-            "6 seasons",
-            "Crime"
-          ],
-          "id": 100002,
-          "label": "",
-          "line": "Ended: 6 seasons, 86 episodes",
-          "logo": "https://stub.test/img/logo/The%20Sopranos.svg",
-          "poster": "https://stub.test/img/poster/The%20Sopranos.svg",
-          "title": "The Sopranos"
         }
       ],
       "kind": "pick-one",
@@ -651,11 +651,11 @@
       "failed": false,
       "items": [
         {
-          "airDate": "2026-11-12",
+          "airDate": "2026-11-11",
           "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_mocro.jpg",
           "color": "",
           "facts": [
-            "Thu Nov 12",
+            "Wed Nov 11",
             "Full season"
           ],
           "id": 80240,
@@ -666,11 +666,11 @@
           "title": "Mocro Maffia"
         },
         {
-          "airDate": "2026-11-13",
+          "airDate": "2026-11-12",
           "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_deptq.jpg",
           "color": "",
           "facts": [
-            "Fri Nov 13",
+            "Thu Nov 12",
             "Full season"
           ],
           "id": 219109,
@@ -681,11 +681,11 @@
           "title": "Dept. Q"
         },
         {
-          "airDate": "2026-11-22",
+          "airDate": "2026-11-21",
           "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_celeb.jpg",
           "color": "",
           "facts": [
-            "Sun Nov 22"
+            "Sat Nov 21"
           ],
           "id": 276880,
           "label": "Season 2 premiere",
@@ -695,11 +695,11 @@
           "title": "Celebrity Traitors"
         },
         {
-          "airDate": "2026-12-03",
+          "airDate": "2026-12-02",
           "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_traitors.jpg",
           "color": "",
           "facts": [
-            "Thu Dec 3",
+            "Wed Dec 2",
             "Weekly"
           ],
           "id": 135753,
@@ -710,11 +710,11 @@
           "title": "The Traitors"
         },
         {
-          "airDate": "2026-12-16",
+          "airDate": "2026-12-15",
           "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_task.jpg",
           "color": "",
           "facts": [
-            "Wed Dec 16",
+            "Tue Dec 15",
             "Weekly"
           ],
           "id": 245941,

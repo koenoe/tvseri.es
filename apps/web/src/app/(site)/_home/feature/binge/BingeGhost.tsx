@@ -11,8 +11,8 @@ import {
 } from '@/components/ui/icon/glyphs';
 import MomentLabel from '@/components/ui/title/MomentLabel';
 import cn from '@/lib/cn';
+import { FEATURE_TITLE } from '@/lib/home/homeCopy';
 import { PAGE_COLUMN } from '../../frame';
-import { FEATURE_TITLE } from '../../homeCopy';
 import { MomentFrame } from '../Moment';
 import {
   BINGE_OPTION,

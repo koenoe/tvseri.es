@@ -32,7 +32,7 @@ import {
 import { untilUtcMidnight } from '@/lib/cache/untilUtcMidnight';
 import { loadTrendingShows } from '@/lib/series/trending';
 
-import { bingeChoices } from '../feature/binge/choices';
+import { bingeChoices } from './bingeChoices';
 import { apiDate } from './day';
 import { onDay } from './premiereDays';
 import { type HomeRows, planHome, type SharedSources } from './rows';
@@ -48,7 +48,7 @@ import { type HomeRows, planHome, type SharedSources } from './rows';
  * No show twice on Home (`rows.ts`): the loaders here are the raw reads,
  * and `getSharedRows` plans the signed-out page from them once, cached. A
  * signed-in viewer's rows are planned per request from the same reads
- * (`viewer.ts`).
+ * (`_home/data/viewer.ts`).
  *
  * Content of the day takes the day as an argument (`getHomeDay()`, UTC), so
  * every instance shows the same "of the day" and a new day is a new entry.
@@ -348,6 +348,31 @@ export function homeSources(
   };
 }
 
+/**
+ * Whether the day's reads answered with another day's build (the API's
+ * stand-in while the day's is built): what is built from them is kept
+ * only for the outage life, so the day's lists show as soon as they're in.
+ * The reads are the cached loaders, so asking again costs no request.
+ */
+export async function isStandInDay(
+  day: string,
+  reads: ReturnType<typeof readsOf> = readsOf(day),
+): Promise<boolean> {
+  const date = apiDate(day);
+  const [feature, toy, newThisWeek, premieres] = await Promise.all([
+    reads.feature,
+    reads.toy,
+    reads.newThisWeek,
+    reads.premieres,
+  ]);
+  return (
+    [feature, toy, newThisWeek].some(
+      (read) => !!read && !isUnavailable(read) && isStandIn(read, date),
+    ) ||
+    (!isUnavailable(premieres) && isStandIn(premieres, day))
+  );
+}
+
 /** Home's rows as every signed-out visitor gets them */
 export type SharedRows = Readonly<{
   [Row in keyof SharedSources]: Awaited<HomeRows[Row]>;
@@ -363,20 +388,13 @@ export type SharedRows = Readonly<{
 export async function getSharedRows(day: string): Promise<SharedRows> {
   'use cache';
   cacheTag(tags.home);
-  const date = apiDate(day);
   const reads = readsOf(day);
   const rows = planHome(homeSources(day, reads));
-  const [feature, toy, newThisWeek, premieres] = await Promise.all([
+  const [feature, toy, standIn] = await Promise.all([
     reads.feature,
     reads.toy,
-    reads.newThisWeek,
-    reads.premieres,
+    isStandInDay(day, reads),
   ]);
-  const standIn =
-    [feature, toy, newThisWeek].some(
-      (read) => !!read && !isUnavailable(read) && isStandIn(read, date),
-    ) ||
-    (!isUnavailable(premieres) && isStandIn(premieres, day));
   const [
     spotlight,
     topPicks,

@@ -11,7 +11,7 @@ import CaptionFacts from '@/components/ui/tile/caption/CaptionFacts';
 import PosterTile from '@/components/ui/tile/PosterTile';
 
 import WatchedOverlay from '@/components/ui/tile/WatchedOverlay';
-import { becauseYouWatchedTitle } from '../homeCopy';
+import { becauseYouWatchedTitle } from '@/lib/home/homeCopy';
 import { becauseSubtitle, reasonLine } from './format';
 
 const REASON_GLYPH: Readonly<Record<PickReason['kind'], Glyph>> = {

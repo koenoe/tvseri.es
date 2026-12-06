@@ -1,7 +1,7 @@
 import type { TvSeries } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { TRENDING } from '../../../../../e2e/fixtures/home/core';
+import { TRENDING } from '../../../e2e/fixtures/home/core';
 import { toSlide } from './slide';
 
 const at = (index: number): TvSeries => {

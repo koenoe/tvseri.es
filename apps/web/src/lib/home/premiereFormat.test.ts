@@ -11,7 +11,7 @@ import {
   ticketDate,
   ticketLabel,
   ticketStub,
-} from './format';
+} from './premiereFormat';
 
 describe('ticketStub', () => {
   it('says Tonight on the day', () => {

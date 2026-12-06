@@ -1,10 +1,8 @@
 import type { TvSeries } from '@tvseri.es/schemas';
-
+import { pickMeta, pickWhy } from '@/lib/home/pickWhy';
 import type { ControlStatesRead } from '@/lib/marking/controlState';
-
 import PickCard from './PickCard';
 import type { PickCardItem } from './PickDeck';
-import { pickMeta, pickWhy } from './pickWhy';
 
 type Props = Readonly<{
   /** The cards dealt (`rows.ts`): the day's seven, or the viewer's own */

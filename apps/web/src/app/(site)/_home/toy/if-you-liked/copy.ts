@@ -1,6 +1,6 @@
 import type { PickReason } from '@tvseri.es/schemas';
 
-import { genreNames } from '../../genres';
+import { genreNames } from '@/lib/home/genres';
 
 type Item = Readonly<{
   reason: PickReason;

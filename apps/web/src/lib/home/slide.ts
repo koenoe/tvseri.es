@@ -3,9 +3,9 @@ import type { TvSeries } from '@tvseri.es/schemas';
 import { toPageColor } from '@/components/background/pageColor';
 import showPath from '@/lib/routing/showPath';
 
-import { firstGenre } from '../genres';
-import { showSeasons } from '../showFacts';
+import { firstGenre } from './genres';
 import { hookLine } from './hookLine';
+import { showSeasons } from './showFacts';
 
 /** What the client island needs for one slide: no more than it draws */
 export type Slide = Readonly<{

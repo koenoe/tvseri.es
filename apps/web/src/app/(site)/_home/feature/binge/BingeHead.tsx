@@ -8,7 +8,7 @@ import CrossFade from '@/components/motion/CrossFade';
 import Button from '@/components/ui/button/Button';
 import { refreshGlyph } from '@/components/ui/icon/glyphs';
 
-import type { BingeChoice } from './choices';
+import type { BingeChoice } from '@/lib/home/bingeChoices';
 import {
   ANOTHER_LABEL,
   BINGE_ANOTHER,

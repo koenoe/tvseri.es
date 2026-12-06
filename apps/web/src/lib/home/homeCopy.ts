@@ -1,12 +1,12 @@
 import type { FeatureKind, ToyKind } from '@tvseri.es/utils';
 import { monthName } from '@/lib/format/months';
 
-import type { HomeSectionKind } from './data/order';
+import type { HomeSectionKind } from './order';
 
 /**
  * Home's words, in one pure module: each section, its placeholder and its
  * error card draw the same title, and a client other than the web page can
- * name a section by its kind (`data/order.ts`).
+ * name a section by its kind (`order.ts`).
  */
 
 /** Each kind's title; a kind titled from its data builds on its own */

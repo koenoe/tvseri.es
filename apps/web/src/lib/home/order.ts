@@ -8,16 +8,26 @@ import type {
   Premiere,
   Toy,
   TvSeries,
+  UpNextItem,
 } from '@tvseri.es/schemas';
-
+import type { UpNextArt } from '@/components/up-next/UpNextItemCard';
 import {
   isUnavailable,
   UNAVAILABLE,
   type Unavailable,
 } from '@/lib/cache/unavailable';
 
-import type { ContinueWatchingData } from './personal';
 import type { HomeRows } from './rows';
+
+/** Continue watching's data: the viewer's Up next and its first two shows' art */
+export type ContinueWatchingData = Readonly<{
+  first: UpNextArt | null;
+  /** the second show's, for when the first leaves after a mark */
+  second: UpNextArt | null;
+  items: ReadonlyArray<UpNextItem>;
+  /** Every show in the viewer's Up next, not only the ones drawn */
+  count: number;
+}>;
 
 /**
  * Home's slots in page order: the one place that order lives. `HomeView`

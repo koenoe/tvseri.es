@@ -3,10 +3,9 @@ import 'server-only';
 import { cache } from 'react';
 
 import { isUnavailable } from '@/lib/cache/unavailable';
+import { homeSources } from '@/lib/home/loaders';
 import type { ControlStatesRead } from '@/lib/marking/controlState';
 import { loadSeriesStates } from '@/lib/marking/server/seriesStates';
-
-import { homeSources } from './home';
 
 /**
  * Home's one read of the viewer's states: the Premieres tickets and the Pick

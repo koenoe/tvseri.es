@@ -10,11 +10,10 @@ import TileLink from '@/components/ui/tile/TileLink';
 import WatchedOverlay from '@/components/ui/tile/WatchedOverlay';
 import TitleArt, { TitleArtFoot } from '@/components/ui/title/TitleArt';
 import cn from '@/lib/cn';
+import { firstGenre } from '@/lib/home/genres';
+import { releaseLine } from '@/lib/home/releaseLine';
 import showPath from '@/lib/routing/showPath';
-
-import { firstGenre } from '../genres';
 import { LEAD_COLUMN, LEAD_HEIGHT, LEAD_SIZES } from './layout';
-import { releaseLine } from './releaseLine';
 
 const FRAME = cn(BACKDROP_FRAME, LEAD_HEIGHT);
 

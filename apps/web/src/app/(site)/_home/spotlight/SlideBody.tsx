@@ -23,7 +23,7 @@ import MetaRow from '@/components/ui/meta/MetaRow';
 import TileLink from '@/components/ui/tile/TileLink';
 import { SIGNED_IN_ONLY, SIGNED_OUT_ONLY } from '@/components/ui/viewer/reveal';
 import cn from '@/lib/cn';
-import type { Slide } from './slide';
+import type { Slide } from '@/lib/home/slide';
 import { SLIDE_BODY } from './slideFrame';
 
 /** The rank's quiet outline label: 20px over the title on a phone (the stack's 12px gap + 8), 24px on desktop */

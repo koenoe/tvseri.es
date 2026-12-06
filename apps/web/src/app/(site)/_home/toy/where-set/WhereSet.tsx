@@ -4,12 +4,11 @@ import type { ReactNode } from 'react';
 import { pictureShade } from '@/components/ui/picture/pictureShade';
 import TitleArt, { TitleArtShade } from '@/components/ui/title/TitleArt';
 import { titleArt } from '@/components/ui/title/titleArtSpec';
+import { TOY_TITLE } from '@/lib/home/homeCopy';
 import showPath from '@/lib/routing/showPath';
-
 import { MomentFrame } from '../../feature/Moment';
 import ShowMeta from '../../feature/ShowMeta';
 import { PAGE_COLUMN } from '../../frame';
-import { TOY_TITLE } from '../../homeCopy';
 import DottedMap from './DottedMap';
 import { labelSides, MAP_PX, roomyPins } from './labelSide';
 import { WHERE_CARD } from './layout';

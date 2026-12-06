@@ -4,7 +4,7 @@ import { cookieViewer } from '@/auth/viewerContext';
 import { SIGNED_IN_ONLY, SIGNED_OUT_ONLY } from '@/components/ui/viewer/reveal';
 import cn from '@/lib/cn';
 
-import { getSharedRows, type SharedRows } from './data/home';
+import { getSharedRows, type SharedRows } from '@/lib/home/loaders';
 import { getViewerRows } from './data/viewer';
 
 type RowKey = keyof SharedRows;

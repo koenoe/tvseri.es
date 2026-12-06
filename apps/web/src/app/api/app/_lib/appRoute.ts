@@ -177,7 +177,8 @@ async function answerData(req: NextRequest, data: unknown): Promise<Response> {
  * so the CDN keeps it for the life its answer names (`Cache-Control`)
  */
 type Caching<Data> = Readonly<
-  { kind: 'private' } | { kind: 'public'; lifeOf: (data: Data) => string }
+  | { kind: 'private' }
+  | { kind: 'public'; lifeOf: (data: Data) => string | Promise<string> }
 >;
 
 /**
@@ -185,7 +186,9 @@ type Caching<Data> = Readonly<
  * answer names itself (one whose words name the day, or whose reads
  * failed, lives shorter)
  */
-type PublicLife<Data> = keyof typeof CACHE_HEADERS | ((data: Data) => string);
+type PublicLife<Data> =
+  | keyof typeof CACHE_HEADERS
+  | ((data: Data) => string | Promise<string>);
 
 /**
  * What a public read's answer varies by: the build, whose 426 gate and
@@ -284,11 +287,12 @@ function door<Viewer extends ViewerContext | null, Context, Data>(
     const response = await asCaller(build.caller, async () =>
       answerFor(await viewerOf(req), (viewer) =>
         handler(viewer, req, context)
-          .then((data) => {
+          .then(async (data) => {
             if (data instanceof Response) {
               return data;
             }
-            life = caching.kind === 'public' ? caching.lifeOf(data) : null;
+            life =
+              caching.kind === 'public' ? await caching.lifeOf(data) : null;
             return answerData(req, data);
           })
           .catch(notFoundAsAnswer),

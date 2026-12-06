@@ -31,7 +31,7 @@ vi.mock('@/lib/api/client', () => ({
 }));
 
 const { getFeature, getFeatureSlot, getSharedRows, getToy, getToySlot } =
-  await import('./home');
+  await import('./loaders');
 
 const ids = (
   row:

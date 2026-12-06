@@ -7,7 +7,7 @@ import preloadImage, {
   isPreloaded,
 } from '@/components/background/preloadImage';
 
-import type { Slide } from './slide';
+import type { Slide } from '@/lib/home/slide';
 
 /**
  * The slides' backdrops ahead of time: `prepare` fetches and decodes one

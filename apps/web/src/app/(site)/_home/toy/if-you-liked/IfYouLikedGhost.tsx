@@ -6,9 +6,9 @@ import { CAPTION_META_TYPE } from '@/components/ui/tile/caption/captionStyles';
 import { POSTER_TILE } from '@/components/ui/tile/PosterTile';
 import MomentLabel from '@/components/ui/title/MomentLabel';
 import cn from '@/lib/cn';
+import { HOME_TITLE } from '@/lib/home/homeCopy';
 import { MomentFrame } from '../../feature/Moment';
 import { PAGE_COLUMN } from '../../frame';
-import { HOME_TITLE } from '../../homeCopy';
 import {
   Arrow,
   IF_YOU_LIKED_CARD,

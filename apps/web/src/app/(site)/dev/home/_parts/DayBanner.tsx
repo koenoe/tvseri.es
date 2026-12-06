@@ -1,5 +1,5 @@
-import { isInApiWindow } from '../../../_home/data/day';
-import { getHomeDay } from '../../../_home/data/home';
+import { isInApiWindow } from '@/lib/home/day';
+import { getHomeDay } from '@/lib/home/loaders';
 import { planOf } from './plan';
 
 /**

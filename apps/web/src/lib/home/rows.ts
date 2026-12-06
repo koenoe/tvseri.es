@@ -15,9 +15,8 @@ import { factDeck, leadFirst } from '@tvseri.es/utils';
 
 import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
 import { isNewToViewer, librarySets } from '@/lib/marking/librarySets';
-
-import { endOf, startOf } from '../toy/connected-by/viewerPaths';
 import { type Claim, type Claimed, claimChain, claimRow } from './claims';
+import { endOf, startOf } from './viewerPaths';
 
 /**
  * Home's rows in claim order, each drawing no show a row above it already
@@ -32,9 +31,9 @@ import { type Claim, type Claimed, claimChain, claimRow } from './claims';
  * a shared row waits only for the library and Continue watching; a toy If
  * you liked hides claims nothing.
  *
- * Signed out it runs over the shared reads (the cached plan, `home.ts`).
+ * Signed out it runs over the shared reads (the cached plan, `loaders.ts`).
  * Signed in it runs again per request with the viewer's rows in their
- * places and their library (`viewer.ts`): Top Picks, Hidden gems and the
+ * places and their library (`_home/data/viewer.ts`): Top Picks, Hidden gems and the
  * Binge calculator leave out what they finished or have on their
  * watchlist; Pick one deals only what they haven't started or finished;
  * Versus and Connected by's ends only what is in none of their lists; New
@@ -80,7 +79,7 @@ export type ViewerSources = Readonly<{
   ownPaths: Promise<ReadonlyArray<ConnectedPath>>;
   /**
    * How long the toy slot waits for If you liked's plan, which waits for
-   * its read and Because you watched's (`viewer.ts`: the plan's wait); past
+   * its read and Because you watched's (`_home/data/viewer.ts`: the plan's wait); past
    * it the slot draws the toy. Without it, as long as the reads take.
    */
   inTime?: <T>(plan: Promise<T>, fallback: T) => Promise<T>;

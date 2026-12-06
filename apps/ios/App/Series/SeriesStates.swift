@@ -21,16 +21,28 @@ struct RetryLine: View {
     }
 }
 
-/// The wall before its season answers: two tile ghosts.
+/// The wall before its season answers (the web's `EpisodesSkeleton`): the
+/// first row of tiles as ghosts in the wall's own frames (16:9 still and
+/// the text's room), one closed and two side by side otherwise, one pulse.
 struct WallSkeleton: View {
+    @Environment(\.pose) private var pose
+
     var body: some View {
-        HStack(spacing: Spacing.s12) {
-            ForEach(0..<2, id: \.self) { _ in
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(.white.opacity(0.05))
-                    .aspectRatio(16 / 13, contentMode: .fit)
+        HStack(alignment: .top, spacing: pose.gutter) {
+            ForEach(0..<(pose == .closed ? 1 : 2), id: \.self) { _ in
+                VStack(alignment: .leading, spacing: 0) {
+                    Color.clear.aspectRatio(16 / 9, contentMode: .fit)
+                    VStack(alignment: .leading, spacing: Spacing.s8) {
+                        Ghost(shape: Capsule()).frame(width: 160, height: 14)
+                        Ghost(shape: Capsule()).frame(maxWidth: .infinity).frame(height: 12)
+                        Ghost(shape: Capsule()).frame(width: 120, height: 12)
+                    }
+                    .padding(Spacing.cardPad)
+                }
+                .background(.white.opacity(0.05), in: .rect(cornerRadius: 12))
             }
         }
+        .ghostPulse()
         .accessibilityHidden(true)
     }
 }

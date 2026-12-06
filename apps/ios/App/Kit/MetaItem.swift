@@ -1,13 +1,12 @@
 import SwiftUI
 
-/// One meta fact: a 13 pt SF Symbol at the text's weight (DESIGN.md, Icons), 6 pt, then its words in
-/// `meta` white/60 (TOKENS.md §6, Meta items). Facts sit 16 apart in a
+/// One meta fact: a 13 pt SF Symbol at the text's weight (DESIGN.md,
+/// Icons), 6 pt, then its words in `meta` white/60. Facts sit 16 apart in a
 /// `FlowLayout`.
 struct MetaItem: View {
     let text: String
     let glyph: Glyph?
     var color: Color = .white.opacity(0.6)
-
 
     var body: some View {
         HStack(spacing: Spacing.iconGap) {

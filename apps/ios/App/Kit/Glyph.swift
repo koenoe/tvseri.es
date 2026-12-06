@@ -64,6 +64,14 @@ enum Glyph: CaseIterable {
     case heart24
     /// `heart-filled.svg` at 24 pt
     case heartFilled24
+    /// `trending.svg` at 12 pt
+    case trending12
+    /// `variant-burst.svg` at 13 pt
+    case variantBurst13
+    /// `plus.svg` at 16 pt
+    case plus16
+    /// `variant-dice.svg` at 16 pt
+    case variantDice16
 
     /// The image for the reader's legibility weight.
     func image(bold: Bool) -> ImageResource {
@@ -105,6 +113,10 @@ enum Glyph: CaseIterable {
         case .eye24: "glyph.eye.24"
         case .heart24: "glyph.heart.24"
         case .heartFilled24: "glyph.heart-filled.24"
+        case .trending12: "glyph.trending.12"
+        case .variantBurst13: "glyph.variant-burst.13"
+        case .plus16: "glyph.plus.16"
+        case .variantDice16: "glyph.variant-dice.16"
         }
     }
 }

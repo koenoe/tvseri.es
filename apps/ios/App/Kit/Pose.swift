@@ -18,10 +18,10 @@ enum Pose: Equatable {
     }
 
     /// The gap between sections: 64 open wide, 48 otherwise.
-    var sectionGap: CGFloat { self == .wide ? 64 : 48 }
+    var sectionGap: CGFloat { self == .wide ? Spacing.s64 : Spacing.s48 }
 
     /// The gutter between tiles: 16 open wide, 12 otherwise.
-    var gutter: CGFloat { self == .wide ? 16 : 12 }
+    var gutter: CGFloat { self == .wide ? Spacing.s16 : Spacing.s12 }
 }
 
 extension EnvironmentValues {
@@ -31,5 +31,5 @@ extension EnvironmentValues {
 
 nonisolated extension Spacing {
     /// The fold band: content split in two panes leaves it empty.
-    static let foldGap: CGFloat = 40
+    static let foldGap: CGFloat = s40
 }

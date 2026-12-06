@@ -25,13 +25,6 @@ enum SnapshotArtwork {
         await load([series.art.backdrop, HeroShade.ambientSource(series.art.backdrop), series.art.logo])
     }
 
-    static func search() async {
-        guard let data = DemoSearchData.results.data(using: .utf8),
-              let results = try? JSONDecoder().decode(SearchResults.self, from: data)
-        else { return }
-        await load(results.series.map(\.poster) + results.people.map(\.image))
-    }
-
     private static func load(_ urls: [String]) async {
         let unique = Array(Set(urls.filter { !$0.isEmpty })).compactMap(URL.init(string:))
         await ArtworkCache.load(unique, timeout: .seconds(20))

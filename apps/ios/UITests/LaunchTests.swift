@@ -23,7 +23,7 @@ final class LaunchTests: XCTestCase {
         let app = launch("signedOut")
 
         XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 10))
-        for tab in ["Home", "Discover", "You", "Search"] {
+        for tab in ["Home", "Discover", "You"] {
             XCTAssertTrue(app.buttons[tab].exists, "\(tab) tab")
         }
         // Home is open to all: no Sign in and no circles up top.
@@ -40,16 +40,6 @@ final class LaunchTests: XCTestCase {
         XCTAssertTrue(app.buttons["Sign in"].exists)
         XCTAssertFalse(app.buttons["Settings"].exists)
         shoot("signed-out-you")
-    }
-
-    @MainActor
-    func testTheSearchTabOpensTheField() {
-        let app = launch("signedOut")
-
-        app.buttons["Search"].tap()
-
-        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5))
-        shoot("search")
     }
 
     @MainActor
@@ -133,7 +123,6 @@ final class LaunchTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Update tvseri.es"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Update"].exists)
         XCTAssertFalse(app.buttons["Home"].exists)
-        XCTAssertFalse(app.buttons["Search"].exists)
         shoot("update")
     }
 

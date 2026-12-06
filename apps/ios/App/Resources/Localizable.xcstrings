@@ -133,18 +133,6 @@
         }
       }
     },
-    "clearSearch": {
-      "comment": "Search field: the clear button, for VoiceOver.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clear"
-          }
-        }
-      }
-    },
     "close": {
       "comment": "Closes a sheet (the × circle).",
       "extractionState": "manual",
@@ -537,78 +525,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Roll again"
-          }
-        }
-      }
-    },
-    "search": {
-      "comment": "The Search circle and the search sheet's title.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Search"
-          }
-        }
-      }
-    },
-    "searchFailed": {
-      "comment": "Search: the line when the request failed, above Try again. %@ is the query. The web's copy.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Search didn’t load for “%@”"
-          }
-        }
-      }
-    },
-    "searchPeople": {
-      "comment": "Search results: the people block's overline.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "People"
-          }
-        }
-      }
-    },
-    "searchPrompt": {
-      "comment": "The search field's placeholder, as on the web's phone search.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Series and people"
-          }
-        }
-      }
-    },
-    "searchRecent": {
-      "comment": "Search, empty field: the overline above the last series opened from search.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recent"
-          }
-        }
-      }
-    },
-    "searchSeries": {
-      "comment": "Search results: the series block's overline.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Series"
           }
         }
       }

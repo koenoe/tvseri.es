@@ -93,7 +93,7 @@ Asset-catalog colours, dark only, app tint `.tint(.white)`.
 | --- | --- | --- |
 | Floating controls: bars, Back, toolbar circles, hero circles | Liquid Glass, regular, interactive | `.glassEffect(.regular.interactive(), in:)`; neighbours in one `GlassEffectContainer` |
 | `panel`: series sheets at partial height, inspectors, Settings | plain system sheet glass, no tint | default sheet background; inspectors `.background(.regularMaterial)` |
-| `remote`: the Remote and the Search screen | white, the web's `remote-surface` | Remote: `.presentationBackground(.white)`; Search: a white background; both `.environment(\.colorScheme, .light)` inside |
+| `remote`: the Remote | white, the web's `remote-surface` | `.presentationBackground(.white)`, `.environment(\.colorScheme, .light)` inside |
 | `editor`: Watch history, Episode | the web's solid mixes of the series' colour | `seriesGround.mix(with: .white, by: 0.03)`; Episode: its still under the web's dim |
 | Pills over art (EyePill, Last watched) | standard material + the web's tint | `.background(.ultraThinMaterial, in: .capsule)` |
 | Buttons inside content | white/8 fill + white/16 hairline | `.buttonStyle(.bordered)` |
@@ -199,17 +199,16 @@ The web's components, translated one to one; custom only where nothing native ex
 
 ## Navigation
 
-- **Tabs:** `TabView` with Home · Discover · You, plus the search tab: `Tab(role: .search)` with `.tabViewSearchActivation(.searchTabSelection)`, its own circle beside the tab capsule. Closed and open wide they sit at the foot of the vertical bar; open tall the floating bar minimises on scroll (`.tabBarMinimizeBehavior(.onScrollDown)`). The selected tab is white.
-- **Search:** the web's search panel on the `remote` surface. With the vertical bar its field sits under the title (`safeAreaBar(edge: .top)`); open tall it's the system's field at the foot (`.searchable(placement: .toolbar)`). Recent searches when empty, then series and person results and the status line. A result pushes the series with its zoom.
+- **Tabs:** `TabView` with Home · Discover · You. Closed and open wide they sit in the vertical bar; open tall the floating bar minimises on scroll (`.tabBarMinimizeBehavior(.onScrollDown)`). The selected tab is white.
+- **Search:** being designed; not in the app yet.
 - **You:** the member's profile with the web's tabs inside (Overview, Calendar, Library, History, Circle, Stats). A gear in its bar opens Settings. **Discover** is a placeholder until it's built.
 - **Page names:** tab roots draw their name in the content as `display`; `.navigationTitle` stays for VoiceOver with `.toolbar(removing: .title)`.
 - **Series page:** a push, never a sheet. System Back (and edge swipe) on the leading side; top trailing one capsule [Share · ⋯] (`ShareLink`, then ⋯, which opens the Remote). In the vertical bar: Back at the top, then that capsule. Person page: Back · Share.
-- **Signed out, like the web:** no welcome screen or login wall. Home, Search, series and person pages work for everyone; Home shows no personal rows. You shows the shared signed-out screen. A mark, Watchlist or Favourite asks to sign in when tapped.
+- **Signed out, like the web:** no welcome screen or login wall. Home, series and person pages work for everyone; Home shows no personal rows. You shows the shared signed-out screen. A mark, Watchlist or Favourite asks to sign in when tapped.
 
 ## Different from the web, and why
 
 - **Header → tab bar and vertical bar:** the system places bars per Duo pose. The web's "no bottom tab bar" rule comes from Safari's address bar, which an app doesn't have.
-- **Search overlay → search tab:** iOS 26's search tab is the native place for search; its rows stay the web's.
 - **Outline pills → bordered capsules in content, glass on the floating layer;** outline circles → glass circles (HIG Buttons, Materials).
 - **Hover → press states, long press and context menus:** touch.
 - **Dialogs → native sheets, inspector, menus and confirmation dialogs:** headers and rows are the system's.

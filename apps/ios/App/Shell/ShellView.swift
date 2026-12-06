@@ -1,20 +1,15 @@
 import Core
 import SwiftUI
 
-/// The app, signed in or out: Home · Discover · You, and Search as the search
-/// tab, each tab its own navigation stack. The system places the tab bar:
-/// the vertical bar closed and open wide, a floating capsule held tall, with
-/// Search as its own circle at the trailing end. Settings and the session's
+/// The app, signed in or out: Home · Discover · You, each tab its own
+/// navigation stack. The system places the tab bar: the vertical bar closed
+/// and open wide, a floating capsule held tall. Settings and the session's
 /// messages hang here, above the tabs, so a tab switch never drops one.
 struct ShellView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.legibilityWeight) private var legibility
     @State private var tab = AppTab.home
     @State private var sheet: ShellSheet?
-    @State private var query = ""
-    #if DEBUG
-    @Environment(\.launchOptions) private var launchOptions
-    #endif
 
     var body: some View {
         TabView(selection: $tab) {
@@ -33,24 +28,8 @@ struct ShellView: View {
             } label: {
                 Label(.tabYou, glyph: .userRound22, bold: bold)
             }
-            Tab(value: AppTab.search, role: .search) {
-                SearchRoot(query: $query)
-            } label: {
-                Label(.search, glyph: .search22, bold: bold)
-            }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
-        // Selecting the search tab activates its field.
-        .tabViewSearchActivation(.searchTabSelection)
-        #if DEBUG
-        // Debug's start (`LaunchOptions`): Search with a query, for screenshots.
-        .task(id: launchOptions) {
-            if let search = launchOptions.searchQuery {
-                tab = .search
-                query = search
-            }
-        }
-        #endif
         .sheet(item: $sheet) { _ in
             SettingsSheet()
         }

@@ -44,6 +44,15 @@ const authEmail = new sst.Linkable('AuthEmail', {
   },
 });
 
+/**
+ * The App Review demo sign-in code (apps/auth/src/lib/reviewCode.ts), read
+ * only by the issuer, so it lives here. Set on production only:
+ * `sst secret set AppReviewCode <6 digits> --stage production`. The
+ * placeholder isn't 6 digits, so a stage without a value has it off and
+ * still deploys.
+ */
+const appReviewCode = new sst.Secret('AppReviewCode', 'off');
+
 export const auth = new sst.aws.Auth('Auth', {
   domain: {
     dns: sst.aws.dns({
@@ -63,7 +72,13 @@ export const auth = new sst.aws.Auth('Auth', {
       BASE_DOMAIN: domain,
     },
     handler: 'apps/auth/src/index.handler',
-    link: [authEmail, authUsers, secrets.authEdgeKey, secrets.googleClientId],
+    link: [
+      authEmail,
+      authUsers,
+      appReviewCode,
+      secrets.authEdgeKey,
+      secrets.googleClientId,
+    ],
     memory: '1024 MB',
     nodejs: {
       loader: {

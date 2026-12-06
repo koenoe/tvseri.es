@@ -3,6 +3,7 @@ import { MemoryStorage } from '@openauthjs/openauth/storage/memory';
 import type { StorageAdapter } from '@openauthjs/openauth/storage/storage';
 
 import { type AppConfig, createApp } from '../app';
+import { allowsProvider, clientOf } from '../lib/allowClient';
 import { CODE_TTL } from '../lib/codeLifetime';
 import { DAILY_SENDS } from '../lib/sendLimits';
 import { FAKE_GOOGLE_CLIENT_ID } from './fakeGoogle';
@@ -19,10 +20,22 @@ const LOCAL = new Set(['localhost', '127.0.0.1']);
 /** The edge key the test app trusts, as the auth router would send it */
 export const TEST_EDGE_KEY = 'test-edge-key';
 
-/** Any local callback at `/api/auth/callback`, like a non-production stage */
-const allowLocal: AppConfig['allow'] = async ({ redirectURI }) => {
+/**
+ * Any local callback on a client's own path, like a non-production stage
+ * (the iOS app's too, which a real stage refuses), and only the providers
+ * the client may use, as `createAllowClient` checks them
+ */
+const allowLocal: AppConfig['allow'] = async (
+  { clientID, redirectURI },
+  req,
+) => {
   const url = new URL(redirectURI);
-  return LOCAL.has(url.hostname) && url.pathname === '/api/auth/callback';
+  const provider = new URL(req.url).searchParams.get('provider');
+  return (
+    LOCAL.has(url.hostname) &&
+    url.pathname === clientOf(clientID)?.path &&
+    (provider === null || allowsProvider(clientID, provider))
+  );
 };
 
 /**
@@ -37,6 +50,8 @@ export function createTestApp(
     dailySends?: number;
     /** Addresses whose send throws (SES down) */
     failFor?: (email: string) => boolean;
+    /** The App Review code hook (`lib/reviewCode.ts`) */
+    fixedCode?: AppConfig['fixedCode'];
     googleIssuer?: string;
     /** The issuer's origin, the one the code form may be posted from */
     issuer?: string;
@@ -69,6 +84,7 @@ export function createTestApp(
       }
       return { id: user.id, role: 'user' };
     },
+    fixedCode: options.fixedCode,
     formTargets: ['http://localhost:*', 'http://127.0.0.1:*'],
     google: OidcProvider({
       clientID: FAKE_GOOGLE_CLIENT_ID,

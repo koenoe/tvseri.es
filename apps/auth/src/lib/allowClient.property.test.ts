@@ -9,11 +9,12 @@ const CLIENTS: Readonly<
   Record<string, Readonly<{ host: string; path: string }>>
 > = {
   dashboard: { host: `dashboard.${DOMAIN}`, path: '/' },
+  ios: { host: `www.${DOMAIN}`, path: '/sign-in/ios' },
   website: { host: `www.${DOMAIN}`, path: '/api/auth/callback' },
 };
 
 const clientIdArb = fc.oneof(
-  { arbitrary: fc.constantFrom('website', 'dashboard'), weight: 6 },
+  { arbitrary: fc.constantFrom('website', 'dashboard', 'ios'), weight: 6 },
   fc.constantFrom(
     '__proto__',
     'constructor',
@@ -55,6 +56,7 @@ const redirectFor = (clientID: string) => {
       path: mostly(client.path, [
         '/api/auth/callback',
         '/',
+        '/sign-in/ios',
         '/api/auth/callback/',
         '/x',
         '',
@@ -95,7 +97,7 @@ function expectedAllowed(
   parts: Parts,
   production: boolean,
 ): boolean {
-  if (clientID !== 'website' && clientID !== 'dashboard') {
+  if (!['website', 'dashboard', 'ios'].includes(clientID)) {
     return false;
   }
   const client = CLIENTS[clientID];
@@ -109,8 +111,10 @@ function expectedAllowed(
     parts.port === '';
   const ownHost =
     parts.scheme === 'https' && host === client.host && defaultPort;
+  // A native app's callback is never a local server
   const localHost =
     !production &&
+    clientID !== 'ios' &&
     parts.scheme === 'http' &&
     (host === 'localhost' || host === '127.0.0.1');
   // An empty path on an http(s) URL is `/`

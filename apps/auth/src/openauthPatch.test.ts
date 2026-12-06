@@ -18,7 +18,8 @@ import { authorizeUrl, createTestApp } from './testing/testApp';
 /**
  * The library behaviour our pnpm patch of OpenAuth adds (one block per
  * hunk of the patch). The code provider's own hunks are covered by
- * app.test.ts.
+ * app.test.ts; the providers-per-client hunk (`allowProvider`) and the code
+ * provider's `fixedCode` by iosClient.test.ts.
  */
 
 type TestApp = ReturnType<typeof createTestApp>;

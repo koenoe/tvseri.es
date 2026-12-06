@@ -6,6 +6,7 @@ import type {
 } from '@openauthjs/openauth/provider/code';
 
 import { CodePage } from './codePage';
+import { clientHint, doorFor } from './door';
 import { CheckIcon, WarnIcon } from './icons';
 import type { NoteCopy } from './note';
 import { htmlPage } from './page';
@@ -73,7 +74,7 @@ export function CodeUI(options: CodeUIOptions): CodeProviderOptions {
   // plainly and lead with Google, which works now. The Google button,
   // already first, takes the focus. The send caps say nothing about the
   // address, so they never tell whether it has an account.
-  const startNotes: Partial<Record<CodeProviderError['type'], NoteCopy>> = {
+  const googleNotes: Partial<Record<CodeProviderError['type'], NoteCopy>> = {
     rate_limited: warn(
       'Email codes for this address are paused for 15 minutes.',
       'Continue with Google to sign in now.',
@@ -90,6 +91,20 @@ export function CodeUI(options: CodeUIOptions): CodeProviderOptions {
       'Too many tries.',
       'Try again tomorrow, or continue with Google to sign in now.',
     ),
+  };
+  // The same refusals for a client without Google (the iOS app): only when
+  // email works again
+  const emailOnlyNotes: Partial<Record<CodeProviderError['type'], NoteCopy>> = {
+    rate_limited: warn(
+      'Email codes for this address are paused for 15 minutes.',
+      'Try again after that.',
+    ),
+    send_failed: warn(
+      'Email codes are unavailable right now.',
+      'Try again later.',
+    ),
+    send_limited: warn('Email codes are paused for now.', 'Try again later.'),
+    too_many_tries: warn('Too many tries.', 'Try again tomorrow.'),
   };
   // A failed resend keeps the person on the code page (our patch)
   const codeNotes: Partial<Record<CodeProviderError['type'], NoteCopy>> = {
@@ -111,7 +126,7 @@ export function CodeUI(options: CodeUIOptions): CodeProviderOptions {
     // Before anything is counted or sent (our patch)
     checkClaims: async (claims) => checkClaims(claims),
     request: async (
-      _req: Request,
+      req: Request,
       state: CodeProviderState,
       form?: FormData,
       error?: CodeProviderError,
@@ -124,18 +139,22 @@ export function CodeUI(options: CodeUIOptions): CodeProviderOptions {
         });
       }
 
+      const door = doorFor(options.site, clientHint(req));
+
       if (state.type === 'start') {
         const emailError = error?.type === 'invalid_claim';
+        const hasGoogle = Object.hasOwn(door.only(options.providers), 'google');
+        const startNotes = hasGoogle ? googleNotes : emailOnlyNotes;
         // Every start note is a refusal of email
         const emailRefused = !!error && Object.hasOwn(startNotes, error.type);
         return htmlPage(
           <StartPage
+            door={door}
             email={formValue(form, 'email')}
             emailError={emailError}
-            focus={emailRefused ? 'provider' : undefined}
+            focus={emailRefused && hasGoogle ? 'provider' : undefined}
             note={error ? startNotes[error.type] : undefined}
             providers={options.providers}
-            site={options.site}
           />,
         );
       }
@@ -161,9 +180,9 @@ export function CodeUI(options: CodeUIOptions): CodeProviderOptions {
             claims={state.claims}
             code={code}
             codeTtl={options.codeTtl}
+            door={door}
             fresh={fresh}
             note={note}
-            site={options.site}
             state={codeState}
           />,
         );

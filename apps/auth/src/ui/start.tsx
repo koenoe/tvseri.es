@@ -1,6 +1,7 @@
 /** @jsxImportSource hono/jsx */
 import type { AuthNotice } from '@tvseri.es/constants';
 
+import type { Door } from './door';
 import {
   InboxIcon,
   InfoIcon,
@@ -59,7 +60,7 @@ export type StartPageProps = Readonly<{
    * can't be used) or the first provider button (when email can't be used)
    */
   focus?: 'email' | 'provider';
-  site: string;
+  door: Door;
 }>;
 
 /**
@@ -69,13 +70,15 @@ export type StartPageProps = Readonly<{
  * this same page with its errors.
  */
 export function StartPage({
+  door,
   email = '',
   emailError = false,
   focus,
   note,
-  providers,
-  site,
+  providers: all,
 }: StartPageProps) {
+  // Only what this sign-in's client may use: the iOS app gets no Google
+  const providers = door.only(all);
   const oauth = Object.keys(providers)
     .filter((key) => providers[key] !== 'code')
     .sort((a, b) => Number(b === 'google') - Number(a === 'google'));
@@ -93,7 +96,7 @@ export function StartPage({
     emailError || note?.tone === 'warn' ? 'Error: Sign in' : 'Sign in';
 
   return (
-    <Layout kind="start" site={site} title={title}>
+    <Layout door={door} kind="start" title={title}>
       <main class="a-main">
         <div class="a-col">
           <h1 class="t-title-1">Sign in</h1>

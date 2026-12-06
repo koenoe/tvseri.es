@@ -75,9 +75,12 @@ struct CreditsRoll: View {
         .accessibilityIdentifier("episode-credits")
     }
 
-    /// Rolls only when it has somewhere to go and nothing asks it not to.
+    /// Rolls only open wide (the board's end credits on the right display;
+    /// closed and held tall it's the web's below-lg masked scroller, which
+    /// never moves by itself), and only when it has somewhere to go and
+    /// nothing asks it not to.
     private var rolling: Bool {
-        !stopped && !reduceMotion && !voiceOver && redaction.isEmpty && box > 0 && pass > box
+        wide && !stopped && !reduceMotion && !voiceOver && redaction.isEmpty && box > 0 && pass > box
     }
 
     /// How far the roll has carried the list at `date`, within one pass: the

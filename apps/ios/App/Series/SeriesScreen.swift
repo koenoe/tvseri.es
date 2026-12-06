@@ -37,6 +37,7 @@ private struct SeriesContent: View {
     @State private var sheet: SeriesSheet?
     @Namespace private var episodes
     @Environment(\.pose) private var pose
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var windowWidth: CGFloat = 0
     #if DEBUG
     @Environment(\.launchOptions) private var launchOptions
@@ -109,7 +110,8 @@ private struct SeriesContent: View {
     private var sheetShown: Binding<SeriesSheet?> {
         Binding {
             guard let sheet else { return nil }
-            return pose == .wide && (sheet.isPanel || sheet == .remote) ? nil : sheet
+            if sheet.isPanel, panelsInInspector { return nil }
+            return pose == .wide && sheet == .remote ? nil : sheet
         } set: { sheet = $0 }
     }
 
@@ -121,9 +123,16 @@ private struct SeriesContent: View {
         }
     }
 
+    /// The panels are the inspector open wide at regular width (the Duo's
+    /// inner display); where the window is compact they stay sheets, which
+    /// is what the inspector itself would become there.
+    private var panelsInInspector: Bool {
+        pose == .wide && sizeClass == .regular
+    }
+
     private var inspectorShown: Binding<Bool> {
         Binding {
-            pose == .wide && sheet?.isPanel == true
+            panelsInInspector && sheet?.isPanel == true
         } set: { shown in
             if !shown { sheet = nil }
         }

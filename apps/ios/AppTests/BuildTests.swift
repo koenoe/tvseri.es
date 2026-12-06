@@ -1,0 +1,39 @@
+import Core
+import Foundation
+import Testing
+@testable import tvseries
+
+/// What App Store Connect and the App Review checks need from the built app.
+struct BuildTests {
+    @Test func thePrivacyManifestIsAtTheBundleRootAndDeclaresEveryRequiredReasonAPI() throws {
+        let url = try #require(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
+        #expect(url.deletingLastPathComponent().standardizedFileURL == Bundle.main.bundleURL.standardizedFileURL)
+
+        let manifest = try #require(
+            PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil) as? [String: Any]
+        )
+        #expect(manifest["NSPrivacyTracking"] as? Bool == false)
+        #expect((manifest["NSPrivacyTrackingDomains"] as? [String])?.isEmpty == true)
+        let apis = try #require(manifest["NSPrivacyAccessedAPITypes"] as? [[String: Any]])
+        let reasons = Dictionary(uniqueKeysWithValues: apis.compactMap { api in
+            (api["NSPrivacyAccessedAPIType"] as? String).map { ($0, api["NSPrivacyAccessedAPITypeReasons"] as? [String] ?? []) }
+        })
+        #expect(reasons == [
+            // @AppStorage and Pulse's settings
+            "NSPrivacyAccessedAPICategoryUserDefaults": ["CA92.1"],
+            // Pulse's log sweep (its own manifest isn't shipped by SwiftPM)
+            "NSPrivacyAccessedAPICategoryFileTimestamp": ["C617.1"],
+        ])
+    }
+
+    @Test func declaresNoNonExemptEncryption() {
+        #expect(Bundle.main.object(forInfoDictionaryKey: "ITSAppUsesNonExemptEncryption") as? Bool == false)
+    }
+
+    @Test func everyBuildSettingTheAppReadsIsFilledIn() throws {
+        let configuration = try #require(AppConfiguration(Bundle.main.infoDictionary))
+        #expect(configuration.apiHost == "www.tvseri.es")
+        #expect(configuration.keychainGroup.hasSuffix(".es.tvseri.app"))
+        #expect(AppServices.live(notifications: UserNotificationsClearing(), background: UIKitBackground()) != nil)
+    }
+}

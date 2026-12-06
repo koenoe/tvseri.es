@@ -5,6 +5,8 @@
  * - `icon.svg`: the 32px drawing (modern browsers, any size)
  * - `favicon.ico`: the tuned 16px drawing + the 32px one in one ICO
  * - `apple-icon.png`: the 180px app icon
+ * - the iOS app's 1024px icon (apps/ios AppIcon.appiconset): the same tile,
+ *   square and opaque, since iOS masks the corners itself
  *
  * Re-run after the logo spec changes:
  *
@@ -65,4 +67,17 @@ writeFileSync(
 );
 writeFileSync(path.join(target, 'apple-icon.png'), await png(app180, 180));
 
+const iosIcon = path.join(
+  root,
+  'apps/ios/App/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png',
+);
+writeFileSync(
+  iosIcon,
+  await sharp(await png(app180.replace(' rx="40"', ''), 1024))
+    .removeAlpha()
+    .png({ compressionLevel: 9 })
+    .toBuffer(),
+);
+
 console.log('favicon.ico, icon.svg, apple-icon.png written to', target);
+console.log('iOS icon written to', iosIcon);

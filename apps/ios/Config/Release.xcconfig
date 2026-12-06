@@ -1,0 +1,14 @@
+#include "Shared.xcconfig"
+
+// `//` starts a comment in an xcconfig, so URLs are written as a host here and
+// made https in code (no App Transport Security exceptions: HTTPS only).
+TVS_API_HOST = www.tvseri.es
+TVS_AUTH_HOST = auth.tvseri.es
+
+// The App Store configuration: the internal console never starts.
+TVS_INTERNAL_CONSOLE = NO
+
+DEBUG_INFORMATION_FORMAT = dwarf-with-dsym
+ENABLE_NS_ASSERTIONS = NO
+SWIFT_COMPILATION_MODE = wholemodule
+VALIDATE_PRODUCT = YES

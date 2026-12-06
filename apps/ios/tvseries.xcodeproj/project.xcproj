@@ -1,0 +1,138 @@
+{
+  "default-configuration": "Release",
+  "configurations": [
+    { "name": "Debug", "file": "Config/Debug.xcconfig" },
+    { "name": "Release", "file": "Config/Release.xcconfig" },
+  ],
+  "localizations": {
+    "development": "en-GB",
+    "supported": [
+      "Base",
+    ],
+  },
+  "packages": [
+    {
+      "kind": "local",
+      "path": "Core",
+    },
+    {
+      "kind": "local",
+      "path": "Artwork",
+    },
+  ],
+  "files": [
+    { "kind": "folder", "path": "App", "target-membership": [ "tvseries" ] },
+    { "kind": "folder", "path": "AppTests", "target-membership": [ "AppTests" ] },
+    { "kind": "folder", "path": "UITests", "target-membership": [ "UITests" ] },
+    {
+      "kind": "group",
+      "path": "Config",
+      "children": [
+        { "path": "Shared.xcconfig" },
+        { "path": "Debug.xcconfig" },
+        { "path": "Release.xcconfig" },
+        { "path": "Info.plist" },
+        { "path": "tvseries.entitlements" },
+      ],
+    },
+    { "path": "Core" },
+    { "path": "Artwork" },
+    {
+      "kind": "group",
+      "name": "Products",
+      "children": [
+        { "path": "<PRODUCTS>/tvseries.app", "id": "A10000000000000000000601", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/AppTests.xctest", "id": "A10000000000000000000602", "type": "wrapper.cfbundle", "index": false },
+        { "path": "<PRODUCTS>/UITests.xctest", "id": "A10000000000000000000603", "type": "wrapper.cfbundle", "index": false },
+      ],
+    },
+  ],
+  "targets": [
+    {
+      "name": "tvseries",
+      "id": "A10000000000000000000101",
+      "product": "Products/tvseries.app",
+      "product-type": "application",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "package-product-members": [
+        {
+          "product-name": "Core",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+        {
+          "product-name": "Artwork",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+      ],
+      "build-settings": {
+        "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
+        "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
+        "CODE_SIGN_ENTITLEMENTS": "Config/tvseries.entitlements",
+        "ENABLE_PREVIEWS": "YES",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "Config/Info.plist",
+        "INFOPLIST_KEY_CFBundleDisplayName": "tvseri.es",
+        "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.entertainment",
+        "INFOPLIST_KEY_UIApplicationSceneManifest_Generation": "YES",
+        "INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents": "YES",
+        "INFOPLIST_KEY_UILaunchScreen_Generation": "YES",
+        "INFOPLIST_KEY_UISupportedInterfaceOrientations": "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight",
+        "INFOPLIST_KEY_UIUserInterfaceStyle": "Dark",
+        "PRODUCT_BUNDLE_IDENTIFIER": "$(TVS_BUNDLE_ID)",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor",
+      },
+    }, {
+      "name": "AppTests",
+      "id": "A10000000000000000000102",
+      "product": "Products/AppTests.xctest",
+      "product-type": "bundle.unit-test",
+      "test-host-target": "tvseries",
+      "dependencies": [
+        "tvseries",
+      ],
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "build-settings": {
+        "BUNDLE_LOADER": "$(TEST_HOST)",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "PRODUCT_BUNDLE_IDENTIFIER": "$(TVS_BUNDLE_ID).tests",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "STRING_CATALOG_GENERATE_SYMBOLS": "NO",
+        "SWIFT_EMIT_LOC_STRINGS": "NO",
+        "TEST_HOST": "$(BUILT_PRODUCTS_DIR)/tvseries.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/tvseries",
+      },
+    }, {
+      "name": "UITests",
+      "id": "A10000000000000000000103",
+      "product": "Products/UITests.xctest",
+      "product-type": "bundle.ui-testing",
+      "test-host-target": "tvseries",
+      "dependencies": [
+        "tvseries",
+      ],
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "build-settings": {
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "PRODUCT_BUNDLE_IDENTIFIER": "$(TVS_BUNDLE_ID).uitests",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "STRING_CATALOG_GENERATE_SYMBOLS": "NO",
+        "SWIFT_EMIT_LOC_STRINGS": "NO",
+        "TEST_TARGET_NAME": "tvseries",
+      },
+    },
+  ],
+  "last-upgrade": "27.2",
+  "last-swift-update": "27.2",
+}

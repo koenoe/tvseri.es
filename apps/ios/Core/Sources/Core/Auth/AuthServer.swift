@@ -1,0 +1,111 @@
+import Foundation
+
+/// OpenAuth at `auth.tvseri.es`: the sign-in's code exchange, the refresh
+/// and the sign-out's revoke. Answers are read the way the web and the
+/// dashboard read them (`createAuthServerFetch` in packages/utils): only a
+/// JSON `invalid_grant` is a verdict; every other failure keeps the session.
+public struct AuthServer: TokenRefreshing {
+    /// The app's client at the auth server (`clientsFor` in apps/auth).
+    public static let clientID = "ios"
+
+    private let base: URL
+    private let transport: any HTTPTransport
+
+    public init(host: String, transport: any HTTPTransport) {
+        guard let base = URL(string: "https://\(host)") else {
+            preconditionFailure("Not a host: \(host)")
+        }
+        self.base = base
+        self.transport = transport
+    }
+
+    public func refresh(_ refreshToken: String) async throws(RefreshFailure) -> TokenGrant {
+        try await token(["grant_type": "refresh_token", "refresh_token": refreshToken])
+    }
+
+    /// Trades the code the sign-in's callback carried for the first pair,
+    /// proving with the PKCE verifier that this app started the sign-in.
+    public func exchange(code: String, verifier: String, redirectURI: URL) async throws(RefreshFailure) -> TokenGrant {
+        try await token([
+            "grant_type": "authorization_code",
+            "code": code,
+            "redirect_uri": redirectURI.absoluteString,
+            "client_id": Self.clientID,
+            "code_verifier": verifier,
+        ])
+    }
+
+    /// Revokes a refresh token (the patched issuer's `/revoke`, RFC 7009
+    /// style), and with it the pairs it was rotated into. Best effort: a
+    /// sign-out never waits on it or fails because of it.
+    public func revoke(_ refreshToken: String) async {
+        _ = try? await post("revoke", ["token": refreshToken])
+    }
+
+    /// The URL that starts a sign-in in the browser (OpenAuth's `/authorize`).
+    public func authorizeURL(redirectURI: URL, state: String, challenge: String) -> URL {
+        base.appending(path: "authorize").appending(queryItems: [
+            URLQueryItem(name: "client_id", value: Self.clientID),
+            URLQueryItem(name: "redirect_uri", value: redirectURI.absoluteString),
+            URLQueryItem(name: "response_type", value: "code"),
+            URLQueryItem(name: "state", value: state),
+            URLQueryItem(name: "code_challenge_method", value: "S256"),
+            URLQueryItem(name: "code_challenge", value: challenge),
+        ])
+    }
+
+    // MARK: Private
+
+    private func token(_ fields: [String: String]) async throws(RefreshFailure) -> TokenGrant {
+        let data: Data
+        let response: HTTPURLResponse
+        do {
+            (data, response) = try await post("token", fields)
+        } catch {
+            throw .unavailable
+        }
+
+        switch response.statusCode {
+        case 200..<300:
+            let decoder = JSONDecoder()
+            decoder.keyDecodingStrategy = .convertFromSnakeCase
+            guard let answer = try? decoder.decode(Answer.self, from: data) else {
+                throw .unavailable
+            }
+            return TokenGrant(accessToken: answer.accessToken, refreshToken: answer.refreshToken, expiresIn: answer.expiresIn)
+        case 400..<500 where response.statusCode != 429:
+            let error = try? JSONDecoder().decode(ErrorAnswer.self, from: data)
+            throw error?.error == "invalid_grant" ? .invalidGrant : .unavailable
+        default:
+            throw .unavailable
+        }
+    }
+
+    private func post(_ path: String, _ fields: [String: String]) async throws -> (Data, HTTPURLResponse) {
+        var request = URLRequest(url: base.appending(path: path), timeoutInterval: 10)
+        request.httpMethod = "POST"
+        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        request.httpBody = Self.form(fields)
+        return try await transport.send(request)
+    }
+
+    private struct Answer: Decodable {
+        let accessToken: String
+        let refreshToken: String
+        let expiresIn: TimeInterval
+    }
+
+    private struct ErrorAnswer: Decodable {
+        let error: String
+    }
+
+    private static func form(_ fields: [String: String]) -> Data {
+        var allowed = CharacterSet.alphanumerics
+        allowed.insert(charactersIn: "-._~")
+        let body = fields
+            .sorted { $0.key < $1.key }
+            .map { "\($0.key)=\($0.value.addingPercentEncoding(withAllowedCharacters: allowed) ?? "")" }
+            .joined(separator: "&")
+        return Data(body.utf8)
+    }
+}

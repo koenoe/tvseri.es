@@ -12,6 +12,10 @@ public struct Home: Decodable, Sendable, Equatable {
         case topPicks = "top-picks"
         case pickOne = "pick-one"
         case hiddenGems = "hidden-gems"
+        /// Today's feature: `Section.feature` carries it.
+        case feature
+        /// Today's toy: `Section.toy` carries it.
+        case toy
         case unknown
     }
 
@@ -53,6 +57,11 @@ public struct Home: Decodable, Sendable, Equatable {
         public var subtitle: String
         /// "Top Picks for November".
         public var title: String
+        /// The feature, in a `feature` section; nil elsewhere and from a
+        /// server that predates it.
+        public var feature: Feature?
+        /// The toy, in a `toy` section; nil elsewhere.
+        public var toy: Toy?
     }
 
     /// `YYYY-MM-DD` (UTC): the day Home is for.
@@ -66,7 +75,16 @@ public struct Home: Decodable, Sendable, Equatable {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         day = try container.decode(String.self, forKey: .day)
-        sections = try container.decode([Section].self, forKey: .sections).filter { $0.kind != .unknown }
+        // A kind this build doesn't know, or a feature or toy of one, is
+        // skipped: the page leaves out what it can't draw.
+        sections = try container.decode([Section].self, forKey: .sections).filter { section in
+            switch section.kind {
+            case .unknown: false
+            case .feature: section.feature.map { $0.kind != .unknown } ?? false
+            case .toy: section.toy.map { $0.kind != .unknown } ?? false
+            default: true
+            }
+        }
     }
 }
 

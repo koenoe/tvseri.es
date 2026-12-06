@@ -1,0 +1,126 @@
+import Foundation
+
+extension Home {
+    /// Today's toy (the web's `Toy`): one kind a day, in the words the web's
+    /// card draws (`contract/app/home/toy-*.json`). A kind this build doesn't
+    /// know draws nothing.
+    public struct Toy: Decodable, Sendable, Equatable {
+        public enum Kind: String, OpenEnum {
+            case connectedBy = "connected-by"
+            case versus
+            case whatsOn = "whats-on"
+            case whereSet = "where-set"
+            case unknown
+        }
+
+        /// Connected by: chains of series and the people between them.
+        public struct ConnectedBy: Decodable, Sendable, Equatable {
+            public struct Node: Decodable, Sendable, Equatable {
+                public enum Kind: String, OpenEnum {
+                    case show, person, unknown
+                }
+
+                public var id: Int
+                /// A show's poster or a person's face.
+                public var image: String
+                public var kind: Kind
+                /// What VoiceOver says.
+                public var label: String
+                public var name: String
+                /// "Hal · Walter White"; '' for a show.
+                public var roles: String
+            }
+
+            public struct Path: Decodable, Sendable, Equatable {
+                public var nodes: [Node]
+                /// "Malcolm in the Middle to Better Call Saul, in 2 steps".
+                public var title: String
+            }
+
+            public var paths: [Path]
+        }
+
+        /// Versus: two similar series side by side.
+        public struct Versus: Decodable, Sendable, Equatable {
+            public struct Side: Decodable, Sendable, Equatable {
+                public var id: Int
+                public var poster: String
+                public var title: String
+            }
+
+            public struct Row: Decodable, Sendable, Equatable {
+                public enum Winner: String, OpenEnum {
+                    case left, right, unknown
+                }
+
+                /// "Score", "Seasons", "Episodes", "On air".
+                public var label: String
+                public var left: String
+                public var right: String
+                /// nil for a tie or a row without one.
+                public var winner: Winner?
+            }
+
+            public struct Pair: Decodable, Sendable, Equatable {
+                public var left: Side
+                public var right: Side
+                public var rows: [Row]
+            }
+
+            /// "Tap the one you would start".
+            public var hint: String
+            /// "Similar. Which first?".
+            public var line: String
+            public var pairs: [Pair]
+        }
+
+        /// What's on: channels, each a network and a series.
+        public struct WhatsOn: Decodable, Sendable, Equatable {
+            public struct Network: Decodable, Sendable, Equatable {
+                /// The square icon, or ''.
+                public var icon: String
+                public var id: Int
+                public var name: String
+                /// The wide logo, or '' (the name is written).
+                public var wordmark: String
+            }
+
+            public struct Channel: Decodable, Sendable, Equatable {
+                /// "Channel 01, HBO: The Wire", for VoiceOver.
+                public var label: String
+                public var network: Network
+                /// "01".
+                public var number: String
+                public var show: Tile
+            }
+
+            public var channels: [Channel]
+        }
+
+        /// Where are they set: places on a map, each with its series.
+        public struct WhereSet: Decodable, Sendable, Equatable {
+            public struct Place: Decodable, Sendable, Equatable {
+                /// "Set in Baltimore".
+                public var chip: String
+                public var lat: Double
+                public var lng: Double
+                public var name: String
+                /// The first is the day's pick.
+                public var shows: [Tile]
+                public var slug: String
+            }
+
+            public var places: [Place]
+            /// The featured place's index.
+            public var start: Int
+        }
+
+        public var kind: Kind
+        /// "Connected by", "Where are they set?".
+        public var label: String
+        public var connectedBy: ConnectedBy?
+        public var versus: Versus?
+        public var whatsOn: WhatsOn?
+        public var whereSet: WhereSet?
+    }
+}

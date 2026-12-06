@@ -7,6 +7,9 @@ on:
       - '**/*.md'
       - '.claude/**'
       - 'skills-lock.json'
+      # The iOS app ships through Xcode Cloud (ios.yml checks it); a change
+      # only there leaves every deployed service as it is
+      - 'apps/ios/**'
   # An urgent hotfix: run by hand on main with `skip-e2e` to deploy after the
   # gate alone. A push's run that is still in e2e holds the queue below, so
   # cancel that one first (safe: its deploy job hasn't started, no lock)

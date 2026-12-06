@@ -34,7 +34,10 @@
       "!.claude",
       "!**/design/icons",
       "!**/design/logo",
-      "!docs"
+      "!docs",
+      "!apps/ios",
+      "!contract/app",
+      "!contract/rules"
     ],
     "maxSize": 1572864
   },

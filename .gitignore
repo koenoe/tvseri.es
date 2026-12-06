@@ -29,6 +29,9 @@ dist
 *.p12
 *.pfx
 *.log
+# Apple signing keys and profiles
+*.p8
+*.mobileprovision
 
 # debug
 npm-debug.log*
@@ -84,3 +87,7 @@ playwright/.cache/
 apps/extension/dev-build/
 # the Chrome Web Store's upload, written by `extension-zip.ts --store`
 apps/extension/store-build/
+
+# Xcode (apps/ios)
+xcuserdata/
+DerivedData/

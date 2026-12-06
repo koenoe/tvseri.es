@@ -5,7 +5,7 @@ import PackageDescription
 // No UIKit or SwiftUI, so `swift test` runs on a Mac.
 let package = Package(
     name: "Core",
-    // macOS only so `swift test` runs on a Mac (and on CI's macos-26 runner).
+    // macOS only so `swift test` runs on a Mac (and on CI's Xcode 27 runner).
     platforms: [.iOS("27.1"), .macOS(.v15)],
     products: [
         .library(name: "Core", targets: ["Core"]),

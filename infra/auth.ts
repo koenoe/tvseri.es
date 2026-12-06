@@ -45,11 +45,10 @@ const authEmail = new sst.Linkable('AuthEmail', {
 });
 
 /**
- * The App Review demo sign-in code (apps/auth/src/lib/reviewCode.ts), read
- * only by the issuer, so it lives here. Set on production only:
- * `sst secret set AppReviewCode <6 digits> --stage production`. The
- * placeholder isn't 6 digits, so a stage without a value has it off and
- * still deploys.
+ * The App Review demo sign-in (apps/auth/src/lib/reviewCode.ts), read only
+ * by the issuer, so it lives here: `<address>:<6 digits>`, set on production
+ * only (deploy.yml, from the repo's APP_REVIEW_CODE). The placeholder isn't
+ * that shape, so a stage without a value has it off and still deploys.
  */
 const appReviewCode = new sst.Secret('AppReviewCode', 'off');
 

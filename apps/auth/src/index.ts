@@ -8,7 +8,6 @@ import {
   allowClient,
   CLIENT_ORIGINS,
   ISSUER_ORIGIN,
-  REVIEW_ADDRESS,
   SITE_URL,
 } from './lib/clients';
 import { CODE_TTL } from './lib/codeLifetime';
@@ -72,9 +71,8 @@ const app = createApp({
   edgeKey: readEdgeKey(),
   findOrCreateUser,
   fixedCode: createReviewCode({
-    address: REVIEW_ADDRESS,
-    code: readReviewCode(),
     production: Resource.App.stage === 'production',
+    value: readReviewCode(),
   }),
   formTargets: CLIENT_ORIGINS,
   google: GoogleOidcProvider({

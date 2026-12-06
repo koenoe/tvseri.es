@@ -23,10 +23,12 @@ STRING_CATALOG_GENERATE_SYMBOLS = YES
 ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES
 DEVELOPMENT_LANGUAGE = en-GB
 
-// Signing: automatic, no team yet (simulator builds sign to run locally).
-// The owner's Team ID goes here once the Developer Program is set up.
+// Signing: automatic, with the owner's team (public: it is also in the AASA).
+// Simulator builds sign to run locally and need no account or profile; device
+// and App Store builds are signed by Xcode Cloud, so no signing secret is in
+// the repo.
 CODE_SIGN_STYLE = Automatic
-DEVELOPMENT_TEAM =
+DEVELOPMENT_TEAM = DKH28E327P
 
 // The bundle id the App Store record and the AASA name (owner to confirm).
 TVS_BUNDLE_ID = es.tvseri.app

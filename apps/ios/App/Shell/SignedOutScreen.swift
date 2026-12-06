@@ -14,7 +14,7 @@ struct SignedOutScreen: View {
 
     @Environment(\.pose) private var pose
     @State private var visibleHeight: CGFloat = 0
-    @State private var foldStart: CGFloat?
+    @Environment(\.leadingPane) private var leadingPane
 
     /// The still's calm area, measured on the web (`SIGN_IN_STILL.ground`).
     static let ground = Color(.sRGB, red: 0x16 / 255, green: 0x19 / 255, blue: 0x1D / 255)
@@ -36,15 +36,16 @@ struct SignedOutScreen: View {
         } action: { _, height in
             visibleHeight = max(0, height)
         }
-        .onFoldStart { foldStart = $0 }
         .background(alignment: .top) { still }
         .background(Self.ground)
         .overlay(alignment: .bottomTrailing) {
-            if pose == .wide {
-                StillCredit()
-                    .padding(.trailing, Spacing.page)
-                    .padding(.bottom, Spacing.s32)
-            }
+            // Open wide the credit moves from under the words to the corner:
+            // shown or hidden in place, so folding keeps one tree.
+            StillCredit()
+                .padding(.trailing, Spacing.page)
+                .padding(.bottom, Spacing.s32)
+                .opacity(pose == .wide ? 1 : 0)
+                .accessibilityHidden(pose != .wide)
         }
     }
 
@@ -60,22 +61,27 @@ struct SignedOutScreen: View {
                 // ground: the top's, then from the foot (phone) or the left
                 // and the foot (desktop, open wide).
                 LinearGradient(stops: [.init(color: .black.opacity(0.5), location: 0), .init(color: .black.opacity(0), location: 0.2)], startPoint: .top, endPoint: .bottom)
-                if pose == .wide {
-                    LinearGradient(stops: [.init(color: Self.ground.opacity(0.95), location: 0), .init(color: Self.ground.opacity(0.86), location: 0.32), .init(color: Self.ground.opacity(0), location: 0.64)], startPoint: .leading, endPoint: .trailing)
-                    LinearGradient(stops: [.init(color: Self.ground.opacity(0.92), location: 0), .init(color: Self.ground.opacity(0), location: 0.44)], startPoint: .bottom, endPoint: .top)
-                } else {
-                    LinearGradient(stops: [.init(color: Self.ground, location: 0), .init(color: Self.ground.opacity(0.9), location: 0.36), .init(color: Self.ground.opacity(0), location: 0.74)], startPoint: .bottom, endPoint: .top)
-                }
+                // The left scrim open wide only; the foot's stops per pose.
+                LinearGradient(stops: [.init(color: Self.ground.opacity(0.95), location: 0), .init(color: Self.ground.opacity(0.86), location: 0.32), .init(color: Self.ground.opacity(0), location: 0.64)], startPoint: .leading, endPoint: .trailing)
+                    .opacity(pose == .wide ? 1 : 0)
+                LinearGradient(stops: footScrim, startPoint: .bottom, endPoint: .top)
             }
             .ignoresSafeArea()
             .accessibilityHidden(true)
+    }
+
+    /// The foot's scrim: the desktop's open wide, the phone's otherwise.
+    private var footScrim: [Gradient.Stop] {
+        pose == .wide
+            ? [.init(color: Self.ground.opacity(0.92), location: 0), .init(color: Self.ground.opacity(0), location: 0.44)]
+            : [.init(color: Self.ground, location: 0), .init(color: Self.ground.opacity(0.9), location: 0.36), .init(color: Self.ground.opacity(0), location: 0.74)]
     }
 
     /// The web's phone frame, the top 520 pt.
     private var stillHeight: CGFloat { 520 }
 
     private var wordsWidth: CGFloat {
-        let width = foldStart.map { max(0, $0 - Spacing.page) } ?? .infinity
+        let width = leadingPane ?? .infinity
         return min(width, Spacing.readingWidth)
     }
 }

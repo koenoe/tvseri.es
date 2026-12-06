@@ -1,4 +1,5 @@
 #if DEBUG
+import Core
 import Foundation
 import SwiftUI
 
@@ -7,6 +8,7 @@ import SwiftUI
 struct LaunchOptions: Equatable {
     var searchQuery: String?
     var openSeries: Int?
+    var openEpisode: Episode.Ref?
 
     static var fromArguments: LaunchOptions {
         let arguments = ProcessInfo.processInfo.arguments
@@ -14,7 +16,12 @@ struct LaunchOptions: Equatable {
             guard let index = arguments.firstIndex(of: flag), arguments.indices.contains(index + 1) else { return nil }
             return arguments[index + 1]
         }
-        return LaunchOptions(searchQuery: value("-TVSSearch"), openSeries: value("-TVSOpenSeries").flatMap(Int.init))
+        let episode = value("-TVSOpenEpisode")?.split(separator: ":").compactMap { Int($0) }
+        return LaunchOptions(
+            searchQuery: value("-TVSSearch"),
+            openSeries: value("-TVSOpenSeries").flatMap(Int.init),
+            openEpisode: episode.flatMap { $0.count == 2 ? Episode.Ref(seasonNumber: $0[0], episodeNumber: $0[1]) : nil }
+        )
     }
 }
 

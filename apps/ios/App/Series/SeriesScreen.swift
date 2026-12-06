@@ -35,6 +35,9 @@ private struct SeriesContent: View {
     @State private var pose = Pose.closed
     @State private var foldX: CGFloat = 0
     @Namespace private var episodes
+    #if DEBUG
+    @Environment(\.launchOptions) private var launchOptions
+    #endif
 
     var body: some View {
         content
@@ -59,6 +62,15 @@ private struct SeriesContent: View {
             .sheet(item: $sheet) { sheet in
                 sheetContent(sheet)
             }
+            #if DEBUG
+            // Debug's start: `-TVSOpenEpisode 4:1` opens that episode's sheet
+            // once the series is in (UI tests and screenshots).
+            .task(id: page.series?.id) {
+                if page.series != nil, let ref = launchOptions.openEpisode, sheet == nil {
+                    sheet = .episode(ref)
+                }
+            }
+            #endif
     }
 
     @ViewBuilder private var content: some View {

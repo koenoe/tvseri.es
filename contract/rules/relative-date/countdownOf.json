@@ -1,0 +1,83 @@
+{
+  "cases": [
+    {
+      "daysToGo": -3,
+      "expected": {
+        "count": 0,
+        "unit": "today"
+      }
+    },
+    {
+      "daysToGo": 0,
+      "expected": {
+        "count": 0,
+        "unit": "today"
+      }
+    },
+    {
+      "daysToGo": 1,
+      "expected": {
+        "count": 1,
+        "unit": "day"
+      }
+    },
+    {
+      "daysToGo": 2,
+      "expected": {
+        "count": 2,
+        "unit": "day"
+      }
+    },
+    {
+      "daysToGo": 13,
+      "expected": {
+        "count": 13,
+        "unit": "day"
+      }
+    },
+    {
+      "daysToGo": 14,
+      "expected": {
+        "count": 2,
+        "unit": "week"
+      }
+    },
+    {
+      "daysToGo": 20,
+      "expected": {
+        "count": 3,
+        "unit": "week"
+      }
+    },
+    {
+      "daysToGo": 90,
+      "expected": {
+        "count": 13,
+        "unit": "week"
+      }
+    },
+    {
+      "daysToGo": 91,
+      "expected": {
+        "count": 3,
+        "unit": "month"
+      }
+    },
+    {
+      "daysToGo": 200,
+      "expected": {
+        "count": 7,
+        "unit": "month"
+      }
+    },
+    {
+      "daysToGo": 365,
+      "expected": {
+        "count": 12,
+        "unit": "month"
+      }
+    }
+  ],
+  "description": "Days to go as a count and unit: today (0 or less), days under two weeks, weeks under 13 weeks, then months (30.44 days, rounded).",
+  "rule": "countdownOf"
+}

@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 
 import CircleButton from '@/components/ui/button/CircleButton';
 import { chevronDownGlyph } from '@/components/ui/icon/glyphs';
+import { CHANNEL_DOWN, CHANNEL_UP } from '@/lib/home/whatsOn';
 
 export default function ChannelArrows({
   current,
@@ -16,12 +17,12 @@ export default function ChannelArrows({
       <CircleButton
         className="[&>svg]:rotate-180"
         icon={chevronDownGlyph}
-        label="Channel up"
+        label={CHANNEL_UP}
         onClick={up}
       />
       <CircleButton
         icon={chevronDownGlyph}
-        label="Channel down"
+        label={CHANNEL_DOWN}
         onClick={down}
       />
     </>

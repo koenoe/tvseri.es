@@ -7,6 +7,18 @@ import * as v from 'valibot';
  * server adds is an unknown value the app skips (`isAdditive`).
  */
 
+/**
+ * One fact of a meta line with its kind, for its icon: `date` the calendar
+ * ("2025", "Wed Nov 11", "Dec 2"), `seasons` the seasons icon ("5
+ * seasons", and a release or premiere's "Full season", "Season 4"),
+ * `genres` the tag ("Comedy", "Comedy, Drama"). A picklist: a kind a later
+ * server adds is one the app draws without an icon
+ */
+export const AppFactSchema = v.strictObject({
+  kind: v.picklist(['date', 'genres', 'seasons']),
+  text: v.string(),
+});
+
 /** A person as a list draws them: face, name, the role or character */
 export const AppPersonSchema = v.strictObject({
   id: v.number(),

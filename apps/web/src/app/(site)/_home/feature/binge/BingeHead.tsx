@@ -2,14 +2,12 @@
 
 import Image from 'next/image';
 import { useState } from 'react';
-
 import CrossFade from '@/components/motion/CrossFade';
 import Button from '@/components/ui/button/Button';
 import { refreshGlyph } from '@/components/ui/icon/glyphs';
-
 import { type BingeChoice, bingeFacts } from '@/lib/home/bingeChoices';
+import { ANOTHER_LABEL } from '@/lib/home/bingeCopy';
 import {
-  ANOTHER_LABEL,
   BINGE_ANOTHER,
   BINGE_ANOTHER_LABEL,
   BINGE_HEAD,

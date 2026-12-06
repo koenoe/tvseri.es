@@ -1,7 +1,6 @@
 import cn from '@/lib/cn';
 
 import { MOMENT_CARD } from '../../frame';
-import type { NightsMode, PerNight } from './plan';
 
 /**
  * The Binge calculator's layout, shared by the island (`BingeCalculator`
@@ -11,9 +10,6 @@ import type { NightsMode, PerNight } from './plan';
  * One DOM order, head, hero, ladder, switches, button: a phone stacks it;
  * from lg the ladder's panel moves right, beside the rest.
  */
-
-export const DEFAULT_PER_NIGHT: PerNight = 2;
-export const DEFAULT_MODE: NightsMode = 'every';
 
 /**
  * The breaker card, airier than `MOMENT_CARD` (an override: the date is the
@@ -49,12 +45,10 @@ export const BINGE_SHOW_FACTS = 'truncate text-meta text-white/60 tabular-nums';
 export const BINGE_ANOTHER =
   'after:absolute after:-inset-1 max-lg:w-9 max-lg:px-0 max-lg:has-[>svg:first-child]:pl-0';
 export const BINGE_ANOTHER_LABEL = 'max-lg:hidden';
-export const ANOTHER_LABEL = 'Another series';
 
 export const BINGE_HERO = cn(LEFT, 'mt-8 flex flex-col lg:mt-10');
 
 export const BINGE_HERO_KICKER = 'text-meta font-medium text-white/60';
-export const DONE_LABEL = 'All done';
 
 /**
  * The date: the one big line, 1–2px left so it sits on the poster's edge
@@ -84,8 +78,6 @@ export const BINGE_WELL_TITLE =
   'text-tile-title whitespace-nowrap text-white tabular-nums lg:text-[16px]/6';
 export const BINGE_WELL_NOTE =
   'text-[12px]/[18px] whitespace-nowrap text-white/60 lg:text-meta';
-export const WELL_NOTE = 'When each one is done';
-export const WELL_NOTE_GROUPED = 'seasons in fives';
 
 /** Wider label and date columns for groups ("S11–15", "Nov ’27") */
 export const LADDER_COLUMNS = {
@@ -116,10 +108,6 @@ export const LADDER_BAR_HEIGHT = 'h-2 lg:h-2.5';
 export const LADDER_HALF_ROW = 'mt-1 h-6';
 
 export const BINGE_CONTROLS = cn(LEFT, 'mt-8 flex flex-col gap-5 lg:mt-10');
-
-export const EACH_NIGHT_LABEL = 'Each night';
-export const EACH_NIGHT_NOTE = '· where it lands';
-export const NIGHTS_LABEL = 'Nights';
 
 export const BINGE_OPEN = cn(
   LEFT,

@@ -6,6 +6,7 @@ import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import TileLink from '@/components/ui/tile/TileLink';
 import TitleArt from '@/components/ui/title/TitleArt';
+import { openLabel } from '@/lib/home/homeCopy';
 import {
   countdownChip,
   countdownDate,
@@ -31,7 +32,7 @@ export default function CountdownBody({
   const { daysAway, series } = premiere;
   const fill: CSSProperties = { width: `${countdownFill(daysAway)}%` };
   const dot: CSSProperties = { left: `${countdownFill(daysAway)}%` };
-  const open = `Open ${series.title}`;
+  const open = openLabel(series.title);
   const chip = countdownChip(daysAway);
   const href = showPath(series.id, series.slug);
   return (

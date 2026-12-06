@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 
-import { AppPersonSchema, AppSeasonToneSchema } from './parts';
+import { AppFactSchema, AppPersonSchema, AppSeasonToneSchema } from './parts';
 
 /**
  * A season in the season menu, the same for everyone: the state says
@@ -64,11 +64,13 @@ export const AppSeriesSchema = v.strictObject({
       url: v.nullable(v.string()),
     }),
   ),
-  /** The Information block, in the web's order */
   information: v.array(
     v.strictObject({ label: v.string(), value: v.string() }),
   ),
   keywords: v.array(v.string()),
+  /** The Information block, in the web's order */
+  /** `facts` with each one's kind, for its icon (`HeroMeta`) */
+  meta: v.array(AppFactSchema),
   /**
    * The Information block's network logo; null without a network. Its name
    * stands in when `logo` is ''. The web draws it in a 96 × 32 box, left

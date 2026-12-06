@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
+import { openLabel } from '@/lib/home/homeCopy';
 import type { ControlStatesRead } from '@/lib/marking/controlState';
 import showPath from '@/lib/routing/showPath';
 import {
@@ -48,13 +49,13 @@ type Props = Readonly<{
  */
 export default function PickResult({ card, onRoll, rolling, states }: Props) {
   const href = showPath(card.id, card.slug);
-  const openLabel = `Open ${card.title}`;
+  const open = openLabel(card.title);
   const settling = rolling || undefined;
   return (
     <div aria-live="polite" className={RESULT}>
       <CrossFade className={RESULT_TEXT} swapKey={card.id}>
         <h3 className={RESULT_TITLE}>
-          <Link aria-label={openLabel} data-deck-link href={href}>
+          <Link aria-label={open} data-deck-link href={href}>
             {card.title}
           </Link>
         </h3>

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   becauseYouWatchedTitle,
   moreGenreTitle,
+  openLabel,
   topPicksTitle,
 } from './homeCopy';
 
@@ -16,5 +17,11 @@ describe('Home’s titles', () => {
       'Because you watched Severance',
     );
     expect(moreGenreTitle('Drama')).toBe('More Drama');
+  });
+});
+
+describe('openLabel', () => {
+  it('names the series a card opens', () => {
+    expect(openLabel('The Wire')).toBe('Open The Wire');
   });
 });

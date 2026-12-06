@@ -1,3 +1,5 @@
+import { gzipSync } from 'node:zlib';
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FIXTURE_TODAY } from '../../../../../e2e/fixtures/home/base.ts';
@@ -22,8 +24,12 @@ const { GET } = await import('./route');
 const home = (viewer?: string | null) =>
   GET(appRequest('/home', { viewer }), undefined);
 
+/** The stub API as `fetch`, before a test changes it */
+let stubFetch: typeof fetch | undefined;
+
 beforeEach(async () => {
   await useStubApi();
+  stubFetch = vi.mocked(fetch).getMockImplementation();
   // Home's stub builds its day's moments for its own today (`FIXTURE_TODAY`)
   vi.setSystemTime(Date.parse(`${FIXTURE_TODAY}T12:00:00Z`));
   authClient.verify.mockImplementation(verifyStubToken);
@@ -70,7 +76,8 @@ function plannedKinds(
   kinds: Readonly<{ feature?: string; toy?: string }>,
   change: (path: string, body: unknown) => unknown = (_, body) => body,
 ) {
-  const stub = vi.mocked(fetch).getMockImplementation();
+  // over the stub itself, so a second call replaces the first
+  const stub = stubFetch;
   vi.mocked(fetch).mockImplementation(async (input, init) => {
     const url = new URL(String(input));
     const kind =
@@ -160,6 +167,11 @@ describe('GET /api/app/home', () => {
       line: 'Vince Gilligan’s first show since Better Call Saul',
       logo: 'https://image.tmdb.org/t/p/w500/ds_pluribus_logo.png',
       logoRatio: 2.5,
+      meta: [
+        { kind: 'date', text: '2025' },
+        { kind: 'seasons', text: '1 season' },
+        { kind: 'genres', text: 'Sci-Fi & Fantasy' },
+      ],
       poster:
         'https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_pluribus_p.jpg',
       title: 'Pluribus',
@@ -177,6 +189,7 @@ describe('GET /api/app/home', () => {
     expect(newThisWeek.items[1]).toMatchObject({
       facts: ['Crime'],
       label: 'Season 3 premiere · Nov 6',
+      meta: [{ kind: 'genres', text: 'Crime' }],
       title: 'Sneaky Pete',
     });
     // the countdown ("Tonight") is the app's, from the air day
@@ -184,6 +197,11 @@ describe('GET /api/app/home', () => {
       airDate: '2026-11-11',
       facts: ['Wed Nov 11', 'Full season'],
       label: 'Season 7 premiere',
+      // the release ("Full season") is drawn with the seasons icon, as on the ticket
+      meta: [
+        { kind: 'date', text: 'Wed Nov 11' },
+        { kind: 'seasons', text: 'Full season' },
+      ],
       title: 'Mocro Maffia',
     });
     await expectContract('home', 'signed-out', body);
@@ -259,6 +277,101 @@ describe('GET /api/app/home', () => {
         expect.objectContaining({ code: 'E01', episodeNumber: 1 }),
       ]),
       title: expect.stringMatching(/, season \d+ in stills$/),
+    });
+  });
+
+  it('plans the Binge calculator’s every pace from the answer’s day, and stays small', async () => {
+    plannedKinds({ feature: 'binge' });
+    const text = await (await home(null)).text();
+    const { sections } = JSON.parse(text) as {
+      sections: ReadonlyArray<{ feature: Json | null; kind: string }>;
+    };
+    const binge = sections.find((section) => section.kind === 'feature')
+      ?.feature?.binge as {
+      choices: ReadonlyArray<{
+        open: string;
+        plans: ReadonlyArray<{
+          line: string[];
+          nights: string;
+          perNight: number;
+        }>;
+      }>;
+      words: Json;
+    };
+    expect(binge.words).toMatchObject({
+      defaults: { nights: 'every', perNight: 2 },
+      tonight: 'Tonight',
+    });
+    for (const choice of binge.choices) {
+      expect(choice.open).toMatch(/^Open /);
+      expect(
+        new Set(choice.plans.map((plan) => `${plan.perNight} ${plan.nights}`))
+          .size,
+      ).toBe(12);
+    }
+    const [first] = binge.choices;
+    expect(first?.plans[0]).toMatchObject({
+      line: [
+        expect.stringMatching(/ a night$/),
+        'every night',
+        expect.any(String),
+      ],
+      nights: 'every',
+      perNight: 1,
+    });
+    // every plan rides along: still a few KB over the wire
+    expect(gzipSync(text).length).toBeLessThan(16_000);
+  });
+
+  it('carries each toy’s control words, as the web’s cards word them', async () => {
+    const toyOf = async (kind: string) => {
+      plannedKinds({ toy: kind }, withoutPicked);
+      const { toy } = await sectionsOf(await home(null));
+      return toy?.toy as unknown as Record<
+        string,
+        Json & { [key: string]: unknown }
+      >;
+    };
+    const versus = (await toyOf('versus')).versus;
+    expect(versus).toMatchObject({
+      another: 'Another pair',
+      pairs: expect.arrayContaining([
+        expect.objectContaining({
+          left: expect.objectContaining({
+            open: expect.stringMatching(/^Open /),
+          }),
+        }),
+      ]),
+    });
+    const whatsOn = (await toyOf('whats-on')).whatsOn;
+    expect(whatsOn).toMatchObject({
+      channels: expect.arrayContaining([
+        expect.objectContaining({ number: '01', screen: 'CH 01' }),
+      ]),
+      down: 'Channel down',
+      list: 'Channels',
+      up: 'Channel up',
+    });
+    const whereSet = (await toyOf('where-set')).whereSet as {
+      map: string;
+      places: ReadonlyArray<{
+        links: ReadonlyArray<{ label: string; open: string }>;
+        name: string;
+        next: string;
+        shows: ReadonlyArray<{ title: string }>;
+      }>;
+    };
+    expect(whereSet.map).toBe('Map of where series are set');
+    const [place] = whereSet.places;
+    expect(place?.next).toBe(`Next series set in ${place?.name}`);
+    expect(place?.links).toEqual(
+      place?.shows.map((show) => ({
+        label: `${show.title}, set in ${place.name}`,
+        open: `Open ${show.title}`,
+      })),
+    );
+    expect((await toyOf('connected-by')).connectedBy).toMatchObject({
+      another: 'Another path',
     });
   });
 

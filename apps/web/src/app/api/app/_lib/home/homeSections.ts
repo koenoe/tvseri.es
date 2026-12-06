@@ -34,7 +34,11 @@ const spotlightTile = (
   const slide = toSlide(series, index, day);
   return tile(series, {
     color: slide.color,
-    facts: factsOf(slide.year, slide.seasons, slide.genre),
+    ...factsOf(
+      ['date', slide.year],
+      ['seasons', slide.seasons],
+      ['genres', slide.genre],
+    ),
     label: slide.rank,
     line: slide.hook,
   });
@@ -47,14 +51,18 @@ const spotlightTile = (
 const pickTile = (series: TvSeries, day: string): AppHomeTile => {
   const meta = pickMeta(series);
   return tile(series, {
-    facts: factsOf(meta.year, meta.seasons, meta.genre),
+    ...factsOf(
+      ['date', meta.year],
+      ['seasons', meta.seasons],
+      ['genres', meta.genre],
+    ),
     line: pickWhy(series, day, 'dated'),
   });
 };
 
 const newThisWeekTile = (release: NewRelease): AppHomeTile =>
   tile(release.series, {
-    facts: factsOf(firstGenre(release.series)),
+    ...factsOf(['genres', firstGenre(release.series)]),
     label: releaseLine(release),
   });
 
@@ -62,7 +70,10 @@ const newThisWeekTile = (release: NewRelease): AppHomeTile =>
 const premiereTile = (premiere: Premiere): AppHomeTile =>
   tile(premiere.series, {
     airDate: premiere.date,
-    facts: factsOf(ticketDate(premiere.date), releaseLabel(premiere.release)),
+    ...factsOf(
+      ['date', ticketDate(premiere.date)],
+      ['seasons', releaseLabel(premiere.release)],
+    ),
     label: kindLabel(premiere.kind, premiere.seasonNumber),
   });
 
@@ -132,7 +143,7 @@ function fillingOf(
       if (isUnavailable(section.data)) {
         return null;
       }
-      const feature = appFeature(section.data);
+      const feature = appFeature(section.data, day);
       return feature ? { feature } : undefined;
     }
     case 'toy': {

@@ -4,27 +4,55 @@ import type {
   ConnectedPath,
   Feature,
   Toy,
-  TvSeries,
+  VersusSide,
+  WherePlace,
 } from '@tvseri.es/schemas';
 
 import { archiveLine, archiveWhy } from '@/lib/home/archiveLine';
-import { bingeChoices, bingeFacts } from '@/lib/home/bingeChoices';
-import { pathTitle, personLabel, roleLine } from '@/lib/home/connectedByCopy';
+import {
+  ANOTHER_PATH_LABEL,
+  pathTitle,
+  personLabel,
+  roleLine,
+} from '@/lib/home/connectedByCopy';
 import { deckCopy } from '@/lib/home/didYouKnowFacts';
-import { COUNTDOWN_TITLE, FEATURE_TITLE, TOY_TITLE } from '@/lib/home/homeCopy';
+import {
+  COUNTDOWN_TITLE,
+  FEATURE_TITLE,
+  openLabel,
+  TOY_TITLE,
+} from '@/lib/home/homeCopy';
 import { countdownDate, countdownSeason } from '@/lib/home/premiereFormat';
 import {
   seasonFacts,
   seasonInStills,
   seasonStills,
 } from '@/lib/home/stillsCopy';
-import { VERSUS_HINT, VERSUS_LINE } from '@/lib/home/versusCopy';
+import {
+  ANOTHER_PAIR_LABEL,
+  VERSUS_HINT,
+  VERSUS_LINE,
+} from '@/lib/home/versusCopy';
 import { compareRows } from '@/lib/home/versusRows';
 import { endOf, startOf } from '@/lib/home/viewerPaths';
-import { channelLabel, channelNumber } from '@/lib/home/whatsOn';
-import { setIn } from '@/lib/home/whereSetCopy';
+import {
+  CHANNEL_DOWN,
+  CHANNEL_UP,
+  CHANNELS_LABEL,
+  channelLabel,
+  channelNumber,
+  channelScreen,
+} from '@/lib/home/whatsOn';
+import {
+  MAP_LABEL,
+  nextSetIn,
+  previousSetIn,
+  setIn,
+  setInLabel,
+} from '@/lib/home/whereSetCopy';
 
-import { showTile } from './homeTile';
+import { appBinge } from './homeBinge';
+import { factsOf, showTile } from './homeTile';
 
 /**
  * The day's feature and toy as the app's answer, in the words the web's
@@ -52,30 +80,6 @@ const NO_TOY: ToyParts = {
 
 type Of<K extends Feature['kind']> = Extract<Feature, Readonly<{ kind: K }>>;
 
-/** The calculator's shows (`bingeChoices`), each with its series' tile */
-function binge(feature: Of<'binge'>): FeatureParts['binge'] {
-  const series = new Map<number, TvSeries>([
-    [feature.series.id, feature.series],
-    ...(feature.shows ?? []).map(
-      (show) => [show.series.id, show.series] as const,
-    ),
-  ]);
-  const choices = bingeChoices(feature).flatMap((choice) => {
-    const show = series.get(choice.id);
-    return show
-      ? [
-          {
-            facts: bingeFacts(choice),
-            runtime: choice.runtime,
-            seasons: [...choice.seasons],
-            show: showTile(show),
-          },
-        ]
-      : [];
-  });
-  return choices.length > 0 ? { choices } : null;
-}
-
 /** Never without artwork, as the web's Countdown (the API leaves those out) */
 function countdown(feature: Of<'countdown'>): FeatureParts['countdown'] {
   const items = feature.premieres
@@ -83,10 +87,10 @@ function countdown(feature: Of<'countdown'>): FeatureParts['countdown'] {
     .map((premiere) =>
       showTile(premiere.series, {
         airDate: premiere.date,
-        facts: [
-          countdownDate(premiere.date),
-          countdownSeason(premiere.kind, premiere.seasonNumber),
-        ],
+        ...factsOf(
+          ['date', countdownDate(premiere.date)],
+          ['seasons', countdownSeason(premiere.kind, premiere.seasonNumber)],
+        ),
       }),
     );
   return items.length > 0 ? { items } : null;
@@ -125,7 +129,7 @@ function stills({
   };
 }
 
-function featureParts(feature: Feature): FeatureParts | null {
+function featureParts(feature: Feature, day: string): FeatureParts | null {
   switch (feature.kind) {
     case 'archive':
       return {
@@ -137,7 +141,7 @@ function featureParts(feature: Feature): FeatureParts | null {
         },
       };
     case 'binge': {
-      const part = binge(feature);
+      const part = appBinge(feature, day);
       return part ? { ...NO_FEATURE, binge: part } : null;
     }
     case 'countdown': {
@@ -153,9 +157,15 @@ function featureParts(feature: Feature): FeatureParts | null {
   }
 }
 
-/** Today's feature as the app draws it; null when the web draws nothing */
-export function appFeature(feature: Feature): AppHomeFeature | null {
-  const parts = featureParts(feature);
+/**
+ * Today's feature as the app draws it, for `day` (the Binge calculator's
+ * tonight); null when the web draws nothing
+ */
+export function appFeature(
+  feature: Feature,
+  day: string,
+): AppHomeFeature | null {
+  const parts = featureParts(feature, day);
   if (!parts) {
     return null;
   }
@@ -176,6 +186,7 @@ const nodesOf = (path: ConnectedPath) =>
         kind: 'show' as const,
         label: node.series.title,
         name: node.series.title,
+        open: openLabel(node.series.title),
         roles: '',
       };
     }
@@ -187,9 +198,36 @@ const nodesOf = (path: ConnectedPath) =>
       kind: 'person' as const,
       label: personLabel(person.name, roles),
       name: person.name,
+      open: '',
       roles,
     };
   });
+
+const versusSide = (side: VersusSide) => ({
+  id: side.id,
+  open: openLabel(side.title),
+  poster: side.posterImage,
+  title: side.title,
+});
+
+/** A place's series (the day's pick first), with the tile's words */
+const placeOf = (place: WherePlace) => {
+  const shows = [place.series, ...place.others];
+  return {
+    chip: setIn(place.name),
+    lat: place.lat,
+    links: shows.map((series) => ({
+      label: setInLabel(series.title, place.name),
+      open: openLabel(series.title),
+    })),
+    lng: place.lng,
+    name: place.name,
+    next: nextSetIn(place.name),
+    previous: previousSetIn(place.name),
+    shows: shows.map((series) => showTile(series)),
+    slug: place.slug,
+  };
+};
 
 function toyParts(toy: Toy): ToyParts | null {
   switch (toy.kind) {
@@ -198,6 +236,7 @@ function toyParts(toy: Toy): ToyParts | null {
         ? {
             ...NO_TOY,
             connectedBy: {
+              another: ANOTHER_PATH_LABEL,
               paths: toy.paths.map((path) => ({
                 nodes: nodesOf(path),
                 title: pathTitle(
@@ -214,19 +253,12 @@ function toyParts(toy: Toy): ToyParts | null {
         ? {
             ...NO_TOY,
             versus: {
+              another: ANOTHER_PAIR_LABEL,
               hint: VERSUS_HINT,
               line: VERSUS_LINE.signedOut,
               pairs: toy.pairs.map((pair) => ({
-                left: {
-                  id: pair.left.id,
-                  poster: pair.left.posterImage,
-                  title: pair.left.title,
-                },
-                right: {
-                  id: pair.right.id,
-                  poster: pair.right.posterImage,
-                  title: pair.right.title,
-                },
+                left: versusSide(pair.left),
+                right: versusSide(pair.right),
                 rows: compareRows(pair).map((row) => ({ ...row })),
               })),
             },
@@ -247,8 +279,13 @@ function toyParts(toy: Toy): ToyParts | null {
                   wordmark: network.wordmark,
                 },
                 number: channelNumber(index),
+                open: openLabel(series.title),
+                screen: channelScreen(channelNumber(index)),
                 show: showTile(series),
               })),
+              down: CHANNEL_DOWN,
+              list: CHANNELS_LABEL,
+              up: CHANNEL_UP,
             },
           }
         : null;
@@ -257,16 +294,8 @@ function toyParts(toy: Toy): ToyParts | null {
         ? {
             ...NO_TOY,
             whereSet: {
-              places: toy.places.map((place) => ({
-                chip: setIn(place.name),
-                lat: place.lat,
-                lng: place.lng,
-                name: place.name,
-                shows: [place.series, ...place.others].map((series) =>
-                  showTile(series),
-                ),
-                slug: place.slug,
-              })),
+              map: MAP_LABEL,
+              places: toy.places.map(placeOf),
               start: Math.max(
                 0,
                 toy.places.findIndex((place) => place.slug === toy.featured),

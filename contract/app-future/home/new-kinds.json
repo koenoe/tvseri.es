@@ -16,6 +16,16 @@
           "line": "",
           "logo": "",
           "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2025"
+            },
+            {
+              "kind": "seasons",
+              "text": "1 season"
+            }
+          ],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_pluribus_p.jpg",
           "rating": "8.4",
           "title": "Pluribus"

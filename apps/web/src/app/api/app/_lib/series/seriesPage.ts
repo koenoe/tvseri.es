@@ -22,15 +22,19 @@ import {
 import { NO_RUNTIMES } from '@/lib/series/progress/progressLine';
 import { toShowSummary } from '@/lib/series/showSummary';
 
-/** The hero's meta line (`HeroMeta`): the year, the aired seasons, the genres */
-function factsOf(series: SeriesDetails): AppSeries['facts'] {
+/**
+ * The hero's meta line (`HeroMeta`): the year, the aired seasons, the
+ * genres, each with its kind, for its icon
+ */
+function metaOf(series: SeriesDetails): AppSeries['meta'] {
   const { airedSeasons } = seriesSeasons(series);
   const genres = series.genres.map((genre) => genre.name).join(', ');
-  return [
-    series.releaseYear,
-    airedSeasons > 0 ? plural(airedSeasons, 'season') : '',
-    genres,
-  ].filter(Boolean);
+  const facts = [
+    ['date', series.releaseYear],
+    ['seasons', airedSeasons > 0 ? plural(airedSeasons, 'season') : ''],
+    ['genres', genres],
+  ] as const;
+  return facts.flatMap(([kind, text]) => (text ? [{ kind, text }] : []));
 }
 
 /** The phone's face stack and its "+N" (`CastStack`) */
@@ -117,6 +121,7 @@ export async function toAppSeries(series: SeriesDetails): Promise<AppSeries> {
       loadRuntimes(series.id),
     ],
   );
+  const meta = metaOf(series);
   return {
     art: {
       backdrop: series.backdropImage ?? '',
@@ -127,7 +132,7 @@ export async function toAppSeries(series: SeriesDetails): Promise<AppSeries> {
     cast: isUnavailable(cast) ? null : castOf(cast),
     creators: series.createdBy.map(({ id, name }) => ({ id, name })),
     description: series.description ?? '',
-    facts: factsOf(series),
+    facts: meta.map(({ text }) => text),
     id: series.id,
     imdb: imdbOf(series.externalIds?.imdbId ?? null, rating),
     information: informationItems(
@@ -135,6 +140,7 @@ export async function toAppSeries(series: SeriesDetails): Promise<AppSeries> {
       isUnavailable(runtimes) ? NO_RUNTIMES : runtimes,
     ),
     keywords: isUnavailable(keywords) ? [] : keywords.map(({ name }) => name),
+    meta,
     network: networkOf(series),
     recommendations: isUnavailable(recommendations)
       ? []

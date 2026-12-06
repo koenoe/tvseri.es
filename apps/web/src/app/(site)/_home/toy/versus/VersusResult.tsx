@@ -5,6 +5,7 @@ import WatchlistToggle from '@/components/marking/WatchlistToggle';
 import CrossFade from '@/components/motion/CrossFade';
 import ButtonLink from '@/components/ui/button/ButtonLink';
 import { arrowRightGlyph } from '@/components/ui/icon/glyphs';
+import { openLabel } from '@/lib/home/homeCopy';
 import { VERSUS_HINT } from '@/lib/home/versusCopy';
 import showPath from '@/lib/routing/showPath';
 import {
@@ -34,7 +35,7 @@ function Actions({ series }: Readonly<{ series: VersusSide }>) {
         size="sm"
         variant="primary"
       >
-        {`Open ${series.title}`}
+        {openLabel(series.title)}
       </ButtonLink>
       <WatchlistToggle
         className={ACTION_PAIR_BUTTON}

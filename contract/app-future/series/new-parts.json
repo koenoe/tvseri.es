@@ -51,6 +51,20 @@
     }
   ],
   "keywords": ["chicago, illinois", "restaurant", "group therapy"],
+  "meta": [
+    {
+      "kind": "date",
+      "text": "2022"
+    },
+    {
+      "kind": "seasons",
+      "text": "5 seasons"
+    },
+    {
+      "kind": "genres",
+      "text": "Drama, Comedy"
+    }
+  ],
   "network": {
     "id": 453,
     "logo": "https://assets.test/img/ep_logo_hulu.png",

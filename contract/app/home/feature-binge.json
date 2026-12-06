@@ -19,6 +19,20 @@
           "line": "Vince Gilligan’s first show since Better Call Saul",
           "logo": "https://image.tmdb.org/t/p/w500/ds_pluribus_logo.png",
           "logoRatio": 2.5,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2025"
+            },
+            {
+              "kind": "seasons",
+              "text": "1 season"
+            },
+            {
+              "kind": "genres",
+              "text": "Sci-Fi & Fantasy"
+            }
+          ],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_pluribus_p.jpg",
           "title": "Pluribus"
         },
@@ -36,6 +50,20 @@
           "line": "Everyone in this town is hiding something.",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_task.png",
           "logoRatio": 4,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2025"
+            },
+            {
+              "kind": "seasons",
+              "text": "1 season"
+            },
+            {
+              "kind": "genres",
+              "text": "Crime"
+            }
+          ],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_task.jpg",
           "title": "Task"
         },
@@ -53,6 +81,20 @@
           "line": "A brilliant but troubled detective is put in charge of a new cold-case unit in the…",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_deptq.png",
           "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2025"
+            },
+            {
+              "kind": "seasons",
+              "text": "1 season"
+            },
+            {
+              "kind": "genres",
+              "text": "Crime"
+            }
+          ],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_deptq_p.jpg",
           "title": "Dept. Q"
         },
@@ -70,6 +112,20 @@
           "line": "Follow the staff of a Pittsburgh trauma centre through a single fifteen-hour shift, hour…",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_pitt.png",
           "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2025"
+            },
+            {
+              "kind": "seasons",
+              "text": "2 seasons"
+            },
+            {
+              "kind": "genres",
+              "text": "Drama"
+            }
+          ],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_pitt.jpg",
           "title": "The Pitt"
         },
@@ -87,6 +143,20 @@
           "line": "With Tom Hardy, Helen Mirren and Pierce Brosnan",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_mobland.png",
           "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2025"
+            },
+            {
+              "kind": "seasons",
+              "text": "1 season"
+            },
+            {
+              "kind": "genres",
+              "text": "Crime"
+            }
+          ],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_mobland.jpg",
           "title": "MobLand"
         },
@@ -104,6 +174,20 @@
           "line": "Ended: 5 seasons, 42 episodes",
           "logo": "",
           "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2016"
+            },
+            {
+              "kind": "seasons",
+              "text": "5 seasons"
+            },
+            {
+              "kind": "genres",
+              "text": "Sci-Fi & Fantasy"
+            }
+          ],
           "poster": "https://image.tmdb.org/t/p/original/er_stranger.jpg",
           "title": "Stranger Things"
         },
@@ -121,6 +205,20 @@
           "line": "From Bill Hader and Alec Berg",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_barry.png",
           "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2018"
+            },
+            {
+              "kind": "seasons",
+              "text": "4 seasons"
+            },
+            {
+              "kind": "genres",
+              "text": "Comedy"
+            }
+          ],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_barry.jpg",
           "title": "Barry"
         },
@@ -138,6 +236,20 @@
           "line": "Every episode is a whole story.",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_blackmirror.png",
           "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2011"
+            },
+            {
+              "kind": "seasons",
+              "text": "7 seasons"
+            },
+            {
+              "kind": "genres",
+              "text": "Sci-Fi & Fantasy"
+            }
+          ],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_blackmirror.jpg",
           "title": "Black Mirror"
         },
@@ -155,6 +267,20 @@
           "line": "Season 4 premieres Nov 17",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_whitelotus.png",
           "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2021"
+            },
+            {
+              "kind": "seasons",
+              "text": "3 seasons"
+            },
+            {
+              "kind": "genres",
+              "text": "Drama"
+            }
+          ],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_whitelotus.jpg",
           "title": "The White Lotus"
         },
@@ -172,6 +298,20 @@
           "line": "",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_dexres.png",
           "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2025"
+            },
+            {
+              "kind": "seasons",
+              "text": "2 seasons"
+            },
+            {
+              "kind": "genres",
+              "text": "Crime"
+            }
+          ],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_dexres.jpg",
           "title": "Dexter: Resurrection"
         }
@@ -195,6 +335,7 @@
           "line": "",
           "logo": "",
           "logoRatio": null,
+          "meta": [],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_severance_p.jpg",
           "title": "Severance"
         },
@@ -208,6 +349,7 @@
           "line": "",
           "logo": "",
           "logoRatio": null,
+          "meta": [],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_adolescence.jpg",
           "title": "Adolescence"
         },
@@ -221,6 +363,7 @@
           "line": "",
           "logo": "",
           "logoRatio": null,
+          "meta": [],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_silo_p.jpg",
           "title": "Silo"
         },
@@ -234,6 +377,7 @@
           "line": "",
           "logo": "",
           "logoRatio": null,
+          "meta": [],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_paradise.jpg",
           "title": "Paradise"
         },
@@ -247,6 +391,7 @@
           "line": "",
           "logo": "",
           "logoRatio": null,
+          "meta": [],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_penguin_p.jpg",
           "title": "The Penguin"
         },
@@ -260,6 +405,7 @@
           "line": "",
           "logo": "",
           "logoRatio": null,
+          "meta": [],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_daredevil.jpg",
           "title": "Daredevil: Born Again"
         },
@@ -273,6 +419,7 @@
           "line": "",
           "logo": "",
           "logoRatio": null,
+          "meta": [],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_morningshow.jpg",
           "title": "The Morning Show"
         },
@@ -286,6 +433,7 @@
           "line": "",
           "logo": "",
           "logoRatio": null,
+          "meta": [],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_monster_p.jpg",
           "title": "Monster"
         },
@@ -299,6 +447,7 @@
           "line": "",
           "logo": "",
           "logoRatio": null,
+          "meta": [],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_slowhorses_p.jpg",
           "title": "Slow Horses"
         },
@@ -312,6 +461,7 @@
           "line": "",
           "logo": "",
           "logoRatio": null,
+          "meta": [],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_traitors.jpg",
           "title": "The Traitors"
         },
@@ -325,6 +475,7 @@
           "line": "",
           "logo": "",
           "logoRatio": null,
+          "meta": [],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_outlander_p.jpg",
           "title": "Outlander"
         },
@@ -338,6 +489,7 @@
           "line": "",
           "logo": "",
           "logoRatio": null,
+          "meta": [],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_loki_p.jpg",
           "title": "Loki"
         }
@@ -365,6 +517,20 @@
           "line": "Ended: 4 seasons, 13 episodes",
           "logo": "https://stub.test/img/logo/Sherlock.svg",
           "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2010"
+            },
+            {
+              "kind": "seasons",
+              "text": "4 seasons"
+            },
+            {
+              "kind": "genres",
+              "text": "Crime"
+            }
+          ],
           "poster": "https://stub.test/img/poster/Sherlock.svg",
           "title": "Sherlock"
         },
@@ -382,6 +548,20 @@
           "line": "Ended: 8 seasons, 73 episodes",
           "logo": "https://stub.test/img/logo/Game%20of%20Thrones.svg",
           "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2011"
+            },
+            {
+              "kind": "seasons",
+              "text": "8 seasons"
+            },
+            {
+              "kind": "genres",
+              "text": "Sci-Fi & Fantasy"
+            }
+          ],
           "poster": "https://stub.test/img/poster/Game%20of%20Thrones.svg",
           "title": "Game of Thrones"
         },
@@ -399,6 +579,20 @@
           "line": "Ended: 5 seasons, 62 episodes",
           "logo": "https://stub.test/img/logo/Breaking%20Bad.svg",
           "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2008"
+            },
+            {
+              "kind": "seasons",
+              "text": "5 seasons"
+            },
+            {
+              "kind": "genres",
+              "text": "Crime"
+            }
+          ],
           "poster": "https://stub.test/img/poster/Breaking%20Bad.svg",
           "title": "Breaking Bad"
         },
@@ -416,6 +610,20 @@
           "line": "2 seasons, 38 episodes",
           "logo": "https://stub.test/img/logo/Frieren%3A%20Beyond%20Journey%E2%80%99s%20End.svg",
           "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2023"
+            },
+            {
+              "kind": "seasons",
+              "text": "2 seasons"
+            },
+            {
+              "kind": "genres",
+              "text": "Animation"
+            }
+          ],
           "poster": "https://stub.test/img/poster/Frieren%3A%20Beyond%20Journey%E2%80%99s%20End.svg",
           "title": "Frieren: Beyond Journey’s End"
         },
@@ -433,6 +641,20 @@
           "line": "Ended: 6 seasons, 63 episodes",
           "logo": "https://stub.test/img/logo/Better%20Call%20Saul.svg",
           "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2015"
+            },
+            {
+              "kind": "seasons",
+              "text": "6 seasons"
+            },
+            {
+              "kind": "genres",
+              "text": "Crime"
+            }
+          ],
           "poster": "https://stub.test/img/poster/Better%20Call%20Saul.svg",
           "title": "Better Call Saul"
         },
@@ -450,6 +672,20 @@
           "line": "Complete: 74 episodes",
           "logo": "https://stub.test/img/logo/Monster.svg",
           "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2004"
+            },
+            {
+              "kind": "seasons",
+              "text": "1 season"
+            },
+            {
+              "kind": "genres",
+              "text": "Animation"
+            }
+          ],
           "poster": "https://stub.test/img/poster/Monster.svg",
           "title": "Monster"
         },
@@ -467,6 +703,20 @@
           "line": "Complete: 20 episodes",
           "logo": "https://stub.test/img/logo/Reply%201988.svg",
           "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2015"
+            },
+            {
+              "kind": "seasons",
+              "text": "1 season"
+            },
+            {
+              "kind": "genres",
+              "text": "Comedy"
+            }
+          ],
           "poster": "https://stub.test/img/poster/Reply%201988.svg",
           "title": "Reply 1988"
         }
@@ -490,6 +740,7 @@
           "line": "",
           "logo": "",
           "logoRatio": null,
+          "meta": [],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_eric_p.jpg",
           "title": "Eric"
         },
@@ -503,6 +754,7 @@
           "line": "",
           "logo": "",
           "logoRatio": null,
+          "meta": [],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_haltandcatchfire_p.jpg",
           "title": "Halt and Catch Fire"
         },
@@ -516,6 +768,7 @@
           "line": "",
           "logo": "",
           "logoRatio": null,
+          "meta": [],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_badsisters_p.jpg",
           "title": "Bad Sisters"
         },
@@ -529,6 +782,7 @@
           "line": "",
           "logo": "",
           "logoRatio": null,
+          "meta": [],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_travelers_p.jpg",
           "title": "Travelers"
         },
@@ -542,6 +796,7 @@
           "line": "",
           "logo": "",
           "logoRatio": null,
+          "meta": [],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_athousandblows_p.jpg",
           "title": "A Thousand Blows"
         },
@@ -555,6 +810,7 @@
           "line": "",
           "logo": "",
           "logoRatio": null,
+          "meta": [],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_formankind_p.jpg",
           "title": "For All Mankind"
         },
@@ -568,6 +824,7 @@
           "line": "",
           "logo": "",
           "logoRatio": null,
+          "meta": [],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_lifeonmars_p.jpg",
           "title": "Life on Mars"
         },
@@ -581,6 +838,7 @@
           "line": "",
           "logo": "",
           "logoRatio": null,
+          "meta": [],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_nightmanager_p.jpg",
           "title": "The Night Manager"
         },
@@ -594,6 +852,7 @@
           "line": "",
           "logo": "",
           "logoRatio": null,
+          "meta": [],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_1122_p.jpg",
           "title": "11.22.63"
         },
@@ -607,6 +866,7 @@
           "line": "",
           "logo": "",
           "logoRatio": null,
+          "meta": [],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_counterpart_p.jpg",
           "title": "Counterpart"
         }
@@ -624,6 +884,583 @@
           "choices": [
             {
               "facts": "26 episodes · 22h 32m",
+              "open": "Open Dark",
+              "plans": [
+                {
+                  "finish": "Sun Dec 6",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 20",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 20, 2026",
+                        "to": 0.38461538461538464
+                      },
+                      {
+                        "date": "Nov 28",
+                        "from": 0.38461538461538464,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done November 28, 2026",
+                        "to": 0.6923076923076923
+                      },
+                      {
+                        "date": "Dec 6",
+                        "from": 0.6923076923076923,
+                        "label": "S3",
+                        "last": true,
+                        "text": "Season 3 done December 6, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [
+                      {
+                        "at": 0.7692307692307693,
+                        "label": "Dec",
+                        "narrow": true
+                      }
+                    ],
+                    "title": "3 seasons, 26 episodes"
+                  },
+                  "landing": "Dec 6",
+                  "line": [
+                    "52m a night",
+                    "every night",
+                    "26 nights"
+                  ],
+                  "nights": "every",
+                  "perNight": 1
+                },
+                {
+                  "finish": "Mon Nov 23",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 15",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 15, 2026",
+                        "to": 0.38461538461538464
+                      },
+                      {
+                        "date": "Nov 19",
+                        "from": 0.38461538461538464,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done November 19, 2026",
+                        "to": 0.6923076923076923
+                      },
+                      {
+                        "date": "Nov 23",
+                        "from": 0.6923076923076923,
+                        "label": "S3",
+                        "last": true,
+                        "text": "Season 3 done November 23, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [],
+                    "title": "3 seasons, 26 episodes"
+                  },
+                  "landing": "Nov 23",
+                  "line": [
+                    "1h 44m a night",
+                    "every night",
+                    "13 nights"
+                  ],
+                  "nights": "every",
+                  "perNight": 2
+                },
+                {
+                  "finish": "Thu Nov 19",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 14",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 14, 2026",
+                        "to": 0.4444444444444444
+                      },
+                      {
+                        "date": "Nov 16",
+                        "from": 0.3333333333333333,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done November 16, 2026",
+                        "to": 0.6666666666666666
+                      },
+                      {
+                        "date": "Nov 19",
+                        "from": 0.6666666666666666,
+                        "label": "S3",
+                        "last": true,
+                        "text": "Season 3 done November 19, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [],
+                    "title": "3 seasons, 26 episodes"
+                  },
+                  "landing": "Nov 19",
+                  "line": [
+                    "2h 36m a night",
+                    "every night",
+                    "9 nights"
+                  ],
+                  "nights": "every",
+                  "perNight": 3
+                },
+                {
+                  "finish": "Tue Nov 17",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 13",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 13, 2026",
+                        "to": 0.42857142857142855
+                      },
+                      {
+                        "date": "Nov 15",
+                        "from": 0.2857142857142857,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done November 15, 2026",
+                        "to": 0.7142857142857143
+                      },
+                      {
+                        "date": "Nov 17",
+                        "from": 0.5714285714285714,
+                        "label": "S3",
+                        "last": true,
+                        "text": "Season 3 done November 17, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [],
+                    "title": "3 seasons, 26 episodes"
+                  },
+                  "landing": "Nov 17",
+                  "line": [
+                    "3h 28m a night",
+                    "every night",
+                    "7 nights"
+                  ],
+                  "nights": "every",
+                  "perNight": 4
+                },
+                {
+                  "finish": "Wed Dec 16",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 24",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 24, 2026",
+                        "to": 0.3888888888888889
+                      },
+                      {
+                        "date": "Dec 4",
+                        "from": 0.3888888888888889,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done December 4, 2026",
+                        "to": 0.6666666666666666
+                      },
+                      {
+                        "date": "Dec 16",
+                        "from": 0.7222222222222222,
+                        "label": "S3",
+                        "last": true,
+                        "text": "Season 3 done December 16, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [
+                      {
+                        "at": 0.5555555555555556,
+                        "label": "Dec",
+                        "narrow": true
+                      }
+                    ],
+                    "title": "3 seasons, 26 episodes"
+                  },
+                  "landing": "Dec 16",
+                  "line": [
+                    "52m a night",
+                    "weeknights",
+                    "26 nights"
+                  ],
+                  "nights": "weeknights",
+                  "perNight": 1
+                },
+                {
+                  "finish": "Fri Nov 27",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 17",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 17, 2026",
+                        "to": 0.4117647058823529
+                      },
+                      {
+                        "date": "Nov 23",
+                        "from": 0.4117647058823529,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done November 23, 2026",
+                        "to": 0.7647058823529411
+                      },
+                      {
+                        "date": "Nov 27",
+                        "from": 0.7647058823529411,
+                        "label": "S3",
+                        "last": true,
+                        "text": "Season 3 done November 27, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [],
+                    "title": "3 seasons, 26 episodes"
+                  },
+                  "landing": "Nov 27",
+                  "line": [
+                    "1h 44m a night",
+                    "weeknights",
+                    "13 nights"
+                  ],
+                  "nights": "weeknights",
+                  "perNight": 2
+                },
+                {
+                  "finish": "Mon Nov 23",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 16",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 16, 2026",
+                        "to": 0.46153846153846156
+                      },
+                      {
+                        "date": "Nov 18",
+                        "from": 0.38461538461538464,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done November 18, 2026",
+                        "to": 0.6153846153846154
+                      },
+                      {
+                        "date": "Nov 23",
+                        "from": 0.6153846153846154,
+                        "label": "S3",
+                        "last": true,
+                        "text": "Season 3 done November 23, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [],
+                    "title": "3 seasons, 26 episodes"
+                  },
+                  "landing": "Nov 23",
+                  "line": [
+                    "2h 36m a night",
+                    "weeknights",
+                    "9 nights"
+                  ],
+                  "nights": "weeknights",
+                  "perNight": 3
+                },
+                {
+                  "finish": "Thu Nov 19",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 13",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 13, 2026",
+                        "to": 0.3333333333333333
+                      },
+                      {
+                        "date": "Nov 17",
+                        "from": 0.2222222222222222,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done November 17, 2026",
+                        "to": 0.7777777777777778
+                      },
+                      {
+                        "date": "Nov 19",
+                        "from": 0.6666666666666666,
+                        "label": "S3",
+                        "last": true,
+                        "text": "Season 3 done November 19, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [],
+                    "title": "3 seasons, 26 episodes"
+                  },
+                  "landing": "Nov 19",
+                  "line": [
+                    "3h 28m a night",
+                    "weeknights",
+                    "7 nights"
+                  ],
+                  "nights": "weeknights",
+                  "perNight": 4
+                },
+                {
+                  "finish": "Sun Feb 7, 2027",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Dec 13",
+                        "from": 0.033707865168539325,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done December 13, 2026",
+                        "to": 0.3707865168539326
+                      },
+                      {
+                        "date": "Jan 10",
+                        "from": 0.42696629213483145,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done January 10, 2027",
+                        "to": 0.6853932584269663
+                      },
+                      {
+                        "date": "Feb 7",
+                        "from": 0.7415730337078652,
+                        "label": "S3",
+                        "last": true,
+                        "text": "Season 3 done February 7, 2027",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [
+                      {
+                        "at": 0.2247191011235955,
+                        "label": "Dec",
+                        "narrow": false
+                      },
+                      {
+                        "at": 0.5730337078651685,
+                        "label": "Jan",
+                        "narrow": true
+                      },
+                      {
+                        "at": 0.9213483146067416,
+                        "label": "Feb",
+                        "narrow": true
+                      }
+                    ],
+                    "title": "3 seasons, 26 episodes"
+                  },
+                  "landing": "Feb 7",
+                  "line": [
+                    "52m a night",
+                    "weekends",
+                    "26 nights"
+                  ],
+                  "nights": "weekends",
+                  "perNight": 1
+                },
+                {
+                  "finish": "Sat Dec 26",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 28",
+                        "from": 0.06521739130434782,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 28, 2026",
+                        "to": 0.391304347826087
+                      },
+                      {
+                        "date": "Dec 12",
+                        "from": 0.391304347826087,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done December 12, 2026",
+                        "to": 0.6956521739130435
+                      },
+                      {
+                        "date": "Dec 26",
+                        "from": 0.6956521739130435,
+                        "label": "S3",
+                        "last": true,
+                        "text": "Season 3 done December 26, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [
+                      {
+                        "at": 0.43478260869565216,
+                        "label": "Dec",
+                        "narrow": true
+                      }
+                    ],
+                    "title": "3 seasons, 26 episodes"
+                  },
+                  "landing": "Dec 26",
+                  "line": [
+                    "1h 44m a night",
+                    "weekends",
+                    "13 nights"
+                  ],
+                  "nights": "weekends",
+                  "perNight": 2
+                },
+                {
+                  "finish": "Sat Dec 12",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 22",
+                        "from": 0.09375,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 22, 2026",
+                        "to": 0.375
+                      },
+                      {
+                        "date": "Nov 29",
+                        "from": 0.34375,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done November 29, 2026",
+                        "to": 0.59375
+                      },
+                      {
+                        "date": "Dec 12",
+                        "from": 0.75,
+                        "label": "S3",
+                        "last": true,
+                        "text": "Season 3 done December 12, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [
+                      {
+                        "at": 0.625,
+                        "label": "Dec",
+                        "narrow": true
+                      }
+                    ],
+                    "title": "3 seasons, 26 episodes"
+                  },
+                  "landing": "Dec 12",
+                  "line": [
+                    "2h 36m a night",
+                    "weekends",
+                    "9 nights"
+                  ],
+                  "nights": "weekends",
+                  "perNight": 3
+                },
+                {
+                  "finish": "Sat Dec 5",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 21",
+                        "from": 0.12,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 21, 2026",
+                        "to": 0.44
+                      },
+                      {
+                        "date": "Nov 28",
+                        "from": 0.4,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done November 28, 2026",
+                        "to": 0.72
+                      },
+                      {
+                        "date": "Dec 5",
+                        "from": 0.68,
+                        "label": "S3",
+                        "last": true,
+                        "text": "Season 3 done December 5, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [
+                      {
+                        "at": 0.8,
+                        "label": "Dec",
+                        "narrow": true
+                      }
+                    ],
+                    "title": "3 seasons, 26 episodes"
+                  },
+                  "landing": "Dec 5",
+                  "line": [
+                    "3h 28m a night",
+                    "weekends",
+                    "7 nights"
+                  ],
+                  "nights": "weekends",
+                  "perNight": 4
+                }
+              ],
               "runtime": 52,
               "seasons": [
                 10,
@@ -643,12 +1480,865 @@
                 "line": "",
                 "logo": "",
                 "logoRatio": null,
+                "meta": [
+                  {
+                    "kind": "date",
+                    "text": "2017–"
+                  },
+                  {
+                    "kind": "seasons",
+                    "text": "3 seasons"
+                  }
+                ],
                 "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_dark_p.jpg",
                 "title": "Dark"
               }
             },
             {
               "facts": "60 episodes · 58h",
+              "open": "Open The Wire",
+              "plans": [
+                {
+                  "finish": "Sat Jan 9, 2027",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 23",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 23, 2026",
+                        "to": 0.21666666666666667
+                      },
+                      {
+                        "date": "Dec 5",
+                        "from": 0.21666666666666667,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done December 5, 2026",
+                        "to": 0.4166666666666667
+                      },
+                      {
+                        "date": "Dec 17",
+                        "from": 0.4166666666666667,
+                        "label": "S3",
+                        "last": false,
+                        "text": "Season 3 done December 17, 2026",
+                        "to": 0.6166666666666667
+                      },
+                      {
+                        "date": "Dec 30",
+                        "from": 0.6166666666666667,
+                        "label": "S4",
+                        "last": false,
+                        "text": "Season 4 done December 30, 2026",
+                        "to": 0.8333333333333334
+                      },
+                      {
+                        "date": "Jan 9",
+                        "from": 0.8333333333333334,
+                        "label": "S5",
+                        "last": true,
+                        "text": "Season 5 done January 9, 2027",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [
+                      {
+                        "at": 0.3333333333333333,
+                        "label": "Dec",
+                        "narrow": false
+                      },
+                      {
+                        "at": 0.85,
+                        "label": "Jan",
+                        "narrow": true
+                      }
+                    ],
+                    "title": "5 seasons, 60 episodes"
+                  },
+                  "landing": "Jan 9",
+                  "line": [
+                    "58m a night",
+                    "every night",
+                    "60 nights"
+                  ],
+                  "nights": "every",
+                  "perNight": 1
+                },
+                {
+                  "finish": "Thu Dec 10",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 17",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 17, 2026",
+                        "to": 0.23333333333333334
+                      },
+                      {
+                        "date": "Nov 23",
+                        "from": 0.2,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done November 23, 2026",
+                        "to": 0.43333333333333335
+                      },
+                      {
+                        "date": "Nov 29",
+                        "from": 0.4,
+                        "label": "S3",
+                        "last": false,
+                        "text": "Season 3 done November 29, 2026",
+                        "to": 0.6333333333333333
+                      },
+                      {
+                        "date": "Dec 5",
+                        "from": 0.6,
+                        "label": "S4",
+                        "last": false,
+                        "text": "Season 4 done December 5, 2026",
+                        "to": 0.8333333333333334
+                      },
+                      {
+                        "date": "Dec 10",
+                        "from": 0.8333333333333334,
+                        "label": "S5",
+                        "last": true,
+                        "text": "Season 5 done December 10, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [
+                      {
+                        "at": 0.6666666666666666,
+                        "label": "Dec",
+                        "narrow": true
+                      }
+                    ],
+                    "title": "5 seasons, 60 episodes"
+                  },
+                  "landing": "Dec 10",
+                  "line": [
+                    "1h 56m a night",
+                    "every night",
+                    "30 nights"
+                  ],
+                  "nights": "every",
+                  "perNight": 2
+                },
+                {
+                  "finish": "Mon Nov 30",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 15",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 15, 2026",
+                        "to": 0.25
+                      },
+                      {
+                        "date": "Nov 19",
+                        "from": 0.2,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done November 19, 2026",
+                        "to": 0.45
+                      },
+                      {
+                        "date": "Nov 23",
+                        "from": 0.4,
+                        "label": "S3",
+                        "last": false,
+                        "text": "Season 3 done November 23, 2026",
+                        "to": 0.65
+                      },
+                      {
+                        "date": "Nov 27",
+                        "from": 0.6,
+                        "label": "S4",
+                        "last": false,
+                        "text": "Season 4 done November 27, 2026",
+                        "to": 0.85
+                      },
+                      {
+                        "date": "Nov 30",
+                        "from": 0.8,
+                        "label": "S5",
+                        "last": true,
+                        "text": "Season 5 done November 30, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [],
+                    "title": "5 seasons, 60 episodes"
+                  },
+                  "landing": "Nov 30",
+                  "line": [
+                    "2h 54m a night",
+                    "every night",
+                    "20 nights"
+                  ],
+                  "nights": "every",
+                  "perNight": 3
+                },
+                {
+                  "finish": "Wed Nov 25",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 14",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 14, 2026",
+                        "to": 0.26666666666666666
+                      },
+                      {
+                        "date": "Nov 17",
+                        "from": 0.2,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done November 17, 2026",
+                        "to": 0.4666666666666667
+                      },
+                      {
+                        "date": "Nov 20",
+                        "from": 0.4,
+                        "label": "S3",
+                        "last": false,
+                        "text": "Season 3 done November 20, 2026",
+                        "to": 0.6666666666666666
+                      },
+                      {
+                        "date": "Nov 23",
+                        "from": 0.6,
+                        "label": "S4",
+                        "last": false,
+                        "text": "Season 4 done November 23, 2026",
+                        "to": 0.8666666666666667
+                      },
+                      {
+                        "date": "Nov 25",
+                        "from": 0.8,
+                        "label": "S5",
+                        "last": true,
+                        "text": "Season 5 done November 25, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [],
+                    "title": "5 seasons, 60 episodes"
+                  },
+                  "landing": "Nov 25",
+                  "line": [
+                    "3h 52m a night",
+                    "every night",
+                    "15 nights"
+                  ],
+                  "nights": "every",
+                  "perNight": 4
+                },
+                {
+                  "finish": "Tue Feb 2, 2027",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 27",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 27, 2026",
+                        "to": 0.20238095238095238
+                      },
+                      {
+                        "date": "Dec 15",
+                        "from": 0.2261904761904762,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done December 15, 2026",
+                        "to": 0.4166666666666667
+                      },
+                      {
+                        "date": "Dec 31",
+                        "from": 0.4166666666666667,
+                        "label": "S3",
+                        "last": false,
+                        "text": "Season 3 done December 31, 2026",
+                        "to": 0.6071428571428571
+                      },
+                      {
+                        "date": "Jan 19",
+                        "from": 0.6071428571428571,
+                        "label": "S4",
+                        "last": false,
+                        "text": "Season 4 done January 19, 2027",
+                        "to": 0.8333333333333334
+                      },
+                      {
+                        "date": "Feb 2",
+                        "from": 0.8333333333333334,
+                        "label": "S5",
+                        "last": true,
+                        "text": "Season 5 done February 2, 2027",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [
+                      {
+                        "at": 0.23809523809523808,
+                        "label": "Dec",
+                        "narrow": false
+                      },
+                      {
+                        "at": 0.6071428571428571,
+                        "label": "Jan",
+                        "narrow": true
+                      },
+                      {
+                        "at": 0.9761904761904762,
+                        "label": "Feb",
+                        "narrow": false
+                      }
+                    ],
+                    "title": "5 seasons, 60 episodes"
+                  },
+                  "landing": "Feb 2",
+                  "line": [
+                    "58m a night",
+                    "weeknights",
+                    "60 nights"
+                  ],
+                  "nights": "weeknights",
+                  "perNight": 1
+                },
+                {
+                  "finish": "Tue Dec 22",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 19",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 19, 2026",
+                        "to": 0.21428571428571427
+                      },
+                      {
+                        "date": "Nov 27",
+                        "from": 0.19047619047619047,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done November 27, 2026",
+                        "to": 0.40476190476190477
+                      },
+                      {
+                        "date": "Dec 7",
+                        "from": 0.38095238095238093,
+                        "label": "S3",
+                        "last": false,
+                        "text": "Season 3 done December 7, 2026",
+                        "to": 0.6428571428571429
+                      },
+                      {
+                        "date": "Dec 15",
+                        "from": 0.6190476190476191,
+                        "label": "S4",
+                        "last": false,
+                        "text": "Season 4 done December 15, 2026",
+                        "to": 0.8333333333333334
+                      },
+                      {
+                        "date": "Dec 22",
+                        "from": 0.8333333333333334,
+                        "label": "S5",
+                        "last": true,
+                        "text": "Season 5 done December 22, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [
+                      {
+                        "at": 0.47619047619047616,
+                        "label": "Dec",
+                        "narrow": true
+                      }
+                    ],
+                    "title": "5 seasons, 60 episodes"
+                  },
+                  "landing": "Dec 22",
+                  "line": [
+                    "1h 56m a night",
+                    "weeknights",
+                    "30 nights"
+                  ],
+                  "nights": "weeknights",
+                  "perNight": 2
+                },
+                {
+                  "finish": "Tue Dec 8",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 17",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 17, 2026",
+                        "to": 0.25
+                      },
+                      {
+                        "date": "Nov 23",
+                        "from": 0.21428571428571427,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done November 23, 2026",
+                        "to": 0.4642857142857143
+                      },
+                      {
+                        "date": "Nov 27",
+                        "from": 0.42857142857142855,
+                        "label": "S3",
+                        "last": false,
+                        "text": "Season 3 done November 27, 2026",
+                        "to": 0.6071428571428571
+                      },
+                      {
+                        "date": "Dec 3",
+                        "from": 0.5714285714285714,
+                        "label": "S4",
+                        "last": false,
+                        "text": "Season 4 done December 3, 2026",
+                        "to": 0.8214285714285714
+                      },
+                      {
+                        "date": "Dec 8",
+                        "from": 0.7857142857142857,
+                        "label": "S5",
+                        "last": true,
+                        "text": "Season 5 done December 8, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [
+                      {
+                        "at": 0.7142857142857143,
+                        "label": "Dec",
+                        "narrow": true
+                      }
+                    ],
+                    "title": "5 seasons, 60 episodes"
+                  },
+                  "landing": "Dec 8",
+                  "line": [
+                    "2h 54m a night",
+                    "weeknights",
+                    "20 nights"
+                  ],
+                  "nights": "weeknights",
+                  "perNight": 3
+                },
+                {
+                  "finish": "Tue Dec 1",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 16",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 16, 2026",
+                        "to": 0.2857142857142857
+                      },
+                      {
+                        "date": "Nov 19",
+                        "from": 0.23809523809523808,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done November 19, 2026",
+                        "to": 0.42857142857142855
+                      },
+                      {
+                        "date": "Nov 24",
+                        "from": 0.38095238095238093,
+                        "label": "S3",
+                        "last": false,
+                        "text": "Season 3 done November 24, 2026",
+                        "to": 0.6666666666666666
+                      },
+                      {
+                        "date": "Nov 27",
+                        "from": 0.6190476190476191,
+                        "label": "S4",
+                        "last": false,
+                        "text": "Season 4 done November 27, 2026",
+                        "to": 0.8095238095238095
+                      },
+                      {
+                        "date": "Dec 1",
+                        "from": 0.7619047619047619,
+                        "label": "S5",
+                        "last": true,
+                        "text": "Season 5 done December 1, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [
+                      {
+                        "at": 0.9523809523809523,
+                        "label": "Dec",
+                        "narrow": false
+                      }
+                    ],
+                    "title": "5 seasons, 60 episodes"
+                  },
+                  "landing": "Dec 1",
+                  "line": [
+                    "3h 52m a night",
+                    "weeknights",
+                    "15 nights"
+                  ],
+                  "nights": "weeknights",
+                  "perNight": 4
+                },
+                {
+                  "finish": "Sun Jun 6, 2027",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Dec 26",
+                        "from": 0.014423076923076924,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done December 26, 2026",
+                        "to": 0.22115384615384615
+                      },
+                      {
+                        "date": "Feb 6",
+                        "from": 0.22115384615384615,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done February 6, 2027",
+                        "to": 0.4230769230769231
+                      },
+                      {
+                        "date": "Mar 20",
+                        "from": 0.4230769230769231,
+                        "label": "S3",
+                        "last": false,
+                        "text": "Season 3 done March 20, 2027",
+                        "to": 0.625
+                      },
+                      {
+                        "date": "May 2",
+                        "from": 0.625,
+                        "label": "S4",
+                        "last": false,
+                        "text": "Season 4 done May 2, 2027",
+                        "to": 0.8317307692307693
+                      },
+                      {
+                        "date": "Jun 6",
+                        "from": 0.8557692307692307,
+                        "label": "S5",
+                        "last": true,
+                        "text": "Season 5 done June 6, 2027",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [
+                      {
+                        "at": 0.24519230769230768,
+                        "label": "Jan",
+                        "narrow": false
+                      },
+                      {
+                        "at": 0.3942307692307692,
+                        "label": "Feb",
+                        "narrow": true
+                      },
+                      {
+                        "at": 0.5288461538461539,
+                        "label": "Mar",
+                        "narrow": false
+                      },
+                      {
+                        "at": 0.6778846153846154,
+                        "label": "Apr",
+                        "narrow": false
+                      },
+                      {
+                        "at": 0.8221153846153846,
+                        "label": "May",
+                        "narrow": true
+                      },
+                      {
+                        "at": 0.9711538461538461,
+                        "label": "Jun",
+                        "narrow": false
+                      }
+                    ],
+                    "title": "5 seasons, 60 episodes"
+                  },
+                  "landing": "Jun ’27",
+                  "line": [
+                    "58m a night",
+                    "weekends",
+                    "60 nights"
+                  ],
+                  "nights": "weekends",
+                  "perNight": 1
+                },
+                {
+                  "finish": "Sun Feb 21, 2027",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Dec 5",
+                        "from": 0.02912621359223301,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done December 5, 2026",
+                        "to": 0.24271844660194175
+                      },
+                      {
+                        "date": "Dec 26",
+                        "from": 0.23300970873786409,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done December 26, 2026",
+                        "to": 0.44660194174757284
+                      },
+                      {
+                        "date": "Jan 16",
+                        "from": 0.4368932038834951,
+                        "label": "S3",
+                        "last": false,
+                        "text": "Season 3 done January 16, 2027",
+                        "to": 0.6504854368932039
+                      },
+                      {
+                        "date": "Feb 6",
+                        "from": 0.6407766990291263,
+                        "label": "S4",
+                        "last": false,
+                        "text": "Season 4 done February 6, 2027",
+                        "to": 0.8543689320388349
+                      },
+                      {
+                        "date": "Feb 21",
+                        "from": 0.8543689320388349,
+                        "label": "S5",
+                        "last": true,
+                        "text": "Season 5 done February 21, 2027",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [
+                      {
+                        "at": 0.1941747572815534,
+                        "label": "Dec",
+                        "narrow": false
+                      },
+                      {
+                        "at": 0.49514563106796117,
+                        "label": "Jan",
+                        "narrow": true
+                      },
+                      {
+                        "at": 0.7961165048543689,
+                        "label": "Feb",
+                        "narrow": false
+                      }
+                    ],
+                    "title": "5 seasons, 60 episodes"
+                  },
+                  "landing": "Feb ’27",
+                  "line": [
+                    "1h 56m a night",
+                    "weekends",
+                    "30 nights"
+                  ],
+                  "nights": "weekends",
+                  "perNight": 2
+                },
+                {
+                  "finish": "Sun Jan 17, 2027",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 28",
+                        "from": 0.04411764705882353,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 28, 2026",
+                        "to": 0.2647058823529412
+                      },
+                      {
+                        "date": "Dec 12",
+                        "from": 0.25,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done December 12, 2026",
+                        "to": 0.47058823529411764
+                      },
+                      {
+                        "date": "Dec 26",
+                        "from": 0.45588235294117646,
+                        "label": "S3",
+                        "last": false,
+                        "text": "Season 3 done December 26, 2026",
+                        "to": 0.6764705882352942
+                      },
+                      {
+                        "date": "Jan 9",
+                        "from": 0.6617647058823529,
+                        "label": "S4",
+                        "last": false,
+                        "text": "Season 4 done January 9, 2027",
+                        "to": 0.8823529411764706
+                      },
+                      {
+                        "date": "Jan 17",
+                        "from": 0.8676470588235294,
+                        "label": "S5",
+                        "last": true,
+                        "text": "Season 5 done January 17, 2027",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [
+                      {
+                        "at": 0.29411764705882354,
+                        "label": "Dec",
+                        "narrow": false
+                      },
+                      {
+                        "at": 0.75,
+                        "label": "Jan",
+                        "narrow": true
+                      }
+                    ],
+                    "title": "5 seasons, 60 episodes"
+                  },
+                  "landing": "Jan 17",
+                  "line": [
+                    "2h 54m a night",
+                    "weekends",
+                    "20 nights"
+                  ],
+                  "nights": "weekends",
+                  "perNight": 3
+                },
+                {
+                  "finish": "Sat Jan 2, 2027",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 22",
+                        "from": 0.05660377358490566,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 22, 2026",
+                        "to": 0.22641509433962265
+                      },
+                      {
+                        "date": "Dec 5",
+                        "from": 0.20754716981132076,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done December 5, 2026",
+                        "to": 0.4716981132075472
+                      },
+                      {
+                        "date": "Dec 13",
+                        "from": 0.4528301886792453,
+                        "label": "S3",
+                        "last": false,
+                        "text": "Season 3 done December 13, 2026",
+                        "to": 0.6226415094339622
+                      },
+                      {
+                        "date": "Dec 26",
+                        "from": 0.6037735849056604,
+                        "label": "S4",
+                        "last": false,
+                        "text": "Season 4 done December 26, 2026",
+                        "to": 0.8679245283018868
+                      },
+                      {
+                        "date": "Jan 2",
+                        "from": 0.8490566037735849,
+                        "label": "S5",
+                        "last": true,
+                        "text": "Season 5 done January 2, 2027",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [
+                      {
+                        "at": 0.37735849056603776,
+                        "label": "Dec",
+                        "narrow": true
+                      },
+                      {
+                        "at": 0.9622641509433962,
+                        "label": "Jan",
+                        "narrow": false
+                      }
+                    ],
+                    "title": "5 seasons, 60 episodes"
+                  },
+                  "landing": "Jan 2",
+                  "line": [
+                    "3h 52m a night",
+                    "weekends",
+                    "15 nights"
+                  ],
+                  "nights": "weekends",
+                  "perNight": 4
+                }
+              ],
               "runtime": 58,
               "seasons": [
                 13,
@@ -670,12 +2360,903 @@
                 "line": "",
                 "logo": "",
                 "logoRatio": null,
+                "meta": [
+                  {
+                    "kind": "date",
+                    "text": "2002–"
+                  },
+                  {
+                    "kind": "seasons",
+                    "text": "5 seasons"
+                  }
+                ],
                 "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_wire_p.jpg",
                 "title": "The Wire"
               }
             },
             {
               "facts": "36 episodes · 34h 48m",
+              "open": "Open Peaky Blinders",
+              "plans": [
+                {
+                  "finish": "Wed Dec 16",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 16",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 16, 2026",
+                        "to": 0.16666666666666666
+                      },
+                      {
+                        "date": "Nov 22",
+                        "from": 0.16666666666666666,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done November 22, 2026",
+                        "to": 0.3333333333333333
+                      },
+                      {
+                        "date": "Nov 28",
+                        "from": 0.3333333333333333,
+                        "label": "S3",
+                        "last": false,
+                        "text": "Season 3 done November 28, 2026",
+                        "to": 0.5
+                      },
+                      {
+                        "date": "Dec 4",
+                        "from": 0.5,
+                        "label": "S4",
+                        "last": false,
+                        "text": "Season 4 done December 4, 2026",
+                        "to": 0.6666666666666666
+                      },
+                      {
+                        "date": "Dec 10",
+                        "from": 0.6666666666666666,
+                        "label": "S5",
+                        "last": false,
+                        "text": "Season 5 done December 10, 2026",
+                        "to": 0.8333333333333334
+                      },
+                      {
+                        "date": "Dec 16",
+                        "from": 0.8333333333333334,
+                        "label": "S6",
+                        "last": true,
+                        "text": "Season 6 done December 16, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [
+                      {
+                        "at": 0.5555555555555556,
+                        "label": "Dec",
+                        "narrow": true
+                      }
+                    ],
+                    "title": "6 seasons, 36 episodes"
+                  },
+                  "landing": "Dec 16",
+                  "line": [
+                    "58m a night",
+                    "every night",
+                    "36 nights"
+                  ],
+                  "nights": "every",
+                  "perNight": 1
+                },
+                {
+                  "finish": "Sat Nov 28",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 13",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 13, 2026",
+                        "to": 0.16666666666666666
+                      },
+                      {
+                        "date": "Nov 16",
+                        "from": 0.16666666666666666,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done November 16, 2026",
+                        "to": 0.3333333333333333
+                      },
+                      {
+                        "date": "Nov 19",
+                        "from": 0.3333333333333333,
+                        "label": "S3",
+                        "last": false,
+                        "text": "Season 3 done November 19, 2026",
+                        "to": 0.5
+                      },
+                      {
+                        "date": "Nov 22",
+                        "from": 0.5,
+                        "label": "S4",
+                        "last": false,
+                        "text": "Season 4 done November 22, 2026",
+                        "to": 0.6666666666666666
+                      },
+                      {
+                        "date": "Nov 25",
+                        "from": 0.6666666666666666,
+                        "label": "S5",
+                        "last": false,
+                        "text": "Season 5 done November 25, 2026",
+                        "to": 0.8333333333333334
+                      },
+                      {
+                        "date": "Nov 28",
+                        "from": 0.8333333333333334,
+                        "label": "S6",
+                        "last": true,
+                        "text": "Season 6 done November 28, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [],
+                    "title": "6 seasons, 36 episodes"
+                  },
+                  "landing": "Nov 28",
+                  "line": [
+                    "1h 56m a night",
+                    "every night",
+                    "18 nights"
+                  ],
+                  "nights": "every",
+                  "perNight": 2
+                },
+                {
+                  "finish": "Sun Nov 22",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 12",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 12, 2026",
+                        "to": 0.16666666666666666
+                      },
+                      {
+                        "date": "Nov 14",
+                        "from": 0.16666666666666666,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done November 14, 2026",
+                        "to": 0.3333333333333333
+                      },
+                      {
+                        "date": "Nov 16",
+                        "from": 0.3333333333333333,
+                        "label": "S3",
+                        "last": false,
+                        "text": "Season 3 done November 16, 2026",
+                        "to": 0.5
+                      },
+                      {
+                        "date": "Nov 18",
+                        "from": 0.5,
+                        "label": "S4",
+                        "last": false,
+                        "text": "Season 4 done November 18, 2026",
+                        "to": 0.6666666666666666
+                      },
+                      {
+                        "date": "Nov 20",
+                        "from": 0.6666666666666666,
+                        "label": "S5",
+                        "last": false,
+                        "text": "Season 5 done November 20, 2026",
+                        "to": 0.8333333333333334
+                      },
+                      {
+                        "date": "Nov 22",
+                        "from": 0.8333333333333334,
+                        "label": "S6",
+                        "last": true,
+                        "text": "Season 6 done November 22, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [],
+                    "title": "6 seasons, 36 episodes"
+                  },
+                  "landing": "Nov 22",
+                  "line": [
+                    "2h 54m a night",
+                    "every night",
+                    "12 nights"
+                  ],
+                  "nights": "every",
+                  "perNight": 3
+                },
+                {
+                  "finish": "Thu Nov 19",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 12",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 12, 2026",
+                        "to": 0.2222222222222222
+                      },
+                      {
+                        "date": "Nov 13",
+                        "from": 0.1111111111111111,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done November 13, 2026",
+                        "to": 0.3333333333333333
+                      },
+                      {
+                        "date": "Nov 15",
+                        "from": 0.3333333333333333,
+                        "label": "S3",
+                        "last": false,
+                        "text": "Season 3 done November 15, 2026",
+                        "to": 0.5555555555555556
+                      },
+                      {
+                        "date": "Nov 16",
+                        "from": 0.4444444444444444,
+                        "label": "S4",
+                        "last": false,
+                        "text": "Season 4 done November 16, 2026",
+                        "to": 0.6666666666666666
+                      },
+                      {
+                        "date": "Nov 18",
+                        "from": 0.6666666666666666,
+                        "label": "S5",
+                        "last": false,
+                        "text": "Season 5 done November 18, 2026",
+                        "to": 0.8888888888888888
+                      },
+                      {
+                        "date": "Nov 19",
+                        "from": 0.7777777777777778,
+                        "label": "S6",
+                        "last": true,
+                        "text": "Season 6 done November 19, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [],
+                    "title": "6 seasons, 36 episodes"
+                  },
+                  "landing": "Nov 19",
+                  "line": [
+                    "3h 52m a night",
+                    "every night",
+                    "9 nights"
+                  ],
+                  "nights": "every",
+                  "perNight": 4
+                },
+                {
+                  "finish": "Wed Dec 30",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 18",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 18, 2026",
+                        "to": 0.16
+                      },
+                      {
+                        "date": "Nov 26",
+                        "from": 0.16,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done November 26, 2026",
+                        "to": 0.32
+                      },
+                      {
+                        "date": "Dec 4",
+                        "from": 0.32,
+                        "label": "S3",
+                        "last": false,
+                        "text": "Season 3 done December 4, 2026",
+                        "to": 0.48
+                      },
+                      {
+                        "date": "Dec 14",
+                        "from": 0.52,
+                        "label": "S4",
+                        "last": false,
+                        "text": "Season 4 done December 14, 2026",
+                        "to": 0.68
+                      },
+                      {
+                        "date": "Dec 22",
+                        "from": 0.68,
+                        "label": "S5",
+                        "last": false,
+                        "text": "Season 5 done December 22, 2026",
+                        "to": 0.84
+                      },
+                      {
+                        "date": "Dec 30",
+                        "from": 0.84,
+                        "label": "S6",
+                        "last": true,
+                        "text": "Season 6 done December 30, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [
+                      {
+                        "at": 0.4,
+                        "label": "Dec",
+                        "narrow": true
+                      }
+                    ],
+                    "title": "6 seasons, 36 episodes"
+                  },
+                  "landing": "Dec 30",
+                  "line": [
+                    "58m a night",
+                    "weeknights",
+                    "36 nights"
+                  ],
+                  "nights": "weeknights",
+                  "perNight": 1
+                },
+                {
+                  "finish": "Fri Dec 4",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 13",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 13, 2026",
+                        "to": 0.125
+                      },
+                      {
+                        "date": "Nov 18",
+                        "from": 0.20833333333333334,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done November 18, 2026",
+                        "to": 0.3333333333333333
+                      },
+                      {
+                        "date": "Nov 23",
+                        "from": 0.3333333333333333,
+                        "label": "S3",
+                        "last": false,
+                        "text": "Season 3 done November 23, 2026",
+                        "to": 0.5416666666666666
+                      },
+                      {
+                        "date": "Nov 26",
+                        "from": 0.5416666666666666,
+                        "label": "S4",
+                        "last": false,
+                        "text": "Season 4 done November 26, 2026",
+                        "to": 0.6666666666666666
+                      },
+                      {
+                        "date": "Dec 1",
+                        "from": 0.6666666666666666,
+                        "label": "S5",
+                        "last": false,
+                        "text": "Season 5 done December 1, 2026",
+                        "to": 0.875
+                      },
+                      {
+                        "date": "Dec 4",
+                        "from": 0.875,
+                        "label": "S6",
+                        "last": true,
+                        "text": "Season 6 done December 4, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [
+                      {
+                        "at": 0.8333333333333334,
+                        "label": "Dec",
+                        "narrow": true
+                      }
+                    ],
+                    "title": "6 seasons, 36 episodes"
+                  },
+                  "landing": "Dec 4",
+                  "line": [
+                    "1h 56m a night",
+                    "weeknights",
+                    "18 nights"
+                  ],
+                  "nights": "weeknights",
+                  "perNight": 2
+                },
+                {
+                  "finish": "Thu Nov 26",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 12",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 12, 2026",
+                        "to": 0.125
+                      },
+                      {
+                        "date": "Nov 16",
+                        "from": 0.125,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done November 16, 2026",
+                        "to": 0.375
+                      },
+                      {
+                        "date": "Nov 18",
+                        "from": 0.375,
+                        "label": "S3",
+                        "last": false,
+                        "text": "Season 3 done November 18, 2026",
+                        "to": 0.5
+                      },
+                      {
+                        "date": "Nov 20",
+                        "from": 0.5,
+                        "label": "S4",
+                        "last": false,
+                        "text": "Season 4 done November 20, 2026",
+                        "to": 0.625
+                      },
+                      {
+                        "date": "Nov 24",
+                        "from": 0.75,
+                        "label": "S5",
+                        "last": false,
+                        "text": "Season 5 done November 24, 2026",
+                        "to": 0.875
+                      },
+                      {
+                        "date": "Nov 26",
+                        "from": 0.875,
+                        "label": "S6",
+                        "last": true,
+                        "text": "Season 6 done November 26, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [],
+                    "title": "6 seasons, 36 episodes"
+                  },
+                  "landing": "Nov 26",
+                  "line": [
+                    "2h 54m a night",
+                    "weeknights",
+                    "12 nights"
+                  ],
+                  "nights": "weeknights",
+                  "perNight": 3
+                },
+                {
+                  "finish": "Mon Nov 23",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 12",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 12, 2026",
+                        "to": 0.15384615384615385
+                      },
+                      {
+                        "date": "Nov 13",
+                        "from": 0.07692307692307693,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done November 13, 2026",
+                        "to": 0.23076923076923078
+                      },
+                      {
+                        "date": "Nov 17",
+                        "from": 0.38461538461538464,
+                        "label": "S3",
+                        "last": false,
+                        "text": "Season 3 done November 17, 2026",
+                        "to": 0.5384615384615384
+                      },
+                      {
+                        "date": "Nov 18",
+                        "from": 0.46153846153846156,
+                        "label": "S4",
+                        "last": false,
+                        "text": "Season 4 done November 18, 2026",
+                        "to": 0.6153846153846154
+                      },
+                      {
+                        "date": "Nov 20",
+                        "from": 0.6153846153846154,
+                        "label": "S5",
+                        "last": false,
+                        "text": "Season 5 done November 20, 2026",
+                        "to": 0.7692307692307693
+                      },
+                      {
+                        "date": "Nov 23",
+                        "from": 0.6923076923076923,
+                        "label": "S6",
+                        "last": true,
+                        "text": "Season 6 done November 23, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [],
+                    "title": "6 seasons, 36 episodes"
+                  },
+                  "landing": "Nov 23",
+                  "line": [
+                    "3h 52m a night",
+                    "weeknights",
+                    "9 nights"
+                  ],
+                  "nights": "weeknights",
+                  "perNight": 4
+                },
+                {
+                  "finish": "Sun Mar 14, 2027",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 29",
+                        "from": 0.024193548387096774,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 29, 2026",
+                        "to": 0.1532258064516129
+                      },
+                      {
+                        "date": "Dec 20",
+                        "from": 0.1935483870967742,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done December 20, 2026",
+                        "to": 0.3225806451612903
+                      },
+                      {
+                        "date": "Jan 10",
+                        "from": 0.3629032258064516,
+                        "label": "S3",
+                        "last": false,
+                        "text": "Season 3 done January 10, 2027",
+                        "to": 0.49193548387096775
+                      },
+                      {
+                        "date": "Jan 31",
+                        "from": 0.532258064516129,
+                        "label": "S4",
+                        "last": false,
+                        "text": "Season 4 done January 31, 2027",
+                        "to": 0.6612903225806451
+                      },
+                      {
+                        "date": "Feb 21",
+                        "from": 0.7016129032258065,
+                        "label": "S5",
+                        "last": false,
+                        "text": "Season 5 done February 21, 2027",
+                        "to": 0.8306451612903226
+                      },
+                      {
+                        "date": "Mar 14",
+                        "from": 0.8709677419354839,
+                        "label": "S6",
+                        "last": true,
+                        "text": "Season 6 done March 14, 2027",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [
+                      {
+                        "at": 0.16129032258064516,
+                        "label": "Dec",
+                        "narrow": false
+                      },
+                      {
+                        "at": 0.4112903225806452,
+                        "label": "Jan",
+                        "narrow": true
+                      },
+                      {
+                        "at": 0.6612903225806451,
+                        "label": "Feb",
+                        "narrow": false
+                      },
+                      {
+                        "at": 0.8870967741935484,
+                        "label": "Mar",
+                        "narrow": true
+                      }
+                    ],
+                    "title": "6 seasons, 36 episodes"
+                  },
+                  "landing": "Mar ’27",
+                  "line": [
+                    "58m a night",
+                    "weekends",
+                    "36 nights"
+                  ],
+                  "nights": "weekends",
+                  "perNight": 1
+                },
+                {
+                  "finish": "Sun Jan 10, 2027",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 21",
+                        "from": 0.04918032786885246,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 21, 2026",
+                        "to": 0.18032786885245902
+                      },
+                      {
+                        "date": "Nov 29",
+                        "from": 0.18032786885245902,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done November 29, 2026",
+                        "to": 0.3114754098360656
+                      },
+                      {
+                        "date": "Dec 12",
+                        "from": 0.39344262295081966,
+                        "label": "S3",
+                        "last": false,
+                        "text": "Season 3 done December 12, 2026",
+                        "to": 0.5245901639344263
+                      },
+                      {
+                        "date": "Dec 20",
+                        "from": 0.5245901639344263,
+                        "label": "S4",
+                        "last": false,
+                        "text": "Season 4 done December 20, 2026",
+                        "to": 0.6557377049180327
+                      },
+                      {
+                        "date": "Jan 2",
+                        "from": 0.7377049180327869,
+                        "label": "S5",
+                        "last": false,
+                        "text": "Season 5 done January 2, 2027",
+                        "to": 0.8688524590163934
+                      },
+                      {
+                        "date": "Jan 10",
+                        "from": 0.8688524590163934,
+                        "label": "S6",
+                        "last": true,
+                        "text": "Season 6 done January 10, 2027",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [
+                      {
+                        "at": 0.32786885245901637,
+                        "label": "Dec",
+                        "narrow": false
+                      },
+                      {
+                        "at": 0.8360655737704918,
+                        "label": "Jan",
+                        "narrow": true
+                      }
+                    ],
+                    "title": "6 seasons, 36 episodes"
+                  },
+                  "landing": "Jan 10",
+                  "line": [
+                    "1h 56m a night",
+                    "weekends",
+                    "18 nights"
+                  ],
+                  "nights": "weekends",
+                  "perNight": 2
+                },
+                {
+                  "finish": "Sun Dec 20",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 15",
+                        "from": 0.075,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 15, 2026",
+                        "to": 0.125
+                      },
+                      {
+                        "date": "Nov 22",
+                        "from": 0.25,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done November 22, 2026",
+                        "to": 0.3
+                      },
+                      {
+                        "date": "Nov 29",
+                        "from": 0.425,
+                        "label": "S3",
+                        "last": false,
+                        "text": "Season 3 done November 29, 2026",
+                        "to": 0.475
+                      },
+                      {
+                        "date": "Dec 6",
+                        "from": 0.6,
+                        "label": "S4",
+                        "last": false,
+                        "text": "Season 4 done December 6, 2026",
+                        "to": 0.65
+                      },
+                      {
+                        "date": "Dec 13",
+                        "from": 0.775,
+                        "label": "S5",
+                        "last": false,
+                        "text": "Season 5 done December 13, 2026",
+                        "to": 0.825
+                      },
+                      {
+                        "date": "Dec 20",
+                        "from": 0.95,
+                        "label": "S6",
+                        "last": true,
+                        "text": "Season 6 done December 20, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [
+                      {
+                        "at": 0.5,
+                        "label": "Dec",
+                        "narrow": true
+                      }
+                    ],
+                    "title": "6 seasons, 36 episodes"
+                  },
+                  "landing": "Dec 20",
+                  "line": [
+                    "2h 54m a night",
+                    "weekends",
+                    "12 nights"
+                  ],
+                  "nights": "weekends",
+                  "perNight": 3
+                },
+                {
+                  "finish": "Sat Dec 12",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 15",
+                        "from": 0.09375,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 15, 2026",
+                        "to": 0.15625
+                      },
+                      {
+                        "date": "Nov 21",
+                        "from": 0.125,
+                        "label": "S2",
+                        "last": false,
+                        "text": "Season 2 done November 21, 2026",
+                        "to": 0.34375
+                      },
+                      {
+                        "date": "Nov 28",
+                        "from": 0.34375,
+                        "label": "S3",
+                        "last": false,
+                        "text": "Season 3 done November 28, 2026",
+                        "to": 0.5625
+                      },
+                      {
+                        "date": "Nov 29",
+                        "from": 0.53125,
+                        "label": "S4",
+                        "last": false,
+                        "text": "Season 4 done November 29, 2026",
+                        "to": 0.59375
+                      },
+                      {
+                        "date": "Dec 6",
+                        "from": 0.75,
+                        "label": "S5",
+                        "last": false,
+                        "text": "Season 5 done December 6, 2026",
+                        "to": 0.8125
+                      },
+                      {
+                        "date": "Dec 12",
+                        "from": 0.78125,
+                        "label": "S6",
+                        "last": true,
+                        "text": "Season 6 done December 12, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [
+                      {
+                        "at": 0.625,
+                        "label": "Dec",
+                        "narrow": true
+                      }
+                    ],
+                    "title": "6 seasons, 36 episodes"
+                  },
+                  "landing": "Dec 12",
+                  "line": [
+                    "3h 52m a night",
+                    "weekends",
+                    "9 nights"
+                  ],
+                  "nights": "weekends",
+                  "perNight": 4
+                }
+              ],
               "runtime": 58,
               "seasons": [
                 6,
@@ -698,12 +3279,463 @@
                 "line": "",
                 "logo": "",
                 "logoRatio": null,
+                "meta": [
+                  {
+                    "kind": "date",
+                    "text": "2013–"
+                  },
+                  {
+                    "kind": "seasons",
+                    "text": "6 seasons"
+                  }
+                ],
                 "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_peaky_p.jpg",
                 "title": "Peaky Blinders"
               }
             },
             {
               "facts": "12 episodes · 5h 24m",
+              "open": "Open Fleabag",
+              "plans": [
+                {
+                  "finish": "Sun Nov 22",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 16",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 16, 2026",
+                        "to": 0.5
+                      },
+                      {
+                        "date": "Nov 22",
+                        "from": 0.5,
+                        "label": "S2",
+                        "last": true,
+                        "text": "Season 2 done November 22, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [],
+                    "title": "2 seasons, 12 episodes"
+                  },
+                  "landing": "Nov 22",
+                  "line": [
+                    "27m a night",
+                    "every night",
+                    "12 nights"
+                  ],
+                  "nights": "every",
+                  "perNight": 1
+                },
+                {
+                  "finish": "Mon Nov 16",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 13",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 13, 2026",
+                        "to": 0.5
+                      },
+                      {
+                        "date": "Nov 16",
+                        "from": 0.5,
+                        "label": "S2",
+                        "last": true,
+                        "text": "Season 2 done November 16, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [],
+                    "title": "2 seasons, 12 episodes"
+                  },
+                  "landing": "Nov 16",
+                  "line": [
+                    "54m a night",
+                    "every night",
+                    "6 nights"
+                  ],
+                  "nights": "every",
+                  "perNight": 2
+                },
+                {
+                  "finish": "Sat Nov 14",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 12",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 12, 2026",
+                        "to": 0.5
+                      },
+                      {
+                        "date": "Nov 14",
+                        "from": 0.5,
+                        "label": "S2",
+                        "last": true,
+                        "text": "Season 2 done November 14, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [],
+                    "title": "2 seasons, 12 episodes"
+                  },
+                  "landing": "Nov 14",
+                  "line": [
+                    "1h 21m a night",
+                    "every night",
+                    "4 nights"
+                  ],
+                  "nights": "every",
+                  "perNight": 3
+                },
+                {
+                  "finish": "Fri Nov 13",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 12",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 12, 2026",
+                        "to": 0.6666666666666666
+                      },
+                      {
+                        "date": "Nov 13",
+                        "from": 0.3333333333333333,
+                        "label": "S2",
+                        "last": true,
+                        "text": "Season 2 done November 13, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [],
+                    "title": "2 seasons, 12 episodes"
+                  },
+                  "landing": "Nov 13",
+                  "line": [
+                    "1h 48m a night",
+                    "every night",
+                    "3 nights"
+                  ],
+                  "nights": "every",
+                  "perNight": 4
+                },
+                {
+                  "finish": "Thu Nov 26",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 18",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 18, 2026",
+                        "to": 0.5
+                      },
+                      {
+                        "date": "Nov 26",
+                        "from": 0.5,
+                        "label": "S2",
+                        "last": true,
+                        "text": "Season 2 done November 26, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [],
+                    "title": "2 seasons, 12 episodes"
+                  },
+                  "landing": "Nov 26",
+                  "line": [
+                    "27m a night",
+                    "weeknights",
+                    "12 nights"
+                  ],
+                  "nights": "weeknights",
+                  "perNight": 1
+                },
+                {
+                  "finish": "Wed Nov 18",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 13",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 13, 2026",
+                        "to": 0.375
+                      },
+                      {
+                        "date": "Nov 18",
+                        "from": 0.625,
+                        "label": "S2",
+                        "last": true,
+                        "text": "Season 2 done November 18, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [],
+                    "title": "2 seasons, 12 episodes"
+                  },
+                  "landing": "Nov 18",
+                  "line": [
+                    "54m a night",
+                    "weeknights",
+                    "6 nights"
+                  ],
+                  "nights": "weeknights",
+                  "perNight": 2
+                },
+                {
+                  "finish": "Mon Nov 16",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 12",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 12, 2026",
+                        "to": 0.3333333333333333
+                      },
+                      {
+                        "date": "Nov 16",
+                        "from": 0.3333333333333333,
+                        "label": "S2",
+                        "last": true,
+                        "text": "Season 2 done November 16, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [],
+                    "title": "2 seasons, 12 episodes"
+                  },
+                  "landing": "Nov 16",
+                  "line": [
+                    "1h 21m a night",
+                    "weeknights",
+                    "4 nights"
+                  ],
+                  "nights": "weeknights",
+                  "perNight": 3
+                },
+                {
+                  "finish": "Fri Nov 13",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 12",
+                        "from": 0,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 12, 2026",
+                        "to": 0.6666666666666666
+                      },
+                      {
+                        "date": "Nov 13",
+                        "from": 0.3333333333333333,
+                        "label": "S2",
+                        "last": true,
+                        "text": "Season 2 done November 13, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [],
+                    "title": "2 seasons, 12 episodes"
+                  },
+                  "landing": "Nov 13",
+                  "line": [
+                    "1h 48m a night",
+                    "weeknights",
+                    "3 nights"
+                  ],
+                  "nights": "weeknights",
+                  "perNight": 4
+                },
+                {
+                  "finish": "Sun Dec 20",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 29",
+                        "from": 0.075,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 29, 2026",
+                        "to": 0.475
+                      },
+                      {
+                        "date": "Dec 20",
+                        "from": 0.6,
+                        "label": "S2",
+                        "last": true,
+                        "text": "Season 2 done December 20, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [
+                      {
+                        "at": 0.5,
+                        "label": "Dec",
+                        "narrow": true
+                      }
+                    ],
+                    "title": "2 seasons, 12 episodes"
+                  },
+                  "landing": "Dec 20",
+                  "line": [
+                    "27m a night",
+                    "weekends",
+                    "12 nights"
+                  ],
+                  "nights": "weekends",
+                  "perNight": 1
+                },
+                {
+                  "finish": "Sun Nov 29",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 21",
+                        "from": 0.15789473684210525,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 21, 2026",
+                        "to": 0.5789473684210527
+                      },
+                      {
+                        "date": "Nov 29",
+                        "from": 0.5789473684210527,
+                        "label": "S2",
+                        "last": true,
+                        "text": "Season 2 done November 29, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [],
+                    "title": "2 seasons, 12 episodes"
+                  },
+                  "landing": "Nov 29",
+                  "line": [
+                    "54m a night",
+                    "weekends",
+                    "6 nights"
+                  ],
+                  "nights": "weekends",
+                  "perNight": 2
+                },
+                {
+                  "finish": "Sun Nov 22",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 15",
+                        "from": 0.25,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 15, 2026",
+                        "to": 0.4166666666666667
+                      },
+                      {
+                        "date": "Nov 22",
+                        "from": 0.8333333333333334,
+                        "label": "S2",
+                        "last": true,
+                        "text": "Season 2 done November 22, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [],
+                    "title": "2 seasons, 12 episodes"
+                  },
+                  "landing": "Nov 22",
+                  "line": [
+                    "1h 21m a night",
+                    "weekends",
+                    "4 nights"
+                  ],
+                  "nights": "weekends",
+                  "perNight": 3
+                },
+                {
+                  "finish": "Sat Nov 21",
+                  "fromTonight": null,
+                  "ladder": {
+                    "halfway": null,
+                    "note": "When each one is done",
+                    "rows": [
+                      {
+                        "date": "Nov 15",
+                        "from": 0.2727272727272727,
+                        "label": "S1",
+                        "last": false,
+                        "text": "Season 1 done November 15, 2026",
+                        "to": 0.45454545454545453
+                      },
+                      {
+                        "date": "Nov 21",
+                        "from": 0.36363636363636365,
+                        "label": "S2",
+                        "last": true,
+                        "text": "Season 2 done November 21, 2026",
+                        "to": 1
+                      }
+                    ],
+                    "ticks": [],
+                    "title": "2 seasons, 12 episodes"
+                  },
+                  "landing": "Nov 21",
+                  "line": [
+                    "1h 48m a night",
+                    "weekends",
+                    "3 nights"
+                  ],
+                  "nights": "weekends",
+                  "perNight": 4
+                }
+              ],
               "runtime": 27,
               "seasons": [
                 6,
@@ -722,11 +3754,65 @@
                 "line": "",
                 "logo": "",
                 "logoRatio": null,
+                "meta": [
+                  {
+                    "kind": "date",
+                    "text": "2016–"
+                  },
+                  {
+                    "kind": "seasons",
+                    "text": "2 seasons"
+                  }
+                ],
                 "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_fleabag_p.jpg",
                 "title": "Fleabag"
               }
             }
-          ]
+          ],
+          "words": {
+            "another": "Another series",
+            "defaults": {
+              "nights": "every",
+              "perNight": 2
+            },
+            "done": "All done",
+            "eachNight": "Each night",
+            "eachNightNote": "· where it lands",
+            "nights": "Nights",
+            "nightsOptions": [
+              {
+                "label": "Every night",
+                "nights": "every"
+              },
+              {
+                "label": "Weeknights",
+                "nights": "weeknights"
+              },
+              {
+                "label": "Weekends",
+                "nights": "weekends"
+              }
+            ],
+            "perNightOptions": [
+              {
+                "label": "1 ep",
+                "perNight": 1
+              },
+              {
+                "label": "2 eps",
+                "perNight": 2
+              },
+              {
+                "label": "3 eps",
+                "perNight": 3
+              },
+              {
+                "label": "4 eps",
+                "perNight": 4
+              }
+            ],
+            "tonight": "Tonight"
+          }
         },
         "countdown": null,
         "didYouKnow": null,
@@ -756,6 +3842,12 @@
           "line": "",
           "logo": "https://image.tmdb.org/t/p/w500/pp_logo_revival.png",
           "logoRatio": null,
+          "meta": [
+            {
+              "kind": "genres",
+              "text": "Comedy"
+            }
+          ],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pp_p_revival.jpg",
           "title": "Malcolm in the Middle: Life’s Still Unfair"
         },
@@ -771,6 +3863,12 @@
           "line": "",
           "logo": "",
           "logoRatio": null,
+          "meta": [
+            {
+              "kind": "genres",
+              "text": "Crime"
+            }
+          ],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pp_p_sneaky.jpg",
           "title": "Sneaky Pete"
         },
@@ -786,6 +3884,12 @@
           "line": "",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_billions.png",
           "logoRatio": null,
+          "meta": [
+            {
+              "kind": "genres",
+              "text": "Drama"
+            }
+          ],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_billions.jpg",
           "title": "Billions"
         },
@@ -801,6 +3905,12 @@
           "line": "",
           "logo": "",
           "logoRatio": null,
+          "meta": [
+            {
+              "kind": "genres",
+              "text": "Drama"
+            }
+          ],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pp_p_yh.jpg",
           "title": "Your Honor"
         },
@@ -816,6 +3926,12 @@
           "line": "",
           "logo": "",
           "logoRatio": null,
+          "meta": [
+            {
+              "kind": "genres",
+              "text": "Drama"
+            }
+          ],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_bear.jpg",
           "title": "The Bear"
         }
@@ -842,6 +3958,16 @@
           "line": "",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_mocro.png",
           "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "Wed Nov 11"
+            },
+            {
+              "kind": "seasons",
+              "text": "Full season"
+            }
+          ],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_mocro.jpg",
           "title": "Mocro Maffia"
         },
@@ -858,6 +3984,16 @@
           "line": "",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_deptq.png",
           "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "Thu Nov 12"
+            },
+            {
+              "kind": "seasons",
+              "text": "Full season"
+            }
+          ],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_deptq.jpg",
           "title": "Dept. Q"
         },
@@ -873,6 +4009,12 @@
           "line": "",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_celeb.png",
           "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "Sat Nov 21"
+            }
+          ],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_celeb.jpg",
           "title": "Celebrity Traitors"
         },
@@ -889,6 +4031,16 @@
           "line": "",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_traitors.png",
           "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "Wed Dec 2"
+            },
+            {
+              "kind": "seasons",
+              "text": "Weekly"
+            }
+          ],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_traitors.jpg",
           "title": "The Traitors"
         },
@@ -905,6 +4057,16 @@
           "line": "",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_task.png",
           "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "Tue Dec 15"
+            },
+            {
+              "kind": "seasons",
+              "text": "Weekly"
+            }
+          ],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_task.jpg",
           "title": "Task"
         }

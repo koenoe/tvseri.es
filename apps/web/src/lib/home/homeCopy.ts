@@ -67,3 +67,6 @@ export const TOY_TITLE: Readonly<Record<ToyKind, string>> = {
   'whats-on': 'What’s on',
   'where-set': 'Where are they set?',
 };
+
+/** A card's button to its series: "Open The Wire" */
+export const openLabel = (title: string) => `Open ${title}`;

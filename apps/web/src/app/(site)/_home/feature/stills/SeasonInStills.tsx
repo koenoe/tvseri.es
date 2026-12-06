@@ -7,7 +7,7 @@ import {
   variantFilmStripGlyph,
 } from '@/components/ui/icon/glyphs';
 import MomentLabel from '@/components/ui/title/MomentLabel';
-import { FEATURE_TITLE } from '@/lib/home/homeCopy';
+import { FEATURE_TITLE, openLabel } from '@/lib/home/homeCopy';
 import {
   seasonFacts,
   seasonInStills,
@@ -48,7 +48,7 @@ export default function SeasonInStills({
   const base = showPath(series.id, series.slug);
   const seasonHref = `${base}?season=${season.seasonNumber}`;
   const facts = seasonFacts(season);
-  const open = `Open ${series.title}`;
+  const open = openLabel(series.title);
   const stills = seasonStills({
     seasonNumber: season.seasonNumber,
     seriesTitle: series.title,

@@ -8,7 +8,7 @@ import {
 import { arrowRightGlyph, calendarGlyph } from '@/components/ui/icon/glyphs';
 import TileLink from '@/components/ui/tile/TileLink';
 import MomentLabel from '@/components/ui/title/MomentLabel';
-import { COUNTDOWN_TITLE } from '@/lib/home/homeCopy';
+import { COUNTDOWN_TITLE, openLabel } from '@/lib/home/homeCopy';
 import { countdownChip } from '@/lib/home/premiereFormat';
 import showPath from '@/lib/routing/showPath';
 import { MomentFrame } from '../feature/Moment';
@@ -53,7 +53,7 @@ export default function Countdown({
       href={firstHref}
     >
       <ButtonContent icon={arrowRightGlyph} iconSize={BUTTON_ICON_SIZE.sm}>
-        {`Open ${first.series.title}`}
+        {openLabel(first.series.title)}
       </ButtonContent>
     </TileLink>
   ) : null;

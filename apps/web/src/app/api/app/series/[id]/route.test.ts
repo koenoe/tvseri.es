@@ -40,6 +40,13 @@ describe('GET /api/app/series/:id', () => {
     expect(body.id).toBe(136315);
     expect(body.title).toBe('The Bear');
     expect(body.facts.slice(1, 2)).toEqual(['5 seasons']);
+    // each fact with its kind, for its icon (`HeroMeta`)
+    expect(body.meta).toEqual(
+      body.facts.map((text: string, index: number) => ({
+        kind: ['date', 'seasons', 'genres'][index],
+        text,
+      })),
+    );
     expect(body.seasons.map((season: { name: string }) => season.name)).toEqual(
       ['Season 1', 'Season 2', 'Season 3', 'Season 4', 'Season 5'],
     );

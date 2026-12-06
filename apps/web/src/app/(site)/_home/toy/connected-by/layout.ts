@@ -42,5 +42,3 @@ export const PATH_CHAIN_SLOT = 'min-h-0 flex-1';
 export const PATH_CHAIN = 'flex min-h-0 flex-col';
 
 export const PATH_SWITCH = 'ml-auto max-md:mx-auto';
-
-export const ANOTHER_PATH_LABEL = 'Another path';

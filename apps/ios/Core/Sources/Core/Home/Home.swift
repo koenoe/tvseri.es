@@ -31,6 +31,10 @@ public struct Home: Decodable, Sendable, Equatable {
         /// One line: the spotlight's hook, a pick's why; '' for none.
         public var line: String
         public var logo: String
+        /// The logo's width / height (the web's `slide.logoRatio`), so its
+        /// box is right on the first frame; nil without a logo, a known
+        /// shape, or from a server that predates it.
+        public var logoRatio: Double?
         public var poster: String
         public var title: String
 

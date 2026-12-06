@@ -14,6 +14,9 @@ extension Color {
     static let rkW80 = remoteMix(0.80)
     /// Meta and overlines on white: ground 64%.
     static let rkW64 = remoteMix(0.64)
+    /// A key's meta line and a disabled key's reason: ground 72% (5.2:1 on
+    /// a key).
+    static let rkMeta = remoteMix(0.72)
     /// Disabled text only: ground 40%.
     static let rkW40 = remoteMix(0.40)
     /// A key's bottom edge.

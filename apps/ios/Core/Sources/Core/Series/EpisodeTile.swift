@@ -7,6 +7,9 @@ public struct EpisodeTile: Decodable, Sendable, Equatable, Identifiable {
     public var airDateText: String
     /// "S03E05".
     public var code: String
+    /// The overview, '' without one (and in answers cached before the field
+    /// shipped); the wall clamps it at two lines.
+    public var description: String
     public var episodeNumber: Int
     public var mark: EpisodeMark
     /// The viewer's record; nil signed out and for unwatched episodes.
@@ -19,6 +22,25 @@ public struct EpisodeTile: Decodable, Sendable, Equatable, Identifiable {
     public var title: String
 
     public var id: String { code }
+
+    private enum CodingKeys: String, CodingKey {
+        case airDate, airDateText, code, description, episodeNumber, mark, record, runtime, seasonNumber, still, title
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        airDate = try container.decode(String.self, forKey: .airDate)
+        airDateText = try container.decode(String.self, forKey: .airDateText)
+        code = try container.decode(String.self, forKey: .code)
+        description = try container.decodeIfPresent(String.self, forKey: .description) ?? ""
+        episodeNumber = try container.decode(Int.self, forKey: .episodeNumber)
+        mark = try container.decode(EpisodeMark.self, forKey: .mark)
+        record = try container.decodeIfPresent(WatchRecord.self, forKey: .record)
+        runtime = try container.decode(String.self, forKey: .runtime)
+        seasonNumber = try container.decode(Int.self, forKey: .seasonNumber)
+        still = try container.decode(String.self, forKey: .still)
+        title = try container.decode(String.self, forKey: .title)
+    }
 
     public var ref: Episode.Ref {
         Episode.Ref(seasonNumber: seasonNumber, episodeNumber: episodeNumber)

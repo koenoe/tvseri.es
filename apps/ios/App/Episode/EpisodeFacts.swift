@@ -1,0 +1,51 @@
+import Core
+import SwiftUI
+
+/// The episode's words (`EpisodeFacts.tsx`, the board's left column): the
+/// series' logo in its 122 × 20 box (every pose: the bar names only the
+/// episode), "Season 4 · Episode 1 of 10", the title, date · length ·
+/// rating, the guest stars' faces and, open wide, the record row 40 below
+/// them. Groups sit 16 apart, lines within a group 8.
+struct EpisodeFacts: View {
+    let series: Series
+    let episode: Episode
+    /// Open wide the record row ends the column; closed it floats at the
+    /// sheet's foot instead.
+    let record: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s16) {
+            // No logo, no line, as on the web.
+            if !series.art.logo.isEmpty {
+                TitleArt(logo: series.art.logo, title: series.title, variant: .tile, box: CGSize(width: 122, height: 20), lines: 1)
+                    .opacity(0.9)
+            }
+            VStack(alignment: .leading, spacing: Spacing.s8) {
+                FlowLayout(spacing: Spacing.metaGap, lineSpacing: Spacing.s4) {
+                    MetaItem(text: episode.season, glyph: .season13)
+                    MetaItem(text: episode.position, glyph: .tag13)
+                }
+                Text(episode.title)
+                    .kitFont(.title1)
+                    .foregroundStyle(.white)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                FlowLayout(spacing: Spacing.metaGap, lineSpacing: Spacing.s4) {
+                    if !episode.airDateText.isEmpty {
+                        MetaItem(text: episode.airDateText, glyph: .calendar13)
+                    }
+                    if !episode.runtime.isEmpty {
+                        MetaItem(text: episode.runtime, glyph: .clock13)
+                    }
+                    EpisodeRating(rating: episode.rating)
+                }
+            }
+            EpisodeFaces(credits: episode.credits)
+            if record {
+                EpisodeRecordRow(episode: episode, fill: .white.opacity(0.08))
+                    // With the column's 16: the web's room for a face's caption.
+                    .padding(.top, Spacing.s24)
+            }
+        }
+    }
+}

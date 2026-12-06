@@ -57,7 +57,7 @@ struct CompactRow: View {
             Picture(episode.still, .still, slot: .thumb)
                 .frame(width: 72)
                 .clipShape(.rect(cornerRadius: 6))
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Spacing.s2) {
                 EpisodeTitle(code: episode.shortCode, title: episode.title)
                     .lineLimit(1)
                 if let record = episode.record {
@@ -91,7 +91,7 @@ private struct StackRow<Row: View>: View {
                     .frame(width: 72)
                     .clipShape(.rect(cornerRadius: 6))
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: Spacing.s2) {
                     Text(stack.title)
                         .kitFont(.tileTitle)
                         .foregroundStyle(.white)

@@ -12,4 +12,12 @@ enum SeriesSheet: Hashable, Identifiable {
     case remote
 
     var id: Self { self }
+
+    /// Cast & crew and Synopsis: the page's inspector open wide.
+    var isPanel: Bool {
+        switch self {
+        case .credits, .storyline: true
+        case .episode, .remote: false
+        }
+    }
 }

@@ -29,6 +29,8 @@ struct SpotlightCarousel: View {
     /// slide so the zoom back lands where it left (from the tap until Home
     /// shows again).
     @State private var holding = false
+    /// Home is covered by a pushed page.
+    @State private var covered = false
     /// Less than half of the Spotlight on screen (`VISIBLE_SHARE`).
     @State private var offscreen = false
     /// Bumped when it comes back into view: the countdown starts from zero.
@@ -62,9 +64,15 @@ struct SpotlightCarousel: View {
             if visible, offscreen { run += 1 }
             offscreen = !visible
         }
-        .simultaneousGesture(TapGesture().onEnded { holding = true })
-        .onAppear { holding = false }
-        .onDisappear { holding = true }
+        .simultaneousGesture(TapGesture().onEnded { hold() })
+        .onAppear {
+            covered = false
+            holding = false
+        }
+        .onDisappear {
+            covered = true
+            holding = true
+        }
         .onScrollGeometryChange(for: Double.self) { geometry in
             geometry.containerSize.width > 0 ? geometry.contentOffset.x / geometry.containerSize.width : 0
         } action: { _, offset in
@@ -86,6 +94,16 @@ struct SpotlightCarousel: View {
                     // Centred on the board's 26 pt dots row at the foot.
                     .padding(.bottom, max(0, pose.spotlightFoot + (Self.pagesRow - pagesSize.height) / 2))
             }
+        }
+    }
+
+    /// Holds the deck from a tap; a tap that pushed nothing (one that only
+    /// stopped a swipe) lets go again a moment later.
+    private func hold() {
+        holding = true
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            if !covered { holding = false }
         }
     }
 

@@ -27,4 +27,9 @@ struct PlaceholderTests {
         #expect(Series.placeholder.seasons.isEmpty)
         #expect(!Series.placeholder.description.isEmpty)
     }
+
+    @Test func theEpisodePlaceholderDecodes() {
+        #expect(Episode.placeholder.credits.contains { $0.role == "Guest starring" })
+        #expect(!Episode.placeholder.title.isEmpty)
+    }
 }

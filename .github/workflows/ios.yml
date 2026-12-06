@@ -36,6 +36,7 @@ jobs:
         with:
           fetch-depth: 0
           filter: blob:none
+          persist-credentials: false
 
       # A PR's merge commit against its first parent (exactly the PR's own
       # changes), or a push against the commit before it. A base it can't
@@ -79,6 +80,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # The SDK the app targets: Xcode 27.2 builds for the iOS 27.2 simulator
       - name: Xcode 27.2

@@ -105,7 +105,7 @@ private struct DemoTransport: HTTPTransport {
             return tulsaKing(Array(parts.dropFirst(4)))
         }
         switch parts.dropFirst(4).first {
-        case nil: return parts[3] == DemoSeriesData.brightArtID ? DemoSeriesData.brightArt : DemoSeriesData.series
+        case nil: return DemoSeriesData.series(for: Int(parts[3]) ?? 0)
         case "credits": return DemoSeriesData.credits
         case "seasons" where parts.contains("episodes"):
             return DemoSeriesData.episode

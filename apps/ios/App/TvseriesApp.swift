@@ -23,10 +23,7 @@ struct TvseriesApp: App {
             }
             .task { await diagnostics.run() }
             #if DEBUG
-            .onAppear {
-                FrameRecorder.startIfAsked()
-                SlowAnimations.startIfAsked()
-            }
+            .onAppear { FrameRecorder.startIfAsked() }
             #endif
         }
     }

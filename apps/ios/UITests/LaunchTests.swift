@@ -67,7 +67,9 @@ final class LaunchTests: XCTestCase {
         app.buttons["Close"].firstMatch.tap()
         XCTAssertTrue(more.waitForExistence(timeout: 5))
 
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        // Back as the edge swipe: the vertical bar's Back has no stable label.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
         XCTAssertTrue(tile.waitForExistence(timeout: 5))
         XCTAssertFalse(more.exists)
     }

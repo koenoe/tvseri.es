@@ -21,7 +21,7 @@ enum SnapshotArtwork {
     }
 
     static func series(bright: Bool = false) async {
-        guard let data = (bright ? DemoSeriesData.brightArt : DemoSeriesData.series).data(using: .utf8),
+        guard let data = (bright ? DemoSeriesData.series(for: DemoSeriesData.brightArtID) : DemoSeriesData.series).data(using: .utf8),
               let series = try? JSONDecoder().decode(Series.self, from: data)
         else { return }
         await load([(series.art.backdrop, .hero), (series.art.backdrop, .ambient), (series.art.logo, .logo)])

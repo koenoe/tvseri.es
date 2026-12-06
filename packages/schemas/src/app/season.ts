@@ -21,8 +21,9 @@ const AppWatchedItemSchema = v.strictObject({
 
 /**
  * `GET /api/app/series/:id/seasons/:season`: the season header and the
- * Focus wall with the viewer's marks, by the web's rules (`seasonFacts`,
- * `planWall`): what they haven't seen first, then the watched group.
+ * Focus wall by the web's rules (`seasonFacts`, `planWall`), for everyone
+ * (no marks, as the page's shell) or at `…/me` with the viewer's marks:
+ * what they haven't seen first, then the watched group.
  */
 export const AppSeasonSchema = v.strictObject({
   facts: v.strictObject({

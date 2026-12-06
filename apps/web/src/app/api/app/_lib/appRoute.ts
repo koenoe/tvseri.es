@@ -28,14 +28,15 @@ import { readAppConfig } from './appConfig';
  *    (`x-client-platform`, `x-client-version`), before anything else, so a
  *    build too old to sign in still learns to update;
  * 2. reads the viewer from the Bearer token, the app's (`aud` `ios`) only:
- *    401 without one (`appRoute`; `publicAppRoute` reads on signed out) or
- *    for a bad one, 503 when the keys can't be reached;
+ *    401 without one (`appRoute`; `publicAppRoute` needs none and hands its
+ *    handler no viewer) or for a bad one, 503 when the keys can't be
+ *    reached;
  * 3. runs the handler on the shared core (`answerFor`: a failed read is
  *    `failed`'s answer, an `AccountGone` passing through as the sign-out;
  *    `AppNotFound` is a 404);
  * 4. answers its data `private, no-cache` with a weak ETag, and 304 without
- *    a body when the app already holds it; a signed-out public read is
- *    the CDN's for its life (`Vary` on the token and the build);
+ *    a body when the app already holds it; a public read, the same for
+ *    everyone, is the CDN's for its life (`Vary` on the build);
  * 5. adds `x-app-upgrade: recommended` under the recommended build.
  *
  * The handler's API calls go out as the app, with its validated platform
@@ -172,24 +173,27 @@ async function answerData(req: NextRequest, data: unknown): Promise<Response> {
 
 /**
  * How a door caches its reads: `private` for the viewer's own answers; a
- * public read is kept by the CDN for its life, but only when the request
- * carries no token (the same answer for everyone)
+ * public read is the same for everyone (its handler never sees a viewer),
+ * so the CDN keeps it for its life
  */
 type Caching = Readonly<
   { kind: 'private' } | { kind: 'public'; life: keyof typeof CACHE_HEADERS }
 >;
 
 /**
- * What a public read's answer varies by: the token (signed in, it is the
- * viewer's own and never shared), and the build (the 426 gate and the
- * upgrade nudge), so a CDN never hands one request's answer to another kind
+ * What a public read's answer varies by: the build, whose 426 gate and
+ * upgrade nudge a CDN must not hand to another build. Vercel's CDN adds
+ * the request headers `Vary` names to the cache key, custom ones included
+ * (vercel.com/docs/caching/cdn-cache, "Vary"). No `Authorization`: the
+ * answer doesn't depend on it, and Vercel never stores an answer to a
+ * request that carries one.
  */
-const PUBLIC_VARY = 'Authorization, x-client-platform, x-client-version';
+const PUBLIC_VARY = 'x-client-platform, x-client-version';
 
 /**
  * The headers every app answer ends with. A read's answer (200, 304) may be
- * kept by the app's URL cache, revalidated every time, and a signed-out
- * public read by the CDN too; anything else, or a write's, is never kept.
+ * kept by the app's URL cache, revalidated every time, and a public read by
+ * the CDN too; anything else, or a write's, is never kept.
  */
 function finish(
   req: NextRequest,
@@ -199,13 +203,9 @@ function finish(
 ): Response {
   const revalidated =
     isRead(req) && (response.status === 200 || response.status === 304);
-  const shared =
-    revalidated &&
-    caching.kind === 'public' &&
-    !req.headers.has('authorization');
   response.headers.set(
     'Cache-Control',
-    shared && caching.kind === 'public'
+    revalidated && caching.kind === 'public'
       ? CACHE_HEADERS[caching.life]
       : revalidated
         ? 'private, no-cache'
@@ -295,25 +295,31 @@ export const appRoute = <Context>(
 ): Door<Context> => door(bearerSource, handler, { kind: 'private' });
 
 /**
- * Without an Authorization header, no viewer: a signed-out read
- * (the app works without an account, as the website does)
+ * A public read takes no viewer, but a token that comes with it must
+ * still be good (401, so the app refreshes it; 503 while the keys are away)
  */
-const optionalBearer = (
-  req: NextRequest,
-): Promise<ViewerContext | null | Response> =>
-  req.headers.has('authorization') ? bearerSource(req) : Promise.resolve(null);
+const tokenIfAny = async (req: NextRequest): Promise<null | Response> => {
+  if (!req.headers.has('authorization')) {
+    return null;
+  }
+  const found = await bearerSource(req);
+  return found instanceof Response ? found : null;
+};
 
 /**
- * A door for what anyone may read (search, a series, its seasons): signed
- * out (no Authorization header) the handler gets no viewer and the answer
- * is the same for everyone, so the CDN keeps it for `life`; a token that is
- * there must still be good (401, so the app refreshes it), and the answer
- * is then the viewer's, private. `Vary` keeps the two apart.
+ * A door for what anyone may read (search, a series, its seasons): the app
+ * works without an account, as the website does. The handler never sees a
+ * viewer, so the answer is the same for everyone and the CDN keeps it for
+ * `life`; the viewer's own parts are `appRoute`s (`…/me`).
  *
  * @example
- * export const GET = publicAppRoute('short', async (viewer, req) => …);
+ * export const GET = publicAppRoute('short', async (req) => …);
  */
 export const publicAppRoute = <Context>(
   life: keyof typeof CACHE_HEADERS,
-  handler: AppHandler<ViewerContext | null, Context>,
-): Door<Context> => door(optionalBearer, handler, { kind: 'public', life });
+  handler: (req: NextRequest, context: Context) => Promise<unknown>,
+): Door<Context> =>
+  door(tokenIfAny, (_none, req, context) => handler(req, context), {
+    kind: 'public',
+    life,
+  });

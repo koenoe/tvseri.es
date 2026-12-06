@@ -33,7 +33,9 @@ describe('GET /api/app/series/:id', () => {
   it('answers the series page as it is for everyone, from the page’s cached reads', async () => {
     const res = await get('136315');
     expect(res.status).toBe(200);
-    expect(res.headers.get('cache-control')).toBe('private, no-cache');
+    expect(res.headers.get('cache-control')).toBe(
+      'public, s-maxage=86400, stale-while-revalidate=21600',
+    );
     const body = await res.json();
     expect(body.id).toBe(136315);
     expect(body.title).toBe('The Bear');
@@ -69,7 +71,7 @@ describe('GET /api/app/series/:id', () => {
     expect(res.headers.get('cache-control')).toBe(
       'public, s-maxage=86400, stale-while-revalidate=21600',
     );
-    expect(res.headers.get('vary')).toContain('Authorization');
+    expect(res.headers.get('vary')).toBe('x-client-platform, x-client-version');
     expect(await res.json()).toEqual(signedIn);
     expect(apiPaths().filter((path) => /\/(me|user)\//.test(path))).toEqual([]);
   });

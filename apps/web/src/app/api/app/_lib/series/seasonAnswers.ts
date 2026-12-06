@@ -1,0 +1,117 @@
+import 'server-only';
+
+import type { AppEpisode, AppSeason } from '@tvseri.es/schemas';
+
+import type { ViewerContext } from '@/auth/viewerContext';
+import { ApiError } from '@/lib/api/client';
+import { isUnavailable } from '@/lib/cache/unavailable';
+import { toSeasonRatingsView } from '@/lib/series/episodeRatings';
+import { isKnownEpisode } from '@/lib/series/episodes/episodeSteps';
+import {
+  loadAiringBinge,
+  loadEpisodeWithCredits,
+  loadSeasonRatings,
+  loadSeriesCredits,
+} from '@/lib/series/loaders';
+import { toNumberParam } from '@/lib/series/numberParam';
+import { loadWallEpisodes } from '@/lib/series/pageLoaders';
+import { toShowSummary } from '@/lib/series/showSummary';
+
+import { AppNotFound } from '../appRoute';
+import { toAppEpisode } from './episodeSheet';
+import { toAppSeason } from './seasonWall';
+import { seriesFor } from './seriesFor';
+import { marksOf } from './viewerView';
+
+/**
+ * A season and an episode are answered twice: for everyone (`viewer` null:
+ * no marks, no record, as the page's shell draws them; the CDN keeps it)
+ * and for the viewer (`…/me`: their marks, private). One composition for
+ * both, so the two answers differ only by the marks.
+ */
+
+type SeasonParams = Readonly<{ id: string; season: string }>;
+
+/**
+ * One season's header and wall: the season from the page's cached read
+ * (`loadWallEpisodes`, the same entry the page's wall reads), the marks
+ * from the one seed read when there is a viewer. A season the series
+ * doesn't have is a 404; one that didn't load is a failed read.
+ */
+export async function answerSeason(
+  { id, season: seasonParam }: SeasonParams,
+  viewer: ViewerContext | null,
+): Promise<AppSeason> {
+  const series = await seriesFor(id);
+  const number = toNumberParam(seasonParam);
+  const { seasons } = toShowSummary(series);
+  const season = seasons.find((item) => item.seasonNumber === number);
+  if (!season) {
+    throw new AppNotFound();
+  }
+  const [view, binge, episodes] = await Promise.all([
+    marksOf(viewer, series),
+    loadAiringBinge(series.id),
+    loadWallEpisodes(series.id, season.seasonNumber),
+  ]);
+  if (!episodes) {
+    throw new ApiError(503, 'Unavailable');
+  }
+  return toAppSeason({
+    binge,
+    episodes,
+    personal: viewer !== null,
+    season,
+    view,
+  });
+}
+
+type EpisodeParams = SeasonParams & Readonly<{ episode: string }>;
+
+/**
+ * The episode sheet: the same cached reads as the web's modal (the
+ * season's episodes, the episode's credits, the season's IMDb ratings, the
+ * regulars). The ratings and the regulars are best effort, as in the
+ * modal; an episode the series doesn't have is a 404.
+ */
+export async function answerEpisode(
+  { episode: episodeParam, id, season: seasonParam }: EpisodeParams,
+  viewer: ViewerContext | null,
+): Promise<AppEpisode> {
+  const series = await seriesFor(id);
+  const seasonNumber = toNumberParam(seasonParam);
+  const episodeNumber = toNumberParam(episodeParam);
+  const { seasons } = toShowSummary(series);
+  const ref =
+    seasonNumber === null || episodeNumber === null
+      ? null
+      : { episodeNumber, seasonNumber };
+  if (!ref || !isKnownEpisode(seasons, ref)) {
+    throw new AppNotFound();
+  }
+  const [view, episodes, details, regulars, ratings] = await Promise.all([
+    marksOf(viewer, series),
+    loadWallEpisodes(series.id, ref.seasonNumber),
+    loadEpisodeWithCredits(series.id, ref.seasonNumber, ref.episodeNumber),
+    loadSeriesCredits(series.id).catch(() => null),
+    loadSeasonRatings(series.id, ref.seasonNumber).catch(() => null),
+  ]);
+  if (!episodes) {
+    throw new ApiError(503, 'Unavailable');
+  }
+  if (!details) {
+    throw new AppNotFound();
+  }
+  return toAppEpisode({
+    details,
+    episode: episodes.episodes.find(
+      (item) => item.episodeNumber === ref.episodeNumber,
+    ),
+    ratings: ratings && toSeasonRatingsView(ratings),
+    ref,
+    regulars: regulars && !isUnavailable(regulars) ? regulars.cast : [],
+    seasons,
+    signedIn: viewer !== null,
+    view,
+  });
+}

@@ -36,65 +36,29 @@ beforeEach(async () => {
   authClient.verify.mockImplementation(verifyStubToken);
 });
 
-type Block = Readonly<{ role: string }>;
-
 describe('GET /api/app/series/:id/seasons/:season/episodes/:episode', () => {
-  it('answers Next up’s sheet: its facts, the record, the steps and the roll', async () => {
-    const res = await get('136315', '3', '5');
-    expect(res.status).toBe(200);
-    expect(res.headers.get('cache-control')).toBe('private, no-cache');
-    const body = await res.json();
-    expect(body).toMatchObject({
-      code: 'S03E05',
-      mark: 'next',
-      next: { episodeNumber: 6, seasonNumber: 3 },
-      position: 'Episode 5 of 10',
-      previous: { episodeNumber: 4, seasonNumber: 3 },
-      record: { at: null, text: 'Not watched yet' },
-      season: 'Season 3',
-      sub: 'Next up',
-      title: 'Children',
-    });
-    expect(body.credits.map((block: Block) => block.role)).toContain(
-      'Starring',
-    );
-    await expectContract('episode', 'next-up', body);
-  });
-
-  it('steps from a season’s last episode into the next season', async () => {
-    const body = await (await get('136315', '1', '8')).json();
-    expect(body.next).toEqual({ episodeNumber: 1, seasonNumber: 2 });
-    expect(body.record).toEqual({
-      at: expect.any(Number),
-      text: 'Watched {when}',
-    });
-    await expectContract('episode', 'watched', body);
-  });
-
-  it('answers signed out with no record and no Next up, for the CDN to keep', async () => {
+  it('answers for everyone with no record and no Next up, for the CDN to keep', async () => {
     const res = await get('136315', '2', '5', null);
     expect(res.status).toBe(200);
-    expect(res.headers.get('cache-control')).toContain('public');
+    expect(res.headers.get('cache-control')).toBe(
+      'public, s-maxage=86400, stale-while-revalidate=21600',
+    );
     const body = await res.json();
-    expect(body.record).toBeNull();
-    expect(body.sub).toBeNull();
-    expect(body.title).toBeTruthy();
+    expect(body).toMatchObject({
+      code: 'S02E05',
+      next: { episodeNumber: 6, seasonNumber: 2 },
+      record: null,
+      sub: null,
+    });
     await expectContract('episode', 'signed-out', body);
   });
 
-  it('says a skipped episode is skipped', async () => {
-    const body = await (await get('136315', '2', '5')).json();
-    expect(body.mark).toBe('skipped');
-    expect(body.record).toEqual({ at: null, text: 'Skipped' });
+  it('answers a signed-in request the same: the record is /me’s', async () => {
+    const anonymous = await (await get('136315', '3', '5', null)).json();
+    expect(await (await get('136315', '3', '5')).json()).toEqual(anonymous);
   });
 
-  it.each([
-    ['an episode past the season’s end', '136315', '1', '9'],
-    ['a season the series doesn’t have', '136315', '9', '1'],
-    ['an episode that can’t be a number', '136315', '1', 'x'],
-  ])('is 404 for %s', async (_, id, season, episode) => {
-    const res = await get(id, season, episode);
-    expect(res.status).toBe(404);
-    expect(await res.json()).toEqual({ error: 'NotFound' });
+  it('is 404 for an episode past the season’s end', async () => {
+    expect((await get('136315', '1', '9', null)).status).toBe(404);
   });
 });

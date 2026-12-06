@@ -238,36 +238,33 @@ describe('appRoute', () => {
 });
 
 describe('publicAppRoute', () => {
-  const read = publicAppRoute('short', handler);
-  const anonymous = (headers: Record<string, string> = {}) =>
-    request({ authorization: '', ...headers });
+  const read = publicAppRoute('short', (req, context) =>
+    handler(null, req, context),
+  );
   const withoutAuthorization = (headers: Record<string, string> = {}) => {
-    const req = anonymous(headers);
+    const req = request(headers);
     req.headers.delete('authorization');
     return req;
   };
 
-  it('reads signed out with no viewer, and the CDN keeps the answer, apart from signed-in ones', async () => {
+  it('reads with no viewer, and the CDN keeps the answer per build', async () => {
     const res = await read(withoutAuthorization(), CONTEXT);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ hello: 'world' });
-    expect(handler.mock.calls[0]?.[0]).toBeNull();
     expect(authClient.verify).not.toHaveBeenCalled();
     expect(res.headers.get('cache-control')).toBe(
       'public, s-maxage=86400, stale-while-revalidate=21600',
     );
-    expect(res.headers.get('vary')).toBe(
-      'Authorization, x-client-platform, x-client-version',
-    );
+    expect(res.headers.get('vary')).toBe('x-client-platform, x-client-version');
     expect(res.headers.get('etag')).toMatch(/^W\/"[\w-]+"$/);
   });
 
-  it('answers a signed-in read as the viewer’s own, never shared', async () => {
+  it('checks a token that comes along, but the answer stays the same for everyone', async () => {
     const res = await read(request(), CONTEXT);
     expect(res.status).toBe(200);
-    expect(handler.mock.calls[0]?.[0]).toMatchObject({ id: 'user-1' });
-    expect(res.headers.get('cache-control')).toBe('private, no-cache');
-    expect(res.headers.get('vary')).toContain('Authorization');
+    expect(authClient.verify).toHaveBeenCalled();
+    expect(handler.mock.calls[0]?.[0]).toBeNull();
+    expect(res.headers.get('cache-control')).toContain('public');
   });
 
   it.each([

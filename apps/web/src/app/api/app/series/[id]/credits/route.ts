@@ -29,7 +29,7 @@ const toPerson = ({ id, image, name, role }: CastCrewPerson) => ({
  */
 export const GET = publicAppRoute(
   'short',
-  async (_viewer, _req, { params }: Context): Promise<AppCredits> => {
+  async (_req, { params }: Context): Promise<AppCredits> => {
     const series = await seriesFor((await params).id);
     const credits = await loadSeriesCredits(series.id);
     if (isUnavailable(credits)) {

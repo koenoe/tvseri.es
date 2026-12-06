@@ -12,8 +12,8 @@ const EpisodeRefSchema = v.strictObject({
 });
 
 /**
- * `GET /api/app/series/:id/seasons/:season/episodes/:episode`: the episode
- * sheet, as the web's modal draws it: its facts, the viewer's record, the
+ * `GET /api/app/series/:id/seasons/:season/episodes/:episode` (for
+ * everyone) and `…/me` (with the viewer's record): the episode sheet, as the web's modal draws it: its facts, the viewer's record, the
  * ‹ › neighbours and the credits roll (people as text until Person).
  */
 export const AppEpisodeSchema = v.strictObject({
@@ -39,7 +39,7 @@ export const AppEpisodeSchema = v.strictObject({
   previous: v.nullable(EpisodeRefSchema),
   /** IMDb's rating: "8.4 IMDb", or "No rating" greyed out */
   rating: v.strictObject({ rated: v.boolean(), text: v.string() }),
-  /** What the viewer did with it ("Not watched yet" for nothing); null signed out */
+  /** What the viewer did with it ("Not watched yet" for nothing): `…/me` only, null for everyone's */
   record: v.nullable(AppRecordSchema),
   /** "28m", '' when unknown */
   runtime: v.string(),

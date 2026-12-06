@@ -8,7 +8,7 @@ import { clientOf } from '../lib/allowClient';
  * `allowProvider`, the review code) read the authorization itself, so a
  * forged hint changes only what is drawn.
  */
-export const CLIENT_HINT_COOKIE = 'tvs_client';
+const CLIENT_HINT_COOKIE = 'tvs_client';
 
 const HINT = new RegExp(`(?:^|;\\s*)${CLIENT_HINT_COOKIE}=([^;]*)`);
 

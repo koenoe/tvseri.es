@@ -127,8 +127,8 @@ private struct DemoTransport: HTTPTransport {
     /// (Specials and 1–4), the credits, and S01E01 and S04E01 (S04E01 for
     /// any other episode).
     private static func tulsaKing(_ rest: [String]) -> String {
-        switch (rest.first, rest.count) {
-        case (nil, _): return DemoTulsaKingData.series
+        switch (rest.first ?? "", rest.count) {
+        case ("", _): return DemoTulsaKingData.series
         case ("credits", _): return DemoTulsaKingData.credits
         case ("seasons", 4...):
             return rest[1] == "1" && rest[3] == "1" ? DemoTulsaKingData.episodeS1E1 : DemoTulsaKingData.episodeS4E1

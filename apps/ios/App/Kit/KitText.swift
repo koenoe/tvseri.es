@@ -32,11 +32,14 @@ private struct KitText: ViewModifier {
         // The web's line box (CSS line-height): the leading is split above
         // and below every line, so one line of `body` is 28 tall as on the
         // boards, not the face's own 19; between lines it's line spacing.
-        let leading = max(0, (spec.lineHeight - naturalLineHeight(spec)) * scale)
+        // Jakarta's display face is taller than its 48 line: as in CSS, the
+        // box is the line height and the glyphs overhang it (a negative
+        // half-leading; line spacing can't go below 0).
+        let leading = (spec.lineHeight - naturalLineHeight(spec)) * scale
         content
             .font(font(spec))
             .tracking(spec.tracking * spec.size * scale)
-            .lineSpacing(leading)
+            .lineSpacing(max(0, leading))
             .padding(.vertical, leading / 2)
     }
 

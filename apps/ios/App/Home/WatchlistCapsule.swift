@@ -16,14 +16,13 @@ struct WatchlistCapsule: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
-    @Environment(\.legibilityWeight) private var legibility
 
     var body: some View {
         let signedIn = model.phase == .signedIn
         Button {
             Task { await model.signIn(with: webAuthenticationSession) }
         } label: {
-            Self.face(bold: legibility == .bold)
+            Self.face
         }
         .buttonStyle(.bordered)
         .buttonBorderShape(.capsule)
@@ -36,18 +35,14 @@ struct WatchlistCapsule: View {
         .accessibilityHint(Text(verbatim: title))
     }
 
-    fileprivate static func face(bold: Bool) -> some View {
-        Label(.watchlist, glyph: .plus16, bold: bold)
-            .kitFont(.bodySm, weight: .medium)
-            .lineLimit(1)
+    fileprivate static var face: some View {
+        CapsuleLabel(title: .watchlist, symbol: "plus")
     }
 
     /// The capsule's place inside a tile: its exact size, invisible.
     struct Room: View {
-        @Environment(\.legibilityWeight) private var legibility
-
         var body: some View {
-            Button {} label: { WatchlistCapsule.face(bold: legibility == .bold) }
+            Button {} label: { WatchlistCapsule.face }
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.capsule)
                 .hidden()

@@ -2,16 +2,15 @@ import Core
 import SwiftUI
 
 /// "#1 trending this week" (the boards' `k-rank`, the web's label `Badge`):
-/// a 24 pt capsule outlined 1 pt white/20, the 12 pt trending icon 6 from
-/// 13 pt tabular words, white/60, 10 in at the sides.
+/// a 24 pt capsule outlined 1 pt white/20, the trending symbol at 12 pt
+/// 6 from 13 pt tabular words, white/60, 10 in at the sides.
 struct RankPill: View {
     let text: String
 
-    @Environment(\.legibilityWeight) private var legibility
-
     var body: some View {
         HStack(spacing: Spacing.iconGap) {
-            Image(Glyph.trending12.image(bold: legibility == .bold))
+            Image(systemName: "chart.line.uptrend.xyaxis")
+                .font(.caption)
                 .accessibilityHidden(true)
             Text(text)
                 .kitFont(.meta)

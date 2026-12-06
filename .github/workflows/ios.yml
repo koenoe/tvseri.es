@@ -68,10 +68,12 @@ jobs:
             echo "ios=false" >> "$GITHUB_OUTPUT"
           fi
 
+  # GitHub's Xcode 27 image (Xcode 27.0–27.2 on macOS 27, arm64): the
+  # `macos-26` image stops at Xcode 26.x, whose SDK can't build for iOS 27.1
   xcode-27:
     needs: changes
     if: needs.changes.outputs.ios == 'true'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 30
 
     steps:
@@ -81,8 +83,9 @@ jobs:
       # The SDK the app targets: Xcode 27.2 builds for the iOS 27.2 simulator
       - name: Xcode 27.2
         run: |
-          # The runner image names its Xcodes Xcode_<version>.app; take the
-          # newest 27.x (the app targets iOS 27.1), or say what the image has
+          # The runner image names its Xcodes Xcode_<version>.app and defaults
+          # to an older 27.x; take the newest (a new patch replaces the last),
+          # or say what the image has
           xcode=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -n 1)
           if [ -z "$xcode" ]; then
             echo "::error::No Xcode 27 on this runner; it has: $(ls -d /Applications/Xcode*.app | xargs -n1 basename | tr '\n' ' ')"

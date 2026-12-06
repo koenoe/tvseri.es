@@ -50,7 +50,7 @@ struct BingeCard: View {
         VStack(alignment: .leading, spacing: Spacing.s16) {
             HStack(spacing: Spacing.s16) {
                 // The web's hourglass has no Glyph yet: the label stands alone.
-                FeatureLabel(title: label, glyph: nil)
+                FeatureLabel(title: label, glyph: Home.Feature.Kind.binge.labelGlyph)
                 Spacer(minLength: 0)
                 FeatureOpenButton(show: choice.show, source: Self.source, words: choice.open)
             }
@@ -74,7 +74,7 @@ struct BingeCard: View {
     private func stacked(_ choice: Home.Feature.Binge.Choice, plan: Home.Feature.Binge.Plan, plans: [Home.Feature.Binge.Plan]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: Spacing.s16) {
-                FeatureLabel(title: label, glyph: nil)
+                FeatureLabel(title: label, glyph: Home.Feature.Kind.binge.labelGlyph)
                 head(choice)
             }
             BingeHero(words: words, plan: plan)

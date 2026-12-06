@@ -64,15 +64,16 @@ struct HomeScreen: View {
                         // sign-in lives on You and the tracking keys.
                         SpotlightCarousel(items: section.items, position: $spotlight, insets: insets)
                     } else {
+                        // Each section keeps its own horizontal margins: the
+                        // header on the page margin, rows edge to edge.
                         HomeSectionView(section: section) {
                             Task { await load() }
                         }
-                        .padding(.horizontal, Spacing.page)
                         .padding(.top, gap(before: index, in: home))
                     }
                 }
             }
-            .padding(.bottom, Spacing.s48)
+            .padding(.bottom, pose.sectionGap)
         }
         // The Spotlight's art runs to the top edge, under the status bar.
         .ignoresSafeArea(.container, edges: .top)
@@ -97,7 +98,9 @@ struct HomeScreen: View {
         return Color(ink: slides[index].color).mix(with: Color(ink: slides[next].color), by: min(max(mix, 0), 1))
     }
 
-    /// 16 under the Spotlight (the boards'), the section gap otherwise.
+    /// 16 under the Spotlight's foot in every pose (Home closed 470 → 486,
+    /// tall 500 → 516, states' signed-out frame 300 → 316), the section gap
+    /// otherwise.
     private func gap(before index: Int, in home: Home) -> CGFloat {
         let afterSpotlight = index > 0 && home.sections[index - 1].kind == .spotlight
         return afterSpotlight ? Spacing.s16 : pose.sectionGap

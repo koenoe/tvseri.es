@@ -2,6 +2,7 @@ import AuthenticationServices
 import Core
 import SwiftUI
 
+// Provisional: no Welcome board on the Duo canvas yet; plain kit tokens only.
 /// The signed-out app: the name, what it does, and Sign in. Sign-in opens the
 /// auth server's pages in a private browser session and comes back through
 /// the https callback (`/sign-in/ios`).

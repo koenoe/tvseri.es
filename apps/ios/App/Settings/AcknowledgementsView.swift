@@ -1,5 +1,6 @@
 import SwiftUI
 
+// Provisional: part of Settings, which has no board yet.
 /// The fonts' and packages' licences, as their licences ask: the text ships
 /// with the app.
 struct AcknowledgementsView: View {

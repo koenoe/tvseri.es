@@ -1,5 +1,6 @@
 import SwiftUI
 
+// Provisional: part of the Welcome screen, which has no board yet.
 /// After a deletion: what happened and what happens next, as the web's
 /// notice. VoiceOver reads it first, since the screen changed under the
 /// member.

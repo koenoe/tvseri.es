@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { asCaller } from './caller';
 import {
   ApiError,
   BUILD_CALLS_PER_WORKER,
@@ -86,6 +87,20 @@ describe('apiFetch', () => {
     expect(headers.get('x-client-platform')).toBe('web');
     expect(headers.get('authorization')).toBe('Bearer token-1');
     expect(init?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('sends the native app’s platform and build for a call made as the app, the web’s otherwise', async () => {
+    const { apiFetch, lastRequest } = setup(json(200, {}), json(200, {}));
+
+    await asCaller({ platform: 'ios', version: '42' }, () =>
+      apiFetch('/me', { accessToken: 'token-1' }),
+    );
+    expect(lastRequest().headers.get('x-client-platform')).toBe('ios');
+    expect(lastRequest().headers.get('x-client-version')).toBe('42');
+
+    await apiFetch('/me', { accessToken: 'token-2' });
+    expect(lastRequest().headers.get('x-client-platform')).toBe('web');
+    expect(lastRequest().headers.has('x-client-version')).toBe(false);
   });
 
   it('sends a JSON body', async () => {

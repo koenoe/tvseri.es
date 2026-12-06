@@ -9,6 +9,8 @@ import * as v from 'valibot';
 
 import { FETCH_TIMEOUT } from '@/lib/constants';
 
+import { currentCaller } from './caller';
+
 /**
  * Thrown for every failed API call. `status` is the HTTP status (0 for network
  * errors, timeouts and a missing configuration), `code` is the API's error
@@ -239,10 +241,14 @@ export function createApiClient(transport: ApiTransport) {
       throw new ApiError(0, 'ApiNotConfigured');
     }
 
+    const caller = currentCaller();
     const headers: Record<string, string> = {
       'x-api-key': config.apiKey,
-      'x-client-platform': 'web',
+      'x-client-platform': caller.platform,
     };
+    if ('version' in caller) {
+      headers['x-client-version'] = caller.version;
+    }
     if (accessToken) {
       headers.authorization = `Bearer ${accessToken}`;
     }

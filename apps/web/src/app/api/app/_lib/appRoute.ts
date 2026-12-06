@@ -1,0 +1,198 @@
+import 'server-only';
+
+import {
+  type AppConfig,
+  type AppError,
+  AppPlatformSchema,
+} from '@tvseri.es/schemas';
+import type { NextRequest } from 'next/server';
+import * as v from 'valibot';
+
+import {
+  answerFor,
+  PRIVATE_CACHE_CONTROL,
+  privateJson,
+} from '@/app/api/_lib/answers';
+import { readBearer } from '@/auth/bearer';
+import { bearerViewer, type ViewerContext } from '@/auth/viewerContext';
+
+import { readAppConfig } from './appConfig';
+
+/**
+ * The one door of the native apps: every `/api/app/*` handler is wrapped in
+ * `appRoute`, which
+ * 1. answers 426 to a build under the config's minimum for its platform
+ *    (`x-client-platform`, `x-client-version`), before anything else, so a
+ *    build too old to sign in still learns to update;
+ * 2. reads the viewer from the Bearer token, the app's (`aud` `ios`) only:
+ *    401 without one or for a bad one, 503 when the keys can't be reached;
+ * 3. runs the handler on the shared core (`answerFor`: a failed read is
+ *    `failed`'s answer, an `AccountGone` passing through as the sign-out);
+ * 4. answers its data `private, no-cache` with a weak ETag, and 304 without
+ *    a body when the app already holds it;
+ * 5. adds `x-app-upgrade: recommended` under the recommended build.
+ *
+ * Never in the proxy's matcher: no cookie to refresh, and the app refreshes
+ * its own tokens (`proxyMatcher.test.ts`).
+ */
+
+type BuildPlace = 'unsupported' | 'outdated' | 'current';
+
+/** A build number as the app sends it: digits, no leading zero */
+const BUILD = /^[1-9]\d{0,9}$/;
+
+/**
+ * Where the request's build sits in its platform's range. A client the
+ * config can't place (no platform it knows, no build number) can't be
+ * trusted to read the contract, so it is under the minimum too.
+ */
+function placeBuild(config: AppConfig, headers: Headers): BuildPlace {
+  const platform = v.safeParse(
+    AppPlatformSchema,
+    headers.get('x-client-platform'),
+  );
+  const version = headers.get('x-client-version') ?? '';
+  if (!platform.success || !BUILD.test(version)) {
+    return 'unsupported';
+  }
+  const build = Number(version);
+  const { minimum, recommended } = config.builds[platform.output];
+  if (build < minimum) {
+    return 'unsupported';
+  }
+  return build < recommended ? 'outdated' : 'current';
+}
+
+const appError = (
+  error: AppError['error'],
+  status: number,
+  headers: Readonly<Record<string, string>> = {},
+): Response => {
+  const response = privateJson({ error }, status);
+  for (const [name, value] of Object.entries(headers)) {
+    response.headers.set(name, value);
+  }
+  return response;
+};
+
+/** RFC 6750: every 401 says how to authenticate; a bad token says so too */
+const REALM = 'Bearer realm="tvseri.es"';
+const INVALID_TOKEN = `${REALM}, error="invalid_token"`;
+
+/** The same pause the proxy asks for when the auth server is away */
+const RETRY_AFTER_SECONDS = '5';
+
+async function bearerSource(
+  req: NextRequest,
+): Promise<ViewerContext | Response> {
+  const found = await readBearer(req);
+  switch (found.kind) {
+    case 'viewer':
+      return bearerViewer(found.viewer);
+    case 'missing':
+      return appError('Unauthorized', 401, { 'WWW-Authenticate': REALM });
+    case 'refused':
+      return appError('Unauthorized', 401, {
+        'WWW-Authenticate': INVALID_TOKEN,
+      });
+    case 'unavailable':
+      return appError('Unavailable', 503, {
+        'Retry-After': RETRY_AFTER_SECONDS,
+      });
+  }
+}
+
+/** A weak tag: equal JSON, equal tag (Vercel may re-encode the bytes) */
+async function etagOf(body: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(body),
+  );
+  return `W/"${Buffer.from(digest).toString('base64url')}"`;
+}
+
+const opaqueTag = (tag: string) => tag.trim().replace(/^W\//, '');
+
+/** `If-None-Match`'s weak comparison (RFC 9110 13.1.2), lists and `*` included */
+function holdsAlready(ifNoneMatch: string | null, etag: string): boolean {
+  if (!ifNoneMatch) {
+    return false;
+  }
+  if (ifNoneMatch.trim() === '*') {
+    return true;
+  }
+  const own = opaqueTag(etag);
+  return ifNoneMatch.split(',').some((tag) => opaqueTag(tag) === own);
+}
+
+const isRead = (req: NextRequest) =>
+  req.method === 'GET' || req.method === 'HEAD';
+
+/** The handler's data as JSON; a read gets its ETag, or a 304 when it matches */
+async function answerData(req: NextRequest, data: unknown): Promise<Response> {
+  const body = JSON.stringify(data);
+  if (!isRead(req)) {
+    return new Response(body, {
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+  const etag = await etagOf(body);
+  if (holdsAlready(req.headers.get('if-none-match'), etag)) {
+    return new Response(null, { headers: { ETag: etag }, status: 304 });
+  }
+  return new Response(body, {
+    headers: { 'Content-Type': 'application/json', ETag: etag },
+  });
+}
+
+/**
+ * The headers every app answer ends with. A read's answer (200, 304) may be
+ * kept by the app's URL cache, revalidated every time; anything else, or
+ * a write's, is never kept.
+ */
+function finish(
+  req: NextRequest,
+  response: Response,
+  build: BuildPlace,
+): Response {
+  const revalidated =
+    isRead(req) && (response.status === 200 || response.status === 304);
+  response.headers.set(
+    'Cache-Control',
+    revalidated ? 'private, no-cache' : PRIVATE_CACHE_CONTROL,
+  );
+  // A 401 the API gave (`failed`: `AccountGone`, a token it refused)
+  if (response.status === 401 && !response.headers.has('WWW-Authenticate')) {
+    response.headers.set('WWW-Authenticate', INVALID_TOKEN);
+  }
+  if (build === 'outdated') {
+    response.headers.set('x-app-upgrade', 'recommended');
+  }
+  return response;
+}
+
+/** What an app handler gets: the viewer, the request, the route's context; it returns the answer's data */
+type AppHandler<Context> = (
+  viewer: ViewerContext,
+  req: NextRequest,
+  context: Context,
+) => Promise<unknown>;
+
+/**
+ * @example
+ * export const GET = appRoute(async (viewer) => answerMe(viewer));
+ */
+export function appRoute<Context>(
+  handler: AppHandler<Context>,
+): (req: NextRequest, context: Context) => Promise<Response> {
+  return async (req, context) => {
+    const build = placeBuild(await readAppConfig(), req.headers);
+    if (build === 'unsupported') {
+      return finish(req, appError('UpgradeRequired', 426), build);
+    }
+    const response = await answerFor(await bearerSource(req), (viewer) =>
+      handler(viewer, req, context).then((data) => answerData(req, data)),
+    );
+    return finish(req, response, build);
+  };
+}

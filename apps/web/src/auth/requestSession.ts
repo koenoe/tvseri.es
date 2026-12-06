@@ -77,6 +77,43 @@ export type TokenChecker = (accessToken: string) => Promise<TokenCheck>;
 export type VerifiedSubject = Readonly<{ id: string; role: Role }>;
 
 /**
+ * An access token, judged: a user's, with the client it was issued to
+ * (`audience`: OpenAuth's `aud` is the client id, which `verify` returns but
+ * doesn't check); refused (expired, forged, not a user's); or `unavailable`
+ * when the auth server's keys can't be reached, which says nothing about
+ * the token.
+ */
+type TokenVerdict = Readonly<
+  | { kind: 'user'; audience: string; subject: VerifiedSubject }
+  | { kind: 'refused' }
+  | { kind: 'unavailable' }
+>;
+
+export async function verifyToken(
+  accessToken: string,
+  context: SessionContext,
+  check: TokenChecker,
+): Promise<TokenVerdict> {
+  const checked = await check(accessToken);
+  if (checked.kind === 'unavailable') {
+    console.log(`[auth] [${context}] verify unavailable:`, checked.error);
+    return { kind: 'unavailable' };
+  }
+  const { result } = checked;
+  if (result.err) {
+    console.log(`[auth] [${context}] verify failed:`, result.err);
+    return { kind: 'refused' };
+  }
+  return result.subject.type === 'user'
+    ? {
+        audience: result.aud,
+        kind: 'user',
+        subject: result.subject.properties,
+      }
+    : { kind: 'refused' };
+}
+
+/**
  * The user subject of an access token, or null when it doesn't verify (or
  * the auth server's keys can't be reached). `check` is `checkRequestToken`
  * in RSC, so `auth()` and `getViewer()` share one verification per request.
@@ -86,15 +123,6 @@ export async function verifySubject(
   context: SessionContext,
   check: TokenChecker,
 ): Promise<VerifiedSubject | null> {
-  const checked = await check(accessToken);
-  if (checked.kind === 'unavailable') {
-    console.log(`[auth] [${context}] verify unavailable:`, checked.error);
-    return null;
-  }
-  const { result } = checked;
-  if (result.err) {
-    console.log(`[auth] [${context}] verify failed:`, result.err);
-    return null;
-  }
-  return result.subject.type === 'user' ? result.subject.properties : null;
+  const verdict = await verifyToken(accessToken, context, check);
+  return verdict.kind === 'user' ? verdict.subject : null;
 }

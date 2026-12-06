@@ -8,8 +8,9 @@ import { ApiError } from '@/lib/api/client';
 
 /**
  * How a route handler that answers for one viewer answers, whatever carries
- * the session (the cookie's adapters in `../handlers.ts`, a Bearer one
- * later): private headers, and one mapping of a failed read.
+ * the session (the cookie's adapters in `../handlers.ts`, the native app's
+ * Bearer one in `../app/_lib/appRoute.ts`): private headers, one mapping of
+ * a failed read, and the core they run on (`answerFor`).
  */
 
 export const PRIVATE_CACHE_CONTROL = 'private, no-store';
@@ -37,4 +38,17 @@ export function failed(error: unknown): Response {
     console.error('[api] route failed', error);
   }
   return privateJson({ error: 'Failed' }, 502);
+}
+
+/**
+ * The core of every viewer adapter: what its session source found is either
+ * the viewer, or the answer that refuses one (no session, a bad token), sent
+ * as it is. With a viewer the handler runs, and what it throws becomes
+ * `failed`'s answer.
+ */
+export async function answerFor<Viewer>(
+  found: Viewer | Response,
+  run: (viewer: Viewer) => Promise<Response>,
+): Promise<Response> {
+  return found instanceof Response ? found : run(found).catch(failed);
 }

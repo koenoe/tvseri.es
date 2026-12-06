@@ -885,6 +885,7 @@
         "didYouKnow": {
           "facts": [
             {
+              "open": "Open Better Call Saul",
               "show": {
                 "airDate": "",
                 "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_bcs_bd.jpg",
@@ -921,6 +922,7 @@
               "value": "47"
             },
             {
+              "open": "Open The Sopranos",
               "show": {
                 "airDate": "",
                 "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_sopranos_bd.jpg",
@@ -957,6 +959,7 @@
               "value": "8"
             },
             {
+              "open": "Open The Office",
               "show": {
                 "airDate": "",
                 "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_office_bd.jpg",

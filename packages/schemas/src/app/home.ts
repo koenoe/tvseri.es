@@ -121,6 +121,8 @@ const AppHomeFeatureSchema = v.strictObject({
     v.strictObject({
       /** The tagline, then why it is here */
       line: v.string(),
+      /** "Open The Wire" */
+      open: v.string(),
       show: AppHomeTileSchema,
       /** "24 years old, not trending this week" */
       why: v.string(),
@@ -179,11 +181,19 @@ const AppHomeFeatureSchema = v.strictObject({
    * Next big premiere: each a tile with its air day (the app counts down
    * to it by `countdownOf`) and facts ("Nov 17", "Season 4")
    */
-  countdown: v.nullable(v.strictObject({ items: v.array(AppHomeTileSchema) })),
+  countdown: v.nullable(
+    v.strictObject({
+      items: v.array(AppHomeTileSchema),
+      /** Each of `items`, in its order: its button, "Open The Traitors" */
+      links: v.array(v.strictObject({ open: v.string() })),
+    }),
+  ),
   didYouKnow: v.nullable(
     v.strictObject({
       facts: v.array(
         v.strictObject({
+          /** "Open Better Call Saul" */
+          open: v.string(),
           show: AppHomeTileSchema,
           /** The sentence */
           text: v.string(),
@@ -202,6 +212,8 @@ const AppHomeFeatureSchema = v.strictObject({
     v.strictObject({
       /** "10 episodes, June 2023" (either part may be missing) */
       facts: v.string(),
+      /** "Open The Bear" */
+      open: v.string(),
       season: v.strictObject({
         number: v.number(),
         /** TMDB URL, '' without one */

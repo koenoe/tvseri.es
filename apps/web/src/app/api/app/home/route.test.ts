@@ -375,6 +375,40 @@ describe('GET /api/app/home', () => {
     });
   });
 
+  it('words each feature card’s button to its series', async () => {
+    const featureOf = async (kind: string) => {
+      plannedKinds({ feature: kind });
+      const { feature } = await sectionsOf(await home(null));
+      return feature?.feature as unknown as Record<string, Json>;
+    };
+    const opens = (title: unknown) => `Open ${String(title)}`;
+    const archive = (await featureOf('archive')).archive as {
+      open: string;
+      show: { title: string };
+    };
+    expect(archive.open).toBe(opens(archive.show.title));
+    const stills = (await featureOf('stills')).stills as {
+      open: string;
+      show: { title: string };
+    };
+    expect(stills.open).toBe(opens(stills.show.title));
+    const facts = (
+      (await featureOf('did-you-know')).didYouKnow as {
+        facts: ReadonlyArray<{ open: string; show: { title: string } }>;
+      }
+    ).facts;
+    expect(facts.map((fact) => fact.open)).toEqual(
+      facts.map((fact) => opens(fact.show.title)),
+    );
+    const countdown = (await featureOf('countdown')).countdown as {
+      items: ReadonlyArray<{ title: string }>;
+      links: ReadonlyArray<{ open: string }>;
+    };
+    expect(countdown.links).toEqual(
+      countdown.items.map((item) => ({ open: opens(item.title) })),
+    );
+  });
+
   it('leaves out a feature the web draws as nothing', async () => {
     plannedKinds({ feature: 'did-you-know' }, (path, body) =>
       path === '/home/feature'

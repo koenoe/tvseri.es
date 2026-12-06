@@ -93,7 +93,9 @@ function countdown(feature: Of<'countdown'>): FeatureParts['countdown'] {
         ),
       }),
     );
-  return items.length > 0 ? { items } : null;
+  return items.length > 0
+    ? { items, links: items.map(({ title }) => ({ open: openLabel(title) })) }
+    : null;
 }
 
 function didYouKnow(feature: Of<'did-you-know'>): FeatureParts['didYouKnow'] {
@@ -103,6 +105,7 @@ function didYouKnow(feature: Of<'did-you-know'>): FeatureParts['didYouKnow'] {
   const copy = deckCopy(feature.facts);
   return {
     facts: feature.facts.map((fact, index) => ({
+      open: openLabel(fact.series.title),
       show: showTile(fact.series),
       text: copy[index]?.text ?? '',
       unit: copy[index]?.unit ?? '',
@@ -118,6 +121,7 @@ function stills({
 }: Of<'stills'>): FeatureParts['stills'] {
   return {
     facts: seasonFacts(season),
+    open: openLabel(series.title),
     season: { number: season.seasonNumber, poster: season.posterImage },
     show: showTile(series),
     stills: seasonStills({
@@ -136,6 +140,7 @@ function featureParts(feature: Feature, day: string): FeatureParts | null {
         ...NO_FEATURE,
         archive: {
           line: archiveLine(feature),
+          open: openLabel(feature.series.title),
           show: showTile(feature.series),
           why: archiveWhy(feature),
         },

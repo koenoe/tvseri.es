@@ -37,7 +37,7 @@ struct BingeHead: View {
             if let next {
                 Button(action: onNext) {
                     // The web's refresh has no Glyph yet: its symbol, at the board's 18.
-                    GlyphIcon(systemName: "arrow.clockwise", size: 18)
+                    GlyphIcon(glyph: .refresh18)
                         .foregroundStyle(.white.opacity(0.8))
                         .frame(width: 44, height: 44)
                         .background(.white.opacity(0.08), in: .circle)

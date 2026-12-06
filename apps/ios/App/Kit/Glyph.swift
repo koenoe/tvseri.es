@@ -72,6 +72,28 @@ enum Glyph: CaseIterable {
     case plus16
     /// `variant-dice.svg` at 16 pt
     case variantDice16
+    /// `external.svg` at 13 pt
+    case external13
+    /// `chevron-down.svg` at 15 pt
+    case chevronDown15
+    /// `swap.svg` at 16 pt
+    case swap16
+    /// `shuffle.svg` at 16 pt
+    case shuffle16
+    /// `link.svg` at 16 pt
+    case link16
+    /// `chevron-right.svg` at 16 pt
+    case chevronRight16
+    /// `chevron-left.svg` at 16 pt
+    case chevronLeft16
+    /// `chevron-down.svg` at 16 pt
+    case chevronDown16
+    /// `arrow-right.svg` at 16 pt
+    case arrowRight16
+    /// `tv.svg` at 16 pt
+    case tv16
+    /// `pin.svg` at 16 pt
+    case pin16
 
     /// The image for the reader's legibility weight.
     func image(bold: Bool) -> ImageResource {
@@ -117,6 +139,17 @@ enum Glyph: CaseIterable {
         case .variantBurst13: "glyph.variant-burst.13"
         case .plus16: "glyph.plus.16"
         case .variantDice16: "glyph.variant-dice.16"
+        case .external13: "glyph.external.13"
+        case .chevronDown15: "glyph.chevron-down.15"
+        case .swap16: "glyph.swap.16"
+        case .shuffle16: "glyph.shuffle.16"
+        case .link16: "glyph.link.16"
+        case .chevronRight16: "glyph.chevron-right.16"
+        case .chevronLeft16: "glyph.chevron-left.16"
+        case .chevronDown16: "glyph.chevron-down.16"
+        case .arrowRight16: "glyph.arrow-right.16"
+        case .tv16: "glyph.tv.16"
+        case .pin16: "glyph.pin.16"
         }
     }
 }

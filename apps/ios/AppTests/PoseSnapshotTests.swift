@@ -40,8 +40,14 @@ extension WindowSuites {
                 for shot in shots where screen != .seriesBright || shot.mode != .loading {
                     // Which shot a hung run was drawing: the last marker written.
                     try Data().write(to: folder.appending(path: "logs/started-\(screen)-\(shot.name)"))
-                    let image = try await render(screen, size: shot.size, mode: shot.mode)
-                    try #require(image.pngData()).write(to: folder.appending(path: "\(screen)-\(shot.name)-sim.png"))
+                    // Open wide, also two screens further down: the panes that
+                    // meet at the fold (cast, the wall, storyline, information).
+                    let screens = shot.name == "wide" && screen != .seriesBright ? 3 : 1
+                    let images = try await render(screen, size: shot.size, mode: shot.mode, screens: screens)
+                    for (index, image) in images.enumerated() {
+                        let suffix = index == 0 ? "" : "-scrolled-\(index)"
+                        try #require(image.pngData()).write(to: folder.appending(path: "\(screen)-\(shot.name)\(suffix)-sim.png"))
+                    }
                 }
             }
         }
@@ -58,7 +64,7 @@ extension WindowSuites {
         /// Shows a screen in a window of the pose's size and snapshots it once
         /// its pictures are drawn: they come from the cache, so the wait only
         /// covers the 0.6 s fade-in.
-        private func render(_ screen: Screen, size: CGSize, mode: DemoServices.Mode) async throws -> UIImage {
+        private func render(_ screen: Screen, size: CGSize, mode: DemoServices.Mode, screens: Int) async throws -> [UIImage] {
             let model = DemoServices.model(mode)
             let root = Group {
                 switch screen {
@@ -86,9 +92,32 @@ extension WindowSuites {
             // waits on a callback (a run that hung at the first shot).
             let format = UIGraphicsImageRendererFormat()
             format.scale = window.screen.scale
-            return UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
-                window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            var images: [UIImage] = []
+            for index in 0..<screens {
+                if index > 0, let scroll = Self.pageScroll(in: window) {
+                    let bottom = max(0, scroll.contentSize.height - scroll.bounds.height)
+                    scroll.setContentOffset(CGPoint(x: 0, y: min(bottom, CGFloat(index) * size.height * 0.9)), animated: false)
+                    try await Task.sleep(for: .milliseconds(1200))
+                }
+                images.append(UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+                    window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+                })
             }
+            return images
+        }
+
+        /// The page's own scroll view: the tallest vertical one.
+        private static func pageScroll(in view: UIView) -> UIScrollView? {
+            var best: UIScrollView?
+            var stack = [view]
+            while let next = stack.popLast() {
+                if let scroll = next as? UIScrollView, scroll.contentSize.height > scroll.bounds.height,
+                   scroll.contentSize.height > (best?.contentSize.height ?? 0) {
+                    best = scroll
+                }
+                stack.append(contentsOf: next.subviews)
+            }
+            return best
         }
     }
 }

@@ -1,4 +1,7 @@
 #if DEBUG
+import Core
+import Foundation
+
 // The demo stack's series page: production's The Bear (136315) and its
 // season 1 as recorded on 6 Dec 2026; a member's marked seasons, the
 // episode and the credits are still the contract's. Debug builds only.
@@ -32,14 +35,26 @@ nonisolated enum DemoSeriesData {
 """#
 
 
-    /// The hero's legibility check on bright art: The Bear's page under
-    /// South Park's art, title art and colour (production's, from the demo
-    /// Home), answered for South Park's id.
-    static let brightArtID = "2190"
-    static let brightArt = series
-        .replacing("https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/aJtG4txtmiRHwAAqENQHZvBs6kY.jpg", with: "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/3UviYOlhn8EgXMBuiT6MnUuo1w9.jpg")
-        .replacing("https://image.tmdb.org/t/p/w500/8ZTz2Wj0lE5WoSOqRG8GarhhnY4.png", with: "https://image.tmdb.org/t/p/w500/4GZbeusQkSnYqH40W5ls67sYq5t.png")
-        .replacing(##""backdropColor":"#41464b""##, with: ##""backdropColor":"#3c4a3c""##)
-        .replacing(#""title":"The Bear"}"#, with: #""title":"South Park"}"#)
+    /// A Spotlight slide's series page: The Bear's page under that slide's
+    /// art, title art, colour and title (production's, from the demo Home),
+    /// so the zoom from a slide lands on its own art and ground; also the
+    /// hero's legibility check on bright art (South Park, 2190). Any other id
+    /// is The Bear as recorded.
+    static func series(for id: Int) -> String {
+        guard let tile = spotlight.first(where: { $0.id == id }) else { return series }
+        return series
+            .replacing("https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/aJtG4txtmiRHwAAqENQHZvBs6kY.jpg", with: tile.backdrop)
+            .replacing("https://image.tmdb.org/t/p/w500/8ZTz2Wj0lE5WoSOqRG8GarhhnY4.png", with: tile.logo)
+            .replacing(##""backdropColor":"#41464b""##, with: #""backdropColor":"\#(tile.color)""#)
+            .replacing(#""title":"The Bear"}"#, with: #""title":"\#(tile.title)"}"#)
+    }
+
+    /// South Park: the bright-art hero of the snapshots.
+    static let brightArtID = 2190
+
+    private static let spotlight: [Home.Tile] = {
+        guard let home = try? JSONDecoder().decode(Home.self, from: Data(DemoHomeData.home.utf8)) else { return [] }
+        return home.sections.first { $0.kind == .spotlight }?.items ?? []
+    }()
 }
 #endif

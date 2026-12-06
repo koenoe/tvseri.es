@@ -148,6 +148,8 @@ jobs:
       # (scripts/test-with-watchdog.sh). Main and PRs never run it
       - name: Pose snapshots
         if: startsWith(github.ref, 'refs/heads/ios/')
+        # Short of the job's hour, so the upload below always runs
+        timeout-minutes: 45
         working-directory: apps/ios
         env:
           TEST_RUNNER_SNAPSHOT_DIR: ${{ runner.temp }}/snapshots
@@ -177,9 +179,23 @@ jobs:
             -derivedDataPath DerivedData \
             CODE_SIGNING_ALLOWED=NO -quiet
           status=0
-          for suite in UITests/WidePushTests UITests/TransitionFramesTests UITests/ContextMenuTests AppTests; do
+          for suite in UITests/WidePushTests UITests/SpotlightHoldTests UITests/TransitionFramesTests UITests/ContextMenuTests UITests/LaunchTests AppTests; do
             label=$(basename "$suite")
-            scripts/test-with-watchdog.sh "$label" 8 "$TEST_RUNNER_SNAPSHOT_DIR/logs" -- \
+            # The Keychain and the keychain group's team prefix need a signed
+            # build, which this unsigned simulator build isn't: left out here
+            skip=()
+            [ "$suite" = AppTests ] && skip=(-skip-testing:AppTests/KeychainTests "-skip-testing:AppTests/BuildTests/everyBuildSettingTheAppReadsIsFilledIn()")
+            # The transition frames: the Simulator's Slow Animations (ten
+            # times slower) for that suite only
+            if [ "$suite" = UITests/TransitionFramesTests ]; then
+              xcrun simctl spawn "$udid" defaults write -g UIAnimationDragCoefficient -float 10
+            else
+              xcrun simctl spawn "$udid" defaults delete -g UIAnimationDragCoefficient 2>/dev/null || true
+            fi
+            # Four launches at a tenth of the speed need longer than the rest
+            minutes=8
+            [ "$suite" = UITests/TransitionFramesTests ] && minutes=14
+            scripts/test-with-watchdog.sh "$label" "$minutes" "$TEST_RUNNER_SNAPSHOT_DIR/logs" -- \
               xcodebuild test-without-building \
                 -project tvseries.xcodeproj \
                 -scheme tvseries \
@@ -187,7 +203,7 @@ jobs:
                 -derivedDataPath DerivedData \
                 -parallel-testing-enabled NO \
                 -resultBundlePath "$TEST_RUNNER_SNAPSHOT_DIR/results/$label.xcresult" \
-                -only-testing:"$suite" \
+                -only-testing:"$suite" "${skip[@]}" \
                 CODE_SIGNING_ALLOWED=NO || status=1
           done
           exit $status

@@ -9,6 +9,9 @@ import SwiftUI
 struct LogoMark<Fallback: View>: View {
     let url: String
     var slot: DecodeSlot = .icon
+    /// Where the fitted mark sits in the frame (a network's wordmark keeps
+    /// the web's `object-left`).
+    var alignment: Alignment = .center
     @ViewBuilder let fallback: Fallback
 
     @Environment(\.displayScale) private var displayScale
@@ -16,7 +19,7 @@ struct LogoMark<Fallback: View>: View {
 
     var body: some View {
         if failed != url, let address = Picture.address(url, slot: slot, displayScale: displayScale) {
-            RemoteImage(address, slot: slot, contentMode: .fit) {
+            RemoteImage(address, slot: slot, contentMode: .fit, alignment: alignment) {
                 failed = url
             } loading: {
                 Color.clear
@@ -31,7 +34,7 @@ struct LogoMark<Fallback: View>: View {
 
 extension LogoMark where Fallback == Text {
     /// A network's wordmark, or its name written when there's none.
-    init(network url: String, name: String) {
-        self.init(url: url, slot: .logo) { Text(name) }
+    init(network url: String, name: String, alignment: Alignment = .center) {
+        self.init(url: url, slot: .logo, alignment: alignment) { Text(name) }
     }
 }

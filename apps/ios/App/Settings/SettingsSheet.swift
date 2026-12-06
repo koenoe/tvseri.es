@@ -52,6 +52,7 @@ struct SettingsSheet: View {
             .toolbar {
                 SheetClose { dismiss() }
             }
+            .sheetChrome()
         }
         .presentationDragIndicator(.visible)
     }

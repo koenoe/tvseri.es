@@ -21,6 +21,11 @@ extension WindowSuites {
             case series, home
             /// The series hero on bright art (South Park's), for the shade's legibility.
             case seriesBright
+            /// The shell's own screens: You signed out, and Update.
+            case you, update
+
+            /// Screens with a loading state worth drawing.
+            var loads: Bool { self == .home || self == .series }
         }
 
         @Test(.enabled(if: folder != nil))
@@ -37,12 +42,12 @@ extension WindowSuites {
                     ("closed-loading", SnapshotWindow.closed, .loading),
                     ("closed-loaded", SnapshotWindow.closed, .signedOut),
                 ]
-                for shot in shots where screen != .seriesBright || shot.mode != .loading {
+                for shot in shots where screen.loads || shot.mode != .loading {
                     // Which shot a hung run was drawing: the last marker written.
                     try Data().write(to: folder.appending(path: "logs/started-\(screen)-\(shot.name)"))
                     // Open wide, also two screens further down: the panes that
                     // meet at the fold (cast, the wall, storyline, information).
-                    let screens = shot.name == "wide" && screen != .seriesBright ? 3 : 1
+                    let screens = shot.name == "wide" && screen.loads ? 3 : 1
                     let images = try await render(screen, pose: shot.pose, mode: shot.mode, screens: screens)
                     for (index, image) in images.enumerated() {
                         let suffix = index == 0 ? "" : "-scrolled-\(index)"
@@ -58,6 +63,7 @@ extension WindowSuites {
             case .home: await SnapshotArtwork.home()
             case .series: await SnapshotArtwork.series()
             case .seriesBright: await SnapshotArtwork.series(bright: true)
+            case .you, .update: break
             }
         }
 
@@ -73,6 +79,8 @@ extension WindowSuites {
                     NavigationStack { SeriesScreen(id: 136_315).toolbarVisibility(.hidden, for: .navigationBar) }
                 case .seriesBright:
                     NavigationStack { SeriesScreen(id: 2190).toolbarVisibility(.hidden, for: .navigationBar) }
+                case .you: YouRoot(sheet: .constant(nil))
+                case .update: UpdateView()
                 }
             }
             .environment(model)

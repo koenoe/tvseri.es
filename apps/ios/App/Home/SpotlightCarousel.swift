@@ -25,6 +25,8 @@ struct SpotlightCarousel: View {
     /// slide so the zoom back lands where it left (from the tap until Home
     /// shows again).
     @State private var holding = false
+    /// Home is covered by a pushed page.
+    @State private var covered = false
 
     var body: some View {
         ScrollView(.horizontal) {
@@ -45,9 +47,15 @@ struct SpotlightCarousel: View {
             touched = phase == .interacting || phase == .tracking
         }
         .scrollIndicators(.hidden)
-        .simultaneousGesture(TapGesture().onEnded { holding = true })
-        .onAppear { holding = false }
-        .onDisappear { holding = true }
+        .simultaneousGesture(TapGesture().onEnded { hold() })
+        .onAppear {
+            covered = false
+            holding = false
+        }
+        .onDisappear {
+            covered = true
+            holding = true
+        }
         .onScrollGeometryChange(for: Double.self) { geometry in
             geometry.containerSize.width > 0 ? geometry.contentOffset.x / geometry.containerSize.width : 0
         } action: { _, offset in
@@ -65,6 +73,16 @@ struct SpotlightCarousel: View {
                     .padding(.trailing, Spacing.page + insets.trailing)
                     .padding(.bottom, pose.spotlightFoot)
             }
+        }
+    }
+
+    /// Holds the deck from a tap; a tap that pushed nothing (one that only
+    /// stopped a swipe) lets go again a moment later.
+    private func hold() {
+        holding = true
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            if !covered { holding = false }
         }
     }
 

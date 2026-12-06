@@ -1,7 +1,6 @@
 #if DEBUG
 import Core
 import Foundation
-import Synchronization
 
 /// A signed-in or signed-out app with no network, for previews, screenshots
 /// and UI tests: the in-memory Keychain and a stub API answering as the
@@ -44,18 +43,6 @@ enum DemoServices {
             traces: SessionTraces(urlCache: URLCache(memoryCapacity: 0, diskCapacity: 0), notifications: NoNotifications(), consoleLog: nil),
             transport: DemoTransport(update: mode == .update, hangs: mode == .loading, log: log)
         )
-    }
-}
-
-/// Every request path the demo stack answered, in order: a test's proof
-/// that something did (or didn't) ask the server again.
-nonisolated final class RequestLog: Sendable {
-    private let paths = Mutex<[String]>([])
-
-    var all: [String] { paths.withLock { $0 } }
-
-    func record(_ path: String) {
-        paths.withLock { $0.append(path) }
     }
 }
 

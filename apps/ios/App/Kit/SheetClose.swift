@@ -6,8 +6,13 @@ import SwiftUI
 struct SheetClose: ToolbarContent {
     let action: () -> Void
 
+    /// Trailing, as the boards draw it (owner, 6 Dec). Apple's custom Close
+    /// is a `.cancellationAction` item, which the system places itself: the
+    /// one line to change if the owner picks Apple's placement.
+    static let placement = ToolbarItemPlacement.topBarTrailing
+
     var body: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: Self.placement) {
             Button(action: action) {
                 Image(systemName: "xmark")
                     .font(.system(size: 13, weight: .semibold))

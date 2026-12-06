@@ -153,8 +153,10 @@ jobs:
         working-directory: apps/ios
         env:
           TEST_RUNNER_SNAPSHOT_DIR: ${{ runner.temp }}/snapshots
+          # LaunchTests' screens with the real bars (its `shoot`)
+          TEST_RUNNER_SHOTS: ${{ runner.temp }}/snapshots/shots
         run: |
-          mkdir -p "$TEST_RUNNER_SNAPSHOT_DIR"
+          mkdir -p "$TEST_RUNNER_SNAPSHOT_DIR" "$TEST_RUNNER_SHOTS"
           if ! xcrun simctl list devices available | grep -q "iPhone Duo ("; then
             type=$(xcrun simctl list devicetypes | grep -m1 "iPhone Duo" | sed -E 's/.*\((com\.apple[^)]*)\).*/\1/')
             if [ -z "$type" ]; then

@@ -67,15 +67,24 @@ private struct SeriesContent: View {
     }
 
     @ViewBuilder private var content: some View {
-        if let series = page.series {
-            SeriesBody(page: page, series: series, episodes: episodes, sheet: $sheet)
-        } else if let failure = page.failure {
-            SeriesFailure(failure: failure) {
-                Task { await page.load() }
+        Group {
+            if let series = page.series {
+                SeriesBody(page: page, series: series, episodes: episodes, sheet: $sheet)
+                    .transition(.opacity)
+            } else if let failure = page.failure {
+                SeriesFailure(failure: failure) {
+                    Task { await page.load() }
+                }
+            } else {
+                // The real page on a placeholder answer (no seasons, so it
+                // asks for nothing): the loaded page's boxes from frame one.
+                SeriesBody(page: page, series: .placeholder, episodes: episodes, sheet: .constant(nil))
+                    .placeholderState()
+                    .transition(.opacity)
             }
-        } else {
-            SeriesSkeleton()
         }
+        // A quick crossfade in place from the placeholder to the page.
+        .animation(.easeOut(duration: 0.3), value: page.series == nil)
     }
 
     @ViewBuilder private func sheetContent(_ sheet: SeriesSheet) -> some View {

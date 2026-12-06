@@ -1,3 +1,4 @@
+import Core
 import CoreGraphics
 import Testing
 @testable import tvseries
@@ -14,5 +15,16 @@ struct PoseTests {
     ])
     func aWindowsSizeGivesItsPose(_ size: CGSize, _ pose: Pose) {
         #expect(Pose(size) == pose)
+    }
+}
+
+/// The loading states' placeholder answers decode (they're force-decoded at
+/// first use) and keep the page's shape.
+@MainActor
+struct PlaceholderTests {
+    @Test func homeAndSeriesPlaceholdersDecode() {
+        #expect(Home.placeholder.sections.first?.kind == .spotlight)
+        #expect(Series.placeholder.seasons.isEmpty)
+        #expect(!Series.placeholder.description.isEmpty)
     }
 }

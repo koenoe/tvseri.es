@@ -12,11 +12,13 @@ struct TitleTreatment: View {
     var body: some View {
         Group {
             if series.art.logo.isEmpty {
+                // In the logo's own box, so a missing or late logo moves nothing.
                 Text(series.title)
                     .kitFont(.display)
                     .foregroundStyle(.white)
-                    .lineLimit(3)
-                    .minimumScaleFactor(0.7)
+                    .lineLimit(pose == .wide ? 2 : 1)
+                    .minimumScaleFactor(0.4)
+                    .frame(width: size.width, height: size.height, alignment: .bottomLeading)
             } else {
                 Picture(series.art.logo, .logo)
                     .frame(width: size.width, height: size.height, alignment: .bottomLeading)

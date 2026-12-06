@@ -21,37 +21,6 @@ struct RetryLine: View {
     }
 }
 
-/// The series page before its first answer: ghosts that mirror the hero
-/// (title, meta, text, rating) on the ground, held still with Reduce Motion.
-struct SeriesSkeleton: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.s16) {
-            Spacer()
-            ghost(width: 240, height: 64)
-            ghost(width: 200, height: 14)
-            VStack(alignment: .leading, spacing: Spacing.s8) {
-                ghost(width: nil, height: 14)
-                ghost(width: nil, height: 14)
-                ghost(width: 180, height: 14)
-            }
-            ghost(width: 96, height: 32)
-        }
-        .padding(.horizontal, Spacing.page)
-        .padding(.bottom, Spacing.s32)
-        .frame(maxWidth: Spacing.readingWidth + Spacing.page * 2, maxHeight: .infinity, alignment: .bottomLeading)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.ground).ignoresSafeArea())
-        .accessibilityHidden(true)
-    }
-
-    private func ghost(width: CGFloat?, height: CGFloat) -> some View {
-        RoundedRectangle(cornerRadius: 6)
-            .fill(.white.opacity(0.08))
-            .frame(maxWidth: width ?? .infinity, alignment: .leading)
-            .frame(width: width, height: height)
-    }
-}
-
 /// The wall before its season answers: two tile ghosts.
 struct WallSkeleton: View {
     var body: some View {

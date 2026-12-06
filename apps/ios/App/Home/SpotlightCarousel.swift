@@ -163,11 +163,13 @@ private struct SpotlightWords: View {
                 RankPill(text: tile.label)
             }
             if tile.logo.isEmpty {
+                // In the logo's own box: one height for every slide, logo or not.
                 Text(tile.title)
                     .kitFont(.display)
                     .foregroundStyle(.white)
                     .lineLimit(pose == .wide ? 2 : 1)
-                    .minimumScaleFactor(0.6)
+                    .minimumScaleFactor(0.4)
+                    .frame(width: pose.spotlightLogo.width, height: pose.spotlightLogo.height, alignment: .bottomLeading)
             } else {
                 Picture(tile.logo, .logo)
                     .frame(width: pose.spotlightLogo.width, height: pose.spotlightLogo.height, alignment: .bottomLeading)

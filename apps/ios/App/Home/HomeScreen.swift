@@ -35,46 +35,59 @@ struct HomeScreen: View {
     }
 
     @ViewBuilder private var content: some View {
-        if let home {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(Array(home.sections.enumerated()), id: \.offset) { index, section in
-                        if section.kind == .spotlight {
-                            // Signed out no personal rows follow (Home · states):
-                            // sign-in lives on You and the tracking keys.
-                            SpotlightCarousel(items: section.items, position: $spotlight, insets: insets)
-                        } else {
-                            HomeSectionView(section: section) {
-                                Task { await load() }
-                            }
-                            .padding(.horizontal, Spacing.page)
-                            .padding(.top, gap(before: index, in: home))
+        Group {
+            if let home {
+                page(home)
+                    .transition(.opacity)
+            } else if failed {
+                FullScreenMessage {
+                    Text(.homeUnavailable)
+                        .kitFont(.title1)
+                        .foregroundStyle(.white)
+                } action: {
+                    Button { Task { await load() } } label: { Text(.tryAgain) }
+                        .buttonStyle(.primaryCapsule)
+                }
+            } else {
+                // The real page on a placeholder answer: the first frame has
+                // the loaded page's boxes, so nothing moves when it lands.
+                page(.placeholder)
+                    .placeholderState()
+                    .transition(.opacity)
+            }
+        }
+        // A quick crossfade in place from the placeholder to the page.
+        .animation(.easeOut(duration: 0.3), value: home == nil)
+    }
+
+    private func page(_ home: Home) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(home.sections.enumerated()), id: \.offset) { index, section in
+                    if section.kind == .spotlight {
+                        // Signed out no personal rows follow (Home · states):
+                        // sign-in lives on You and the tracking keys.
+                        SpotlightCarousel(items: section.items, position: $spotlight, insets: insets)
+                    } else {
+                        HomeSectionView(section: section) {
+                            Task { await load() }
                         }
+                        .padding(.horizontal, Spacing.page)
+                        .padding(.top, gap(before: index, in: home))
                     }
                 }
-                .padding(.bottom, Spacing.s48)
             }
-            // The Spotlight's art runs to the top edge, under the status bar.
-            .ignoresSafeArea(.container, edges: .top)
-            .scrollIndicators(.hidden)
-            .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets = $0 }
-            .background {
-                // Driven by the scroll offset itself, so it moves with the
-                // finger and settles with the deck's own spring.
-                ground(home)
-                    .ignoresSafeArea()
-            }
-        } else if failed {
-            FullScreenMessage {
-                Text(.homeUnavailable)
-                    .kitFont(.title1)
-                    .foregroundStyle(.white)
-            } action: {
-                Button { Task { await load() } } label: { Text(.tryAgain) }
-                    .buttonStyle(.primaryCapsule)
-            }
-        } else {
-            HomeSkeleton()
+            .padding(.bottom, Spacing.s48)
+        }
+        // The Spotlight's art runs to the top edge, under the status bar.
+        .ignoresSafeArea(.container, edges: .top)
+        .scrollIndicators(.hidden)
+        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets = $0 }
+        .background {
+            // Driven by the scroll offset itself, so it moves with the
+            // finger and settles with the deck's own spring.
+            ground(home)
+                .ignoresSafeArea()
         }
     }
 

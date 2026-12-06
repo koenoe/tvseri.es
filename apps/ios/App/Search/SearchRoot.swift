@@ -87,6 +87,7 @@ private struct SearchScreen: View {
             }
         case .loading:
             SearchGhosts()
+                .transition(.opacity)
         case let .results(results):
             SearchResultsView(results: results)
         case let .failed(query):
@@ -166,6 +167,7 @@ private struct SearchGhosts: View {
                 }
             }
         }
+        .ghostPulse()
         .accessibilityHidden(true)
     }
 }

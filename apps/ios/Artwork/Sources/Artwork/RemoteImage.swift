@@ -32,7 +32,7 @@ public struct RemoteImage<Placeholder: View>: View {
                         .setProcessor(DownsamplingImageProcessor(size: bucket.size))
                         .scaleFactor(displayScale)
                         .placeholder { placeholder }
-                        .fade(duration: reduceMotion ? 0 : 0.2)
+                        .fade(duration: reduceMotion ? 0 : 0.6)
                         .resizable()
                         .aspectRatio(contentMode: contentMode)
                         // A new decode size is a new image, not a reload of this one.

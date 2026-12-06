@@ -33,6 +33,8 @@ extension Glyph {
         case .variantBurst13: "sparkles"
         case .plus16: "plus"
         case .variantDice16: "dice"
+        case .external13: "arrow.up.right"
+        case .chevronDown15: "chevron.down"
         }
     }
 
@@ -40,7 +42,8 @@ extension Glyph {
     var pointSize: CGFloat {
         switch self {
         case .trending12: 12
-        case .binge13, .calendar13, .clock13, .eye13, .season13, .skipped13, .star13, .tag13, .trending13, .user13, .variantBurst13: 13
+        case .binge13, .calendar13, .clock13, .eye13, .external13, .season13, .skipped13, .star13, .tag13, .trending13, .user13, .variantBurst13: 13
+        case .chevronDown15: 15
         case .plus16, .variantDice16: 16
         case .bookmark20, .eye20, .heart20, .history20: 20
         case .calendar22, .compass22, .home22, .library22, .more22, .search22, .settings22, .share22, .userRound22: 22

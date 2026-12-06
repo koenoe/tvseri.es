@@ -188,6 +188,8 @@ SF Symbols (owner, 6 Dec, as the Guide boards draw them): beside text they take 
 | trending | `chart.line.uptrend.xyaxis` | The Spotlight's rank pill |
 | variant-dice | `dice` | Roll again |
 | variant-burst | `sparkles` | Hidden gems |
+| external | `arrow.up.right` | Links that leave the app (13 pt) |
+| chevron-down | `chevron.down` | Show all episodes, disclosures (15 pt) |
 | chevrons | `chevron.right` (text links, 11 semibold) · `chevron.up.chevron.down` (season menu) | |
 | binge · skipped | `Glyph` | Season facts: no SF Symbol says "binge day" or "skipped", so the web's two marks stay; nothing else uses `Glyph` |
 

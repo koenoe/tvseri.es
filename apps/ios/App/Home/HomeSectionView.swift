@@ -4,14 +4,19 @@ import SwiftUI
 /// A Home section under its header (the boards' `k-shead`: title2, the
 /// rule, 44 tall, `headGap` to the content): each kind drawn as its board
 /// draws it, or the web's failed line with Try again. The header and cards
-/// keep the page margin; rows run edge to edge (`EdgeRow`). Pick one has no
-/// header: the web gives it none, its title is its accessible name.
+/// keep the page margin; rows run edge to edge (`EdgeRow`). Pick one, the
+/// feature and the toy have no header: their cards head themselves, as the
+/// boards and the web draw them.
 struct HomeSectionView: View {
     let section: Home.Section
     let retry: () -> Void
 
     var body: some View {
-        if section.kind == .pickOne, !section.failed {
+        if section.kind == .feature, !section.failed, let feature = section.feature {
+            FeatureCard(feature: feature)
+        } else if section.kind == .toy, !section.failed, let toy = section.toy {
+            ToyCard(toy: toy)
+        } else if section.kind == .pickOne, !section.failed {
             PickOneCard(items: section.items)
                 .padding(.horizontal, Spacing.page)
                 .accessibilityElement(children: .contain)
@@ -34,7 +39,7 @@ struct HomeSectionView: View {
         switch section.kind {
         case .premieres: PremieresRow(items: section.items)
         case .newThisWeek: NewThisWeekRow(items: section.items)
-        case .topPicks, .hiddenGems, .pickOne, .spotlight, .unknown:
+        case .topPicks, .hiddenGems, .pickOne, .spotlight, .feature, .toy, .unknown:
             PosterRow(items: section.items, source: section.kind.rawValue)
         }
     }

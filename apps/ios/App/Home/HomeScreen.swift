@@ -50,7 +50,7 @@ struct HomeScreen: View {
     private func page(_ home: Home) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(home.sections.enumerated()), id: \.offset) { index, section in
+                ForEach(Array(home.drawnSections.enumerated()), id: \.offset) { index, section in
                     if section.kind == .spotlight {
                         // Signed out no personal rows follow (Home · states):
                         // sign-in lives on You and the tracking keys.
@@ -96,7 +96,7 @@ struct HomeScreen: View {
     /// tall 500 → 516, states' signed-out frame 300 → 316), the section gap
     /// otherwise.
     private func gap(before index: Int, in home: Home) -> CGFloat {
-        let afterSpotlight = index > 0 && home.sections[index - 1].kind == .spotlight
+        let afterSpotlight = index > 0 && home.drawnSections[index - 1].kind == .spotlight
         return afterSpotlight ? Spacing.s16 : pose.sectionGap
     }
 
@@ -108,6 +108,14 @@ struct HomeScreen: View {
         } catch {
             failed = home == nil
         }
+    }
+}
+
+extension Home {
+    /// The sections this build draws: a Binge feature waits for the server
+    /// to word its plan (the web's `planBinge`), so that day has no feature.
+    var drawnSections: [Section] {
+        sections.filter { $0.kind != .feature || $0.feature?.kind != .binge }
     }
 }
 

@@ -13,7 +13,7 @@ export {
   cacheControlHeader,
 } from './cacheLife';
 export { CIRCLE_SNAPSHOT_TTL } from './circle';
-export { DASHBOARD_READ } from './dashboardRead';
+export { DASHBOARD_ROUTES } from './dashboardRoutes';
 export {
   DURATION_TILES_VERSION,
   hasEnoughPosters,

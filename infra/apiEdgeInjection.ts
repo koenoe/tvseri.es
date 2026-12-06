@@ -1,4 +1,4 @@
-import { DASHBOARD_READ } from '../packages/constants/src/dashboardRead';
+import { DASHBOARD_ROUTES } from '../packages/constants/src/dashboardRoutes';
 import {
   SCROBBLE_WEBHOOK_PATH_SOURCE,
   WEBHOOK_TOKEN_KV_PREFIX,
@@ -57,9 +57,9 @@ const WRITE_ROUTING = `
  *
  * Every request needs the API key, except:
  * - OPTIONS;
- * - the dashboard's read-only admin calls: GET/HEAD with a Bearer token on the
- *   dashboard metrics routes, which verify the token themselves
- *   (requireAuthAdmin);
+ * - the dashboard's admin calls: a Bearer token on the dashboard's routes,
+ *   each with its own methods (GET/HEAD on the metrics, PUT on the config
+ *   record), which verify the token themselves (requireAuthAdmin);
  * - scrobble webhooks: POST on the webhook route with a `token` that's in the
  *   KeyValueStore for that provider. Media servers can't send the API key.
  *
@@ -67,8 +67,12 @@ const WRITE_ROUTING = `
  * middleware/apiKey.ts so the two can't drift.
  */
 export const buildApiEdgeInjection = (apiKey: string) => {
-  const isDashboardMethod = DASHBOARD_READ.methods
-    .map((method) => `method === ${JSON.stringify(method)}`)
+  // One `(method) && /path/` clause per route: a method only on its path
+  const isDashboardRoute = DASHBOARD_ROUTES.routes
+    .map(
+      ({ methods, pathSource }) =>
+        `((${methods.map((method) => `method === ${JSON.stringify(method)}`).join(' || ')}) && /${pathSource}/.test(uri))`,
+    )
     .join(' || ');
 
   return `{
@@ -78,15 +82,14 @@ export const buildApiEdgeInjection = (apiKey: string) => {
     const apiKey = event.request.headers["x-api-key"];
     const authorization = event.request.headers.authorization;
     const isApiKeyValid = apiKey && apiKey.value === ${JSON.stringify(apiKey)};
-    const isDashboardRead =
-      (${isDashboardMethod}) &&
+    const isDashboard =
       authorization &&
       authorization.value.startsWith("Bearer ") &&
-      /${DASHBOARD_READ.pathSource}/.test(uri) &&
-      !/${DASHBOARD_READ.dotSegmentSource}/i.test(uri);
+      !/${DASHBOARD_ROUTES.dotSegmentSource}/i.test(uri) &&
+      (${isDashboardRoute});
 
     let isWebhook = false;
-    if (!isApiKeyValid && !isDashboardRead && method === "POST") {
+    if (!isApiKeyValid && !isDashboard && method === "POST") {
       const webhook = /${SCROBBLE_WEBHOOK_PATH_SOURCE}/.exec(uri);
       const token = event.request.querystring.token;
       if (webhook && token && /${WEBHOOK_TOKEN_PATTERN_SOURCE}/.test(token.value)) {
@@ -98,7 +101,7 @@ export const buildApiEdgeInjection = (apiKey: string) => {
       }
     }
 
-    if (!isApiKeyValid && !isDashboardRead && !isWebhook) {
+    if (!isApiKeyValid && !isDashboard && !isWebhook) {
       return ${UNAUTHORIZED};
     }
   }

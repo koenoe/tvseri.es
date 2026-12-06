@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>TVSAPIHost</key>
+	<string>$(TVS_API_HOST)</string>
+	<key>TVSAuthHost</key>
+	<string>$(TVS_AUTH_HOST)</string>
+	<key>TVSInternalConsole</key>
+	<string>$(TVS_INTERNAL_CONSOLE)</string>
+	<key>TVSKeychainGroup</key>
+	<string>$(AppIdentifierPrefix)$(TVS_KEYCHAIN_GROUP)</string>
+</dict>
+</plist>

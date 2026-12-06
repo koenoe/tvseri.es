@@ -37,19 +37,32 @@ jobs:
           fetch-depth: 0
           filter: blob:none
 
-      # A PR's merge commit against its base, or a push against the commit
-      # before it. A base it can't find (a new branch) counts as a change
+      # A PR's merge commit against its first parent (exactly the PR's own
+      # changes), or a push against the commit before it. A base it can't
+      # find (a new branch) counts as a change. Until the app's first commit
+      # lands there is nothing to build: a contract change on a branch
+      # without apps/ios is the one gap tolerated
       - name: Did the app, its contract or this workflow change?
         id: diff
         env:
-          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
-          HEAD: ${{ github.sha }}
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
         run: |
+          if [ ! -d apps/ios ]; then
+            echo "ios=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::apps/ios isn't on this branch yet: nothing to build"
+            exit 0
+          fi
+          if [ "$EVENT" = pull_request ]; then
+            BASE=$(git rev-parse HEAD^1)
+          else
+            BASE=$BEFORE
+          fi
           if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             echo "ios=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if git diff --name-only "$BASE" "$HEAD" | grep -qE '^(apps/ios/|contract/|\.github/workflows/ios\.yml$)'; then
+          if git diff --name-only "$BASE" HEAD | grep -qE '^(apps/ios/|contract/|\.github/workflows/ios\.yml$)'; then
             echo "ios=true" >> "$GITHUB_OUTPUT"
           else
             echo "ios=false" >> "$GITHUB_OUTPUT"
@@ -71,28 +84,13 @@ jobs:
           sudo xcode-select --switch /Applications/Xcode_27.2.app
           xcodebuild -version
 
-      # Only until the app's first commit lands: a contract change on a branch
-      # without apps/ios has no app to check yet. Once apps/ios exists, every
-      # piece below is required
-      - name: Is the app on this branch?
-        id: app
-        run: |
-          if [ -d apps/ios ]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::apps/ios isn't on this branch yet: nothing to build"
-          fi
-
       # Core holds no UIKit or SwiftUI, so its tests run on the Mac itself;
       # they decode every file under contract/
       - name: Core tests
-        if: steps.app.outputs.present == 'true'
         working-directory: apps/ios/Core
         run: swift test
 
       - name: Build the app for the simulator
-        if: steps.app.outputs.present == 'true'
         working-directory: apps/ios
         run: |
           xcodebuild build \
@@ -104,7 +102,6 @@ jobs:
 
       # App Review refuses a build without it (required-reason APIs)
       - name: The built app carries its privacy manifest
-        if: steps.app.outputs.present == 'true'
         run: |
           app=$(find apps/ios/DerivedData/Build/Products -maxdepth 2 -path '*iphonesimulator/*.app' | head -n 1)
           if [ -z "$app" ]; then

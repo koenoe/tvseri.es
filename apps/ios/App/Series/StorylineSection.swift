@@ -64,9 +64,7 @@ struct StorylineSheet: View {
             .navigationTitle(Text(.seriesStoryline))
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(role: .close) { dismiss() }
-                }
+                SheetClose { dismiss() }
             }
         }
         .presentationDetents([.medium, .large])

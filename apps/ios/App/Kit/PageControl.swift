@@ -13,6 +13,8 @@ struct PageControl: UIViewRepresentable {
     @Binding var page: Int
     /// How long a page stays before the deck moves on; `nil` for none.
     var autoAdvance: TimeInterval?
+    /// Holds the timer, as a touch on the deck does (the pill stays where it is).
+    var paused = false
     var onAdvance: (Int) -> Void = { _ in }
 
     func makeCoordinator() -> Coordinator {
@@ -47,7 +49,11 @@ struct PageControl: UIViewRepresentable {
                 control.progress = timer
                 return timer
             }()
-            if !timer.isRunning { timer.resumeTimer() }
+            if paused, timer.isRunning {
+                timer.pauseTimer()
+            } else if !paused, !timer.isRunning {
+                timer.resumeTimer()
+            }
         } else if control.progress == nil || control.progress is UIPageControlTimerProgress {
             // The pill's shape without a countdown: solid.
             let solid = UIPageControlProgress()

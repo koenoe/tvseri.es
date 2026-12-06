@@ -32,9 +32,7 @@ struct RemoteSheet: View {
             .navigationTitle(series.title)
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(role: .close) { dismiss() }
-                }
+                SheetClose { dismiss() }
             }
         }
         .accessibilityLabel(Text(.remoteTitle(series.title)))
@@ -61,12 +59,11 @@ private struct RemoteKeys: View {
         VStack(spacing: Spacing.s8) {
             Button(action: signIn) {
                 HStack(spacing: Spacing.s12) {
-                    Image(systemName: "eye")
-                        .font(.system(size: 20))
-                        .foregroundStyle(Color.remoteW40)
+                    Image(Glyph.eye20.image(bold: false))
+                        .foregroundStyle(Color.rkW40)
                         .frame(width: 112, height: 63)
-                        .background(Color.remoteKey, in: .rect(cornerRadius: 6))
-                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.remoteLine, lineWidth: 1))
+                        .background(Color.rkKey, in: .rect(cornerRadius: 6))
+                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.rkLine, lineWidth: 1))
                     Text(.watchedNextEpisode)
                         .kitFont(.bodySm, weight: .medium)
                         .foregroundStyle(Color(.ground))
@@ -77,9 +74,9 @@ private struct RemoteKeys: View {
             }
             .buttonStyle(RemoteKeyStyle())
             HStack(spacing: Spacing.s8) {
-                SmallKey(title: .editWatchHistory, systemImage: "pencil", action: signIn)
-                SmallKey(title: .addToFavourites, systemImage: "heart", action: signIn)
-                SmallKey(title: .addToWatchlist, systemImage: "bookmark", action: signIn)
+                SmallKey(title: .editWatchHistory, glyph: .history20, action: signIn)
+                SmallKey(title: .addToFavourites, glyph: .heart20, action: signIn)
+                SmallKey(title: .addToWatchlist, glyph: .bookmark20, action: signIn)
             }
         }
         .disabled(model.isSigningIn)
@@ -93,19 +90,18 @@ private struct RemoteKeys: View {
 /// A key in the row: its icon over its label.
 private struct SmallKey: View {
     let title: LocalizedStringResource
-    let systemImage: String
+    let glyph: Glyph
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             VStack(spacing: Spacing.s8) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 20))
+                Image(glyph.image(bold: false))
                 Text(title)
                     .kitFont(.caption, weight: .medium)
                     .multilineTextAlignment(.center)
             }
-            .foregroundStyle(Color.remoteW80)
+            .foregroundStyle(Color.rkW80)
             .padding(.horizontal, Spacing.s8)
             .padding(.top, 22)
             .padding(.bottom, Spacing.s12)
@@ -122,29 +118,15 @@ private struct RemoteKeyStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background(configuration.isPressed ? Color.remoteKeyPressed : Color.remoteKey, in: .rect(cornerRadius: 8))
+            .background(configuration.isPressed ? Color.rkKeyPressed : Color.rkKey, in: .rect(cornerRadius: 8))
             .overlay(alignment: .bottom) {
                 UnevenRoundedRectangle(bottomLeadingRadius: 8, bottomTrailingRadius: 8)
-                    .fill(Color.remoteEdge)
+                    .fill(Color.rkEdge)
                     .frame(height: 2)
             }
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.remoteLine, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.rkLine, lineWidth: 1))
             .contentShape(.rect(cornerRadius: 8))
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
             .animation(.snappy(duration: 0.15), value: configuration.isPressed)
     }
-}
-
-private extension Color {
-    /// The web's --rk-* steps: the ground mixed into white.
-    static func remoteMix(_ ground: Double) -> Color {
-        Color(.ground).mix(with: .white, by: 1 - ground)
-    }
-
-    static let remoteKey = remoteMix(0.06)
-    static let remoteKeyPressed = remoteMix(0.10)
-    static let remoteW80 = remoteMix(0.80)
-    static let remoteW40 = remoteMix(0.40)
-    static let remoteEdge = Color(.ground).opacity(0.14)
-    static let remoteLine = Color(.ground).opacity(0.07)
 }

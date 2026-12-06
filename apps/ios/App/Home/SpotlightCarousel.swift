@@ -19,6 +19,8 @@ struct SpotlightCarousel: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var page: Int? = 0
+    /// A finger on the deck pauses its timer.
+    @State private var touched = false
 
     var body: some View {
         ScrollView(.horizontal) {
@@ -33,6 +35,9 @@ struct SpotlightCarousel: View {
         }
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $page)
+        .onScrollPhaseChange { _, phase in
+            touched = phase == .interacting || phase == .tracking
+        }
         .scrollIndicators(.hidden)
         .onScrollGeometryChange(for: Double.self) { geometry in
             geometry.containerSize.width > 0 ? geometry.contentOffset.x / geometry.containerSize.width : 0
@@ -67,7 +72,7 @@ struct SpotlightCarousel: View {
         } set: { index in
             withAnimation(.smooth(duration: 0.4)) { page = index }
         }
-        return PageControl(count: items.count, page: current, autoAdvance: autoAdvances ? 7 : nil) { index in
+        return PageControl(count: items.count, page: current, autoAdvance: autoAdvances ? 7 : nil, paused: touched) { index in
             withAnimation(.smooth(duration: 0.6)) { page = index }
         }
     }

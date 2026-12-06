@@ -10,27 +10,28 @@ import SwiftUI
 struct HeroCircles: View {
     @Environment(AppModel.self) private var model
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @Environment(\.legibilityWeight) private var legibility
 
     var body: some View {
         if model.phase != .signedIn {
             GlassEffectContainer(spacing: Spacing.s12) {
                 HStack(spacing: Spacing.s12) {
-                    circle(.markWholeSeries, systemImage: "eye")
-                    circle(.favourite, systemImage: "heart")
-                    circle(.watchlist, systemImage: "bookmark")
+                    circle(.markWholeSeries, glyph: .eye24)
+                    circle(.favourite, glyph: .heart24)
+                    circle(.watchlist, glyph: .bookmark24)
                 }
             }
             .disabled(model.isSigningIn)
         }
     }
 
-    private func circle(_ title: LocalizedStringResource, systemImage: String) -> some View {
+    /// c48: a 48 pt glass circle, its 24 pt icon at white/80 (Guide · Buttons).
+    private func circle(_ title: LocalizedStringResource, glyph: Glyph) -> some View {
         Button {
             Task { await model.signIn(with: webAuthenticationSession) }
         } label: {
-            Image(systemName: systemImage)
-                .font(.system(size: 18, weight: .regular))
-                .foregroundStyle(.white)
+            Image(glyph.image(bold: legibility == .bold))
+                .foregroundStyle(.white.opacity(0.8))
                 .frame(width: 48, height: 48)
                 .glassEffect(.regular.interactive(), in: .circle)
         }

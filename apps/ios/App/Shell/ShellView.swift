@@ -33,15 +33,11 @@ struct ShellView: View {
                 Label(.tabYou, glyph: .userRound22, bold: bold)
             }
             Tab(value: AppTab.search, role: .search) {
-                SearchRoot(query: query)
+                SearchRoot(query: $query)
             } label: {
                 Label(.search, glyph: .search22, bold: bold)
             }
         }
-        // On the TabView, so the search tab is its own circle that turns
-        // into the field; where the vertical bar has no room for a field the
-        // system puts it at the top of the Search screen.
-        .searchable(text: $query, prompt: Text(.searchPrompt))
         .tabBarMinimizeBehavior(.onScrollDown)
         #if DEBUG
         // `-TVSSearch <query>` opens Search with a query, for device screenshots.

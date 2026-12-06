@@ -26,6 +26,8 @@ struct SeriesHero: View {
         .frame(maxWidth: .infinity, minHeight: firstScreen, alignment: .bottomLeading)
         .background(alignment: .top) {
             HeroArt(backdrop: series.art.backdrop, ink: ink, height: artHeight)
+                // Edge to edge, under the vertical bar's glass.
+                .ignoresSafeArea(.container, edges: .horizontal)
         }
     }
 
@@ -52,18 +54,18 @@ private struct HeroBlock: View {
     let onReadMore: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.s16) {
-            VStack(alignment: .leading, spacing: Spacing.s12) {
-                TitleTreatment(series: series)
-                HeroFacts(facts: series.facts)
-            }
+        VStack(alignment: .leading, spacing: Spacing.s12) {
+            TitleTreatment(series: series)
+            HeroFacts(facts: series.facts)
             if !series.description.isEmpty {
                 HeroDescription(text: series.description, onReadMore: onReadMore)
             }
-            HStack(spacing: Spacing.s24) {
+            // The rating left, the circles right, across the column.
+            HStack(spacing: Spacing.s16) {
                 if let rating = series.imdb?.rating {
                     IMDbRating(rating: rating)
                 }
+                Spacer(minLength: 0)
                 HeroCircles()
             }
         }

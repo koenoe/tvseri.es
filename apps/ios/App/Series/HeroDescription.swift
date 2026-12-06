@@ -18,7 +18,7 @@ struct HeroDescription: View {
                 readMore
             }
         } else {
-            VStack(alignment: .leading, spacing: Spacing.s4) {
+            VStack(alignment: .leading, spacing: 0) {
                 words
                 readMore
             }
@@ -45,9 +45,10 @@ struct HeroDescription: View {
     @ViewBuilder private var readMore: some View {
         if fullHeight > shownHeight + 1 {
             Button(action: onReadMore) {
+                // The web's text link: 14 / 20 at 500, white/80.
                 Text(.readMore)
                     .kitFont(.bodySm, weight: .medium)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.white.opacity(0.8))
                     .frame(minHeight: 44)
                     .contentShape(.rect)
             }

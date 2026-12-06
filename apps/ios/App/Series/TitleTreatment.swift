@@ -19,8 +19,7 @@ struct TitleTreatment: View {
                     .minimumScaleFactor(0.7)
             } else {
                 Picture(series.art.logo, .logo)
-                    .frame(maxWidth: size.width, alignment: .leading)
-                    .frame(height: size.height)
+                    .frame(width: size.width, height: size.height, alignment: .bottomLeading)
             }
         }
         .accessibilityElement()
@@ -28,8 +27,8 @@ struct TitleTreatment: View {
         .accessibilityAddTraits(.isHeader)
     }
 
-    /// The web's logo box, scaled to the hero column.
+    /// The boards' logo box: 240 × 60 closed, 300 × 74 open.
     private var size: CGSize {
-        pose == .closed ? CGSize(width: 260, height: 88) : CGSize(width: 320, height: 104)
+        pose == .closed ? CGSize(width: 240, height: 60) : CGSize(width: 300, height: 74)
     }
 }

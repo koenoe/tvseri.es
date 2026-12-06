@@ -57,9 +57,7 @@ struct EpisodeSheet: View {
             Button(.nextEpisode, systemImage: "chevron.right") { step(to: episode?.next) }
                 .disabled(episode?.next == nil)
         }
-        ToolbarItem(placement: .topBarTrailing) {
-            Button(role: .close) { dismiss() }
-        }
+        SheetClose { dismiss() }
     }
 
     private func step(to target: Episode.Ref?) {

@@ -1,61 +1,146 @@
 import Core
 import SwiftUI
 
-/// The search tab: tapping its circle turns it into the field (iOS 26's
-/// `Tab(role: .search)` with the TabView's `searchable`), and the results
-/// live in this tab's own stack, so a result pushes its series here and Back
-/// returns to the results (Menu · top-right per screen). Works signed out,
-/// as the web's search.
+/// The search tab (Search board, 6 Dec): its circle at the end of the tab
+/// bar shows the Search screen, the web's white panel with its rows and
+/// copy. The field belongs to this tab alone: with the vertical bar (closed,
+/// open wide) it sits under the title, as the board; held tall the system
+/// places it at the foot. The keyboard stays dark. A result pushes its
+/// series onto this tab's stack; Back returns with the query kept.
 struct SearchRoot: View {
-    let query: String
+    @Binding var query: String
+
+    @Environment(\.toolbarVerticalEdge) private var verticalEdge
 
     var body: some View {
         NavigationStack {
             SearchScreen(query: query)
                 .navigationTitle(Text(.search))
                 .toolbarTitleDisplayMode(.inline)
-                .toolbar(removing: .title)
+                // The title draws dark on the white panel.
+                .toolbarColorScheme(.light, for: .navigationBar)
                 .seriesNavigation()
         }
+        .searchable(text: $query, placement: placement, prompt: Text(.searchPrompt))
+    }
+
+    private var placement: SearchFieldPlacement {
+        verticalEdge == nil ? .automatic : .navigationBarDrawer(displayMode: .always)
     }
 }
 
-/// What a query found: the server's status line, the series as a poster
-/// grid and the people as rows, the best match's block first, as the web's
-/// overlay.
+/// The screen under the field: recent searches when it's empty, ghosts
+/// while a query is out, then the results or the web's status line.
 private struct SearchScreen: View {
     let query: String
 
     @Environment(AppModel.self) private var model
-    @State private var results: SearchResults?
+    @State private var state = SearchState.idle
     @State private var pose = Pose.closed
+    @State private var recents = RecentSearches()
 
     var body: some View {
         ScrollView {
-            if let results, !trimmed.isEmpty {
-                SearchResultsView(results: results)
-                    .padding(.horizontal, Spacing.page)
-                    .padding(.vertical, Spacing.s24)
-            }
+            content
+                .padding(.horizontal, Spacing.s16)
+                .padding(.vertical, Spacing.s24)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollDismissesKeyboard(.immediately)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(.ground).ignoresSafeArea())
+        .background(Color.white.ignoresSafeArea())
         .onGeometryChange(for: CGSize.self) { $0.size } action: { pose = Pose($0) }
         .environment(\.pose, pose)
-        .task(id: trimmed) {
-            guard !trimmed.isEmpty else {
-                results = nil
-                return
+        .environment(recents)
+        .task(id: trimmed) { await search() }
+    }
+
+    @ViewBuilder private var content: some View {
+        switch state {
+        case .idle:
+            if !recents.items.isEmpty {
+                RecentSearchesView()
             }
-            // A pause between keystrokes before asking, as the web's overlay.
-            try? await Task.sleep(for: .milliseconds(250))
-            guard !Task.isCancelled, let found = try? await model.search(trimmed) else { return }
-            results = found
+        case .loading:
+            SearchGhosts()
+        case let .results(results):
+            SearchResultsView(results: results)
+        case let .failed(query):
+            SearchFailed(query: query) { Task { await search() } }
         }
     }
 
     private var trimmed: String {
         query.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func search() async {
+        guard !trimmed.isEmpty else {
+            state = .idle
+            return
+        }
+        // A pause between keystrokes before asking, as the web's overlay;
+        // the ghosts show only before a first answer.
+        try? await Task.sleep(for: .milliseconds(250))
+        guard !Task.isCancelled else { return }
+        if case .results = state {} else { state = .loading }
+        do {
+            let results = try await model.search(trimmed)
+            guard !Task.isCancelled else { return }
+            state = .results(results)
+        } catch {
+            guard !Task.isCancelled else { return }
+            state = .failed(trimmed)
+        }
+    }
+}
+
+private enum SearchState {
+    case idle, loading
+    case results(SearchResults)
+    case failed(String)
+}
+
+/// "Search didn't load for “…”" with Try again, the web's failed line.
+private struct SearchFailed: View {
+    let query: String
+    let retry: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s12) {
+            Text(.searchFailed(query))
+                .kitFont(.bodySm)
+                .foregroundStyle(Color.rkW64)
+            Button(action: retry) {
+                Text(.tryAgain)
+                    .kitFont(.bodySm, weight: .medium)
+                    .foregroundStyle(Color.rkText)
+                    .frame(minHeight: 44)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.vertical, Spacing.s24)
+    }
+}
+
+/// While a query is out: an overline and six poster ghosts with their two
+/// lines, three across, static (no shimmer), as the web's.
+private struct SearchGhosts: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s12) {
+            Capsule().fill(Color.rkLine).frame(width: 44, height: 8).frame(height: 20)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: 3), alignment: .leading, spacing: 24) {
+                ForEach(0..<6, id: \.self) { _ in
+                    VStack(alignment: .leading, spacing: 10) {
+                        RoundedRectangle(cornerRadius: 10).fill(Color.rkLine).aspectRatio(2 / 3, contentMode: .fit)
+                        VStack(alignment: .leading, spacing: 12) {
+                            Capsule().fill(Color.rkLine).frame(height: 10).padding(.trailing, 20)
+                            Capsule().fill(Color.rkLine).frame(width: 40, height: 8)
+                        }
+                        .padding(.vertical, 5)
+                    }
+                }
+            }
+        }
+        .accessibilityHidden(true)
     }
 }

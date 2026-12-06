@@ -50,9 +50,7 @@ struct SettingsSheet: View {
                 }
             }
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { dismiss() }
-                }
+                SheetClose { dismiss() }
             }
         }
         .presentationDragIndicator(.visible)

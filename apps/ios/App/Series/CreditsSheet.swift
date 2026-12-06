@@ -19,9 +19,7 @@ struct CreditsSheet: View {
                 .navigationSubtitle(credits?.count ?? "")
                 .toolbarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button(role: .close) { dismiss() }
-                    }
+                    SheetClose { dismiss() }
                 }
         }
         .presentationDetents([.medium, .large])

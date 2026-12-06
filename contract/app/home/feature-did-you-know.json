@@ -1,0 +1,1258 @@
+{
+  "day": "2026-11-11",
+  "sections": [
+    {
+      "failed": false,
+      "feature": null,
+      "items": [
+        {
+          "airDate": "",
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_pluribus_bd.jpg",
+          "color": "#212628",
+          "facts": [
+            "2025",
+            "1 season",
+            "Sci-Fi & Fantasy"
+          ],
+          "id": 225171,
+          "label": "#1 trending this week",
+          "line": "Vince Gilligan’s first show since Better Call Saul",
+          "logo": "https://image.tmdb.org/t/p/w500/ds_pluribus_logo.png",
+          "logoRatio": 2.5,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2025"
+            },
+            {
+              "kind": "seasons",
+              "text": "1 season"
+            },
+            {
+              "kind": "genres",
+              "text": "Sci-Fi & Fantasy"
+            }
+          ],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_pluribus_p.jpg",
+          "title": "Pluribus"
+        },
+        {
+          "airDate": "",
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_task.jpg",
+          "color": "#282616",
+          "facts": [
+            "2025",
+            "1 season",
+            "Crime"
+          ],
+          "id": 250307,
+          "label": "#2 trending this week",
+          "line": "Everyone in this town is hiding something.",
+          "logo": "https://image.tmdb.org/t/p/w500/st_logo_task.png",
+          "logoRatio": 4,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2025"
+            },
+            {
+              "kind": "seasons",
+              "text": "1 season"
+            },
+            {
+              "kind": "genres",
+              "text": "Crime"
+            }
+          ],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_task.jpg",
+          "title": "Task"
+        },
+        {
+          "airDate": "",
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_deptq.jpg",
+          "color": "#28210e",
+          "facts": [
+            "2025",
+            "1 season",
+            "Crime"
+          ],
+          "id": 233660,
+          "label": "#3 trending this week",
+          "line": "A brilliant but troubled detective is put in charge of a new cold-case unit in the…",
+          "logo": "https://image.tmdb.org/t/p/w500/st_logo_deptq.png",
+          "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2025"
+            },
+            {
+              "kind": "seasons",
+              "text": "1 season"
+            },
+            {
+              "kind": "genres",
+              "text": "Crime"
+            }
+          ],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_deptq_p.jpg",
+          "title": "Dept. Q"
+        },
+        {
+          "airDate": "",
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_pitt.jpg",
+          "color": "#252728",
+          "facts": [
+            "2025",
+            "2 seasons",
+            "Drama"
+          ],
+          "id": 250308,
+          "label": "#4 trending this week",
+          "line": "Follow the staff of a Pittsburgh trauma centre through a single fifteen-hour shift, hour…",
+          "logo": "https://image.tmdb.org/t/p/w500/st_logo_pitt.png",
+          "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2025"
+            },
+            {
+              "kind": "seasons",
+              "text": "2 seasons"
+            },
+            {
+              "kind": "genres",
+              "text": "Drama"
+            }
+          ],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_pitt.jpg",
+          "title": "The Pitt"
+        },
+        {
+          "airDate": "",
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_mobland.jpg",
+          "color": "#1d2822",
+          "facts": [
+            "2025",
+            "1 season",
+            "Crime"
+          ],
+          "id": 247718,
+          "label": "#5 trending this week",
+          "line": "With Tom Hardy, Helen Mirren and Pierce Brosnan",
+          "logo": "https://image.tmdb.org/t/p/w500/st_logo_mobland.png",
+          "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2025"
+            },
+            {
+              "kind": "seasons",
+              "text": "1 season"
+            },
+            {
+              "kind": "genres",
+              "text": "Crime"
+            }
+          ],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_mobland.jpg",
+          "title": "MobLand"
+        },
+        {
+          "airDate": "",
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_strangerthings_bd.jpg",
+          "color": "#280908",
+          "facts": [
+            "2016",
+            "5 seasons",
+            "Sci-Fi & Fantasy"
+          ],
+          "id": 66732,
+          "label": "#6 trending this week",
+          "line": "Ended: 5 seasons, 42 episodes",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2016"
+            },
+            {
+              "kind": "seasons",
+              "text": "5 seasons"
+            },
+            {
+              "kind": "genres",
+              "text": "Sci-Fi & Fantasy"
+            }
+          ],
+          "poster": "https://image.tmdb.org/t/p/original/er_stranger.jpg",
+          "title": "Stranger Things"
+        },
+        {
+          "airDate": "",
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_barry.jpg",
+          "color": "#280103",
+          "facts": [
+            "2018",
+            "4 seasons",
+            "Comedy"
+          ],
+          "id": 73107,
+          "label": "#7 trending this week",
+          "line": "From Bill Hader and Alec Berg",
+          "logo": "https://image.tmdb.org/t/p/w500/st_logo_barry.png",
+          "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2018"
+            },
+            {
+              "kind": "seasons",
+              "text": "4 seasons"
+            },
+            {
+              "kind": "genres",
+              "text": "Comedy"
+            }
+          ],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_barry.jpg",
+          "title": "Barry"
+        },
+        {
+          "airDate": "",
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_blackmirror.jpg",
+          "color": "#132827",
+          "facts": [
+            "2011",
+            "7 seasons",
+            "Sci-Fi & Fantasy"
+          ],
+          "id": 42009,
+          "label": "#8 trending this week",
+          "line": "Every episode is a whole story.",
+          "logo": "https://image.tmdb.org/t/p/w500/st_logo_blackmirror.png",
+          "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2011"
+            },
+            {
+              "kind": "seasons",
+              "text": "7 seasons"
+            },
+            {
+              "kind": "genres",
+              "text": "Sci-Fi & Fantasy"
+            }
+          ],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_blackmirror.jpg",
+          "title": "Black Mirror"
+        },
+        {
+          "airDate": "",
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_whitelotus.jpg",
+          "color": "#24281a",
+          "facts": [
+            "2021",
+            "3 seasons",
+            "Drama"
+          ],
+          "id": 111803,
+          "label": "#9 trending this week",
+          "line": "Season 4 premieres Nov 17",
+          "logo": "https://image.tmdb.org/t/p/w500/st_logo_whitelotus.png",
+          "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2021"
+            },
+            {
+              "kind": "seasons",
+              "text": "3 seasons"
+            },
+            {
+              "kind": "genres",
+              "text": "Drama"
+            }
+          ],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_whitelotus.jpg",
+          "title": "The White Lotus"
+        },
+        {
+          "airDate": "",
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_dexres.jpg",
+          "color": "#0f2327",
+          "facts": [
+            "2025",
+            "2 seasons",
+            "Crime"
+          ],
+          "id": 259909,
+          "label": "#10 trending this week",
+          "line": "",
+          "logo": "https://image.tmdb.org/t/p/w500/st_logo_dexres.png",
+          "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2025"
+            },
+            {
+              "kind": "seasons",
+              "text": "2 seasons"
+            },
+            {
+              "kind": "genres",
+              "text": "Crime"
+            }
+          ],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_dexres.jpg",
+          "title": "Dexter: Resurrection"
+        }
+      ],
+      "kind": "spotlight",
+      "subtitle": "",
+      "title": "Trending this week",
+      "toy": null
+    },
+    {
+      "failed": false,
+      "feature": null,
+      "items": [
+        {
+          "airDate": "",
+          "backdrop": "",
+          "color": "",
+          "facts": [],
+          "id": 95396,
+          "label": "",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_severance_p.jpg",
+          "title": "Severance"
+        },
+        {
+          "airDate": "",
+          "backdrop": "",
+          "color": "",
+          "facts": [],
+          "id": 249042,
+          "label": "",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_adolescence.jpg",
+          "title": "Adolescence"
+        },
+        {
+          "airDate": "",
+          "backdrop": "",
+          "color": "",
+          "facts": [],
+          "id": 125988,
+          "label": "",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_silo_p.jpg",
+          "title": "Silo"
+        },
+        {
+          "airDate": "",
+          "backdrop": "",
+          "color": "",
+          "facts": [],
+          "id": 245703,
+          "label": "",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_paradise.jpg",
+          "title": "Paradise"
+        },
+        {
+          "airDate": "",
+          "backdrop": "",
+          "color": "",
+          "facts": [],
+          "id": 194764,
+          "label": "",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_penguin_p.jpg",
+          "title": "The Penguin"
+        },
+        {
+          "airDate": "",
+          "backdrop": "",
+          "color": "",
+          "facts": [],
+          "id": 202555,
+          "label": "",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_daredevil.jpg",
+          "title": "Daredevil: Born Again"
+        },
+        {
+          "airDate": "",
+          "backdrop": "",
+          "color": "",
+          "facts": [],
+          "id": 87917,
+          "label": "",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_morningshow.jpg",
+          "title": "The Morning Show"
+        },
+        {
+          "airDate": "",
+          "backdrop": "",
+          "color": "",
+          "facts": [],
+          "id": 113988,
+          "label": "",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_monster_p.jpg",
+          "title": "Monster"
+        },
+        {
+          "airDate": "",
+          "backdrop": "",
+          "color": "",
+          "facts": [],
+          "id": 95480,
+          "label": "",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_slowhorses_p.jpg",
+          "title": "Slow Horses"
+        },
+        {
+          "airDate": "",
+          "backdrop": "",
+          "color": "",
+          "facts": [],
+          "id": 133956,
+          "label": "",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_traitors.jpg",
+          "title": "The Traitors"
+        },
+        {
+          "airDate": "",
+          "backdrop": "",
+          "color": "",
+          "facts": [],
+          "id": 56570,
+          "label": "",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_outlander_p.jpg",
+          "title": "Outlander"
+        },
+        {
+          "airDate": "",
+          "backdrop": "",
+          "color": "",
+          "facts": [],
+          "id": 84958,
+          "label": "",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_loki_p.jpg",
+          "title": "Loki"
+        }
+      ],
+      "kind": "top-picks",
+      "subtitle": "",
+      "title": "Top Picks for November",
+      "toy": null
+    },
+    {
+      "failed": false,
+      "feature": null,
+      "items": [
+        {
+          "airDate": "",
+          "backdrop": "https://stub.test/img/backdrop/Sherlock.svg",
+          "color": "",
+          "facts": [
+            "2010",
+            "4 seasons",
+            "Crime"
+          ],
+          "id": 100029,
+          "label": "",
+          "line": "Ended: 4 seasons, 13 episodes",
+          "logo": "https://stub.test/img/logo/Sherlock.svg",
+          "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2010"
+            },
+            {
+              "kind": "seasons",
+              "text": "4 seasons"
+            },
+            {
+              "kind": "genres",
+              "text": "Crime"
+            }
+          ],
+          "poster": "https://stub.test/img/poster/Sherlock.svg",
+          "title": "Sherlock"
+        },
+        {
+          "airDate": "",
+          "backdrop": "https://stub.test/img/backdrop/Game%20of%20Thrones.svg",
+          "color": "",
+          "facts": [
+            "2011",
+            "8 seasons",
+            "Sci-Fi & Fantasy"
+          ],
+          "id": 100033,
+          "label": "",
+          "line": "Ended: 8 seasons, 73 episodes",
+          "logo": "https://stub.test/img/logo/Game%20of%20Thrones.svg",
+          "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2011"
+            },
+            {
+              "kind": "seasons",
+              "text": "8 seasons"
+            },
+            {
+              "kind": "genres",
+              "text": "Sci-Fi & Fantasy"
+            }
+          ],
+          "poster": "https://stub.test/img/poster/Game%20of%20Thrones.svg",
+          "title": "Game of Thrones"
+        },
+        {
+          "airDate": "",
+          "backdrop": "https://stub.test/img/backdrop/Breaking%20Bad.svg",
+          "color": "",
+          "facts": [
+            "2008",
+            "5 seasons",
+            "Crime"
+          ],
+          "id": 1396,
+          "label": "",
+          "line": "Ended: 5 seasons, 62 episodes",
+          "logo": "https://stub.test/img/logo/Breaking%20Bad.svg",
+          "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2008"
+            },
+            {
+              "kind": "seasons",
+              "text": "5 seasons"
+            },
+            {
+              "kind": "genres",
+              "text": "Crime"
+            }
+          ],
+          "poster": "https://stub.test/img/poster/Breaking%20Bad.svg",
+          "title": "Breaking Bad"
+        },
+        {
+          "airDate": "",
+          "backdrop": "https://stub.test/img/backdrop/Frieren%3A%20Beyond%20Journey%E2%80%99s%20End.svg",
+          "color": "",
+          "facts": [
+            "2023",
+            "2 seasons",
+            "Animation"
+          ],
+          "id": 100099,
+          "label": "",
+          "line": "2 seasons, 38 episodes",
+          "logo": "https://stub.test/img/logo/Frieren%3A%20Beyond%20Journey%E2%80%99s%20End.svg",
+          "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2023"
+            },
+            {
+              "kind": "seasons",
+              "text": "2 seasons"
+            },
+            {
+              "kind": "genres",
+              "text": "Animation"
+            }
+          ],
+          "poster": "https://stub.test/img/poster/Frieren%3A%20Beyond%20Journey%E2%80%99s%20End.svg",
+          "title": "Frieren: Beyond Journey’s End"
+        },
+        {
+          "airDate": "",
+          "backdrop": "https://stub.test/img/backdrop/Better%20Call%20Saul.svg",
+          "color": "",
+          "facts": [
+            "2015",
+            "6 seasons",
+            "Crime"
+          ],
+          "id": 100001,
+          "label": "",
+          "line": "Ended: 6 seasons, 63 episodes",
+          "logo": "https://stub.test/img/logo/Better%20Call%20Saul.svg",
+          "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2015"
+            },
+            {
+              "kind": "seasons",
+              "text": "6 seasons"
+            },
+            {
+              "kind": "genres",
+              "text": "Crime"
+            }
+          ],
+          "poster": "https://stub.test/img/poster/Better%20Call%20Saul.svg",
+          "title": "Better Call Saul"
+        },
+        {
+          "airDate": "",
+          "backdrop": "https://stub.test/img/backdrop/Monster.svg",
+          "color": "",
+          "facts": [
+            "2004",
+            "1 season",
+            "Animation"
+          ],
+          "id": 100005,
+          "label": "",
+          "line": "Complete: 74 episodes",
+          "logo": "https://stub.test/img/logo/Monster.svg",
+          "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2004"
+            },
+            {
+              "kind": "seasons",
+              "text": "1 season"
+            },
+            {
+              "kind": "genres",
+              "text": "Animation"
+            }
+          ],
+          "poster": "https://stub.test/img/poster/Monster.svg",
+          "title": "Monster"
+        },
+        {
+          "airDate": "",
+          "backdrop": "https://stub.test/img/backdrop/Reply%201988.svg",
+          "color": "",
+          "facts": [
+            "2015",
+            "1 season",
+            "Comedy"
+          ],
+          "id": 100071,
+          "label": "",
+          "line": "Complete: 20 episodes",
+          "logo": "https://stub.test/img/logo/Reply%201988.svg",
+          "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2015"
+            },
+            {
+              "kind": "seasons",
+              "text": "1 season"
+            },
+            {
+              "kind": "genres",
+              "text": "Comedy"
+            }
+          ],
+          "poster": "https://stub.test/img/poster/Reply%201988.svg",
+          "title": "Reply 1988"
+        }
+      ],
+      "kind": "pick-one",
+      "subtitle": "",
+      "title": "Can’t decide? Let us pick",
+      "toy": null
+    },
+    {
+      "failed": false,
+      "feature": null,
+      "items": [
+        {
+          "airDate": "",
+          "backdrop": "",
+          "color": "",
+          "facts": [],
+          "id": 241554,
+          "label": "",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_eric_p.jpg",
+          "title": "Eric"
+        },
+        {
+          "airDate": "",
+          "backdrop": "",
+          "color": "",
+          "facts": [],
+          "id": 60866,
+          "label": "",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_haltandcatchfire_p.jpg",
+          "title": "Halt and Catch Fire"
+        },
+        {
+          "airDate": "",
+          "backdrop": "",
+          "color": "",
+          "facts": [],
+          "id": 99966,
+          "label": "",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_badsisters_p.jpg",
+          "title": "Bad Sisters"
+        },
+        {
+          "airDate": "",
+          "backdrop": "",
+          "color": "",
+          "facts": [],
+          "id": 64305,
+          "label": "",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_travelers_p.jpg",
+          "title": "Travelers"
+        },
+        {
+          "airDate": "",
+          "backdrop": "",
+          "color": "",
+          "facts": [],
+          "id": 210016,
+          "label": "",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_athousandblows_p.jpg",
+          "title": "A Thousand Blows"
+        },
+        {
+          "airDate": "",
+          "backdrop": "",
+          "color": "",
+          "facts": [],
+          "id": 87919,
+          "label": "",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_formankind_p.jpg",
+          "title": "For All Mankind"
+        },
+        {
+          "airDate": "",
+          "backdrop": "",
+          "color": "",
+          "facts": [],
+          "id": 1416,
+          "label": "",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_lifeonmars_p.jpg",
+          "title": "Life on Mars"
+        },
+        {
+          "airDate": "",
+          "backdrop": "",
+          "color": "",
+          "facts": [],
+          "id": 61859,
+          "label": "",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_nightmanager_p.jpg",
+          "title": "The Night Manager"
+        },
+        {
+          "airDate": "",
+          "backdrop": "",
+          "color": "",
+          "facts": [],
+          "id": 65495,
+          "label": "",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_1122_p.jpg",
+          "title": "11.22.63"
+        },
+        {
+          "airDate": "",
+          "backdrop": "",
+          "color": "",
+          "facts": [],
+          "id": 69851,
+          "label": "",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_counterpart_p.jpg",
+          "title": "Counterpart"
+        }
+      ],
+      "kind": "hidden-gems",
+      "subtitle": "Loved by the few who found them",
+      "title": "Hidden gems",
+      "toy": null
+    },
+    {
+      "failed": false,
+      "feature": {
+        "archive": null,
+        "binge": null,
+        "countdown": null,
+        "didYouKnow": {
+          "facts": [
+            {
+              "show": {
+                "airDate": "",
+                "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_bcs_bd.jpg",
+                "color": "#282828",
+                "facts": [
+                  "2015",
+                  "6 seasons",
+                  "Crime"
+                ],
+                "id": 60059,
+                "label": "",
+                "line": "",
+                "logo": "",
+                "logoRatio": null,
+                "meta": [
+                  {
+                    "kind": "date",
+                    "text": "2015"
+                  },
+                  {
+                    "kind": "seasons",
+                    "text": "6 seasons"
+                  },
+                  {
+                    "kind": "genres",
+                    "text": "Crime"
+                  }
+                ],
+                "poster": "",
+                "title": "Better Call Saul"
+              },
+              "text": "One episode a night, and Better Call Saul lasts about two months.",
+              "unit": "hours",
+              "value": "47"
+            },
+            {
+              "show": {
+                "airDate": "",
+                "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_sopranos_bd.jpg",
+                "color": "#080808",
+                "facts": [
+                  "1999–2007",
+                  "6 seasons",
+                  "Crime"
+                ],
+                "id": 1398,
+                "label": "",
+                "line": "",
+                "logo": "",
+                "logoRatio": null,
+                "meta": [
+                  {
+                    "kind": "date",
+                    "text": "1999–2007"
+                  },
+                  {
+                    "kind": "seasons",
+                    "text": "6 seasons"
+                  },
+                  {
+                    "kind": "genres",
+                    "text": "Crime"
+                  }
+                ],
+                "poster": "",
+                "title": "The Sopranos"
+              },
+              "text": "The Sopranos first aired on Jan 10, 1999. Its last episode came eight years later.",
+              "unit": "years on air",
+              "value": "8"
+            },
+            {
+              "show": {
+                "airDate": "",
+                "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_office_bd.jpg",
+                "color": "#080808",
+                "facts": [
+                  "2005",
+                  "9 seasons",
+                  "Comedy"
+                ],
+                "id": 2316,
+                "label": "",
+                "line": "",
+                "logo": "",
+                "logoRatio": null,
+                "meta": [
+                  {
+                    "kind": "date",
+                    "text": "2005"
+                  },
+                  {
+                    "kind": "seasons",
+                    "text": "9 seasons"
+                  },
+                  {
+                    "kind": "genres",
+                    "text": "Comedy"
+                  }
+                ],
+                "poster": "",
+                "title": "The Office"
+              },
+              "text": "The Office averaged 22 episodes a season over nine seasons.",
+              "unit": "episodes",
+              "value": "201"
+            }
+          ]
+        },
+        "stills": null,
+        "kind": "did-you-know",
+        "label": "Did you know"
+      },
+      "items": [],
+      "kind": "feature",
+      "subtitle": "",
+      "title": "Today’s feature",
+      "toy": null
+    },
+    {
+      "failed": false,
+      "feature": null,
+      "items": [
+        {
+          "airDate": "",
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/pp_revival_bd.jpg",
+          "color": "",
+          "facts": [
+            "Comedy"
+          ],
+          "id": 940001,
+          "label": "Series premiere · Nov 9",
+          "line": "",
+          "logo": "https://image.tmdb.org/t/p/w500/pp_logo_revival.png",
+          "logoRatio": null,
+          "meta": [
+            {
+              "kind": "genres",
+              "text": "Comedy"
+            }
+          ],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pp_p_revival.jpg",
+          "title": "Malcolm in the Middle: Life’s Still Unfair"
+        },
+        {
+          "airDate": "",
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/pp_sneaky_bd.jpg",
+          "color": "",
+          "facts": [
+            "Crime"
+          ],
+          "id": 940002,
+          "label": "Season 3 premiere · Nov 6",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [
+            {
+              "kind": "genres",
+              "text": "Crime"
+            }
+          ],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pp_p_sneaky.jpg",
+          "title": "Sneaky Pete"
+        },
+        {
+          "airDate": "",
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_billions.jpg",
+          "color": "",
+          "facts": [
+            "Drama"
+          ],
+          "id": 940003,
+          "label": "Season 8 premiere · Nov 8",
+          "line": "",
+          "logo": "https://image.tmdb.org/t/p/w500/st_logo_billions.png",
+          "logoRatio": null,
+          "meta": [
+            {
+              "kind": "genres",
+              "text": "Drama"
+            }
+          ],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_billions.jpg",
+          "title": "Billions"
+        },
+        {
+          "airDate": "",
+          "backdrop": "",
+          "color": "",
+          "facts": [
+            "Drama"
+          ],
+          "id": 940004,
+          "label": "Season 2 premiere · Nov 10",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [
+            {
+              "kind": "genres",
+              "text": "Drama"
+            }
+          ],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pp_p_yh.jpg",
+          "title": "Your Honor"
+        },
+        {
+          "airDate": "",
+          "backdrop": "",
+          "color": "",
+          "facts": [
+            "Drama"
+          ],
+          "id": 940005,
+          "label": "Season 5 premiere · Nov 4",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [
+            {
+              "kind": "genres",
+              "text": "Drama"
+            }
+          ],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_bear.jpg",
+          "title": "The Bear"
+        }
+      ],
+      "kind": "new-this-week",
+      "subtitle": "",
+      "title": "New this week",
+      "toy": null
+    },
+    {
+      "failed": false,
+      "feature": null,
+      "items": [
+        {
+          "airDate": "2026-11-11",
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_mocro.jpg",
+          "color": "",
+          "facts": [
+            "Wed Nov 11",
+            "Full season"
+          ],
+          "id": 80240,
+          "label": "Season 7 premiere",
+          "line": "",
+          "logo": "https://image.tmdb.org/t/p/w500/st_logo_mocro.png",
+          "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "Wed Nov 11"
+            },
+            {
+              "kind": "seasons",
+              "text": "Full season"
+            }
+          ],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_mocro.jpg",
+          "title": "Mocro Maffia"
+        },
+        {
+          "airDate": "2026-11-12",
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_deptq.jpg",
+          "color": "",
+          "facts": [
+            "Thu Nov 12",
+            "Full season"
+          ],
+          "id": 219109,
+          "label": "Season 2 premiere",
+          "line": "",
+          "logo": "https://image.tmdb.org/t/p/w500/st_logo_deptq.png",
+          "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "Thu Nov 12"
+            },
+            {
+              "kind": "seasons",
+              "text": "Full season"
+            }
+          ],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_deptq.jpg",
+          "title": "Dept. Q"
+        },
+        {
+          "airDate": "2026-11-21",
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_celeb.jpg",
+          "color": "",
+          "facts": [
+            "Sat Nov 21"
+          ],
+          "id": 276880,
+          "label": "Season 2 premiere",
+          "line": "",
+          "logo": "https://image.tmdb.org/t/p/w500/st_logo_celeb.png",
+          "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "Sat Nov 21"
+            }
+          ],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_celeb.jpg",
+          "title": "Celebrity Traitors"
+        },
+        {
+          "airDate": "2026-12-02",
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_traitors.jpg",
+          "color": "",
+          "facts": [
+            "Wed Dec 2",
+            "Weekly"
+          ],
+          "id": 135753,
+          "label": "Season 5 premiere",
+          "line": "",
+          "logo": "https://image.tmdb.org/t/p/w500/st_logo_traitors.png",
+          "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "Wed Dec 2"
+            },
+            {
+              "kind": "seasons",
+              "text": "Weekly"
+            }
+          ],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_traitors.jpg",
+          "title": "The Traitors"
+        },
+        {
+          "airDate": "2026-12-15",
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_task.jpg",
+          "color": "",
+          "facts": [
+            "Tue Dec 15",
+            "Weekly"
+          ],
+          "id": 245941,
+          "label": "Season 2 premiere",
+          "line": "",
+          "logo": "https://image.tmdb.org/t/p/w500/st_logo_task.png",
+          "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "Tue Dec 15"
+            },
+            {
+              "kind": "seasons",
+              "text": "Weekly"
+            }
+          ],
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_task.jpg",
+          "title": "Task"
+        }
+      ],
+      "kind": "premieres",
+      "subtitle": "New series and new seasons, next 60 days",
+      "title": "Premieres",
+      "toy": null
+    }
+  ]
+}

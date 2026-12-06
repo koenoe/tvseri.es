@@ -4,6 +4,7 @@
   "sections": [
     {
       "failed": false,
+      "feature": null,
       "items": [
         {
           "airDate": "",
@@ -14,6 +15,17 @@
           "label": "",
           "line": "",
           "logo": "",
+          "logoRatio": null,
+          "meta": [
+            {
+              "kind": "date",
+              "text": "2025"
+            },
+            {
+              "kind": "seasons",
+              "text": "1 season"
+            }
+          ],
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_pluribus_p.jpg",
           "rating": "8.4",
           "title": "Pluribus"
@@ -21,15 +33,18 @@
       ],
       "kind": "watch-party",
       "subtitle": "",
-      "title": "Watch together"
+      "title": "Watch together",
+      "toy": null
     },
     {
       "failed": false,
+      "feature": null,
       "items": [],
       "kind": "top-picks",
       "more": "See all",
       "subtitle": "",
-      "title": "Top Picks for November"
+      "title": "Top Picks for November",
+      "toy": null
     }
   ]
 }

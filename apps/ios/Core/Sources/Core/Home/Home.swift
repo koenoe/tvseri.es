@@ -12,12 +12,28 @@ public struct Home: Decodable, Sendable, Equatable {
         case topPicks = "top-picks"
         case pickOne = "pick-one"
         case hiddenGems = "hidden-gems"
+        /// Today's feature: `Section.feature` carries it.
+        case feature
+        /// Today's toy: `Section.toy` carries it.
+        case toy
         case unknown
     }
 
     /// A series as a Home row draws it: every row reads the fields it draws,
     /// the rest are empty.
     public struct Tile: Decodable, Sendable, Equatable, Identifiable {
+        /// One fact of the meta line with what it is, so its icon follows
+        /// the fact, not its place: a date, seasons (also a premiere's "Full
+        /// season"), genres.
+        public struct Fact: Decodable, Sendable, Equatable {
+            public enum Kind: String, OpenEnum {
+                case date, seasons, genres, unknown
+            }
+
+            public var kind: Kind
+            public var text: String
+        }
+
         /// `YYYY-MM-DD`: the day a premiere counts down to; '' for none.
         public var airDate: String
         public var backdrop: String
@@ -31,6 +47,12 @@ public struct Home: Decodable, Sendable, Equatable {
         /// One line: the spotlight's hook, a pick's why; '' for none.
         public var line: String
         public var logo: String
+        /// The logo's width / height (the web's `slide.logoRatio`), so its
+        /// box is right on the first frame; nil without a logo, a known
+        /// shape, or from a server that predates it.
+        public var logoRatio: Double?
+        /// `facts` with their kinds; nil from a server that predates it.
+        public var meta: [Fact]?
         public var poster: String
         public var title: String
 
@@ -49,6 +71,11 @@ public struct Home: Decodable, Sendable, Equatable {
         public var subtitle: String
         /// "Top Picks for November".
         public var title: String
+        /// The feature, in a `feature` section; nil elsewhere and from a
+        /// server that predates it.
+        public var feature: Feature?
+        /// The toy, in a `toy` section; nil elsewhere.
+        public var toy: Toy?
     }
 
     /// `YYYY-MM-DD` (UTC): the day Home is for.
@@ -62,7 +89,16 @@ public struct Home: Decodable, Sendable, Equatable {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         day = try container.decode(String.self, forKey: .day)
-        sections = try container.decode([Section].self, forKey: .sections).filter { $0.kind != .unknown }
+        // A kind this build doesn't know, or a feature or toy of one, is
+        // skipped: the page leaves out what it can't draw.
+        sections = try container.decode([Section].self, forKey: .sections).filter { section in
+            switch section.kind {
+            case .unknown: false
+            case .feature: section.feature.map { $0.kind != .unknown } ?? false
+            case .toy: section.toy.map { $0.kind != .unknown } ?? false
+            default: true
+            }
+        }
     }
 }
 

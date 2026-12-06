@@ -3,9 +3,9 @@ import UIKit
 
 /// The app's one set of page dots: Apple's `UIPageControl` with a progress
 /// object, so the current dot is the pill Apple TV's hero draws (the web's
-/// dots copy it). Native size, its own 44 pt target, scrubbing along the row
+/// dots copy it). Native size, its own 44 pt target, a tap on either side
 /// and VoiceOver come with the control. `page` binds both ways: a tap or
-/// scrub pages the deck, a swipe moves the dots. With `autoAdvance` the pill
+/// VoiceOver adjustment pages the deck, a swipe moves the dots. With `autoAdvance` the pill
 /// fills over that time and then asks to move on (`onAdvance`); without it,
 /// or paused, the pill is solid.
 struct PageControl: UIViewRepresentable {
@@ -15,6 +15,9 @@ struct PageControl: UIViewRepresentable {
     var autoAdvance: TimeInterval?
     /// Holds the timer, as a touch on the deck does (the pill stays where it is).
     var paused = false
+    /// A new value starts the current page's countdown from zero (the
+    /// deck came back into view).
+    var run = 0
     var onAdvance: (Int) -> Void = { _ in }
 
     func makeCoordinator() -> Coordinator {
@@ -24,7 +27,10 @@ struct PageControl: UIViewRepresentable {
     func makeUIView(context: Context) -> UIPageControl {
         let control = UIPageControl()
         control.backgroundStyle = .minimal
-        control.allowsContinuousInteraction = true
+        // No scrubbing with the minimal style, which gives it no feedback
+        // (HIG Page controls: "Avoid supporting the scrubber when you use
+        // the minimal background style"); a tap still pages.
+        control.allowsContinuousInteraction = false
         control.hidesForSinglePage = true
         // The web's steps: the current dot white, the others white at 36%.
         control.currentPageIndicatorTintColor = .white
@@ -49,6 +55,10 @@ struct PageControl: UIViewRepresentable {
                 control.progress = timer
                 return timer
             }()
+            if context.coordinator.run != run {
+                context.coordinator.run = run
+                timer.currentProgress = 0
+            }
             if paused, timer.isRunning {
                 timer.pauseTimer()
             } else if !paused, !timer.isRunning {
@@ -68,9 +78,11 @@ struct PageControl: UIViewRepresentable {
 
     final class Coordinator: NSObject, UIPageControlTimerProgressDelegate {
         var parent: PageControl
+        var run = 0
 
         init(_ parent: PageControl) {
             self.parent = parent
+            run = parent.run
         }
 
         @objc func changed(_ control: UIPageControl) {

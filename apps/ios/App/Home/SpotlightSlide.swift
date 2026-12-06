@@ -9,8 +9,11 @@ struct SpotlightSlide: View {
     /// The slide's place in the deck: its zoom source is unique per slide.
     let index: Int
     let insets: EdgeInsets
-    /// Closed, the page control sits under the words: they keep its room.
-    let reservesPages: Bool
+    /// Closed, the page control sits 12 under the words (the board's stack):
+    /// they keep its height; 0 open.
+    let pagesRoom: CGFloat
+    /// Open, how wide the hook may run before the dots beside it.
+    let hookWidth: CGFloat?
 
     @Environment(\.pose) private var pose
 
@@ -19,11 +22,11 @@ struct SpotlightSlide: View {
         NavigationLink(value: route) {
             ZStack(alignment: .bottomLeading) {
                 HeroShade(kind: .spotlight, backdrop: tile.backdrop, color: tile.color, height: pose.spotlightHeight)
-                SpotlightWords(tile: tile)
+                SpotlightWords(tile: tile, hookWidth: hookWidth)
                     .frame(maxWidth: pose.spotlightWordsWidth, alignment: .leading)
                     .padding(.leading, Spacing.page + insets.leading)
                     .padding(.trailing, Spacing.page + insets.trailing)
-                    .padding(.bottom, pose.spotlightFoot + (reservesPages ? 26 + Spacing.s12 : 0))
+                    .padding(.bottom, pose.spotlightFoot + (pagesRoom > 0 ? pagesRoom + Spacing.s12 : 0))
             }
             .contentShape(.rect)
         }

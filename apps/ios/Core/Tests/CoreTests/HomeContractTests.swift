@@ -20,7 +20,7 @@ struct HomeContractTests {
         let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/signed-out.json"))
 
         #expect(home.day == "2026-11-11")
-        #expect(home.sections.map(\.kind) == [.spotlight, .topPicks, .pickOne, .hiddenGems, .newThisWeek, .premieres])
+        #expect(home.sections.map(\.kind) == [.spotlight, .topPicks, .pickOne, .hiddenGems, .feature, .newThisWeek, .premieres])
         let spotlight = try #require(home.sections.first)
         #expect(spotlight.items.count == 10)
         #expect(spotlight.items.first?.label == "#1 trending this week")
@@ -40,5 +40,48 @@ struct HomeContractTests {
         let now = Date(timeIntervalSince1970: 1_794_398_400) // Nov 11, 2026, noon UTC
 
         #expect(premiere.countdown(now: now) == RelativeDate.Countdown(count: 0, unit: .today))
+    }
+
+    @Test(arguments: [
+        ("feature-archive", Home.Feature.Kind.archive),
+        ("feature-binge", .binge),
+        ("feature-countdown", .countdown),
+        ("feature-did-you-know", .didYouKnow),
+        ("feature-stills", .stills),
+    ])
+    func eachFeatureDecodesWithItsPart(_ file: String, _ kind: Home.Feature.Kind) throws {
+        let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/\(file).json"))
+        let feature = try #require(home.sections.first { $0.kind == .feature }?.feature)
+
+        #expect(feature.kind == kind)
+        #expect(!feature.label.isEmpty)
+        switch kind {
+        case .archive: #expect(feature.archive?.show.title.isEmpty == false)
+        case .binge: #expect(feature.binge?.choices.isEmpty == false)
+        case .countdown: #expect(feature.countdown?.items.first?.airDate.isEmpty == false)
+        case .didYouKnow: #expect(feature.didYouKnow?.facts.isEmpty == false)
+        case .stills: #expect(feature.stills.map { !$0.stills.isEmpty && $0.stills.count <= 12 } == true)
+        case .unknown: Issue.record("no fixture of an unknown kind")
+        }
+    }
+
+    @Test(arguments: [
+        ("toy-connected-by", Home.Toy.Kind.connectedBy),
+        ("toy-versus", .versus),
+        ("toy-whats-on", .whatsOn),
+        ("toy-where-set", .whereSet),
+    ])
+    func eachToyDecodesWithItsPart(_ file: String, _ kind: Home.Toy.Kind) throws {
+        let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/\(file).json"))
+        let toy = try #require(home.sections.first { $0.kind == .toy }?.toy)
+
+        #expect(toy.kind == kind)
+        switch kind {
+        case .connectedBy: #expect(toy.connectedBy?.paths.first?.nodes.isEmpty == false)
+        case .versus: #expect(toy.versus?.pairs.first?.rows.isEmpty == false)
+        case .whatsOn: #expect(toy.whatsOn?.channels.isEmpty == false)
+        case .whereSet: #expect(toy.whereSet.map { $0.places.indices.contains($0.start) } == true)
+        case .unknown: Issue.record("no fixture of an unknown kind")
+        }
     }
 }

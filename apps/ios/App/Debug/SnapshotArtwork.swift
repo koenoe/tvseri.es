@@ -12,7 +12,8 @@ enum SnapshotArtwork {
               let home = try? JSONDecoder().decode(Home.self, from: data)
         else { return }
         let pictures = home.sections.flatMap { section in
-            section.items.prefix(section.kind == .spotlight ? 3 : 8).flatMap { tile -> [(String, DecodeSlot)] in
+            // Every slide: the Spotlight variants draw each one's logo.
+            section.items.prefix(section.kind == .spotlight ? 10 : 8).flatMap { tile -> [(String, DecodeSlot)] in
                 [(tile.backdrop, .hero), (tile.backdrop, .ambient), (tile.backdrop, .still), (tile.backdrop, .card), (tile.logo, .logo), (tile.poster, .poster)]
             }
         }

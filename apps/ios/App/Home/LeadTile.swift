@@ -1,0 +1,45 @@
+import Core
+import SwiftUI
+
+/// New this week's lead (the board's 501 × 282 tile, the web's `LeadTile`):
+/// the backdrop with its title art at the foot (`TitleArt` tile, size L),
+/// then 12 below, the meta line: the genre, and what premiered when in the
+/// premiere tickets' words and pink ("Series premiere · Dec 1"). No title
+/// line and no rank: the art names it, the Spotlight ranks.
+struct LeadTile: View {
+    let tile: Home.Tile
+    let size: CGSize
+
+    var body: some View {
+        let route = SeriesRoute(id: tile.id, source: NewThisWeekRow.source, color: tile.color)
+        VStack(alignment: .leading, spacing: Spacing.s12) {
+            NavigationLink(value: route) {
+                TileArt(backdrop: tile.backdrop, logo: tile.logo, title: tile.title, style: .lead(width: size.width))
+                    .frame(width: size.width, height: size.height)
+                    .clipShape(.rect(cornerRadius: 12))
+                    // The picture rim (`k-backdrop::after`): 1 pt white/10.
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(0.1), lineWidth: 1))
+            }
+            .buttonStyle(TileButton())
+            .seriesZoomSource(route)
+            .seriesContextMenu(in: .rect(cornerRadius: 12))
+            .accessibilityLabel(tile.title)
+            MetaRow(items: facts)
+                .frame(width: size.width, alignment: .leading)
+        }
+    }
+
+    /// `LeadMeta`: tag + the first genre, calendar + the premiere words; the
+    /// words alone in pink, as the board draws them.
+    private var facts: [MetaItem] {
+        var items: [MetaItem] = []
+        let genre = tile.meta.map { $0.first { $0.kind == .genres }?.text } ?? tile.facts.first
+        if let genre, !genre.isEmpty {
+            items.append(MetaItem(text: genre, glyph: .tag13))
+        }
+        if !tile.label.isEmpty {
+            items.append(MetaItem(text: tile.label, glyph: .calendar13, wordsColor: .pinkLight))
+        }
+        return items
+    }
+}

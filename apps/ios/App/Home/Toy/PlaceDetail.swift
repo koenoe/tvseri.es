@@ -1,0 +1,94 @@
+import Artwork
+import Core
+import SwiftUI
+
+/// The picked place's series (the board's 334 × 172 `k-backdrop`, the web's
+/// `PlaceDetail`): its backdrop under black/80 rising to clear at 60%, the
+/// "Set in …" pill 12 in (the material pill), the place's other series'
+/// arrows (32 pt glass circles, 8 apart, 8 in) top right, and at the foot,
+/// 16 in, its title art over its facts, 8 apart. The tile opens the series;
+/// the arrows stop at the first and last (no wrap), as the web's.
+struct PlaceDetail: View {
+    let place: Home.Toy.WhereSet.Place
+    @Binding var step: Int
+
+    var body: some View {
+        if place.shows.indices.contains(step) {
+            let show = place.shows[step]
+            let route = SeriesRoute(id: show.id, source: "where-set", color: show.color)
+            NavigationLink(value: route) {
+                Picture(show.backdrop, .hero, slot: .still)
+                    .background(Color(red: 20 / 255, green: 24 / 255, blue: 26 / 255))
+                    .overlay {
+                        LinearGradient(stops: [.init(color: .black.opacity(0.8), location: 0), .init(color: .black.opacity(0), location: 0.6)], startPoint: .bottom, endPoint: .top)
+                    }
+                    .overlay(alignment: .bottomLeading) {
+                        VStack(alignment: .leading, spacing: Spacing.s8) {
+                            TitleArt(logo: show.logo, title: show.title, variant: .card, box: CGSize(width: 140, height: 36))
+                            ShowFacts(tile: show)
+                        }
+                        .padding(Spacing.s16)
+                    }
+                    .clipShape(.rect(cornerRadius: 12))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(0.1), lineWidth: 1))
+                    .id(show.id)
+                    .transition(.opacity)
+            }
+            .buttonStyle(TileButton())
+            .seriesZoomSource(route)
+            .seriesContextMenu(in: .rect(cornerRadius: 12))
+            .accessibilityLabel(Text(verbatim: place.links.flatMap { $0.indices.contains(step) ? $0[step].label : nil } ?? ToyWords.setIn(show.title, place: place.name)))
+            .overlay(alignment: .topLeading) { chip }
+            .overlay(alignment: .topTrailing) { arrows }
+        }
+    }
+
+    /// "Set in Baltimore" (the board's `k-lastpill`: 32 tall, white/5 on the
+    /// material, caption 500 white/80 with the pin).
+    private var chip: some View {
+        HStack(spacing: Spacing.iconGap) {
+            GlyphIcon(glyph: .pin16, textStyle: .footnote)
+                .accessibilityHidden(true)
+            Text(verbatim: place.chip)
+                .kitFont(.caption, weight: .medium)
+                .lineLimit(1)
+        }
+        .foregroundStyle(.white.opacity(0.8))
+        // `k-lastpill`'s own 0 12 0 10, the icon side 2 tighter (off the scale).
+        .padding(.leading, 10)
+        .padding(.trailing, Spacing.s12)
+        .frame(height: Spacing.s32)
+        .background(.ultraThinMaterial, in: .capsule)
+        .padding(Spacing.s12)
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var arrows: some View {
+        if place.shows.count > 1 {
+            HStack(spacing: Spacing.s8) {
+                arrow(.chevronLeft16, title: place.previous ?? ToyWords.previousSet(in: place.name), to: step - 1)
+                arrow(.chevronRight16, title: place.next ?? ToyWords.nextSet(in: place.name), to: step + 1)
+            }
+            .padding(Spacing.s8)
+        }
+    }
+
+    private func arrow(_ icon: Glyph, title: String, to target: Int) -> some View {
+        let enabled = place.shows.indices.contains(target)
+        return Button {
+            withAnimation(.easeOut(duration: 0.3)) { step = target }
+        } label: {
+            GlyphIcon(glyph: icon)
+                .accessibilityHidden(true)
+                .foregroundStyle(.white.opacity(0.8))
+                .frame(width: Spacing.s32, height: Spacing.s32)
+                .glassEffect(.regular.interactive(), in: .circle)
+                .frame(width: 44, height: 44)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.3)
+        .accessibilityLabel(Text(title))
+    }
+}

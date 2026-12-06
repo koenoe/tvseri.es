@@ -67,13 +67,13 @@ private struct NetworkWordmark: View {
     var body: some View {
         Group {
             if network.silhouette {
-                Picture(network.logo, .logo)
+                LogoMark(network: network.logo, name: network.name, alignment: .leading)
                     .frame(width: 96, height: 24, alignment: .leading)
                     // The web's brightness(0) invert(1): every pixel white.
                     .colorMultiply(.black)
                     .colorInvert()
             } else {
-                Picture(network.logo, .logo)
+                LogoMark(network: network.logo, name: network.name, alignment: .leading)
                     .frame(maxWidth: 96 - Spacing.s4 * 2, maxHeight: 24 - Spacing.s4 * 2, alignment: .leading)
                     .padding(Spacing.s4)
                     .background(.white.opacity(0.92), in: .rect(cornerRadius: 6))
@@ -90,7 +90,6 @@ private struct NetworkWordmark: View {
 private struct InformationLinks: View {
     let series: Series
 
-    @Environment(\.legibilityWeight) private var legibility
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s4) {
@@ -116,7 +115,7 @@ private struct InformationLinks: View {
                 label
                     .kitFont(.bodySm, weight: .medium)
                     .foregroundStyle(.white.opacity(0.8))
-                Image(Glyph.external13.image(bold: legibility == .bold))
+                GlyphIcon(glyph: .external13, textStyle: .footnote)
                     .foregroundStyle(.white.opacity(0.4))
                     .accessibilityHidden(true)
             }

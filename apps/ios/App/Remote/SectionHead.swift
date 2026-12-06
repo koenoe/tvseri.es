@@ -9,11 +9,10 @@ struct SectionHead: View {
     let glyph: Glyph
     var note: Text?
 
-    @Environment(\.legibilityWeight) private var legibility
 
     var body: some View {
         HStack(spacing: Spacing.iconGap) {
-            Image(glyph.image(bold: legibility == .bold))
+            GlyphIcon(glyph: glyph)
             title
                 .textCase(.uppercase)
                 .kitFont(.overline)

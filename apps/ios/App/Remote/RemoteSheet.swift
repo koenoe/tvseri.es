@@ -1,8 +1,8 @@
 import Core
 import SwiftUI
 
-/// The Remote as a sheet, in every pose until the anchored panel is built:
-/// the web's white Remote, key for key, at one height that hugs its keys
+/// The Remote as a sheet closed and held tall (open wide it's the ⋯'s
+/// popover, `RemotePopover`): the web's white Remote, key for key, at one height that hugs its keys
 /// (owner, 6 Dec: no larger detent, a swipe up doesn't grow it, a swipe
 /// down dismisses). The keys are measured, bar included, and that height is
 /// the sheet's only detent; a ScrollView keeps the largest text sizes
@@ -18,7 +18,7 @@ struct RemoteSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                content
+                RemoteContent(series: series)
                     .padding(.horizontal, Spacing.s16)
                     .padding(.bottom, Spacing.s16)
             }
@@ -49,8 +49,15 @@ struct RemoteSheet: View {
             if phase == .signedIn { dismiss() }
         }
     }
+}
 
-    @ViewBuilder private var content: some View {
+/// The keys, signed out; a member's wait for the marking routes.
+struct RemoteContent: View {
+    let series: Series
+
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
         if model.phase == .signedIn {
             Text(.remoteMarkingLater)
                 .kitFont(.body)
@@ -63,5 +70,22 @@ struct RemoteSheet: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(Text(.remoteTitle(series.title)))
         }
+    }
+}
+
+/// Open wide, the Remote opens from the bar's ⋯ as a popover (DESIGN.md,
+/// Sheets; Show · Remote, open wide): 336 wide, 8 in, white, no title and
+/// no Close; a tap outside closes it. Kept a popover on the phone.
+struct RemotePopover: View {
+    let series: Series
+
+    var body: some View {
+        RemoteContent(series: series)
+            .padding(Spacing.s8)
+            .frame(width: 336)
+            .environment(\.colorScheme, .light)
+            .tint(Color(.ink))
+            .presentationBackground(.white)
+            .presentationCompactAdaptation(.popover)
     }
 }

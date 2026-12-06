@@ -52,7 +52,7 @@ private struct SeriesContent: View {
             .toolbar(removing: .title)
             .toolbar {
                 if let series = page.series {
-                    SeriesToolbar(series: series) { sheet = .remote }
+                    SeriesToolbar(series: series, remotePopover: remotePopover) { sheet = .remote }
                 }
             }
             .sheet(item: sheetShown) { sheet in
@@ -109,8 +109,16 @@ private struct SeriesContent: View {
     private var sheetShown: Binding<SeriesSheet?> {
         Binding {
             guard let sheet else { return nil }
-            return pose == .wide && sheet.isPanel ? nil : sheet
+            return pose == .wide && (sheet.isPanel || sheet == .remote) ? nil : sheet
         } set: { sheet = $0 }
+    }
+
+    private var remotePopover: Binding<Bool> {
+        Binding {
+            pose == .wide && sheet == .remote
+        } set: { shown in
+            if !shown, sheet == .remote { sheet = nil }
+        }
     }
 
     private var inspectorShown: Binding<Bool> {

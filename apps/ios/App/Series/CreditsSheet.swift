@@ -161,14 +161,13 @@ private struct ShowAllBar: View {
     let open: Bool
     let action: () -> Void
 
-    @Environment(\.legibilityWeight) private var legibility
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: Spacing.s8) {
                 Text(open ? String(localized: .showFewer) : String(localized: .showAllPeople(count)))
                     .kitFont(.bodySm, weight: .medium)
-                Image(Glyph.chevronDown15.image(bold: legibility == .bold))
+                GlyphIcon(glyph: .chevronDown15)
                     .rotationEffect(.degrees(open ? 180 : 0))
                     .accessibilityHidden(true)
             }

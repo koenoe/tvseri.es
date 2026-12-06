@@ -16,12 +16,11 @@ struct EpisodeRecordRow: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
-    @Environment(\.legibilityWeight) private var legibility
 
     var body: some View {
         HStack(spacing: Spacing.s12) {
             Button(action: signIn) {
-                Image(Glyph.eye20.image(bold: legibility == .bold))
+                GlyphIcon(glyph: .eye20)
                     .foregroundStyle(.white.opacity(0.8))
                     .frame(width: 44, height: 44)
                     .glassEffect(.regular.interactive(), in: .circle)

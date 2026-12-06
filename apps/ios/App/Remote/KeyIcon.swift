@@ -7,7 +7,6 @@ struct KeyIcon: View {
     let glyph: Glyph
     let state: RemoteKeyState
 
-    @Environment(\.legibilityWeight) private var legibility
 
     var body: some View {
         ZStack {
@@ -16,7 +15,7 @@ struct KeyIcon: View {
                     .controlSize(.small)
                     .tint(Color.rkText)
             } else {
-                Image(glyph.image(bold: legibility == .bold))
+                GlyphIcon(glyph: glyph)
                     .foregroundStyle(state.ink)
             }
         }

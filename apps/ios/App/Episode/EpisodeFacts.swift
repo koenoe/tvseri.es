@@ -17,11 +17,8 @@ struct EpisodeFacts: View {
         VStack(alignment: .leading, spacing: Spacing.s16) {
             // No logo, no line, as on the web.
             if !series.art.logo.isEmpty {
-                Picture(series.art.logo, .logo)
-                    .frame(width: 122, height: 20, alignment: .leading)
+                TitleArt(logo: series.art.logo, title: series.title, variant: .tile, box: CGSize(width: 122, height: 20), lines: 1)
                     .opacity(0.9)
-                    .accessibilityElement()
-                    .accessibilityLabel(series.title)
             }
             VStack(alignment: .leading, spacing: Spacing.s8) {
                 FlowLayout(spacing: Spacing.metaGap, lineSpacing: Spacing.s4) {

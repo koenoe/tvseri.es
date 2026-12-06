@@ -8,7 +8,6 @@ import SwiftUI
 struct EpisodeRating: View {
     let rating: Episode.Rating
 
-    @Environment(\.legibilityWeight) private var legibility
 
     var body: some View {
         HStack(spacing: Spacing.iconGap) {
@@ -29,7 +28,7 @@ struct EpisodeRating: View {
                 .font(.system(size: 12))
                 .foregroundStyle(Color.star)
         } else {
-            Image(Glyph.star13.image(bold: legibility == .bold))
+            GlyphIcon(glyph: .star13, textStyle: .footnote)
                 .foregroundStyle(.white.opacity(0.4))
         }
     }

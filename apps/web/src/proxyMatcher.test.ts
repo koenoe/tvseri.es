@@ -22,20 +22,29 @@ const READS_SESSION =
 /** The adapter itself is no route */
 const ADAPTER = path.join(API_DIR, 'handlers.ts');
 
-function sessionReadingFiles(dir: string): ReadonlyArray<string> {
+/**
+ * The native app's adapter (`app/api/app/_lib/appRoute.ts`) reads a Bearer
+ * token, never the cookie: deliberately not in `READS_SESSION`, and its
+ * routes must never run the proxy (below)
+ */
+const APP_ROUTE = /\bappRoute\(/;
+
+function filesMatching(dir: string, pattern: RegExp): ReadonlyArray<string> {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const file = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      return sessionReadingFiles(file);
+      return filesMatching(file, pattern);
     }
     return /\.tsx?$/.test(entry.name) &&
       !entry.name.includes('.test.') &&
       file !== ADAPTER &&
-      READS_SESSION.test(readFileSync(file, 'utf8'))
+      pattern.test(readFileSync(file, 'utf8'))
       ? [file]
       : [];
   });
 }
+
+const sessionReadingFiles = (dir: string) => filesMatching(dir, READS_SESSION);
 
 /** `src/app/api/u/[username]/watched/route.ts` → `/api/u/x/watched`. */
 const toUrl = (file: string) =>
@@ -103,14 +112,28 @@ describe('proxy matcher', () => {
 
   // A native app's routes carry a Bearer token, not the cookie: nothing for
   // the proxy to refresh, and each run would be a billed invocation
+  const appUrls = filesMatching(API_DIR, APP_ROUTE)
+    .filter((file) => path.basename(file).startsWith('route.'))
+    .map(toUrl);
+
   it.each([
     ['a session', withSession],
     ['the display cookie', { __tvseries_user: 'juno' }],
     ['no cookie', {}],
   ])('never runs before /api/app/*, with %s', (_, cookies) => {
-    for (const url of ['/api/app', '/api/app/home', '/api/app/series/1/me']) {
+    expect(appUrls).toContain('/api/app/me');
+    for (const url of [
+      '/api/app',
+      '/api/app/home',
+      '/api/app/series/1/me',
+      ...appUrls,
+    ]) {
       expect(doesProxyMatch({ config, cookies, url })).toBe(false);
     }
+  });
+
+  it('finds no cookie read in an app route', () => {
+    expect(urls.filter((url) => url.startsWith('/api/app'))).toEqual([]);
   });
 
   // Vercel runs the proxy before its CDN cache: an image that reads no

@@ -22,6 +22,8 @@ struct SpotlightSlide: View {
         NavigationLink(value: route) {
             ZStack(alignment: .bottomLeading) {
                 HeroShade(kind: .spotlight, backdrop: tile.backdrop, color: tile.color, height: pose.spotlightHeight)
+                    // The series hero's stretch on a pull down; the words stay put.
+                    .elasticHero()
                 SpotlightWords(tile: tile, hookWidth: hookWidth)
                     .frame(maxWidth: pose.spotlightWordsWidth, alignment: .leading)
                     .padding(.leading, Spacing.page + insets.leading)

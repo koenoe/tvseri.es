@@ -179,6 +179,10 @@ jobs:
           status=0
           for suite in UITests/WidePushTests UITests/TransitionFramesTests UITests/ContextMenuTests AppTests; do
             label=$(basename "$suite")
+            # The Keychain needs the app's signed access group, which an
+            # unsigned simulator build lacks, so it is left out here
+            skip=()
+            [ "$suite" = AppTests ] && skip=(-skip-testing:AppTests/KeychainTests)
             scripts/test-with-watchdog.sh "$label" 8 "$TEST_RUNNER_SNAPSHOT_DIR/logs" -- \
               xcodebuild test-without-building \
                 -project tvseries.xcodeproj \
@@ -187,7 +191,7 @@ jobs:
                 -derivedDataPath DerivedData \
                 -parallel-testing-enabled NO \
                 -resultBundlePath "$TEST_RUNNER_SNAPSHOT_DIR/results/$label.xcresult" \
-                -only-testing:"$suite" \
+                -only-testing:"$suite" "${skip[@]}" \
                 CODE_SIGNING_ALLOWED=NO || status=1
           done
           exit $status

@@ -3,7 +3,7 @@ import SwiftUI
 /// A ticket's outline (Guide · Components, Ticket; the boards' `k-ticket`):
 /// r12, with a 14 pt notch top and bottom where the stub meets the body, so
 /// the ground shows through as on a torn-off stub.
-struct TicketShape: Shape {
+nonisolated struct TicketShape: Shape {
     /// The stub's width: the notches sit on its edge.
     var stub: CGFloat = 78
 

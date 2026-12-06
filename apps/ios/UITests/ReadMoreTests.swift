@@ -41,15 +41,18 @@ final class ReadMoreTests: XCTestCase {
             for _ in 0..<5 where !tile.isHittable { app.swipeUp() }
             tile.tap()
         default:
-            let card = app.buttons.matching(NSPredicate(format: "identifier == %@", "pick-one")).firstMatch
+            // The Pick card's art (a NavigationLink labelled with the series'
+            // title) sits under its section's heading.
             let heading = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Let us pick")).firstMatch
-            for _ in 0..<8 where !heading.isHittable { app.swipeUp() }
-            if card.exists, card.isHittable {
-                card.tap()
-            } else {
-                // The card's art sits under its heading.
-                heading.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 4)).tap()
+            for _ in 0..<8 where !(heading.exists && heading.isHittable) { app.swipeUp() }
+            guard heading.exists else {
+                shoot("\(name)-0-no-pick-card")
+                return XCTFail("\(name): the Pick card never came into view")
             }
+            let below = heading.frame.maxY + 120
+            app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: heading.frame.minX + 80, dy: below))
+                .tap()
         }
         guard page.waitForExistence(timeout: 20) else {
             shoot("\(name)-1-no-page")

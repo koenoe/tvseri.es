@@ -8,6 +8,7 @@ struct YouRoot: View {
     @Binding var sheet: ShellSheet?
 
     @Environment(AppModel.self) private var model
+    @Environment(\.legibilityWeight) private var legibility
     @State private var pose = Pose.closed
 
     var body: some View {
@@ -25,7 +26,9 @@ struct YouRoot: View {
                 .toolbar {
                     if model.phase == .signedIn {
                         ToolbarItem(placement: .topBarTrailing) {
-                            Button(.settings, systemImage: "gearshape") { sheet = .settings }
+                            Button { sheet = .settings } label: {
+                                Label(.settings, glyph: .settings22, bold: legibility == .bold)
+                            }
                         }
                     }
                 }

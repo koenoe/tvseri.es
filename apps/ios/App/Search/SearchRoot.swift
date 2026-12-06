@@ -13,14 +13,29 @@ struct SearchRoot: View {
     @Environment(\.toolbarVerticalEdge) private var verticalEdge
 
     var body: some View {
+        if verticalEdge == nil {
+            // Held tall: the system's field at the foot, where the tab bar
+            // was (the search tab's morph), right above the keyboard.
+            stack
+                .searchable(text: $query, placement: .toolbar, prompt: Text(.searchPrompt))
+        } else {
+            // With the vertical bar: the board's own field in the panel.
+            stack
+        }
+    }
+
+    private var stack: some View {
         NavigationStack {
             SearchScreen(query: query)
+                .safeAreaBar(edge: .top) {
+                    if verticalEdge != nil {
+                        SearchField(text: $query)
+                    }
+                }
                 .navigationTitle(Text(.search))
                 .toolbarTitleDisplayMode(.inline)
                 .toolbar {
                     if verticalEdge == nil {
-                        // Held tall the field sits at the foot, where the
-                        // tab bar was, right above the keyboard.
                         DefaultToolbarItem(kind: .search, placement: .bottomBar)
                     }
                     // Centred over the panel, dark on white, as the board.
@@ -32,13 +47,6 @@ struct SearchRoot: View {
                 }
                 .seriesNavigation()
         }
-        .searchable(text: $query, placement: placement, prompt: Text(.searchPrompt))
-    }
-
-    /// Never top right (Search board): under the title with the vertical
-    /// bar, at the foot held tall (SearchScreen's bottom-bar search item).
-    private var placement: SearchFieldPlacement {
-        verticalEdge == nil ? .toolbar : .navigationBarDrawer(displayMode: .always)
     }
 }
 
@@ -49,7 +57,7 @@ private struct SearchScreen: View {
 
     @Environment(AppModel.self) private var model
     @State private var state = SearchState.idle
-    @State private var pose = Pose.closed
+    @Environment(\.kitWide) private var wide
     @State private var recents = RecentSearches()
 
     var body: some View {
@@ -64,8 +72,9 @@ private struct SearchScreen: View {
         // ground under its glass (Search board); top and foot run edge to edge.
         .background(Color.white.ignoresSafeArea(edges: .vertical))
         .background(Color(.ground).ignoresSafeArea())
-        .onGeometryChange(for: CGSize.self) { $0.size } action: { pose = Pose($0) }
-        .environment(\.pose, pose)
+        // Columns follow the window's width (the web's 768 step), never the
+        // screen's shape: the keyboard makes it wider than tall.
+        .environment(\.pose, wide ? .wide : .closed)
         .environment(recents)
         .task(id: trimmed) { await search() }
     }

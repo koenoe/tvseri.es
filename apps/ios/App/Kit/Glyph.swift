@@ -38,6 +38,8 @@ enum Glyph: CaseIterable {
     case history20
     /// `calendar.svg` at 22 pt
     case calendar22
+    /// `compass.svg` at 22 pt
+    case compass22
     /// `home.svg` at 22 pt
     case home22
     /// `library.svg` at 22 pt
@@ -46,6 +48,8 @@ enum Glyph: CaseIterable {
     case more22
     /// `search.svg` at 22 pt
     case search22
+    /// `settings.svg` at 22 pt
+    case settings22
     /// `share.svg` at 22 pt
     case share22
     /// `user-round.svg` at 22 pt
@@ -88,10 +92,12 @@ enum Glyph: CaseIterable {
         case .heart20: "glyph.heart.20"
         case .history20: "glyph.history.20"
         case .calendar22: "glyph.calendar.22"
+        case .compass22: "glyph.compass.22"
         case .home22: "glyph.home.22"
         case .library22: "glyph.library.22"
         case .more22: "glyph.more.22"
         case .search22: "glyph.search.22"
+        case .settings22: "glyph.settings.22"
         case .share22: "glyph.share.22"
         case .userRound22: "glyph.user-round.22"
         case .bookmark24: "glyph.bookmark.24"

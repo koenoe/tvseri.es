@@ -14,6 +14,9 @@ struct TvseriesApp: App {
                 if let model {
                     AppRoot()
                         .environment(model)
+                        #if DEBUG
+                        .environment(\.launchOptions, .fromArguments)
+                        #endif
                 } else {
                     Color(.ground).ignoresSafeArea()
                 }

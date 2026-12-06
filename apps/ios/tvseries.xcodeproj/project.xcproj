@@ -14,10 +14,12 @@
     {
       "kind": "local",
       "path": "Core",
-    },
-    {
+    }, {
       "kind": "local",
       "path": "Artwork",
+    }, {
+      "kind": "local",
+      "path": "Snapshots",
     },
   ],
   "files": [
@@ -37,6 +39,7 @@
     },
     { "path": "Core" },
     { "path": "Artwork" },
+    { "path": "Snapshots" },
     {
       "kind": "group",
       "name": "Products",
@@ -60,11 +63,10 @@
       ],
       "package-product-members": [
         {
-          "product-name": "Core",
-          "build-phase": { "build-phase": "frameworks" },
-        },
-        {
           "product-name": "Artwork",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "Core",
           "build-phase": { "build-phase": "frameworks" },
         },
       ],
@@ -99,6 +101,12 @@
         "compile-sources",
         "frameworks",
         "resources",
+      ],
+      "package-product-members": [
+        {
+          "product-name": "SnapshotSupport",
+          "build-phase": { "build-phase": "frameworks" },
+        },
       ],
       "build-settings": {
         "BUNDLE_LOADER": "$(TEST_HOST)",

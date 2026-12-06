@@ -133,6 +133,18 @@
         }
       }
     },
+    "clearSearch": {
+      "comment": "Search field: the clear button, for VoiceOver.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear"
+          }
+        }
+      }
+    },
     "close": {
       "comment": "Closes a sheet (the × circle).",
       "extractionState": "manual",

@@ -36,9 +36,10 @@ struct SeriesBody: View {
         // The art runs to the top edge, under the status bar and Back.
         .ignoresSafeArea(.container, edges: .top)
         // The hero hangs from the screen's foot closed and open wide (the
-        // bar is at the side), from the tab bar held tall.
+        // bar is at the side; the home indicator's inset counts as screen),
+        // from the tab bar held tall.
         .onScrollGeometryChange(for: CGFloat.self) { [pose] geometry in
-            geometry.containerSize.height - (pose == .tall ? geometry.contentInsets.bottom : 0)
+            geometry.containerSize.height + (pose == .tall ? -geometry.contentInsets.bottom : geometry.contentInsets.bottom)
         } action: { _, height in
             firstScreen = max(0, height)
         }

@@ -112,8 +112,10 @@ struct HomeScreen: View {
 }
 
 #if DEBUG
-/// `-TVSOpenSeries <id>` pushes a series at launch, for device screenshots.
+/// Debug's start (`LaunchOptions.openSeries`) pushes a series, for
+/// screenshots and snapshots.
 private struct OpenSeriesAtLaunch: ViewModifier {
+    @Environment(\.launchOptions) private var launchOptions
     @State private var opened: Int?
 
     func body(content: Content) -> some View {
@@ -121,11 +123,8 @@ private struct OpenSeriesAtLaunch: ViewModifier {
             .navigationDestination(item: $opened) { id in
                 SeriesScreen(id: id)
             }
-            .task {
-                let arguments = ProcessInfo.processInfo.arguments
-                if let index = arguments.firstIndex(of: "-TVSOpenSeries"), arguments.indices.contains(index + 1) {
-                    opened = Int(arguments[index + 1])
-                }
+            .task(id: launchOptions) {
+                opened = launchOptions.openSeries
             }
     }
 }

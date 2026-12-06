@@ -12,6 +12,9 @@ struct ShellView: View {
     @State private var tab = AppTab.home
     @State private var sheet: ShellSheet?
     @State private var query = ""
+    #if DEBUG
+    @Environment(\.launchOptions) private var launchOptions
+    #endif
 
     var body: some View {
         TabView(selection: $tab) {
@@ -23,9 +26,7 @@ struct ShellView: View {
             Tab(value: AppTab.discover) {
                 DiscoverRoot()
             } label: {
-                // Stand-in until the web's icon set has a compass for the
-                // generator to write (apps/web/design/icons).
-                Label(.tabDiscover, systemImage: "safari")
+                Label(.tabDiscover, glyph: .compass22, bold: bold)
             }
             Tab(value: AppTab.you) {
                 YouRoot(sheet: $sheet)
@@ -35,19 +36,18 @@ struct ShellView: View {
             Tab(value: AppTab.search, role: .search) {
                 SearchRoot(query: $query)
             } label: {
-                // The system's own search symbol: the search tab is drawn by
-                // the system as its own circle.
-                Label(.search, systemImage: "magnifyingglass")
+                Label(.search, glyph: .search22, bold: bold)
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        // Selecting the search tab activates its field.
+        .tabViewSearchActivation(.searchTabSelection)
         #if DEBUG
-        // `-TVSSearch <query>` opens Search with a query, for device screenshots.
-        .task {
-            let arguments = ProcessInfo.processInfo.arguments
-            if let index = arguments.firstIndex(of: "-TVSSearch"), arguments.indices.contains(index + 1) {
+        // Debug's start (`LaunchOptions`): Search with a query, for screenshots.
+        .task(id: launchOptions) {
+            if let search = launchOptions.searchQuery {
                 tab = .search
-                query = arguments[index + 1]
+                query = search
             }
         }
         #endif

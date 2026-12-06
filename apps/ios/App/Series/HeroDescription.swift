@@ -27,14 +27,14 @@ struct HeroDescription: View {
 
     private var words: some View {
         Text(text)
-            .kitFont(.body)
+            .kitFont(.synopsis)
             .foregroundStyle(.white.opacity(0.8))
             .lineLimit(pose == .wide ? 1 : 3)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { shownHeight = $0 }
             .background {
                 // The whole text, unseen, to tell whether the lines cut it.
                 Text(text)
-                    .kitFont(.body)
+                    .kitFont(.synopsis)
                     .fixedSize(horizontal: false, vertical: true)
                     .hidden()
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }

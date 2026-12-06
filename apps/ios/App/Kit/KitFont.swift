@@ -4,7 +4,7 @@ import SwiftUI
 /// column and, from 768 pt wide, the web's second column (TOKENS.md §1).
 /// Every size scales with Dynamic Type through its `relativeTo` style.
 enum KitFont {
-    case display, title1, title2, title3, body, bodySm, tileTitle, meta, caption, overline, numeral, numeralXL
+    case display, title1, title2, title3, body, synopsis, bodySm, tileTitle, meta, caption, overline, numeral, numeralXL
 
     struct Spec {
         let face: Face
@@ -41,6 +41,9 @@ enum KitFont {
             Spec(face: .inter, size: 18, lineHeight: 24, weight: .semibold, textStyle: .headline, tracking: 0)
         case .body:
             Spec(face: .inter, size: 16, lineHeight: 28, weight: .regular, textStyle: .callout, tracking: 0)
+        case .synopsis:
+            // The hero's description: 16 / 22, 28 open wide (kit.css .k-synopsis).
+            Spec(face: .inter, size: 16, lineHeight: wide ? 28 : 22, weight: .regular, textStyle: .callout, tracking: 0)
         case .bodySm:
             Spec(face: .inter, size: 14, lineHeight: 24, weight: .regular, textStyle: .subheadline, tracking: 0)
         case .tileTitle:

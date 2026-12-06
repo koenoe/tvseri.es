@@ -59,7 +59,9 @@ struct SettingsSheet: View {
     }
 }
 
+#if DEBUG
 #Preview {
     SettingsSheet()
         .environment(DemoServices.model(.signedIn))
 }
+#endif

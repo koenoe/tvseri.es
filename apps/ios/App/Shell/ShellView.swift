@@ -41,7 +41,9 @@ struct ShellView: View {
     }
 }
 
+#if DEBUG
 #Preview {
     ShellView()
         .environment(DemoServices.model(.signedIn))
 }
+#endif

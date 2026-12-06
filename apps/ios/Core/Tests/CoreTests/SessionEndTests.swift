@@ -77,8 +77,6 @@ struct SessionEndTests {
     func aSessionEndedByAnotherScreensRequestEndsEverywhere(_ end: ServerEnd) async throws {
         let h = Harness()
         let model = try await lived(h)
-        let following = Task { await model.run() }
-        defer { following.cancel() }
         switch end {
         case .invalidGrant:
             h.clock.advance(by: 3600)

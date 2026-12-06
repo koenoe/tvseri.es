@@ -73,7 +73,9 @@ struct WelcomeView: View {
     }
 }
 
+#if DEBUG
 #Preview {
     WelcomeView()
         .environment(DemoServices.model(.signedOut))
 }
+#endif

@@ -14,7 +14,6 @@ struct TvseriesApp: App {
                 if let model {
                     AppRoot()
                         .environment(model)
-                        .task { await model.run() }
                 } else {
                     Color(.ground).ignoresSafeArea()
                 }

@@ -42,13 +42,15 @@ public final class AppModel {
         self.services = services
         phase = services.hasSession ? .signedIn : .signedOut
         me = services.screens.stored(.me)
-    }
-
-    /// Follows every end of the session, wherever it started (a background
-    /// request's `invalid_grant` or `AccountGone`). Runs for the app's life.
-    public func run() async {
-        for await _ in services.ended {
-            signedOut()
+        // Follows every end of the session, wherever it started (another
+        // screen's `invalid_grant` or `AccountGone`), for the model's life:
+        // started here rather than in a view's task, whose cancellation
+        // would finish the stream for good.
+        Task { [weak self, ended = services.ended] in
+            for await _ in ended {
+                guard let self else { return }
+                self.signedOut()
+            }
         }
     }
 

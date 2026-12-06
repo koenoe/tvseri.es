@@ -11,6 +11,7 @@ struct Acknowledgement: Identifiable {
     static let all = [
         Acknowledgement(name: "Inter", licence: "OFL 1.1", file: "Inter-OFL"),
         Acknowledgement(name: "Plus Jakarta Sans", licence: "OFL 1.1", file: "PlusJakartaSans-OFL"),
+        Acknowledgement(name: "Kingfisher", licence: "MIT", file: "Kingfisher-LICENSE"),
         Acknowledgement(name: "Pulse", licence: "MIT", file: "Pulse-LICENSE"),
         Acknowledgement(name: "Valet", licence: "Apache 2.0", file: "Valet-LICENSE"),
     ]

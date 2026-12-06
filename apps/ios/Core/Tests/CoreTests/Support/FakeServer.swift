@@ -208,6 +208,11 @@ actor FakeServer: HTTPTransport {
         if let apiFailure { throw apiFailure }
         if let onAPIRequest { await onAPIRequest() }
         let url = try Self.url(of: request)
+        // A read without a token is anonymous, as the server's public routes.
+        if request.value(forHTTPHeaderField: "Authorization") == nil, let apiAnswer {
+            let (status, headers, body) = apiAnswer(request)
+            return (body, HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: headers)!)
+        }
         guard validAccess.contains(bearer) else {
             if let gate = gates[.unauthorized] { await gate.arrive() }
             return Self.raw("", status: 401, url: url)

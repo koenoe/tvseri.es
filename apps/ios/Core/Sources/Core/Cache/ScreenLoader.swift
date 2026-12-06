@@ -23,22 +23,24 @@ public final class ScreenLoader: Sendable {
         let kept = snapshot.flatMap { try? decode(Value.self, $0.body) }
         let etag = kept == nil ? nil : snapshot?.etag
 
-        let response = try await get(screen.path, ifNoneMatch: etag)
+        let response = try await get(screen, ifNoneMatch: etag)
         if response.isNotModified {
             if let kept { return kept }
             // A 304 we didn't ask for (no usable snapshot): ask in full.
             store.remove(screen.key)
-            return try fresh(screen, await get(screen.path, ifNoneMatch: nil))
+            return try fresh(screen, await get(screen, ifNoneMatch: nil))
         }
         return try fresh(screen, response)
     }
 
     // MARK: Private
 
-    private func get(_ path: String, ifNoneMatch: String?) async throws(LoadError) -> APIResponse {
+    private func get<Value>(_ screen: Screen<Value>, ifNoneMatch: String?) async throws(LoadError) -> APIResponse {
         do {
-            return try await client.get(path, ifNoneMatch: ifNoneMatch)
+            return try await client.get(screen.path, ifNoneMatch: ifNoneMatch, access: screen.access)
         } catch {
+            // Gone on the server: what was kept for it is gone too.
+            if error == .notFound { store.remove(screen.key) }
             throw .api(error)
         }
     }

@@ -63,8 +63,36 @@ private struct DemoTransport: HTTPTransport {
             return (Data(body.utf8), Self.response(url, 200))
         case ("DELETE", "/api/app/me"), ("POST", "/revoke"):
             return (Data(), Self.response(url, 200))
+        case let ("GET", path) where path.hasPrefix("/api/app/series/"):
+            let signedIn = request.value(forHTTPHeaderField: "Authorization") != nil
+            return (Data(Self.series(path, signedIn: signedIn).utf8), Self.response(url, 200))
         default:
             return (Data(), Self.response(url, 404))
+        }
+    }
+
+    /// TEMPORARY: the series page's answers (The Bear for every id) until the
+    /// slice 2 API is live. Signed in, seasons 1 and 3 carry a member's marks.
+    private static func series(_ path: String, signedIn: Bool) -> String {
+        let parts = path.split(separator: "/").map(String.init) // api app series :id …
+        switch parts.dropFirst(4).first {
+        case nil: return DemoSeriesData.series
+        case "credits": return DemoSeriesData.credits
+        case "seasons" where parts.contains("episodes"):
+            return signedIn ? DemoSeriesData.episodeNextUp : DemoSeriesData.episode
+        case "seasons":
+            let number = parts.last ?? "1"
+            switch (number, signedIn) {
+            case ("1", true): return DemoSeriesData.seasonWatched
+            case ("3", true): return DemoSeriesData.seasonNextUp
+            case ("5", _): return DemoSeriesData.seasonAiring
+            default:
+                // Season 2's answer, renumbered so the menu and codes agree.
+                return DemoSeriesData.seasonSignedOut
+                    .replacing("S02E", with: String(format: "S%02dE", Int(number) ?? 2))
+                    .replacing("\"Season 2\"", with: "\"Season \(number)\"")
+            }
+        default: return "{}"
         }
     }
 

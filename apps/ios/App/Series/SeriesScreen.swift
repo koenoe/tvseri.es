@@ -1,0 +1,87 @@
+import Core
+import SwiftUI
+
+/// A series page, pushed with a zoom out of the tile that opened it. It
+/// works signed out, as the website: nothing here needs a session, and the
+/// viewer's parts (progress, marking) come in later slices.
+struct SeriesScreen: View {
+    let id: Int
+
+    @Environment(AppModel.self) private var model
+    @State private var page: SeriesPage?
+
+    var body: some View {
+        Group {
+            if let page {
+                SeriesContent(page: page)
+            } else {
+                Color(.ground).ignoresSafeArea()
+            }
+        }
+        .task(id: id) {
+            let page = page ?? SeriesPage(id: id, model: model)
+            self.page = page
+            await page.load()
+        }
+    }
+}
+
+/// The page once its model exists: the series, its loading ghost, or why
+/// there's nothing to show.
+private struct SeriesContent: View {
+    let page: SeriesPage
+
+    @State private var sheet: SeriesSheet?
+    @State private var pose = Pose.closed
+    @State private var foldX: CGFloat = 0
+    @Namespace private var episodes
+
+    var body: some View {
+        content
+            .background {
+                // The whole window, bars included: the pose and the fold.
+                Color.clear
+                    .ignoresSafeArea()
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                        pose = Pose(width: frame.width)
+                        foldX = frame.midX
+                    }
+            }
+            .environment(\.pose, pose)
+            .environment(\.foldX, foldX)
+            .navigationTitle(page.series?.title ?? "")
+            .toolbarTitleDisplayMode(.inline)
+            // The page draws its own title over the art; the bar keeps only
+            // Back (and the title for VoiceOver and the back menu).
+            .toolbar(removing: .title)
+            .sheet(item: $sheet) { sheet in
+                sheetContent(sheet)
+            }
+    }
+
+    @ViewBuilder private var content: some View {
+        if let series = page.series {
+            SeriesBody(page: page, series: series, episodes: episodes, sheet: $sheet)
+        } else if let failure = page.failure {
+            SeriesFailure(failure: failure) {
+                Task { await page.load() }
+            }
+        } else {
+            SeriesSkeleton()
+        }
+    }
+
+    @ViewBuilder private func sheetContent(_ sheet: SeriesSheet) -> some View {
+        if let series = page.series {
+            switch sheet {
+            case let .episode(ref):
+                EpisodeSheet(series: series, start: ref)
+                    .navigationTransition(.zoom(sourceID: SeriesSheet.episode(ref), in: episodes))
+            case .credits:
+                CreditsSheet(series: series)
+            case .storyline:
+                StorylineSheet(series: series)
+            }
+        }
+    }
+}

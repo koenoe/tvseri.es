@@ -3,6 +3,15 @@ import Foundation
 /// The app's one door: requests to `/api/app/*` with the build headers and
 /// the member's Bearer, retried once with a renewed token after a 401.
 public final class APIClient: Sendable {
+    /// Who may read a route.
+    public enum Access: Sendable {
+        /// The member's own answers: a session is required.
+        case member
+        /// What anyone may read, like the website: the Bearer when a session
+        /// is kept (so the answer carries the member's marks), none otherwise.
+        case `public`
+    }
+
     private let base: URL
     private let info: ClientInfo
     private let session: AuthSession
@@ -28,8 +37,8 @@ public final class APIClient: Sendable {
 
     /// - Parameter ifNoneMatch: the ETag of the stored answer; an unchanged
     ///   answer then comes back as a 304.
-    public func get(_ path: String, ifNoneMatch: String? = nil) async throws(APIError) -> APIResponse {
-        try await send(APIRequest(method: "GET", path: path, ifNoneMatch: ifNoneMatch))
+    public func get(_ path: String, ifNoneMatch: String? = nil, access: Access = .member) async throws(APIError) -> APIResponse {
+        try await send(APIRequest(method: "GET", path: path, ifNoneMatch: ifNoneMatch, access: access))
     }
 
     /// A `DELETE` with a JSON body (the account's deletion).
@@ -46,7 +55,10 @@ public final class APIClient: Sendable {
         do {
             token = try await session.accessToken()
         } catch {
-            throw APIError(error)
+            guard request.access == .public else { throw APIError(error) }
+            // No session, or none the auth server would renew now: a public
+            // read still answers, as it does for a visitor.
+            return try answer(await send(request, token: nil))
         }
         let first = try await send(request, token: token)
         guard first.statusCode == 401 else {
@@ -73,6 +85,7 @@ public final class APIClient: Sendable {
         var path: String
         var body: Data?
         var ifNoneMatch: String?
+        var access: Access = .member
     }
 
     private struct Raw {
@@ -81,14 +94,16 @@ public final class APIClient: Sendable {
         let response: HTTPURLResponse
     }
 
-    private func send(_ api: APIRequest, token: String) async throws(APIError) -> Raw {
+    private func send(_ api: APIRequest, token: String?) async throws(APIError) -> Raw {
         var request = URLRequest(url: base.appending(path: api.path))
         request.httpMethod = api.method
         request.httpBody = api.body
         if api.body != nil {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        if let token {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
         request.setValue(info.platform, forHTTPHeaderField: "x-client-platform")
         request.setValue(info.version, forHTTPHeaderField: "x-client-version")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
@@ -121,6 +136,8 @@ public final class APIClient: Sendable {
                 body: raw.statusCode == 304 ? Data() : raw.body,
                 etag: raw.response.value(forHTTPHeaderField: "ETag")
             )
+        case 404:
+            throw .notFound
         case 426:
             throw .upgradeRequired
         case 503:

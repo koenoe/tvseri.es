@@ -8,6 +8,8 @@ public enum APIError: Error, Sendable, Equatable {
     case authUnavailable
     /// The API refused the token even after one refresh.
     case unauthorized
+    /// 404 `NotFound`: no such series, season or episode; drop what was kept.
+    case notFound
     /// 426: this build is under the server's minimum; show "Update tvseri.es".
     case upgradeRequired
     /// 503, with how long to wait when the server said (`Retry-After`).

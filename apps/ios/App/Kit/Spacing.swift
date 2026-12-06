@@ -1,7 +1,7 @@
 import CoreGraphics
 
 /// The web's 4/8 spacing steps (TOKENS.md §2).
-enum Spacing {
+nonisolated enum Spacing {
     static let s4: CGFloat = 4
     static let s6: CGFloat = 6
     static let s8: CGFloat = 8

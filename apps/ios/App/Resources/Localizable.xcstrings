@@ -97,6 +97,42 @@
         }
       }
     },
+    "castAndCrew": {
+      "comment": "The cast and crew sheet's title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cast and crew"
+          }
+        }
+      }
+    },
+    "castHeading": {
+      "comment": "The cast and crew sheet: the cast section.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cast"
+          }
+        }
+      }
+    },
+    "castUnavailable": {
+      "comment": "The cast and crew sheet when its read failed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The cast and crew didn’t load."
+          }
+        }
+      }
+    },
     "close": {
       "comment": "Closes a sheet (the × circle).",
       "extractionState": "manual",
@@ -205,6 +241,42 @@
         }
       }
     },
+    "episodeUnavailable": {
+      "comment": "The episode sheet when its read failed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This episode didn’t load."
+          }
+        }
+      }
+    },
+    "imdbOutOfTen": {
+      "comment": "After the IMDb rating: 7.9 / 10.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/ 10"
+          }
+        }
+      }
+    },
+    "imdbRatingLabel": {
+      "comment": "Spoken IMDb rating. %1$@ is the rating, %2$@ the vote count.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IMDb rating %1$@ out of 10, %2$@ votes"
+          }
+        }
+      }
+    },
     "libraryInvitation": {
       "comment": "Library tab, signed out: what signing in gives, above Sign in.",
       "extractionState": "manual",
@@ -217,6 +289,54 @@
         }
       }
     },
+    "nextEpisode": {
+      "comment": "The episode sheet's › button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next episode"
+          }
+        }
+      }
+    },
+    "notFoundBody": {
+      "comment": "Under Page not found, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The link is broken, or the page has gone. Search for it."
+          }
+        }
+      }
+    },
+    "pageNotFound": {
+      "comment": "A series that doesn't exist, as the web's 404.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page not found"
+          }
+        }
+      }
+    },
+    "previousEpisode": {
+      "comment": "The episode sheet's ‹ button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous episode"
+          }
+        }
+      }
+    },
     "privacy": {
       "comment": "Settings row: opens the privacy page on the web.",
       "extractionState": "manual",
@@ -225,6 +345,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Privacy"
+          }
+        }
+      }
+    },
+    "readMore": {
+      "comment": "Opens the whole description.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read more"
           }
         }
       }
@@ -249,6 +381,90 @@
           "stringUnit": {
             "state": "translated",
             "value": "Series and people"
+          }
+        }
+      }
+    },
+    "seasonUnavailable": {
+      "comment": "The episode wall when its season failed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This season didn’t load."
+          }
+        }
+      }
+    },
+    "seriesCreatedBy": {
+      "comment": "Series hero: before the creators' names, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Created by:"
+          }
+        }
+      }
+    },
+    "seriesInformation": {
+      "comment": "Series page section: facts about the series.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Information"
+          }
+        }
+      }
+    },
+    "seriesRecommendations": {
+      "comment": "Series page section.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recommendations"
+          }
+        }
+      }
+    },
+    "seriesSeasonMenu": {
+      "comment": "The season menu's spoken name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Season"
+          }
+        }
+      }
+    },
+    "seriesStoryline": {
+      "comment": "Series page section: the whole description and its keywords.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Storyline"
+          }
+        }
+      }
+    },
+    "seriesUnavailable": {
+      "comment": "The series page with nothing to show.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This series didn’t load."
           }
         }
       }
@@ -313,6 +529,30 @@
         }
       }
     },
+    "stackHide": {
+      "comment": "A folded run of watched episodes: folds it again.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide"
+          }
+        }
+      }
+    },
+    "stackShow": {
+      "comment": "A folded run of watched episodes: opens it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show"
+          }
+        }
+      }
+    },
     "tabCalendar": {
       "comment": "Tab.",
       "extractionState": "manual",
@@ -345,6 +585,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Library"
+          }
+        }
+      }
+    },
+    "tryAgain": {
+      "comment": "Retries a read that failed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
           }
         }
       }

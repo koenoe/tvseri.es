@@ -34,7 +34,7 @@ public final class AppModel {
     public private(set) var isSigningIn = false
     public private(set) var signInError: SignInError?
 
-    @ObservationIgnored private let services: AppServices
+    @ObservationIgnored let services: AppServices
 
     /// The host the sign-in's https callback comes back to.
     public var callbackHost: String { services.callbackHost }
@@ -168,7 +168,7 @@ public final class AppModel {
         }
     }
 
-    private func handle(_ error: APIError) async {
+    func handle(_ error: APIError) async {
         switch error {
         case .signedOut:
             await endSession()

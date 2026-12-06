@@ -8,6 +8,8 @@ public enum AppErrorCode: String, OpenEnum {
     case upgradeRequired = "UpgradeRequired"
     /// 503: the token couldn't be checked; keep the session.
     case unavailable = "Unavailable"
+    /// 404: no such series, season or episode.
+    case notFound = "NotFound"
     /// 502: a read failed; keep the last answer.
     case failed = "Failed"
     case unknown

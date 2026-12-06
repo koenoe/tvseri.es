@@ -5,11 +5,11 @@ import { type RefObject, useCallback, useEffect, useRef } from 'react';
 
 import { getTopLayer } from '@/components/ui/layer/topLayer';
 import { codeOf } from '@/lib/marking/progress';
+import { stepEpisode } from '@/lib/series/episodes/episodeSteps';
+import type { ShowSummary } from '@/lib/series/showSummary';
 import { prefetchEpisode } from '@/lib/series/useEpisodeData';
 import { requestSeason } from '@/lib/series/useSeasonEpisodes';
-import type { ShowSummary } from '../../_lib/show';
 import { openEpisode } from '../../_lib/urlState';
-import { stepEpisode } from './episodeSteps';
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&

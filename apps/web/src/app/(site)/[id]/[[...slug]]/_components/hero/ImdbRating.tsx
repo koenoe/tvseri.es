@@ -4,7 +4,7 @@ import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { formatScore } from '@/lib/format/rating';
 
-import { loadRating } from '../../_data/loaders';
+import { loadRating } from '@/lib/series/pageLoaders';
 
 const votesFormat = new Intl.NumberFormat('en', {
   maximumFractionDigits: 1,

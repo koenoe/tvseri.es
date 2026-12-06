@@ -3,7 +3,7 @@
 import type { AiringBinge } from '@tvseri.es/schemas';
 import { createContext, type ReactNode, use } from 'react';
 
-import type { ShowSummary } from './show';
+import type { ShowSummary } from '@/lib/series/showSummary';
 
 const ShowContext = createContext<ShowSummary | null>(null);
 

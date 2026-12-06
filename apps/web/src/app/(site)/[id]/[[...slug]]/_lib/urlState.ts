@@ -123,4 +123,4 @@ export function selectSeason(seasonNumber: number) {
   });
 }
 
-export { toNumberParam } from './numberParam';
+export { toNumberParam } from '@/lib/series/numberParam';

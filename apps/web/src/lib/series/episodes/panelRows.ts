@@ -11,9 +11,9 @@ import { codeOf } from '@/lib/marking/progress';
 import type { SeriesBase } from '@/lib/marking/types';
 import { airWeekday, airYear } from '@/lib/series/episodes/format';
 import { fallbackRuntime, weightOf } from '@/lib/series/episodes/marks';
+import { toNumberParam } from '@/lib/series/numberParam';
 import type { ShowEpisode } from '@/lib/series/seasonEpisodes';
-import { toNumberParam } from '../../_lib/numberParam';
-import type { ShowSeason, ShowSummary } from '../../_lib/show';
+import type { ShowSeason, ShowSummary } from '@/lib/series/showSummary';
 
 /** Pure, from the live marking view. */
 

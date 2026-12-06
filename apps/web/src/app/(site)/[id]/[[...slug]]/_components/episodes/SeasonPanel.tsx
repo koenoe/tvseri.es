@@ -14,8 +14,11 @@ import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
 import { PHONE } from '@/lib/media/breakpoints';
 import useMediaQuery from '@/lib/media/useMediaQuery';
+import {
+  PANEL_QUERY_ABOVE,
+  type PanelRow,
+} from '@/lib/series/episodes/panelRows';
 import { useShow } from '../../_lib/ShowProvider';
-import { PANEL_QUERY_ABOVE, type PanelRow } from './panelRows';
 import { centreRow, POPOVER_GAP, placePopover } from './popoverPlacement';
 import SeasonPanelBody from './SeasonPanelBody';
 

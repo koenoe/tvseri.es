@@ -6,7 +6,7 @@ import ServiceIcon, {
 import cn from '@/lib/cn';
 import { loadWatchProviders } from '@/lib/series/loaders';
 
-import { loadContentRating } from '../../_data/loaders';
+import { loadContentRating } from '@/lib/series/pageLoaders';
 import { orFallback } from '../../_data/orFallback';
 import { getViewerRegion } from '../../_data/region';
 import { pickWhere } from './pickWhere';

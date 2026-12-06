@@ -2,10 +2,10 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { loadCast } from '../../_data/loaders';
+import { loadCast } from '@/lib/series/pageLoaders';
 import Cast from './Cast';
 
-vi.mock('../../_data/loaders', () => ({ loadCast: vi.fn() }));
+vi.mock('@/lib/series/pageLoaders', () => ({ loadCast: vi.fn() }));
 vi.mock('../../_lib/ShowProvider', () => ({
   useShow: () => ({ id: 1, title: 'The Bear' }),
 }));

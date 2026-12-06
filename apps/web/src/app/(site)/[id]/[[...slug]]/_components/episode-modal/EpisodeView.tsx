@@ -9,12 +9,12 @@ import PageSlide from '@/components/motion/PageSlide';
 import { PICTURE_SURFACE_LG } from '@/components/ui/picture/pictureSurface';
 import cn from '@/lib/cn';
 import { codeOf } from '@/lib/marking/progress';
+import { stepEpisode } from '@/lib/series/episodes/episodeSteps';
+import type { ShowSummary } from '@/lib/series/showSummary';
 import useSeasonEpisodes from '@/lib/series/useSeasonEpisodes';
-import type { ShowSummary } from '../../_lib/show';
 import Still from '../episodes/Still';
 import EpisodeCast from './EpisodeCast';
 import EpisodeFacts from './EpisodeFacts';
-import { stepEpisode } from './episodeSteps';
 import RecordStub from './RecordStub';
 
 const DIM = 'color-mix(in srgb, var(--color-page) 60%, black)';

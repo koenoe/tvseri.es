@@ -2,10 +2,10 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { loadRating } from '../../_data/loaders';
+import { loadRating } from '@/lib/series/pageLoaders';
 import ImdbRating from './ImdbRating';
 
-vi.mock('../../_data/loaders', () => ({ loadRating: vi.fn() }));
+vi.mock('@/lib/series/pageLoaders', () => ({ loadRating: vi.fn() }));
 
 const rated = (value: number, votes: number) =>
   vi.mocked(loadRating).mockResolvedValueOnce({ value, votes });

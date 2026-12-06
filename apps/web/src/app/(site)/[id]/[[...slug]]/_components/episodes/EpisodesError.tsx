@@ -1,10 +1,9 @@
 'use client';
 
 import { RowErrorCard } from '@/components/ui/row/RowError';
-
+import { seasonName } from '@/lib/series/episodes/panelRows';
 import { requestSeason } from '@/lib/series/useSeasonEpisodes';
 import { WallSkeleton } from './EpisodesSkeleton';
-import { seasonName } from './panelRows';
 
 /**
  * A season that didn't load: the per-section error in the wall's own

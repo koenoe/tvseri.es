@@ -3,8 +3,8 @@ import { memo } from 'react';
 import { eyeGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
+import type { PanelRow, PanelSegment } from '@/lib/series/episodes/panelRows';
 import { SKIPPED_LOOK } from '../progress/skippedLook';
-import type { PanelRow, PanelSegment } from './panelRows';
 import styles from './seasonPanel.module.css';
 
 const SEGMENT: Readonly<Record<PanelSegment['kind'], string>> = {

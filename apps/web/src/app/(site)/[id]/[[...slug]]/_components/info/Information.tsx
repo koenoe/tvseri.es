@@ -13,10 +13,9 @@ import { isUnavailable } from '@/lib/cache/unavailable';
 import { seriesSeasons, statusLabel } from '@/lib/format/status';
 import externalHref from '@/lib/routing/externalHref';
 import landingPath, { landingPathFor } from '@/lib/routing/landingPath';
-
+import { airedRange, episodesFact, runtimeRange } from '@/lib/series/infoFacts';
 import { loadRuntimes } from '@/lib/series/loaders';
 import { INFORMATION_GRID } from '../frames';
-import { airedRange, episodesFact, runtimeRange } from './infoFacts';
 import NextSeason from './NextSeason';
 
 function Item({

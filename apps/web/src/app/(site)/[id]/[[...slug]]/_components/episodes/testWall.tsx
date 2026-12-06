@@ -1,8 +1,8 @@
 import MarkingProvider from '@/lib/marking/MarkingProvider';
 import type { SeriesBase } from '@/lib/marking/types';
 import { season } from '@/lib/series/episodes/testData';
+import type { ShowSummary } from '@/lib/series/showSummary';
 import ShowProvider from '../../_lib/ShowProvider';
-import type { ShowSummary } from '../../_lib/show';
 import EpisodesView from './EpisodesView';
 
 /** Test harness: a twelve-episode, one-season show's wall for a viewer. */

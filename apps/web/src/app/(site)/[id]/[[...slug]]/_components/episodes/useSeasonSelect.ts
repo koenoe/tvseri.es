@@ -13,10 +13,6 @@ import { moveSelection } from '@/lib/grid/moveSelection';
 import { createLoader } from '@/lib/lazy/createLoader';
 import whenIdle from '@/lib/lazy/whenIdle';
 import type { SeriesBase } from '@/lib/marking/types';
-
-import { useShow } from '../../_lib/ShowProvider';
-import { selectSeason } from '../../_lib/urlState';
-import useRuntimes from '../../_lib/useRuntimes';
 import {
   type EpisodesBySeason,
   filterRows,
@@ -26,7 +22,10 @@ import {
   runtimesBySeason,
   TYPE_AHEAD_MS,
   typeAhead,
-} from './panelRows';
+} from '@/lib/series/episodes/panelRows';
+import { useShow } from '../../_lib/ShowProvider';
+import { selectSeason } from '../../_lib/urlState';
+import useRuntimes from '../../_lib/useRuntimes';
 
 /**
  * The panel loads on first intent (hover, focus, press) and renders without

@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 
 import { entityMetadata } from '@/lib/routing/entityRoute';
+import { loadShow } from '@/lib/series/pageLoaders';
 import ShowRoute from './_components/ShowRoute';
 import ShowSkeleton from './_components/ShowSkeleton';
-import { loadShow } from './_data/loaders';
 import { SHOW_ROUTE } from './_data/route';
 
 type Props = Readonly<{

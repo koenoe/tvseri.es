@@ -20,14 +20,20 @@ const MODULES = {
   'lib/marking/upNext': () => import('@/lib/marking/upNext'),
   'lib/marking/upTo': () => import('@/lib/marking/upTo'),
   'lib/search/sections': () => import('@/lib/search/sections'),
+  'lib/series/episodes/episodeSteps': () =>
+    import('@/lib/series/episodes/episodeSteps'),
   'lib/series/episodes/facts': () => import('@/lib/series/episodes/facts'),
   'lib/series/episodes/format': () => import('@/lib/series/episodes/format'),
   'lib/series/episodes/marks': () => import('@/lib/series/episodes/marks'),
+  'lib/series/episodes/panelRows': () =>
+    import('@/lib/series/episodes/panelRows'),
   'lib/series/episodes/wall': () => import('@/lib/series/episodes/wall'),
+  'lib/series/infoFacts': () => import('@/lib/series/infoFacts'),
   'lib/series/progress/progressLine': () =>
     import('@/lib/series/progress/progressLine'),
   'lib/series/progress/progressMap': () =>
     import('@/lib/series/progress/progressMap'),
+  'lib/series/showSummary': () => import('@/lib/series/showSummary'),
 } as const;
 
 const SRC = path.resolve(import.meta.dirname, '..');

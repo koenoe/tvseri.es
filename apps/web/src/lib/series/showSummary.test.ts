@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { toSeasonInfo } from '@/lib/marking/seasonInfo';
 
-import { historySeasons, toShowSummary } from './show';
+import { historySeasons, toShowSummary } from './showSummary';
 
 const season = (seasonNumber: number, episodes: number): Season => ({
   airDate: '2020-06-01T00:00:00.000Z',

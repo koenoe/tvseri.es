@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { record, season, view } from '@/lib/series/episodes/testData';
-import type { ShowSeason } from '../../_lib/show';
+import type { ShowSeason } from '@/lib/series/showSummary';
 import {
   defaultSeasonNumber,
   filterRows,

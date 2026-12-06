@@ -21,7 +21,7 @@ vi.mock('next/image', () => ({
 vi.mock('../../_data/region', () => ({
   getViewerRegion: async () => ({ region: 'GB', services: [] }),
 }));
-vi.mock('../../_data/loaders', () => ({
+vi.mock('@/lib/series/pageLoaders', () => ({
   loadContentRating: vi.fn(async () => '15'),
 }));
 vi.mock('@/lib/series/loaders', () => ({

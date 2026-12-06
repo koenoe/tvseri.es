@@ -1,12 +1,11 @@
 import type { TvSeries } from '@tvseri.es/schemas';
 import { Suspense } from 'react';
-
-import { loadWallEpisodes } from '../../_data/loaders';
-import { toShowSummary } from '../../_lib/show';
+import { defaultSeasonNumber } from '@/lib/series/episodes/panelRows';
+import { loadWallEpisodes } from '@/lib/series/pageLoaders';
+import { toShowSummary } from '@/lib/series/showSummary';
 import { EPISODES_SECTION } from '../frames';
 import EpisodesShell from './EpisodesShell';
 import EpisodesSkeleton from './EpisodesSkeleton';
-import { defaultSeasonNumber } from './panelRows';
 import SeasonParam from './SeasonParam';
 import ViewerWall, { type ShowQuery } from './ViewerWall';
 

@@ -13,7 +13,7 @@ import {
   faceLabel,
   peopleCount,
 } from '@/lib/series/castAndCrew';
-import { loadCast, type ShowCast } from '../../_data/loaders';
+import { loadCast, type ShowCast } from '@/lib/series/pageLoaders';
 import CastSheetButton from './CastSheetButton';
 import CastStack, { CastStackSkeleton } from './CastStack';
 

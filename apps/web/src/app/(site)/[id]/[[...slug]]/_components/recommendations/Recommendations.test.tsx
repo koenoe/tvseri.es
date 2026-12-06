@@ -6,7 +6,7 @@ import { RecommendationsRow } from './Recommendations';
 
 const refresh = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
-vi.mock('../../_data/loaders', () => ({
+vi.mock('@/lib/series/pageLoaders', () => ({
   loadRecommendations: vi.fn(async () => ({ unavailable: true })),
 }));
 

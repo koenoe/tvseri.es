@@ -1,9 +1,8 @@
 import type { AiringBinge, SeriesDetails } from '@tvseri.es/schemas';
 import { Suspense } from 'react';
 import Page from '@/components/background/Page';
-
+import { toShowSummary } from '@/lib/series/showSummary';
 import ShowProvider from '../_lib/ShowProvider';
-import { toShowSummary } from '../_lib/show';
 import AdminHole from './admin/AdminHole';
 import Cast, { CastSkeleton } from './cast/Cast';
 import CreatedBy from './cast/CreatedBy';

@@ -12,6 +12,8 @@ struct SeriesBody: View {
     let series: Series
     let episodes: Namespace.ID
     @Binding var sheet: SeriesSheet?
+    /// The loading page: the season block's ghosts hold the wall's place.
+    var loading = false
 
     @Environment(\.pose) private var pose
     /// The first screen's height: the hero hangs from its foot.
@@ -27,8 +29,12 @@ struct SeriesBody: View {
                 VStack(alignment: .leading, spacing: Spacing.s12) {
                     CreatorsAndCast(series: series) { sheet = .credits }
                     Color.clear.frame(height: Spacing.s20)
-                    SeasonSection(page: page, series: series, episodes: episodes) { ref in
-                        sheet = .episode(ref)
+                    if loading {
+                        SeasonGhost()
+                    } else {
+                        SeasonSection(page: page, series: series, episodes: episodes) { ref in
+                            sheet = .episode(ref)
+                        }
                     }
                 }
                 .padding(.top, Spacing.s24)

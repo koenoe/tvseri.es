@@ -95,7 +95,7 @@ private struct SeriesContent: View {
             } else {
                 // The real page on a placeholder answer (no seasons, so it
                 // asks for nothing): the loaded page's boxes from frame one.
-                SeriesBody(page: page, series: .placeholder(ground: groundHint), episodes: episodes, sheet: .constant(nil))
+                SeriesBody(page: page, series: .placeholder(ground: groundHint), episodes: episodes, sheet: .constant(nil), loading: true)
                     .placeholderState()
                     .transition(.opacity)
             }

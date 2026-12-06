@@ -47,6 +47,27 @@ struct WallSkeleton: View {
     }
 }
 
+/// The season block before the series answers (the web's `SeasonLineGhost`
+/// and `SeasonFactsGhost`): the menu's and the facts' boxes, the line's
+/// row, then the wall's first tiles, in the block's own spacing.
+struct SeasonGhost: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s12) {
+            VStack(alignment: .leading, spacing: Spacing.s4) {
+                HStack(spacing: Spacing.metaGap) {
+                    Ghost(shape: Capsule()).frame(width: 96, height: 24)
+                    Ghost(shape: Capsule()).frame(width: 180, height: 14)
+                }
+                .frame(minHeight: 44)
+                Ghost(shape: Capsule()).frame(height: 4).frame(height: 36)
+            }
+            .ghostPulse()
+            .accessibilityHidden(true)
+            WallSkeleton()
+        }
+    }
+}
+
 /// No series to show: the web's 404 words, or a failed read with Try again.
 struct SeriesFailure: View {
     let failure: SeriesPage.Failure

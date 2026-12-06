@@ -117,7 +117,8 @@ Every icon we draw is a tvseri.es line icon from the web's set (`apps/web/design
 | `EyePill` | 36 · tile 32 | custom `ButtonStyle` over `.ultraThinMaterial` | Mark watched; the date once watched |
 | Text link | line 20 | `Button` `.plain` + trailing chevron | "See full history ›" |
 | Segmented | system | `Picker` `.segmented` | History modes |
-| Season menu | line 24 | `Menu` with our Inter label | "Season 4 ⌃⌄" |
+| Season menu | line 24 | `Menu` with our Inter label; each row a `Toggle` (checkmark) titled with the season, its subtitle the state then the count ("E04 Fri · 9 episodes", "10 episodes"; no year: the header has it). Never `.badge`: menus don't draw it | "Season 4 ⌃⌄" |
+| `FoldPill` | 44 in a 56 row | custom `ButtonStyle`: 1 pt dashed white/22 capsule (`strokeBorder` with a dash), `bodySm` 500 white/80, 15 pt chevron 8 after; pressed white/6 + 0.96 | The wall's "Show all N episodes" / "Show fewer" (the web's `FOLD_PILL`) |
 | Page control | system | `UIPageControl` + `UIPageControlTimerProgress`, wrapped once | Spotlight |
 | Toggle | system | `Toggle` in a List row, `.tint(.white.opacity(0.5))` | Settings, Stopped |
 
@@ -138,10 +139,14 @@ The web's components, translated one to one; custom only where nothing native ex
 | Code chip | 22 tall, r6, white/10, `caption` 500 tabular | custom |
 | Poster tile | 2:3, r10, 1 pt white/10 rim; `tileTitle` 2 lines reserved + `meta` | `Picture(.poster)` |
 | Backdrop tile, still | 16:9, r12 | `Picture(.still)` |
-| Focus tile | still + EyePill, NEXT UP `overline` cyan + 6 pt dot, `title3` | custom |
+| Focus tile | still + EyePill, NEXT UP `overline` cyan + 6 pt dot, `title3`, overview `bodySm` white/80 (2 lines; 3 standing tall), meta, what's left `meta` white/80; 16 in, 8 apart | custom |
+| Episode tile | still meeting the top (r12 tile, white/5), EyePill on the still's foot 20 in and 16 up; 16 in, 8 apart: code + title one line in `tileTitle`, overview `meta` white/80 2 lines, meta; the `watermark` low right, cut by the edge | custom |
+| Episode wall | the web's grid in row flow: closed one column (content height), held tall two to a row, open wide Focus 2 × 2 on the left display with two tiles beside it, then a tile a display; tiles in a row share its height; rows the gutter apart | `HStack`/`FoldPanes` + `.fixedSize(horizontal: false, vertical: true)` |
 | Section header | `title2` + 2 pt rule white/8 + bordered capsule; 44 tall | custom |
 | Ticket | 78 pt stub + body, r12, white/5 | custom |
-| Cast faces | 56 pt faces (48 closed and tall), 2 pt ring, "+N"; tap opens Cast & crew | `.contextMenu(menuItems:preview:)` on long press |
+| Cast faces | Guide · Components: closed and held tall the web phone's six slots at 48 pt, over by 10; open wide 56 pt over by 6, as many as fit the hero column; 2 pt white ring; "+N" in a same-size `groundDeep` circle, 13 pt semibold tabular; tap opens Cast & crew | `HStack(spacing: -overlap)` in `ViewThatFits`; `.contextMenu(menuItems:preview:)` on long press |
+| Cast & crew rows | Overlays · Panels: face 44 (56 open wide), `tileTitle` name, role `caption` (`meta` open wide) white/60, 8 above and below, 12 between (16 open wide); sticky overlines; 20 cast and 6 a crew section, then the web's 48 pt "Show all N" bar | `LazyVStack(pinnedViews: [.sectionHeaders])` |
+| Lower band | Storyline, keywords and Information on the page colour under black/10 (the web's `LOWER_BAND`), edge to edge and on past the foot; 24 in at the top | `.background` |
 | Date panel | inline in its host, never a sheet; a tap applies, Undo in the toast; our own month grid (Monday first, 44 pt slots) | custom, not `UICalendarView` |
 | Toast | the web's: Undo, errors with Try again, 6 s, one at a time; glass capsule in its own window, clear of the bar and fold | window-level overlay |
 | Context menu | long press on every series tile (posters, backdrop tiles, tickets, the pick card): the tile itself lifts as the preview, in its own radius; the Remote's keys (`RemoteKey`) in its order and groups (Watched next episode · Edit watch history…, favourites, watchlist · Wait, Stopped watching), our line icons leading, unavailable keys hidden; signed out the web's four keys, each asking to sign in; signed in none until marking lands | `.seriesContextMenu(in:)`: `.contentShape(.contextMenuPreview, _:)` + `.contextMenu` |
@@ -168,10 +173,11 @@ The side tint's strength follows the box's shape: 0 when it's as tall as wide or
 
 | Sheet | Presentation | Header |
 | --- | --- | --- |
-| Remote | closed and tall: `.sheet`, `[.medium, .large]`, white; open wide: an anchored panel placed from the ⋯ with `anchorPreference`, 12 pt away, flipping at the fold or edge (not `.popover`, whose arrowless mode centres on its source) | series title, Close; the panel has none |
+| Remote | every pose for now: `.sheet` with one detent, the keys' measured height (`.presentationDetents([.height(h)])`; no larger detent, a swipe up never grows it; owner 6 Dec), white; later open wide: an anchored panel placed from the ⋯ with `anchorPreference`, 12 pt away, flipping at the fold or edge (not `.popover`, whose arrowless mode centres on its source) | series title, Close; the panel has none |
 | Watch history | `.fullScreenCover`, `editor` surface | title, Close, Mark all watched `.primaryAction`; `List` sections per season |
 | Episode | `.sheet` at `.large`, zooming from its tile | ‹ and › as separate circles, Close |
-| Cast & crew, Synopsis | `.sheet` `[.medium, .large]`; open wide `.inspector(isPresented:)` | title, Close |
+| Cast & crew | Overlays · Panels: `.sheet` `[.medium, .large]`; open wide the page's `.inspector(isPresented:)` from the fold to the edge | "All cast & crew" (open wide with the web's subtitle "Tulsa King · 394 people"), Close |
+| Synopsis | Overlays · Panels: `.sheet` as tall as its text (the web's phoneHeight "fit", `.height(measured)`, the system stopping it at large); open wide the same inspector, Read more swapping its content | "Synopsis" (open wide the series under it), Close |
 | I'm up to… | `.sheet` `[.large]` | Cancel, confirm `.confirmationAction` |
 | Settings | `.sheet`, `List` `.insetGrouped`; Sign out at the foot | title, Close |
 
@@ -191,7 +197,7 @@ The side tint's strength follows the box's shape: 0 when it's as tall as wide or
 - **Closed:** the web's phone layout, made native.
 - **Open tall:** the same layout, 4 columns; the tab bar floats at the bottom.
 - **Open wide:** full width: wide heroes and rows running under the vertical bar, two panes meeting at the fold band.
-- **Series hero:** the art owns the first screen; the hero block hangs from its foot (32 pt above it closed and open wide, 24 above the tab bar open tall). Order: title art, meta line, progress line, Your circle line, description (1 line + Read more open wide), ★ rating beside the eye, heart, bookmark and ⋯ circles, Created by.
+- **Series hero:** the art owns the first screen; the hero block hangs from its foot (32 pt above it closed and open wide, 24 above the tab bar open tall). Order: title art, meta line, progress line, Your circle line, description, ★ rating beside the eye, heart, bookmark and ⋯ circles; Created by and the faces start the next screen. The description spans the content width closed and held tall (three lines, Read more under them); open wide it takes the web's width rule (`HERO_DESCRIPTION`: 973 of the 1216 page, four fifths of the page's content width, crossing the fold) on one line in `body` with Read more beside it, while the logo, meta line, rating and circles keep the left display.
 - Side-by-side columns share one height: `HStack(alignment: .top)`, children `.frame(maxHeight: .infinity, alignment: .top)`, the stack `.fixedSize(horizontal: false, vertical: true)`. Buttons share a bottom edge; never a button under only one of two columns.
 
 ## Motion

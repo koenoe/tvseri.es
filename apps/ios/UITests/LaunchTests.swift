@@ -1,7 +1,7 @@
 import XCTest
 
 /// The slice-1 journeys on the demo stack (Debug's `-TVSDemo`, no network):
-/// the welcome screen, the shell with its Search and Account circles,
+/// the shell signed out and signed in with its Search and Account circles,
 /// Settings, the deletion alert, and the update screen. Set `SHOTS` (as
 /// `TEST_RUNNER_SHOTS` through xcodebuild) to a folder to keep a screenshot
 /// of each screen.
@@ -19,13 +19,31 @@ final class LaunchTests: XCTestCase {
     }
 
     @MainActor
-    func testSignedOutLaunchesToTheWelcomeScreen() {
+    func testSignedOutOpensTheShellWithSignInInTheAccountCircle() {
         let app = launch("signedOut")
 
-        XCTAssertTrue(app.staticTexts["tvseri.es"].waitForExistence(timeout: 10))
-        // Present, though at the largest text sizes the screen scrolls to it.
-        XCTAssertTrue(app.buttons["Sign in"].exists)
-        shoot("welcome")
+        XCTAssertTrue(app.staticTexts["Home"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Search"].isHittable)
+        XCTAssertEqual(app.buttons.matching(identifier: "Sign in").count, 1) // the circle only: Home is open to all
+        XCTAssertFalse(app.buttons["Account"].exists)
+        shoot("signed-out-home")
+
+        app.buttons["Calendar"].tap()
+        XCTAssertTrue(app.staticTexts["Sign in to see when the series you follow continue."].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons.matching(identifier: "Sign in").count, 2)
+        shoot("signed-out-calendar")
+
+        app.buttons["Library"].tap()
+        XCTAssertTrue(app.staticTexts["Sign in to keep track of what you’re watching and what you’ve watched."].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testSearchOpensSignedOutToo() {
+        let app = launch("signedOut")
+
+        app.buttons["Search"].tap()
+
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -70,18 +88,25 @@ final class LaunchTests: XCTestCase {
         shoot("delete-alert")
 
         alert.buttons["Delete my account"].tap()
-        XCTAssertTrue(app.staticTexts["Account deleted"].waitForExistence(timeout: 10))
-        shoot("welcome-deleted")
+        let deleted = app.alerts["Account deleted"]
+        XCTAssertTrue(deleted.waitForExistence(timeout: 10))
+        shoot("account-deleted")
+        deleted.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["Sign in"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Home"].exists)
     }
 
     @MainActor
-    func testSignOutFromTheAccountMenuReturnsToTheWelcomeScreen() {
+    func testSigningOutKeepsTheTabAndShowsItSignedOut() {
         let app = launch("signedIn")
+        app.buttons["Library"].tap()
+        XCTAssertTrue(app.staticTexts["Library"].waitForExistence(timeout: 5))
 
         app.buttons["Account"].tap()
         app.buttons["Sign out"].tap()
 
-        XCTAssertTrue(app.buttons["Sign in"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Sign in to keep track of what you’re watching and what you’ve watched."].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Library"].isSelected)
     }
 
     @MainActor
@@ -103,6 +128,7 @@ final class LaunchTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Update tvseri.es"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Update"].exists)
         XCTAssertFalse(app.buttons["Account"].exists)
+        XCTAssertFalse(app.buttons["Search"].exists)
         shoot("update")
     }
 

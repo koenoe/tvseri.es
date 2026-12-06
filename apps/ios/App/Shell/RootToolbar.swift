@@ -36,7 +36,7 @@ struct RootToolbar: ToolbarContent {
 
     private var account: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            AccountMenu(sheet: $sheet)
+            AccountCircle(sheet: $sheet)
         }
     }
 }

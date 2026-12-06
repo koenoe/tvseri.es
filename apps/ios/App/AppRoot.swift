@@ -1,8 +1,9 @@
 import Core
 import SwiftUI
 
-/// The first screen: the welcome screen, the app, or "Update tvseri.es",
-/// which stands above both when the server refuses this build.
+/// The app is the shell, signed in or out, as the website; "Update
+/// tvseri.es" replaces it when the server refuses this build. One branch for
+/// both session phases, so signing in or out keeps the tab and its stack.
 struct AppRoot: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
@@ -19,10 +20,10 @@ struct AppRoot: View {
     }
 
     @ViewBuilder private var content: some View {
-        switch model.phase {
-        case .signedOut: WelcomeView()
-        case .signedIn: ShellView()
-        case .updateRequired: UpdateView()
+        if model.phase == .updateRequired {
+            UpdateView()
+        } else {
+            ShellView()
         }
     }
 }

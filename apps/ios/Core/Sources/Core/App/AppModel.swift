@@ -6,15 +6,16 @@ import Observation
 @MainActor
 @Observable
 public final class AppModel {
+    /// Signed in or out, the app is the same shell, as the website: being
+    /// signed out only changes what the viewer-specific parts show.
     public enum Phase: Sendable, Equatable {
         case signedOut
         case signedIn
-        /// The server refused this build (426): only "Update tvseri.es" shows,
-        /// above the welcome screen and the shell alike.
+        /// The server refused this build (426): only "Update tvseri.es" shows.
         case updateRequired
     }
 
-    /// A one-off line on the welcome screen.
+    /// A one-off message after an action, until the member dismisses it.
     public enum Notice: Sendable, Equatable {
         case accountDeleted
     }
@@ -126,8 +127,16 @@ public final class AppModel {
         return .deleted
     }
 
-    /// The one end of a session (`AppServices.endSession()`), and the
-    /// welcome screen.
+    public func dismissNotice() {
+        notice = nil
+    }
+
+    public func dismissSignInError() {
+        signInError = nil
+    }
+
+    /// The one end of a session (`AppServices.endSession()`); the shell
+    /// stays, signed out.
     public func endSession() async {
         await services.endSession()
         signedOut()

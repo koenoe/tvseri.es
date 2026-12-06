@@ -26,7 +26,7 @@
       }
     },
     "accountDeletedBody": {
-      "comment": "Welcome screen, after deleting the account: the same words as the web.",
+      "comment": "Alert after deleting the account: the same words as the web.",
       "extractionState": "manual",
       "localizations": {
         "en-GB": {
@@ -38,7 +38,7 @@
       }
     },
     "accountDeletedTitle": {
-      "comment": "Welcome screen, after deleting the account.",
+      "comment": "Alert after deleting the account.",
       "extractionState": "manual",
       "localizations": {
         "en-GB": {
@@ -69,6 +69,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Acknowledgements"
+          }
+        }
+      }
+    },
+    "calendarInvitation": {
+      "comment": "Calendar tab, signed out: what signing in gives, above Sign in.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to see when the series you follow continue."
           }
         }
       }
@@ -193,6 +205,18 @@
         }
       }
     },
+    "libraryInvitation": {
+      "comment": "Library tab, signed out: what signing in gives, above Sign in.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to keep track of what you’re watching and what you’ve watched."
+          }
+        }
+      }
+    },
     "privacy": {
       "comment": "Settings row: opens the privacy page on the web.",
       "extractionState": "manual",
@@ -242,7 +266,7 @@
       }
     },
     "signIn": {
-      "comment": "Welcome screen: the button that opens the sign-in pages.",
+      "comment": "The Account circle when signed out, and the button on the tabs that need an account.",
       "extractionState": "manual",
       "localizations": {
         "en-GB": {
@@ -253,20 +277,8 @@
         }
       }
     },
-    "signInNote": {
-      "comment": "Welcome screen: under Sign in. Sign-in is by email code only.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "We’ll email you a code to sign in or create your account."
-          }
-        }
-      }
-    },
     "signInRefused": {
-      "comment": "Welcome screen: the sign-in came back refused (an expired or used code).",
+      "comment": "Alert: the sign-in came back refused (an expired or used code).",
       "extractionState": "manual",
       "localizations": {
         "en-GB": {
@@ -278,7 +290,7 @@
       }
     },
     "signInUnavailable": {
-      "comment": "Welcome screen: the sign-in got no answer (offline, server down).",
+      "comment": "Alert: the sign-in got no answer (offline, server down).",
       "extractionState": "manual",
       "localizations": {
         "en-GB": {
@@ -393,18 +405,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Version %1$@ (%2$@)"
-          }
-        }
-      }
-    },
-    "welcomeLine": {
-      "comment": "Welcome screen: what tvseri.es does, under the name.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What you’ve watched, where you are in a series, and when the series you follow continue."
           }
         }
       }

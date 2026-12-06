@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The layout the welcome and update screens share: their words in one
-/// reading column on the ground, the one primary action at its foot. It
+/// A screen that stands in for the whole app (the update screen): its words
+/// in one reading column on the ground, the one primary action at its foot. It
 /// fills the screen when the words fit and scrolls when they don't (the Duo's
 /// short outer display, the accessibility text sizes), never truncating.
 struct FullScreenMessage<Message: View, Action: View>: View {

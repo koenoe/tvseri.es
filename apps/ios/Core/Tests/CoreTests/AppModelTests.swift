@@ -96,6 +96,16 @@ struct AppModelTests {
         #expect(query["provider"] == nil) // the ios client offers the email code only
     }
 
+    @Test func aFailedSignInsMessageCanBeDismissed() async {
+        let h = Harness()
+        let model = h.model()
+        await model.signIn { _ in throw URLError(.notConnectedToInternet) }
+
+        model.dismissSignInError()
+
+        #expect(model.signInError == nil)
+    }
+
     @Test func cancellingTheSignInIsNoError() async {
         let h = Harness()
         let model = h.model()
@@ -219,6 +229,19 @@ struct AppModelTests {
         #expect(model.notice == .accountDeleted)
         #expect(try h.store.read() == nil)
         #expect(await h.server.revoked == [tokens.refreshToken])
+    }
+
+    @Test func theDeletionNoticeCanBeDismissed() async throws {
+        let h = Harness()
+        try await h.signIn()
+        await h.server.answerAPI { _ in (202, [:], Data()) }
+        let model = h.model()
+        _ = await model.deleteAccount(confirm: "alex")
+
+        model.dismissNotice()
+
+        #expect(model.notice == nil)
+        #expect(model.phase == .signedOut)
     }
 
     @Test func anotherUsernameRemovesNothing() async throws {

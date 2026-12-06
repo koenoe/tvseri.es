@@ -77,6 +77,33 @@ describe('useEpisodeStepping', () => {
     expect(urlEpisode()).toBe('5');
   });
 
+  // The island hands a fresh episode object on every render
+  it('keeps two quick steps across a render that hands the same episode as a new object', () => {
+    const { rerender, result } = render(at(2));
+    result.current(1);
+    result.current(1);
+
+    rerender({ current: at(2), isOpen: true });
+    result.current(1);
+
+    expect(urlEpisode()).toBe('5');
+  });
+
+  it('starts from an earlier stepped-to episode opened again once its steps have settled', () => {
+    const { rerender, result } = render(at(2));
+    result.current(1);
+    rerender({ current: at(3), isOpen: true });
+    result.current(1);
+    rerender({ current: at(4), isOpen: true });
+
+    // Episode 3 opened on purpose (its tile) while the modal stays open
+    window.history.replaceState(null, '', `${PAGE}?season=1&episode=3`);
+    rerender({ current: at(3), isOpen: true });
+    result.current(1);
+
+    expect(urlEpisode()).toBe('4');
+  });
+
   it('starts from an episode it did not ask for (Back, a link) while open', () => {
     const { rerender, result } = render(at(2));
     result.current(1);

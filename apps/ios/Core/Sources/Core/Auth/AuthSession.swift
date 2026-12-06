@@ -58,6 +58,14 @@ public actor AuthSession {
         return try await refresh(tokens).accessToken
     }
 
+    /// Forgets the pair: sign-out, account deletion and `AccountGone`.
+    public func end() {
+        inflight?.cancel()
+        inflight = nil
+        current = nil
+        try? store.clear()
+    }
+
     // MARK: Private
 
     private func load() throws(AuthError) -> Tokens {
@@ -93,6 +101,8 @@ public actor AuthSession {
         } catch {
             return .failure(.unavailable)
         }
+        // The session ended while this refresh was out: don't bring it back.
+        guard !Task.isCancelled else { return .failure(.signedOut) }
         let next = Tokens(
             accessToken: grant.accessToken,
             refreshToken: grant.refreshToken,

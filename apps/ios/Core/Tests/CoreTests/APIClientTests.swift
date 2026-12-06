@@ -92,6 +92,34 @@ struct APIClientTests {
         #expect(await h.server.tokenCalls == 1)
     }
 
+    @Test func a401AccountGoneSignsOutWithoutARefresh() async throws {
+        let h = Harness()
+        try await h.signIn()
+        await h.server.answerAPI { _ in (401, ["Content-Type": "application/json"], Data(#"{"error":"AccountGone"}"#.utf8)) }
+
+        await #expect(throws: APIError.signedOut) {
+            try await h.client.get("/api/app/me")
+        }
+        #expect(await h.server.tokenCalls == 0)
+        #expect(await h.server.apiCalls.count == 1)
+        #expect(try h.store.read() == nil)
+        await #expect(throws: AuthError.signedOut) {
+            try await h.session.accessToken()
+        }
+    }
+
+    @Test func aRetried401AccountGoneSignsOut() async throws {
+        let h = Harness()
+        try await h.signIn(validFor: 3600, accessValid: false)
+        await h.server.answerAPI { _ in (401, [:], Data(#"{"error":"AccountGone"}"#.utf8)) }
+
+        await #expect(throws: APIError.signedOut) {
+            try await h.client.get("/api/app/me")
+        }
+        #expect(await h.server.tokenCalls == 1)
+        #expect(try h.store.read() == nil)
+    }
+
     @Test func everyRequestCarriesTheBuildHeadersAndTheBearer() async throws {
         let h = Harness()
         let tokens = try await h.signIn()

@@ -36,6 +36,7 @@ public final class APIClient: Sendable {
         guard first.statusCode == 401 else {
             return try answer(first)
         }
+        try await endIfAccountGone(first)
 
         let renewed: String
         do {
@@ -47,6 +48,7 @@ public final class APIClient: Sendable {
         guard second.statusCode == 401 else {
             return try answer(second)
         }
+        try await endIfAccountGone(second)
         throw .unauthorized
     }
 
@@ -75,6 +77,14 @@ public final class APIClient: Sendable {
         } catch {
             throw .transport(.unknown)
         }
+    }
+
+    /// A 401 `AccountGone` is the API's word that the account was deleted:
+    /// the session ends, with no refresh.
+    private func endIfAccountGone(_ raw: Raw) async throws(APIError) {
+        guard (try? JSONDecoder().decode(AppErrorBody.self, from: raw.body))?.error == .accountGone else { return }
+        await session.end()
+        throw .signedOut
     }
 
     private func answer(_ raw: Raw) throws(APIError) -> APIResponse {

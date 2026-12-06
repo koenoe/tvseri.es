@@ -11,6 +11,58 @@
   },
   "focus": null,
   "fold": null,
+  "line": [
+    {
+      "episodeNumber": 1,
+      "mark": "watched",
+      "weight": 30
+    },
+    {
+      "episodeNumber": 2,
+      "mark": "watched",
+      "weight": 31
+    },
+    {
+      "episodeNumber": 3,
+      "mark": "unknown",
+      "weight": 27
+    },
+    {
+      "episodeNumber": 4,
+      "mark": "watched",
+      "weight": 30
+    },
+    {
+      "episodeNumber": 5,
+      "mark": "skipped",
+      "weight": 34
+    },
+    {
+      "episodeNumber": 6,
+      "mark": "watched",
+      "weight": 67
+    },
+    {
+      "episodeNumber": 7,
+      "mark": "watched",
+      "weight": 36
+    },
+    {
+      "episodeNumber": 8,
+      "mark": "watched",
+      "weight": 33
+    },
+    {
+      "episodeNumber": 9,
+      "mark": "watched",
+      "weight": 40
+    },
+    {
+      "episodeNumber": 10,
+      "mark": "watched",
+      "weight": 41
+    }
+  ],
   "name": "Season 2",
   "number": 2,
   "open": [],

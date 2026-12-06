@@ -30,6 +30,58 @@
     "narrow": 1,
     "wide": null
   },
+  "line": [
+    {
+      "episodeNumber": 1,
+      "mark": "watched",
+      "weight": 37
+    },
+    {
+      "episodeNumber": 2,
+      "mark": "watched",
+      "weight": 28
+    },
+    {
+      "episodeNumber": 3,
+      "mark": "unknown",
+      "weight": 30
+    },
+    {
+      "episodeNumber": 4,
+      "mark": "watched",
+      "weight": 34
+    },
+    {
+      "episodeNumber": 5,
+      "mark": "next",
+      "weight": 35
+    },
+    {
+      "episodeNumber": 6,
+      "mark": "open",
+      "weight": 34
+    },
+    {
+      "episodeNumber": 7,
+      "mark": "open",
+      "weight": 29
+    },
+    {
+      "episodeNumber": 8,
+      "mark": "open",
+      "weight": 40
+    },
+    {
+      "episodeNumber": 9,
+      "mark": "open",
+      "weight": 44
+    },
+    {
+      "episodeNumber": 10,
+      "mark": "open",
+      "weight": 44
+    }
+  ],
   "name": "Season 3",
   "number": 3,
   "open": [

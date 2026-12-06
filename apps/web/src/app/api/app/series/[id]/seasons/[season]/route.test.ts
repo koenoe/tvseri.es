@@ -51,6 +51,23 @@ describe('GET /api/app/series/:id/seasons/:season', () => {
       narrow: 1,
       wide: null,
     });
+    expect(body.line.map((segment: Tile) => segment.mark)).toEqual([
+      'watched',
+      'watched',
+      'unknown',
+      'watched',
+      'next',
+      'open',
+      'open',
+      'open',
+      'open',
+      'open',
+    ]);
+    expect(body.line[4]).toEqual({
+      episodeNumber: 5,
+      mark: 'next',
+      weight: 35,
+    });
     expect(body.watched.heading).toBe('4 watched');
     expect(body.watched.items).toHaveLength(1);
     expect(body.watched.items[0].stack.title).toBe('E01–E04 · watched');

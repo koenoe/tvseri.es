@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 
-import { AppEpisodeTileSchema } from './parts';
+import { AppEpisodeMarkSchema, AppEpisodeTileSchema } from './parts';
 
 /** A part of the watched group: an episode row, or a folded run of 3+ */
 const AppWatchedItemSchema = v.strictObject({
@@ -59,6 +59,17 @@ export const AppSeasonSchema = v.strictObject({
       narrow: v.number(),
       /** Open tiles before the fold, wide (null: wide shows them all) */
       wide: v.nullable(v.number()),
+    }),
+  ),
+  /**
+   * The season line: every episode in order, its mark and its width weight
+   * (its runtime, an unknown one the season's mean, 1 each when none is known)
+   */
+  line: v.array(
+    v.strictObject({
+      episodeNumber: v.number(),
+      mark: AppEpisodeMarkSchema,
+      weight: v.number(),
     }),
   ),
   /** "Season 3", "Specials" */

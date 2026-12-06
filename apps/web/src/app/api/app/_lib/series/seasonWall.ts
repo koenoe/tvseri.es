@@ -10,7 +10,11 @@ import {
   seasonFacts,
   withBinge,
 } from '@/lib/series/episodes/facts';
-import { markEpisodes } from '@/lib/series/episodes/marks';
+import {
+  fallbackRuntime,
+  markEpisodes,
+  weightOf,
+} from '@/lib/series/episodes/marks';
 import { seasonName } from '@/lib/series/episodes/panelRows';
 import {
   focusContext,
@@ -114,6 +118,8 @@ export function toAppSeason({
         waitingIn(seasonBinge, view.prefs?.waitSeason),
       );
   const all = planWall(marked, EXPANDED).slots;
+  // the season line's widths, as the page's line weighs them (`lineGeometry`)
+  const fallback = fallbackRuntime(episodes.episodes);
   const focus = all.find((slot) => slot.kind === 'focus');
   return {
     facts: {
@@ -132,6 +138,11 @@ export function toAppSeason({
           }
         : null,
     fold: foldOf(planWall(marked, INITIAL_WALL_VIEW).slots),
+    line: marked.map(({ episode, mark }) => ({
+      episodeNumber: episode.episodeNumber,
+      mark,
+      weight: weightOf(episode, fallback),
+    })),
     name: seasonName(seasonNumber),
     number: seasonNumber,
     open: all.filter(isOpen).map((slot) => toTile(slot.item)),

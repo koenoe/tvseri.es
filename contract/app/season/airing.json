@@ -15,6 +15,53 @@
     "narrow": 1,
     "wide": null
   },
+  "line": [
+    {
+      "episodeNumber": 1,
+      "mark": "open",
+      "weight": 33
+    },
+    {
+      "episodeNumber": 2,
+      "mark": "open",
+      "weight": 34
+    },
+    {
+      "episodeNumber": 3,
+      "mark": "open",
+      "weight": 32
+    },
+    {
+      "episodeNumber": 4,
+      "mark": "unaired",
+      "weight": 35
+    },
+    {
+      "episodeNumber": 5,
+      "mark": "unaired",
+      "weight": 33
+    },
+    {
+      "episodeNumber": 6,
+      "mark": "unaired",
+      "weight": 34
+    },
+    {
+      "episodeNumber": 7,
+      "mark": "unaired",
+      "weight": 33
+    },
+    {
+      "episodeNumber": 8,
+      "mark": "unaired",
+      "weight": 32
+    },
+    {
+      "episodeNumber": 9,
+      "mark": "unaired",
+      "weight": 34
+    }
+  ],
   "name": "Season 5",
   "number": 5,
   "open": [

@@ -11,6 +11,23 @@
   },
   "focus": null,
   "fold": null,
+  "line": [
+    {
+      "episodeNumber": 1,
+      "mark": "rewatched",
+      "weight": 30
+    },
+    {
+      "episodeNumber": 2,
+      "mark": "watched",
+      "weight": 31
+    },
+    {
+      "episodeNumber": 3,
+      "mark": "unknown",
+      "weight": 27
+    }
+  ],
   "name": "Season 2",
   "number": 2,
   "open": [],

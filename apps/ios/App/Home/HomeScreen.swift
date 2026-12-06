@@ -57,8 +57,11 @@ struct HomeScreen: View {
             } action: { _, height in
                 firstScreen = max(0, height)
             }
-            .background(ground(home).ignoresSafeArea())
-            .animation(.easeInOut(duration: 0.4), value: slide)
+            .background {
+                ground(home)
+                    .ignoresSafeArea()
+                    .animation(.easeInOut(duration: 0.4), value: slide)
+            }
         } else if failed {
             FullScreenMessage {
                 Text(.homeUnavailable)

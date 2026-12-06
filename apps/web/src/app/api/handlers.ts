@@ -7,7 +7,7 @@ import isSameOriginRequest, {
   crossSiteRefused,
 } from '@/lib/security/sameOrigin';
 
-import { failed, PRIVATE_CACHE_CONTROL, privateJson } from './_lib/answers';
+import { answerFor, PRIVATE_CACHE_CONTROL, privateJson } from './_lib/answers';
 
 /**
  * What the web's route handlers share: the id check, and for the ones that
@@ -44,9 +44,10 @@ export function viewerRoute<Context>(
 ): (req: NextRequest, context: Context) => Promise<Response> {
   return async (req, context) => {
     const viewer = await getViewer(req);
-    const response = viewer
-      ? await handler(viewer, req, context).catch(failed)
-      : privateJson({ error: 'Unauthorized' }, 401);
+    const response = await answerFor(
+      viewer ?? privateJson({ error: 'Unauthorized' }, 401),
+      (found) => handler(found, req, context),
+    );
     response.headers.set('Cache-Control', PRIVATE_CACHE_CONTROL);
     return response;
   };

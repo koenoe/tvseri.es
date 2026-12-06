@@ -4,6 +4,7 @@ import type { User } from '@tvseri.es/schemas';
 import type { NextRequest } from 'next/server';
 
 import auth from '@/auth';
+import { checkUser } from '@/auth/me';
 import { getViewer, type Viewer } from '@/auth/viewer';
 
 /**
@@ -61,6 +62,21 @@ export async function cookieViewerWithProfile(): Promise<ViewerContext | null> {
     accessToken: session.accessToken,
     id: user.id,
     user: async () => user,
+  };
+}
+
+/**
+ * A native app's viewer, from the Bearer token `appRoute` verified: no
+ * cookie, so the profile is `GET /me` with that token, read on the first ask
+ */
+export function bearerViewer(viewer: Viewer): ViewerContext {
+  return {
+    accessToken: viewer.accessToken,
+    id: viewer.id,
+    user: onFirstAsk(async () => {
+      const checked = await checkUser(viewer.accessToken);
+      return checked.kind === 'user' ? checked.user : null;
+    }),
   };
 }
 

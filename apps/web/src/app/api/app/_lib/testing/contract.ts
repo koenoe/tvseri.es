@@ -1,0 +1,40 @@
+import path from 'node:path';
+
+import { AppErrorSchema, AppMeSchema } from '@tvseri.es/schemas';
+import * as v from 'valibot';
+import { expect } from 'vitest';
+
+/**
+ * The contract the native apps decode, shared with their tests: each
+ * endpoint's strict answer schema, by its folder under `contract/app`
+ * (`error` holds the failed answers every endpoint shares).
+ */
+export const APP_CONTRACT = {
+  error: AppErrorSchema,
+  me: AppMeSchema,
+} as const;
+
+type AppEndpoint = keyof typeof APP_CONTRACT;
+
+/** `contract/` at the repo root */
+export const CONTRACT_DIR = path.resolve(
+  import.meta.dirname,
+  '../../../../../../../../contract',
+);
+
+/**
+ * Parses an answer against its endpoint's strict schema, then holds it as
+ * `contract/app/<endpoint>/<name>.json`, the fixture the apps' tests decode.
+ * Only `vitest -u` rewrites one; a new one is written on a local run, never
+ * in CI, where a missing file fails.
+ */
+export async function expectContract(
+  endpoint: AppEndpoint,
+  name: string,
+  body: unknown,
+): Promise<void> {
+  v.parse(APP_CONTRACT[endpoint], body);
+  await expect(`${JSON.stringify(body, null, 2)}\n`).toMatchFileSnapshot(
+    path.join(CONTRACT_DIR, 'app', endpoint, `${name}.json`),
+  );
+}

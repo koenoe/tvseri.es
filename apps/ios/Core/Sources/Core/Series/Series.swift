@@ -82,6 +82,18 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
         public var title: String
     }
 
+    /// A fact of the hero's meta line, typed so the app picks its icon by
+    /// kind (the web's `HeroMeta`), not by position.
+    public struct MetaFact: Decodable, Sendable, Equatable {
+        public enum Kind: String, OpenEnum {
+            case date, seasons, genres
+            case unknown
+        }
+
+        public var kind: Kind
+        public var text: String
+    }
+
     /// A season in the season menu.
     public struct SeasonOption: Decodable, Sendable, Equatable, Identifiable {
         /// "Season 3", "Specials".
@@ -124,6 +136,8 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
     public var description: String
     /// The hero's meta line: "2022", "5 seasons", "Comedy, Drama".
     public var facts: [String]
+    /// The same line typed by kind; nil in answers cached before it shipped.
+    public var meta: [MetaFact]?
     public var id: Int
     public var imdb: IMDb?
     /// The Information block, in the web's order.

@@ -60,7 +60,7 @@ private struct HeroBlock: View {
         VStack(alignment: .leading, spacing: Spacing.s12) {
             Group {
                 TitleTreatment(series: series)
-                HeroFacts(facts: series.facts)
+                HeroFacts(series: series)
             }
             .frame(maxWidth: blockWidth, alignment: .leading)
             if !series.description.isEmpty {
@@ -96,27 +96,40 @@ private struct HeroBlock: View {
 }
 
 /// The meta line on one line, as the board: year and seasons whole, the
-/// genres giving way with an ellipsis.
+/// genres giving way with an ellipsis. Each fact's icon comes from its kind
+/// (the web's `HeroMeta`: calendar, seasons, tag; none for a kind this build
+/// doesn't know); an answer from before the kinds shipped falls back to the
+/// web's order.
 private struct HeroFacts: View {
-    let facts: [String]
+    let series: Series
 
     var body: some View {
         HStack(spacing: Spacing.metaGap) {
-            ForEach(Array(facts.prefix(3).enumerated()), id: \.offset) { index, fact in
-                MetaItem(text: fact, glyph: Self.glyph(index))
-                    .layoutPriority(index == 2 ? 0 : 1)
+            ForEach(Array(items.prefix(3).enumerated()), id: \.offset) { _, item in
+                MetaItem(text: item.text, glyph: item.glyph)
+                    .layoutPriority(item.shrinks ? 0 : 1)
             }
         }
         .accessibilityElement(children: .combine)
     }
 
-    /// The web draws the year, the seasons and the genres in this order.
-    private static func glyph(_ index: Int) -> Glyph? {
-        switch index {
-        case 0: .calendar13
-        case 1: .season13
-        case 2: .tag13
-        default: nil
+    private var items: [(text: String, glyph: Glyph?, shrinks: Bool)] {
+        if let meta = series.meta {
+            return meta.map { ($0.text, Self.glyph($0.kind), $0.kind == .genres) }
+        }
+        let kinds: [Series.MetaFact.Kind] = [.date, .seasons, .genres]
+        return series.facts.enumerated().map { index, text in
+            let kind = index < kinds.count ? kinds[index] : .unknown
+            return (text, Self.glyph(kind), kind == .genres)
+        }
+    }
+
+    private static func glyph(_ kind: Series.MetaFact.Kind) -> Glyph? {
+        switch kind {
+        case .date: .calendar13
+        case .seasons: .season13
+        case .genres: .tag13
+        case .unknown: nil
         }
     }
 }

@@ -6,6 +6,8 @@ import SwiftUI
 /// Items sit `Spacing.metaGap` apart; pass `MetaItem`s, in order.
 struct MetaRow: View {
     let items: [MetaItem]
+    /// 16 between items; the web's phone Spotlight sets 12 (`gap-3`).
+    var spacing: CGFloat = Spacing.metaGap
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -21,7 +23,7 @@ struct MetaRow: View {
     }
 
     private func line(_ facts: [MetaItem]) -> some View {
-        HStack(spacing: Spacing.metaGap) {
+        HStack(spacing: spacing) {
             ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in
                 fact.fixedSize()
             }

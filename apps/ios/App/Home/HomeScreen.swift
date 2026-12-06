@@ -92,12 +92,11 @@ struct HomeScreen: View {
         return Color(ink: slides[index].color).mix(with: Color(ink: slides[next].color), by: min(max(mix, 0), 1))
     }
 
-    /// 16 under the Spotlight's foot in every pose (Home closed 470 → 486,
-    /// tall 500 → 516, states' signed-out frame 300 → 316), the section gap
-    /// otherwise.
+    /// Under the Spotlight the web's gap to the first header (28 on a
+    /// phone, 40 open wide: `spotlightToSection`), the section gap otherwise.
     private func gap(before index: Int, in home: Home) -> CGFloat {
         let afterSpotlight = index > 0 && home.drawnSections[index - 1].kind == .spotlight
-        return afterSpotlight ? Spacing.s16 : pose.sectionGap
+        return afterSpotlight ? pose.spotlightToSection : pose.sectionGap
     }
 
     private func load() async {

@@ -49,7 +49,7 @@ enum DemoServices {
 
 /// Every request path the demo stack answered, in order: a test's proof
 /// that something did (or didn't) ask the server again.
-final class RequestLog: Sendable {
+nonisolated final class RequestLog: Sendable {
     private let paths = Mutex<[String]>([])
 
     var all: [String] { paths.withLock { $0 } }

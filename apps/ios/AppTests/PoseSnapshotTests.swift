@@ -1,13 +1,12 @@
 import Core
-import SnapshotSupport
 import SwiftUI
 import Testing
 import UIKit
 @testable import tvseries
 
 /// The screens under review (Home, the series page) on the demo
-/// stack (production's answers as recorded, signed out), through
-/// Point-Free's snapshot strategies: open tall (669 × 951) and open wide
+/// stack (production's answers as recorded, signed out), drawn from a
+/// window of each pose's size: open tall (669 × 951) and open wide
 /// (951 × 669), and closed (466 × 678) as a pair, loading beside loaded.
 /// Without the TabView and the series page's system bar: a snapshot window
 /// can't place the Duo's bars (it drew them clipped at the top-left), so the
@@ -78,11 +77,14 @@ struct PoseSnapshotTests {
         window.rootViewController = controller
         window.makeKeyAndVisible()
         defer { window.isHidden = true }
-        try await Task.sleep(for: .milliseconds(800))
-        return await withCheckedContinuation { continuation in
-            Snapshotting<UIViewController, UIImage>.image(drawHierarchyInKeyWindow: true, size: size)
-                .snapshot(controller)
-                .run { continuation.resume(returning: $0) }
+        try await Task.sleep(for: .milliseconds(1200))
+        // The window as drawn on screen, the way the app's frame recorder
+        // takes it: no snapshot strategy that re-hosts the controller and
+        // waits on a callback (a run that hung at the first shot).
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = window.screen.scale
+        return UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
         }
     }
 }

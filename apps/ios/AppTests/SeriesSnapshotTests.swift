@@ -16,23 +16,13 @@ struct SeriesSnapshotTests {
     private nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
     private static let tulsaKing = 153_312
 
-    /// Each pose with the trailing room the boards give the Duo's vertical
-    /// bar (closed and open wide: content ends 98 from the edge, the page's
-    /// 32 inside a 66 inset; held tall the bars are top and bottom). The
-    /// simulator's own insets for a window of this size aren't the device's.
-    private static let poses: [(name: String, size: CGSize, bar: CGFloat)] = [
-        ("closed", CGSize(width: 466, height: 678), 66),
-        ("tall", CGSize(width: 669, height: 951), 0),
-        ("wide", CGSize(width: 951, height: 669), 66),
-    ]
-
     @Test(.enabled(if: folder != nil))
     func thePageScrolledThroughPerPose() async throws {
         let folder = try Self.output()
         await SnapshotArtwork.tulsaKing()
-        for pose in Self.poses {
+        for pose in SnapshotWindow.all {
             try Data().write(to: folder.appending(path: "logs/started-series-\(pose.name)"))
-            let window = try Self.window(size: pose.size, root: Self.page(sheet: nil, mode: .signedOut, bar: pose.bar))
+            let window = try SnapshotWindow.show(Self.page(sheet: nil, mode: .signedOut), in: pose)
             defer { window.isHidden = true }
             try await Task.sleep(for: .seconds(1.5))
             let screens = try await Self.scrollThrough(window)
@@ -47,11 +37,11 @@ struct SeriesSnapshotTests {
     @Test(.enabled(if: folder != nil))
     func theLoadingPagePerPose() async throws {
         let folder = try Self.output()
-        for pose in Self.poses {
-            let window = try Self.window(size: pose.size, root: Self.page(sheet: nil, mode: .loading, bar: pose.bar))
+        for pose in SnapshotWindow.all {
+            let window = try SnapshotWindow.show(Self.page(sheet: nil, mode: .loading), in: pose)
             defer { window.isHidden = true }
             try await Task.sleep(for: .seconds(1))
-            try #require(Self.draw(window).pngData()).write(to: folder.appending(path: "series-\(pose.name)-loading.png"))
+            try #require(SnapshotWindow.draw(window).pngData()).write(to: folder.appending(path: "series-\(pose.name)-loading.png"))
         }
     }
 
@@ -65,14 +55,14 @@ struct SeriesSnapshotTests {
             ("remote", .remote),
             ("episode", .episode(Episode.Ref(seasonNumber: 4, episodeNumber: 1))),
         ]
-        for pose in Self.poses {
+        for pose in SnapshotWindow.all {
             for sheet in sheets {
                 try Data().write(to: folder.appending(path: "logs/started-sheet-\(sheet.name)-\(pose.name)"))
-                let window = try Self.window(size: pose.size, root: Self.page(sheet: sheet.sheet, mode: .signedOut, bar: pose.bar))
+                let window = try SnapshotWindow.show(Self.page(sheet: sheet.sheet, mode: .signedOut), in: pose)
                 defer { window.isHidden = true }
                 // The page, then the sheet's presentation and its pictures.
                 try await Task.sleep(for: .seconds(2.5))
-                try #require(Self.draw(window).pngData()).write(to: folder.appending(path: "sheet-\(sheet.name)-\(pose.name).png"))
+                try #require(SnapshotWindow.draw(window).pngData()).write(to: folder.appending(path: "sheet-\(sheet.name)-\(pose.name).png"))
             }
         }
     }
@@ -87,37 +77,13 @@ struct SeriesSnapshotTests {
 
     /// The series page in its stack, opening `sheet` once the series is in
     /// (Debug's start, `LaunchOptions.openSheet`).
-    private static func page(sheet: SeriesSheet?, mode: DemoServices.Mode, bar: CGFloat) -> some View {
+    private static func page(sheet: SeriesSheet?, mode: DemoServices.Mode) -> some View {
         NavigationStack {
             SeriesScreen(id: tulsaKing)
                 .toolbarVisibility(.hidden, for: .navigationBar)
         }
         .environment(\.launchOptions, LaunchOptions(openSeries: nil, openSheet: sheet))
         .environment(DemoServices.model(mode))
-        .windowLayout()
-        .tint(.white)
-        .safeAreaPadding(.trailing, bar)
-    }
-
-    private static func window(size: CGSize, root: some View) throws -> UIWindow {
-        let controller = UIHostingController(rootView: root)
-        // The simulator's screen insets aren't the Duo's: the page gets only
-        // the bar room each pose's board gives it (`page(bar:)`).
-        controller.safeAreaRegions = []
-        controller.view.backgroundColor = UIColor(named: "Ground")
-        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let window = UIWindow(windowScene: scene)
-        window.frame = CGRect(origin: .zero, size: size)
-        window.rootViewController = controller
-        window.makeKeyAndVisible()
-        return window
-    }
-
-    /// The whole window, presented sheets and inspectors included.
-    private static func draw(_ window: UIWindow) -> UIImage {
-        UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
-            _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
-        }
     }
 
     /// The page's vertical scroll view, a screen at a time from the top to
@@ -137,7 +103,7 @@ struct SeriesSnapshotTests {
         for offset in offsets {
             scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: offset), animated: false)
             try await Task.sleep(for: .seconds(1))
-            screens.append((offset - top, draw(window)))
+            screens.append((offset - top, SnapshotWindow.draw(window)))
         }
         return screens
     }

@@ -349,6 +349,54 @@
         }
       }
     },
+    "episodeAddDate": {
+      "comment": "The episode sheet's record row: opens the date panel (signed out: sign in).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a date"
+          }
+        }
+      }
+    },
+    "episodeMarkWatched": {
+      "comment": "Spoken label of the episode sheet's eye. %@ is the episode code (S04E01).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · Mark watched (just now)"
+          }
+        }
+      }
+    },
+    "episodeNotWatchedYet": {
+      "comment": "The episode sheet's record line with no watch.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not watched yet"
+          }
+        }
+      }
+    },
+    "episodeSeeFullHistory": {
+      "comment": "The episode sheet's record row: opens Watch history (signed out: sign in).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See full history"
+          }
+        }
+      }
+    },
     "episodeUnavailable": {
       "comment": "The episode sheet when its read failed.",
       "extractionState": "manual",

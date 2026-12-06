@@ -1,89 +1,95 @@
 import Core
 import SwiftUI
 
-/// The episode's words: the series' logo, where it sits ("Season 4 ·
-/// Episode 1 of 10"), its title, date, length and rating, the overview, and
-/// the credits. Open wide the facts take the left display and the credits
-/// the right, the fold as the gutter.
+/// The episode sheet's content, from the board's three Episode frames
+/// (`EpisodeView.tsx` for the parts):
+/// - open wide: the facts at the foot of the left display with the record
+///   row under them, the credits rolling on the right, the fold as the
+///   gutter;
+/// - closed and tall: room for the still, then the facts, the credits as a
+///   masked scroller filling the rest, and the record row floating at the
+///   foot (the web's phone bar).
+///
+/// The credits box is the only vertical scroller, so nothing above it
+/// competes for the finger; when the facts alone outgrow the sheet the whole
+/// sheet becomes one scroller instead.
 struct EpisodeDetails: View {
     let series: Series
     let episode: Episode
 
+    @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
+    @Environment(\.leadingPane) private var leadingPane
+    @State private var sheetWidth: CGFloat = 0
+
+    /// Closed and tall, the room above the words where the still shows
+    /// (the board's 150 pt under the bar; the web's 300 px band less its
+    /// 100 px overlap, less the bar). It shrinks first when the sheet is
+    /// short (`EpisodeLayout`).
+    private static let stillRoom: CGFloat = 150
+    /// The least the credits box keeps before the sheet falls back to one
+    /// scroller: four of its lines.
+    private static let minCredits: CGFloat = Spacing.s64 + Spacing.s32
 
     var body: some View {
-        ScrollView {
-            FoldPanes(stackSpacing: Spacing.s32) {
-                facts
-            } trailing: {
-                CreditsRoll(credits: episode.credits)
+        let wide = pose == .wide
+        // Signed out the web draws its record stub too (seeded with the
+        // series' facts); every action in it asks to sign in, as the hero's
+        // circles do. Signed in it waits for the marking routes.
+        let record = model.phase != .signedIn
+        let floatingRecord = record && !wide
+        ViewThatFits(in: .vertical) {
+            EpisodeLayout(split: wide ? split : nil, lead: Self.stillRoom, gap: Spacing.s16, minCredits: Self.minCredits) {
+                facts(record: record && wide)
+                    // With the layout's 16 below: the web's 44 px foot margin.
+                    .padding(.bottom, wide ? Spacing.s24 : 0)
+                CreditsRoll(credits: episode.credits, wide: wide)
+                    // The board's 358 pt roll in the 424 pt right pane.
+                    .padding(.trailing, wide ? Spacing.s64 : 0)
             }
-            .padding(.horizontal, Spacing.s24)
-            .padding(.top, pose == .wide ? Spacing.s48 : 160)
-            .padding(.bottom, Spacing.s32)
-        }
-        .scrollIndicators(.hidden)
-    }
-
-    private var facts: some View {
-        VStack(alignment: .leading, spacing: Spacing.s12) {
-            if !series.art.logo.isEmpty {
-                Picture(series.art.logo, .logo)
-                    .frame(width: 122, height: 20, alignment: .leading)
-                    .accessibilityLabel(series.title)
-            }
-            HStack(spacing: Spacing.s16) {
-                MetaItem(text: episode.season, glyph: .season13)
-                MetaItem(text: episode.position, glyph: .tag13)
-            }
-            Text(episode.title)
-                .kitFont(.title1)
-                .foregroundStyle(.white)
-                .accessibilityAddTraits(.isHeader)
-            HStack(spacing: Spacing.s16) {
-                if !episode.airDateText.isEmpty { MetaItem(text: episode.airDateText, glyph: .calendar13) }
-                if !episode.runtime.isEmpty { MetaItem(text: episode.runtime, glyph: .clock13) }
-                MetaItem(text: episode.rating.text, glyph: .star13, color: .white.opacity(episode.rating.rated ? 0.6 : 0.4))
-            }
-            if !episode.description.isEmpty {
-                Text(episode.description)
-                    .kitFont(.bodySm)
-                    .foregroundStyle(.white.opacity(0.8))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, Spacing.s4)
-            }
-        }
-    }
-}
-
-/// The credits as the web's roll, in text: each role's heading, then the
-/// people, a character beside each actor.
-private struct CreditsRoll: View {
-    let credits: [Episode.Credit]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.s24) {
-            ForEach(Array(credits.enumerated()), id: \.offset) { _, credit in
-                VStack(alignment: .leading, spacing: Spacing.s8) {
-                    Text(credit.role.uppercased())
-                        .kitFont(.overline)
-                        .foregroundStyle(.white.opacity(0.6))
-                        .accessibilityAddTraits(.isHeader)
-                    Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: Spacing.s16, verticalSpacing: Spacing.s6) {
-                        ForEach(credit.people) { person in
-                            GridRow {
-                                Text(person.name)
-                                    .kitFont(.bodySm)
-                                    .foregroundStyle(.white)
-                                Text(person.role)
-                                    .kitFont(.bodySm)
-                                    .foregroundStyle(.white.opacity(0.6))
-                            }
-                            .accessibilityElement(children: .combine)
-                        }
-                    }
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.s32) {
+                    facts(record: record && wide)
+                        .padding(.top, wide ? 0 : Self.stillRoom)
+                    CreditBlocks(credits: episode.credits, wide: false)
                 }
             }
+            .scrollIndicators(.hidden)
+            .accessibilityIdentifier("episode-credits")
         }
+        .padding(.horizontal, wide ? Spacing.s24 : Spacing.page)
+        .padding(.bottom, floatingRecord ? 0 : Spacing.s16)
+        .safeAreaInset(edge: .bottom, spacing: Spacing.s16) {
+            if floatingRecord {
+                EpisodeRecordRow(episode: episode, fill: floatingFill)
+                    .padding(.horizontal, Spacing.page)
+                    // With the home indicator's inset, about the board's
+                    // 32 pt from the sheet's foot.
+                    .padding(.bottom, Spacing.s12)
+            }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { sheetWidth = $0 }
+    }
+
+    private func facts(record: Bool) -> some View {
+        EpisodeFacts(series: series, episode: episode, record: record)
+    }
+
+    /// Open wide, the facts' width: from the sheet's leading padding to the
+    /// fold band. The window's `leadingPane` is for content at the window's
+    /// page margin; the sheet has its own origin, centred on the window, so
+    /// the fold is its middle. The window's value stands in until the sheet
+    /// has been measured.
+    private var split: CGFloat {
+        guard sheetWidth > 0 else { return leadingPane ?? 0 }
+        return max(0, sheetWidth / 2 - Spacing.foldGap / 2 - Spacing.s24)
+    }
+
+    /// The floating record row's solid fill: the closed ground (page colour
+    /// 70% + black) 92% + white, so the credits never show through.
+    private var floatingFill: Color {
+        Color(ink: series.art.backdropColor)
+            .mix(with: .black, by: 0.3, in: .device)
+            .mix(with: .white, by: 0.08, in: .device)
     }
 }

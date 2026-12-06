@@ -37,8 +37,6 @@ private struct SeriesContent: View {
     @State private var sheet: SeriesSheet?
     @Namespace private var episodes
     @Environment(\.pose) private var pose
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    @State private var windowWidth: CGFloat = 0
     #if DEBUG
     @Environment(\.launchOptions) private var launchOptions
     #endif
@@ -59,20 +57,11 @@ private struct SeriesContent: View {
             .sheet(item: sheetShown) { sheet in
                 sheetContent(sheet)
             }
-            // Open wide, Cast & crew and Synopsis are the page's inspector,
-            // starting right of the fold (Overlays · Panels); one at a time,
-            // Read more swapping its content.
-            .inspector(isPresented: inspectorShown) {
-                Group {
-                    if let sheet {
-                        sheetContent(sheet)
-                    }
-                }
-                .inspectorColumnWidth(ideal: max(320, windowWidth / 2 - Spacing.foldGap / 2))
-            }
-            .onGeometryChange(for: CGFloat.self) { proxy in
-                proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing
-            } action: { windowWidth = $0 }
+            // Cast & crew and Synopsis stay sheets open wide too for now: an
+            // `.inspector` on this zoom-pushed page is a suspect in the P0
+            // where Read more popped back to a dead Home (6 Dec). Overlays ·
+            // Panels' inspector returns once it's hosted where it can't
+            // disturb the stack (shell).
             #if DEBUG
             // Debug's start: `-TVSOpenEpisode 4:1` or `-TVSOpenSheet credits`
             // opens that sheet once the series is in (UI tests, snapshots).
@@ -105,12 +94,10 @@ private struct SeriesContent: View {
         .animation(.easeOut(duration: 0.3), value: page.series == nil)
     }
 
-    /// Open wide the panels go to the inspector; every other sheet, and
-    /// every sheet closed and held tall, is a sheet.
+    /// Every sheet but the Remote open wide (its popover there).
     private var sheetShown: Binding<SeriesSheet?> {
         Binding {
             guard let sheet else { return nil }
-            if sheet.isPanel, panelsInInspector { return nil }
             return pose == .wide && sheet == .remote ? nil : sheet
         } set: { sheet = $0 }
     }
@@ -120,21 +107,6 @@ private struct SeriesContent: View {
             pose == .wide && sheet == .remote
         } set: { shown in
             if !shown, sheet == .remote { sheet = nil }
-        }
-    }
-
-    /// The panels are the inspector open wide at regular width (the Duo's
-    /// inner display); where the window is compact they stay sheets, which
-    /// is what the inspector itself would become there.
-    private var panelsInInspector: Bool {
-        pose == .wide && sizeClass == .regular
-    }
-
-    private var inspectorShown: Binding<Bool> {
-        Binding {
-            panelsInInspector && sheet?.isPanel == true
-        } set: { shown in
-            if !shown { sheet = nil }
         }
     }
 

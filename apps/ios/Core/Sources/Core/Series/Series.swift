@@ -106,7 +106,7 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
         /// "10 episodes", "Announced", "No date yet"). A menu draws no
         /// colour, so a pink state is plain words here.
         public var menuSubtitle: String {
-            let count = sub.components(separatedBy: " · ").last ?? sub
+            let count = sub.split(separator: " · ").last.map(String.init) ?? sub
             guard let state, !state.isEmpty else { return count }
             return "\(state) · \(count)"
         }

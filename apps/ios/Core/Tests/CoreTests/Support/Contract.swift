@@ -1,15 +1,11 @@
 import Foundation
 
 /// The contract fixtures the server's tests write (`contract/app`) and the
-/// hand-written answers from a later server (`contract/app-future`).
-///
-/// TEMPORARY: until the server half (branch ios/slice0-server) merges, its
-/// fixtures are copied into `TemporaryContract/` beside this file (from its
-/// commit 41537452e). Once `contract/` exists at the repo root it is used
-/// instead, and `TemporaryContract/` should be deleted.
+/// hand-written answers from a later server (`contract/app-future`), at the
+/// repo root, so both sides test against the same files.
 enum Contract {
     static var root: URL {
-        let repoContract = URL(filePath: #filePath)
+        URL(filePath: #filePath)
             .deletingLastPathComponent() // Support
             .deletingLastPathComponent() // CoreTests
             .deletingLastPathComponent() // Tests
@@ -18,13 +14,6 @@ enum Contract {
             .deletingLastPathComponent() // apps
             .deletingLastPathComponent() // repo root
             .appending(path: "contract")
-        if FileManager.default.fileExists(atPath: repoContract.path()) {
-            return repoContract
-        }
-        return URL(filePath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .appending(path: "TemporaryContract")
     }
 
     /// Every `.json` file for one endpoint, in `app` or `app-future`.

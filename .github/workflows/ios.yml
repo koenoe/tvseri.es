@@ -110,15 +110,12 @@ jobs:
             -derivedDataPath DerivedData \
             CODE_SIGNING_ALLOWED=NO
 
-      # App Review refuses a build without it (required-reason APIs)
-      - name: The built app carries its privacy manifest
+      # App Review refuses a build without its privacy manifest (required-reason APIs)
+      - name: Check the built app
         run: |
           app=$(find apps/ios/DerivedData/Build/Products -maxdepth 2 -path '*iphonesimulator/*.app' | head -n 1)
           if [ -z "$app" ]; then
             echo "::error::No .app in the build products"
             exit 1
           fi
-          if [ ! -f "$app/PrivacyInfo.xcprivacy" ]; then
-            echo "::error::$app has no PrivacyInfo.xcprivacy"
-            exit 1
-          fi
+          apps/ios/scripts/check-built-app.sh "$app"

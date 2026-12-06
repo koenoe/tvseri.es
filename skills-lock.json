@@ -59,6 +59,14 @@
       "source": "aws/agent-toolkit-for-aws",
       "sourceType": "github"
     },
+    "baseline-ui": {
+      "commit": "aa3806d9817883d1c9d7a0a31d14d22d2da06571",
+      "computedHash": "a7336b9eab7479fb012abc59030fcd9736a31fc6c7cffc0dd9f90b36e34861aa",
+      "installMode": "copy",
+      "skillPath": "skills/baseline-ui/SKILL.md",
+      "source": "ibelick/skills",
+      "sourceType": "github"
+    },
     "break-ui": {
       "commit": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
       "computedHash": "f089f3663e197fb4e106249df70e815a96e3236520a2e1c0919d1694816baca8",
@@ -91,6 +99,14 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
+    "component-canvas": {
+      "commit": "aa3806d9817883d1c9d7a0a31d14d22d2da06571",
+      "computedHash": "9421fe57a5026408838ef15c9dd16d73ccd6fdfed90de345faa26d17499f5771",
+      "installMode": "copy",
+      "skillPath": "skills/component-canvas/SKILL.md",
+      "source": "ibelick/skills",
+      "sourceType": "github"
+    },
     "connecting-lambda-to-dynamodb": {
       "computedHash": "",
       "skillPath": "skills/specialized-skills/serverless-skills/connecting-lambda-to-dynamodb/SKILL.md",
@@ -103,10 +119,34 @@
       "source": "addyosmani/web-quality-skills",
       "sourceType": "github"
     },
+    "create-canvas": {
+      "commit": "aa3806d9817883d1c9d7a0a31d14d22d2da06571",
+      "computedHash": "b0d276b1711150ec106060d2f5d88c053246e24057a0d575193079976eb97348",
+      "installMode": "copy",
+      "skillPath": "skills/create-canvas/SKILL.md",
+      "source": "ibelick/skills",
+      "sourceType": "github"
+    },
+    "create-design-md": {
+      "commit": "aa3806d9817883d1c9d7a0a31d14d22d2da06571",
+      "computedHash": "2fd65eb377fb0081ae1eb9217856f1dbe5de0f0b5607c6df8f3349708a664ecb",
+      "installMode": "copy",
+      "skillPath": "skills/create-design-md/SKILL.md",
+      "source": "ibelick/skills",
+      "sourceType": "github"
+    },
     "debugging-lambda-timeouts": {
       "computedHash": "",
       "skillPath": "skills/specialized-skills/serverless-skills/debugging-lambda-timeouts/SKILL.md",
       "source": "aws/agent-toolkit-for-aws",
+      "sourceType": "github"
+    },
+    "device-frames": {
+      "commit": "aa3806d9817883d1c9d7a0a31d14d22d2da06571",
+      "computedHash": "fb373ad850c221c406bd44eb1126a2cacabc8a48741f18264e7f9f8d73be1499",
+      "installMode": "copy",
+      "skillPath": "skills/device-frames/SKILL.md",
+      "source": "ibelick/skills",
       "sourceType": "github"
     },
     "diagnosing-bugs": {
@@ -128,6 +168,22 @@
       "source": "emilkowalski/skills",
       "sourceType": "github"
     },
+    "extract-taste": {
+      "commit": "aa3806d9817883d1c9d7a0a31d14d22d2da06571",
+      "computedHash": "3caa7f26de31c3e5dab5562b8c6ddf9063d0ce5f09114a6495821e811c3a0764",
+      "installMode": "copy",
+      "skillPath": "skills/extract-taste/SKILL.md",
+      "source": "ibelick/skills",
+      "sourceType": "github"
+    },
+    "filming-software": {
+      "commit": "aa3806d9817883d1c9d7a0a31d14d22d2da06571",
+      "computedHash": "07d66b9211a3b554101fd9279a5a37d0bac5b2b4494fd460847d3d8d3249f212",
+      "installMode": "copy",
+      "skillPath": "skills/filming-software/SKILL.md",
+      "source": "ibelick/skills",
+      "sourceType": "github"
+    },
     "find-animation-opportunities": {
       "commit": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
       "computedHash": "9ec1c8c622b2c3caf9bda1712440e25dd4f9bc6da1207db4fa80b784aa319186",
@@ -140,6 +196,30 @@
       "computedHash": "793dcba8da9e496154aafad4619f16bb1aeedf563e8c0491de1574f97ca8e3ea",
       "skillPath": "skills/fix-layout-shift/SKILL.md",
       "source": "emilkowalski/skills",
+      "sourceType": "github"
+    },
+    "fixing-accessibility": {
+      "commit": "aa3806d9817883d1c9d7a0a31d14d22d2da06571",
+      "computedHash": "50fe52aae0661c5aef2d1ed868bbfcda877ce96a6ec16ffa1c8a77dc83ea9695",
+      "installMode": "copy",
+      "skillPath": "skills/fixing-accessibility/SKILL.md",
+      "source": "ibelick/skills",
+      "sourceType": "github"
+    },
+    "fixing-metadata": {
+      "commit": "aa3806d9817883d1c9d7a0a31d14d22d2da06571",
+      "computedHash": "b71eee5b670eb1b55ff5f62d65a3e6eed642faf1ade02fb79c2d6c03b36938e2",
+      "installMode": "copy",
+      "skillPath": "skills/fixing-metadata/SKILL.md",
+      "source": "ibelick/skills",
+      "sourceType": "github"
+    },
+    "fixing-motion-performance": {
+      "commit": "aa3806d9817883d1c9d7a0a31d14d22d2da06571",
+      "computedHash": "f9d9c68f117fdf33701fc8b103bfefda48903aa68bef70e157ae8f455c954daa",
+      "installMode": "copy",
+      "skillPath": "skills/fixing-motion-performance/SKILL.md",
+      "source": "ibelick/skills",
       "sourceType": "github"
     },
     "gestures": {
@@ -192,6 +272,14 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
+    "improve-ui": {
+      "commit": "aa3806d9817883d1c9d7a0a31d14d22d2da06571",
+      "computedHash": "7f913010ca7e6b5c224d928d4f2500438d7daacebb25f00e2f4df3bed513d51d",
+      "installMode": "copy",
+      "skillPath": "skills/improve-ui/SKILL.md",
+      "source": "ibelick/skills",
+      "sourceType": "github"
+    },
     "learn-taste": {
       "commit": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
       "computedHash": "edaec540d02abdad48727b7d769574d0ee42e79304826c899a7aba90ef0197c1",
@@ -242,6 +330,14 @@
       "source": "addyosmani/web-quality-skills",
       "sourceType": "github"
     },
+    "photographing-software": {
+      "commit": "aa3806d9817883d1c9d7a0a31d14d22d2da06571",
+      "computedHash": "85b404202451bd350583b5eeac72106c3f9ec221a9f4bd110c9335e25b828a2d",
+      "installMode": "copy",
+      "skillPath": "skills/photographing-software/SKILL.md",
+      "source": "ibelick/skills",
+      "sourceType": "github"
+    },
     "pr": {
       "computedHash": "",
       "skillPath": "skills/engineering/pr/SKILL.md",
@@ -278,6 +374,14 @@
       "computedHash": "",
       "skillPath": "skills/.curated/security-best-practices/SKILL.md",
       "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "session-reels": {
+      "commit": "aa3806d9817883d1c9d7a0a31d14d22d2da06571",
+      "computedHash": "e8fea256729452fd98222a4404fadc2193185ec2731188e87617c40b17c61b42",
+      "installMode": "copy",
+      "skillPath": "skills/session-reels/SKILL.md",
+      "source": "ibelick/skills",
       "sourceType": "github"
     },
     "shadcn": {
@@ -326,6 +430,14 @@
       "computedHash": "",
       "skillPath": "plugins/javascript-typescript/skills/typescript-advanced-types/SKILL.md",
       "source": "wshobson/agents",
+      "sourceType": "github"
+    },
+    "ui-skills-root": {
+      "commit": "aa3806d9817883d1c9d7a0a31d14d22d2da06571",
+      "computedHash": "1eb4241459d13315bb10930554de1ad20bf74568bd5d0f10f4cc0edee1b72439",
+      "installMode": "copy",
+      "skillPath": "skills/ui-skills-root/SKILL.md",
+      "source": "ibelick/skills",
       "sourceType": "github"
     },
     "valibot": {

@@ -81,7 +81,14 @@ jobs:
       # The SDK the app targets: Xcode 27.2 builds for the iOS 27.2 simulator
       - name: Xcode 27.2
         run: |
-          sudo xcode-select --switch /Applications/Xcode_27.2.app
+          # The runner image names its Xcodes Xcode_<version>.app; take the
+          # newest 27.x (the app targets iOS 27.1), or say what the image has
+          xcode=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -n 1)
+          if [ -z "$xcode" ]; then
+            echo "::error::No Xcode 27 on this runner; it has: $(ls -d /Applications/Xcode*.app | xargs -n1 basename | tr '\n' ' ')"
+            exit 1
+          fi
+          sudo xcode-select --switch "$xcode"
           xcodebuild -version
 
       # Core holds no UIKit or SwiftUI, so its tests run on the Mac itself;

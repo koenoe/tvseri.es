@@ -142,7 +142,7 @@ The web's components, translated one to one; custom only where nothing native ex
 | Cast faces | 56 pt faces (48 closed and tall), 2 pt ring, "+N"; tap opens Cast & crew | `.contextMenu(menuItems:preview:)` on long press |
 | Date panel | inline in its host, never a sheet; a tap applies, Undo in the toast; our own month grid (Monday first, 44 pt slots) | custom, not `UICalendarView` |
 | Toast | the web's: Undo, errors with Try again, 6 s, one at a time; glass capsule in its own window, clear of the bar and fold | window-level overlay |
-| Context menu | long press on every series tile, art as preview; the Remote's actions in its order, unavailable ones hidden | `.contextMenu(menuItems:preview:)` |
+| Context menu | long press on every series tile (posters, backdrop tiles, tickets, the pick card): the tile itself lifts as the preview, in its own radius; the Remote's keys (`RemoteKey`) in its order and groups (Watched next episode · Edit watch history…, favourites, watchlist · Wait, Stopped watching), our line icons leading, unavailable keys hidden; signed out the web's four keys, each asking to sign in; signed in none until marking lands | `.seriesContextMenu(in:)`: `.contentShape(.contextMenuPreview, _:)` + `.contextMenu` |
 | Remote keys | the web's BigKey, KeyButton, WideKey, KeyRow, in the `remote-surface` steps | custom `ButtonStyle` / `ToggleStyle` |
 | Empty | the web's words | `ContentUnavailableView` |
 | Confirm | destructive role, sentence case | `confirmationDialog` |

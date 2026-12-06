@@ -170,7 +170,7 @@ jobs:
             -derivedDataPath DerivedData \
             CODE_SIGNING_ALLOWED=NO -quiet
           status=0
-          for suite in UITests/WidePushTests AppTests/PoseSnapshotTests; do
+          for suite in UITests/WidePushTests UITests/ContextMenuTests AppTests/PoseSnapshotTests; do
             label=$(basename "$suite")
             scripts/test-with-watchdog.sh "$label" 8 "$TEST_RUNNER_SNAPSHOT_DIR/logs" -- \
               xcodebuild test-without-building \

@@ -26,6 +26,7 @@ struct PickOneCard: View {
                 }
                 .buttonStyle(TileButton())
                 .seriesZoomSource(route)
+                .seriesContextMenu(in: .rect(cornerRadius: 12))
                 .accessibilityLabel(tile.title)
             } trailing: {
                 VStack(alignment: .leading, spacing: Spacing.s12) {

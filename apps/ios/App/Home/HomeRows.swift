@@ -63,6 +63,7 @@ private struct BackdropTile: View {
         }
         .buttonStyle(TileButton())
         .seriesZoomSource(route)
+        .seriesContextMenu(in: .rect(cornerRadius: 12))
         .accessibilityElement(children: .combine)
     }
 }
@@ -121,6 +122,7 @@ private struct PremiereTicket: View {
         }
         .buttonStyle(TileButton())
         .seriesZoomSource(route)
+        .seriesContextMenu(in: .rect(cornerRadius: 12))
         .accessibilityElement(children: .combine)
     }
 

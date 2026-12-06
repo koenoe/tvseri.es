@@ -325,6 +325,18 @@
         }
       }
     },
+    "editWatchHistoryMenu": {
+      "comment": "The Remote's Edit watch history key as a context menu item: the ellipsis says it opens the editor (HIG Menus).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit watch history…"
+          }
+        }
+      }
+    },
     "episodeUnavailable": {
       "comment": "The episode sheet when its read failed.",
       "extractionState": "manual",

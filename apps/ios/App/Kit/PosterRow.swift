@@ -56,6 +56,7 @@ struct PosterRow: View {
         }
         .buttonStyle(TileButton())
         .seriesZoomSource(route)
+        .seriesContextMenu(in: .rect(cornerRadius: 10))
         .accessibilityLabel(item.title)
     }
 }

@@ -25,21 +25,30 @@ jobs:
   # `e2e / e2e (N)` are required, so a red one would otherwise merge. Runs
   # when a need failed or was cancelled too: a skipped required check counts
   # as passed, and a cancelled re-run of a red gate would otherwise leave the
-  # e2e contexts green from the first attempt and this one skipped
+  # e2e contexts green from the first attempt and this one skipped. The
+  # iOS run (ios.yml) counts as passed when its Xcode job was skipped: a
+  # PR that touches neither the app nor its contract
   checks:
-    needs: [gate, e2e]
+    needs: [gate, e2e, ios]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
     steps:
-      - name: The gate and every e2e job passed
+      - name: The gate, every e2e job and the iOS run passed
         env:
           GATE: ${{ needs.gate.result }}
           E2E: ${{ needs.e2e.result }}
-        run: test "$GATE" = success && test "$E2E" = success
+          IOS: ${{ needs.ios.result }}
+        run: test "$GATE" = success && test "$E2E" = success && test "$IOS" = success
 
   # The web's Playwright suite (e2e-suite.yml, which the deploy runs too). Its
   # shards report as `e2e / e2e (N)`: the main ruleset requires those names
   e2e:
     uses: ./.github/workflows/e2e-suite.yml
+
+  # The iOS app and its contract (ios.yml): its Xcode job runs only when
+  # apps/ios or contract/ changed, so a web-only PR waits only for a short
+  # Linux job here
+  ios:
+    uses: ./.github/workflows/ios.yml

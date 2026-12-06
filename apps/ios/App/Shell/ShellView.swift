@@ -35,7 +35,9 @@ struct ShellView: View {
             Tab(value: AppTab.search, role: .search) {
                 SearchRoot(query: $query)
             } label: {
-                Label(.search, glyph: .search22, bold: bold)
+                // The system's own search symbol: the search tab is drawn by
+                // the system as its own circle.
+                Label(.search, systemImage: "magnifyingglass")
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)

@@ -41,7 +41,7 @@ struct HeroShade: View {
 
     private func ambient(_ recipe: Recipe, ink: Color) -> some View {
         let box = height + recipe.reach
-        return Picture(backdrop, .backdrop)
+        return Picture(Self.ambientSource(backdrop), .backdrop)
             .frame(height: box)
             .frame(maxWidth: .infinity)
             .scaleEffect(1.18)
@@ -92,6 +92,16 @@ struct HeroShade: View {
         }
         .frame(height: box)
         .frame(height: height, alignment: .top)
+    }
+
+    /// The web's `ambientSource`: TMDB's 300 px backdrop. Blurred and scaled
+    /// up it looks the same as the full file, costs a twentieth of it and
+    /// blurs a tiny bitmap. Anything not from TMDB as it is.
+    static func ambientSource(_ url: String) -> String {
+        guard url.hasPrefix("https://image.tmdb.org/t/p/"),
+              let size = url.dropFirst("https://image.tmdb.org/t/p/".count).split(separator: "/").first
+        else { return url }
+        return url.replacingOccurrences(of: "/t/p/\(size)/", with: "/t/p/w300/")
     }
 
     private func stops(_ stops: [(Double, Double)], from: UnitPoint = .top, to: UnitPoint = .bottom, color: (Double) -> Color) -> LinearGradient {

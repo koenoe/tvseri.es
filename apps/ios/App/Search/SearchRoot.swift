@@ -18,6 +18,11 @@ struct SearchRoot: View {
                 .navigationTitle(Text(.search))
                 .toolbarTitleDisplayMode(.inline)
                 .toolbar {
+                    if verticalEdge == nil {
+                        // Held tall the field sits at the foot, where the
+                        // tab bar was, right above the keyboard.
+                        DefaultToolbarItem(kind: .search, placement: .bottomBar)
+                    }
                     // Centred over the panel, dark on white, as the board.
                     ToolbarItem(placement: .principal) {
                         Text(.search)
@@ -30,8 +35,10 @@ struct SearchRoot: View {
         .searchable(text: $query, placement: placement, prompt: Text(.searchPrompt))
     }
 
+    /// Never top right (Search board): under the title with the vertical
+    /// bar, at the foot held tall (SearchScreen's bottom-bar search item).
     private var placement: SearchFieldPlacement {
-        verticalEdge == nil ? .automatic : .navigationBarDrawer(displayMode: .always)
+        verticalEdge == nil ? .toolbar : .navigationBarDrawer(displayMode: .always)
     }
 }
 

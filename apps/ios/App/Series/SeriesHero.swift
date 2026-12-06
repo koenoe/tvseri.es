@@ -25,7 +25,9 @@ struct SeriesHero: View {
         .frame(maxWidth: .infinity, minHeight: firstScreen, alignment: .bottomLeading)
         .background(alignment: .top) {
             HeroArt(backdrop: series.art.backdrop, color: series.art.backdropColor, height: artHeight)
-                // Edge to edge, under the vertical bar's glass.
+                // Edge to edge under the vertical bar's glass. Not
+                // backgroundExtensionEffect (TOKENS.md §2): it clips to the
+                // band, cutting the web shade's glow off in a hard line.
                 .ignoresSafeArea(.container, edges: .horizontal)
         }
     }
@@ -71,14 +73,16 @@ private struct HeroBlock: View {
     }
 }
 
-/// The meta line: year, seasons, genres, each with its small line symbol.
+/// The meta line on one line, as the board: year and seasons whole, the
+/// genres giving way with an ellipsis.
 private struct HeroFacts: View {
     let facts: [String]
 
     var body: some View {
-        FlowLayout(spacing: Spacing.s16, lineSpacing: Spacing.s4) {
-            ForEach(Array(facts.enumerated()), id: \.offset) { index, fact in
+        HStack(spacing: Spacing.s16) {
+            ForEach(Array(facts.prefix(3).enumerated()), id: \.offset) { index, fact in
                 MetaItem(text: fact, glyph: Self.glyph(index))
+                    .layoutPriority(index == 2 ? 0 : 1)
             }
         }
         .accessibilityElement(children: .combine)

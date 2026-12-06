@@ -56,11 +56,15 @@ struct SignedOutScreen: View {
             .frame(maxWidth: .infinity, maxHeight: pose == .wide ? .infinity : nil)
             .clipped()
             .overlay {
-                // The web's scrims: the still fades into its ground below,
-                // and open wide behind the words on the left.
-                LinearGradient(colors: [Self.ground.opacity(0), Self.ground], startPoint: .center, endPoint: .bottom)
+                // The web's still scrims (error/scrims.ts) in the still's
+                // ground: the top's, then from the foot (phone) or the left
+                // and the foot (desktop, open wide).
+                LinearGradient(stops: [.init(color: .black.opacity(0.5), location: 0), .init(color: .black.opacity(0), location: 0.2)], startPoint: .top, endPoint: .bottom)
                 if pose == .wide {
-                    LinearGradient(colors: [Self.ground.opacity(0.9), Self.ground.opacity(0)], startPoint: .leading, endPoint: .center)
+                    LinearGradient(stops: [.init(color: Self.ground.opacity(0.95), location: 0), .init(color: Self.ground.opacity(0.86), location: 0.32), .init(color: Self.ground.opacity(0), location: 0.64)], startPoint: .leading, endPoint: .trailing)
+                    LinearGradient(stops: [.init(color: Self.ground.opacity(0.92), location: 0), .init(color: Self.ground.opacity(0), location: 0.44)], startPoint: .bottom, endPoint: .top)
+                } else {
+                    LinearGradient(stops: [.init(color: Self.ground, location: 0), .init(color: Self.ground.opacity(0.9), location: 0.36), .init(color: Self.ground.opacity(0), location: 0.74)], startPoint: .bottom, endPoint: .top)
                 }
             }
             .ignoresSafeArea()
@@ -94,10 +98,11 @@ private struct SignedOutWords: View {
                         .foregroundStyle(.white)
                         .padding(.horizontal, Spacing.s8)
                         .frame(minWidth: 54, minHeight: 22)
-                        .background(.white.opacity(0.1), in: .rect(cornerRadius: 6))
+                        .background(.white.opacity(0.16), in: .rect(cornerRadius: 6))
                     Text(.signedOutKicker)
-                        .kitFont(.meta)
-                        .foregroundStyle(.white.opacity(0.6))
+                        .kitFont(.overline)
+                        .textCase(.uppercase)
+                        .foregroundStyle(.white.opacity(0.8))
                 }
                 Text(.signedOutTitle)
                     .kitFont(.title1)
@@ -134,7 +139,7 @@ private struct StillCredit: View {
                 .kitFont(.bodySm)
                 .foregroundStyle(.white.opacity(0.8))
             Text(.stillCheersCredit)
-                .kitFont(.meta)
+                .kitFont(.caption)
                 .foregroundStyle(.white.opacity(0.6))
         }
         .accessibilityElement(children: .combine)

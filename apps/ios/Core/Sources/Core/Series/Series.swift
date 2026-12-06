@@ -52,6 +52,30 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
         }
     }
 
+    /// The network, as Information draws it (the web's `Network`): its
+    /// wordmark in a 96 × 32 box, or its name without one.
+    public struct Network: Decodable, Sendable, Equatable {
+        public var id: Int
+        /// TMDB's wide wordmark, '' without one.
+        public var logo: String
+        public var name: String
+        /// True: draw the wordmark white. False: it can't be whitened (a
+        /// filled block), so it keeps its colours on a light chip.
+        public var silhouette: Bool
+
+        private enum CodingKeys: String, CodingKey {
+            case id, logo, name, silhouette
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            id = try container.decode(Int.self, forKey: .id)
+            logo = try container.decodeIfPresent(String.self, forKey: .logo) ?? ""
+            name = try container.decode(String.self, forKey: .name)
+            silhouette = try container.decodeIfPresent(Bool.self, forKey: .silhouette) ?? true
+        }
+    }
+
     public struct Recommendation: Decodable, Sendable, Equatable, Identifiable {
         public var id: Int
         public var poster: String
@@ -65,16 +89,26 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
         public var number: Int
         /// "2024 · 10 episodes", "Announced", "No date yet".
         public var sub: String
+        /// The row's state, viewer-free signed out: the airing next episode
+        /// and weekday ("E04 Fri") or the announced year ("2027"), else ''.
+        /// Absent from answers cached before the field shipped.
+        public var state: String?
+        /// The state's tone: default, done or pink.
+        public var tone: String?
+        /// The row's spoken label ("Season 5, airing, next episode 4 on Fri").
+        public var label: String?
 
         public var id: Int { number }
 
-        /// The season menu row's subtitle (Overlays · Menus): the count
-        /// without the year, which the season header already shows ("10
-        /// episodes", "Announced", "No date yet"). The board puts the
-        /// viewer's state first ("Watched · 9 episodes"); the series answer
-        /// has no per-season state yet.
+        /// The season menu row's subtitle (Overlays · Menus): the state
+        /// first, as the web reads it, then the count without the year,
+        /// which the season header already shows ("E04 Fri · 9 episodes",
+        /// "10 episodes", "Announced", "No date yet"). A menu draws no
+        /// colour, so a pink state is plain words here.
         public var menuSubtitle: String {
-            sub.components(separatedBy: " · ").last ?? sub
+            let count = sub.components(separatedBy: " · ").last ?? sub
+            guard let state, !state.isEmpty else { return count }
+            return "\(state) · \(count)"
         }
 
         public init(name: String, number: Int, sub: String) {
@@ -95,6 +129,8 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
     /// The Information block, in the web's order.
     public var information: [Fact]
     public var keywords: [String]
+    /// nil without a network, and in answers cached before the field shipped.
+    public var network: Network?
     public var recommendations: [Recommendation]
     /// Specials last.
     public var seasons: [SeasonOption]

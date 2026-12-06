@@ -11,14 +11,12 @@ struct SeriesHero: View {
     let onReadMore: () -> Void
 
     @Environment(\.pose) private var pose
-    @Environment(\.leadingPane) private var leadingPane
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             // Keeps the title off the status bar at the largest text sizes.
             Spacer(minLength: 72)
             HeroBlock(series: series, onReadMore: onReadMore)
-                .frame(maxWidth: blockWidth, alignment: .leading)
         }
         .padding(.horizontal, Spacing.page)
         .padding(.bottom, pose == .tall ? Spacing.s24 : Spacing.s32)
@@ -41,35 +39,59 @@ struct SeriesHero: View {
         case .wide: max(firstScreen, 520)
         }
     }
-
-    private var blockWidth: CGFloat {
-        leadingPane ?? .infinity
-    }
 }
 
-/// The hero's words, in the web's order: title art, the meta line, the
-/// description, the IMDb rating beside the circles. Signed out there's no
-/// progress line or Your circle line: those come with the member's slice.
+/// The hero's words, in the web's order, 12 apart (the boards' hero block):
+/// title art, the meta line, the description, the IMDb rating beside the
+/// circles. Signed out there's no progress line or Your circle line: those
+/// come with the member's slice. Open wide the block keeps the left page,
+/// except the description, which takes the web's width rule
+/// (`HERO_DESCRIPTION`: 973 of the 1216 page, four fifths of the page's
+/// content width); closed and held tall everything spans the column.
 private struct HeroBlock: View {
     let series: Series
     let onReadMore: () -> Void
 
+    @Environment(\.pose) private var pose
+    @Environment(\.leadingPane) private var leadingPane
+    @State private var contentWidth: CGFloat = 0
+
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s12) {
-            TitleTreatment(series: series)
-            HeroFacts(facts: series.facts)
+            Group {
+                TitleTreatment(series: series)
+                HeroFacts(facts: series.facts)
+            }
+            .frame(maxWidth: blockWidth, alignment: .leading)
             if !series.description.isEmpty {
                 HeroDescription(text: series.description, onReadMore: onReadMore)
+                    .frame(maxWidth: descriptionWidth, alignment: .leading)
             }
-            // The rating left, the circles right, across the column.
-            HStack(spacing: Spacing.s16) {
-                if let rating = series.imdb?.rating {
-                    IMDbRating(rating: rating)
-                }
-                Spacer(minLength: 0)
-                HeroCircles()
-            }
+            ratingAndCircles
+                .frame(maxWidth: blockWidth, alignment: .leading)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
+    }
+
+    /// The rating left and the circles right; without a rating (none, or its
+    /// read failed) the circles start at the left edge (`HERO_RATING_CELL`).
+    private var ratingAndCircles: some View {
+        HStack(spacing: Spacing.s16) {
+            if let rating = series.imdb?.rating {
+                IMDbRating(rating: rating)
+                Spacer(minLength: 0)
+            }
+            HeroCircles()
+        }
+    }
+
+    private var blockWidth: CGFloat {
+        leadingPane ?? .infinity
+    }
+
+    private var descriptionWidth: CGFloat {
+        pose == .wide && contentWidth > 0 ? contentWidth * 0.8 : .infinity
     }
 }
 
@@ -79,7 +101,7 @@ private struct HeroFacts: View {
     let facts: [String]
 
     var body: some View {
-        HStack(spacing: Spacing.s16) {
+        HStack(spacing: Spacing.metaGap) {
             ForEach(Array(facts.prefix(3).enumerated()), id: \.offset) { index, fact in
                 MetaItem(text: fact, glyph: Self.glyph(index))
                     .layoutPriority(index == 2 ? 0 : 1)

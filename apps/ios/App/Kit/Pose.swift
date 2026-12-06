@@ -1,13 +1,17 @@
 import SwiftUI
 
-/// The Duo's three ways of being held, from the window's width (TOKENS.md,
-/// grid per pose): closed (466), open tall (669), open wide (951).
+/// The Duo's three ways of being held, from the window's size (TOKENS.md,
+/// grid per pose): closed (466), open tall (669), open wide (951). A window
+/// wider than it is tall is laid out wide, so the closed display turned on
+/// its side (678 × 466) gets the landscape layout rather than a portrait
+/// one whose art outruns the screen.
 enum Pose: Equatable {
     case closed, tall, wide
 
-    init(width: CGFloat) {
-        self = switch width {
+    init(_ size: CGSize) {
+        self = switch size.width {
         case 768...: .wide
+        case _ where size.width > size.height: .wide
         case 560...: .tall
         default: .closed
         }

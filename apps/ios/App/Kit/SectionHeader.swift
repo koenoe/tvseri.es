@@ -20,6 +20,9 @@ struct SectionHeader: View {
                 .kitFont(.title2)
                 .foregroundStyle(.white)
                 .accessibilityAddTraits(.isHeader)
+                // The name takes the width it needs first; the rule gets the
+                // rest, so it never makes the name wrap early.
+                .layoutPriority(1)
             Rectangle()
                 .fill(.white.opacity(0.08))
                 .frame(height: 2)

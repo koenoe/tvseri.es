@@ -16,7 +16,7 @@ struct YouRoot: View {
                 .background {
                     Color.clear
                         .ignoresSafeArea()
-                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pose = Pose(width: $0) }
+                        .onGeometryChange(for: CGSize.self) { $0.size } action: { pose = Pose($0) }
                 }
                 .environment(\.pose, pose)
                 .navigationTitle(Text(.tabYou))

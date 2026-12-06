@@ -43,7 +43,7 @@ private struct SeriesContent: View {
                 Color.clear
                     .ignoresSafeArea()
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
-                        pose = Pose(width: frame.width)
+                        pose = Pose(frame.size)
                         foldX = frame.midX
                     }
             }

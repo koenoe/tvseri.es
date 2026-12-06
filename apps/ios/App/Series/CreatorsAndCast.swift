@@ -41,59 +41,73 @@ struct CreatorsAndCast: View {
     }
 }
 
-/// The overlapping faces with a 2 pt white ring, then "+N" in a same-size
-/// circle (`groundDeep`, 13 pt semibold, tabular). Closed and held tall the
-/// web phone's six slots at 48 pt, each over the last by 10; open wide 56 pt
-/// over by 6, as many as fit the column, never wrapping.
+/// The cast's faces at web production's sizes (owner, 6 Dec, over the
+/// guide's 48/56; the web's `CastStack` and `Cast`). Closed and held tall the
+/// phone's six slots across the whole column, each a sixth of the width
+/// plus its share of the 10 pt overlaps ((width + 50) / 6: about 75 closed,
+/// about 109 held tall), five faces and "+N". Open wide the desktop's 96 pt
+/// faces, each over the last by 16, as many as fit the hero column, then
+/// "+N". A 2 pt white ring; "+N" on the web's panel glass in the same circle
+/// (17 pt semibold, 13 from four digits).
 private struct CastStack: View {
     let cast: Series.Cast
 
     @Environment(\.pose) private var pose
+    @State private var width: CGFloat = 0
 
     var body: some View {
-        let size: CGFloat = pose == .wide ? 56 : 48
-        let overlap: CGFloat = pose == .wide ? Spacing.s6 : Spacing.s4 + Spacing.s6
-        ViewThatFits(in: .horizontal) {
-            ForEach((1...max(1, maxFaces)).reversed(), id: \.self) { shown in
-                row(shown: shown, size: size, overlap: overlap)
+        let wide = pose == .wide
+        let overlap: CGFloat = wide ? Spacing.s16 : Spacing.s4 + Spacing.s6
+        let size: CGFloat = wide ? 96 : max(0, (width + overlap * 5) / 6)
+        Color.clear
+            .frame(height: size)
+            .frame(maxWidth: .infinity)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .overlay(alignment: .leading) {
+                if size > 0 {
+                    row(shown: shown(size: size, overlap: overlap), size: size, overlap: overlap)
+                }
             }
-        }
-        .accessibilityHidden(true)
+            .accessibilityHidden(true)
     }
 
-    /// Closed and held tall five faces and "+N" (six slots); open wide all
-    /// the faces the answer has, as many as fit.
-    private var maxFaces: Int {
-        pose == .wide ? cast.faces.count : min(5, cast.faces.count)
+    /// Five faces closed and held tall (the sixth slot is "+N"); open wide as
+    /// many as leave room for "+N" in the column.
+    private func shown(size: CGFloat, overlap: CGFloat) -> Int {
+        guard pose == .wide else { return min(5, cast.faces.count) }
+        let step = size - overlap
+        let slots = max(1, Int((width - size) / step) + 1)
+        let needsMore = (cast.more != nil) || cast.faces.count > slots
+        return min(cast.faces.count, needsMore ? max(1, slots - 1) : slots)
     }
 
     private func row(shown: Int, size: CGFloat, overlap: CGFloat) -> some View {
         HStack(spacing: -overlap) {
             ForEach(cast.faces.prefix(shown)) { person in
-                Picture(person.image, .face)
+                // The largest face file TMDB has (w276), not the 72 pt slot.
+                Picture(person.image, .face, slot: .poster)
                     .frame(width: size, height: size)
                     .overlay(Circle().strokeBorder(.white, lineWidth: 2))
             }
             if let more = more(hidden: cast.faces.count - shown) {
-                Text(more)
-                    .kitFont(.meta, weight: .semibold)
+                Text(more.text)
+                    .font(.custom("Inter", size: more.long ? 13 : 17).weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(.white)
-                    .minimumScaleFactor(0.7)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                     .padding(.horizontal, Spacing.s4)
                     .frame(width: size, height: size)
-                    .background(Color(.groundDeep), in: .circle)
+                    .background(.regularMaterial, in: .circle)
                     .overlay(Circle().strokeBorder(.white, lineWidth: 2))
             }
         }
-        .fixedSize()
     }
 
     /// The server's "+N", plus any faces this width leaves out.
-    private func more(hidden: Int) -> String? {
+    private func more(hidden: Int) -> (text: String, long: Bool)? {
         let server = cast.more.flatMap { Int($0.filter(\.isNumber)) } ?? 0
         let total = server + hidden
-        return total > 0 ? "+\(total.formatted())" : nil
+        return total > 0 ? ("+\(total.formatted())", total >= 1000) : nil
     }
 }

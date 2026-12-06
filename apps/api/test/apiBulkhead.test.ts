@@ -34,6 +34,7 @@ const ROUTES: Readonly<Record<string, Target>> = {
   'GET /collection/most-popular-this-month': 'catalogue',
   'GET /collection/top-rated': 'catalogue',
   'GET /collection/trending': 'catalogue',
+  'GET /config': 'catalogue',
   'GET /discover': 'catalogue',
   'GET /discover/countries': 'catalogue',
   'GET /discover/go-deeper': 'catalogue',

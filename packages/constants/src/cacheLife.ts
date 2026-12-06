@@ -20,6 +20,18 @@ const STATS_CDN_SECONDS = 86400;
  * - staleWhileRevalidate: how long stale content can be served while revalidating
  */
 export const CACHE_LIFE = {
+  /**
+   * The native apps' config record (`GET /config`; the web's `/api/app/*`
+   * read it for the build gate): a minute fresh at the CDN and in the web's
+   * cache, so a raised minimum build reaches the apps within minutes, and
+   * five more served stale while it refreshes. No browser reads it; the
+   * 5-minute `maxAge` is Next's floor for a `use cache` entry's `stale`.
+   */
+  config: {
+    maxAge: 300,
+    sMaxAge: 60,
+    staleWhileRevalidate: 300,
+  },
   /** 1 year: dominant colours, fingerprints, content that never changes. */
   immutable: {
     maxAge: 31536000,

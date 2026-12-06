@@ -120,13 +120,14 @@ struct SpotlightCarousel: View {
     }
 
     /// The dots follow the finger (the slide nearest the deck's position);
-    /// a tap or scrub on them pages the deck, and their timer moves it on.
+    /// a tap on them pages the deck, and their timer moves it on. With
+    /// Reduce Motion a tap jumps: nothing travels.
     private var pageControl: PageControl? {
         guard items.count > 1 else { return nil }
         let current = Binding<Int> {
             Int(position.rounded())
         } set: { index in
-            withAnimation(.smooth(duration: 0.4)) { page = index }
+            withAnimation(reduceMotion ? nil : .smooth(duration: 0.4)) { page = index }
         }
         return PageControl(count: items.count, page: current, autoAdvance: autoAdvances ? 7 : nil, paused: paused, run: run) { index in
             withAnimation(.smooth(duration: 0.6)) { page = index }

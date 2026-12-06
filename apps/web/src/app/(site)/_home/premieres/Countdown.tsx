@@ -14,7 +14,7 @@ import { MomentFrame } from '../feature/Moment';
 import { PAGE_COLUMN } from '../frame';
 import CountdownBody from './CountdownBody';
 import CountdownSwitch, { type CountdownSlide } from './CountdownSwitch';
-import { COUNTDOWN_CARD, COUNTDOWN_LABEL } from './countdownLayout';
+import { COUNTDOWN_LABEL } from './countdownLayout';
 
 /** "Open": ButtonLink's look on the show's own link (`TileLink`) */
 const OPEN_BUTTON = buttonStyles({ size: 'sm' });
@@ -59,15 +59,15 @@ export default function Countdown({
       </ButtonContent>
     </TileLink>
   ) : null;
+  const label = (
+    <div className={COUNTDOWN_LABEL}>
+      <MomentLabel glyph={calendarGlyph} title={COUNTDOWN_TITLE} />
+    </div>
+  );
   return (
     <MomentFrame name="feature">
       <section aria-label={COUNTDOWN_TITLE} className={PAGE_COLUMN}>
-        <div className={COUNTDOWN_CARD}>
-          <CountdownSwitch open={open} slides={slides} />
-          <div className={COUNTDOWN_LABEL}>
-            <MomentLabel glyph={calendarGlyph} title={COUNTDOWN_TITLE} />
-          </div>
-        </div>
+        <CountdownSwitch label={label} open={open} slides={slides} />
       </section>
     </MomentFrame>
   );

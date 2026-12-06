@@ -3,6 +3,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { swipe } from '@/components/ui/dots/swipeTesting';
 import CountdownSwitch, { type CountdownSlide } from './CountdownSwitch';
 
 const slide = (key: number, title: string): CountdownSlide => ({
@@ -31,7 +32,14 @@ afterEach(() => {
   Reflect.deleteProperty(HTMLImageElement.prototype, 'decode');
 });
 
-const draw = () => render(<CountdownSwitch open={null} slides={SLIDES} />);
+const draw = () =>
+  render(
+    <CountdownSwitch
+      label={<h2>Next big premiere</h2>}
+      open={null}
+      slides={SLIDES}
+    />,
+  );
 
 const dots = () => screen.getByRole('slider', { name: 'Next premieres' });
 
@@ -45,6 +53,15 @@ const onShow = (container: HTMLElement) =>
   [...container.querySelectorAll('[data-countdown-body]')]
     .filter((layer) => !layer.hasAttribute('inert'))
     .map((layer) => layer.textContent);
+
+/** The foreground of the premiere on show, where a thumb lands */
+const foreground = (container: HTMLElement) => {
+  const layer = container.querySelector('[data-countdown-body]:not([inert])');
+  if (!layer) {
+    throw new Error('no premiere on show');
+  }
+  return layer;
+};
 
 /** The nth backdrop's file has loaded (and decoded) */
 const load = async (container: HTMLElement, n: number) => {
@@ -94,5 +111,46 @@ describe('the Countdown’s switch', () => {
 
     expect(dots().getAttribute('aria-valuenow')).toBe('1');
     expect(onShow(container)).toEqual(['The White Lotus']);
+  });
+
+  describe('on a phone, a swipe', () => {
+    it('to the left picks the next premiere, the dots at once and the card once its backdrop is in', async () => {
+      const { container } = draw();
+      await swipe(foreground(container), -80, 4);
+
+      expect(dots().getAttribute('aria-valuenow')).toBe('2');
+      await load(container, 1);
+      expect(onShow(container)).toEqual(['Barry']);
+    });
+
+    it('a touch on the card mounts the other backdrops, as approaching the dots does', async () => {
+      const { container } = draw();
+      fireEvent.pointerDown(foreground(container), { pointerType: 'touch' });
+      expect(backdrops(container)).toEqual([0, 1, 2]);
+    });
+
+    it('stops at the ends, as the dots’ arrows do', async () => {
+      const { container } = draw();
+      await swipe(foreground(container), 80, 0);
+      expect(dots().getAttribute('aria-valuenow')).toBe('1');
+
+      fireEvent.keyDown(dots(), { key: 'End' });
+      await load(container, 2);
+      await swipe(foreground(container), -80, 0);
+      expect(dots().getAttribute('aria-valuenow')).toBe('3');
+    });
+
+    it('leaves a vertical scroll alone', async () => {
+      const { container } = draw();
+      await swipe(foreground(container), -60, 140);
+      expect(dots().getAttribute('aria-valuenow')).toBe('1');
+    });
+
+    it('draws the label after the premieres, on the card', () => {
+      draw();
+      expect(
+        screen.getByRole('heading', { name: 'Next big premiere' }),
+      ).toBeTruthy();
+    });
   });
 });

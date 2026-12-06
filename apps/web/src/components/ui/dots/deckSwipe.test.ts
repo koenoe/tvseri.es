@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { swipeStep } from './slideshow';
+import { swipeStep } from './deckSwipe';
 
 describe('swipeStep', () => {
   it('goes to the next slide on a swipe to the left', () => {

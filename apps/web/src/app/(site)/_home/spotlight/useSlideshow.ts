@@ -1,6 +1,5 @@
 'use client';
 
-import type { PanInfo } from 'motion/react';
 import {
   type PointerEvent,
   useCallback,
@@ -8,18 +7,12 @@ import {
   useRef,
   useState,
 } from 'react';
-import { PAGE_DOTS_ATTRIBUTE } from '@/components/ui/dots/dotStyles';
+import { deckSwipe } from '@/components/ui/dots/deckSwipe';
 import useAutoAdvance from '@/lib/autoAdvance/useAutoAdvance';
 import getHistoryKey from '@/lib/navigation/getHistoryKey';
 import isBackNavigation from '@/lib/navigation/isBackNavigation';
 import wrapIndex from '@/lib/wrapIndex';
 import { getSlideIndex, setSlideIndex } from './slideIndexCache';
-import { swipeStep } from './slideshow';
-
-/** The dots scrub on their own drag (`PageDots`) */
-const onDots = (target: EventTarget | null) =>
-  target instanceof Element &&
-  target.closest(`[${PAGE_DOTS_ATTRIBUTE}]`) !== null;
 
 /**
  * How long a switch waits for the next backdrop to decode before it goes
@@ -135,18 +128,11 @@ export default function useSlideshow({
     [count, prepare, ready],
   );
 
+  // The stage's props: a swipe (its pan and touch-action) moves one slide,
+  // round the loop as the countdown does
   const handlers = {
     ...advance.handlers,
-    /** a horizontal swipe (Motion's pan; touch only) moves one slide; a drag on the dots is their scrub */
-    onPanEnd: (event: globalThis.PointerEvent, info: PanInfo) => {
-      if (event.pointerType !== 'touch' || onDots(event.target)) {
-        return;
-      }
-      const step = swipeStep(info.offset.x, info.offset.y);
-      if (step !== 0) {
-        goTo(slide.index + step);
-      }
-    },
+    ...deckSwipe((step) => goTo(slide.index + step)),
     onPointerCancel: () => pause('touch', false),
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       if (event.pointerType === 'touch') {

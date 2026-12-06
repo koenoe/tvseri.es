@@ -24,9 +24,6 @@ import useSharedStart from './useSharedStart';
 import useSlideshow from './useSlideshow';
 import useStage from './useStage';
 
-/** No vertical scroll is lost to the swipe */
-const PAN_STYLE = { touchAction: 'pan-y' } as const;
-
 type Layers = Readonly<{
   layers: ReadonlyArray<StageLayer>;
   slides: ReadonlyArray<Slide>;
@@ -157,7 +154,6 @@ export default function SpotlightCarousel({
         className={SPOTLIGHT_STAGE}
         data-slot="spotlight"
         ref={attach}
-        style={PAN_STYLE}
         {...slideshow.handlers}
       >
         {/* not clipped: each slide's ambient glow runs past the stage, under the rows (HomeView) */}

@@ -99,6 +99,21 @@ jobs:
           sudo xcode-select --switch "$xcode"
           xcodebuild -version
 
+      # Review branches only: resolved packages and their source checkouts
+      # (never build products), keyed on every Package.resolved, so a round
+      # of snapshots doesn't clone Kingfisher, Pulse and the rest again
+      - name: SwiftPM package cache
+        if: startsWith(github.ref, 'refs/heads/ios/')
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/Library/Caches/org.swift.swiftpm
+            apps/ios/Core/.build/checkouts
+            apps/ios/Core/.build/repositories
+            apps/ios/DerivedData/SourcePackages
+          key: swiftpm-${{ runner.os }}-${{ hashFiles('apps/ios/**/Package.resolved') }}
+          restore-keys: swiftpm-${{ runner.os }}-
+
       # Core holds no UIKit or SwiftUI, so its tests run on the Mac itself;
       # they decode every file under contract/
       - name: Core tests

@@ -1,3 +1,4 @@
+import Artwork
 import Core
 import SwiftUI
 
@@ -10,7 +11,7 @@ struct FocusTile: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Picture(focus.episode.still, .still)
+            Picture(focus.episode.still, .still, slot: .card)
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: 12, topTrailingRadius: 12))
             VStack(alignment: .leading, spacing: Spacing.s8) {
                 HStack(spacing: Spacing.s6) {

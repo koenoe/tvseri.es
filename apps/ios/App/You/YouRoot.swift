@@ -9,13 +9,10 @@ struct YouRoot: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.legibilityWeight) private var legibility
-    @State private var pose = Pose.closed
 
     var body: some View {
         NavigationStack {
             content
-                .onWindowSize { pose = Pose($0) }
-                .environment(\.pose, pose)
                 .navigationTitle(Text(.tabYou))
                 .toolbarTitleDisplayMode(.inline)
                 .toolbar(removing: .title)

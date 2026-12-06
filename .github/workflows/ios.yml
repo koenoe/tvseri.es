@@ -140,10 +140,12 @@ jobs:
           fi
           apps/ios/scripts/check-built-app.sh "$app"
 
-      # Review branches only (ios/**): AppTests' PoseSnapshotTests (the
-      # screens under review) and UITests' WidePushTests (the open-wide push
-      # that froze) on one iPhone Duo simulator, never in parallel. Main and
-      # PRs never run it
+      # Review branches only (ios/**): UITests' WidePushTests (the open-wide
+      # push that froze), the transition frames and the context menu, then
+      # all of AppTests (the unit tests and PoseSnapshotTests, the screens
+      # under review) on one iPhone Duo simulator, never in parallel, each
+      # under a watchdog that samples a hung app into the artifact
+      # (scripts/test-with-watchdog.sh). Main and PRs never run it
       - name: Pose snapshots
         if: startsWith(github.ref, 'refs/heads/ios/')
         working-directory: apps/ios
@@ -161,15 +163,28 @@ jobs:
             xcrun simctl create "iPhone Duo" "$type"
           fi
           xcrun simctl list devices available | grep "iPhone Duo ("
-          xcodebuild test \
+          destination='platform=iOS Simulator,name=iPhone Duo'
+          xcodebuild build-for-testing \
             -project tvseries.xcodeproj \
             -scheme tvseries \
-            -destination 'platform=iOS Simulator,name=iPhone Duo' \
+            -destination "$destination" \
             -derivedDataPath DerivedData \
-            -parallel-testing-enabled NO \
-            -only-testing:AppTests/PoseSnapshotTests \
-            -only-testing:UITests/WidePushTests \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_ALLOWED=NO -quiet
+          status=0
+          for suite in UITests/WidePushTests UITests/TransitionFramesTests UITests/ContextMenuTests AppTests; do
+            label=$(basename "$suite")
+            scripts/test-with-watchdog.sh "$label" 8 "$TEST_RUNNER_SNAPSHOT_DIR/logs" -- \
+              xcodebuild test-without-building \
+                -project tvseries.xcodeproj \
+                -scheme tvseries \
+                -destination "$destination" \
+                -derivedDataPath DerivedData \
+                -parallel-testing-enabled NO \
+                -resultBundlePath "$TEST_RUNNER_SNAPSHOT_DIR/results/$label.xcresult" \
+                -only-testing:"$suite" \
+                CODE_SIGNING_ALLOWED=NO || status=1
+          done
+          exit $status
 
       - name: Upload the snapshots
         if: always() && startsWith(github.ref, 'refs/heads/ios/')

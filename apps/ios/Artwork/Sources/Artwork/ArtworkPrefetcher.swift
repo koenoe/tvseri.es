@@ -2,23 +2,24 @@ import Kingfisher
 import UIKit
 
 /// Fetches pictures before they scroll in (a season's stills, a row of
-/// posters), decoded at the size `RemoteImage` will ask for, so the cached
-/// decode is the one the tile draws.
+/// posters), decoded at their slot's size (`DecodeSlot`), the same as
+/// `RemoteImage` asks for, so the cached decode is the one the tile draws.
 @MainActor
 public final class ArtworkPrefetcher {
     private var running: ImagePrefetcher?
 
     public init() {}
 
-    /// Starts fetching `urls` drawn at `size`, replacing the last batch.
-    public func prefetch(_ urls: [URL], drawnAt size: CGSize, scale: CGFloat) {
+    /// Starts fetching `urls` for `slot`, replacing the last batch. The URLs
+    /// must be the ones the tiles will draw (already sized for the slot).
+    public func prefetch(_ urls: [URL], slot: DecodeSlot, displayScale: CGFloat) {
         running?.stop()
-        guard let decode = DecodeSize(size), !urls.isEmpty else { return }
+        guard !urls.isEmpty else { return }
         let prefetcher = ImagePrefetcher(
             urls: urls,
             options: [
-                .processor(DownsamplingImageProcessor(size: decode.size)),
-                .scaleFactor(scale),
+                .processor(slot.processor),
+                .scaleFactor(slot.scale(on: displayScale)),
                 .backgroundDecode,
             ]
         )

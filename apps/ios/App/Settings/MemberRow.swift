@@ -7,7 +7,7 @@ struct MemberRow: View {
 
     var body: some View {
         Label {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Spacing.s2) {
                 Text(.accountHandle(me.username))
                 if let email = me.email {
                     Text(verbatim: email)

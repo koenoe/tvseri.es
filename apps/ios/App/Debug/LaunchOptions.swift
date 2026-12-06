@@ -3,9 +3,8 @@ import Foundation
 import SwiftUI
 
 /// Where the app starts, for screenshots and snapshots: Debug's launch
-/// arguments (`-TVSSearch <query>`, `-TVSOpenSeries <id>`), or a test's.
+/// arguments (`-TVSOpenSeries <id>`), or a test's.
 struct LaunchOptions: Equatable {
-    var searchQuery: String?
     var openSeries: Int?
 
     static var fromArguments: LaunchOptions {
@@ -14,7 +13,7 @@ struct LaunchOptions: Equatable {
             guard let index = arguments.firstIndex(of: flag), arguments.indices.contains(index + 1) else { return nil }
             return arguments[index + 1]
         }
-        return LaunchOptions(searchQuery: value("-TVSSearch"), openSeries: value("-TVSOpenSeries").flatMap(Int.init))
+        return LaunchOptions(openSeries: value("-TVSOpenSeries").flatMap(Int.init))
     }
 }
 

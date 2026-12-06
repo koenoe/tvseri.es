@@ -1,3 +1,4 @@
+import Artwork
 import Core
 import SwiftUI
 
@@ -53,7 +54,7 @@ struct CompactRow: View {
 
     var body: some View {
         HStack(spacing: Spacing.s12) {
-            Picture(episode.still, .still)
+            Picture(episode.still, .still, slot: .thumb)
                 .frame(width: 72)
                 .clipShape(.rect(cornerRadius: 6))
             VStack(alignment: .leading, spacing: 2) {
@@ -86,7 +87,7 @@ private struct StackRow<Row: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s8) {
             HStack(spacing: Spacing.s12) {
-                Picture(stack.episodes.first?.still ?? "", .still)
+                Picture(stack.episodes.first?.still ?? "", .still, slot: .thumb)
                     .frame(width: 72)
                     .clipShape(.rect(cornerRadius: 6))
                     .accessibilityHidden(true)

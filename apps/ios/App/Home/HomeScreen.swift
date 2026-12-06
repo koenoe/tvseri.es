@@ -11,18 +11,10 @@ struct HomeScreen: View {
     /// The Spotlight's position in slides, fractional mid-swipe: the ground follows it.
     @State private var spotlight = 0.0
     @State private var insets = EdgeInsets()
-    @State private var pose = Pose.closed
-    @State private var foldX: CGFloat = 0
+    @Environment(\.pose) private var pose
 
     var body: some View {
         content
-            .onWindowSize { size in
-                pose = Pose(size)
-                // The window's middle: the fold open wide.
-                foldX = size.width / 2
-            }
-            .environment(\.pose, pose)
-            .environment(\.foldX, foldX)
             .task { await load() }
             #if DEBUG
             .modifier(OpenSeriesAtLaunch())

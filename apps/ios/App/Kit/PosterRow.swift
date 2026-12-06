@@ -15,7 +15,6 @@ struct PosterRow: View {
     /// Tells this row's tiles apart from another row's of the same series.
     let source: String
 
-    @Environment(\.pose) private var pose
     @Environment(\.displayScale) private var displayScale
     @State private var prefetcher = ArtworkPrefetcher()
 
@@ -26,9 +25,9 @@ struct PosterRow: View {
             }
         }
         .onAppear {
-            let width = pose.posterWidth
-            let urls = items.compactMap { URL(string: $0.poster) }
-            prefetcher.prefetch(urls, drawnAt: CGSize(width: width, height: width * 1.5), scale: displayScale)
+            // The addresses the tiles will draw, at the poster slot's size.
+            let urls = items.compactMap { Picture.address($0.poster, slot: .poster, displayScale: displayScale) }
+            prefetcher.prefetch(urls, slot: .poster, displayScale: displayScale)
         }
         .onDisappear { prefetcher.stop() }
     }
@@ -46,12 +45,13 @@ struct PosterTile: View {
     var body: some View {
         let route = SeriesRoute(id: id, source: source)
         NavigationLink(value: route) {
-            Picture(poster, .poster, radius: pose.posterRadius)
+            Picture(poster, .poster, radius: pose.posterRadius, title: title)
                 .frame(width: pose.posterWidth)
                 .shadow(color: .black.opacity(0.7), radius: 12, y: 10)
         }
         .buttonStyle(TileButton())
         .seriesZoomSource(route)
+        .seriesContextMenu(in: .rect(cornerRadius: pose.posterRadius))
         .accessibilityLabel(title)
     }
 }

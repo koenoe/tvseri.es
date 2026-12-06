@@ -10,23 +10,10 @@ struct TitleTreatment: View {
     @Environment(\.pose) private var pose
 
     var body: some View {
-        Group {
-            if series.art.logo.isEmpty {
-                // In the logo's own box, so a missing or late logo moves nothing.
-                Text(series.title)
-                    .kitFont(.display)
-                    .foregroundStyle(.white)
-                    .lineLimit(pose == .wide ? 2 : 1)
-                    .minimumScaleFactor(0.4)
-                    .frame(width: size.width, height: size.height, alignment: .bottomLeading)
-            } else {
-                Picture(series.art.logo, .logo)
-                    .frame(width: size.width, height: size.height, alignment: .bottomLeading)
-            }
-        }
-        .accessibilityElement()
-        .accessibilityLabel(series.title)
-        .accessibilityAddTraits(.isHeader)
+        // The logo, or the name when there's none or it fails, in the logo's
+        // own box, so a missing or late logo moves nothing (the kit's TitleArt).
+        TitleArt(logo: series.art.logo, title: series.title, variant: .hero, box: size, lines: pose == .wide ? 2 : 1)
+            .accessibilityAddTraits(.isHeader)
     }
 
     /// The boards' logo box: 240 × 60 closed, 300 × 74 open.

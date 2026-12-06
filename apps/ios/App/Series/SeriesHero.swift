@@ -11,7 +11,7 @@ struct SeriesHero: View {
     let onReadMore: () -> Void
 
     @Environment(\.pose) private var pose
-    @Environment(\.foldX) private var foldX
+    @Environment(\.leadingPane) private var leadingPane
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -43,7 +43,7 @@ struct SeriesHero: View {
     }
 
     private var blockWidth: CGFloat {
-        pose == .wide ? max(0, foldX - Spacing.foldGap / 2 - Spacing.page) : .infinity
+        leadingPane ?? .infinity
     }
 }
 

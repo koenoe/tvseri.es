@@ -4,45 +4,51 @@ import Testing
 import UIKit
 @testable import tvseries
 
-/// Folding is a layout change, not a reload (DESIGN.md, One view tree across
-/// poses): Home and the series page are shown closed, the window then opens
-/// wide and folds back, and the demo stack must hear no second request.
-@MainActor
-struct PoseChangeTests {
-    enum Screen: CaseIterable, Sendable {
-        case home, series
-    }
+/// The suites that put a window on screen take turns: two key windows must
+/// never interleave across a suspension.
+@Suite(.serialized) enum WindowSuites {}
 
-    @Test(arguments: Screen.allCases)
-    func aPoseChangeReloadsNothing(_ screen: Screen) async throws {
-        let log = RequestLog()
-        let model = AppModel(services: DemoServices.services(.signedOut, log: log))
-        let root = Group {
-            switch screen {
-            case .home: HomeRoot()
-            case .series: NavigationStack { SeriesScreen(id: 136_315) }
+extension WindowSuites {
+    /// Folding is a layout change, not a reload (DESIGN.md, One view tree across
+    /// poses): Home and the series page are shown closed, the window then opens
+    /// wide and folds back, and the demo stack must hear no second request.
+    @MainActor
+    struct PoseChangeTests {
+        enum Screen: CaseIterable, Sendable {
+            case home, series
+        }
+
+        @Test(arguments: Screen.allCases)
+        func aPoseChangeReloadsNothing(_ screen: Screen) async throws {
+            let log = RequestLog()
+            let model = AppModel(services: DemoServices.services(.signedOut, log: log))
+            let root = Group {
+                switch screen {
+                case .home: HomeRoot()
+                case .series: NavigationStack { SeriesScreen(id: 136_315) }
+                }
             }
-        }
-        .environment(model)
-        .windowLayout()
-        let controller = UIHostingController(rootView: root)
-        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let window = UIWindow(windowScene: scene)
-        window.frame = CGRect(x: 0, y: 0, width: 466, height: 678)
-        window.rootViewController = controller
-        window.makeKeyAndVisible()
-        defer { window.isHidden = true }
-        try await Task.sleep(for: .seconds(2))
-        let loaded = log.all
-        #expect(!loaded.isEmpty, "the screen never asked for its answer")
+            .environment(model)
+            .windowLayout()
+            let controller = UIHostingController(rootView: root)
+            let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 466, height: 678)
+            window.rootViewController = controller
+            window.makeKeyAndVisible()
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .seconds(2))
+            let loaded = log.all
+            #expect(!loaded.isEmpty, "the screen never asked for its answer")
 
-        for size in [CGSize(width: 951, height: 669), CGSize(width: 669, height: 951), CGSize(width: 466, height: 678)] {
-            window.frame = CGRect(origin: .zero, size: size)
-            controller.view.layoutIfNeeded()
-            try await Task.sleep(for: .seconds(1))
-        }
+            for size in [CGSize(width: 951, height: 669), CGSize(width: 669, height: 951), CGSize(width: 466, height: 678)] {
+                window.frame = CGRect(origin: .zero, size: size)
+                controller.view.layoutIfNeeded()
+                try await Task.sleep(for: .seconds(1))
+            }
 
-        #expect(log.all == loaded, "folding asked the server again: \(log.all.dropFirst(loaded.count))")
+            #expect(log.all == loaded, "folding asked the server again: \(log.all.dropFirst(loaded.count))")
+        }
     }
 }
 

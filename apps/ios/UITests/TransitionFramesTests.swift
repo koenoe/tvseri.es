@@ -1,62 +1,69 @@
 import XCTest
 
 /// Frames from the middle of the series push (DESIGN.md, Motion): Core
-/// Animation runs at a tenth of its speed (`-TVSSlowAnimations`), so the
-/// screenshots taken right after a tap catch the zoom from a Top Picks
-/// poster and from the Spotlight's slide, and the pop back. Upright (closed)
-/// and on its side (the wide pose). Saved as attachments and, when the
-/// runner sets `SNAPSHOT_DIR`, as PNGs beside the pose snapshots.
+/// Animation runs at a tenth of its speed (`-TVSSlowAnimations`) and the app
+/// records its own window every 0.1 s (`-TVSRecordFrames` into `FRAMES_DIR`),
+/// through the zoom from the Spotlight's slide and from a Top Picks poster,
+/// and the pop back. Upright (closed) and on its side (the wide pose). Runs
+/// only on the review runner, which sets `SNAPSHOT_DIR`.
 final class TransitionFramesTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
     }
 
     @MainActor
-    func testTheZoomFromAPosterAndFromTheSpotlight() throws {
+    func testTheZoomFromTheSpotlightAndFromAPoster() throws {
+        let folder = try XCTUnwrap(ProcessInfo.processInfo.environment["SNAPSHOT_DIR"], "frames only on the review runner")
         for (pose, orientation) in [("closed", UIDeviceOrientation.portrait), ("wide", .landscapeLeft)] {
-            XCUIDevice.shared.orientation = orientation
-            let app = XCUIApplication()
-            app.launchArguments = ["-TVSDemo", "signedOut", "-TVSSlowAnimations"]
-            app.launch()
-            XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 20))
+            for entrance in ["spotlight", "poster"] {
+                XCUIDevice.shared.orientation = orientation
+                let frames = "\(folder)/frames-\(entrance)-\(pose)"
+                try FileManager.default.createDirectory(atPath: frames, withIntermediateDirectories: true)
+                let app = XCUIApplication()
+                app.launchArguments = ["-TVSDemo", "signedOut", "-TVSSlowAnimations", "-TVSRecordFrames"]
+                app.launchEnvironment["FRAMES_DIR"] = frames
+                app.launch()
+                XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 30))
 
-            // The Spotlight's slide: its whole art is the zoom's source.
-            let slide = app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.3))
-            slide.tap()
-            try burst("push-spotlight-\(pose)", app: app)
-            XCTAssertTrue(app.buttons["More actions for The Bear"].waitForExistence(timeout: 20))
-            app.navigationBars.buttons.element(boundBy: 0).tap()
-            try burst("pop-spotlight-\(pose)", app: app)
-            XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 20))
-
-            let tile = app.buttons["VisionQuest"]
-            for _ in 0..<5 where !tile.isHittable {
-                app.swipeUp()
+                if entrance == "spotlight" {
+                    // The slide's art, above its words: the whole slide is the zoom's source.
+                    app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.25)).tap()
+                } else {
+                    let tile = app.buttons["VisionQuest"]
+                    for _ in 0..<5 where !tile.isHittable {
+                        app.swipeUp()
+                    }
+                    XCTAssertTrue(tile.isHittable, "the Top Picks poster never came into view")
+                    tile.tap()
+                }
+                let page = app.buttons["More actions for The Bear"]
+                XCTAssertTrue(page.waitForExistence(timeout: 30), "the series page didn't open from the \(entrance) (\(pose))")
+                attach(app, "\(entrance)-\(pose)-opened")
+                back(in: app)
+                XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 30))
+                // Let the pop finish on the recording.
+                sleep(4)
+                app.terminate()
             }
-            XCTAssertTrue(tile.isHittable, "the Top Picks poster never came into view")
-            tile.tap()
-            try burst("push-poster-\(pose)", app: app)
-            XCTAssertTrue(app.buttons["More actions for The Bear"].waitForExistence(timeout: 20))
-            app.terminate()
         }
     }
 
-    /// Five screenshots as fast as XCUITest takes them: at a tenth of the
-    /// speed they spread over the transition.
+    /// Back: the navigation bar's first button, or the vertical bar's Back.
     @MainActor
-    private func burst(_ name: String, app: XCUIApplication) throws {
-        for index in 1...5 {
-            try save(XCUIScreen.main.screenshot(), as: "\(name)-\(index)-sim")
+    private func back(in app: XCUIApplication) {
+        let back = app.buttons["Back"].firstMatch
+        if back.exists, back.isHittable {
+            back.tap()
+        } else {
+            app.navigationBars.buttons.element(boundBy: 0).tap()
         }
     }
 
-    private func save(_ screenshot: XCUIScreenshot, as name: String) throws {
-        let attachment = XCTAttachment(screenshot: screenshot)
+    @MainActor
+    private func attach(_ app: XCUIApplication, _ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
-        if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-            try screenshot.pngRepresentation.write(to: URL(filePath: folder).appending(path: "\(name).png"))
-        }
     }
 }

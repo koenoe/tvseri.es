@@ -51,7 +51,9 @@ Scale: 2 · 4 · 6 · 8 · 12 · 16 · 20 · 24 · 32 · 40 · 48 · 64 (`Spacin
 | Open tall | 4 | ≈ 172 wide, 3 + peek | Floating tab bar at the bottom |
 | Open wide | 2 panes split at the fold, 2 columns each | ≈ 188 wide, 4 + peek | Vertical bar on the right |
 
-The pose comes from the window size (`Pose`): ≥ 768 pt or wider than tall is wide, ≥ 560 is tall, else closed.
+The pose comes from the window size (`Pose`): ≥ 768 pt or wider than tall is wide, ≥ 560 is tall, else closed. It is measured once at the app's root (`windowLayout()`) with the fold split (`leadingPane`, from `reservedRegions(kind: .division)`), and every screen and sheet reads it from its first frame.
+
+**One view tree across poses.** Pose is a layout parameter: a pose change re-lays out the same views, never swaps them. No `if pose` branch around a whole subtree and no `.id(pose)`; a view switches arrangement through a `Layout` (`FoldPanes`: side by side or stacked) or values (widths, columns, type sizes). State, scroll positions and loaded data survive folding; picture URLs and decode sizes are fixed per slot class, so nothing reloads or re-decodes. No view measures its own position to find the fold.
 
 ## Radii
 
@@ -147,6 +149,21 @@ The web's components, translated one to one; custom only where nothing native ex
 | Empty | the web's words | `ContentUnavailableView` |
 | Confirm | destructive role, sentence case | `confirmationDialog` |
 
+### Hero shade
+
+The web's G1 "Ambient" shade (`components/background/heroShade.ts`) for the Spotlight and the series hero (`HeroShade`, `HeroShadeRecipe`), as one recipe for every pose. Lengths are fractions of the hero box's height H, taken from the web's phone values on its phone band (show 520, Spotlight 470):
+
+| Layer | Show | Spotlight |
+| --- | --- | --- |
+| Sharp art's mask (alpha at % of H) | 1 at 0, 1 at 42, 0.5 at 64, 0 at 90 | 1 at 0, 1 at 46, 0.55 at 68, 0 at 92 |
+| Ambient glow past the foot (`reach`) | 200/520 · H | 220/470 · H |
+| Ambient blur | 44/520 · H | 44/470 · H |
+| Glow fade | clear 120/band · H above the foot, colour 55% 80/band · H below it, colour at the glow's foot | same |
+| Header tint (half-bright colour) | 50% at 0, 30% at 56/band · H, 0 at 130/band · H | same |
+| Left side tint (the web desktop's) | 0.78 at 0, 0.6 at 22%, 0.3 at 44%, 0 at 66% of the width | 0.55 at 0, 0.3 at 28%, 0 at 55% |
+
+The side tint's strength follows the box's shape: 0 when it's as tall as wide or taller, 1 from 4:3 landscape, linear between (`HeroShadeRecipe.sideStrength`), so it grows as the Duo unfolds with no step. The ambient is TMDB's 300 px backdrop.
+
 ### Sheets
 
 | Sheet | Presentation | Header |
@@ -180,7 +197,8 @@ The web's components, translated one to one; custom only where nothing native ex
 ## Motion
 
 - System springs, sheet physics and press states everywhere; calm by default. No custom entrance animations inside overlays.
-- **Zoom push:** a poster or card zooms into the series page, `.matchedTransitionSource(id:in:)` + `.navigationTransition(.zoom(sourceID:in:))`; drag down shrinks it back. The episode sheet zooms from its tile.
+- **Zoom push, one rule for every entrance:** tiles, posters, cards and the Spotlight's whole slide zoom into the series page (`seriesZoomSource(_:)` → `.matchedTransitionSource(id:in:)` + `.navigationTransition(.zoom(sourceID:in:))`); Back or drag down shrinks it back into the same source. The source ID is the `SeriesRoute` (series + row, the slide's index for the Spotlight), unique on screen. From the full-bleed Spotlight the source is already the hero's band, so the art stays in place and only grows to the hero's height: hero continuity through the native zoom. The Spotlight holds its slide (no auto-advance) from the tap until Home shows again, so the zoom back lands on the slide it left. The episode sheet zooms from its tile.
+- **Ground:** the series page's ground is the opening tile's API colour from the zoom's first frame (`SeriesRoute.color`), then the series' own; the hero's words and controls fade in over it (placeholder → page, 0.3 s ease-out). Push and pop crossfade one ground into the other; nothing flashes the app's ground in between.
 - **Mark watched:** the EyePill's state change with `.sensoryFeedback(.success)`; toggles get `.selection`.
 - **Elastic hero:** the art stretches on overscroll (`visualEffect`).
 - **Remote panel:** scale 0.92 → 1 + fade from the ⋯'s centre, 0.18 s, the web's curve.
@@ -218,6 +236,7 @@ The web's components, translated one to one; custom only where nothing native ex
 - **Underlined links → link + chevron:** iOS plain buttons aren't underlined.
 - **Date picker dialog → inline month grid:** one overlay at a time.
 - **Dynamic Type:** the web's sizes are the default and scale with the reader's text size.
+- **Hero shade: one proportional recipe instead of the web's phone/desktop split at 768** (owner, 6 Dec): the Duo crosses 768 live as it unfolds, and a step there would swap the shade mid-gesture. See "Hero shade" under Components.
 - **14 pt gaps → 16;** history chip rows sit 14 apart for 44 pt targets.
 
 ## Before calling it done

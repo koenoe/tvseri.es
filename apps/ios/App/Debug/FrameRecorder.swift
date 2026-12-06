@@ -28,3 +28,25 @@ enum FrameRecorder {
     }
 }
 #endif
+
+#if DEBUG
+/// `-TVSSlowAnimations`: Core Animation at a tenth of its speed in the key
+/// window, so a UI test's screenshots catch a push mid-transition (the zoom,
+/// its ground crossfade). Debug builds only.
+enum SlowAnimations {
+    @MainActor
+    static func startIfAsked() {
+        guard ProcessInfo.processInfo.arguments.contains("-TVSSlowAnimations") else { return }
+        Task { @MainActor in
+            // The window exists once the first scene has connected.
+            for _ in 0..<50 {
+                if let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first {
+                    window.layer.speed = 0.1
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        }
+    }
+}
+#endif

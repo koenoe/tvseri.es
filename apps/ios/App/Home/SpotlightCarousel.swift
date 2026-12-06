@@ -21,12 +21,16 @@ struct SpotlightCarousel: View {
     @State private var page: Int? = 0
     /// A finger on the deck pauses its timer.
     @State private var touched = false
+    /// A slide opened its series, or the page is covered: the deck holds its
+    /// slide so the zoom back lands where it left (from the tap until Home
+    /// shows again).
+    @State private var holding = false
 
     var body: some View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 ForEach(Array(items.enumerated()), id: \.offset) { index, tile in
-                    SpotlightSlide(tile: tile, insets: insets, reservesPages: pose == .closed && pageControl != nil)
+                    SpotlightSlide(tile: tile, index: index, insets: insets, reservesPages: pose == .closed && pageControl != nil)
                         .containerRelativeFrame(.horizontal)
                         .id(index)
                 }
@@ -41,6 +45,9 @@ struct SpotlightCarousel: View {
             touched = phase == .interacting || phase == .tracking
         }
         .scrollIndicators(.hidden)
+        .simultaneousGesture(TapGesture().onEnded { holding = true })
+        .onAppear { holding = false }
+        .onDisappear { holding = true }
         .onScrollGeometryChange(for: Double.self) { geometry in
             geometry.containerSize.width > 0 ? geometry.contentOffset.x / geometry.containerSize.width : 0
         } action: { _, offset in
@@ -74,7 +81,7 @@ struct SpotlightCarousel: View {
         } set: { index in
             withAnimation(.smooth(duration: 0.4)) { page = index }
         }
-        return PageControl(count: items.count, page: current, autoAdvance: autoAdvances ? 7 : nil, paused: touched) { index in
+        return PageControl(count: items.count, page: current, autoAdvance: autoAdvances ? 7 : nil, paused: touched || holding) { index in
             withAnimation(.smooth(duration: 0.6)) { page = index }
         }
     }

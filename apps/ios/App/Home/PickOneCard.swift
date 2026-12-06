@@ -12,10 +12,10 @@ struct PickOneCard: View {
     var body: some View {
         if items.indices.contains(index) {
             let tile = items[index]
-            let route = SeriesRoute(id: tile.id, source: "pick-one")
+            let route = SeriesRoute(id: tile.id, source: "pick-one", color: tile.color)
             FoldPanes {
                 NavigationLink(value: route) {
-                    Picture(tile.backdrop, .still)
+                    Picture(tile.backdrop, .tile, slot: .card)
                         .overlay(alignment: .bottomLeading) {
                             if !tile.logo.isEmpty {
                                 Picture(tile.logo, .logo)

@@ -2,6 +2,7 @@
 import Artwork
 import Core
 import Foundation
+import UIKit
 
 /// The pictures each snapshot screen draws from the demo stack, fetched into
 /// the image cache before the snapshot (AppTests' PoseSnapshotTests).
@@ -10,24 +11,27 @@ enum SnapshotArtwork {
         guard let data = DemoHomeData.home.data(using: .utf8),
               let home = try? JSONDecoder().decode(Home.self, from: data)
         else { return }
-        let urls = home.sections.flatMap { section in
-            section.items.prefix(section.kind == .spotlight ? 3 : 8).flatMap { tile in
-                [tile.backdrop, HeroShade.ambientSource(tile.backdrop), tile.logo, tile.poster]
+        let pictures = home.sections.flatMap { section in
+            section.items.prefix(section.kind == .spotlight ? 3 : 8).flatMap { tile -> [(String, DecodeSlot)] in
+                [(tile.backdrop, .hero), (tile.backdrop, .ambient), (tile.backdrop, .still), (tile.backdrop, .card), (tile.logo, .logo), (tile.poster, .poster)]
             }
         }
-        await load(urls)
+        await load(pictures)
     }
 
-    static func series() async {
-        guard let data = DemoSeriesData.series.data(using: .utf8),
+    static func series(bright: Bool = false) async {
+        guard let data = (bright ? DemoSeriesData.brightArt : DemoSeriesData.series).data(using: .utf8),
               let series = try? JSONDecoder().decode(Series.self, from: data)
         else { return }
-        await load([series.art.backdrop, HeroShade.ambientSource(series.art.backdrop), series.art.logo])
+        await load([(series.art.backdrop, .hero), (series.art.backdrop, .ambient), (series.art.logo, .logo)])
     }
 
-    private static func load(_ urls: [String]) async {
-        let unique = Array(Set(urls.filter { !$0.isEmpty })).compactMap(URL.init(string:))
-        await ArtworkCache.load(unique, timeout: .seconds(20))
+    /// The files the screens will ask for: each picture at its slot's TMDB
+    /// size (`Picture.address`), at the simulator's scale.
+    private static func load(_ pictures: [(String, DecodeSlot)]) async {
+        let scale = UITraitCollection.current.displayScale
+        let addresses = Set(pictures.compactMap { Picture.address($0.0, slot: $0.1, displayScale: scale) })
+        await ArtworkCache.load(Array(addresses), timeout: .seconds(20))
     }
 }
 #endif

@@ -91,6 +91,24 @@ describe('Continue watching’s In progress lane', () => {
     expect(lane().contains(profile)).toBe(false);
   });
 
+  // The rows' posters opened nothing, unlike every other poster on the site
+  it('opens a row’s show from its poster and its title, one tab stop per row, the ⋯ beside them', () => {
+    live.mockImplementation((items) => items);
+    render(row([bear, dark, silo]));
+
+    const links = within(lane()).getAllByRole('link', { name: 'Dark' });
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/2/dark',
+      '/2/dark',
+    ]);
+    expect(links.filter((link) => link.tabIndex === -1)).toHaveLength(1);
+    const remote = within(lane()).getAllByRole('button', { name: /Dark/ });
+    expect(remote.length).toBeGreaterThan(0);
+    for (const link of links) {
+      expect(remote.some((button) => link.contains(button))).toBe(false);
+    }
+  });
+
   it('draws no lane with one show: the phone’s profile link alone', () => {
     live.mockImplementation((items) => items);
     render(row([bear]));

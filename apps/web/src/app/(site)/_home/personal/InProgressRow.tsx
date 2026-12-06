@@ -9,6 +9,7 @@ import { bingeGlyph, clockGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import cn from '@/lib/cn';
 import { bingeRowFact, upNextWait } from '@/lib/profile/upNextWait';
+import showPath from '@/lib/routing/showPath';
 
 import {
   CONTINUE_REMOTE,
@@ -22,8 +23,9 @@ import { finishLine } from './format';
 const REMOTE = cn(CONTINUE_REMOTE, LANE_REMOTE);
 
 /**
- * The row itself isn't a link: the ⋯ is its action. Memoised, as the Up next
- * tile: a row re-renders only when its own show moves on.
+ * The poster and the title open the show, as the profile's lane rows do; the
+ * ⋯ beside them is the row's action. Memoised, as the Up next tile: a row
+ * re-renders only when its own show moves on.
  */
 function InProgressRow({
   className,
@@ -79,6 +81,7 @@ function InProgressRow({
     />
   );
   const toGo = `${item.toWatch} to go`;
+  const href = showPath(item.seriesId, item.slug);
   return (
     <LaneRow
       className={className}
@@ -86,6 +89,7 @@ function InProgressRow({
       count={toGo}
       end={remote}
       facts={facts}
+      href={href}
       layout={IN_PROGRESS_ROW}
       poster={poster}
       progress={progress}

@@ -13,7 +13,7 @@ public final class ValetTokenStore: TokenStore {
     /// `accessGroup` is the full group, `<Team ID>.<group>`, as the
     /// entitlements and Info.plist spell it.
     public init?(accessGroup: String) {
-        let parts = accessGroup.split(separator: ".", maxSplits: 1).map(String.init)
+        let parts = accessGroup.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
         guard parts.count == 2,
               let group = SharedGroupIdentifier(appIDPrefix: parts[0], nonEmptyGroup: parts[1])
         else { return nil }

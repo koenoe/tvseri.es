@@ -25,6 +25,8 @@ let package = Package(
         .testTarget(
             name: "CoreTests",
             dependencies: ["Core"],
+            // Read from disk by path (TEMPORARY until contract/ merges).
+            exclude: ["TemporaryContract"],
             swiftSettings: swiftSettings
         ),
     ],

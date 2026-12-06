@@ -33,6 +33,7 @@ struct RemoteSheet: View {
             }
             .navigationTitle(series.title)
             .toolbarTitleDisplayMode(.inline)
+            .sheetChrome()
             .toolbar {
                 SheetClose { dismiss() }
             }

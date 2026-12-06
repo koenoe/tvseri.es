@@ -23,6 +23,7 @@ struct CreditsSheet: View {
                 .navigationTitle(Text(.allCastAndCrew))
                 .navigationSubtitle(subtitle)
                 .toolbarTitleDisplayMode(.inline)
+                .sheetChrome()
                 .toolbar {
                     SheetClose(action: onClose)
                 }
@@ -86,7 +87,14 @@ private struct PeopleSection: View {
     let people: [Person]
     let cap: Int
 
+    @Environment(\.pose) private var pose
     @State private var open = false
+
+    /// The list's side insets (`CreditsSheet`), so the sticky header's
+    /// material reaches the panel's edges.
+    private var inset: (leading: CGFloat, trailing: CGFloat) {
+        pose == .wide ? (Spacing.s24 + Spacing.s4, Spacing.s24) : (Spacing.s20, Spacing.s20)
+    }
 
     var body: some View {
         if !people.isEmpty {
@@ -103,6 +111,7 @@ private struct PeopleSection: View {
             } header: {
                 // The overline in `overline` white/80, 16 above and 4 below,
                 // on the panel's glass so rows slide under it.
+                // The bar's material runs the panel's full width behind it.
                 Text(title)
                     .kitFont(.overline)
                     .textCase(.uppercase)
@@ -110,7 +119,11 @@ private struct PeopleSection: View {
                     .padding(.top, Spacing.s16)
                     .padding(.bottom, Spacing.s4)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.leading, inset.leading)
+                    .padding(.trailing, inset.trailing)
                     .background(.bar)
+                    .padding(.leading, -inset.leading)
+                    .padding(.trailing, -inset.trailing)
                     .accessibilityAddTraits(.isHeader)
             }
         }
@@ -258,6 +271,7 @@ struct SynopsisSheet: View {
             .navigationTitle(Text(.synopsis))
             .navigationSubtitle(pose == .wide ? series.title : "")
             .toolbarTitleDisplayMode(.inline)
+            .sheetChrome()
             .toolbar {
                 SheetClose(action: onClose)
             }

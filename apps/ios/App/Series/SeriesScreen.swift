@@ -67,7 +67,7 @@ private struct SeriesContent: View {
                         sheetContent(sheet)
                     }
                 }
-                .inspectorColumnWidth(max(0, windowWidth / 2 - Spacing.foldGap / 2))
+                .inspectorColumnWidth(ideal: max(320, windowWidth / 2 - Spacing.foldGap / 2))
             }
             .onGeometryChange(for: CGFloat.self) { proxy in
                 proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing

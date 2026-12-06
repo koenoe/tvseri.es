@@ -24,6 +24,7 @@ struct EpisodeSheet: View {
                 .containerBackground(.clear, for: .navigation)
                 .navigationTitle(episode?.code ?? "")
                 .toolbarTitleDisplayMode(.inline)
+                .sheetChrome()
                 .toolbar {
                     EpisodeSteps(previous: episode?.previous, next: episode?.next) { ref = $0 }
                     SheetClose { dismiss() }

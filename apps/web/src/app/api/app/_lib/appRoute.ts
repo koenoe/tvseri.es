@@ -79,7 +79,11 @@ function placeBuild(
   };
 }
 
-const appError = (
+/**
+ * A refusal a handler answers itself (a 400 with its code): returned in
+ * place of data, it goes out as it is
+ */
+export const appError = (
   error: AppError['error'],
   status: number,
   headers: Readonly<Record<string, string>> = {},
@@ -187,7 +191,10 @@ function finish(
   return response;
 }
 
-/** What an app handler gets: the viewer, the request, the route's context; it returns the answer's data */
+/**
+ * What an app handler gets: the viewer, the request, the route's context;
+ * it returns the answer's data, or a refusal of its own (`appError`)
+ */
 type AppHandler<Context> = (
   viewer: ViewerContext,
   req: NextRequest,
@@ -209,7 +216,9 @@ export function appRoute<Context>(
     // Every API call the handler makes goes out as this app and build
     const response = await asCaller(build.caller, async () =>
       answerFor(await bearerSource(req), (viewer) =>
-        handler(viewer, req, context).then((data) => answerData(req, data)),
+        handler(viewer, req, context).then((data) =>
+          data instanceof Response ? data : answerData(req, data),
+        ),
       ),
     );
     return finish(req, response, build.place);

@@ -4,7 +4,7 @@ import type { User } from '@tvseri.es/schemas';
 import type { NextRequest } from 'next/server';
 
 import auth from '@/auth';
-import { checkUser } from '@/auth/me';
+import { fetchMe } from '@/auth/me';
 import { getViewer, type Viewer } from '@/auth/viewer';
 
 /**
@@ -73,10 +73,9 @@ export function bearerViewer(viewer: Viewer): ViewerContext {
   return {
     accessToken: viewer.accessToken,
     id: viewer.id,
-    user: onFirstAsk(async () => {
-      const checked = await checkUser(viewer.accessToken);
-      return checked.kind === 'user' ? checked.user : null;
-    }),
+    // A failed read throws, so `appRoute` answers it: the API's
+    // `AccountGone` as the app's sign-out, anything else as `Failed`
+    user: onFirstAsk(() => fetchMe(viewer.accessToken)),
   };
 }
 

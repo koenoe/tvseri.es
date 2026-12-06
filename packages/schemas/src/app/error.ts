@@ -7,7 +7,9 @@ import * as v from 'valibot';
  * - 426 `UpgradeRequired`: the build is under the minimum, show Update;
  * - 503 `Unavailable`: the token couldn't be checked, ask again after
  *   `Retry-After`, keep the session;
- * - 502 `Failed`: a read failed, keep the last answer.
+ * - 502 `Failed`: a read failed, keep the last answer;
+ * - 400 `UsernameMismatch`: Delete account's typed username isn't the
+ *   member's ("That isn't your username"), nothing was deleted.
  */
 export const AppErrorSchema = v.strictObject({
   error: v.picklist([
@@ -16,6 +18,7 @@ export const AppErrorSchema = v.strictObject({
     'Unauthorized',
     'Unavailable',
     'UpgradeRequired',
+    'UsernameMismatch',
   ]),
 });
 

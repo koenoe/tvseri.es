@@ -18,3 +18,14 @@ export const AppMeSchema = v.strictObject({
 });
 
 export type AppMe = v.InferOutput<typeof AppMeSchema>;
+
+/**
+ * `DELETE /api/app/me` (`{ confirm: <the typed username> }`, as the web's
+ * delete dialog): the account is queued for deletion; the app ends its
+ * session next
+ */
+export const AppMeDeletedSchema = v.strictObject({
+  deleted: v.literal(true),
+});
+
+export type AppMeDeleted = v.InferOutput<typeof AppMeDeletedSchema>;

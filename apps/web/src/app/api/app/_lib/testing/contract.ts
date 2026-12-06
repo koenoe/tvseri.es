@@ -1,6 +1,10 @@
 import path from 'node:path';
 
-import { AppErrorSchema, AppMeSchema } from '@tvseri.es/schemas';
+import {
+  AppErrorSchema,
+  AppMeDeletedSchema,
+  AppMeSchema,
+} from '@tvseri.es/schemas';
 import * as v from 'valibot';
 import { expect } from 'vitest';
 
@@ -12,6 +16,7 @@ import { expect } from 'vitest';
 export const APP_CONTRACT = {
   error: AppErrorSchema,
   me: AppMeSchema,
+  'me-delete': AppMeDeletedSchema,
 } as const;
 
 type AppEndpoint = keyof typeof APP_CONTRACT;

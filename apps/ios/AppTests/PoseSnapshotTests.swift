@@ -36,14 +36,21 @@ struct PoseSnapshotTests {
                 let url = URL(filePath: folder).appending(path: "\(screen)-\(pose.name)-sim.png")
                 try #require(image.pngData()).write(to: url)
             }
+            // The loading state beside the loaded page, closed: the same boxes.
+            let closed = CGSize(width: 466, height: 678)
+            for (state, mode) in [("loading", DemoServices.Mode.loading), ("loaded", .signedOut)] {
+                let image = try await render(screen, size: closed, mode: mode)
+                let url = URL(filePath: folder).appending(path: "\(screen)-closed-\(state)-sim.png")
+                try #require(image.pngData()).write(to: url)
+            }
         }
     }
 
     /// Shows a screen in a window of the pose's size, waits for the demo
     /// answers and the full-size art (not only the ambient's small copy),
     /// then snapshots it.
-    private func render(_ screen: Screen, size: CGSize) async throws -> UIImage {
-        let model = DemoServices.model(.signedOut)
+    private func render(_ screen: Screen, size: CGSize, mode: DemoServices.Mode = .signedOut) async throws -> UIImage {
+        let model = DemoServices.model(mode)
         let root = Group {
             switch screen {
             case .home: HomeRoot()
@@ -64,7 +71,7 @@ struct PoseSnapshotTests {
         window.frame = CGRect(origin: .zero, size: size)
         window.rootViewController = controller
         window.makeKeyAndVisible()
-        try await Task.sleep(for: .seconds(15))
+        try await Task.sleep(for: .seconds(mode == .loading ? 2 : 15))
         let image = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<UIImage, Error>) in
             Snapshotting<UIViewController, UIImage>.image(drawHierarchyInKeyWindow: true, size: size)
                 .snapshot(controller)

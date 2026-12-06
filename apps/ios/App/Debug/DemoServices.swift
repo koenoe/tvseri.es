@@ -8,6 +8,8 @@ import Foundation
 enum DemoServices {
     enum Mode: String {
         case signedIn, signedOut, update
+        /// Signed out, and no answer ever arrives: the loading states.
+        case loading
     }
 
     static func fromLaunchArguments(_ arguments: [String] = ProcessInfo.processInfo.arguments) -> AppServices? {
@@ -25,7 +27,7 @@ enum DemoServices {
 
     static func services(_ mode: Mode) -> AppServices {
         let tokens = InMemoryTokenStore(
-            mode == .signedOut ? nil : Tokens(accessToken: "demo", refreshToken: "demo", expiresAt: .distantFuture)
+            mode == .signedOut || mode == .loading ? nil : Tokens(accessToken: "demo", refreshToken: "demo", expiresAt: .distantFuture)
         )
         let configuration = AppConfiguration([
             "TVSAPIHost": "www.tvseri.es",
@@ -38,7 +40,7 @@ enum DemoServices {
             tokens: tokens,
             snapshots: FileSnapshotStore(directory: URL.temporaryDirectory.appending(path: "demo-snapshots-\(UUID().uuidString)")),
             traces: SessionTraces(urlCache: URLCache(memoryCapacity: 0, diskCapacity: 0), notifications: NoNotifications(), consoleLog: nil),
-            transport: DemoTransport(update: mode == .update)
+            transport: DemoTransport(update: mode == .update, hangs: mode == .loading)
         )
     }
 }
@@ -51,9 +53,13 @@ private struct NoNotifications: NotificationClearing {
 /// `update` mode.
 private struct DemoTransport: HTTPTransport {
     let update: Bool
+    var hangs = false
 
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         guard let url = request.url else { throw URLError(.badURL) }
+        if hangs {
+            try await Task.sleep(for: .seconds(3600))
+        }
         if update {
             return (Data(#"{"error":"UpgradeRequired"}"#.utf8), Self.response(url, 426))
         }

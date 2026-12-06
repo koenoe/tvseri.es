@@ -1,0 +1,70 @@
+import Artwork
+import SwiftUI
+
+/// A series' title art in its held box, bottom-left, as the web's `TitleArt`
+/// (`components/ui/title/TitleArt.tsx`, `titleArtSpec.ts`): the TMDB logo,
+/// or the title written in the variant's type when there's no logo or it
+/// fails to load, in the same box, so nothing moves either way. The place
+/// gives the box (the boards size it per pose) and adds its own traits
+/// (a hero's heading).
+struct TitleArt: View {
+    enum Variant {
+        /// A row tile: `title3`, two lines, the soft shadow.
+        case tile
+        /// A card: `title2`, two lines, the soft shadow.
+        case card
+        /// A hero (the series page, the Spotlight): `display`, no shadow.
+        case hero
+
+        var token: KitFont {
+            switch self {
+            case .tile: .title3
+            case .card: .title2
+            case .hero: .display
+            }
+        }
+    }
+
+    let logo: String
+    let title: String
+    let variant: Variant
+    let box: CGSize
+    /// The written title's lines; the web clamps tiles and cards at two. A
+    /// hero passes its own (one closed, two open wide).
+    var lines: Int?
+    /// The logo's decoded size in pixels, so a place can follow its ratio.
+    var onLoad: ((CGSize) -> Void)?
+
+    /// The logo that failed, so a new one gets its own try.
+    @State private var failedLogo: String?
+
+    init(logo: String, title: String, variant: Variant, box: CGSize, lines: Int? = nil, onLoad: ((CGSize) -> Void)? = nil) {
+        self.logo = logo
+        self.title = title
+        self.variant = variant
+        self.box = box
+        self.lines = lines ?? (variant == .hero ? nil : 2)
+        self.onLoad = onLoad
+    }
+
+    var body: some View {
+        Group {
+            if logo.isEmpty || failedLogo == logo {
+                Text(title)
+                    .kitFont(variant.token)
+                    .foregroundStyle(.white)
+                    .lineLimit(lines)
+                    .multilineTextAlignment(.leading)
+                    // The display face shrinks into its box before it cuts.
+                    .minimumScaleFactor(variant == .hero ? 0.4 : 1)
+            } else {
+                Picture(logo, .logo, onLoad: onLoad) { failedLogo = logo }
+            }
+        }
+        .frame(width: box.width, height: box.height, alignment: .bottomLeading)
+        // The web's drop-shadow(0 2px 12px black/45) under tile and card logos.
+        .shadow(color: .black.opacity(variant == .hero ? 0 : 0.45), radius: 6, y: 2)
+        .accessibilityElement()
+        .accessibilityLabel(title)
+    }
+}

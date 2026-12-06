@@ -1,6 +1,7 @@
 #if DEBUG
 import Core
 import Foundation
+import Synchronization
 
 /// A signed-in or signed-out app with no network, for previews, screenshots
 /// and UI tests: the in-memory Keychain and a stub API answering as the
@@ -25,7 +26,8 @@ enum DemoServices {
         AppModel(services: services(mode))
     }
 
-    static func services(_ mode: Mode) -> AppServices {
+    /// - Parameter log: records every request the app sends (AppTests).
+    static func services(_ mode: Mode, log: RequestLog? = nil) -> AppServices {
         let tokens = InMemoryTokenStore(
             mode == .signedOut || mode == .loading ? nil : Tokens(accessToken: "demo", refreshToken: "demo", expiresAt: .distantFuture)
         )
@@ -40,8 +42,20 @@ enum DemoServices {
             tokens: tokens,
             snapshots: FileSnapshotStore(directory: URL.temporaryDirectory.appending(path: "demo-snapshots-\(UUID().uuidString)")),
             traces: SessionTraces(urlCache: URLCache(memoryCapacity: 0, diskCapacity: 0), notifications: NoNotifications(), consoleLog: nil),
-            transport: DemoTransport(update: mode == .update, hangs: mode == .loading)
+            transport: DemoTransport(update: mode == .update, hangs: mode == .loading, log: log)
         )
+    }
+}
+
+/// Every request path the demo stack answered, in order: a test's proof
+/// that something did (or didn't) ask the server again.
+final class RequestLog: Sendable {
+    private let paths = Mutex<[String]>([])
+
+    var all: [String] { paths.withLock { $0 } }
+
+    func record(_ path: String) {
+        paths.withLock { $0.append(path) }
     }
 }
 
@@ -54,9 +68,11 @@ private struct NoNotifications: NotificationClearing {
 private struct DemoTransport: HTTPTransport {
     let update: Bool
     var hangs = false
+    var log: RequestLog?
 
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         guard let url = request.url else { throw URLError(.badURL) }
+        log?.record(url.path())
         if hangs {
             try await Task.sleep(for: .seconds(3600))
         }
@@ -71,8 +87,6 @@ private struct DemoTransport: HTTPTransport {
             return (Data(), Self.response(url, 200))
         case ("GET", "/api/app/home"):
             return (Data(DemoHomeData.home.utf8), Self.response(url, 200))
-        case ("GET", "/api/app/search"):
-            return (Data(DemoSearchData.results.utf8), Self.response(url, 200))
         case let ("GET", path) where path.hasPrefix("/api/app/series/"):
             return (Data(Self.series(path).utf8), Self.response(url, 200))
         default:
@@ -91,7 +105,7 @@ private struct DemoTransport: HTTPTransport {
             return tulsaKing(Array(parts.dropFirst(4)))
         }
         switch parts.dropFirst(4).first {
-        case nil: return DemoSeriesData.series
+        case nil: return parts[3] == DemoSeriesData.brightArtID ? DemoSeriesData.brightArt : DemoSeriesData.series
         case "credits": return DemoSeriesData.credits
         case "seasons" where parts.contains("episodes"):
             return DemoSeriesData.episode

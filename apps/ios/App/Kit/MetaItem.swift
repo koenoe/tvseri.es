@@ -11,7 +11,7 @@ struct MetaItem: View {
     @Environment(\.legibilityWeight) private var legibility
 
     var body: some View {
-        HStack(spacing: Spacing.s6) {
+        HStack(spacing: Spacing.iconGap) {
             if let glyph {
                 Image(glyph.image(bold: legibility == .bold))
                     .accessibilityHidden(true)

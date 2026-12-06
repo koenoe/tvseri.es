@@ -13,7 +13,7 @@ struct PrimaryCapsule: ButtonStyle {
             .kitFont(.bodySm, weight: .medium)
             .lineLimit(1)
             .foregroundStyle(isEnabled ? Color(.ink) : .white.opacity(0.6))
-            .padding(.horizontal, 20)
+            .padding(.horizontal, Spacing.s20)
             .frame(maxWidth: .infinity, minHeight: height)
             .background(fill(pressed: configuration.isPressed), in: .capsule)
             .contentShape(.capsule)

@@ -5,7 +5,7 @@ import Testing
 import UIKit
 @testable import tvseries
 
-/// The screens under review (Home, the series page, Search) on the demo
+/// The screens under review (Home, the series page) on the demo
 /// stack (production's answers as recorded, signed out), through
 /// Point-Free's snapshot strategies: open tall (669 × 951) and open wide
 /// (951 × 669), and closed (466 × 678) as a pair, loading beside loaded.
@@ -18,7 +18,9 @@ struct PoseSnapshotTests {
     private nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
 
     private enum Screen: CaseIterable {
-        case home, series, search
+        case home, series
+        /// The series hero on bright art (South Park's), for the shade's legibility.
+        case seriesBright
     }
 
     @Test(.enabled(if: folder != nil))
@@ -33,7 +35,7 @@ struct PoseSnapshotTests {
                 ("closed-loading", CGSize(width: 466, height: 678), .loading),
                 ("closed-loaded", CGSize(width: 466, height: 678), .signedOut),
             ]
-            for shot in shots {
+            for shot in shots where screen != .seriesBright || shot.mode != .loading {
                 // Which shot a hung run was drawing: the last marker written.
                 try Data().write(to: folder.appending(path: "logs/started-\(screen)-\(shot.name)"))
                 let image = try await render(screen, size: shot.size, mode: shot.mode)
@@ -47,7 +49,7 @@ struct PoseSnapshotTests {
         switch screen {
         case .home: await SnapshotArtwork.home()
         case .series: await SnapshotArtwork.series()
-        case .search: await SnapshotArtwork.search()
+        case .seriesBright: await SnapshotArtwork.series(bright: true)
         }
     }
 
@@ -61,15 +63,15 @@ struct PoseSnapshotTests {
             case .home: HomeRoot()
             case .series:
                 NavigationStack { SeriesScreen(id: 136_315).toolbarVisibility(.hidden, for: .navigationBar) }
-            case .search: SearchRoot(query: .constant("dexter"))
+            case .seriesBright:
+                NavigationStack { SeriesScreen(id: 2190).toolbarVisibility(.hidden, for: .navigationBar) }
             }
         }
         .environment(model)
-        .environment(\.kitWide, size.width >= 768)
+        .windowLayout()
         .tint(.white)
         let controller = UIHostingController(rootView: root)
-        // Behind the transparent bar: the panel's white on Search, the ground elsewhere.
-        controller.view.backgroundColor = screen == .search ? .white : UIColor(named: "Ground")
+        controller.view.backgroundColor = UIColor(named: "Ground")
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(origin: .zero, size: size)

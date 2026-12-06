@@ -1,5 +1,5 @@
-/// The tab bar: Home · Discover · You, and Search as the iOS 26 search tab
-/// (Menu · top-right per screen, owner 6 Dec). It never changes per screen.
+/// The tab bar: Home · Discover · You. It never changes per screen. Search is
+/// being designed (owner, 6 Dec) and isn't in the app yet.
 enum AppTab: Hashable {
-    case home, discover, you, search
+    case home, discover, you
 }

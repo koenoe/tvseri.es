@@ -90,7 +90,7 @@ private struct EpisodeBackdrop: View {
     var body: some View {
         ZStack(alignment: .top) {
             ground
-            Picture(still, .backdrop)
+            Picture(still, .hero)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .mask {
                     LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.35), .init(color: .clear, location: 0.8)], startPoint: .top, endPoint: .bottom)

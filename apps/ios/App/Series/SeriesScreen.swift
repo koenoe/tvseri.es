@@ -32,8 +32,6 @@ private struct SeriesContent: View {
     let page: SeriesPage
 
     @State private var sheet: SeriesSheet?
-    @State private var pose = Pose.closed
-    @State private var foldX: CGFloat = 0
     @Namespace private var episodes
     #if DEBUG
     @Environment(\.launchOptions) private var launchOptions
@@ -41,13 +39,6 @@ private struct SeriesContent: View {
 
     var body: some View {
         content
-            .onWindowSize { size in
-                pose = Pose(size)
-                // The window's middle: the fold open wide.
-                foldX = size.width / 2
-            }
-            .environment(\.pose, pose)
-            .environment(\.foldX, foldX)
             .navigationTitle(page.series?.title ?? "")
             .toolbarTitleDisplayMode(.inline)
             // The page draws its own title over the art; the bar keeps Back

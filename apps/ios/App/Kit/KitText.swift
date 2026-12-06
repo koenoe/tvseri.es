@@ -3,7 +3,8 @@ import UIKit
 
 extension EnvironmentValues {
     /// The web's second column (≥ 768 pt), set once at the root from the
-    /// window's width: the Duo open wide, never closed or held tall.
+    /// window's width (`windowLayout()`): the Duo open wide, never closed or
+    /// held tall.
     @Entry var kitWide = false
 }
 

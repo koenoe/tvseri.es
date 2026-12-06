@@ -6,6 +6,8 @@ import SwiftUI
 /// art, the meta line, the hook.
 struct SpotlightSlide: View {
     let tile: Home.Tile
+    /// The slide's place in the deck: its zoom source is unique per slide.
+    let index: Int
     let insets: EdgeInsets
     /// Closed, the page control sits under the words: they keep its room.
     let reservesPages: Bool
@@ -13,7 +15,7 @@ struct SpotlightSlide: View {
     @Environment(\.pose) private var pose
 
     var body: some View {
-        let route = SeriesRoute(id: tile.id, source: "spotlight")
+        let route = SeriesRoute(id: tile.id, source: "spotlight-\(index)", color: tile.color)
         NavigationLink(value: route) {
             ZStack(alignment: .bottomLeading) {
                 HeroShade(kind: .spotlight, backdrop: tile.backdrop, color: tile.color, height: pose.spotlightHeight)

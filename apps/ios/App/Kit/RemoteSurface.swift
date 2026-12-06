@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The web's white `remote-surface` steps (TOKENS.md §6b), shared by the
-/// Remote and Search: each is the ground (#1c2223) mixed into white, or the
+/// The web's white `remote-surface` steps (TOKENS.md §6b), for the
+/// Remote: each is the ground (#1c2223) mixed into white, or the
 /// ground at an opacity, whatever the page colour.
 extension Color {
     /// Labels, and icons when latched: the ground itself.

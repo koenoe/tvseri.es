@@ -37,10 +37,10 @@ private struct BackdropTile: View {
     let source: String
 
     var body: some View {
-        let route = SeriesRoute(id: tile.id, source: source)
+        let route = SeriesRoute(id: tile.id, source: source, color: tile.color)
         NavigationLink(value: route) {
             VStack(alignment: .leading, spacing: Spacing.s8) {
-                Picture(tile.backdrop, .still)
+                Picture(tile.backdrop, .tile)
                     .overlay(alignment: .bottomLeading) {
                         if !tile.logo.isEmpty {
                             Picture(tile.logo, .logo)
@@ -63,6 +63,7 @@ private struct BackdropTile: View {
         }
         .buttonStyle(TileButton())
         .seriesZoomSource(route)
+        .seriesContextMenu(in: .rect(cornerRadius: 12))
         .accessibilityElement(children: .combine)
     }
 }
@@ -89,7 +90,7 @@ private struct PremiereTicket: View {
     let tile: Home.Tile
 
     var body: some View {
-        let route = SeriesRoute(id: tile.id, source: "premieres")
+        let route = SeriesRoute(id: tile.id, source: "premieres", color: tile.color)
         NavigationLink(value: route) {
             HStack(spacing: 0) {
                 stub
@@ -121,6 +122,7 @@ private struct PremiereTicket: View {
         }
         .buttonStyle(TileButton())
         .seriesZoomSource(route)
+        .seriesContextMenu(in: .rect(cornerRadius: 12))
         .accessibilityElement(children: .combine)
     }
 

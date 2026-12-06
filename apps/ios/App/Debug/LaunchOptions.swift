@@ -4,9 +4,9 @@ import Foundation
 import SwiftUI
 
 /// Where the app starts, for screenshots and snapshots: Debug's launch
-/// arguments (`-TVSSearch <query>`, `-TVSOpenSeries <id>`), or a test's.
+/// arguments (`-TVSOpenSeries <id>`, and with it `-TVSOpenEpisode
+/// <season>:<episode>` for its episode sheet), or a test's.
 struct LaunchOptions: Equatable {
-    var searchQuery: String?
     var openSeries: Int?
     var openEpisode: Episode.Ref?
 
@@ -18,7 +18,6 @@ struct LaunchOptions: Equatable {
         }
         let episode = value("-TVSOpenEpisode")?.split(separator: ":").compactMap { Int($0) }
         return LaunchOptions(
-            searchQuery: value("-TVSSearch"),
             openSeries: value("-TVSOpenSeries").flatMap(Int.init),
             openEpisode: episode.flatMap { $0.count == 2 ? Episode.Ref(seasonNumber: $0[0], episodeNumber: $0[1]) : nil }
         )

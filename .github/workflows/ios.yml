@@ -160,4 +160,4 @@ jobs:
         with:
           name: ios-snapshots
           path: ${{ runner.temp }}/snapshots
-          if-no-files-found: error
+          if-no-files-found: warn

@@ -1,3 +1,4 @@
+import Foundation
 import Kingfisher
 
 /// Waits until pictures are downloaded into the cache, so a snapshot can be

@@ -181,7 +181,7 @@ jobs:
             -derivedDataPath DerivedData \
             CODE_SIGNING_ALLOWED=NO -quiet
           status=0
-          for suite in UITests/WidePushTests UITests/SpotlightHoldTests UITests/TransitionFramesTests UITests/ContextMenuTests UITests/LaunchTests UITests/ClosePlacementTests UITests/EpisodeCreditsTests AppTests; do
+          for suite in UITests/ReadMoreTests UITests/WidePushTests UITests/SpotlightHoldTests UITests/TransitionFramesTests UITests/ContextMenuTests UITests/LaunchTests UITests/ClosePlacementTests UITests/EpisodeCreditsTests AppTests; do
             label=$(basename "$suite")
             # The Keychain and the keychain group's team prefix need a signed
             # build, which this unsigned simulator build isn't: left out here

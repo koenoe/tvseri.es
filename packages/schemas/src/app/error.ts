@@ -8,7 +8,8 @@ import * as v from 'valibot';
  * - 503 `Unavailable`: the token couldn't be checked, ask again after
  *   `Retry-After`, keep the session;
  * - 404 `NotFound`: no such series, season or episode (an adult series
- *   neither), drop what was kept for it;
+ *   neither), drop what was kept for it; also a path the server has no
+ *   route for;
  * - 502 `Failed`: a read failed, keep the last answer;
  * - 400 `UsernameMismatch`: Delete account's typed username isn't the
  *   member's ("That isn't your username"), nothing was deleted.

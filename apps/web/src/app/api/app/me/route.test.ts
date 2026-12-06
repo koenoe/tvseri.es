@@ -1,0 +1,78 @@
+import { NextRequest } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { settingsOf } from '../../../../../e2e/stub-api/fixtures/settings/store.ts';
+import { VIEWERS } from '../../../../../e2e/stub-api/fixtures/show/store.ts';
+import { expectContract } from '../_lib/testing/contract';
+import { stubApiFetch, stubToken } from '../_lib/testing/stubApi';
+
+const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
+vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
+
+const { GET } = await import('./route');
+
+const fetchStub = await stubApiFetch();
+
+/** The app's request for `id`: its token, its build, a phone in the US */
+const call = (id: string) =>
+  GET(
+    new NextRequest('https://www.tvseri.es/api/app/me', {
+      headers: {
+        authorization: `Bearer ${stubToken(id)}`,
+        'x-client-platform': 'ios',
+        'x-client-version': '1',
+        'x-vercel-ip-country': 'US',
+      },
+    }),
+    undefined,
+  );
+
+beforeEach(() => {
+  vi.stubEnv('API_URL', 'https://api.test');
+  vi.stubEnv('API_KEY', 'stub');
+  vi.stubGlobal('fetch', vi.fn(fetchStub));
+  authClient.verify.mockImplementation(async () => ({
+    aud: 'ios',
+    subject: {
+      properties: { id: VIEWERS.alex.id, role: 'user' },
+      type: 'user',
+    },
+  }));
+});
+
+describe('GET /api/app/me', () => {
+  it('answers the member: names, email and the saved region over the phone’s', async () => {
+    const res = await call(VIEWERS.alex.id);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body).toEqual({
+      email: 'alex@example.com',
+      id: VIEWERS.alex.id,
+      name: 'Alex Example',
+      region: 'GB',
+      username: 'alex',
+    });
+    await expectContract('me', 'member', body);
+  });
+
+  it('passes AccountGone through for a member whose deletion was asked for: the app signs out', async () => {
+    const state = settingsOf(VIEWERS.kit.id);
+    if (!state) {
+      throw new Error('kit has no settings state');
+    }
+    state.deletionRequestedAt = Date.now();
+    try {
+      const res = await call(VIEWERS.kit.id);
+      expect(res.status).toBe(401);
+      expect(await res.json()).toEqual({ error: 'AccountGone' });
+    } finally {
+      delete state.deletionRequestedAt;
+    }
+  });
+
+  it('is a failed read, not a sign-out, when the API finds no member', async () => {
+    const res = await call('01STUBNOBODY00000000000000');
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: 'Failed' });
+  });
+});

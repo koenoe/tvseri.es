@@ -1,5 +1,7 @@
 import * as v from 'valibot';
 
+import { AppSeasonToneSchema } from './parts';
+
 /** One fact of the progress line ("6 of 10 watched", "next Fri Nov 13") */
 const AppLineFactSchema = v.strictObject({
   /** Drawn with its small line icon (the line with skips, the wait, a stop) */
@@ -33,7 +35,7 @@ const AppSeasonStateSchema = v.strictObject({
   number: v.number(),
   /** "Watched", "4 of 10", "E04 Fri", "2027"; '' for none */
   state: v.string(),
-  tone: v.picklist(['default', 'done', 'pink']),
+  tone: AppSeasonToneSchema,
 });
 
 /**

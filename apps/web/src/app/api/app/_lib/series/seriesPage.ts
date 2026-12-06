@@ -51,15 +51,36 @@ function castOf(cast: ShowCast): AppSeries['cast'] {
   };
 }
 
-/** The season menu for everyone (`panelRows`, no personal state) */
+/**
+ * The season menu for everyone (`panelRows`, no personal state: the airing
+ * day and the announced year stay, as the web's signed-out menu has them)
+ */
 function seasonsOf(series: SeriesDetails): AppSeries['seasons'] {
   const show = toShowSummary(series);
   const view = seedToBase({ ...seedFactsOf(series), seriesId: series.id });
   return panelRows(show, view, null, undefined, false).map((row) => ({
+    label: row.aria,
     name: row.name,
     number: row.seasonNumber,
+    state: row.state.text,
     sub: row.sub,
+    tone: row.state.tone,
   }));
+}
+
+/**
+ * The Information block's network (`Network`): its logo white unless the
+ * API found it can't be whitened (`logoSilhouette` false)
+ */
+function networkOf({ network }: SeriesDetails): AppSeries['network'] {
+  return network
+    ? {
+        id: network.id,
+        logo: network.logo,
+        name: network.name,
+        silhouette: network.logoSilhouette !== false,
+      }
+    : null;
 }
 
 /** The IMDb badge (`ImdbRating`): rated, or greyed out with its link */
@@ -114,6 +135,7 @@ export async function toAppSeries(series: SeriesDetails): Promise<AppSeries> {
       isUnavailable(runtimes) ? NO_RUNTIMES : runtimes,
     ),
     keywords: isUnavailable(keywords) ? [] : keywords.map(({ name }) => name),
+    network: networkOf(series),
     recommendations: isUnavailable(recommendations)
       ? []
       : recommendations.map(({ id, poster, title }) => ({ id, poster, title })),

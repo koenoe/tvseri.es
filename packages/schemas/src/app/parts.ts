@@ -40,6 +40,12 @@ export const AppRecordSchema = v.strictObject({
   text: v.string(),
 });
 
+/**
+ * A season's state in the season menu, as its colour: `done` the eye
+ * (watched), `pink` the airing day or the announced year, `default` the rest
+ */
+export const AppSeasonToneSchema = v.picklist(['default', 'done', 'pink']);
+
 /** An episode as a tile or row of the wall draws it */
 export const AppEpisodeTileSchema = v.strictObject({
   /** `YYYY-MM-DD` or '': an upcoming tile's countdown is the app's (`formatCountdown`) */
@@ -48,6 +54,8 @@ export const AppEpisodeTileSchema = v.strictObject({
   airDateText: v.string(),
   /** "S03E05" */
   code: v.string(),
+  /** The overview, two lines on a tile; '' without one */
+  description: v.string(),
   episodeNumber: v.number(),
   mark: AppEpisodeMarkSchema,
   /** The viewer's record (watched, skipped); null for the rest */

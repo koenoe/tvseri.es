@@ -133,8 +133,8 @@ describe('GET /api/app/series/:id/seasons/:season/me', () => {
     const body = JSON.parse(text);
     expect(body.open).toHaveLength(200);
     expect(body.fold).toMatchObject({ narrow: 1, wide: 6 });
-    // a tile is its words and two URLs: no overview, no layout hints
-    expect(text.length).toBeLessThan(200 * 400);
+    // a tile is its words, its two-line overview and two URLs: no layout hints
+    expect(text.length).toBeLessThan(200 * 600);
   });
 
   it.each([

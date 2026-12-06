@@ -43,6 +43,7 @@
               "airDate": "2023-06-22",
               "airDateText": "Jun 22, 2023",
               "code": "S02E01",
+              "description": "A made-up overview.",
               "episodeNumber": 1,
               "mark": "watched",
               "record": {
@@ -58,6 +59,7 @@
               "airDate": "2023-06-22",
               "airDateText": "Jun 22, 2023",
               "code": "S02E02",
+              "description": "A made-up overview.",
               "episodeNumber": 2,
               "mark": "watched",
               "record": {
@@ -73,6 +75,7 @@
               "airDate": "2023-06-22",
               "airDateText": "Jun 22, 2023",
               "code": "S02E03",
+              "description": "A made-up overview.",
               "episodeNumber": 3,
               "mark": "unknown",
               "record": {
@@ -88,6 +91,7 @@
               "airDate": "2023-06-22",
               "airDateText": "Jun 22, 2023",
               "code": "S02E04",
+              "description": "A made-up overview.",
               "episodeNumber": 4,
               "mark": "watched",
               "record": {
@@ -109,6 +113,7 @@
           "airDate": "2023-06-22",
           "airDateText": "Jun 22, 2023",
           "code": "S02E05",
+          "description": "A made-up overview.",
           "episodeNumber": 5,
           "mark": "rewatched",
           "rating": {
@@ -135,6 +140,7 @@
               "airDate": "2023-06-22",
               "airDateText": "Jun 22, 2023",
               "code": "S02E06",
+              "description": "A made-up overview.",
               "episodeNumber": 6,
               "mark": "watched",
               "record": {
@@ -150,6 +156,7 @@
               "airDate": "2023-06-22",
               "airDateText": "Jun 22, 2023",
               "code": "S02E07",
+              "description": "A made-up overview.",
               "episodeNumber": 7,
               "mark": "watched",
               "record": {
@@ -165,6 +172,7 @@
               "airDate": "2023-06-22",
               "airDateText": "Jun 22, 2023",
               "code": "S02E08",
+              "description": "A made-up overview.",
               "episodeNumber": 8,
               "mark": "watched",
               "record": {
@@ -180,6 +188,7 @@
               "airDate": "2023-06-22",
               "airDateText": "Jun 22, 2023",
               "code": "S02E09",
+              "description": "A made-up overview.",
               "episodeNumber": 9,
               "mark": "watched",
               "record": {
@@ -195,6 +204,7 @@
               "airDate": "2023-06-22",
               "airDateText": "Jun 22, 2023",
               "code": "S02E10",
+              "description": "A made-up overview.",
               "episodeNumber": 10,
               "mark": "watched",
               "record": {

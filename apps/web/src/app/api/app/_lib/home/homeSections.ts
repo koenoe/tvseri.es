@@ -13,7 +13,7 @@ import type { HomeSection } from '@/lib/home/order';
 import { pickMeta, pickWhy } from '@/lib/home/pickWhy';
 import { kindLabel, ticketDate } from '@/lib/home/premiereFormat';
 import { releaseLine } from '@/lib/home/releaseLine';
-import { toSlide } from '@/lib/home/slide';
+import { logoRatioOf, toSlide } from '@/lib/home/slide';
 
 /**
  * Home's sections (`resolveHome`: the page's slots, planned as the page
@@ -39,6 +39,7 @@ const tile = (
   label: '',
   line: '',
   logo: series.titleTreatmentImage ?? '',
+  logoRatio: logoRatioOf(series),
   poster: series.posterImage,
   title: series.title,
   ...parts,

@@ -23,6 +23,11 @@ const AppHomeTileSchema = v.strictObject({
   /** One line: the spotlight's hook, a pick's why; '' for none */
   line: v.string(),
   logo: v.string(),
+  /**
+   * The logo's width / height, so its box is held before it loads; null
+   * without a logo or when its shape isn't known
+   */
+  logoRatio: v.nullable(v.number()),
   poster: v.string(),
   title: v.string(),
 });

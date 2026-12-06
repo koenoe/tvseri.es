@@ -44,6 +44,19 @@ describe('GET /api/app/series/:id', () => {
       ['Season 1', 'Season 2', 'Season 3', 'Season 4', 'Season 5'],
     );
     expect(body.seasons[0].sub).toMatch(/· 8 episodes$/);
+    // the menu's state for everyone: none about a viewer, so a done season reads plain
+    expect(body.seasons[0]).toMatchObject({
+      label: 'Season 1, 8 episodes',
+      state: '',
+      tone: 'default',
+    });
+    // the Information block's logo, drawn white (a silhouette)
+    expect(body.network).toEqual({
+      id: expect.any(Number),
+      logo: expect.stringMatching(/^https:\/\//),
+      name: 'Hulu',
+      silhouette: true,
+    });
     expect(body.information).toContainEqual({
       label: 'Episodes',
       value: expect.stringMatching(/^5 seasons · 47 episodes/),
@@ -95,6 +108,23 @@ describe('GET /api/app/series/:id', () => {
     expect(body.seasons.map((season: { name: string }) => season.name)).toEqual(
       ['Season 1', 'Season 2', 'Specials'],
     );
+  });
+
+  it('answers a network logo that can’t be drawn white as no silhouette (the web’s light chip)', async () => {
+    const body = await (await get('900006')).json();
+    expect(body.network).toMatchObject({ name: 'ABC', silhouette: false });
+  });
+
+  it('answers an airing season’s next episode and an announced season’s year in the menu, as the web does signed out', async () => {
+    const body = await (await get('900001')).json();
+    const pink = body.seasons.filter(
+      (season: { tone: string }) => season.tone === 'pink',
+    );
+    expect(pink.length).toBeGreaterThan(0);
+    for (const season of pink) {
+      expect(season.state).toMatch(/^(E\d+( \w{3})?|\d{4})$/);
+    }
+    await expectContract('series', 'airing', body);
   });
 
   it.each(['abc', '0', '01', '12345678901'])(

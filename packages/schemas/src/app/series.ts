@@ -1,14 +1,23 @@
 import * as v from 'valibot';
 
-import { AppPersonSchema } from './parts';
+import { AppPersonSchema, AppSeasonToneSchema } from './parts';
 
-/** A season in the season menu, the same for everyone */
+/**
+ * A season in the season menu, the same for everyone: the state says
+ * nothing about a viewer (the airing day or the announced year; their own
+ * "4 of 10" is `/series/:id/me`'s)
+ */
 const AppSeasonOptionSchema = v.strictObject({
+  /** Spoken: "Season 3, 10 episodes", "Season 6, coming 2027" */
+  label: v.string(),
   /** "Season 3", "Specials" */
   name: v.string(),
   number: v.number(),
+  /** "E05 Fri", "2027"; '' for none */
+  state: v.string(),
   /** "2024 · 10 episodes", "Announced", "No date yet" */
   sub: v.string(),
+  tone: AppSeasonToneSchema,
 });
 
 /**
@@ -60,6 +69,24 @@ export const AppSeriesSchema = v.strictObject({
     v.strictObject({ label: v.string(), value: v.string() }),
   ),
   keywords: v.array(v.string()),
+  /**
+   * The Information block's network logo; null without a network. Its name
+   * stands in when `logo` is ''. The web draws it in a 96 × 32 box, left
+   * aligned, its own shape unknown until it loads
+   */
+  network: v.nullable(
+    v.strictObject({
+      id: v.number(),
+      /** TMDB's wide logo URL, '' without one */
+      logo: v.string(),
+      name: v.string(),
+      /**
+       * true: drawn white (a silhouette); false: the logo can't be whitened
+       * (a filled block), so it keeps its own colours on a light chip
+       */
+      silhouette: v.boolean(),
+    }),
+  ),
   recommendations: v.array(
     v.strictObject({ id: v.number(), poster: v.string(), title: v.string() }),
   ),

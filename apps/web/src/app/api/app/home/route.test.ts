@@ -29,6 +29,8 @@ beforeEach(async () => {
   authClient.verify.mockImplementation(verifyStubToken);
 });
 
+type Tile = Readonly<{ logo: string; logoRatio: number | null }>;
+
 /** Home's stub member (`e2e/fixtures/home/viewer.ts`) */
 const MEMBER = 'stub-user-nina';
 
@@ -62,10 +64,20 @@ describe('GET /api/app/home', () => {
       label: '#1 trending this week',
       line: 'Vince Gilligan’s first show since Better Call Saul',
       logo: 'https://image.tmdb.org/t/p/w500/ds_pluribus_logo.png',
+      logoRatio: 2.5,
       poster:
         'https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_pluribus_p.jpg',
       title: 'Pluribus',
     });
+    // a logo without a known shape holds no ratio, as on the page
+    expect(
+      body.sections
+        .flatMap(({ items }: { items: Tile[] }) => items)
+        .every(
+          ({ logo, logoRatio }: Tile) =>
+            logoRatio === null || (logo !== '' && logoRatio > 0),
+        ),
+    ).toBe(true);
     expect(pick.items).toHaveLength(7);
     expect(newThisWeek.items[1]).toMatchObject({
       facts: ['Crime'],

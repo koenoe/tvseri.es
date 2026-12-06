@@ -203,6 +203,13 @@ describe('panelRows signed out', () => {
     ).toBe(false);
     expect(rows[0]!.aria).toBe('Season 1, 8 episodes');
   });
+
+  it('speaks the airing day and the announced year without the viewer’s count', () => {
+    expect([rows[3]!.aria, rows[4]!.aria]).toEqual([
+      'Season 4, airing, next episode 7 on Fri',
+      'Season 5, coming 2027',
+    ]);
+  });
 });
 
 describe('panelRows: runtime weights', () => {

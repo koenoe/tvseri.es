@@ -11,7 +11,7 @@ import SwiftUI
 /// landscape). The colour is the API's page colour. One proportional recipe
 /// for every pose (`HeroShadeRecipe`): unfolding rescales it, nothing swaps.
 struct HeroShade: View {
-    enum Kind {
+    nonisolated enum Kind {
         case show, spotlight
     }
 

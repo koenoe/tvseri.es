@@ -5,7 +5,7 @@ import SwiftUI
 /// wider than it is tall is laid out wide, so the closed display turned on
 /// its side (678 × 466) gets the landscape layout rather than a portrait
 /// one whose art outruns the screen.
-enum Pose: Equatable {
+nonisolated enum Pose: Equatable {
     case closed, tall, wide
 
     init(_ size: CGSize) {

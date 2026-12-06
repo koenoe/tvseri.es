@@ -12,7 +12,7 @@ nonisolated struct HeroShadeRecipe: Equatable {
     /// `[alpha, at]` stops, `at` from 0 to 1 along the gradient.
     typealias Stops = [Stop]
 
-    struct Stop: Equatable {
+    nonisolated struct Stop: Equatable {
         let alpha: Double
         let at: Double
     }

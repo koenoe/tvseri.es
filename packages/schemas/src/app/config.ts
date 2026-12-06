@@ -31,7 +31,7 @@ export const AppConfigSchema = v.object({
 
 export type AppConfig = v.InferOutput<typeof AppConfigSchema>;
 
-/** Until the record is edited (its read path, `GET /config`, is slice 1) */
+/** What `GET /config` answers until the record is edited, or when it fails the schema */
 export const APP_CONFIG_DEFAULTS: AppConfig = {
   builds: { ios: { minimum: 1, recommended: 1 } },
 };

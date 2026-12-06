@@ -1,12 +1,28 @@
 import 'server-only';
 
-import { APP_CONFIG_DEFAULTS, type AppConfig } from '@tvseri.es/schemas';
+import {
+  APP_CONFIG_DEFAULTS,
+  type AppConfig,
+  AppConfigSchema,
+} from '@tvseri.es/schemas';
+import { cacheLife } from 'next/cache';
+
+import { apiFetch } from '@/lib/api/client';
 
 /**
- * The native apps' config record. Its code defaults until the record's read
- * path (the API's `GET /config`, slice 1) lands, so the 426 gate already
- * ships with the first build.
+ * The native apps' config record (the API's `GET /config`), kept for its
+ * own life (`config`), since `appRoute` reads it on every request. When the
+ * API can't answer or the record fails the schema it is the code defaults,
+ * kept only for an outage's life: a config read never stops the app.
  */
-export function readAppConfig(): Promise<AppConfig> {
-  return Promise.resolve(APP_CONFIG_DEFAULTS);
+export async function readAppConfig(): Promise<AppConfig> {
+  'use cache';
+  try {
+    const config = await apiFetch('/config', { schema: AppConfigSchema });
+    cacheLife('config');
+    return config;
+  } catch {
+    cacheLife('unavailable');
+    return APP_CONFIG_DEFAULTS;
+  }
 }

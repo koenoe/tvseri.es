@@ -8,6 +8,9 @@ import { stubApiFetch, stubToken } from '../_lib/testing/stubApi';
 
 const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
 vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
+// The build gate's config read (`'use cache'`) runs uncached here, against
+// the stub API's /config
+vi.mock('next/cache', () => ({ cacheLife: () => undefined }));
 
 const { GET } = await import('./route');
 
@@ -58,7 +61,11 @@ describe('GET /api/app/me', () => {
   it('asks the API as the app, with its build, so its metrics count the build', async () => {
     const res = await call(VIEWERS.alex.id, '7');
     expect(res.status).toBe(200);
-    const calls = vi.mocked(fetch).mock.calls;
+    // Beside the build gate's config read (cached across requests in
+    // production): one call for the member
+    const calls = vi
+      .mocked(fetch)
+      .mock.calls.filter(([url]) => !String(url).endsWith('/config'));
     expect(calls).toHaveLength(1);
     const [url, init] = calls[0] ?? [];
     expect(String(url)).toBe('https://api.test/me');

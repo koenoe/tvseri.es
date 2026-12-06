@@ -18,7 +18,7 @@ struct SeriesBody: View {
         let ink = Color(ink: series.art.backdropColor)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                SeriesHero(series: series, ink: ink, firstScreen: firstScreen) { sheet = .storyline }
+                SeriesHero(series: series, firstScreen: firstScreen) { sheet = .storyline }
                 VStack(alignment: .leading, spacing: pose.sectionGap) {
                     CreatorsAndCast(series: series) { sheet = .credits }
                     SeasonSection(page: page, series: series, episodes: episodes) { ref in
@@ -35,8 +35,10 @@ struct SeriesBody: View {
         }
         // The art runs to the top edge, under the status bar and Back.
         .ignoresSafeArea(.container, edges: .top)
-        .onScrollGeometryChange(for: CGFloat.self) { geometry in
-            geometry.containerSize.height - geometry.contentInsets.bottom
+        // The hero hangs from the screen's foot closed and open wide (the
+        // bar is at the side), from the tab bar held tall.
+        .onScrollGeometryChange(for: CGFloat.self) { [pose] geometry in
+            geometry.containerSize.height - (pose == .tall ? geometry.contentInsets.bottom : 0)
         } action: { _, height in
             firstScreen = max(0, height)
         }

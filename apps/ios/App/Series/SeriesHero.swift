@@ -7,7 +7,6 @@ import SwiftUI
 /// left page's width, clear of the fold.
 struct SeriesHero: View {
     let series: Series
-    let ink: Color
     let firstScreen: CGFloat
     let onReadMore: () -> Void
 
@@ -25,7 +24,7 @@ struct SeriesHero: View {
         .padding(.bottom, pose == .tall ? Spacing.s24 : Spacing.s32)
         .frame(maxWidth: .infinity, minHeight: firstScreen, alignment: .bottomLeading)
         .background(alignment: .top) {
-            HeroArt(backdrop: series.art.backdrop, ink: ink, height: artHeight)
+            HeroArt(backdrop: series.art.backdrop, color: series.art.backdropColor, height: artHeight)
                 // Edge to edge, under the vertical bar's glass.
                 .ignoresSafeArea(.container, edges: .horizontal)
         }

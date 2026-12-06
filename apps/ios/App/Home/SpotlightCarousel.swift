@@ -34,6 +34,8 @@ struct SpotlightCarousel: View {
             .scrollTargetLayout()
         }
         .scrollTargetBehavior(.paging)
+        // The shade's glow runs past the Spotlight's foot into the page.
+        .scrollClipDisabled()
         .scrollPosition(id: $page)
         .onScrollPhaseChange { _, phase in
             touched = phase == .interacting || phase == .tracking
@@ -98,9 +100,9 @@ extension Pose {
     }
 }
 
-/// One slide: the backdrop under the board's two scrims (dark at the top
-/// for the status bar, the slide's colour from below and from the left),
-/// and the words bottom-left: the rank, title art, the meta line, the hook.
+/// One slide: the backdrop under the web's hero shade (spotlight), its glow
+/// running on into the page, and the words bottom-left: the rank, title
+/// art, the meta line, the hook.
 private struct SpotlightSlide: View {
     let tile: Home.Tile
     let insets: EdgeInsets
@@ -113,7 +115,7 @@ private struct SpotlightSlide: View {
         let route = SeriesRoute(id: tile.id, source: "spotlight")
         NavigationLink(value: route) {
             ZStack(alignment: .bottomLeading) {
-                SpotlightArt(backdrop: tile.backdrop, ink: Color(ink: tile.color))
+                HeroShade(kind: .spotlight, backdrop: tile.backdrop, color: tile.color, height: pose.spotlightHeight)
                 SpotlightWords(tile: tile)
                     .frame(maxWidth: pose.spotlightWordsWidth, alignment: .leading)
                     .padding(.leading, Spacing.page + insets.leading)
@@ -147,36 +149,6 @@ private extension Pose {
         case .tall: CGSize(width: 214, height: 96)
         case .wide: CGSize(width: 232, height: 104)
         }
-    }
-}
-
-private struct SpotlightArt: View {
-    let backdrop: String
-    let ink: Color
-
-    var body: some View {
-        Picture(backdrop, .backdrop)
-            .overlay {
-                LinearGradient(
-                    stops: [
-                        .init(color: .black.opacity(0.25), location: 0),
-                        .init(color: .black.opacity(0), location: 0.2),
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                LinearGradient(
-                    stops: [.init(color: ink.opacity(0), location: 0.5), .init(color: ink, location: 1)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                LinearGradient(
-                    stops: [.init(color: ink.opacity(0.6), location: 0), .init(color: ink.opacity(0), location: 0.5)],
-                    startPoint: .leading,
-                    endPoint: .trailing
-                )
-            }
-            .clipped()
     }
 }
 

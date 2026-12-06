@@ -4,6 +4,7 @@ import Testing
 
 /// The Duo's poses from the window's size: the three the boards draw, and the
 /// closed display on its side, which takes the landscape (wide) layout.
+@MainActor
 struct PoseTests {
     @Test(arguments: [
         (CGSize(width: 466, height: 678), Pose.closed),

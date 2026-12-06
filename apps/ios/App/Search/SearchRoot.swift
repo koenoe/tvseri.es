@@ -17,8 +17,14 @@ struct SearchRoot: View {
             SearchScreen(query: query)
                 .navigationTitle(Text(.search))
                 .toolbarTitleDisplayMode(.inline)
-                // The title draws dark on the white panel.
-                .toolbarColorScheme(.light, for: .navigationBar)
+                .toolbar {
+                    // Centred over the panel, dark on white, as the board.
+                    ToolbarItem(placement: .principal) {
+                        Text(.search)
+                            .font(.headline)
+                            .foregroundStyle(.black)
+                    }
+                }
                 .seriesNavigation()
         }
         .searchable(text: $query, placement: placement, prompt: Text(.searchPrompt))
@@ -47,7 +53,10 @@ private struct SearchScreen: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollDismissesKeyboard(.immediately)
-        .background(Color.white.ignoresSafeArea())
+        // The white panel stops at the vertical bar, which keeps the dark
+        // ground under its glass (Search board); top and foot run edge to edge.
+        .background(Color.white.ignoresSafeArea(edges: .vertical))
+        .background(Color(.ground).ignoresSafeArea())
         .onGeometryChange(for: CGSize.self) { $0.size } action: { pose = Pose($0) }
         .environment(\.pose, pose)
         .environment(recents)

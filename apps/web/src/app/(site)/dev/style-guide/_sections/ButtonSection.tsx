@@ -207,12 +207,16 @@ function ChipSpecimens() {
           Not now
         </button>
       </Specimen>
-      <Specimen label="Badges" note="New badge, episode code badge and count">
+      <Specimen
+        label="Badges"
+        note="New badge, episode code badge, count and relation"
+      >
         <span className="inline-flex items-center gap-2 text-body-sm">
           I don’t remember <Badge>New</Badge>
         </span>
         <Badge variant="code">S04E02</Badge>
         <Badge variant="count">12</Badge>
+        <Badge variant="relation">Follows you</Badge>
       </Specimen>
     </>
   );

@@ -64,7 +64,10 @@ describe('the sidebar counts', () => {
     expect(
       screen.getByText(spokenLine('6 followers · 8 following')),
     ).toBeTruthy();
-    expect(screen.getByText('Follows you')).toBeTruthy();
+    // the Circle's relation pill, not a fainter one of its own
+    expect(screen.getByText('Follows you').className).toContain(
+      'badge-relation',
+    );
   });
 
   it('join on one line in the compact identity', async () => {

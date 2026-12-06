@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { FIRST_ROW, LINE, ROW_BOXES, TAG } from '@/components/circle/rowBoxes';
+import { FIRST_ROW, LINE, ROW_BOXES } from '@/components/circle/rowBoxes';
+import Badge from '@/components/ui/button/Badge';
 import { chevronRightGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import profilePath from '@/lib/routing/profilePath';
@@ -35,7 +36,7 @@ export default function PersonRow({
   username: string;
 }>) {
   const href = profilePath(username);
-  const nameTag = action ? TAG : `${TAG} max-md:hidden`;
+  const nameTag = action ? undefined : 'max-md:hidden';
   const boxes = ROW_BOXES;
   const rowClass = `group/person bg-white/[.035] ${boxes.row}`;
   const phoneTags = `h-8 gap-2 md:hidden ${boxes.action}`;
@@ -56,9 +57,9 @@ export default function PersonRow({
           </Link>
           {fact}
           {tags.map((tag) => (
-            <span className={nameTag} key={tag}>
+            <Badge className={nameTag} key={tag} variant="relation">
               {tag}
-            </span>
+            </Badge>
           ))}
         </div>
         {line}
@@ -69,9 +70,9 @@ export default function PersonRow({
       ) : tags.length > 0 ? (
         <div className={phoneTags}>
           {tags.map((tag) => (
-            <span className={TAG} key={tag}>
+            <Badge key={tag} variant="relation">
               {tag}
-            </span>
+            </Badge>
           ))}
         </div>
       ) : null}

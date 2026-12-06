@@ -33,6 +33,8 @@ private struct SeriesContent: View {
 
     @State private var sheet: SeriesSheet?
     @Namespace private var episodes
+    @Environment(\.pose) private var pose
+    @State private var windowWidth: CGFloat = 0
     #if DEBUG
     @Environment(\.launchOptions) private var launchOptions
     #endif
@@ -50,9 +52,23 @@ private struct SeriesContent: View {
                     SeriesToolbar(series: series) { sheet = .remote }
                 }
             }
-            .sheet(item: $sheet) { sheet in
+            .sheet(item: sheetShown) { sheet in
                 sheetContent(sheet)
             }
+            // Open wide, Cast & crew and Synopsis are the page's inspector,
+            // starting right of the fold (Overlays · Panels); one at a time,
+            // Read more swapping its content.
+            .inspector(isPresented: inspectorShown) {
+                Group {
+                    if let sheet {
+                        sheetContent(sheet)
+                    }
+                }
+                .inspectorColumnWidth(max(0, windowWidth / 2 - Spacing.foldGap / 2))
+            }
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing
+            } action: { windowWidth = $0 }
             #if DEBUG
             // Debug's start: `-TVSOpenEpisode 4:1` opens that episode's sheet
             // once the series is in (UI tests and screenshots).
@@ -85,6 +101,23 @@ private struct SeriesContent: View {
         .animation(.easeOut(duration: 0.3), value: page.series == nil)
     }
 
+    /// Open wide the panels go to the inspector; every other sheet, and
+    /// every sheet closed and held tall, is a sheet.
+    private var sheetShown: Binding<SeriesSheet?> {
+        Binding {
+            guard let sheet else { return nil }
+            return pose == .wide && sheet.isPanel ? nil : sheet
+        } set: { sheet = $0 }
+    }
+
+    private var inspectorShown: Binding<Bool> {
+        Binding {
+            pose == .wide && sheet?.isPanel == true
+        } set: { shown in
+            if !shown { sheet = nil }
+        }
+    }
+
     @ViewBuilder private func sheetContent(_ sheet: SeriesSheet) -> some View {
         if let series = page.series {
             switch sheet {
@@ -92,9 +125,9 @@ private struct SeriesContent: View {
                 EpisodeSheet(series: series, start: ref)
                     .navigationTransition(.zoom(sourceID: SeriesSheet.episode(ref), in: episodes))
             case .credits:
-                CreditsSheet(series: series)
+                CreditsSheet(series: series) { self.sheet = nil }
             case .storyline:
-                StorylineSheet(series: series)
+                SynopsisSheet(series: series) { self.sheet = nil }
             case .remote:
                 RemoteSheet(series: series)
             }

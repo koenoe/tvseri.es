@@ -56,6 +56,9 @@ jobs:
           fi
           if [ "$EVENT" = pull_request ]; then
             BASE=$(git rev-parse HEAD^1)
+          elif [ "$EVENT" = workflow_dispatch ]; then
+            # A branch run by hand: its own changes against main
+            BASE=$(git merge-base origin/main HEAD)
           else
             BASE=$BEFORE
           fi

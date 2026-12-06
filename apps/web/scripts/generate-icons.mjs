@@ -228,6 +228,18 @@ const IOS_GLYPHS = [
   // icon); the episode wall's "Show all" fold pill chevron at 15 (FOLD_PILL).
   ['external', 13],
   ['chevron-down', 15],
+  // Home's toys at the buttons' and the Remote's 16 (labels and chips size
+  // them by their text style): versus, shuffle, link, the chevrons and the
+  // arrow, a TV, a pin. The app draws their SF Symbols (Glyph.symbol).
+  ['swap', 16],
+  ['shuffle', 16],
+  ['link', 16],
+  ['chevron-right', 16],
+  ['chevron-left', 16],
+  ['chevron-down', 16],
+  ['arrow-right', 16],
+  ['tv', 16],
+  ['pin', 16],
 ];
 
 // Stroke per point size, in viewBox units: the boards' (Guide-Chrome: tabs,

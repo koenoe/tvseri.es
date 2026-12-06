@@ -190,6 +190,13 @@ SF Symbols (owner, 6 Dec, as the Guide boards draw them): beside text they take 
 | variant-burst | `sparkles` | Hidden gems |
 | external | `arrow.up.right` | Links that leave the app (13 pt) |
 | chevron-down | `chevron.down` | Show all episodes, disclosures (15 pt) |
+| swap | `arrow.left.arrow.right` | Home's versus (16; labels 14 and chips 13 size by their text style) |
+| shuffle | `shuffle` | Home's shuffle (16) |
+| link | `link` | Links (16) |
+| chevron right · left · up | `chevron.right` · `chevron.left` · `chevron.up` | Home's steppers (16; up has no web drawing: `GlyphIcon(systemName:size:)`) |
+| arrow-right | `arrow.right` | Home's "go" rows (16) |
+| tv | `tv` | Home's TV (16) |
+| pin | `mappin` | Home's pin (16) |
 | chevrons | `chevron.right` (text links, 11 semibold) · `chevron.up.chevron.down` (season menu) | |
 | binge · skipped | `Glyph` | Season facts: no SF Symbol says "binge day" or "skipped", so the web's two marks stay; nothing else uses `Glyph` |
 

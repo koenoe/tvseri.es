@@ -180,7 +180,7 @@ User-invoked only: `/improve-codebase-architecture`, `/grill-with-docs`, `/revie
 ## How agents work here
 
 - **Self-review before reporting:** check your diff against the relevant skills (iOS: swiftui-pro, write-swift, apple-hig; web: the frontend skills above plus baseline-ui, fixing-accessibility, fixing-motion-performance), each API's official docs and this file; report what you checked and fixed.
-- **iOS spec:** `apps/ios/DESIGN.md` wins over chat instructions: web production sets the look and behaviour, and the app embraces native iOS. Change the spec when a design decision changes.
+- **iOS spec:** `apps/ios/DESIGN.md` wins over chat instructions: web production sets the look and behaviour, and the app embraces native iOS. Change the spec when a design decision changes. Before building any component or screen, read its web implementation in `apps/web` for its logic, states and edge cases, and port them; the board gives the look.
 - **iOS done:** a screen is done when a board-or-spec-vs-build screenshot pair per Duo pose shows no differences left. Never install on the owner's device without approval.
 - **Heavy work:** one heavy job on the machine at a time (builds, simulators, gates, e2e), through `pnpm agents:heavy`, only when load is under 20.
 - **Small web changes:** straight to main after a local `pnpm agents:gate`, with no PR (a PR builds an AWS preview stage); never while heavy work runs.

@@ -7,6 +7,8 @@ type RequestOptions = Readonly<{
   /** Signed in as this user id (a fake OpenAuth token) */
   as?: string;
   admin?: boolean;
+  /** The client the token was issued to (`website` otherwise) */
+  client?: string;
   body?: unknown;
   headers?: Record<string, string>;
   apiKey?: string | null;
@@ -19,7 +21,10 @@ export const request = (path: string, options: RequestOptions = {}) => {
     headers['x-api-key'] = options.apiKey ?? API_KEY;
   }
   if (options.as) {
-    headers.authorization = `Bearer test-token:${options.as}${options.admin ? ':admin' : ''}`;
+    const role = options.admin ? 'admin' : 'user';
+    headers.authorization = options.client
+      ? `Bearer test-token:${options.as}:${role}:${options.client}`
+      : `Bearer test-token:${options.as}${options.admin ? ':admin' : ''}`;
   }
   if (options.body !== undefined) {
     headers['content-type'] = 'application/json';

@@ -30,15 +30,16 @@ vi.mock('@tvseri.es/utils', async (original) => {
 });
 
 // OpenAuth's token check is the auth issuer boundary: a test token is
-// `test-token:<userId>` (role `user`) or `test-token:<userId>:admin`
+// `test-token:<userId>` (role `user`) or `test-token:<userId>:admin`, issued
+// to the website unless a client follows (`test-token:<userId>:<role>:<client>`)
 vi.mock('@openauthjs/openauth/client', () => ({
   createClient: () => ({
     verify: async (_subjects: unknown, token: string) => {
-      const [prefix, id, role = 'user'] = token.split(':');
+      const [prefix, id, role = 'user', aud = 'website'] = token.split(':');
       if (prefix !== 'test-token' || !id) {
         return { err: new Error('invalid token') };
       }
-      return { subject: { properties: { id, role }, type: 'user' } };
+      return { aud, subject: { properties: { id, role }, type: 'user' } };
     },
   }),
 }));

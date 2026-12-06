@@ -5,9 +5,9 @@ import UIKit
 @testable import tvseries
 
 /// Home's board pairs on the demo stack (signed out): the whole page per
-/// pose in one tall window (the pose comes from the width, so 466, 669 and
-/// 951 keep closed, tall and wide), loaded and loading, with each section's
-/// frame beside it (`home-full-<pose>-frames.json`, points from the top
+/// pose, loaded and loading, scrolled a screen at a time and stitched (a
+/// window taller than the screen draws white), with each section's frame
+/// beside it (`home-full-<pose>-frames.json`, points from the page's top
 /// left) for the crops; and the Spotlight's slides one by one, for the words
 /// block against short, tall and missing logos and hooks. Writes PNGs to
 /// `SNAPSHOT_DIR`; skipped without it, never gating a run.
@@ -16,10 +16,10 @@ import UIKit
 struct HomeSnapshotTests {
     private nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
 
-    private static let poses: [(name: String, width: CGFloat, spotlight: CGFloat)] = [
-        ("closed", 466, 470),
-        ("tall", 669, 500),
-        ("wide", 951, 560),
+    private static let poses: [(name: String, size: CGSize, spotlight: CGFloat)] = [
+        ("closed", CGSize(width: 466, height: 678), 470),
+        ("tall", CGSize(width: 669, height: 951), 500),
+        ("wide", CGSize(width: 951, height: 669), 560),
     ]
 
     @Test(.enabled(if: folder != nil))
@@ -33,10 +33,10 @@ struct HomeSnapshotTests {
                 try Data().write(to: folder.appending(path: "logs/started-\(name)"), options: .atomic)
                 SnapshotFrames.frames = [:]
                 let root = HomeRoot().environment(DemoServices.model(mode))
-                let image = try await render(root, size: CGSize(width: pose.width, height: 3600))
+                let (image, frames) = try await renderWholePage(root, size: pose.size)
                 try #require(image.pngData()).write(to: folder.appending(path: "\(name)-sim.png"))
-                let frames = SnapshotFrames.frames.mapValues { [$0.minX, $0.minY, $0.width, $0.height] }
-                try JSONEncoder().encode(frames).write(to: folder.appending(path: "\(name)-frames.json"))
+                let points = frames.mapValues { [$0.minX, $0.minY, $0.width, $0.height] }
+                try JSONEncoder().encode(points).write(to: folder.appending(path: "\(name)-frames.json"))
             }
         }
     }
@@ -54,19 +54,56 @@ struct HomeSnapshotTests {
         noHook.line = ""
         var longHook = slides[0]
         longHook.line = "A hook long enough to run past the words' column and end in an ellipsis on one line"
-        variants += [("written", written), ("nohook", noHook), ("longhook", longHook)]
+        // The longest hook the demo has, beside the dots held tall and wide.
+        let longest = try #require(slides.max { $0.line.count < $1.line.count })
+        variants += [("written", written), ("nohook", noHook), ("longhook", longHook), ("longest", longest)]
         for pose in Self.poses {
             for variant in variants {
                 let name = "spotlight-\(variant.name)-\(pose.name)"
                 // A second slide, so the page control draws.
                 let deck = SpotlightDeck(items: [variant.tile, slides[1]])
-                let image = try await render(deck, size: CGSize(width: pose.width, height: pose.spotlight))
+                let image = try await render(deck, size: CGSize(width: pose.size.width, height: pose.spotlight))
                 try #require(image.pngData()).write(to: folder.appending(path: "\(name)-sim.png"))
             }
         }
     }
 
     private func render(_ view: some View, size: CGSize) async throws -> UIImage {
+        let window = try show(view, size: size)
+        defer { window.isHidden = true }
+        try await Task.sleep(for: .milliseconds(1200))
+        return draw(window)
+    }
+
+    /// The page a screen at a time: the frames as laid out at the top (the
+    /// page's own coordinates), then each screen drawn and stacked.
+    private func renderWholePage(_ view: some View, size: CGSize) async throws -> (UIImage, [String: CGRect]) {
+        let window = try show(view, size: size)
+        defer { window.isHidden = true }
+        try await Task.sleep(for: .milliseconds(1200))
+        let frames = SnapshotFrames.frames
+        let scroll = try #require(Self.pageScroll(in: window))
+        let total = max(size.height, scroll.contentSize.height)
+        var slices: [(y: CGFloat, image: UIImage)] = []
+        var y: CGFloat = 0
+        while y < total {
+            let offset = min(y, total - size.height)
+            scroll.setContentOffset(CGPoint(x: 0, y: offset - scroll.adjustedContentInset.top), animated: false)
+            try await Task.sleep(for: .milliseconds(700))
+            slices.append((offset, draw(window)))
+            y += size.height
+        }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = window.screen.scale
+        let page = UIGraphicsImageRenderer(size: CGSize(width: size.width, height: total), format: format).image { _ in
+            for slice in slices {
+                slice.image.draw(at: CGPoint(x: 0, y: slice.y))
+            }
+        }
+        return (page, frames)
+    }
+
+    private func show(_ view: some View, size: CGSize) throws -> UIWindow {
         let root = view
             .windowLayout()
             .tint(.white)
@@ -77,15 +114,28 @@ struct HomeSnapshotTests {
         window.frame = CGRect(origin: .zero, size: size)
         window.rootViewController = controller
         window.makeKeyAndVisible()
-        defer { window.isHidden = true }
-        try await Task.sleep(for: .milliseconds(1200))
-        // The window as drawn, as PoseSnapshotTests takes it (no strategy
-        // that re-hosts the controller and waits on a callback).
+        return window
+    }
+
+    /// The window as drawn, as PoseSnapshotTests takes it (no strategy that
+    /// re-hosts the controller and waits on a callback).
+    private func draw(_ window: UIWindow) -> UIImage {
         let format = UIGraphicsImageRendererFormat()
         format.scale = window.screen.scale
         return UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
             window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
         }
+    }
+
+    /// Home's vertical scroll view: the one whose content runs past it.
+    private static func pageScroll(in view: UIView) -> UIScrollView? {
+        if let scroll = view as? UIScrollView, scroll.contentSize.height > scroll.bounds.height + 1 {
+            return scroll
+        }
+        for subview in view.subviews {
+            if let found = pageScroll(in: subview) { return found }
+        }
+        return nil
     }
 }
 

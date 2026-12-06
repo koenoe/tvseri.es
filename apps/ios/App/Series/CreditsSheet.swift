@@ -265,7 +265,7 @@ struct SynopsisSheet: View {
         }
         // As tall as the text plus the bar and grabber; the system stops it
         // at the large detent.
-        .presentationDetents([.height(contentHeight + Self.barHeight)])
+        .presentationDetents(contentHeight > 0 ? [.height(contentHeight + Self.barHeight)] : [.medium])
         .presentationDragIndicator(.visible)
     }
 

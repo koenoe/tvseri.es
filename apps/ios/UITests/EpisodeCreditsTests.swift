@@ -1,42 +1,70 @@
 import XCTest
 
 /// The owner's finding (6 Dec): the episode sheet's credits didn't scroll.
-/// Tulsa King S04E01 (the demo answers) has 27 credited people, more than
-/// the credits box holds. The roll moves the list by itself, so a first drag
-/// stops it, the list must then stay put without a finger, and a second drag
-/// must move it: Sylvester Stallone's row (the first of Starring) rises.
+/// Tulsa King S04E01 (the demo answers) credits 27 people, more than the
+/// credits box holds. The credits are a vertical list in a masked box (the
+/// web's `CreditsRoll`): closed it never moves by itself; open wide it rolls
+/// until a touch stops it. Either way a finger must scroll it down to the
+/// last person, McKenna Quigley Harrington (the last of Starring), and the
+/// list must stay where the finger left it.
 final class EpisodeCreditsTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
     }
 
+    override func tearDown() {
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    /// Closed (the outer display held upright): the still scroller.
     @MainActor
-    func testAFingerScrollsTheEpisodeCredits() {
+    func testAFingerScrollsTheCreditsToTheLastPersonClosed() {
+        XCUIDevice.shared.orientation = .portrait
+        scrollToTheLastPerson()
+    }
+
+    /// The wide pose (the closed display on its side lays out wide): the
+    /// roll, which the first touch stops.
+    @MainActor
+    func testAFingerScrollsTheCreditsToTheLastPersonWide() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        scrollToTheLastPerson()
+    }
+
+    @MainActor
+    private func scrollToTheLastPerson() {
         let app = XCUIApplication()
         app.launchArguments = ["-TVSDemo", "signedOut", "-TVSOpenSeries", "153312", "-TVSOpenEpisode", "4:1"]
         app.launch()
 
         let credits = app.descendants(matching: .any)["episode-credits"].firstMatch
         XCTAssertTrue(credits.waitForExistence(timeout: 15), "the episode sheet never showed its credits")
-        let stallone = credits.descendants(matching: .any)["credit-person-16483"].firstMatch
-        XCTAssertTrue(stallone.waitForExistence(timeout: 5), "Sylvester Stallone isn't in the credits")
+        let first = credits.descendants(matching: .any)["credit-person-16483"].firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 5), "Sylvester Stallone isn't in the credits")
+        let last = credits.descendants(matching: .any)["credit-person-3783745"].firstMatch
 
+        // A first drag stops a roll (and scrolls a still list).
         drag(credits)
-        let stopped = settledFrame(of: stallone)
+        let stopped = settledFrame(of: first)
         Thread.sleep(forTimeInterval: 1.5)
-        XCTAssertEqual(stallone.frame.minY, stopped.minY, accuracy: 1, "the credits kept rolling after a touch")
+        XCTAssertEqual(first.frame.minY, stopped.minY, accuracy: 1, "the credits moved without a finger")
 
-        drag(credits)
-        let moved = settledFrame(of: stallone)
-        XCTAssertLessThan(moved.minY, stopped.minY - 40, "a drag didn't scroll the credits")
+        // Then drags reach the last person and leave the list there.
+        for _ in 0..<12 where !(last.exists && credits.frame.contains(last.frame)) {
+            drag(credits)
+        }
+        XCTAssertTrue(last.exists && credits.frame.contains(last.frame), "drags never brought the last person into the credits box")
+        let resting = settledFrame(of: last)
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertEqual(last.frame.minY, resting.minY, accuracy: 1, "the credits moved after the last drag")
     }
 
     /// A slow drag up over the middle of the box, held at the end so it
-    /// doesn't fling to the list's end.
+    /// doesn't fling.
     @MainActor
     private func drag(_ element: XCUIElement) {
         let from = element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
-        let to = element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+        let to = element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
         from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
     }
 

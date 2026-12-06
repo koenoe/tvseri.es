@@ -12,7 +12,7 @@ extension Glyph {
         case .calendar13, .calendar22: "calendar"
         case .clock13: "clock"
         case .eye13, .eye20, .eye24: "eye"
-        case .season13: "square.stack"
+        case .season13: "square.stack.3d.up"
         case .star13: "star.fill"
         case .tag13: "tag"
         case .trending12, .trending13: "chart.line.uptrend.xyaxis"

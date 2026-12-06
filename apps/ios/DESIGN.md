@@ -172,7 +172,7 @@ SF Symbols (owner, 6 Dec, as the Guide boards draw them): beside text they take 
 | Web icon | iOS | Where |
 | --- | --- | --- |
 | calendar | `calendar` | Meta items: the year, a date, Premieres (13 pt) |
-| season | `square.stack` | Meta items: seasons, episode count (13 pt) |
+| season | `square.stack.3d.up` | Meta items: seasons, episode count (13 pt) |
 | tag | `tag` | Meta items: genres (13 pt) |
 | star | `star.fill` | The IMDb rating (14 pt, `star` colour) |
 | clock | `clock` | Season facts: a time |
@@ -353,6 +353,7 @@ From Guide · Chrome.
 
 - **Closed:** the web's phone layout, made native.
 - **Open tall:** the same layout, 4 columns; the tab bar floats at the bottom.
+- **Spotlight:** centred in portrait (closed and held tall), as the web at those widths; left-aligned open wide (owner, 6 Dec; the closed and tall Home boards need redrawing).
 - **Open wide:** full width: wide heroes and rows running under the vertical bar, two panes meeting at the fold band.
 - **Series hero:** the art owns the first screen; the hero block hangs from its foot (32 pt above it closed and open wide, 24 above the tab bar open tall). Order: title art, meta line, progress line, Your circle line, description, ★ rating beside the eye, heart, bookmark and ⋯ circles; Created by and the faces start the next screen, 24 under the foot. The description spans the content width closed and held tall (three lines, Read more under them); open wide it takes the web's width rule (`HERO_DESCRIPTION`: 973 of the 1216 page, four fifths of the page's content width, crossing the fold) on one line in `body` with Read more 12 beside it, while the logo, meta line, rating and circles keep the left display.
 - Side-by-side columns share one height: `HStack(alignment: .top)`, children `.frame(maxHeight: .infinity, alignment: .top)`, the stack `.fixedSize(horizontal: false, vertical: true)`. Buttons share a bottom edge; never a button under only one of two columns.

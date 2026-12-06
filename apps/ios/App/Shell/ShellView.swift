@@ -16,17 +16,17 @@ struct ShellView: View {
             Tab(value: AppTab.home) {
                 HomeRoot()
             } label: {
-                Label(.tabHome, glyph: .home22, bold: bold)
+                Label(tab: .tabHome, glyph: .home22, bold: bold)
             }
             Tab(value: AppTab.discover) {
                 DiscoverRoot()
             } label: {
-                Label(.tabDiscover, glyph: .compass22, bold: bold)
+                Label(tab: .tabDiscover, glyph: .compass22, bold: bold)
             }
             Tab(value: AppTab.you) {
                 YouRoot(sheet: $sheet)
             } label: {
-                Label(.tabYou, glyph: .userRound22, bold: bold)
+                Label(tab: .tabYou, glyph: .userRound22, bold: bold)
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)

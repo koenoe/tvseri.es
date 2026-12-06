@@ -167,7 +167,7 @@ Never clear glass, a glass card, a glass panel, glass on glass or tinted glass. 
 
 ## Icons
 
-SF Symbols (owner, 6 Dec, as the Guide boards draw them): beside text they take the text's weight and scale with Dynamic Type (`Label`, or `Image(systemName:)` in the text's font); outline by default, `.fill` for an on state. Icon-only buttons keep a title for VoiceOver. The web's line icons (`Glyph`, generated into the asset catalog by `apps/web/scripts/generate-icons.mjs`) stay only where no SF Symbol says the same thing.
+SF Symbols beside text and in the toolbars (owner, 6 Dec, as the Guide boards draw them); the tab bar keeps the boards' line glyphs (below). Beside text they take the text's weight and scale with Dynamic Type (`Label`, or `Image(systemName:)` in the text's font); outline by default, `.fill` for an on state. Icon-only buttons keep a title for VoiceOver. The web's line icons (`Glyph`, generated into the asset catalog by `apps/web/scripts/generate-icons.mjs`) stay only where no SF Symbol says the same thing.
 
 | Web icon | iOS | Where |
 | --- | --- | --- |
@@ -182,7 +182,7 @@ SF Symbols (owner, 6 Dec, as the Guide boards draw them): beside text they take 
 | plus | `plus` | Watchlist |
 | more | `ellipsis` | ⋯, the Remote |
 | share | `square.and.arrow.up` | Share |
-| home · compass · user-round | `house` · `safari` · `person.crop.circle` | Tabs |
+| home · compass · user-round | the web's line glyphs (`Glyph`, 22 pt, template) | Tabs: the boards' own icons, the one exception to SF Symbols (owner, 6 Dec); outline in both states, the system's white-on-lighter pill marks the selected tab; icons only in the side bar, icon + label in the floating bar held tall |
 | settings | `gearshape` | Settings |
 | library | `books.vertical` | Library |
 | trending | `chart.line.uptrend.xyaxis` | The Spotlight's rank pill |

@@ -24,6 +24,7 @@ struct PoseSnapshotTests {
     @Test(.enabled(if: folder != nil))
     func theScreensUnderReview() async throws {
         let folder = URL(filePath: try #require(Self.folder))
+        try FileManager.default.createDirectory(at: folder.appending(path: "logs"), withIntermediateDirectories: true)
         for screen in Screen.allCases {
             await artwork(for: screen)
             let shots: [(name: String, size: CGSize, mode: DemoServices.Mode)] = [
@@ -33,6 +34,8 @@ struct PoseSnapshotTests {
                 ("closed-loaded", CGSize(width: 466, height: 678), .signedOut),
             ]
             for shot in shots {
+                // Which shot a hung run was drawing: the last marker written.
+                try Data().write(to: folder.appending(path: "logs/started-\(screen)-\(shot.name)"))
                 let image = try await render(screen, size: shot.size, mode: shot.mode)
                 try #require(image.pngData()).write(to: folder.appending(path: "\(screen)-\(shot.name)-sim.png"))
             }

@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { VIEWERS } from '../../../../../../../e2e/stub-api/fixtures/show/store.ts';
+import {
+  seriesPrefs,
+  setSeriesPrefs,
+  userState,
+  VIEWERS,
+} from '../../../../../../../e2e/stub-api/fixtures/show/store.ts';
 import {
   appRequest,
   paramsOf,
@@ -69,6 +74,28 @@ describe('GET /api/app/series/:id/me', () => {
       ),
     ).toMatchObject({ text: 'next Fri Nov 13' });
     await expectContract('series-me', 'airing', body);
+  });
+
+  it('says where a stopped series stopped, in the tail’s place', async () => {
+    const state = userState(VIEWERS.alex.id);
+    if (!state) {
+      throw new Error('alex has no state');
+    }
+    const prefs = seriesPrefs(state, 136315);
+    setSeriesPrefs(state, 136315, { ...prefs, paused: 'stop' });
+    try {
+      const body = await (await get('136315')).json();
+      const tail = body.progress.facts.at(-1);
+      expect(tail).toMatchObject({
+        icon: true,
+        kind: 'stopped',
+        short: 'Stopped at S03E04',
+      });
+      expect(tail.text).toMatch(/^Stopped at S03E04 · [A-Z][a-z]{2} \d{4}$/);
+      await expectContract('series-me', 'stopped', body);
+    } finally {
+      setSeriesPrefs(state, 136315, prefs);
+    }
   });
 
   it('is a failed read, never a zero, when the viewer’s marks can’t be read', async () => {

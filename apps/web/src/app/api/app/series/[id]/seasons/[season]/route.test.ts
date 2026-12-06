@@ -111,6 +111,14 @@ describe('GET /api/app/series/:id/seasons/:season', () => {
     await expectContract('season', 'airing', body);
   });
 
+  it('names the specials and words their facts', async () => {
+    const body = await (await get('900006', '0')).json();
+    expect(body.name).toBe('Specials');
+    expect(body.number).toBe(0);
+    expect(body.line.length).toBeGreaterThan(0);
+    await expectContract('season', 'specials', body);
+  });
+
   it('keeps a 200-episode season small: every tile, folded after 6 wide and 1 narrow', async () => {
     const res = await get('900002', '7');
     const text = await res.text();

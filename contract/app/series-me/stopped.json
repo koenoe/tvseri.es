@@ -1,0 +1,88 @@
+{
+  "lists": {
+    "favourite": true,
+    "watchlist": false
+  },
+  "nextUp": {
+    "episodeNumber": 5,
+    "seasonNumber": 3
+  },
+  "progress": {
+    "aired": 100,
+    "airing": false,
+    "facts": [
+      {
+        "icon": true,
+        "kind": "watched",
+        "short": null,
+        "text": "21 watched"
+      },
+      {
+        "icon": true,
+        "kind": "skipped",
+        "short": null,
+        "text": "1 skipped"
+      },
+      {
+        "icon": true,
+        "kind": "stopped",
+        "short": "Stopped at S03E04",
+        "text": "Stopped at S03E04 · Jul 2025"
+      }
+    ],
+    "label": "46% done: 21 watched, 1 skipped, stopped at S03E04, July 2025",
+    "percent": "46%",
+    "runs": [
+      {
+        "count": 12,
+        "state": "watched"
+      },
+      {
+        "count": 1,
+        "state": "skipped"
+      },
+      {
+        "count": 9,
+        "state": "watched"
+      },
+      {
+        "count": 25,
+        "state": "open"
+      }
+    ],
+    "share": 46
+  },
+  "season": 3,
+  "seasons": [
+    {
+      "label": "Season 1, all 8 watched",
+      "number": 1,
+      "state": "Watched",
+      "tone": "done"
+    },
+    {
+      "label": "Season 2, done: 9 watched, 1 skipped",
+      "number": 2,
+      "state": "Watched",
+      "tone": "done"
+    },
+    {
+      "label": "Season 3, 4 of 10 watched",
+      "number": 3,
+      "state": "4 of 10",
+      "tone": "default"
+    },
+    {
+      "label": "Season 4, 10 episodes, not started",
+      "number": 4,
+      "state": "Not started",
+      "tone": "default"
+    },
+    {
+      "label": "Season 5, 9 episodes, not started",
+      "number": 5,
+      "state": "Not started",
+      "tone": "default"
+    }
+  ]
+}

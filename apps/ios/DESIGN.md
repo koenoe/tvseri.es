@@ -136,8 +136,13 @@ The web's components, translated one to one; custom only where nothing native ex
 | Episode chips | 30 tall, r9, `caption` 500 tabular, min 44 wide | `LazyVGrid(.adaptive(minimum: 44))` |
 | Meta items | `meta` white/60, 13 pt line icon, gap 6, items 16 apart | `HStack` |
 | Code chip | 22 tall, r6, white/10, `caption` 500 tabular | custom |
-| Poster tile | 2:3, r10, 1 pt white/10 rim; `tileTitle` 2 lines reserved + `meta` | `Picture(.poster)` |
-| Backdrop tile, still | 16:9, r12 | `Picture(.still)` |
+| Poster tile | 2:3, r10, 1 pt white/10 rim; `tileTitle` 2 lines reserved + `meta` | `Picture(_, .poster, title:)` |
+| Backdrop tile, still | 16:9, r12 | `Picture(_, .tile)`, `Picture(_, .still, standIn:)` |
+| `Picture` | The one picture view. Sized on TMDB's ladder for its slot (`TMDBImage`, the web's `tmdbImageLoader.ts`) and decoded at the slot's fixed size (`DecodeSlot`: poster 188, still 400, card 640, thumb 96, hero 1280, ambient 300 px, logo 320, face 72, icon 48 pt), never at the live frame, so folding refetches and re-decodes nothing. Per kind, the frame while it loads → the fallback for a missing or failed picture: `poster` white/5 → `ArtPlaceholder` with the title (`PosterArt.tsx`); `tile` white/5 → that frame (`BackdropTile.tsx`); `still` black → the stand-in (the series' backdrop, when the caller passes it) → `ArtPlaceholder` without a title (`Still.tsx`); `hero`, `ambient` nothing → nothing, so the colour and tints show (`HeroArt.tsx`); `logo` nothing → nothing (use `TitleArt`); `face` nothing → a white/10 circle (`Face.tsx`). `onLoad(size)` gives the decoded pixel size, `onFailure` says the fallback is showing | `RemoteImage` (Kingfisher, in the Artwork package) |
+| `ArtPlaceholder` | 165° gradient #2b3335 → #1a1f20 at 70%, a dashed 1 pt white/14 outline 8 in (radius: the frame's − 8, at least 2), the title `body` 600 white, 3 lines, 20 in | custom |
+| `TitleArt` | The logo in its held box, bottom-left; without one, or when it fails, the title in the variant's type in the same box: `tile` `title3`, `card` `title2` (2 lines, the web's 0 2 12 black/45 shadow), `hero` `display` (the place's lines, shrinks to 40% before it cuts). The place gives the box and its heading trait (`TitleArt.tsx`, `titleArtSpec.ts`) | custom |
+| `LogoMark` | A provider or network mark, fitted; the place gives the fallback, a network's is its name (`ServiceIcon.tsx`, `NetworkWordmark.tsx`, `Information.tsx`) | custom |
+| Ghost | A shape in the web's `GHOST_LOOK` (`RowGhosts.tsx`): loading white/5; retrying a dashed white/14 edge on white/6; failed the dashed edge alone. The block pulses, never the shape | `Ghost(shape:look:)` + `ghostPulse(look.pulses)` |
 | Focus tile | still + EyePill, NEXT UP `overline` cyan + 6 pt dot, `title3` | custom |
 | Section header | `title2` + 2 pt rule white/8 + bordered capsule; 44 tall | custom |
 | Ticket | 78 pt stub + body, r12, white/5 | custom |
@@ -209,8 +214,10 @@ The side tint's strength follows the box's shape: 0 when it's as tall as wide or
 ## Loading
 
 - A screen's first frame is its real components on a placeholder answer, `.redacted(reason: .placeholder)`: the same blocks, tiles and lines as the loaded page, never one panel or a spinner.
-- The web's ghost pulse: opacity 1 → 0.4 over 1.2 s, ease in-out, autoreversing, one layer per screen (`ghostPulse()`); placeholders are untouchable and hidden from VoiceOver.
-- Pictures fade in over 0.6 s once decoded; title art has no ghost behind it.
+- `placeholderState()` on that page: redacted, pulsing, untouchable and hidden from VoiceOver.
+- The web's ghost pulse (`animate-ghost`): opacity 1 → 0.4 over 1.2 s, ease in-out, alternating, one layer per block, never per shape (`ghostPulse()`, its animation scoped to the opacity so nothing else in the block animates). A failed block's ghosts stay still (`Ghost` looks, in Components).
+- A picture behind a loading tile gets the web's static frame (white/5, black for stills), never a pulse; title art, heroes and faces have none.
+- Pictures fade in over 0.6 s on the web's ease-out, cubic-bezier(0.23, 1, 0.32, 1) (`spotlight.module.css`), once downloaded or read from disk; one already in memory is there at once.
 - Nothing moves when the answer lands: frames, aspect ratios and reserved title lines are fixed up front.
 - Reduce Motion: the pulse rests at full and pictures appear without a fade.
 - A spinner appears only inside a loading button.
@@ -238,6 +245,9 @@ The side tint's strength follows the box's shape: 0 when it's as tall as wide or
 - **Dynamic Type:** the web's sizes are the default and scale with the reader's text size.
 - **Hero shade: one proportional recipe instead of the web's phone/desktop split at 768** (owner, 6 Dec): the Duo crosses 768 live as it unfolds, and a step there would swap the shade mid-gesture. See "Hero shade" under Components.
 - **14 pt gaps → 16;** history chip rows sit 14 apart for 44 pt targets.
+- **A picture that fails to load shows its kind's missing-art fallback:** the web handles failure only in the Spotlight and leaves a broken image elsewhere; the app treats a failed picture as a missing one everywhere, so a logo always becomes the written title.
+- **Every picture fades in on load:** the web fades only the Spotlight and the countdown; the app fades every downloaded picture with the Spotlight's timing, so art never pops in.
+- **ArtPlaceholder's outline 10 → 8 in:** the 4/8 scale.
 
 ## Before calling it done
 

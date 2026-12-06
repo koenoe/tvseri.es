@@ -8,11 +8,13 @@ struct ToyOpenButton: View {
     let title: String
     var color = ""
     let source: String
+    /// The server's "Open The Wire".
+    var words: String?
 
     var body: some View {
         NavigationLink(value: SeriesRoute(id: id, source: source, color: color)) {
             Label {
-                Text(ToyWords.open(title))
+                Text(verbatim: words ?? ToyWords.open(title))
             } icon: {
                 GlyphIcon(glyph: .arrowRight16)
                     .accessibilityHidden(true)

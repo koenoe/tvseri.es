@@ -43,8 +43,8 @@ struct WhatsOnCard: View {
             HStack(spacing: Spacing.s8) {
                 ToyLabel(icon: .tv16, title: label)
                 Spacer(minLength: 0)
-                arrow(up: true, title: ToyWords.channelUp, step: -1)
-                arrow(up: false, title: ToyWords.channelDown, step: 1)
+                arrow(up: true, title: whatsOn.up ?? ToyWords.channelUp, step: -1)
+                arrow(up: false, title: whatsOn.down ?? ToyWords.channelDown, step: 1)
             }
             .frame(minHeight: 44)
             VStack(spacing: Spacing.s8) {
@@ -53,13 +53,13 @@ struct WhatsOnCard: View {
                 }
             }
             .accessibilityElement(children: .contain)
-            .accessibilityLabel(Text(ToyWords.channels))
+            .accessibilityLabel(Text(verbatim: whatsOn.list ?? ToyWords.channels))
         }
         .frame(maxWidth: .infinity)
     }
 
     /// A 32 pt bordered circle (the board's `k-borderedbtn k-circle k-c32`), its target 44.
-    private func arrow(up: Bool, title: LocalizedStringResource, step: Int) -> some View {
+    private func arrow(up: Bool, title: String, step: Int) -> some View {
         Button { tune(current + step) } label: {
             // Chevron up has no drawing in the web's set: the symbol itself.
             Group {

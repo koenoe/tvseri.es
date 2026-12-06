@@ -16,7 +16,7 @@ struct VersusResult: View {
             Color.clear.frame(height: height)
             if let chosen {
                 HStack(spacing: Spacing.s8) {
-                    ToyOpenButton(id: chosen.id, title: chosen.title, source: "versus")
+                    ToyOpenButton(id: chosen.id, title: chosen.title, source: "versus", words: chosen.open)
                     WatchlistCapsule(title: chosen.title)
                 }
                 .transition(.opacity)

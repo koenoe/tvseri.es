@@ -59,7 +59,7 @@ struct ConnectedByCard: View {
 
     @ViewBuilder private var another: some View {
         if connected.paths.count > 1 {
-            ToyCapsule(title: ToyWords.anotherPath, icon: .shuffle16) {
+            ToyCapsule(title: connected.another ?? ToyWords.anotherPath, icon: .shuffle16) {
                 withAnimation(.easeOut(duration: 0.3)) {
                     current = (current + 1) % connected.paths.count
                 }

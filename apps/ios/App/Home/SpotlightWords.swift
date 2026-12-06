@@ -61,7 +61,6 @@ struct SpotlightWords: View {
 
     /// Year, seasons, genre with the web's icons (`SlideBody`).
     private var facts: [MetaItem] {
-        let glyphs: [Glyph] = [.calendar13, .season13, .tag13]
-        return zip(tile.facts.prefix(3), glyphs).map { MetaItem(text: $0, glyph: $1) }
+        tile.metaItems
     }
 }

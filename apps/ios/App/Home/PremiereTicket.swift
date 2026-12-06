@@ -76,8 +76,7 @@ struct PremiereTicket: View {
 
     /// The day, then the release ("Full season"), as the web's ticket.
     private var facts: [MetaItem] {
-        let glyphs: [Glyph] = [.calendar13, .season13]
-        return zip(tile.facts.prefix(2), glyphs).map { MetaItem(text: $0, glyph: $1) }
+        tile.metaItems
     }
 
     /// `ticketLabel`: the series, then what and when.

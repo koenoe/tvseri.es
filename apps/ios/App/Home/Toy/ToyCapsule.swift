@@ -3,14 +3,14 @@ import SwiftUI
 /// A toy's bordered sm capsule (Another pair, Another path): the boards'
 /// `k-btn k-sm k-borderedbtn k-has-icon`, its icon then bodySm 500 words.
 struct ToyCapsule: View {
-    let title: LocalizedStringResource
+    let title: String
     let icon: Glyph
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Label {
-                Text(title)
+                Text(verbatim: title)
                     .kitFont(.bodySm, weight: .medium)
             } icon: {
                 GlyphIcon(glyph: icon)

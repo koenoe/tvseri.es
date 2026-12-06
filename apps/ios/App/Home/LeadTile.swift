@@ -33,7 +33,8 @@ struct LeadTile: View {
     /// words alone in pink, as the board draws them.
     private var facts: [MetaItem] {
         var items: [MetaItem] = []
-        if let genre = tile.facts.first, !genre.isEmpty {
+        let genre = tile.meta.map { $0.first { $0.kind == .genres }?.text } ?? tile.facts.first
+        if let genre, !genre.isEmpty {
             items.append(MetaItem(text: genre, glyph: .tag13))
         }
         if !tile.label.isEmpty {

@@ -37,7 +37,7 @@ struct PlaceDetail: View {
             .buttonStyle(TileButton())
             .seriesZoomSource(route)
             .seriesContextMenu(in: .rect(cornerRadius: 12))
-            .accessibilityLabel(Text(ToyWords.setIn(show.title, place: place.name)))
+            .accessibilityLabel(Text(verbatim: place.links.flatMap { $0.indices.contains(step) ? $0[step].label : nil } ?? ToyWords.setIn(show.title, place: place.name)))
             .overlay(alignment: .topLeading) { chip }
             .overlay(alignment: .topTrailing) { arrows }
         }
@@ -66,14 +66,14 @@ struct PlaceDetail: View {
     @ViewBuilder private var arrows: some View {
         if place.shows.count > 1 {
             HStack(spacing: Spacing.s8) {
-                arrow(.chevronLeft16, title: ToyWords.previousSet(in: place.name), to: step - 1)
-                arrow(.chevronRight16, title: ToyWords.nextSet(in: place.name), to: step + 1)
+                arrow(.chevronLeft16, title: place.previous ?? ToyWords.previousSet(in: place.name), to: step - 1)
+                arrow(.chevronRight16, title: place.next ?? ToyWords.nextSet(in: place.name), to: step + 1)
             }
             .padding(Spacing.s8)
         }
     }
 
-    private func arrow(_ icon: Glyph, title: LocalizedStringResource, to target: Int) -> some View {
+    private func arrow(_ icon: Glyph, title: String, to target: Int) -> some View {
         let enabled = place.shows.indices.contains(target)
         return Button {
             withAnimation(.easeOut(duration: 0.3)) { step = target }

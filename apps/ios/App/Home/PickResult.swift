@@ -48,7 +48,6 @@ struct PickResult: View {
 
     /// `pickMeta`: year, seasons, genre with the meta icons.
     private var facts: [MetaItem] {
-        let glyphs: [Glyph] = [.calendar13, .season13, .tag13]
-        return zip(tile.facts.prefix(3), glyphs).map { MetaItem(text: $0, glyph: $1) }
+        tile.metaItems
     }
 }

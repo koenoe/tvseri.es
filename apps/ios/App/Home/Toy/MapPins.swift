@@ -10,6 +10,8 @@ import SwiftUI
 struct MapPins: View {
     let places: [Home.Toy.WhereSet.Place]
     let current: Int
+    /// The server's "Map of where series are set".
+    var label: String?
     let pick: (Int) -> Void
 
     var body: some View {
@@ -34,7 +36,7 @@ struct MapPins: View {
         }
         .aspectRatio(WorldMap.width / WorldMap.height, contentMode: .fit)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(ToyWords.map))
+        .accessibilityLabel(Text(verbatim: label ?? ToyWords.map))
     }
 
     private func pin(_ place: Home.Toy.WhereSet.Place, on: Bool, at point: CGPoint, width: CGFloat, action: @escaping () -> Void) -> some View {

@@ -96,7 +96,7 @@ struct VersusCard: View {
 
     @ViewBuilder private var another: some View {
         if versus.pairs.count > 1 {
-            ToyCapsule(title: ToyWords.anotherPair, icon: .shuffle16) {
+            ToyCapsule(title: versus.another ?? ToyWords.anotherPair, icon: .shuffle16) {
                 withAnimation(.easeOut(duration: 0.3)) {
                     shown = (shown + 1) % versus.pairs.count
                     chosen = nil

@@ -44,7 +44,7 @@ struct SeasonPicture: View {
                     .kitFont(.title3)
                     .foregroundStyle(.white)
                     .lineLimit(1)
-                MetaRow(items: stills.show.showMeta)
+                MetaRow(items: stills.show.metaItems)
             }
         }
         .padding(Spacing.s16)

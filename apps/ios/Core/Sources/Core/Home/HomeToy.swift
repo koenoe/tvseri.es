@@ -29,6 +29,8 @@ extension Home {
                 public var name: String
                 /// "Hal · Walter White"; '' for a show.
                 public var roles: String
+                /// "Open Breaking Bad"; '' for a person.
+                public var open: String?
             }
 
             public struct Path: Decodable, Sendable, Equatable {
@@ -38,6 +40,8 @@ extension Home {
             }
 
             public var paths: [Path]
+            /// "Another path".
+            public var another: String?
         }
 
         /// Versus: two similar series side by side.
@@ -46,6 +50,8 @@ extension Home {
                 public var id: Int
                 public var poster: String
                 public var title: String
+                /// "Open Dark".
+                public var open: String?
             }
 
             public struct Row: Decodable, Sendable, Equatable {
@@ -72,6 +78,8 @@ extension Home {
             /// "Similar. Which first?".
             public var line: String
             public var pairs: [Pair]
+            /// "Another pair".
+            public var another: String?
         }
 
         /// What's on: channels, each a network and a series.
@@ -92,9 +100,17 @@ extension Home {
                 /// "01".
                 public var number: String
                 public var show: Tile
+                /// "CH 01" on the screen.
+                public var screen: String?
+                /// "Open The Boys".
+                public var open: String?
             }
 
             public var channels: [Channel]
+            /// "Channel up", "Channel down", "Channels" (VoiceOver).
+            public var up: String?
+            public var down: String?
+            public var list: String?
         }
 
         /// Where are they set: places on a map, each with its series.
@@ -108,11 +124,26 @@ extension Home {
                 /// The first is the day's pick.
                 public var shows: [Tile]
                 public var slug: String
+                /// "Previous series set in Albuquerque", "Next series set
+                /// in Albuquerque" (VoiceOver).
+                public var previous: String?
+                public var next: String?
+                /// One per `shows` entry, in order.
+                public var links: [Link]?
+            }
+
+            /// A series tile's words: "Breaking Bad, set in Albuquerque",
+            /// "Open Breaking Bad".
+            public struct Link: Decodable, Sendable, Equatable {
+                public var label: String
+                public var open: String
             }
 
             public var places: [Place]
             /// The featured place's index.
             public var start: Int
+            /// "Map of where series are set" (VoiceOver).
+            public var map: String?
         }
 
         public var kind: Kind

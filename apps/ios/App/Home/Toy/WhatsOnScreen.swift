@@ -34,7 +34,7 @@ struct WhatsOnScreen: View {
 
     private var top: some View {
         HStack(alignment: .top) {
-            Text(ToyWords.channel(channel.number))
+            Text(verbatim: channel.screen ?? ToyWords.channel(channel.number))
                 .kitFont(.title3)
                 .monospacedDigit()
             Spacer(minLength: Spacing.s16)
@@ -56,7 +56,7 @@ struct WhatsOnScreen: View {
         VStack(alignment: .leading, spacing: Spacing.s12) {
             TitleArt(logo: channel.show.logo, title: channel.show.title, variant: .card, box: CGSize(width: 200, height: 50))
             ShowFacts(tile: channel.show)
-            ToyOpenButton(id: channel.show.id, title: channel.show.title, color: channel.show.color, source: "whats-on")
+            ToyOpenButton(id: channel.show.id, title: channel.show.title, color: channel.show.color, source: "whats-on", words: channel.open)
         }
         .padding(Spacing.s20)
     }

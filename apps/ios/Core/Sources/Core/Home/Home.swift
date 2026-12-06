@@ -22,6 +22,18 @@ public struct Home: Decodable, Sendable, Equatable {
     /// A series as a Home row draws it: every row reads the fields it draws,
     /// the rest are empty.
     public struct Tile: Decodable, Sendable, Equatable, Identifiable {
+        /// One fact of the meta line with what it is, so its icon follows
+        /// the fact, not its place: a date, seasons (also a premiere's "Full
+        /// season"), genres.
+        public struct Fact: Decodable, Sendable, Equatable {
+            public enum Kind: String, OpenEnum {
+                case date, seasons, genres, unknown
+            }
+
+            public var kind: Kind
+            public var text: String
+        }
+
         /// `YYYY-MM-DD`: the day a premiere counts down to; '' for none.
         public var airDate: String
         public var backdrop: String
@@ -39,6 +51,8 @@ public struct Home: Decodable, Sendable, Equatable {
         /// box is right on the first frame; nil without a logo, a known
         /// shape, or from a server that predates it.
         public var logoRatio: Double?
+        /// `facts` with their kinds; nil from a server that predates it.
+        public var meta: [Fact]?
         public var poster: String
         public var title: String
 

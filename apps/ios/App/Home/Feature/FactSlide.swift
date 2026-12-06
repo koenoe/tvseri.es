@@ -30,7 +30,7 @@ struct FactSlide: View {
                 .kitFont(.title3, weight: .medium)
                 .foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)
-            MetaRow(items: fact.show.showMeta)
+            MetaRow(items: fact.show.metaItems)
             if pose == .wide {
                 Spacer(minLength: Spacing.s24)
             }

@@ -49,7 +49,7 @@ struct ArchiveCard: View {
             Text(verbatim: archive.line)
                 .kitFont(.body)
                 .foregroundStyle(.white.opacity(0.8))
-            MetaRow(items: archive.show.showMeta)
+            MetaRow(items: archive.show.metaItems)
             MetaRow(items: [MetaItem(text: archive.why, glyph: .trending13)])
         }
         .frame(maxWidth: 600, alignment: .leading)

@@ -45,7 +45,7 @@ struct WhereSetCard: View {
     }
 
     private func map(_ current: Int) -> some View {
-        MapPins(places: whereSet.places, current: current) { index in
+        MapPins(places: whereSet.places, current: current, label: whereSet.map) { index in
             withAnimation(.easeOut(duration: 0.3)) {
                 place = index
                 step = 0

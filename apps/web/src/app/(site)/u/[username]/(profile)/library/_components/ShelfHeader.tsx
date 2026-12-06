@@ -13,6 +13,7 @@ import { loadLibrarySummary } from '../_data/library';
 import { resolveShelf } from '../_data/shelf';
 import ShelfCount from './ShelfCount';
 import ShelfSkeleton from './ShelfSkeleton';
+import WatchingStatusSlot from './WatchingStatusSlot';
 
 const GHOST_COUNT_CLASSES = `inline-block h-3 w-6 rounded-4 align-middle ${GHOST_FILL} ${PULSE}`;
 const GHOST_COUNT = <span className={GHOST_COUNT_CLASSES} />;
@@ -83,8 +84,15 @@ export default function ShelfHeader({
       }
     />
   );
+  // Watching's Status lands here from the shelf (`WatchingStatus`)
+  const actions = shelf === 'watching' ? <WatchingStatusSlot /> : undefined;
   return (
-    <SubpageHeader count={count} description={description} title={meta.label} />
+    <SubpageHeader
+      actions={actions}
+      count={count}
+      description={description}
+      title={meta.label}
+    />
   );
 }
 

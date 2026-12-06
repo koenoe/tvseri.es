@@ -15,7 +15,7 @@ Pages are cached (Cache Components), so the server HTML is the same for every vi
     - `data-stats-year`: whether the year is finished, current or future (the phone's sentence placeholder);
     - `data-stats-share`: whether the year has its share card (finished, or the year in progress from December, `lastCardYear`), so its Share is reserved;
     - `data-plex`: the Plex settings card's last known shape;
-    - `data-shelves`: on a Library, whether the viewer's own nav drew Stopped and which filter chips their Watching drew on their last visit here, so its ghost draws them (only the owner's ghost reads it);
+    - `data-shelves`: on a Library, whether the viewer's own nav drew Stopped on their last visit here, so its ghost draws them (only the owner's ghost reads it);
   - `applyRegionHint` (`lib/region/regionHint.ts`): Discover's "Streaming in …" line;
   - `--viewer-handle`: the header draws the username before hydration;
   - `data-flat-glass` on devices with 4 cores or fewer: the menu's glass drops its blur, which is expensive on weak hardware. Apple's WebKit is excluded because it under-reports cores, so every iPhone would lose its glass.

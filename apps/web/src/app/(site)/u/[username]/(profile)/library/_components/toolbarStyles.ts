@@ -27,6 +27,3 @@ export const FIELD = `${HIT_Y[4]} relative isolate after:-z-1 flex h-9 w-60 item
 export const SHELF_CHIP = `${HIT_Y[6]} relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-meta font-medium whitespace-nowrap transition-[background-color,color,scale] duration-150 ease-out active:scale-96 has-[>svg:first-child]:pl-2.5`;
 
 export const CHIP = `${SHELF_CHIP} cursor-pointer`;
-
-/** Watching's filter row: 32px chips, 8px apart, wrapping on a narrow phone */
-export const WATCHING_CHIP_ROW = 'flex flex-wrap items-center gap-2';

@@ -253,15 +253,21 @@ test.describe('someone else’s Library', () => {
     ).toBeVisible();
   });
 
-  test('Watching’s filters: Waiting to binge and Snoozed narrow it, in the URL', async ({
+  test('Watching’s Status: Waiting to binge and Snoozed narrow it, in the URL', async ({
     page,
   }) => {
     await page.goto('/u/mira/library/watching');
-    const filters = page.getByRole('group', { name: 'Filter Watching' });
-    await expect(filters).toHaveText('All8Waiting to binge3Snoozed2');
+    const status = page.getByRole('button', { name: /^Status/ });
+    const sheet = page.getByRole('dialog', { name: 'Status' });
     await expect(tiles(page)).toHaveCount(8);
+    await status.click();
+    await expect(sheet.getByRole('link')).toHaveText([
+      'All8',
+      'Waiting to binge3',
+      'Snoozed2',
+    ]);
 
-    await filters.getByRole('button', { name: /^Waiting to binge/ }).click();
+    await sheet.getByRole('link', { name: /^Waiting to binge/ }).click();
     await page.waitForURL(/\/u\/mira\/library\/watching\?filter=waiting$/);
     await expect(tiles(page)).toHaveCount(3);
     await expect(
@@ -275,7 +281,9 @@ test.describe('someone else’s Library', () => {
         .getByText(/^Waiting to binge: all 10 out \w+ \w+ \d{1,2}$/),
     ).toBeAttached();
 
-    await filters.getByRole('button', { name: /^Snoozed/ }).click();
+    await expect(status).toHaveAccessibleName('Status: Waiting to binge');
+    await status.click();
+    await sheet.getByRole('link', { name: /^Snoozed/ }).click();
     await page.waitForURL(/\/u\/mira\/library\/watching\?filter=snoozed$/);
     await expect(tiles(page)).toHaveCount(2);
     // "Snoozed · back Dec 30" on a wide tile, "Back Dec 30" on a narrower one
@@ -285,7 +293,8 @@ test.describe('someone else’s Library', () => {
         .getByText(/^Snoozed · back \w{3} \d{1,2}$/),
     ).toBeAttached();
 
-    await filters.getByRole('button', { name: /^Snoozed/ }).click();
+    await status.click();
+    await sheet.getByRole('link', { name: /^All/ }).click();
     await page.waitForURL(/\/u\/mira\/library\/watching$/);
     await expect(tiles(page)).toHaveCount(8);
   });

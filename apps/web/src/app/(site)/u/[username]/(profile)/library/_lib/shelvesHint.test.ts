@@ -50,19 +50,6 @@ describe('persistShelvesHint', () => {
     expect(shelves()).toBeNull();
   });
 
-  it('says which filter chips your Watching drew, whatever the nav drew', () => {
-    persistShelvesHint('kit', { stopped: 2 });
-    persistShelvesHint('kit', { watchingFilters: ['waiting', 'snoozed'] });
-    expect(shelves()).toBe('stopped watching-waiting watching-snoozed');
-    // the nav's next write keeps the chips'
-    persistShelvesHint('kit', { stopped: 0 });
-    expect(shelves()).toBe('watching-waiting watching-snoozed');
-    persistShelvesHint('kit', { watchingFilters: ['snoozed'] });
-    expect(shelves()).toBe('watching-snoozed');
-    persistShelvesHint('kit', { watchingFilters: [] });
-    expect(shelves()).toBe('');
-  });
-
   it('writes nothing signed out', () => {
     persistShelvesHint(null, { stopped: 1 });
     expect(window.localStorage.length).toBe(0);

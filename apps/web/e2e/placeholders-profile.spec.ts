@@ -138,6 +138,31 @@ for (const viewport of SIZES) {
       expectParity(belowTheSidebar(measured, viewport), { maxShift: 0.02 });
     });
 
+    // 6 Dec 2026: Watching's filter row arrived under a ghost without one
+    // and moved the grid down. Its Status pill sits on the title row, shorter
+    // than the title's line: when it lands, nothing below it moves, yours or
+    // someone else's
+    if (viewport === 'phone') {
+      for (const viewer of ['mira', 'alex'] as const) {
+        test(`Watching’s Status moves nothing (/u/mira/library/watching as ${viewer})`, async ({
+          browser,
+        }) => {
+          const measured = await measureNoScriptParity(browser, {
+            names: ['library-toolbar', 'library-grid'],
+            path: '/u/mira/library/watching',
+            viewer,
+            viewport,
+            visitor: viewer !== 'mira',
+          });
+          // mira's 8 series are fewer than the ghost's full first page
+          expectParity(measured, {
+            heightTolerance: Number.POSITIVE_INFINITY,
+            maxShift: 0.02,
+          });
+        });
+      }
+    }
+
     if (viewport !== 'desktop') {
       return;
     }

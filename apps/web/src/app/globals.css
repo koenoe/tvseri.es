@@ -398,21 +398,6 @@ html:not([data-shelves]) .ph-owner [data-ghost-shelf=stopped] {
   display: contents;
 }
 
-/* Your Watching's filter row (`ShelfSkeleton`) with the chips it drew last here */
-[data-ghost-filter] {
-  display: none;
-}
-
-html[data-shelves~=watching-waiting] .ph-owner [data-ghost-filters],
-html[data-shelves~=watching-snoozed] .ph-owner [data-ghost-filters] {
-  display: flex;
-}
-
-html[data-shelves~=watching-waiting] .ph-owner [data-ghost-filter=waiting],
-html[data-shelves~=watching-snoozed] .ph-owner [data-ghost-filter=snoozed] {
-  display: contents;
-}
-
 /*
  * Toasts arrive in .3s, not sonner's own 400ms, moving on the compositor only
  * (no `height` or `box-shadow`, which sonner also transitions: each frame of

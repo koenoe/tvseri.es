@@ -27,9 +27,8 @@ const COUNT_TONE: Readonly<
 };
 
 /**
- * One of the Library's filter chips (a visitor's New to you and You both,
- * Watching's All · Waiting to binge · Snoozed): a toggle with its glyph,
- * name and count
+ * A visitor's filter chip in the Library's toolbar (New to you, You both):
+ * a toggle with its glyph, name and count
  */
 export default function FilterChip({
   count,

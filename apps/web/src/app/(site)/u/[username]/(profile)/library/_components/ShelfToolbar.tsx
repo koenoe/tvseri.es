@@ -10,7 +10,6 @@ import { AnimatePresence } from 'motion/react';
 import {
   type ChangeEvent,
   type KeyboardEvent,
-  type ReactNode,
   useCallback,
   useState,
 } from 'react';
@@ -61,8 +60,6 @@ export type ToolbarProps = Readonly<{
   onSort: (sort: LibrarySort) => void;
   onFilter: (filter: LibraryFilter | null) => void;
   onSelect: () => void;
-  /** A row under the toolbar's (Watching's filters) */
-  children?: ReactNode;
 }>;
 
 const FIND_SLOT = `${SMALL_INPUT_SLOT} h-5`;
@@ -150,7 +147,6 @@ function VisitorChip({
 
 export default function ShelfToolbar({
   canSelect,
-  children,
   filter,
   filters,
   onFilter,
@@ -244,7 +240,6 @@ export default function ShelfToolbar({
           </FoldPresence>
         ) : null}
       </AnimatePresence>
-      {children}
     </div>
   );
 }

@@ -21,7 +21,7 @@ import ShelfBody from './ShelfBody';
 import ShelfGridEmpty from './ShelfGridEmpty';
 import ShelfToolbar from './ShelfToolbar';
 import { TileContext } from './tileContext';
-import WatchingFilterChips from './WatchingFilterChips';
+import WatchingStatus from './WatchingStatus';
 
 const getId = (tile: TileView) => tile.id;
 
@@ -93,6 +93,7 @@ export default function LibraryView({
     onWatchingFilter,
     pending,
     railHref,
+    watchingFilterHref,
   } = useShelfNavigation(query, stopSelecting);
 
   // A–Z: the rail, and the row that loads the shows above a jump
@@ -112,6 +113,14 @@ export default function LibraryView({
   const empty = tiles.length === 0;
   const canSelect = owner && meta.action !== null && !empty;
   const busy = pending || undefined;
+  const status = (
+    <WatchingStatus
+      active={query.filter}
+      counts={first.watchingFilters}
+      hrefOf={watchingFilterHref}
+      onFilter={onWatchingFilter}
+    />
+  );
   const emptyState = (
     <ShelfGridEmpty
       owner={owner}
@@ -126,6 +135,7 @@ export default function LibraryView({
       <div className="flex flex-col gap-5 md:gap-7">
         {/* scrolls away with the page (a sticky row under the
             sticky glass header looked wrong); Select's action bar sticks */}
+        {status}
         <div data-slot="library-toolbar" ref={toolbarRef}>
           <ShelfToolbar
             canSelect={canSelect}
@@ -139,14 +149,7 @@ export default function LibraryView({
             shelf={shelf}
             sort={query.sort}
             watchingFilter={query.filter}
-          >
-            <WatchingFilterChips
-              active={query.filter}
-              counts={first.watchingFilters}
-              onFilter={onWatchingFilter}
-              owner={owner}
-            />
-          </ShelfToolbar>
+          />
         </div>
         <div
           aria-busy={busy}

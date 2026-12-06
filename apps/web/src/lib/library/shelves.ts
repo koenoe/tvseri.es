@@ -179,8 +179,8 @@ export const sortsOf = (
   filter: WatchingFilter | null = null,
 ): ReadonlyArray<LibrarySort> => librarySortsOf(shelf, filter);
 
-/** Watching's filter chips: All, then each filter */
-export const WATCHING_FILTER_CHIPS: Readonly<
+/** Watching's Status rows (`WatchingStatus`): All, then each filter */
+export const WATCHING_STATUS: Readonly<
   Record<
     WatchingFilter | 'all',
     Readonly<{ glyph: Glyph | ToggleGlyph; label: string }>

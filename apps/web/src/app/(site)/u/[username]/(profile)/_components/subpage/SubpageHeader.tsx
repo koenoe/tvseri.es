@@ -9,24 +9,37 @@ export const SUBPAGE_TITLE_ID = 'subpage-title';
 
 /**
  * A sub-page's header (shared by Library, History and Circle). Pass `count` and
- * `description` as ready nodes (a streamed count sits in its own hole).
+ * `description` as ready nodes (a streamed count sits in its own hole);
+ * `actions` sit at the title row's end, after the count, as History's month
+ * headers keep their pills.
  */
 export default function SubpageHeader({
+  actions,
   className,
   count,
   description,
   title,
 }: Readonly<{
+  actions?: ReactNode;
   className?: string;
   count?: ReactNode;
   description?: ReactNode;
   title: string;
 }>) {
-  const link =
+  const counted =
     count === undefined ? undefined : (
       <span className="text-[14px] leading-5 whitespace-nowrap text-white/60 tabular-nums">
         {count}
       </span>
+    );
+  const link =
+    actions === undefined ? (
+      counted
+    ) : (
+      <>
+        {counted}
+        {actions}
+      </>
     );
   const classes = cn('flex flex-col gap-2', className);
   return (

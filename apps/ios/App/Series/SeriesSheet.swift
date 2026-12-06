@@ -8,6 +8,8 @@ enum SeriesSheet: Hashable, Identifiable {
     case credits
     /// The whole description, from Read more.
     case storyline
+    /// The Remote: every action on the series, from the bar's ⋯.
+    case remote
 
     var id: Self { self }
 }

@@ -13,18 +13,6 @@
         }
       }
     },
-    "account": {
-      "comment": "The Account circle: a menu with Settings and Sign out.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Account"
-          }
-        }
-      }
-    },
     "accountDeletedBody": {
       "comment": "Alert after deleting the account: the same words as the web.",
       "extractionState": "manual",
@@ -50,7 +38,7 @@
       }
     },
     "accountHandle": {
-      "comment": "The account menu's header and Settings' first row: the member's username. %@ is the username.",
+      "comment": "The member's username: You's page name and Settings' first row. %@ is the username.",
       "extractionState": "manual",
       "localizations": {
         "en-GB": {
@@ -73,14 +61,26 @@
         }
       }
     },
-    "calendarInvitation": {
-      "comment": "Calendar tab, signed out: what signing in gives, above Sign in.",
+    "addToFavourites": {
+      "comment": "A Remote key.",
       "extractionState": "manual",
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sign in to see when the series you follow continue."
+            "value": "Add to favourites"
+          }
+        }
+      }
+    },
+    "addToWatchlist": {
+      "comment": "A Remote key.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to watchlist"
           }
         }
       }
@@ -301,6 +301,30 @@
         }
       }
     },
+    "discoverLater": {
+      "comment": "Discover tab, placeholder: the one line under the page name until Discover is built.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discover comes in a later update."
+          }
+        }
+      }
+    },
+    "editWatchHistory": {
+      "comment": "A Remote key.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit watch history"
+          }
+        }
+      }
+    },
     "episodeUnavailable": {
       "comment": "The episode sheet when its read failed.",
       "extractionState": "manual",
@@ -309,6 +333,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "This episode didn’t load."
+          }
+        }
+      }
+    },
+    "favourite": {
+      "comment": "The hero's heart circle, for VoiceOver.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favourite"
           }
         }
       }
@@ -361,14 +397,26 @@
         }
       }
     },
-    "libraryInvitation": {
-      "comment": "Library tab, signed out: what signing in gives, above Sign in.",
+    "markWholeSeries": {
+      "comment": "The hero's eye circle, for VoiceOver: the web's label.",
       "extractionState": "manual",
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sign in to keep track of what you’re watching and what you’ve watched."
+            "value": "Mark the whole series (just now)"
+          }
+        }
+      }
+    },
+    "moreActions": {
+      "comment": "The series page's ⋯: opens the Remote. %@ is the series name. The web's ⋯ label.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More actions for %@"
           }
         }
       }
@@ -441,6 +489,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Read more"
+          }
+        }
+      }
+    },
+    "remoteMarkingLater": {
+      "comment": "The Remote signed in, until the app can mark: the one line in the sheet.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marking from the app comes with the next update."
+          }
+        }
+      }
+    },
+    "remoteTitle": {
+      "comment": "The Remote sheet, for VoiceOver. %@ is the series name. The web's menu label.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions for %@"
           }
         }
       }
@@ -566,7 +638,7 @@
       }
     },
     "settings": {
-      "comment": "Account menu item and the settings sheet's title.",
+      "comment": "You's gear and the settings sheet's title.",
       "extractionState": "manual",
       "localizations": {
         "en-GB": {
@@ -577,8 +649,20 @@
         }
       }
     },
+    "share": {
+      "comment": "Series and person pages' top bar: shares the page's link.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share"
+          }
+        }
+      }
+    },
     "signIn": {
-      "comment": "The Account circle when signed out, and the button on the tabs that need an account.",
+      "comment": "Sign in on the signed-out screen and its keys.",
       "extractionState": "manual",
       "localizations": {
         "en-GB": {
@@ -614,13 +698,49 @@
       }
     },
     "signOut": {
-      "comment": "Account menu item and Settings row.",
+      "comment": "Settings row.",
       "extractionState": "manual",
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Sign out"
+          }
+        }
+      }
+    },
+    "signedOutKicker": {
+      "comment": "The signed-out screen's kicker beside S04E01, as the web's 401 page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in needed"
+          }
+        }
+      }
+    },
+    "signedOutProfile": {
+      "comment": "The signed-out screen's body on the You tab.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your profile lives in your account. Sign in with an email code, and you’re straight back here."
+          }
+        }
+      }
+    },
+    "signedOutTitle": {
+      "comment": "The signed-out screen's headline, as the web's 401 page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in, so we know your name."
           }
         }
       }
@@ -649,14 +769,38 @@
         }
       }
     },
-    "tabCalendar": {
-      "comment": "Tab.",
+    "stillCheersCredit": {
+      "comment": "The credit for the signed-out screen's Cheers still, as the web's.",
       "extractionState": "manual",
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
-            "value": "Calendar"
+            "value": "Cheers · the theme song"
+          }
+        }
+      }
+    },
+    "stillCheersQuote": {
+      "comment": "The quote under the signed-out screen's Cheers still, as the web's.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Where everybody knows your name.”"
+          }
+        }
+      }
+    },
+    "tabDiscover": {
+      "comment": "Tab: Discover (placeholder for now).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discover"
           }
         }
       }
@@ -673,14 +817,14 @@
         }
       }
     },
-    "tabLibrary": {
-      "comment": "Tab.",
+    "tabYou": {
+      "comment": "Tab: the member's own profile, settings behind its gear.",
       "extractionState": "manual",
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
-            "value": "Library"
+            "value": "You"
           }
         }
       }
@@ -753,6 +897,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Version %1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "watchedNextEpisode": {
+      "comment": "The Remote's big key.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watched next episode"
+          }
+        }
+      }
+    },
+    "watchlist": {
+      "comment": "The hero's bookmark circle, for VoiceOver.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watchlist"
+          }
+        }
+      }
+    },
+    "youProfileLater": {
+      "comment": "You tab, signed in: the one line under the member's name until the profile is built.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your profile comes in a later update."
           }
         }
       }

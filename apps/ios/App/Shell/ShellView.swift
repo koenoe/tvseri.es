@@ -1,49 +1,49 @@
 import Core
 import SwiftUI
 
-/// The app, signed in or out: three tabs, each a navigation stack whose root
-/// carries the Search and Account circles. The system places the tab bar:
-/// the vertical bar closed and open wide, a floating capsule held tall. The
-/// sheets and the session's messages hang here, above the tabs, so a tab
-/// switch never drops one.
+/// The app, signed in or out: Home · Discover · You, and Search as the search
+/// tab, each tab its own navigation stack. The system places the tab bar:
+/// the vertical bar closed and open wide, a floating capsule held tall, with
+/// Search as its own circle at the trailing end. Settings and the session's
+/// messages hang here, above the tabs, so a tab switch never drops one.
 struct ShellView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.legibilityWeight) private var legibility
     @State private var tab = AppTab.home
     @State private var sheet: ShellSheet?
-    @Namespace private var transitions
 
     var body: some View {
         TabView(selection: $tab) {
             Tab(value: AppTab.home) {
-                HomeRoot(sheet: $sheet, transitions: transitions)
+                HomeRoot()
             } label: {
                 Label(.tabHome, glyph: .home22, bold: bold)
             }
-            Tab(value: AppTab.calendar) {
-                TabRoot(title: .tabCalendar, invitation: .calendarInvitation, sheet: $sheet, transitions: transitions)
+            Tab(value: AppTab.discover) {
+                DiscoverRoot()
             } label: {
-                Label(.tabCalendar, glyph: .calendar22, bold: bold)
+                // Stand-in until the web's icon set has a compass for the
+                // generator to write (apps/web/design/icons).
+                Label(.tabDiscover, systemImage: "safari")
             }
-            Tab(value: AppTab.library) {
-                TabRoot(title: .tabLibrary, invitation: .libraryInvitation, sheet: $sheet, transitions: transitions)
+            Tab(value: AppTab.you) {
+                YouRoot(sheet: $sheet)
             } label: {
-                Label(.tabLibrary, glyph: .library22, bold: bold)
+                Label(.tabYou, glyph: .userRound22, bold: bold)
+            }
+            Tab(value: AppTab.search, role: .search) {
+                SearchRoot()
+            } label: {
+                Label(.search, glyph: .search22, bold: bold)
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
-        .sheet(item: $sheet) { sheet in
-            switch sheet {
-            case .search:
-                SearchSheet()
-                    .navigationTransition(.zoom(sourceID: ShellSheet.search, in: transitions))
-            case .settings:
-                SettingsSheet()
-            }
+        .sheet(item: $sheet) { _ in
+            SettingsSheet()
         }
         // Settings belongs to the signed-in member: it closes with the session.
         .onChange(of: model.phase) { _, phase in
-            if phase != .signedIn, sheet == .settings { sheet = nil }
+            if phase != .signedIn { sheet = nil }
         }
         .alert(Text(model.signInError?.message ?? .signInUnavailable), isPresented: showsSignInError) {}
         .alert(Text(.accountDeletedTitle), isPresented: showsNotice) {} message: {

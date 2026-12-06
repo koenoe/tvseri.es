@@ -1,8 +1,8 @@
 import XCTest
 
-/// The slice-1 journeys on the demo stack (Debug's `-TVSDemo`, no network):
-/// the shell signed out and signed in with its Search and Account circles,
-/// Settings, the deletion alert, and the update screen. Set `SHOTS` (as
+/// The journeys on the demo stack (Debug's `-TVSDemo`, no network): the
+/// tabs signed out and signed in, a tile to its series page and the Remote,
+/// You's gear to Settings, the deletion alert, and the update screen. Set `SHOTS` (as
 /// `TEST_RUNNER_SHOTS` through xcodebuild) to a folder to keep a screenshot
 /// of each screen.
 final class LaunchTests: XCTestCase {
@@ -19,61 +19,80 @@ final class LaunchTests: XCTestCase {
     }
 
     @MainActor
-    func testSignedOutOpensTheShellWithSignInInTheAccountCircle() {
+    func testSignedOutOpensHomeWithTheTabsAndNothingTopRight() {
         let app = launch("signedOut")
 
-        XCTAssertTrue(app.staticTexts["Home"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["Search"].isHittable)
-        XCTAssertEqual(app.buttons.matching(identifier: "Sign in").count, 1) // the circle only: Home is open to all
+        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 10))
+        for tab in ["Home", "Discover", "You", "Search"] {
+            XCTAssertTrue(app.buttons[tab].exists, "\(tab) tab")
+        }
+        // Home is open to all: no Sign in and no circles up top.
+        XCTAssertFalse(app.buttons["Sign in"].exists)
         XCTAssertFalse(app.buttons["Account"].exists)
         shoot("signed-out-home")
 
-        app.buttons["Calendar"].tap()
-        XCTAssertTrue(app.staticTexts["Sign in to see when the series you follow continue."].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.buttons.matching(identifier: "Sign in").count, 2)
-        shoot("signed-out-calendar")
+        app.buttons["Discover"].tap()
+        XCTAssertTrue(app.staticTexts["Discover comes in a later update."].waitForExistence(timeout: 5))
+        shoot("discover")
 
-        app.buttons["Library"].tap()
-        XCTAssertTrue(app.staticTexts["Sign in to keep track of what you’re watching and what you’ve watched."].waitForExistence(timeout: 5))
+        app.buttons["You"].tap()
+        XCTAssertTrue(app.staticTexts["Sign in, so we know your name."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Sign in"].exists)
+        XCTAssertFalse(app.buttons["Settings"].exists)
+        shoot("signed-out-you")
     }
 
     @MainActor
-    func testSearchOpensSignedOutToo() {
+    func testTheSearchTabOpensTheField() {
         let app = launch("signedOut")
 
         app.buttons["Search"].tap()
 
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5))
+        shoot("search")
     }
 
     @MainActor
-    func testTheShellHasThreeTabsAndTheSearchAndAccountCircles() {
-        let app = launch("signedIn")
-
-        XCTAssertTrue(app.staticTexts["Home"].waitForExistence(timeout: 10))
-        for tab in ["Home", "Calendar", "Library"] {
-            XCTAssertTrue(app.buttons[tab].exists, "\(tab) tab")
+    func testATileOpensItsSeriesWithShareAndTheRemoteAndBackReturns() {
+        let app = launch("signedOut")
+        let tile = app.buttons["Severance"]
+        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 10))
+        for _ in 0..<4 where !tile.isHittable {
+            app.swipeUp()
         }
-        XCTAssertTrue(app.buttons["Search"].isHittable)
-        XCTAssertTrue(app.buttons["Account"].isHittable)
-        shoot("shell")
 
-        app.buttons["Library"].tap()
-        XCTAssertTrue(app.staticTexts["Library"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Account"].isHittable)
+        tile.tap()
+
+        let more = app.buttons["More actions for The Bear"]
+        XCTAssertTrue(more.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Share"].exists)
+        shoot("series")
+
+        more.tap()
+        XCTAssertTrue(app.buttons["Watched next episode"].waitForExistence(timeout: 5))
+        for key in ["Edit watch history", "Add to favourites", "Add to watchlist"] {
+            XCTAssertTrue(app.buttons[key].exists, key)
+        }
+        shoot("remote")
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(more.waitForExistence(timeout: 5))
+
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(tile.waitForExistence(timeout: 5))
+        XCTAssertFalse(more.exists)
     }
 
     @MainActor
-    func testAccountOpensSettingsAndYourDataAsksBeforeDeleting() {
+    func testYouHasAGearForSettingsAndYourDataAsksBeforeDeleting() {
         let app = launch("signedIn")
 
-        app.buttons["Account"].tap()
-        XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Sign out"].exists)
-        shoot("account-menu")
+        app.buttons["You"].tap()
+        XCTAssertTrue(app.staticTexts["@alex"].waitForExistence(timeout: 5))
+        shoot("you")
 
         app.buttons["Settings"].tap()
-        XCTAssertTrue(app.staticTexts["@alex"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Your data"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Sign out"].exists)
         shoot("settings")
 
         app.buttons["Your data"].tap()
@@ -92,33 +111,19 @@ final class LaunchTests: XCTestCase {
         XCTAssertTrue(deleted.waitForExistence(timeout: 10))
         shoot("account-deleted")
         deleted.buttons.firstMatch.tap()
-        XCTAssertTrue(app.buttons["Sign in"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Home"].exists)
+        XCTAssertTrue(app.staticTexts["Sign in, so we know your name."].waitForExistence(timeout: 5))
     }
 
     @MainActor
-    func testSigningOutKeepsTheTabAndShowsItSignedOut() {
+    func testSigningOutKeepsYouAndShowsItSignedOut() {
         let app = launch("signedIn")
-        app.buttons["Library"].tap()
-        XCTAssertTrue(app.staticTexts["Library"].waitForExistence(timeout: 5))
+        app.buttons["You"].tap()
+        app.buttons["Settings"].tap()
 
-        app.buttons["Account"].tap()
         app.buttons["Sign out"].tap()
 
-        XCTAssertTrue(app.staticTexts["Sign in to keep track of what you’re watching and what you’ve watched."].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["Library"].isSelected)
-    }
-
-    @MainActor
-    func testSearchOpensItsSheetWithTheFieldFocused() {
-        let app = launch("signedIn")
-
-        app.buttons["Search"].tap()
-
-        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5))
-        shoot("search")
-        app.navigationBars.buttons["Close"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Account"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Sign in, so we know your name."].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["You"].isSelected)
     }
 
     @MainActor
@@ -127,7 +132,7 @@ final class LaunchTests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["Update tvseri.es"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Update"].exists)
-        XCTAssertFalse(app.buttons["Account"].exists)
+        XCTAssertFalse(app.buttons["Home"].exists)
         XCTAssertFalse(app.buttons["Search"].exists)
         shoot("update")
     }

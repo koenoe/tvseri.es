@@ -51,9 +51,15 @@ private struct SeriesContent: View {
             .environment(\.foldX, foldX)
             .navigationTitle(page.series?.title ?? "")
             .toolbarTitleDisplayMode(.inline)
-            // The page draws its own title over the art; the bar keeps only
-            // Back (and the title for VoiceOver and the back menu).
+            // The page draws its own title over the art; the bar keeps Back
+            // (and the title for VoiceOver and the back menu), then the
+            // page's own capsule [Share · ⋯].
             .toolbar(removing: .title)
+            .toolbar {
+                if let series = page.series {
+                    SeriesToolbar(series: series) { sheet = .remote }
+                }
+            }
             .sheet(item: $sheet) { sheet in
                 sheetContent(sheet)
             }
@@ -81,6 +87,8 @@ private struct SeriesContent: View {
                 CreditsSheet(series: series)
             case .storyline:
                 StorylineSheet(series: series)
+            case .remote:
+                RemoteSheet(series: series)
             }
         }
     }

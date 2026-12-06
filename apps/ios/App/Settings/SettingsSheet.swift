@@ -3,7 +3,7 @@ import SwiftUI
 
 // Provisional: no Settings board on the Duo canvas yet (only Your data's
 // alert, on Overlays · The overlay system); native list, kit tokens only.
-/// Settings, from the Account menu: a native list in the sheet's plain glass
+/// Settings, from You's gear: a native list in the sheet's plain glass
 /// (TOKENS.md, the `panel` surface). Slice 1 holds what the App Store asks
 /// for: who is signed in, Your data (account deletion), Privacy,
 /// Acknowledgements and Sign out.

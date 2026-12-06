@@ -45,8 +45,8 @@ struct SeriesHero: View {
 }
 
 /// The hero's words, in the web's order: title art, the meta line, the
-/// description, the IMDb rating. Signed out there's no progress line, Your
-/// circle or circles: marking comes in a later slice.
+/// description, the IMDb rating beside the circles. Signed out there's no
+/// progress line or Your circle line: those come with the member's slice.
 private struct HeroBlock: View {
     let series: Series
     let onReadMore: () -> Void
@@ -60,8 +60,11 @@ private struct HeroBlock: View {
             if !series.description.isEmpty {
                 HeroDescription(text: series.description, onReadMore: onReadMore)
             }
-            if let rating = series.imdb?.rating {
-                IMDbRating(rating: rating)
+            HStack(spacing: Spacing.s24) {
+                if let rating = series.imdb?.rating {
+                    IMDbRating(rating: rating)
+                }
+                HeroCircles()
             }
         }
     }

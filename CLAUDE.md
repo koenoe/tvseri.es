@@ -19,6 +19,7 @@ apps/
   auth/       OpenAuth service (Google OIDC + email OTP via SES)
   dashboard/  Internal admin dashboard: Vite, TanStack Router/Query, shadcn (dashboard.tvseri.es)
   extension/  Chrome extension (Manifest V3, plain JS): hands a streaming service's session to the server sync
+  ios/        Native SwiftUI app for iPhone, Duo first: one Xcode project and a Core Swift package (design spec: apps/ios/DESIGN.md)
 packages/
   constants/          Shared constants, including CACHE_LIFE and its Cache-Control builder
   import/             Watch-history rows (one per streaming service) and title matching, for the web's CSV import and the API's sync
@@ -175,3 +176,11 @@ Load these when the task touches their area (installed in `.claude/skills`; most
 - Where a skill's examples use plain CSS or Motion, keep our tokens and `components/motion` pieces; never build a parallel set.
 
 User-invoked only: `/improve-codebase-architecture`, `/grill-with-docs`, `/review-animations`.
+
+## How agents work here
+
+- **Self-review before reporting:** check your diff against the relevant skills (iOS: swiftui-pro, write-swift, apple-hig; web: the frontend skills above plus baseline-ui, fixing-accessibility, fixing-motion-performance), each API's official docs and this file; report what you checked and fixed.
+- **iOS spec:** `apps/ios/DESIGN.md` wins over chat instructions: web production sets the look and behaviour, and the app embraces native iOS. Change the spec when a design decision changes.
+- **iOS done:** a screen is done when a board-or-spec-vs-build screenshot pair per Duo pose shows no differences left. Never install on the owner's device without approval.
+- **Heavy work:** one heavy job on the machine at a time (builds, simulators, gates, e2e), through `pnpm agents:heavy`, only when load is under 20.
+- **Small web changes:** straight to main after a local `pnpm agents:gate`, with no PR (a PR builds an AWS preview stage); never while heavy work runs.

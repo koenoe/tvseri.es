@@ -15,7 +15,7 @@ struct SeriesHero: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             // Keeps the title off the status bar at the largest text sizes.
-            Spacer(minLength: 72)
+            Spacer(minLength: Spacing.s64 + Spacing.s8)
             HeroBlock(series: series, onReadMore: onReadMore)
         }
         .padding(.horizontal, Spacing.page)

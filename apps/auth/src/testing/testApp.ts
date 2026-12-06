@@ -46,6 +46,8 @@ const allowLocal: AppConfig['allow'] = async (
  */
 export function createTestApp(
   options: Readonly<{
+    /** OpenAuth's `allow` (local callbacks on each client's path otherwise) */
+    allow?: AppConfig['allow'];
     /** The daily ceiling on code emails (`DAILY_SENDS` otherwise) */
     dailySends?: number;
     /** Addresses whose send throws (SES down) */
@@ -68,7 +70,7 @@ export function createTestApp(
   const storage = options.storage ?? MemoryStorage();
 
   const app = createApp({
-    allow: allowLocal,
+    allow: options.allow ?? allowLocal,
     codeTtl: CODE_TTL,
     dailySends: options.dailySends ?? DAILY_SENDS,
     edgeKey: TEST_EDGE_KEY,

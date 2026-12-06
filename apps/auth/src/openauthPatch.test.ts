@@ -97,7 +97,8 @@ afterEach(() => {
 
 describe('/authorize: provider hunk', () => {
   it('only sends the browser on to a provider the issuer has (no open redirect)', async () => {
-    const test = createTestApp();
+    // An allow that ignores `provider`, so the patch's own check answers
+    const test = createTestApp({ allow: async () => true });
     for (const provider of ['/evil.example', '\\evil.example', 'nope']) {
       const res = await browser(test.app).get(
         authorizeUrl(ORIGIN, { provider }),

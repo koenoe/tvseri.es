@@ -157,7 +157,7 @@ index 1b18009bfeaa09f2222e9df760dde0e4eb1d4326..deac276f178395024f03f776e30ff941
      url.searchParams.set("error_description", oauth.description);
      return c.redirect(url.toString());
 diff --git a/dist/esm/provider/code.js b/dist/esm/provider/code.js
-index 7cee307550b3d50b49bd3054b517da0d9bd037f8..6c0748cbd6a4aff305615ff8f731e4d2d8730fee 100644
+index 7cee307550b3d50b49bd3054b517da0d9bd037f8..21df054f352e80da871f8fa995fbc40f582725d6 100644
 --- a/dist/esm/provider/code.js
 +++ b/dist/esm/provider/code.js
 @@ -1,13 +1,74 @@
@@ -235,7 +235,7 @@ index 7cee307550b3d50b49bd3054b517da0d9bd037f8..6c0748cbd6a4aff305615ff8f731e4d2
        async function transition(c, next, fd, err) {
          await ctx.set(c, "provider", 60 * 60 * 24, next);
          const resp = ctx.forward(c, await config.request(c.req.raw, next, fd, err));
-@@ -20,32 +81,110 @@ function CodeProvider(config) {
+@@ -20,32 +81,115 @@ function CodeProvider(config) {
          return resp;
        });
        routes.post("/authorize", async (c) => {
@@ -286,7 +286,8 @@ index 7cee307550b3d50b49bd3054b517da0d9bd037f8..6c0748cbd6a4aff305615ff8f731e4d2
 +          }
 +          // tvseri.es patch: a code the app picks for this claim and client
 +          // (the App Review demo code) instead of a random one. Nothing is
-+          // sent for it; every cap above still applies.
++          // sent for it; every cap above still applies, and verify asks the
++          // app again for the client signing in then.
 +          const fixed = await config.fixedCode?.(claims, c.get("clientID"));
 +          const code = fixed ?? generate();
 +          const err = fixed ? undefined : await config.sendCode(claims, code);
@@ -294,7 +295,7 @@ index 7cee307550b3d50b49bd3054b517da0d9bd037f8..6c0748cbd6a4aff305615ff8f731e4d2
 -            return transition(c, { type: "start" }, fd, err);
 +            return transition(c, fallback, fd, err);
 +          const nonce = crypto.randomUUID();
-+          await Storage.set(storage, ["oauth:otp", id, nonce], { code, issuedAt: Date.now() }, sendWindow);
++          await Storage.set(storage, ["oauth:otp", id, nonce], { code, fixed: !!fixed, issuedAt: Date.now() }, sendWindow);
            return transition(c, {
              type: "code",
              resend: action === "resend",
@@ -322,6 +323,10 @@ index 7cee307550b3d50b49bd3054b517da0d9bd037f8..6c0748cbd6a4aff305615ff8f731e4d2
 +          // not counted as an attempt.
 +          const stored = state.nonce ? await Storage.get(storage, key) : undefined;
 +          if (!stored || Date.now() - stored.issuedAt >= codeTtl * 1e3)
++            return fail("code_expired");
++          // tvseri.es patch: a fixed code only for the client it was given
++          // for: another sign-in started in this browser since can't use it
++          if (stored.fixed && await config.fixedCode?.(state.claims, c.get("clientID")) !== stored.code)
 +            return fail("code_expired");
 +          // Atomic attempt counter per code; at the limit the code is dead.
 +          const attempts = await Storage.incr(storage, key, MAX_ATTEMPTS);

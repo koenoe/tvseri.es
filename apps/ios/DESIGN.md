@@ -167,7 +167,29 @@ Never clear glass, a glass card, a glass panel, glass on glass or tinted glass. 
 
 ## Icons
 
-Every icon we draw is a tvseri.es line icon from the web's set (`apps/web/design/icons`), generated into the asset catalog as `Glyph` by `apps/web/scripts/generate-icons.mjs` (template images, with a heavier stroke for Bold Text). Outline by default, filled for an on state. SF Symbols appear only where the system draws them. Icon-only buttons keep a title for VoiceOver.
+SF Symbols (owner, 6 Dec, as the Guide boards draw them): beside text they take the text's weight and scale with Dynamic Type (`Label`, or `Image(systemName:)` in the text's font); outline by default, `.fill` for an on state. Icon-only buttons keep a title for VoiceOver. The web's line icons (`Glyph`, generated into the asset catalog by `apps/web/scripts/generate-icons.mjs`) stay only where no SF Symbol says the same thing.
+
+| Web icon | iOS | Where |
+| --- | --- | --- |
+| calendar | `calendar` | Meta items: the year, a date, Premieres (13 pt) |
+| season | `square.stack` | Meta items: seasons, episode count (13 pt) |
+| tag | `tag` | Meta items: genres (13 pt) |
+| star | `star.fill` | The IMDb rating (14 pt, `star` colour) |
+| clock | `clock` | Season facts: a time |
+| user | `person` | A role |
+| eye · heart · bookmark | `eye` · `heart` · `bookmark` (`.fill` when on) | Hero circles, EyePill, the Remote's keys |
+| history | `clock.arrow.circlepath` | Edit watch history |
+| plus | `plus` | Watchlist |
+| more | `ellipsis` | ⋯, the Remote |
+| share | `square.and.arrow.up` | Share |
+| home · compass · user-round | `house` · `safari` · `person.crop.circle` | Tabs |
+| settings | `gearshape` | Settings |
+| library | `books.vertical` | Library |
+| trending | `chart.line.uptrend.xyaxis` | The Spotlight's rank pill |
+| variant-dice | `dice` | Roll again |
+| variant-burst | `sparkles` | Hidden gems |
+| chevrons | `chevron.right` (text links, 11 semibold) · `chevron.up.chevron.down` (season menu) | |
+| binge · skipped | `Glyph` | Season facts: no SF Symbol says "binge day" or "skipped", so the web's two marks stay; nothing else uses `Glyph` |
 
 ## Buttons and controls
 

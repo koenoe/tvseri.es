@@ -10,7 +10,6 @@ import SwiftUI
 struct HeroCircles: View {
     @Environment(AppModel.self) private var model
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
-    @Environment(\.legibilityWeight) private var legibility
 
     var body: some View {
         if model.phase != .signedIn {
@@ -30,7 +29,7 @@ struct HeroCircles: View {
         Button {
             Task { await model.signIn(with: webAuthenticationSession) }
         } label: {
-            Image(glyph.image(bold: legibility == .bold))
+            GlyphIcon(glyph: glyph)
                 .foregroundStyle(.white.opacity(0.8))
                 .frame(width: 48, height: 48)
                 .glassEffect(.regular.interactive(), in: .circle)

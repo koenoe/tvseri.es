@@ -11,7 +11,7 @@ struct SmallKey: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: Spacing.s8) {
-                Image(glyph.image(bold: false))
+                GlyphIcon(glyph: glyph)
                 Text(title)
                     .kitFont(.caption, weight: .medium)
                     .multilineTextAlignment(.center)

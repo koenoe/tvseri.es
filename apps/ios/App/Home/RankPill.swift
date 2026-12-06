@@ -9,8 +9,8 @@ struct RankPill: View {
 
     var body: some View {
         HStack(spacing: Spacing.iconGap) {
-            Image(systemName: "chart.line.uptrend.xyaxis")
-                .font(.caption)
+            // The board's 12 pt trending mark, scaling with the caption style.
+            GlyphIcon(glyph: .trending12, textStyle: .caption)
                 .accessibilityHidden(true)
             Text(text)
                 .kitFont(.meta)

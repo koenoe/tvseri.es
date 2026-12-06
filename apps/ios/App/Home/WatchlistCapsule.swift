@@ -36,7 +36,7 @@ struct WatchlistCapsule: View {
     }
 
     fileprivate static var face: some View {
-        CapsuleLabel(title: .watchlist, symbol: "plus")
+        CapsuleLabel(title: .watchlist, glyph: .plus16)
     }
 
     /// The capsule's place inside a tile: its exact size, invisible.

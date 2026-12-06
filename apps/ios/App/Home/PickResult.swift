@@ -34,7 +34,7 @@ struct PickResult: View {
                 WatchlistCapsule(title: tile.title)
                 if let roll {
                     Button(action: roll) {
-                        CapsuleLabel(title: .rollAgain, symbol: "dice")
+                        CapsuleLabel(title: .rollAgain, glyph: .variantDice16)
                     }
                     .buttonStyle(.bordered)
                     .buttonBorderShape(.capsule)

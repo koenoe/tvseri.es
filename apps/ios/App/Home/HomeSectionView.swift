@@ -18,7 +18,7 @@ struct HomeSectionView: View {
                 .accessibilityLabel(section.title)
         } else {
             VStack(alignment: .leading, spacing: Spacing.headGap) {
-                SectionHeader(verbatim: section.title, subtitle: section.subtitle, subtitleSymbol: subtitleSymbol)
+                SectionHeader(verbatim: section.title, subtitle: section.subtitle, subtitleGlyph: subtitleGlyph)
                     .padding(.horizontal, Spacing.page)
                 if section.failed {
                     RetryLine(message: .homeSectionUnavailable(section.title), retry: retry)
@@ -39,12 +39,11 @@ struct HomeSectionView: View {
         }
     }
 
-    /// The subtitles' symbols: the web's icons (`Sections.tsx`,
-    /// `PremieresRow`) as SF Symbols.
-    private var subtitleSymbol: String? {
+    /// The web's subtitle icons (`Sections.tsx`, `PremieresRow`).
+    private var subtitleGlyph: Glyph? {
         switch section.kind {
-        case .hiddenGems: "sparkles"
-        case .premieres: "calendar"
+        case .hiddenGems: .variantBurst13
+        case .premieres: .calendar13
         default: nil
         }
     }

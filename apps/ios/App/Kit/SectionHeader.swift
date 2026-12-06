@@ -7,21 +7,21 @@ import SwiftUI
 struct SectionHeader: View {
     private let title: Text
     private let subtitle: String
-    private let subtitleSymbol: String?
+    private let subtitleGlyph: Glyph?
 
     @Environment(\.pose) private var pose
 
     init(title: LocalizedStringResource) {
         self.title = Text(title)
         subtitle = ""
-        subtitleSymbol = nil
+        subtitleGlyph = nil
     }
 
     /// A name the server wrote ("Top Picks for November"), and its subtitle.
-    init(verbatim title: String, subtitle: String = "", subtitleSymbol: String? = nil) {
+    init(verbatim title: String, subtitle: String = "", subtitleGlyph: Glyph? = nil) {
         self.title = Text(verbatim: title)
         self.subtitle = subtitle
-        self.subtitleSymbol = subtitleSymbol
+        self.subtitleGlyph = subtitleGlyph
     }
 
     var body: some View {
@@ -50,9 +50,8 @@ struct SectionHeader: View {
     /// body-sm white/60, its 13 pt symbol centred on the words (`RowHeader`).
     private var subtitleLine: some View {
         HStack(alignment: .center, spacing: Spacing.iconGap) {
-            if let subtitleSymbol {
-                Image(systemName: subtitleSymbol)
-                    .font(.footnote)
+            if let subtitleGlyph {
+                GlyphIcon(glyph: subtitleGlyph, textStyle: .footnote)
                     .accessibilityHidden(true)
             }
             Text(verbatim: subtitle)

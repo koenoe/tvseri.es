@@ -1,0 +1,248 @@
+{
+  "art": {
+    "backdrop": "https://assets.test/img/ep_bear_bd.jpg",
+    "backdropColor": "#29251f",
+    "logo": "https://assets.test/img/ep_bear_logo.png",
+    "poster": "https://assets.test/img/ep_bear_bd.jpg"
+  },
+  "cast": {
+    "faces": [
+      {
+        "id": 206905,
+        "image": "https://assets.test/img/ep_p_white.jpg",
+        "name": "Jeremy Allen White",
+        "role": "Carmen ‘Carmy’ Berzatto"
+      },
+      {
+        "id": 21042,
+        "image": "https://assets.test/img/ep_p_mossbachrach.jpg",
+        "name": "Ebon Moss-Bachrach",
+        "role": "Richard ‘Richie’ Jerimovich"
+      },
+      {
+        "id": 2195140,
+        "image": "https://assets.test/img/ep_p_edebiri.jpg",
+        "name": "Ayo Edebiri",
+        "role": "Sydney Adamu"
+      },
+      {
+        "id": 2320708,
+        "image": "https://assets.test/img/ep_p_boyce.jpg",
+        "name": "Lionel Boyce",
+        "role": "Marcus Brooks"
+      },
+      {
+        "id": 1240486,
+        "image": "https://assets.test/img/ep_p_elliott.jpg",
+        "name": "Abby Elliott",
+        "role": "Natalie ‘Sugar’ Berzatto"
+      }
+    ],
+    "label": "All cast and crew, 25 people",
+    "more": "+20"
+  },
+  "contentRating": {
+    "label": "Rated 15",
+    "value": "15"
+  },
+  "creators": [
+    {
+      "id": 298401,
+      "name": "Christopher Storer"
+    }
+  ],
+  "description": "A made-up kitchen drama about a family sandwich shop.",
+  "facts": [
+    "2022",
+    "5 seasons",
+    "Drama, Comedy"
+  ],
+  "id": 136315,
+  "imdb": {
+    "rating": {
+      "value": "8.5",
+      "votes": "330K"
+    },
+    "url": "https://www.imdb.com/title/tt14452776/"
+  },
+  "information": [
+    {
+      "label": "Original title",
+      "value": "The Bear"
+    },
+    {
+      "label": "Status",
+      "value": "Ended"
+    },
+    {
+      "label": "Type",
+      "value": "Scripted"
+    },
+    {
+      "label": "Aired",
+      "value": "Jun 23, 2022 – Jun 25, 2026"
+    },
+    {
+      "label": "Country of origin",
+      "value": "United States"
+    },
+    {
+      "label": "Spoken languages",
+      "value": "English"
+    },
+    {
+      "label": "Episodes",
+      "value": "5 seasons · 47 episodes · 21–67 min"
+    },
+    {
+      "label": "Network",
+      "value": "Hulu"
+    }
+  ],
+  "keywords": [
+    "chicago, illinois",
+    "restaurant",
+    "group therapy",
+    "family business",
+    "community",
+    "workplace",
+    "grief",
+    "food industry",
+    "chef",
+    "death of brother",
+    "small business",
+    "culinary arts",
+    "fine dining",
+    "panic attack",
+    "chosen family",
+    "drama"
+  ],
+  "meta": [
+    {
+      "kind": "date",
+      "text": "2022"
+    },
+    {
+      "kind": "seasons",
+      "text": "5 seasons"
+    },
+    {
+      "kind": "genres",
+      "text": "Drama, Comedy"
+    }
+  ],
+  "network": {
+    "id": 453,
+    "logo": "https://assets.test/img/ep_logo_hulu.png",
+    "name": "Hulu",
+    "silhouette": true
+  },
+  "progress": {
+    "aired": 100,
+    "airing": false,
+    "facts": [
+      "47 episodes",
+      "26h 51m in all"
+    ],
+    "label": "Watch history: 47 episodes · 26h 51m in all"
+  },
+  "prompt": {
+    "finished": "Finished it all",
+    "label": "Where are you in this series?",
+    "notNow": "Not now",
+    "starting": "Just starting",
+    "upTo": "I’m up to…",
+    "question": "Seen The Bear before?"
+  },
+  "provider": {
+    "label": "Disney+",
+    "logo": "https://assets.test/img/ep_prov_disney.png",
+    "name": "Disney+"
+  },
+  "recommendations": [
+    {
+      "id": 76331,
+      "poster": "https://assets.test/img/ep_rec_succession.jpg",
+      "title": "Succession"
+    },
+    {
+      "id": 34307,
+      "poster": "https://assets.test/img/ep_rec_shameless.jpg",
+      "title": "Shameless"
+    },
+    {
+      "id": 2024,
+      "poster": "https://assets.test/img/ep_rec_sixfeet.jpg",
+      "title": "Six Feet Under"
+    },
+    {
+      "id": 94709,
+      "poster": "https://assets.test/img/ep_rec_afterlife.jpg",
+      "title": "After Life"
+    },
+    {
+      "id": 196322,
+      "poster": "https://assets.test/img/ds_shrinking_p.jpg",
+      "title": "Shrinking"
+    },
+    {
+      "id": 241259,
+      "poster": "https://assets.test/img/ds_babyreindeer_p.jpg",
+      "title": "Baby Reindeer"
+    },
+    {
+      "id": 154523,
+      "poster": "https://assets.test/img/ds_badsisters_p.jpg",
+      "title": "Bad Sisters"
+    },
+    {
+      "id": 250000,
+      "poster": "https://assets.test/img/ds_eric_p.jpg",
+      "title": "Eric"
+    }
+  ],
+  "seasons": [
+    {
+      "label": "Season 1, 8 episodes",
+      "name": "Season 1",
+      "number": 1,
+      "state": "",
+      "sub": "2022 · 8 episodes",
+      "tone": "default"
+    },
+    {
+      "label": "Season 2, 10 episodes",
+      "name": "Season 2",
+      "number": 2,
+      "state": "",
+      "sub": "2023 · 10 episodes",
+      "tone": "default"
+    },
+    {
+      "label": "Season 3, 10 episodes",
+      "name": "Season 3",
+      "number": 3,
+      "state": "",
+      "sub": "2024 · 10 episodes",
+      "tone": "default"
+    },
+    {
+      "label": "Season 4, 10 episodes",
+      "name": "Season 4",
+      "number": 4,
+      "state": "",
+      "sub": "2025 · 10 episodes",
+      "tone": "default"
+    },
+    {
+      "label": "Season 5, 9 episodes",
+      "name": "Season 5",
+      "number": 5,
+      "state": "",
+      "sub": "2026 · 9 episodes",
+      "tone": "default"
+    }
+  ],
+  "slug": "the-bear",
+  "title": "The Bear"
+}

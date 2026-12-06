@@ -1,4 +1,5 @@
 {
+  "askFirstTracking": false,
   "lists": {
     "favourite": true,
     "watchlist": false

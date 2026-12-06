@@ -45,6 +45,19 @@ export const AppSeriesSchema = v.strictObject({
       more: v.nullable(v.string()),
     }),
   ),
+  /**
+   * The age rating beside the meta line in the region the app names
+   * (`?region=`, else US); null where the series has none there (or it
+   * didn't load)
+   */
+  contentRating: v.nullable(
+    v.strictObject({
+      /** Spoken: "Rated 15" */
+      label: v.string(),
+      /** "15", "TV-MA": drawn in its outlined box */
+      value: v.string(),
+    }),
+  ),
   creators: v.array(v.strictObject({ id: v.number(), name: v.string() })),
   description: v.string(),
   /** The hero's meta line: "2022", "5 seasons", "Comedy, Drama" */
@@ -64,11 +77,11 @@ export const AppSeriesSchema = v.strictObject({
       url: v.nullable(v.string()),
     }),
   ),
+  /** The Information block, in the web's order */
   information: v.array(
     v.strictObject({ label: v.string(), value: v.string() }),
   ),
   keywords: v.array(v.string()),
-  /** The Information block, in the web's order */
   /** `facts` with each one's kind, for its icon (`HeroMeta`) */
   meta: v.array(AppFactSchema),
   /**
@@ -87,6 +100,62 @@ export const AppSeriesSchema = v.strictObject({
        * (a filled block), so it keeps its own colours on a light chip
        */
       silhouette: v.boolean(),
+    }),
+  ),
+  /**
+   * The hero's progress line signed out (a viewer's is `/series/:id/me`'s
+   * `progress`): the empty bar and the series' size in the line's place.
+   * One button: a press asks to sign in
+   */
+  progress: v.strictObject({
+    /** The aired share, 0–100 (100 unless a season airs); nothing is watched */
+    aired: v.number(),
+    /** A season airs: a tick at `aired`, the rest not aired */
+    airing: v.boolean(),
+    /**
+     * "47 episodes", "26h 51m in all" (or "next Fri Nov 13" before anything
+     * airs), "Season 2 all out Tue Feb 2": plain words joined by " · ",
+     * no icons; [] for a series of placeholders only
+     */
+    facts: v.array(v.string()),
+    /** The button's spoken label: "Watch history: 47 episodes · 26h 51m in all" */
+    label: v.string(),
+  }),
+  /**
+   * The "Seen The Bear before?" card under the hero, for a series that has
+   * aired (null before the premiere: nobody has seen it). Signed out it
+   * shows until Not now (remembered on the device) and an answer asks to
+   * sign in; signed in, `/series/:id/me`'s `askFirstTracking` decides
+   */
+  prompt: v.nullable(
+    v.strictObject({
+      /** "Finished it all" */
+      finished: v.string(),
+      /** The card's spoken group name: "Where are you in this series?" */
+      label: v.string(),
+      /** "Not now" */
+      notNow: v.string(),
+      /** "Seen The Bear before?": the title truncates, never the question's ends */
+      question: v.string(),
+      /** "Just starting" */
+      starting: v.string(),
+      /** "I’m up to…": opens the picker */
+      upTo: v.string(),
+    }),
+  ),
+  /**
+   * The service it streams on, in the same region as `contentRating`: its
+   * logo tile after the age rating (28pt, rounded 4), not a link; null
+   * where nothing streams it (or it didn't load)
+   */
+  provider: v.nullable(
+    v.strictObject({
+      /** The tile's spoken name and tooltip: "Disney+" */
+      label: v.string(),
+      /** TMDB's square logo URL */
+      logo: v.string(),
+      /** The service, plans folded: "Netflix", not "Netflix Standard with Ads" */
+      name: v.string(),
     }),
   ),
   recommendations: v.array(

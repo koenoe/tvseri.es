@@ -2,6 +2,22 @@ import { hasHistory } from '@/lib/marking/progress';
 import type { SeriesBase } from '@/lib/marking/types';
 
 /**
+ * The "Seen The Bear before?" card's words (`PromptCard`, the app's
+ * series page): its group's spoken name, the three answers and Not now
+ */
+export const FIRST_TRACKING_WORDS = {
+  finished: 'Finished it all',
+  label: 'Where are you in this series?',
+  notNow: 'Not now',
+  starting: 'Just starting',
+  upTo: 'I’m up to…',
+} as const;
+
+/** "Seen The Bear before?" */
+export const firstTrackingQuestion = (seriesTitle: string): string =>
+  `Seen ${seriesTitle} before?`;
+
+/**
  * "Seen The Bear before?" for a signed-in viewer: nothing tracked for
  * the show (no regular episode watched or skipped: specials alone don't
  * count, see `hasHistory`) and the prompt never answered.

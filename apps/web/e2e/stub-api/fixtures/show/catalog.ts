@@ -126,13 +126,18 @@ const toGenre = (name: string): Genre => ({
 
 const HULU = { id: 453, logo: 'ep_logo_hulu.png', name: 'Hulu' } as const;
 
+const DISNEY_LOGO = 'ep_prov_disney.png';
+
 const DISNEY: WatchProvider = {
   color: '#0b2a5b',
   id: 337,
-  logo: img('ep_prov_disney.png'),
-  logoPath: imgPath('ep_prov_disney.png'),
+  logo: img(DISNEY_LOGO),
+  logoPath: imgPath(DISNEY_LOGO),
   name: 'Disney+',
 };
+
+/** Its logo URL at call time, as Hulu's: a unit test sets the assets URL after this module loads */
+const disneyNow = (): WatchProvider => ({ ...DISNEY, logo: img(DISNEY_LOGO) });
 
 export const toEpisode = (raw: StubEpisode): Episode => ({
   airDate: isoDate(raw.airDate),
@@ -332,10 +337,10 @@ export const watchProviders = (
         logoPath: imgPath(HULU.logo),
         name: HULU.name,
       },
-      DISNEY,
+      disneyNow(),
     ];
   }
-  return upper === 'XX' ? [] : [DISNEY];
+  return upper === 'XX' ? [] : [disneyNow()];
 };
 
 export const DISNEY_PROVIDER = DISNEY;

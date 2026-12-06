@@ -44,6 +44,12 @@ const AppSeasonStateSchema = v.strictObject({
  * and the season the wall opens on.
  */
 export const AppSeriesMeSchema = v.strictObject({
+  /**
+   * The series page's "Seen … before?" card (`/series/:id`'s `prompt`)
+   * asks this viewer: nothing tracked (no regular episode watched or
+   * skipped) and never answered. Any mark or answer turns it off for good
+   */
+  askFirstTracking: v.boolean(),
   lists: v.strictObject({ favourite: v.boolean(), watchlist: v.boolean() }),
   /** The next episode to watch; null when everything aired is watched or skipped */
   nextUp: v.nullable(

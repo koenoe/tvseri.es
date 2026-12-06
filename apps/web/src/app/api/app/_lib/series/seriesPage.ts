@@ -4,23 +4,30 @@ import type { AppSeries, SeriesDetails } from '@tvseri.es/schemas';
 import { formatGrouped, plural } from '@tvseri.es/utils';
 
 import { isUnavailable } from '@/lib/cache/unavailable';
-import { formatScore, formatVotes } from '@/lib/format/rating';
+import { formatScore, formatVotes, ratedLabel } from '@/lib/format/rating';
 import { seriesSeasons } from '@/lib/format/status';
+import {
+  FIRST_TRACKING_WORDS,
+  firstTrackingQuestion,
+} from '@/lib/marking/firstTracking';
 import { seedFactsOf } from '@/lib/marking/seasonInfo';
 import { seedToBase } from '@/lib/marking/state';
+import type { SeriesBase } from '@/lib/marking/types';
 import { peopleCount } from '@/lib/series/castAndCrew';
 import { panelRows } from '@/lib/series/episodes/panelRows';
 import { informationItems } from '@/lib/series/infoFacts';
-import { loadRuntimes } from '@/lib/series/loaders';
 import {
   loadCast,
   loadKeywords,
   loadRating,
+  loadRatingAndWhere,
   loadRecommendations,
   type ShowCast,
 } from '@/lib/series/pageLoaders';
-import { NO_RUNTIMES } from '@/lib/series/progress/progressLine';
+import { nextAirOf, visitorLine } from '@/lib/series/progress/progressLine';
 import { toShowSummary } from '@/lib/series/showSummary';
+
+import { seriesFactsOf } from './viewerParts';
 
 /**
  * The hero's meta line (`HeroMeta`): the year, the aired seasons, the
@@ -59,9 +66,11 @@ function castOf(cast: ShowCast): AppSeries['cast'] {
  * The season menu for everyone (`panelRows`, no personal state: the airing
  * day and the announced year stay, as the web's signed-out menu has them)
  */
-function seasonsOf(series: SeriesDetails): AppSeries['seasons'] {
+function seasonsOf(
+  series: SeriesDetails,
+  view: SeriesBase,
+): AppSeries['seasons'] {
   const show = toShowSummary(series);
-  const view = seedToBase({ ...seedFactsOf(series), seriesId: series.id });
   return panelRows(show, view, null, undefined, false).map((row) => ({
     label: row.aria,
     name: row.name,
@@ -87,6 +96,34 @@ function networkOf({ network }: SeriesDetails): AppSeries['network'] {
     : null;
 }
 
+/**
+ * The hero's progress line as `ProgressBar` draws it signed out
+ * (`visitorLine`): the empty bar, the series' size in the line's place and
+ * the button's label
+ */
+function progressOf(
+  series: SeriesDetails,
+  view: SeriesBase,
+  { binge, runtimes }: Awaited<ReturnType<typeof seriesFactsOf>>,
+): AppSeries['progress'] {
+  const { label, line, size } = visitorLine(view, {
+    binge,
+    next: nextAirOf(series),
+    runtimes,
+  });
+  return { aired: line.aired, airing: line.airing, facts: [...size], label };
+}
+
+/**
+ * The "Seen … before?" card's words (`PromptCard`); none before the
+ * premiere, as the hero leaves it out
+ */
+function promptOf(series: SeriesDetails): AppSeries['prompt'] {
+  return series.hasAired
+    ? { ...FIRST_TRACKING_WORDS, question: firstTrackingQuestion(series.title) }
+    : null;
+}
+
 /** The IMDb badge (`ImdbRating`): rated, or greyed out with its link */
 function imdbOf(
   imdbId: string | null,
@@ -107,21 +144,58 @@ function imdbOf(
   };
 }
 
+type RatingAndWhere = Awaited<ReturnType<typeof loadRatingAndWhere>>;
+
 /**
- * The series page for everyone, from the page's own cached reads, all at
- * once. A part that didn't load is empty; the page still answers.
+ * The meta row's age rating and service as a visitor sees them in
+ * `region` (`RatingAndProvider`, no services of their own); both null when
+ * they can't be read, as the web draws nothing then
  */
-export async function toAppSeries(series: SeriesDetails): Promise<AppSeries> {
-  const [cast, keywords, rating, recommendations, runtimes] = await Promise.all(
-    [
+const ratingAndWhereIn = (
+  seriesId: number,
+  region: string,
+): Promise<RatingAndWhere | null> =>
+  loadRatingAndWhere(seriesId, region, []).catch((error: unknown) => {
+    console.error('[app series] age rating and where to watch failed', error);
+    return null;
+  });
+
+function contentRatingOf(
+  found: RatingAndWhere | null,
+): AppSeries['contentRating'] {
+  return found?.rating
+    ? { label: ratedLabel(found.rating), value: found.rating }
+    : null;
+}
+
+function providerOf(found: RatingAndWhere | null): AppSeries['provider'] {
+  const where = found?.where;
+  return where
+    ? { label: where.text, logo: where.logo, name: where.name }
+    : null;
+}
+
+/**
+ * The series page for everyone in a region (the age rating's and the
+ * service's), from the page's own cached reads, all at once. A part that
+ * didn't load is empty; the page still answers.
+ */
+export async function toAppSeries(
+  series: SeriesDetails,
+  region: string,
+): Promise<AppSeries> {
+  const [cast, keywords, rating, recommendations, facts, ratingAndWhere] =
+    await Promise.all([
       loadCast(series.id, series.createdBy),
       loadKeywords(series.id),
       loadRating(series.id),
       loadRecommendations(series.id),
-      loadRuntimes(series.id),
-    ],
-  );
+      seriesFactsOf(series),
+      ratingAndWhereIn(series.id, region),
+    ]);
   const meta = metaOf(series);
+  // the visitor's view: the seasons, nothing watched (`getViewerSeed`)
+  const view = seedToBase({ ...seedFactsOf(series), seriesId: series.id });
   return {
     art: {
       backdrop: series.backdropImage ?? '',
@@ -130,22 +204,23 @@ export async function toAppSeries(series: SeriesDetails): Promise<AppSeries> {
       poster: series.posterImage,
     },
     cast: isUnavailable(cast) ? null : castOf(cast),
+    contentRating: contentRatingOf(ratingAndWhere),
     creators: series.createdBy.map(({ id, name }) => ({ id, name })),
     description: series.description ?? '',
     facts: meta.map(({ text }) => text),
     id: series.id,
     imdb: imdbOf(series.externalIds?.imdbId ?? null, rating),
-    information: informationItems(
-      series,
-      isUnavailable(runtimes) ? NO_RUNTIMES : runtimes,
-    ),
+    information: informationItems(series, facts.runtimes),
     keywords: isUnavailable(keywords) ? [] : keywords.map(({ name }) => name),
     meta,
     network: networkOf(series),
+    progress: progressOf(series, view, facts),
+    prompt: promptOf(series),
+    provider: providerOf(ratingAndWhere),
     recommendations: isUnavailable(recommendations)
       ? []
       : recommendations.map(({ id, poster, title }) => ({ id, poster, title })),
-    seasons: seasonsOf(series),
+    seasons: seasonsOf(series, view),
     slug: series.slug,
     title: series.title,
   };

@@ -1,7 +1,8 @@
 import 'server-only';
 
-import type { User } from '@tvseri.es/schemas';
+import { CountryCodeSchema, type User } from '@tvseri.es/schemas';
 import { headers } from 'next/headers';
+import * as v from 'valibot';
 
 const DEFAULT_REGION = 'US';
 
@@ -60,4 +61,18 @@ export async function resolveRegion(
   user?: Readonly<Pick<User, 'country'>> | null,
 ): Promise<string> {
   return resolveRegionFromHeaders(user, await headers());
+}
+
+/**
+ * The region a native app names (`?region=`, from the device), in any case,
+ * else 'US'. The app's public reads are kept by the CDN by URL, so a geo
+ * header (which the answer doesn't vary by) never stands in; a malformed
+ * value falls back rather than failing the page.
+ */
+export function regionFromParam(value: string | null): string {
+  const parsed = v.safeParse(
+    CountryCodeSchema,
+    value?.trim().toUpperCase() ?? '',
+  );
+  return parsed.success ? parsed.output : DEFAULT_REGION;
 }

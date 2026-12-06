@@ -40,6 +40,8 @@ describe('GET /api/app/series/:id/me', () => {
     expect(res.headers.get('cache-control')).toBe('private, no-cache');
     const body = await res.json();
     expect(body.lists).toEqual({ favourite: true, watchlist: false });
+    // tracked (and answered): "Seen The Bear before?" never asks
+    expect(body.askFirstTracking).toBe(false);
     expect(body.nextUp).toEqual({ episodeNumber: 5, seasonNumber: 3 });
     expect(body.season).toBe(3);
     expect(body.progress.percent).toBe('46%');
@@ -62,6 +64,8 @@ describe('GET /api/app/series/:id/me', () => {
     expect(body.season).toBe(1);
     expect(body.progress.percent).toBe('0%');
     expect(body.progress.facts[0].text).toBe('0 of 47 watched');
+    // nothing tracked, never answered: the page asks "Seen The Bear before?"
+    expect(body.askFirstTracking).toBe(true);
     await expectContract('series-me', 'new', body);
   });
 

@@ -9,6 +9,7 @@ import type {
 import { isStopped } from '@tvseri.es/utils';
 
 import { isUnavailable } from '@/lib/cache/unavailable';
+import { shouldAskFirstTracking } from '@/lib/marking/firstTracking';
 import { nextEpisode } from '@/lib/marking/progress';
 import { stoppedPlace } from '@/lib/marking/stop';
 import type { SeriesBase } from '@/lib/marking/types';
@@ -92,6 +93,7 @@ export function toAppSeriesMe(
     true,
   );
   return {
+    askFirstTracking: shouldAskFirstTracking(view, true),
     lists: {
       favourite: view.status?.isFavorited === true,
       watchlist: view.status?.isWatchlisted === true,

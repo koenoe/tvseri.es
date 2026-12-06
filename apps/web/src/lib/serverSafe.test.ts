@@ -33,6 +33,7 @@ const MODULES = {
   'lib/home/whereSetCopy': () => import('@/lib/home/whereSetCopy'),
   'lib/marking/controlState': () => import('@/lib/marking/controlState'),
   'lib/marking/copy': () => import('@/lib/marking/copy'),
+  'lib/marking/firstTracking': () => import('@/lib/marking/firstTracking'),
   'lib/marking/history/chips': () => import('@/lib/marking/history/chips'),
   'lib/marking/history/status': () => import('@/lib/marking/history/status'),
   'lib/marking/recordStubText': () => import('@/lib/marking/recordStubText'),
@@ -53,6 +54,8 @@ const MODULES = {
   'lib/series/progress/progressMap': () =>
     import('@/lib/series/progress/progressMap'),
   'lib/series/showSummary': () => import('@/lib/series/showSummary'),
+  'lib/watchProviders/pickWhere': () =>
+    import('@/lib/watchProviders/pickWhere'),
 } as const;
 
 const SRC = path.resolve(import.meta.dirname, '..');

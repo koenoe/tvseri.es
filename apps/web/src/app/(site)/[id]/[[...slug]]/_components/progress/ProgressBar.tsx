@@ -15,7 +15,7 @@ import { waitingIn } from '@/lib/series/binge';
 import {
   type NextAir,
   progressLine,
-  sizeLine,
+  visitorLine,
 } from '@/lib/series/progress/progressLine';
 import { useShowBinge } from '../../_lib/ShowProvider';
 import { openHistory } from '../../_lib/urlState';
@@ -40,8 +40,6 @@ type Props = Readonly<{
   /** Signed out: the empty bar and the series' size; a click asks to sign in. */
   signedIn: boolean;
 }>;
-
-const NOTHING_WATCHED = { skipped: [], watched: {} } as const;
 
 const open = () => openHistory();
 
@@ -99,37 +97,35 @@ function ProgressBar({ next, runtimes, seriesId, signedIn }: Props) {
   const waiting = waitingIn(binge, view?.prefs?.waitSeason);
   // Q swaps the tail for where it stopped, with the prefs
   const stopped = useStoppedPlace(seriesId);
-  const line = useMemo(() => {
+  // Signed out: the empty bar and the series' size (`visitorLine`)
+  const drawn = useMemo(() => {
     if (!view || view.unavailable) {
       return null;
     }
-    const options = { binge, next, runtimes, stopped, waiting };
-    return signedIn
-      ? progressLine(view, options)
-      : progressLine(
-          { ...view, ...NOTHING_WATCHED },
-          { ...options, stopped: null, waiting: null },
-        );
+    if (!signedIn) {
+      return visitorLine(view, { binge, next, runtimes });
+    }
+    const line = progressLine(view, {
+      binge,
+      next,
+      runtimes,
+      stopped,
+      waiting,
+    });
+    return { label: `${line.label}: open watch history`, line, size: null };
   }, [view, binge, waiting, next, runtimes, signedIn, stopped]);
-  const size = useMemo(
-    () =>
-      !signedIn && view ? sizeLine(view, { binge, next, runtimes }) : null,
-    [view, binge, next, runtimes, signedIn],
-  );
+  const size = drawn?.size ?? null;
   const finish = useFinish(
     seriesId,
-    size === null ? (line?.share ?? null) : null,
+    size === null ? (drawn?.line.share ?? null) : null,
   );
   if (view?.unavailable) {
     return <ProgressUnavailable seriesId={seriesId} />;
   }
-  if (!line) {
+  if (!drawn) {
     return <ProgressSkeleton />;
   }
-  const label =
-    size === null
-      ? `${line.label}: open watch history`
-      : ['Watch history', size.join(' · ')].filter(Boolean).join(': ');
+  const { label, line } = drawn;
   const onClick = size === null ? open : promptSignIn;
   const track = (
     <>

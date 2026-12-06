@@ -2,6 +2,7 @@
 
 import { memo, type ReactNode, useCallback, useMemo, useState } from 'react';
 
+import { promptDecision } from '@/lib/marking/firstTracking';
 import { useIsSignedIn, useSeriesAnswer } from '@/lib/marking/hooks';
 import promptSignIn from '@/lib/marking/promptSignIn';
 import type { SeriesBase } from '@/lib/marking/types';
@@ -12,7 +13,6 @@ import useLeaveFolds from './leaveFolds';
 import { type PromptAnswers, PromptAnswersContext } from './PromptAnswer';
 import PromptFold from './PromptFold';
 import { rememberPromptAnswer } from './promptHint';
-import { promptDecision } from './shouldAsk';
 
 type Props = Readonly<{
   /** The card (`PromptCard`), drawn on the server */

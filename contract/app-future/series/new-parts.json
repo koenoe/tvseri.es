@@ -24,6 +24,10 @@
     "label": "All cast and crew, 25 people",
     "more": "+20"
   },
+  "contentRating": {
+    "label": "Rated TV-MA",
+    "value": "TV-MA"
+  },
   "creators": [
     {
       "id": 298401,
@@ -70,6 +74,25 @@
     "logo": "https://assets.test/img/ep_logo_hulu.png",
     "name": "Hulu",
     "silhouette": true
+  },
+  "progress": {
+    "aired": 100,
+    "airing": false,
+    "facts": ["47 episodes", "26h 51m in all"],
+    "label": "Watch history: 47 episodes · 26h 51m in all"
+  },
+  "prompt": {
+    "finished": "Finished it all",
+    "label": "Where are you in this series?",
+    "notNow": "Not now",
+    "question": "Seen The Bear before?",
+    "starting": "Just starting",
+    "upTo": "I’m up to…"
+  },
+  "provider": {
+    "label": "Hulu",
+    "logo": "https://assets.test/img/ep_logo_hulu.png",
+    "name": "Hulu"
   },
   "recommendations": [
     {

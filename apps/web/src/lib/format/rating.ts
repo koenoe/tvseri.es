@@ -19,3 +19,6 @@ const votesFormat = new Intl.NumberFormat('en', {
 
 /** A vote count as the IMDb badge writes it: "350K", "1.2M" */
 export const formatVotes = (votes: number): string => votesFormat.format(votes);
+
+/** An age rating ("15", "TV-MA") in words: "Rated 15" */
+export const ratedLabel = (rating: string): string => `Rated ${rating}`;

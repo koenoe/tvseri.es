@@ -22,7 +22,8 @@ struct HomeScreen: View {
                     .ignoresSafeArea()
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
                         pose = Pose(frame.size)
-                        foldX = frame.midX
+                        // The window's middle: the fold open wide.
+                        foldX = frame.width / 2
                     }
             }
             .environment(\.pose, pose)
@@ -39,14 +40,9 @@ struct HomeScreen: View {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(Array(home.sections.enumerated()), id: \.offset) { index, section in
                         if section.kind == .spotlight {
+                            // Signed out no personal rows follow (Home · states):
+                            // sign-in lives on You and the tracking keys.
                             SpotlightCarousel(items: section.items, position: $spotlight, insets: insets)
-                            // Signed out, Continue watching's place holds
-                            // the one sign-in card (Signed out · Home first).
-                            if model.phase != .signedIn {
-                                SignedOutHomeCard()
-                                    .padding(.horizontal, Spacing.page)
-                                    .padding(.top, Spacing.s16)
-                            }
                         } else {
                             HomeSectionView(section: section) {
                                 Task { await load() }
@@ -93,11 +89,10 @@ struct HomeScreen: View {
         return Color(ink: slides[index].color).mix(with: Color(ink: slides[next].color), by: min(max(mix, 0), 1))
     }
 
-    /// 16 under the Spotlight when nothing sits between (the board's), the
-    /// section gap otherwise.
+    /// 16 under the Spotlight (the boards'), the section gap otherwise.
     private func gap(before index: Int, in home: Home) -> CGFloat {
         let afterSpotlight = index > 0 && home.sections[index - 1].kind == .spotlight
-        return afterSpotlight && model.phase == .signedIn ? Spacing.s16 : pose.sectionGap
+        return afterSpotlight ? Spacing.s16 : pose.sectionGap
     }
 
     private func load() async {

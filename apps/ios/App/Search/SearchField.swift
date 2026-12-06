@@ -48,7 +48,9 @@ struct SearchField: View {
         .padding(.horizontal, Spacing.s16)
         .padding(.bottom, Spacing.s12)
         .frame(maxWidth: .infinity)
-        .background(Color.white)
+        // White up to the top edge only: the vertical bar's column keeps
+        // the ground beside the header, as beside the body (Search board).
+        .background(Color.white, ignoresSafeAreaEdges: .top)
         .overlay(alignment: .bottom) {
             Rectangle().fill(.black.opacity(0.1)).frame(height: 1)
         }

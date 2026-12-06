@@ -157,18 +157,6 @@
         }
       }
     },
-    "continueWatching": {
-      "comment": "Home: the section that holds a member's next episodes; signed out, the sign-in card.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Continue watching"
-          }
-        }
-      }
-    },
     "countdownDay": {
       "comment": "A premiere ticket's stub under 1.",
       "extractionState": "manual",
@@ -441,18 +429,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "More actions for %@"
-          }
-        }
-      }
-    },
-    "newHereSigningIn": {
-      "comment": "Home signed out: under the card's button.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New here? Signing in creates your account."
           }
         }
       }
@@ -769,30 +745,6 @@
         }
       }
     },
-    "signInToSeeYourSeries": {
-      "comment": "Home signed out: the card in Continue watching's place, its heading.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign in to see your series"
-          }
-        }
-      }
-    },
-    "signInToSeeYourSeriesBody": {
-      "comment": "Home signed out: the card's line.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What to watch next, what you’ve started and when your series continue."
-          }
-        }
-      }
-    },
     "signInUnavailable": {
       "comment": "Alert: the sign-in got no answer (offline, server down).",
       "extractionState": "manual",
@@ -801,18 +753,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn’t reach tvseri.es. Check your connection and try again."
-          }
-        }
-      }
-    },
-    "signInWithEmail": {
-      "comment": "Home signed out: the card's one white button.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign in with email"
           }
         }
       }

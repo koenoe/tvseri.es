@@ -44,7 +44,8 @@ private struct SeriesContent: View {
                     .ignoresSafeArea()
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
                         pose = Pose(frame.size)
-                        foldX = frame.midX
+                        // The window's middle: the fold open wide.
+                        foldX = frame.width / 2
                     }
             }
             .environment(\.pose, pose)

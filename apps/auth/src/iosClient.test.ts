@@ -12,7 +12,7 @@ import { authorizeUrl, createTestApp } from './testing/testApp';
 
 const IOS_CALLBACK = `${ORIGIN}/sign-in/ios`;
 const NOT_NOW = 'https://www.example.com/sign-in/ios?error=access_denied';
-const REVIEW = 'appreview@example.com';
+const REVIEW = 'reviewer@example.com';
 
 const iosAuthorize = (extra: Readonly<Record<string, string>> = {}) =>
   authorizeUrl(ORIGIN, {
@@ -25,9 +25,8 @@ const setup = () => {
   const test = createTestApp({
     failFor: (email) => email.startsWith('down@'),
     fixedCode: createReviewCode({
-      address: REVIEW,
-      code: '246810',
       production: true,
+      value: `${REVIEW}:246810`,
     }),
   });
   return { ...test, b: browser(test.app) };

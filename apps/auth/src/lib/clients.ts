@@ -37,12 +37,6 @@ export const CLIENT_ORIGINS: readonly string[] = [
   ...(IS_PRODUCTION ? [] : ['http://localhost:*', 'http://127.0.0.1:*']),
 ];
 
-/**
- * The App Review demo address: a role address on the stage's domain, so no
- * member can hold it. Nothing is ever mailed to it (`lib/reviewCode.ts`).
- */
-export const REVIEW_ADDRESS = `appreview@${DOMAIN}`;
-
 /** OpenAuth's `allow` callback for this stage (see `createAllowClient`) */
 export const allowClient = createAllowClient({
   domain: DOMAIN,

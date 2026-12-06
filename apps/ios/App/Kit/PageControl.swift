@@ -3,9 +3,9 @@ import UIKit
 
 /// The app's one set of page dots: Apple's `UIPageControl` with a progress
 /// object, so the current dot is the pill Apple TV's hero draws (the web's
-/// dots copy it). Native size, its own 44 pt target, scrubbing along the row
+/// dots copy it). Native size, its own 44 pt target, a tap on either side
 /// and VoiceOver come with the control. `page` binds both ways: a tap or
-/// scrub pages the deck, a swipe moves the dots. With `autoAdvance` the pill
+/// VoiceOver adjustment pages the deck, a swipe moves the dots. With `autoAdvance` the pill
 /// fills over that time and then asks to move on (`onAdvance`); without it,
 /// or paused, the pill is solid.
 struct PageControl: UIViewRepresentable {
@@ -27,7 +27,10 @@ struct PageControl: UIViewRepresentable {
     func makeUIView(context: Context) -> UIPageControl {
         let control = UIPageControl()
         control.backgroundStyle = .minimal
-        control.allowsContinuousInteraction = true
+        // No scrubbing with the minimal style, which gives it no feedback
+        // (HIG Page controls: "Avoid supporting the scrubber when you use
+        // the minimal background style"); a tap still pages.
+        control.allowsContinuousInteraction = false
         control.hidesForSinglePage = true
         // The web's steps: the current dot white, the others white at 36%.
         control.currentPageIndicatorTintColor = .white

@@ -88,6 +88,7 @@ Biome enforces formatting and most style (`pnpm format-and-lint:fix`). What it c
   - Only the proxy refreshes tokens (one refresh per refresh token per instance, `src/auth/refresh.ts`). OpenAuth rotates refresh tokens and RSC can't write the new cookie, so a refresh in RSC would sign the user out. RSC and route handlers only read the cookie the proxy forwards.
   - Route handlers read the session with `readRouteSession(req)` and must be in the proxy's matcher (`src/proxyMatcher.test.ts` checks). `auth()` and `getViewer()` share one token check (`verifySubject`, `src/auth/requestSession.ts`).
   - A session ends only when its cookie can't be decrypted, the auth server refuses the refresh token (`invalid_grant`), or `/me` says the account is gone (`AccountGone`). Any other failure keeps it for the next request.
+  - The native app's door is `/api/app/*`: every handler is wrapped in `appRoute` (`app/api/app/_lib/appRoute.ts`), which reads a Bearer token issued to the `ios` client, never the cookie, so these routes stay out of the proxy's matcher (`proxyMatcher.test.ts`). It also gates builds (426), answers `private, no-cache` with an ETag, and returns data shaped by a strict schema in `packages/schemas/src/app/`.
   - The `__tvseries_user` display cookie is cosmetic: for display, pre-paint hints and starting a profile owner's reads early (`(profile)/_data/ownerHint.ts`), never for who the viewer is.
 - Client state: Zustand. Animation: Motion. Styling: **Tailwind v4**, CSS-first, with the tokens in `src/app/globals.css` (`@theme`); merge classes with `cn()` from `@/lib/cn`. Tokens, components and motion: `DESIGN.md`.
 - Use `next/font`/`next/script`. For above-the-fold `next/image`, use `loading="eager"`; use `priority` sparingly.
@@ -123,11 +124,15 @@ Every watched write stores where it came from (`source`, `WatchSource` in `packa
 
 A push to `main` deploys production (`deploy.yml`) after the same checks and Playwright suites as a PR (`gate.yml`, `e2e-suite.yml`). One deploy runs at a time and is never cancelled once running. Hotfix: cancel the push's run while it's still in e2e, then run the workflow by hand on `main` with `skip-e2e`.
 
+`ios.yml` checks the iOS app (`apps/ios`): Core's Swift tests and a simulator build, on macOS only when `apps/ios/` or `contract/` changed. A PR's required `checks` waits for it; deploys skip a change only under `apps/ios/`. The app ships through Xcode Cloud.
+
 Domains: `www.tvseri.es` (Vercel, primary); `tvseri.es` redirects to www via CloudFront; previews at `www.pr-{n}.dev.tvseri.es`. `api.`, `auth.` and `dashboard.tvseri.es` are on AWS.
 
 ## Testing
 
 Vitest, test-first (the `tdd` skill): each package's `vitest.config.ts`, run by `pnpm test` (turbo). Tests sit next to the code as `*.test.ts(x)` (`apps/api` keeps its route tests in `test/`, with an in-memory DynamoDB double); Node by default, `// @vitest-environment jsdom` for a test that renders React. Async Server Components are not unit-tested.
+
+`contract/` is what the native apps decode in their own tests: each `/api/app/*` handler's test runs it against the stub API in-process and writes `contract/app/<endpoint>/<case>.json` (`expectContract`; only `vitest -u` rewrites one). `contract/app-future/` holds hand-written answers from a later server that must fail the strict schema here and decode in the app.
 
 `apps/web/e2e` holds Playwright specs that run on `next build && next start` with Next's testing API (`EXPOSE_TESTING_API=1`) against a stub API and auth server (`e2e/stub-api`, `e2e/stub-auth`): one `instant()` test per route and entry point, placeholder parity, plus redirects as real no-follow requests. Never run `instant()` on `next dev`. CI runs Chromium on Linux, except the specs listed in `MACOS_TEXT` (`playwright.config.ts`: placeholders held against macOS's text), which run on macOS with WebKit.
 

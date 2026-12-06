@@ -9,10 +9,12 @@ struct SeriesPageTests {
     private func answerContract(_ h: Harness) async throws {
         let series = try Contract.data("app/series/the-bear.json")
         let season = try Contract.data("app/season/signed-out.json")
+        let nextUp = try Contract.data("app/season/next-up.json")
         await h.server.answerAPI { request in
             switch request.url?.path() ?? "" {
             case "/api/app/series/136315": (200, ["ETag": #""s1""#], series)
             case "/api/app/series/136315/seasons/1", "/api/app/series/136315/seasons/2": (200, [:], season)
+            case "/api/app/series/136315/seasons/1/me": (200, [:], nextUp)
             default: (404, [:], Data(#"{"error":"NotFound"}"#.utf8))
             }
         }
@@ -30,6 +32,20 @@ struct SeriesPageTests {
         #expect(page.season?.name == "Season 2") // the fixture's season answer
         let paths = await h.server.requests.compactMap { $0.url?.path() }
         #expect(paths == ["/api/app/series/136315", "/api/app/series/136315/seasons/1"])
+    }
+
+    @Test func aMembersWallCarriesTheirMarksFromTheirOwnSeason() async throws {
+        let h = Harness()
+        try await h.signIn()
+        try await answerContract(h)
+        let page = SeriesPage(id: 136315, model: h.model())
+
+        await page.load()
+
+        #expect(page.season?.focus?.episode.code == "S03E05")
+        let requests = await h.server.requests.filter { $0.url?.path().contains("/seasons/") == true }
+        #expect(requests.map { $0.url?.path() } == ["/api/app/series/136315/seasons/1/me"])
+        #expect(requests.first?.value(forHTTPHeaderField: "Authorization") != nil)
     }
 
     @Test func choosingASeasonLoadsItOnce() async throws {

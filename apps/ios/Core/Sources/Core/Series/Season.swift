@@ -132,7 +132,13 @@ public struct Season: Decodable, Sendable, Equatable {
 }
 
 extension Screen where Value == Season {
+    /// The season for everyone: no marks, no Focus, no watched group.
     public static func season(_ number: Int, of series: Int) -> Screen {
         Screen(key: "series-\(series)-season-\(number)", path: "/api/app/series/\(series)/seasons/\(number)", access: .public)
+    }
+
+    /// The season with the member's marks: their facts, Focus and watched group.
+    public static func memberSeason(_ number: Int, of series: Int) -> Screen {
+        Screen(key: "series-\(series)-season-\(number)-me", path: "/api/app/series/\(series)/seasons/\(number)/me")
     }
 }

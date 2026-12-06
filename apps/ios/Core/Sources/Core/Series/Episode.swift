@@ -58,11 +58,13 @@ public struct Episode: Decodable, Sendable, Equatable {
 }
 
 extension Screen where Value == Episode {
+    /// The episode for everyone, without a record (the member's record row,
+    /// `…/me`, comes with the marking slice).
     public static func episode(_ ref: Episode.Ref, of series: Int) -> Screen {
-        Screen(
-            key: "series-\(series)-s\(ref.seasonNumber)e\(ref.episodeNumber)",
-            path: "/api/app/series/\(series)/seasons/\(ref.seasonNumber)/episodes/\(ref.episodeNumber)",
-            access: .public
-        )
+        Screen(key: "series-\(series)-s\(ref.seasonNumber)e\(ref.episodeNumber)", path: path(ref, of: series), access: .public)
+    }
+
+    private static func path(_ ref: Episode.Ref, of series: Int) -> String {
+        "/api/app/series/\(series)/seasons/\(ref.seasonNumber)/episodes/\(ref.episodeNumber)"
     }
 }

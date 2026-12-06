@@ -32,8 +32,13 @@ public final class SeriesPage {
         series = model.stored(.series(id))
         if let series, let first = series.firstSeason {
             selectedSeason = first
-            seasons[first] = model.stored(.season(first, of: id))
+            seasons[first] = model.stored(Self.season(first, of: id, model: model))
         }
+    }
+
+    /// A member's season carries their marks; a visitor's is everyone's.
+    private static func season(_ number: Int, of series: Int, model: AppModel) -> Screen<Season> {
+        model.phase == .signedIn ? .memberSeason(number, of: series) : .season(number, of: series)
     }
 
     /// The selected season's answer.
@@ -68,11 +73,11 @@ public final class SeriesPage {
         selectedSeason = number
         if fresh.contains(number), !revalidate { return }
         if seasons[number] == nil {
-            seasons[number] = model.stored(.season(number, of: id))
+            seasons[number] = model.stored(Self.season(number, of: id, model: model))
         }
         failedSeasons.remove(number)
         do {
-            seasons[number] = try await model.load(.season(number, of: id))
+            seasons[number] = try await model.load(Self.season(number, of: id, model: model))
             fresh.insert(number)
         } catch {
             if seasons[number] == nil { failedSeasons.insert(number) }

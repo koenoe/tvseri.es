@@ -7,8 +7,8 @@ public final class APIClient: Sendable {
     public enum Access: Sendable {
         /// The member's own answers: a session is required.
         case member
-        /// What anyone may read, like the website: the Bearer when a session
-        /// is kept (so the answer carries the member's marks), none otherwise.
+        /// What anyone may read, like the website: the same answer for
+        /// everyone, asked without a token so the CDN can keep it.
         case `public`
     }
 
@@ -51,14 +51,16 @@ public final class APIClient: Sendable {
 
     /// Every request's one path: the Bearer, then one renewal after a 401.
     private func send(_ request: APIRequest) async throws(APIError) -> APIResponse {
+        // A public answer is the same for everyone, and the CDN keeps only
+        // answers to requests without a token: never send one.
+        if request.access == .public {
+            return try answer(await send(request, token: nil))
+        }
         let token: String
         do {
             token = try await session.accessToken()
         } catch {
-            guard request.access == .public else { throw APIError(error) }
-            // No session, or none the auth server would renew now: a public
-            // read still answers, as it does for a visitor.
-            return try answer(await send(request, token: nil))
+            throw APIError(error)
         }
         let first = try await send(request, token: token)
         guard first.statusCode == 401 else {

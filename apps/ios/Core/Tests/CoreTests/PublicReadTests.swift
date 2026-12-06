@@ -3,8 +3,9 @@ import Foundation
 import Testing
 
 /// What anyone may read (the series page, seasons, episodes, search) works
-/// signed out, like the website: no Authorization header without a session,
-/// the member's Bearer with one, so a signed-in season carries their marks.
+/// signed out, like the website, and is always asked without a token: the
+/// answer is the same for everyone and the CDN keeps only tokenless ones.
+/// The member's marks come from the `…/me` routes.
 struct PublicReadTests {
     private let body = Data(#"{"text":"hello"}"#.utf8)
 
@@ -22,15 +23,17 @@ struct PublicReadTests {
         #expect(await h.server.tokenCalls == 0)
     }
 
-    @Test func signedInAPublicReadCarriesTheMembersBearer() async throws {
+    @Test func signedInAPublicReadStillGoesWithoutTheBearer() async throws {
         let h = Harness()
-        let tokens = try await h.signIn()
+        try await h.signIn(validFor: -60)
         let body = body
         await h.server.answerAPI { _ in (200, [:], body) }
 
         _ = try await h.client.get("/api/app/series/1", access: .public)
 
-        #expect(await h.server.requests.last?.value(forHTTPHeaderField: "Authorization") == "Bearer \(tokens.accessToken)")
+        #expect(await h.server.requests.last?.value(forHTTPHeaderField: "Authorization") == nil)
+        // Nor does it renew an expired token it doesn't need.
+        #expect(await h.server.tokenCalls == 0)
     }
 
     @Test func signedOutAMembersReadStillNeedsASession() async throws {

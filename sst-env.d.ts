@@ -23,6 +23,10 @@ declare module "sst" {
       "name": string
       "type": "sst.aws.Function"
     }
+    "AppReviewCode": {
+      "type": "sst.sst.Secret"
+      "value": string
+    }
     "Auth": {
       "type": "sst.aws.Auth"
       "url": string

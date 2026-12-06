@@ -1,6 +1,7 @@
 /** @jsxImportSource hono/jsx */
 
 import { formatCodeLifetime } from '../lib/codeLifetime';
+import type { Door } from './door';
 import {
   CheckIcon,
   ClockIcon,
@@ -50,7 +51,7 @@ type Props = Readonly<{
   fresh: boolean;
   /** A note under the address (resent, rate limited, send failed) */
   note?: NoteCopy;
-  site: string;
+  door: Door;
   state: CodeState;
 }>;
 
@@ -59,9 +60,9 @@ export function CodePage({
   claims,
   code = '',
   codeTtl,
+  door,
   fresh,
   note,
-  site,
   state,
 }: Props) {
   const email = claims.email ?? '';
@@ -72,7 +73,7 @@ export function CodePage({
       : 'Error: Check your email';
 
   return (
-    <Layout kind="code" site={site} state={state} title={title}>
+    <Layout door={door} kind="code" state={state} title={title}>
       <main class="a-main">
         <div class="a-col">
           <h1 class="t-title-1">Check your email</h1>

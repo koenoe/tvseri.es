@@ -15,38 +15,33 @@ import {
   sliderWeek,
 } from './model';
 
-const snap = (scroller: HTMLElement, on: boolean) => {
-  scroller.style.scrollSnapType = on ? '' : 'none';
-};
-
-const jump = (scroller: HTMLElement, left: number) =>
-  scroller.scrollTo({ behavior: 'instant', left });
-
 type Grab = Readonly<{ offset: number; origin: number; track: number }>;
 
 /**
  * The overview's window as a slider over the whole strip: drag the window,
  * or press anywhere on the strip to bring the window there (centred on the
  * pointer) and keep dragging; the arrows, PageUp, PageDown, Home and End
- * move it from the keyboard. It scrolls the rows' scroller and nothing
- * else: the scroller's own listener moves the window and lights the
- * quarter. Snapping is off while it moves and comes back on release (a key
- * move: on blur). Vertical touch moves still scroll the page.
+ * move it from the keyboard. It scrolls the rows' scroller (`onDrive`) and
+ * nothing else: the scroller's own listener moves the window and lights the
+ * quarter. It lets go on release (a key move: on blur). Vertical touch moves
+ * still scroll the page.
  *
  * Its value (the first week in view) and the months in view are written by
  * the scroller's listener, not by React: `initial` is the server's guess.
  */
 export default function OverviewSlider({
   initial,
-  onGrab,
+  onDrive,
+  onLetGo,
   ref,
   scrollerRef,
   windowRef,
   windowStyle,
 }: Readonly<{
   initial: Readonly<{ last: number; now: number; text: string }>;
-  /** A drag or key takes over from a tapped quarter's scroll */
-  onGrab: () => void;
+  /** Scrolls the rows there (px), held until `onLetGo` */
+  onDrive: (left: number) => void;
+  onLetGo: () => void;
   ref: RefObject<HTMLDivElement | null>;
   scrollerRef: RefObject<HTMLDivElement | null>;
   windowRef: RefObject<HTMLSpanElement | null>;
@@ -61,7 +56,7 @@ export default function OverviewSlider({
     }
     const max = scroller.scrollWidth - scroller.clientWidth;
     const left = clientX - grab.origin - grab.offset;
-    jump(scroller, scrollForWindow(left, grab.track, max));
+    onDrive(scrollForWindow(left, grab.track, max));
   };
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -83,8 +78,6 @@ export default function OverviewSlider({
     };
     grabRef.current = grab;
     event.currentTarget.setPointerCapture(event.pointerId);
-    onGrab();
-    snap(scroller, false);
     scrubTo(grab, event.clientX);
   };
 
@@ -96,9 +89,8 @@ export default function OverviewSlider({
   };
 
   const release = () => {
-    const scroller = scrollerRef.current;
-    if (grabRef.current && scroller) {
-      snap(scroller, true);
+    if (grabRef.current) {
+      onLetGo();
     }
     grabRef.current = null;
   };
@@ -118,15 +110,12 @@ export default function OverviewSlider({
       return;
     }
     event.preventDefault();
-    onGrab();
-    snap(scroller, false);
-    jump(scroller, Math.min(week * PHONE_WEEK_PX, max));
+    onDrive(Math.min(week * PHONE_WEEK_PX, max));
   };
 
   const onBlur = () => {
-    const scroller = scrollerRef.current;
-    if (scroller && !grabRef.current) {
-      snap(scroller, true);
+    if (!grabRef.current) {
+      onLetGo();
     }
   };
 

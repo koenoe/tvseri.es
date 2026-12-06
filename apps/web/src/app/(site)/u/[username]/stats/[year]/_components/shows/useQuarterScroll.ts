@@ -38,6 +38,10 @@ export default function useQuarterScroll(opening: number, year: number) {
   const sliderRef = useRef<HTMLDivElement>(null);
   // The quarter a tap scrolls to: it stays lit on the way there
   const targetRef = useRef<number | null>(null);
+  // Where the overview's slider put the scroll, held until it lets go:
+  // Chromium lands the rest of a running scroll animation (a tapped
+  // quarter's, a key's) on top of an instant scroll, up to 4 weeks off
+  const heldRef = useRef<number | null>(null);
   const [quarter, setQuarter] = useState(opening);
   const [scrolls, setScrolls] = useState(false);
   const starts = quarterStarts(year).map((week) => week * PHONE_WEEK_PX);
@@ -92,6 +96,10 @@ export default function useQuarterScroll(opening: number, year: number) {
       setScrolls(true);
     };
     const onScroll = () => {
+      const held = heldRef.current;
+      if (held !== null && Math.abs(scroller.scrollLeft - held) >= 1) {
+        scroller.scrollTo({ behavior: 'instant', left: held });
+      }
       if (!pending) {
         pending = requestAnimationFrame(update);
       }
@@ -101,9 +109,10 @@ export default function useQuarterScroll(opening: number, year: number) {
       scroller.scrollLeft = Math.min(startsPx[opening] ?? 0, max);
     }
     update();
-    // a swipe, wheel or key takes over from a tap's scroll
+    // a swipe, wheel or key takes over from a tap's or the slider's scroll
     const release = () => {
       targetRef.current = null;
+      heldRef.current = null;
     };
     const inputs = ['pointerdown', 'wheel', 'keydown'] as const;
     for (const input of inputs) {
@@ -131,9 +140,25 @@ export default function useQuarterScroll(opening: number, year: number) {
     }
   });
 
-  // a drag or key on the overview takes over from a tap's scroll
-  const grab = () => {
+  // A drag or key on the overview takes over from a tap's scroll and scrolls
+  // without snapping, until it lets go
+  const drive = (left: number) => {
+    const scroller = scrollerRef.current;
+    if (!scroller) {
+      return;
+    }
     targetRef.current = null;
+    heldRef.current = left;
+    scroller.style.scrollSnapType = 'none';
+    scroller.scrollTo({ behavior: 'instant', left });
+  };
+
+  const letGo = () => {
+    heldRef.current = null;
+    const scroller = scrollerRef.current;
+    if (scroller) {
+      scroller.style.scrollSnapType = '';
+    }
   };
 
   const select = (next: number) => {
@@ -142,6 +167,7 @@ export default function useQuarterScroll(opening: number, year: number) {
     if (!scroller) {
       return;
     }
+    letGo();
     const max = scroller.scrollWidth - scroller.clientWidth;
     targetRef.current = next;
     scroller.scrollTo({
@@ -151,7 +177,8 @@ export default function useQuarterScroll(opening: number, year: number) {
   };
 
   return {
-    grab,
+    drive,
+    letGo,
     quarter,
     scrollerRef,
     scrolls,

@@ -60,7 +60,8 @@ export default function QuarterScroller({
   year: number;
 }>) {
   const {
-    grab,
+    drive,
+    letGo,
     quarter,
     scrollerRef,
     scrolls,
@@ -93,7 +94,8 @@ export default function QuarterScroller({
       <Overview rows={overview}>
         <OverviewSlider
           initial={sliderInitial}
-          onGrab={grab}
+          onDrive={drive}
+          onLetGo={letGo}
           ref={sliderRef}
           scrollerRef={scrollerRef}
           windowRef={windowRef}

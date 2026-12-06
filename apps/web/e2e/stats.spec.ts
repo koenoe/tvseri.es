@@ -331,7 +331,26 @@ test.describe('stats', () => {
     const max = await scroller.evaluate(
       (el) => el.scrollWidth - el.clientWidth,
     );
-    await expect.poll(scrollLeft).toBe(max);
+    // Read after the next frame, which is when Chromium lands what was left
+    // of a running scroll animation on top of an instant scroll
+    const settledLeft = () =>
+      scroller.evaluate(
+        (el) =>
+          new Promise<number>((resolve) =>
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => resolve(el.scrollLeft)),
+            ),
+          ),
+      );
+    await expect.poll(settledLeft).toBe(max);
+
+    // the slider moved while a tapped quarter still scrolls there: the
+    // slider's spot holds (it ended up to 4 weeks off)
+    await first.focus();
+    await page.keyboard.press('Enter');
+    await slider.focus();
+    await page.keyboard.press('End');
+    await expect.poll(settledLeft).toBe(max);
   });
 
   test('sends another spelling of the username to the canonical URL', async ({

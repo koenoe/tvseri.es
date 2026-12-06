@@ -36,7 +36,7 @@ private struct SeriesMenuKeys: View {
                             Label {
                                 Text(key.menuTitle)
                             } icon: {
-                                Image(key.glyph.image(bold: legibility == .bold))
+                                key.glyph.systemImage(bold: legibility == .bold)
                             }
                         }
                         .disabled(model.isSigningIn)

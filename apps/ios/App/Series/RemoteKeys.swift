@@ -12,7 +12,7 @@ struct RemoteKeys: View {
         VStack(spacing: Spacing.s8) {
             Button(action: signIn) {
                 HStack(spacing: Spacing.s12) {
-                    Image(RemoteKey.watchedNext.glyph.image(bold: false))
+                    GlyphIcon(glyph: RemoteKey.watchedNext.glyph)
                         .foregroundStyle(Color.rkW40)
                         .frame(width: 112, height: 63)
                         .background(Color.rkKey, in: .rect(cornerRadius: 6))

@@ -5,11 +5,10 @@ import SwiftUI
 struct RankPill: View {
     let text: String
 
-    @Environment(\.legibilityWeight) private var legibility
 
     var body: some View {
         HStack(spacing: Spacing.s6) {
-            Image(Glyph.trending13.image(bold: legibility == .bold))
+            GlyphIcon(glyph: .trending13)
                 .accessibilityHidden(true)
             Text(text)
                 .kitFont(.meta)

@@ -20,7 +20,7 @@ struct SeasonSection: View {
                     }
                 }
                 if let season = page.season {
-                    EpisodeWall(season: season, episodes: episodes, onEpisode: onEpisode)
+                    EpisodeWall(season: season, standIn: series.art.backdrop, episodes: episodes, onEpisode: onEpisode)
                         // A new season is a new wall: its fold starts closed.
                         .id(season.number)
                 } else if page.failedSeasons.contains(selected) {

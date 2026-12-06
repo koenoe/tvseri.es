@@ -1,9 +1,10 @@
 import SwiftUI
 
 /// The description (the web's `ReadMoreText` in the hero). Closed and held
-/// tall: three lines, five at the accessibility text sizes (`synopsis`
-/// 16/22), Read more under them. Open wide: one line in `body` (16/28) with
-/// Read more beside it, 12 apart in a 32 pt row (Show · open wide). Read more
+/// tall: three lines, five at the accessibility text sizes (`synopsis`,
+/// 16/22), Read more under them. Open wide: one line (`synopsis` at 16/28)
+/// with Read more beside it, 12 apart in a 32 pt row (Show · open wide). One
+/// layout either way, so a pose change keeps the view. Read more
 /// shows only when the words don't fit; the hidden full text that tells is
 /// measured at the shown text's width.
 struct HeroDescription: View {
@@ -16,31 +17,28 @@ struct HeroDescription: View {
     @State private var shownHeight: CGFloat = 0
 
     var body: some View {
-        if pose == .wide {
-            HStack(spacing: Spacing.s12) {
-                words(font: .body, lines: 1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                readMore
-            }
-            .frame(minHeight: 32)
-        } else {
-            VStack(alignment: .leading, spacing: 0) {
-                words(font: .synopsis, lines: typeSize.isAccessibilitySize ? 5 : 3)
-                readMore
-            }
+        let wide = pose == .wide
+        let layout = wide
+            ? AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.s12))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+        layout {
+            words(lines: wide ? 1 : typeSize.isAccessibilitySize ? 5 : 3)
+                .frame(maxWidth: wide ? .infinity : nil, alignment: .leading)
+            readMore
         }
+        .frame(minHeight: wide ? 32 : nil, alignment: .leading)
     }
 
-    private func words(font: KitFont, lines: Int) -> some View {
+    private func words(lines: Int) -> some View {
         Text(text)
-            .kitFont(font)
+            .kitFont(.synopsis)
             .foregroundStyle(.white.opacity(0.8))
             .lineLimit(lines)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { shownHeight = $0 }
             .background(alignment: .topLeading) {
                 // The whole text, unseen, at the same width: taller means cut.
                 Text(text)
-                    .kitFont(font)
+                    .kitFont(.synopsis)
                     .fixedSize(horizontal: false, vertical: true)
                     .hidden()
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }

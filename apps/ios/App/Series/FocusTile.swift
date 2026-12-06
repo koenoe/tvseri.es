@@ -11,6 +11,8 @@ import SwiftUI
 /// layout, `object-cover`).
 struct FocusTile: View {
     let focus: Season.Focus
+    /// The series' backdrop, for an episode without a still.
+    var standIn = ""
     /// Open wide, beside two tiles: the still fills the tile's free height.
     var tall = false
 
@@ -61,11 +63,11 @@ struct FocusTile: View {
             Color.black
                 .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
                 .overlay {
-                    Picture(focus.episode.still, .hero, slot: .card)
+                    Picture(focus.episode.still.isEmpty ? standIn : focus.episode.still, .hero, slot: .card)
                 }
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: 12, topTrailingRadius: 12))
         } else {
-            Picture(focus.episode.still, .still, slot: .card)
+            Picture(focus.episode.still, .still, standIn: standIn, slot: .card)
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: 12, topTrailingRadius: 12))
         }
     }

@@ -11,59 +11,25 @@ struct InformationSection: View {
     let series: Series
 
     @Environment(\.pose) private var pose
+    @Environment(\.leadingPane) private var leadingPane
 
     var body: some View {
         VStack(alignment: .leading, spacing: pose.bandHeadGap) {
             SectionHeader(title: .seriesInformation)
-            if pose == .wide {
-                WideFacts(series: series)
-            } else {
-                VStack(alignment: .leading, spacing: Spacing.s16) {
-                    ForEach(Array(series.information.enumerated()), id: \.offset) { _, fact in
-                        FactItem(fact: fact, network: series.network)
-                    }
-                    InformationLinks(series: series)
+            // The board's `203 203 | 171 171` open wide: two columns a
+            // display, 16 between, rows 24 apart; one column, 16 apart,
+            // closed and held tall.
+            RowGrid(
+                columns: pose == .wide ? 4 : 1,
+                split: leadingPane,
+                columnGap: Spacing.s16,
+                rowGap: pose == .wide ? Spacing.s24 : Spacing.s16
+            ) {
+                ForEach(Array(series.information.enumerated()), id: \.offset) { _, fact in
+                    FactItem(fact: fact, network: series.network)
                 }
-            }
-        }
-    }
-}
-
-/// Open wide: a grid of four, two columns a pane, the band over the fold
-/// left empty (the board's `203 203 0 171 171` with 16 between).
-private struct WideFacts: View {
-    let series: Series
-
-    @Environment(\.leadingPane) private var leadingPane
-
-    var body: some View {
-        let rows = stride(from: 0, to: series.information.count, by: 4).map {
-            Array(series.information[$0..<min($0 + 4, series.information.count)])
-        }
-        let column = max(0, ((leadingPane ?? 0) - Spacing.s16) / 2)
-        Grid(alignment: .topLeading, horizontalSpacing: Spacing.s16, verticalSpacing: Spacing.s24) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                GridRow {
-                    ForEach(0..<4, id: \.self) { index in
-                        if index == 2 {
-                            // The fold's band: 40 less the two gaps around it.
-                            Color.clear.frame(width: Spacing.foldGap - Spacing.s16 * 2, height: 0)
-                        }
-                        Group {
-                            if index < row.count {
-                                FactItem(fact: row[index], network: series.network)
-                            } else {
-                                Color.clear.frame(height: 0)
-                            }
-                        }
-                        .frame(width: index < 2 ? column : nil, alignment: .topLeading)
-                        .frame(maxWidth: index < 2 ? nil : .infinity, alignment: .topLeading)
-                    }
-                }
-            }
-            GridRow {
                 InformationLinks(series: series)
-                    .gridCellColumns(5)
+                    .gridSpan(.row)
             }
         }
     }

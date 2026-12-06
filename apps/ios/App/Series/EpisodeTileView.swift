@@ -12,10 +12,12 @@ import SwiftUI
 /// cut by the edge.
 struct EpisodeTileView: View {
     let episode: EpisodeTile
+    /// The series' backdrop, for an episode without a still.
+    var standIn = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Picture(episode.still, .still, slot: .still)
+            Picture(episode.still, .still, standIn: standIn, slot: .still)
                 .saturation(upcoming ? 0.4 : 1)
                 .colorMultiply(upcoming ? Color(white: 0.45) : .white)
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: 12, topTrailingRadius: 12))

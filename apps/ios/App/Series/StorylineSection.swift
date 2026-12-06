@@ -46,29 +46,19 @@ struct StorylineSection: View {
     let series: Series
 
     @Environment(\.pose) private var pose
+    @Environment(\.leadingPane) private var leadingPane
 
     var body: some View {
-        if pose == .wide {
-            FoldPanes {
-                VStack(alignment: .leading, spacing: pose.bandHeadGap) {
-                    SectionHeader(title: .seriesStoryline)
-                    box
-                }
-            } trailing: {
-                VStack(alignment: .leading, spacing: pose.bandHeadGap) {
-                    // The header's 44 pt row, so the chips start level with the box.
-                    Color.clear.frame(height: 44)
-                    KeywordChips(keywords: series.keywords)
-                }
-            }
-        } else {
+        FoldPanes(stackSpacing: Spacing.s24) {
             VStack(alignment: .leading, spacing: pose.bandHeadGap) {
                 SectionHeader(title: .seriesStoryline)
-                VStack(alignment: .leading, spacing: Spacing.s24) {
-                    box
-                    KeywordChips(keywords: series.keywords)
-                }
+                box
             }
+        } trailing: {
+            KeywordChips(keywords: series.keywords)
+                // Beside the box open wide: level with it, under the
+                // header's 44 pt row.
+                .padding(.top, leadingPane == nil ? 0 : 44 + pose.bandHeadGap)
         }
     }
 

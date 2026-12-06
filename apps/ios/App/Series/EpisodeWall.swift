@@ -5,103 +5,54 @@ import SwiftUI
 /// The Focus wall (the web's `FocusWall` and `tileLayout`; Show boards, The
 /// wall), from the season answer's own plan: Focus, then the open and
 /// upcoming tiles (folded behind "Show all N episodes" past the first few),
-/// then the watched group. The web's grid in row flow, never backfilled:
-/// closed one column, each tile its own height; held tall two to a row;
-/// open wide Focus on the left display with two tiles standing beside it,
-/// then two to a row, a tile a display. Tiles in a row share its height;
-/// rows are the pose's gutter apart.
+/// then the watched group. The web's grid in row flow, never backfilled
+/// (`RowGrid`): closed one column, each tile its own height; held tall two
+/// to a row; open wide Focus on the left display standing beside two tiles,
+/// then a tile a display. Tiles in a row share its height; rows are the
+/// pose's gutter apart.
 struct EpisodeWall: View {
     let season: Season
+    /// A still's stand-in when an episode has none: the series' backdrop
+    /// (the web's `Still`).
+    let standIn: String
     let episodes: Namespace.ID
     let onEpisode: (Episode.Ref) -> Void
 
     @Environment(\.pose) private var pose
+    @Environment(\.leadingPane) private var leadingPane
     @State private var unfolded = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: pose.gutter) {
-            tiles
+        let open = Array(season.open.prefix(season.visibleOpen(wide: pose == .wide, unfolded: unfolded)))
+        let focusStandsTall = pose == .wide && open.count >= 2
+        RowGrid(
+            columns: pose == .closed ? 1 : 2,
+            split: leadingPane,
+            columnGap: pose.gutter,
+            rowGap: pose.gutter
+        ) {
+            if let focus = season.focus {
+                WallTile(episode: focus.episode, pill: .primary, episodes: episodes, onEpisode: onEpisode) {
+                    FocusTile(focus: focus, standIn: standIn, tall: focusStandsTall)
+                }
+                .gridSpan(focusStandsTall ? .tall : .row)
+            }
+            ForEach(open) { episode in
+                WallTile(episode: episode, pill: episode.mark == .unaired ? nil : .tile, episodes: episodes, onEpisode: onEpisode) {
+                    EpisodeTileView(episode: episode, standIn: standIn)
+                }
+            }
             if let fold = season.fold, season.visibleOpen(wide: pose == .wide, unfolded: false) < season.open.count {
                 FoldRow(label: fold.label, open: unfolded) {
                     withAnimation(.snappy) { unfolded.toggle() }
                 }
+                .gridSpan(.row)
             }
             if let watched = season.watched, !watched.items.isEmpty {
                 WatchedGroup(watched: watched, episodes: episodes, onEpisode: onEpisode)
                     .padding(.top, Spacing.s4)
+                    .gridSpan(.row)
             }
-        }
-    }
-
-    @ViewBuilder private var tiles: some View {
-        let open = Array(season.open.prefix(season.visibleOpen(wide: pose == .wide, unfolded: unfolded)))
-        if let focus = season.focus {
-            if pose == .wide, open.count >= 2 {
-                // Focus 2 × 2 with two tiles beside it.
-                FoldPanes {
-                    focusTile(focus, tall: true)
-                } trailing: {
-                    VStack(spacing: pose.gutter) {
-                        ForEach(open.prefix(2)) { episode in
-                            episodeTile(episode)
-                        }
-                    }
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                rows(Array(open.dropFirst(2)))
-            } else {
-                focusTile(focus, tall: false)
-                rows(open)
-            }
-        } else {
-            rows(open)
-        }
-    }
-
-    /// The tiles after Focus: one a row closed, two held tall and open wide
-    /// (open wide the two are the fold's panes).
-    @ViewBuilder private func rows(_ episodes: [EpisodeTile]) -> some View {
-        if pose == .closed {
-            ForEach(episodes) { episode in
-                episodeTile(episode)
-            }
-        } else {
-            let pairs = stride(from: 0, to: episodes.count, by: 2).map { Array(episodes[$0..<min($0 + 2, episodes.count)]) }
-            ForEach(pairs, id: \.first?.id) { pair in
-                row(pair)
-            }
-        }
-    }
-
-    @ViewBuilder private func row(_ pair: [EpisodeTile]) -> some View {
-        if pose == .wide {
-            FoldPanes {
-                episodeTile(pair[0])
-            } trailing: {
-                if pair.count > 1 { episodeTile(pair[1]) }
-            }
-            .fixedSize(horizontal: false, vertical: true)
-        } else {
-            HStack(alignment: .top, spacing: pose.gutter) {
-                episodeTile(pair[0])
-                Group {
-                    if pair.count > 1 { episodeTile(pair[1]) } else { Color.clear }
-                }
-                .frame(maxWidth: .infinity)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private func focusTile(_ focus: Season.Focus, tall: Bool) -> some View {
-        WallTile(episode: focus.episode, pill: .primary, episodes: episodes, onEpisode: onEpisode) {
-            FocusTile(focus: focus, tall: tall)
-        }
-    }
-
-    private func episodeTile(_ episode: EpisodeTile) -> some View {
-        WallTile(episode: episode, pill: episode.mark == .unaired ? nil : .tile, episodes: episodes, onEpisode: onEpisode) {
-            EpisodeTileView(episode: episode)
         }
     }
 }

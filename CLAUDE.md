@@ -166,6 +166,12 @@ Load these when the task touches their area (installed in `.claude/skills`; most
   - **mobile-native**, **break-ui**, **fix-layout-shift**: the web on phones, worst-case data, layout shift.
   - **write-swift**: writing Swift.
 - **apple-hig** (dickwu/apple-design-skill): Apple HIG reviews of the iOS app's designs, iPhone Duo layouts included.
+- ibelick's UI skills (ibelick/skills); **ui-skills-root** picks the smallest set for a task. Where they differ from this file (Tailwind defaults, Base UI or Radix primitives, "no animation unless asked"), this file wins: our own tokens, native `<dialog>` and Popover primitives, the shared motion vocabulary:
+  - **baseline-ui**, **improve-ui**: spacing, hierarchy and type clean-ups; audits that end in verified fix plans.
+  - **fixing-accessibility**, **fixing-motion-performance**, **fixing-metadata**: WCAG fixes, animation jank, page metadata and share cards.
+  - **device-frames**, **photographing-software**, **filming-software**: device mockups, images and films of the app (App Store screenshots and previews).
+  - **create-canvas**, **component-canvas**, **extract-taste**, **create-design-md**: exploration canvases and design docs (boards still go on the design canvases).
+  - **session-reels**: reels of past agent sessions.
 - Where a skill's examples use plain CSS or Motion, keep our tokens and `components/motion` pieces; never build a parallel set.
 
 User-invoked only: `/improve-codebase-architecture`, `/grill-with-docs`, `/review-animations`.

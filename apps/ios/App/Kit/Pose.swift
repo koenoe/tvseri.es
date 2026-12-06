@@ -25,11 +25,8 @@ enum Pose: Equatable {
 }
 
 extension EnvironmentValues {
-    /// The window's pose, set once at the series page's root.
+    /// The window's pose, set once at the app's root (`windowLayout()`).
     @Entry var pose = Pose.closed
-    /// The fold's x in global coordinates (the window's middle), so content
-    /// split in two panes meets in the 40 pt band over it.
-    @Entry var foldX: CGFloat = 0
 }
 
 nonisolated extension Spacing {

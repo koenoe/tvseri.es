@@ -6,9 +6,9 @@ import SwiftUI
 /// series page. Bottom to top: the ambient (the same backdrop blurred,
 /// saturated and dimmed, running `reach` past the hero and fading into the
 /// colour), the sharp art dissolving into it through `mask`, then the tints
-/// (the header's at half brightness; open wide the foot's and the side's).
-/// The colour is the API's page colour. Phone values closed and held tall,
-/// the web's desktop ones open wide (its 768 step).
+/// (the header's at half brightness, and the left one as the box turns
+/// landscape). The colour is the API's page colour. One proportional recipe
+/// for every pose (`HeroShadeRecipe`): unfolding rescales it, nothing swaps.
 struct HeroShade: View {
     enum Kind {
         case show, spotlight
@@ -21,27 +21,37 @@ struct HeroShade: View {
     /// The hero's height; the ambient runs `reach` further.
     let height: CGFloat
 
-    @Environment(\.kitWide) private var wide
-
     var body: some View {
-        let recipe = HeroShadeRecipe(kind, wide: wide)
+        // The box's width only sets the side tint's strength: read where it
+        // can't feed back into layout (a GeometryReader in an overlay).
+        Color.clear
+            .frame(height: height)
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .top) {
+                GeometryReader { proxy in
+                    layers(HeroShadeRecipe(kind, size: CGSize(width: proxy.size.width, height: height)))
+                }
+            }
+            .accessibilityHidden(true)
+    }
+
+    private func layers(_ recipe: HeroShadeRecipe) -> some View {
         let ink = Color(ink: color)
-        ZStack(alignment: .top) {
+        return ZStack(alignment: .top) {
             ambient(recipe, ink: ink)
-            Picture(backdrop, .backdrop)
+            Picture(backdrop, .hero)
                 .frame(height: height)
                 .frame(maxWidth: .infinity)
                 .clipped()
-                .mask { stops(recipe.mask) { Color.black.opacity($0) } }
+                .mask { gradient(recipe.mask) { Color.black.opacity($0) } }
             tints(recipe, ink: ink)
         }
         .frame(height: height, alignment: .top)
-        .accessibilityHidden(true)
     }
 
     private func ambient(_ recipe: HeroShadeRecipe, ink: Color) -> some View {
         let box = height + recipe.reach
-        return Picture(Self.ambientSource(backdrop), .backdrop)
+        return Picture(Self.ambientSource(backdrop), .ambient)
             .frame(height: box)
             .frame(maxWidth: .infinity)
             .scaleEffect(1.18)
@@ -49,27 +59,24 @@ struct HeroShade: View {
             .saturation(1.4)
             .colorMultiply(Color(white: 0.62))
             .overlay {
-                if recipe.reach > 0 {
-                    // Clear at the hero's foot − 120, the colour at 55% at its
-                    // foot + 80, the colour itself at the ambient's foot.
-                    LinearGradient(
-                        stops: [
-                            .init(color: ink.opacity(0), location: max(0, (box - recipe.reach - 120) / box)),
-                            .init(color: ink.opacity(0.55), location: (box - recipe.reach + 80) / box),
-                            .init(color: ink, location: 1),
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                }
+                LinearGradient(
+                    stops: [
+                        .init(color: ink.opacity(0), location: max(0, (height - recipe.fadeAbove) / box)),
+                        .init(color: ink.opacity(0.55), location: (height + recipe.fadeBelow) / box),
+                        .init(color: ink, location: 1),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
             }
             .clipped()
             .frame(height: height, alignment: .top)
     }
 
     /// The header's tint (the colour at half brightness, so the bars read on
-    /// bright art) and, open wide, the foot's and the side's; they run to the
-    /// ambient's foot so the glow never shows a hard line.
+    /// bright art) and the left one behind the words, as strong as the box is
+    /// landscape; they run to the ambient's foot so the glow never shows a
+    /// hard line.
     private func tints(_ recipe: HeroShadeRecipe, ink: Color) -> some View {
         let box = height + recipe.reach
         let half = Color(halfInk: color)
@@ -77,17 +84,14 @@ struct HeroShade: View {
             LinearGradient(
                 stops: [
                     .init(color: half.opacity(0.5), location: 0),
-                    .init(color: half.opacity(0.3), location: 56 / box),
-                    .init(color: half.opacity(0), location: recipe.header / box),
+                    .init(color: half.opacity(0.3), location: recipe.headerMid / box),
+                    .init(color: half.opacity(0), location: recipe.headerEnd / box),
                 ],
                 startPoint: .top,
                 endPoint: .bottom
             )
-            if let foot = recipe.foot {
-                stops(foot, from: .bottom, to: .top) { ink.opacity($0) }
-            }
-            if let side = recipe.side {
-                stops(side, from: .leading, to: .trailing) { ink.opacity($0) }
+            if recipe.sideStrength > 0 {
+                gradient(recipe.side, from: .leading, to: .trailing) { ink.opacity($0 * recipe.sideStrength) }
             }
         }
         .frame(height: box)
@@ -104,8 +108,8 @@ struct HeroShade: View {
         return url.replacing("/t/p/\(size)/", with: "/t/p/w300/")
     }
 
-    private func stops(_ stops: [(Double, Double)], from: UnitPoint = .top, to: UnitPoint = .bottom, color: (Double) -> Color) -> LinearGradient {
-        LinearGradient(stops: stops.map { .init(color: color($0.0), location: $0.1 / 100) }, startPoint: from, endPoint: to)
+    private func gradient(_ stops: HeroShadeRecipe.Stops, from: UnitPoint = .top, to: UnitPoint = .bottom, color: (Double) -> Color) -> LinearGradient {
+        LinearGradient(stops: stops.map { .init(color: color($0.alpha), location: $0.at) }, startPoint: from, endPoint: to)
     }
 }
 

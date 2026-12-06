@@ -8,48 +8,94 @@ Dark only. iPhone only, Duo first: closed 466 × 678, open tall 669 × 951, open
 
 ## Type
 
-Inter (variable, opsz + wght) for content, Plus Jakarta Sans 800 for `display` only, bundled. System chrome (tab bar, navigation bars, toolbar items, menus, alerts, pickers, segmented controls, List headers) stays SF: never restyle a native component with Inter. Every token scales with Dynamic Type through `Font.custom(_:size:relativeTo:)` (`Font.kit(_:)`); open wide (≥ 768 pt) takes the second column.
+From Guide · Typography. Inter (variable, opsz + wght) for everything we write, Plus Jakarta Sans 800 for `display` only, bundled. System chrome (tab bar, navigation bars and titles, toolbar items, menus, alerts, confirmation dialogs, pickers, segmented controls, List section headers and footers) stays SF: never restyle a native component with Inter. One table, no other sizes; every token scales with Dynamic Type through `Font.custom(_:size:relativeTo:)` (`kitFont(_:)`), with the web's own step at 768: closed (466) and tall (669) take the phone sizes, open wide (951) the larger ones.
 
-| Token | Face | Closed · tall | Open wide | relativeTo | Used for |
-| --- | --- | --- | --- | --- | --- |
-| `display` | Jakarta 800, −0.03em | 40/48 | 56/64 | `.largeTitle` | Page names; a hero title without title art |
-| `title1` | Inter 600 | 24/32 | 32/40 | `.title2` | In-page headlines |
-| `title2` | Inter 600 | 20/28 | 24/32 | `.title3` | Section titles |
-| `title3` | Inter 600 | 18/24 | 18/24 | `.headline` | Card titles, the season menu's label |
-| `body` | Inter 400 | 16/28 | 16/28 | `.callout` | Long copy, sheet rows |
-| `synopsis` | Inter 400 | 16/22 | 16/22 | `.callout` | Synopsis: 3 lines + More (5 at accessibility sizes) |
-| `bodySm` | Inter 400, labels 500 | 14/24 | 14/24 | `.subheadline` | Button labels, text links |
-| `tileTitle` | Inter 600 | 14/20 | 14/20 | `.subheadline` | Tile titles, `lineLimit(2, reservesSpace: true)` |
-| `meta` | Inter 400 | 13/20 | 13/20 | `.footnote` | Meta lines (white/60) |
-| `caption` | Inter 400, chips 500 | 12/20 | 12/20 | `.caption` | Chips, code chips |
-| `overline` | Inter 600, uppercase, +0.08em | 11/20 | 11/20 | `.caption2` | Kickers: NEXT UP |
-| `numeral` | Inter 700 | 24/32 | 32/40 | `.title2` | Stat numbers, countdown days |
-| `numeralXL` | Inter 700, −0.01em | 48/60 | 64/76 | `.largeTitle` | Countdown hero number |
+| Token | Face | Closed · tall | Open wide | Tracking | relativeTo | Used for |
+| --- | --- | --- | --- | --- | --- | --- |
+| `display` | Jakarta 800 | 40/48 | 56/64 | −0.03em | `.largeTitle` | Page names; the hero or Spotlight title where title art is missing (1 line closed and tall, 2 open wide) |
+| `title1` | Inter 600 | 24/32 | 32/40 | — | `.title2` | In-page headlines: Today's feature, Get started, a sheet's hero line |
+| `title2` | Inter 600 | 20/28 | 24/32 | — | `.title3` | Section titles; the premiere stub count |
+| `title3` | Inter 600 | 18/24 | 18/24 | — | `.headline` | Card titles: Up next card, ticket title, Pick result; the season menu's label |
+| `body` | Inter 400 | 16/28 | 16/28 | — | `.callout` | Long copy, sheet rows; Spotlight hook (1 line) |
+| `synopsis` | Inter 400 (`body` at the web's phone line) | 16/22 | 16/28 | — | `.callout` | Synopsis, white/80: 3 lines + More (5 at accessibility sizes) |
+| `bodySm` | Inter 400, labels 500 | 14/24 | 14/24 | — | `.subheadline` | Button labels (500), text links (500), small paragraphs |
+| `tileTitle` | Inter 600 | 14/20 | 14/20 | — | `.subheadline` | Poster and episode tile titles, `lineLimit(2, reservesSpace: true)` |
+| `meta` | Inter 400 | 13/20 | 13/20 | — | `.footnote` | Meta lines (white/60), progress line, card facts, EyePill primary |
+| `caption` | Inter 400, chips 500 | 12/20 | 12/20 | — | `.caption` | Chips, code chips, ticket captions, EyePill on tiles |
+| `overline` | Inter 600, uppercase | 11/20 | 11/20 | +0.08em | `.caption2` | Kickers: NEXT UP, TODAY'S FEATURE, OUT NOW |
+| `numeral` | Inter 700, tabular | 24/32 | 32/40 | — | `.title2` | Stat numbers, countdown days |
+| `numeralXL` | Inter 700, tabular | 48/60 | 64/76 | −0.01em | `.largeTitle` | Binge "All done" date, the countdown hero number |
 
-- Numbers that change or stack: `.monospacedDigit()` (Inter's `tnum`).
-- Bold Text (`legibilityWeight == .bold`): Inter steps up one weight.
+| Component | Style | Clamp and truncation |
+| --- | --- | --- |
+| Page names; hero / Spotlight title without title art | `display` | 1 line closed and tall, 2 open wide; tail truncation |
+| Section titles | `title2` | 1 line; the rule after it takes what's left |
+| Card titles | `title3` | 1 line + ellipsis (data truncates, verbs never) |
+| Tile titles (poster, episode) | `tileTitle` | 2 lines, space reserved, so a row keeps one height |
+| Meta lines | `meta` · white/60 + 13 pt icons, weight matched | 1 line; items 16 apart; the last item shrinks first |
+| Chips, code chips | `caption` · 500 · tabular | 1 line, never truncated (min widths) |
+| Button labels | `bodySm` · 500 (xs: `caption` · 500) | 1 line; the button hugs its label |
+| Synopsis | `synopsis` · white/80 | 3 lines + More; 5 at accessibility sizes |
+| Spotlight hook line | `body` · white/80 | 1 line, tail truncation |
+| Overline kickers | `overline` · white/60 or its accent | 1 line |
+| Numbers that stack (counts, dates, codes, %) | any token + `.monospacedDigit()` (Inter `tnum`) | tabular digits, so a rolling count doesn't jitter |
+| Sheet List rows | `body` (title) + `meta` white/60 (subtitle) | native rows; headers and footers stay system |
+
+- Line height: the web's, per token. Single lines sit in a frame of that height; wrapped text gets `.lineSpacing(lineHeight − font.lineHeight)` from one kit modifier.
+- Tracking only where the web sets it (display, overline, numeralXL); Inter's opsz axis does the rest.
+- Weights: 400, 500 (labels), 600 (titles), 700 (numerals); Jakarta 800 for display only. Never light. Minimum size 11 pt (overline).
+- Icons beside text are sized to the text: 13–14 pt in meta, 16 in labels, 20–24 in circles, weight matched.
+- Bold Text (`legibilityWeight == .bold`): every Inter weight steps up, 400→600, 500→600, 600→700, 700→800; Jakarta stays 800.
+- Increase Contrast (`colorSchemeContrast == .increased`): white/60 text becomes white/80, white/80 becomes white.
+- Accessibility sizes (`dynamicTypeSize.isAccessibilitySize`): clamps grow by 2 lines and side-by-side rows stack; no fixed heights around text.
 - The decorative episode number (`watermark`, 120 / 200 pt, 7.5%) uses a fixed size and `accessibilityHidden(true)`.
+
+**Copy:** "series", never "show", in every string; UK spelling (favourites, colour); US date order ("Fri Dec 4", "Dec 4, 2026", `DATE_ORDER`); sentence case for buttons, menus, context menus, titles and toasts ("Add to watchlist", not Apple's title case); English only, through String Catalogs; no jokes, taglines or sign-offs.
 
 ## Spacing and grid
 
-Scale: 2 · 4 · 6 · 8 · 12 · 16 · 20 · 24 · 32 · 40 · 48 · 64 (`Spacing.s*`).
+From Guide · Spacing. One 4/8 scale, named by value (`Spacing.s*`); 2 and 6 only inside components.
 
-| Token | Closed · tall | Open wide | Use |
-| --- | --- | --- | --- |
-| `page` | 32 | 32 | Page margin, inside the safe area |
-| `section` | 48 | 64 | Between sections |
-| `headGap` | 24 | 24 | Section header to content |
-| `gutter` | 12 | 16 | Rows and grids |
-| `cardPad` | 16 · 24 large | 16 · 24 large | Card padding |
-| `metaGap` / `iconGap` | 16 / 6 | 16 / 6 | Meta items / icon to its text |
-| `chipGap` | 8 across · 14 down | same | History chips keep 44 pt targets |
-| `fold` | 40 band | 40 band | Fixed controls stay out |
+| Step | Use |
+| --- | --- |
+| `s2` · 2 | Inside components only: season-line segment gap, meter steps |
+| `s4` · 4 | Segment bars gap, chevron after text |
+| `s6` · 6 | Inside components only: an icon to its text (web gap-1.5) |
+| `s8` · 8 | Chip gap, capsule-to-capsule gap, lines in a card |
+| `s12` · 12 | Row gap (closed, tall), hero circles gap |
+| `s16` · 16 | Card padding, meta-item gap, row gap open wide, grid gutter |
+| `s20` · 20 | Button padding (lg), card gaps |
+| `s24` · 24 | Header to content; large card padding |
+| `s32` · 32 | Page margin (every pose); hero block gaps |
+| `s40` · 40 | Fold gutter (the 40 pt band) |
+| `s48` · 48 | Section gap closed and tall |
+| `s64` · 64 | Section gap open wide |
 
-| Pose | Columns | Poster rows | Bars |
+Semantic spacing (web → iOS; same as the web unless a reason is given):
+
+| Name | Web | iOS | SwiftUI | Why it differs |
+| --- | --- | --- | --- | --- |
+| `page` | 32 every width | 32 every pose, inside the safe area | `Spacing.page` | — |
+| `section` | 48 phone · 64 from 768 | 48 closed and tall · 64 open wide | `pose.sectionGap` | — |
+| `headGap` | 24 | 24 | `Spacing.headGap` | — |
+| `cardPad` | 16 (tickets 16 × 14) · 24 large cards | 16 · 24 | `Spacing.cardPad` / `cardPadLarge` | Ticket text 14 → 16 vertical: the 4/8 scale |
+| `rowGap` (gutter) | 12 phone · 16 from 768 | 12 closed and tall · 16 open wide | `pose.gutter` | — |
+| `chipGap` | 8 (5 on phones in the history grid) | 8 across · 14 down | `Spacing.s8` / 14 | History chips: 14 down so each 30 pt chip keeps a 44 pt target |
+| `metaGap` | 16 | 16 | `Spacing.metaGap` | — |
+| `iconGap` | 6 | 6 | `Spacing.iconGap` | — |
+| `fold` | — | x 455–495 open wide · y 455–495 tall | `reservedRegions(kind: .division)` | Fixed controls stay out; scrolling content may cross |
+
+| Pose | Grid | Rows | Bars |
 | --- | --- | --- | --- |
-| Closed | 2 | 140 wide, 2 + peek | Vertical bar on the right |
-| Open tall | 4 | ≈ 172 wide, 3 + peek | Floating tab bar at the bottom |
-| Open wide | 2 panes split at the fold, 2 columns each | ≈ 188 wide, 4 + peek | Vertical bar on the right |
+| Closed 466 | margin 32 · content 336 · 2 columns, gutter 12 | posters 140 with 12 gaps (the web's phone row), 2 full + a peek | Vertical bar on the right (≈ 66, system) |
+| Open tall 669 | margin 32 · 4 columns, gutter 16 | the web's ≥ 640 row: 3 + 45% peek, 12 gaps | Floating tab bar at the bottom |
+| Open wide 951 | margin 32 · two panes split at the fold: 32–455 and 495–853, each 2 columns with a 16 gutter (4 in all: HIG Duo asks for an even count) | rows run on under the bar to the edge, the web's ≥ 768 row: 4 + 49% peek, 16 gaps | Vertical bar on the right |
+
+- Rows: tile widths follow the web's `rowLayout` breakpoints measured on the row's own width, so a row looks the same at the same width.
+- Even heights: side-by-side columns share one height (reserved title lines, `maxHeight: .infinity` in a `fixedSize` row); card rows reserve 2 title lines; buttons pinned to the bottom so they share one baseline.
+- Nothing dangling: never a button or link under only one of two columns; give both, or move it to the section header. Never a card that straddles the fold band when its row is fixed.
+- Handheld scaling: a valid reason to scale the web's desktop (≥ 768) sizes down where hand-held distance or the outer display needs it; the board lists it.
+- Board values that lose: margins 20 closed, 28 open wide, 24 tall (Home, Show boards) → 32; closed content 368–382 wide → 336; open wide In progress lane 392 → the right pane, 358.
 
 The pose comes from the window size (`Pose`): ≥ 768 pt or wider than tall is wide, ≥ 560 is tall, else closed. It is measured once at the app's root (`windowLayout()`) with the fold split (`leadingPane`, from `reservedRegions(kind: .division)`), and every screen and sheet reads it from its first frame.
 
@@ -59,48 +105,65 @@ The pose comes from the window size (`Pose`): ≥ 768 pt or wider than tall is w
 
 | Token | pt | Use |
 | --- | --- | --- |
-| `r2` | 2 | Progress track, segments, section rule |
-| `r6` | 6 | Code chip |
-| `r9` | 9 | Episode chip |
+| `r2` | 2 | Progress track and fill, segments, section rule |
+| `r6` | 6 | Code chip "S04E08" |
+| `r9` | 9 | Episode chip (history) |
 | `r10` | 10 | Poster up to 160 wide |
-| `r12` | 12 | Backdrop tile, still, ticket, poster over 160 |
-| `r16` | 16 | Card |
-| `capsule` | ∞ | Every button, pill, chip, segmented control |
-| `sheet` | system | Sheets and anything within 16 pt of a sheet or display edge: `ConcentricRectangle()` |
+| `r12` | 12 | Backdrop tile, still, ticket, poster over 160 wide |
+| `r16` | 16 | Card (Up next, Get started, feature) |
+| `capsule` | ∞ | Every button, pill, chip-cloud chip, segmented control |
+| `sheet` | system | Sheet, inspector and anything touching a sheet or display edge: `ConcentricRectangle()` |
 
-Inner radius = outer radius − inset, never below 4.
+- Concentric: inner radius = outer radius − the inset between them, never below 4 (a still inside a 16 card with 8 inset gets 8).
+- Edge: a shape within 16 pt of a sheet or display edge uses `ConcentricRectangle()` (the Duo's outer display has four different corners).
+- Pills: every button, pill and chip-cloud chip is a capsule; only the history's episode chips (9) and code chips (6) are rounded rectangles, as on the web.
 
 ## Colour
 
-Asset-catalog colours, dark only, app tint `.tint(.white)`.
+From Guide · Colour and materials. Asset-catalog colours, dark only, app tint `.tint(.white)`; the web's token names. Contrast measured on the ground.
 
-| Token | Value | Use |
-| --- | --- | --- |
-| `ground` | #1c2223 | Tab roots |
-| `seriesGround` | the series' backdropColor from the API (already contrast-clamped), `Color(ink:)` | Series page ground; falls back to `ground` |
-| `groundDeep` | #161b1c | Panels and chips set into the ground |
-| `ink` | #171717 | Labels on white |
-| white steps | 100 · 80 · 60 · 40 · 20 · 14 · 12 · 10 · 8 · 5 % | Titles · body · meta · disabled · disabled fill · unlit segments · track · code chip, rim · tonal fill, rule · ticket fill |
-| `cyan` | #00ffff | Next up and progress you own |
-| `pink` / `pinkLight` | #ff0080 / #ff4da6 | Upcoming and premieres; `pinkLight` for text below 18 pt semibold |
-| `star` | #fde047 | The IMDb star only |
-| taste levels | the web's six | Taste meter and its word only |
+| Token | Value | Use | On ground |
+| --- | --- | --- | --- |
+| `ground` | #1c2223 | Page ground (Home, tab roots) | — |
+| `showInk` (`seriesGround` in code, `Color(ink:)`) | the series' backdropColor from the API | Series page ground (100%); sheets from a series mixed from it as the web's dialogStyles (not the Remote); `ground` when it isn't a 6-digit hex | white/60 ≥ 4.5:1 (the API clamps it, `apps/api/src/lib/groundColor.ts`; the app corrects nothing) |
+| `groundDeep` | #161b1c | Panels and chips set into the ground; face "+N" | — |
+| `artShade` | rgb(12 15 16) | Shade under title art when the picture has no colour | — |
+| `ink` | #171717 | Labels on white: the primary capsule, an on capsule | 17.9:1 on white |
+| white | #fff | Titles, primary text, progress fill, selected tab | 16.1:1 |
+| `w80` | white/80 | Body copy, synopsis, quiet labels, off circles | 10.8:1 |
+| `w60` | white/60 | Meta lines, captions, unselected text | 6.7:1 (AA) |
+| `w40` | white/40 | Locked controls (40%), placeholders; nothing else | 3.7:1 (non-text, disabled) |
+| `w20` | white/20 | Disabled primary fill, pill outlines | — |
+| `w14` | white/14 | Unlit segments and meter steps | — |
+| `w12` | white/12 | Progress and season-line track | — |
+| `w10` | white/10 | Code chip, count badge, picture rim | — |
+| `w8` | white/8 | Tonal fill, section rule | — |
+| `w5` | white/5 | Ticket and panel fill | — |
+| `cyan` | #00ffff | Next up and progress you own | 12.9:1 |
+| `pink` / `pinkLight` | #ff0080 / #ff4da6 | Upcoming and premieres; `pinkLight` for every pink text below 18 pt semibold (pink is 4.3:1, pink-light 5.3:1); the premiere count (20 semibold) and dots keep #ff0080 | 4.3 / 5.3:1 |
+| `star` | #fde047 | The IMDb star only (★ 8.5), 12–14 pt | 12.2:1 |
+| taste levels | very low #e8857a · low #ff8f4a · medium #f2b95f · high #dfd05a · very high #b4da55 · super #8fdc5a | Taste meter lit steps and the level word only | 6.2–9.6:1 |
+| `danger` | #ff8f8f | Delete account's dot and refusal line (Settings) | 7.4:1 |
 
-- Cyan and pink are small accents only (a dot, a word, a ring, one bar), a few per screen. No cyan or pink surface, bar or button.
-- white/40 is for disabled and placeholder states only (3.7:1).
+- Cyan and pink are tiny accents only, a few per screen: no cyan or pink surface, bar or button larger than their listed uses. Cyan: the 8 pt lane dot before "In progress"; NEXT UP and its 6 pt dot on the Focus tile; the EyePill primary (2 pt edge + teal fill rgb(0 180 190 / .38), the one cyan control, ≤ 36 pt, one per screen); the next episode chip's 1.5 pt inner ring; the season line's next segment at 55%; the season row "next" bar at 60%; the Continue row (tint 5%, rim 20%, CONTINUE overline); the finale ticket (stub 5% and its words); the binge ladder's 14 pt finale ring; Your circle's "watching now" word; the copy-done tick and welcome toast check; profile, Stats and Up next counts and pills as the Colour guide lists. Pink: the premiere ticket (stub 7%, 8 pt Tonight dot, the count); premiere words ("Season 3 premiere", "Next E06 Sun"); the upcoming tile's date line (13 semibold, pink-light); the season line's not-aired outline at 45%; the countdown's 10 pt marker dot; a calendar premiere's dot and the no-date tile's code; profile and Stats "behind"/"down" marks; a person's upcoming credit.
+- On glass: white 14.4, white/80 9.7, white/60 6.2 over the ground; over bright art the glass's own tint keeps labels ≥ 4.5 (fall back to the art shade).
+- Colour is never alone: every accent sits beside words or a shape.
 
 ### Materials
 
 | Surface | Look | SwiftUI |
 | --- | --- | --- |
-| Floating controls: bars, Back, toolbar circles, hero circles | Liquid Glass, regular, interactive | `.glassEffect(.regular.interactive(), in:)`; neighbours in one `GlassEffectContainer` |
-| `panel`: series sheets at partial height, inspectors, Settings | plain system sheet glass, no tint | default sheet background; inspectors `.background(.regularMaterial)` |
-| `remote`: the Remote | white, the web's `remote-surface` | `.presentationBackground(.white)`, `.environment(\.colorScheme, .light)` inside |
-| `editor`: Watch history, Episode | the web's solid mixes of the series' colour | `seriesGround.mix(with: .white, by: 0.03)`; Episode: its still under the web's dim |
-| Pills over art (EyePill, Last watched) | standard material + the web's tint | `.background(.ultraThinMaterial, in: .capsule)` |
+| Floating controls: the side bar and tab bar (system), sheet toolbars, Back, the hero's circles over the art | Liquid Glass, regular | `.glassEffect(.regular.interactive(), in: .circle)` / `.buttonStyle(.glass)`; neighbours in one `GlassEffectContainer` |
+| `page` | the series' ink (or the ground) | `.background(ink.ignoresSafeArea())` |
+| `panel`: series sheets at partial height (Cast, Synopsis), inspectors, Settings | plain system sheet glass, no tint (the `.regularMaterial` look, as native context menus) | default sheet background (no `.presentationBackground`); inspectors `.background(.regularMaterial)`; text in the vibrant styles (`.primary`, `.secondary`) |
+| `remote`: the Remote | white, the web's `remote-surface` and its rk steps | `.presentationBackground(.white)`, `.environment(\.colorScheme, .light)` inside |
+| `editor`: Watch history | the web's solid ink mix: page 97% + white | `.background(ink.mix(with: .white, by: 0.03))` |
+| `editor`: Episode | the web's full background: its still under the web's dim (ink 60% + black), on a ground of ink 70% + black closed and tall, 95% + white open wide | `.presentationBackground { ground; still .scaledToFill(); the two dim gradients }`, ground `ink.mix(with: .black, by: 0.3)` / `ink.mix(with: .white, by: 0.05)` |
+| Standard material: small pills in the content layer over art (EyePill, "Last watched", the episode strip) | `.ultraThinMaterial` under the web's tint | `.background(.ultraThinMaterial, in: .capsule)` |
+| Plain fills: cards, tickets, chips, ghosts | tonal white/8 · ticket white/5 · card black/22 · ghost white/7, no blur | `.background(…)` |
 | Buttons inside content | white/8 fill + white/16 hairline | `.buttonStyle(.bordered)` |
 
-No clear glass, no glass cards or panels, no glass on glass, no tinted glass.
+Never clear glass, a glass card, a glass panel, glass on glass or tinted glass. Reduce Transparency: glass → #2a2f30, material pills → rgb(15 20 20). Increase Contrast: glass rims → white/50, outlines → white/40, labels at /80 → white.
 
 ## Icons
 
@@ -108,51 +171,94 @@ Every icon we draw is a tvseri.es line icon from the web's set (`apps/web/design
 
 ## Buttons and controls
 
-| Control | Sizes (hit 44) | Native API | Where |
-| --- | --- | --- | --- |
-| `PrimaryCapsule` (white, ink label) | lg 44 · md 40 | custom `ButtonStyle` | One per screen at most; never destructive |
-| Glass capsule | lg 44 · md 40 | `.glassEffect(.regular.interactive(), in: .capsule)` | Floating layer only |
-| `BorderedCapsule` | lg 44 · md 40 · sm 36 | `.buttonStyle(.bordered)` + `.buttonBorderShape(.capsule)` | Inside content |
-| Glass circle | 48 hero · 44 · 32 tiles · 30 sheet toolbar | `.glassEffect(.regular.interactive(), in: .circle)`, `.labelStyle(.iconOnly)` | Hero eye, heart, bookmark, ⋯; sheet Close |
-| `EyePill` | 36 · tile 32 | custom `ButtonStyle` over `.ultraThinMaterial` | Mark watched; the date once watched |
-| Text link | line 20 | `Button` `.plain` + trailing chevron | "See full history ›" |
-| Segmented | system | `Picker` `.segmented` | History modes |
-| Season menu | line 24 | `Menu` with our Inter label | "Season 4 ⌃⌄" |
-| Page control | system | `UIPageControl` + `UIPageControlTimerProgress`, wrapped once | Spotlight |
-| Toggle | system | `Toggle` in a List row, `.tint(.white.opacity(0.5))` | Settings, Stopped |
+From Guide · Buttons and controls. One height per size; a size never stretches to fit a label.
 
-- Pressed scales to 0.96; disabled drops to 30% (primary: white/20, label white/60); loading puts a `ProgressView` in the icon slot.
-- Labels are one line, never truncated, never in a fixed width. A row that can't fit stacks through `ViewThatFits`.
-- On: a capsule turns white with an ink label; a circle shows the filled icon and a 2 pt white ring.
+| Size | Height | Padding (icon side) | Label | Icon | Hit area | Used by |
+| --- | --- | --- | --- | --- | --- | --- |
+| lg | 44 | 20 (16) | `bodySm` 14 medium | 20 | 44 | Primary, glass (floating) and bordered (content) capsules |
+| md | 40 | 16 (14) | `bodySm` 14 medium | 16 | 44 (2 above and below) | Card buttons (bordered); toolbar capsules (glass) |
+| sm | 36 | 14 (12) | `bodySm` 14 medium | 16 · chevron 12 | 44 | Bordered capsule in section headers |
+| xs | 32 | 14 (10) | `caption` 12 medium | 16 | 44 | EyePill on a tile |
+| c48 · c44 · c32 | 48 · 44 · 32 | — | — (title for VoiceOver) | 24 · 20 · 16 | 48 · 44 · 44 | Hero circles · large ⋯ · tile ⋯ |
+
+| Kit name | Sizes | SwiftUI | Where |
+| --- | --- | --- | --- |
+| `PrimaryCapsule` (white, ink label) | lg 44 · md 40 | custom `ButtonStyle`: `Capsule().fill(.white)`, label `ink` | One per screen at most; never destructive |
+| `GlassCapsule` | lg 44 · md 40 | `.buttonStyle(.glass)` + kit label font and height | Floating only: over the hero art, in bars and sheet toolbars |
+| `BorderedCapsule` | lg 44 · md 40 · sm 36 (hit 44) | `.buttonStyle(.bordered)` + `.tint(.white)` + `.buttonBorderShape(.capsule)`, kit label font and height: white/8 fill, white/16 hairline | Inside content: section-header actions, ticket Watchlist, card buttons (Roll again, Another pair) |
+| `GlassCircle` | c48 hero · c44 · c32 tiles (hit 44) | `.buttonStyle(.glass)` + `.buttonBorderShape(.circle)`; `Label(title, …)` + `.labelStyle(.iconOnly)` | Floating: the hero's eye, heart, bookmark, ⋯ beside the ★ rating; Back. Off = outline icon (white/80), on = filled icon + 2 pt white ring |
+| Sheet toolbar circle | 30 (hit 44) | the kit's glass circle in its own `ToolbarItem`, `.sharedBackgroundVisibility(.hidden)` | Close, ‹ ›: see Sheets |
+| `EyePill` | primary 36 (44 open wide: 14/20, padding 16 / 20) · tile 32 · compact 36 (hit 44) | custom `ButtonStyle` over `.ultraThinMaterial` (content layer, not Liquid Glass) | Mark watched; the date once watched (skipped: white/60); locked 40% |
+| `TextLink` | line 20 (hit 44) | `Button` `.plain` + `Label` with a trailing chevron.right 11 pt semibold; 14 medium white/80, white pressed | "See full history ›", "All on Paramount+ ›" |
+| Segmented | system 32; 2–5 equal segments | `Picker(…).pickerStyle(.segmented)` | History modes, binge Nights. Labels never truncate: too long at equal widths → full width; still too long → `Menu` |
+| `MenuButton` | line 24 (hit 44) | `Menu { Picker(…) } label: { title3 label + chevron.up.chevron.down 14 pt white/60 }`; the menu itself is the system's (SF) | "Season 4 ⌃⌄"; sections, pinned "Continue · S03E05", subtitles "4 of 10" |
+| `PageControl` | system 26 | `UIPageControl` + `UIPageControlTimerProgress`, wrapped once | Spotlight, Did you know; auto-advance pauses on touch, with VoiceOver and with Reduce Motion (paused = full pill) |
+| Toggle | system 28 | `Toggle(…)` in a List row only, `.tint(.white.opacity(0.5))`; outside a list a bordered capsule or glass circle with an on state | Wait for the full season; Stopped |
+| Stepper | system | `Stepper(…, in:)` | Available; no current screen needs one |
+
+| State | Rule |
+| --- | --- |
+| Pressed | every custom style scales to 0.96 (primary white/88; bordered white/14); glass uses the system's interactive glass; disabled never scales; Reduce Motion: no scale, only the fill |
+| Disabled | 30% (primary: white/20 fill, label white/60) |
+| Loading | a `ProgressView` takes the icon slot, the label stays (or becomes the in-progress verb, "Marking 6 episodes"), the button dims to 50% and ignores taps |
+| On | bordered capsule: white/14 fill, the filled icon and its on label ("On watchlist"), width held for the longer label (the web's ToggleSizers); circle: filled icon + 2 pt white ring. Only the primary is ever white |
+
+- Labels never overflow: capsules hug their label (no fixed widths), minimum width = height, one line, never truncated. A row of capsules that doesn't fit stacks through `ViewThatFits`, full width, same order.
+- 44 pt targets: anything under 44 gets `.frame(minWidth: 44, minHeight: 44).contentShape(.rect)`; neighbours keep 44 between centres.
+- Every icon-only button keeps its title for VoiceOver and the Duo's overflow menu.
+- Glass or bordered: glass only on the floating layer (bars, sheet toolbars, Back, the hero's circles, the EyePill over art); everything inside content is bordered.
 
 ## Components
 
-The web's components, translated one to one; custom only where nothing native exists.
+From Guide · Components (each drawn at 100% from kit.css): the web's components, same look; only touch, 44 pt targets and native materials change. Custom only where nothing native exists.
 
 | Component | Spec | Native API |
 | --- | --- | --- |
-| Progress line | 4 pt track white/12, white fill, `meta` text + chevron; one 44 pt button that opens Watch history | `Button` |
-| Season line | 4 pt per episode, gap 2; watched white, next cyan/55, not aired 1 pt pink outline | custom; tap, drag and long press |
-| Episode chips | 30 tall, r9, `caption` 500 tabular, min 44 wide | `LazyVGrid(.adaptive(minimum: 44))` |
-| Meta items | `meta` white/60, 13 pt line icon, gap 6, items 16 apart | `HStack` |
-| Code chip | 22 tall, r6, white/10, `caption` 500 tabular | custom |
-| Poster tile | 2:3, r10, 1 pt white/10 rim; `tileTitle` 2 lines reserved + `meta` | `Picture(_, .poster, title:)` |
+| Progress line | 4 pt track white/12, white fill; the `meta` text line ends in chevron.right 11 pt right after the text; the tap opens Watch history; 44 pt tall target | `Button(action:) { ProgressLine(…) }`, kit plain style |
+| Segment bars (In progress) | 6 pt tall, gap 4, white / white/14; up to 30 segments, then one continuous bar | `HStack(spacing: 4) { ForEach … Capsule() }` |
+| Season line | 4 pt per episode in a 36 pt row, gap 2; watched white · no date white/45 · skipped white/5 · next cyan/55 · not aired 1 pt pink outline at 45%; tap toggles, drag paints a run, long press previews | custom: `Canvas` + `DragGesture` |
+| Episode chips | 30 tall, r9, `caption` 500 tabular, min 44 wide; states: not watched, watched, don't remember when, next up (1.5 pt cyan inner ring), skipped, not aired, in a painted run; 8 across, 14 down so each keeps a 44 target | `LazyVGrid(columns: [.adaptive(minimum: 44)], spacing: 14)` |
+| Keyword chips | 32 tall, white/3.5, 1 pt white/5 rim, capsule; hit 44 (rows 12 apart) | `Button` + kit chip style |
+| Code chip, count | code: 22 tall, r6, white/10, min 54 wide, `caption` 500 tabular; count: a 22 pt circle | `Text(code).monospacedDigit()` |
+| Rank pill, Last watched pill | rank: 24 tall, 1 pt white/20; Last watched: 32 tall on the standard material (content layer) | `.background(.ultraThinMaterial, in: .capsule)` |
+| Meta items | `meta` 13/20 white/60, 13 pt icons weight matched, gap 6, items 16 apart; the last item shrinks | `HStack(spacing: 16)` of labels |
+| IMDb rating | star #fde047 14 pt + "8.5 / 10" | `Label` with the star in `.star` |
+| Taste meter | 6 steps 4 wide, 7–13 tall, gap 2; lit = the level colour; the word in the level colour | custom `HStack(spacing: 2, alignment: .bottom)` |
+| Confidence meter | 3 steps 3 wide, 5 / 7 / 9 tall, gap 1.5, current colour at 100% / 14% | custom |
+| Poster tile | 2:3, r10 (r12 over 160 wide), 1 pt white/10 rim, deep shadow; `tileTitle` 2 lines reserved + `meta` | `Picture(_, .poster, title:)` + `.matchedTransitionSource(id:in:)` |
 | Backdrop tile, still | 16:9, r12 | `Picture(_, .tile)`, `Picture(_, .still, standIn:)` |
+| Episode tile | still r12, EyePill bottom-left 20 in; the watermark number (120 closed and tall, 200 open wide, 7.5%, cut by the edge, hidden from VoiceOver); a tap opens the episode sheet zooming from the still | custom tile + `EyePill` |
 | `Picture` | The one picture view. Sized on TMDB's ladder for its slot (`TMDBImage`, the web's `tmdbImageLoader.ts`) and decoded at the slot's fixed size (`DecodeSlot`: poster 188, still 400, card 640, thumb 96, hero 1280, ambient 300 px, logo 320, face 72, icon 48 pt), never at the live frame, so folding refetches and re-decodes nothing. Per kind, the frame while it loads → the fallback for a missing or failed picture: `poster` white/5 → `ArtPlaceholder` with the title (`PosterArt.tsx`); `tile` white/5 → that frame (`BackdropTile.tsx`); `still` black → the stand-in (the series' backdrop, when the caller passes it) → `ArtPlaceholder` without a title (`Still.tsx`); `hero`, `ambient` nothing → nothing, so the colour and tints show (`HeroArt.tsx`); `logo` nothing → nothing (use `TitleArt`); `face` nothing → a white/10 circle (`Face.tsx`). `onLoad(size)` gives the decoded pixel size, `onFailure` says the fallback is showing | `RemoteImage` (Kingfisher, in the Artwork package) |
 | `ArtPlaceholder` | 165° gradient #2b3335 → #1a1f20 at 70%, a dashed 1 pt white/14 outline 8 in (radius: the frame's − 8, at least 2), the title `body` 600 white, 3 lines, 20 in | custom |
 | `TitleArt` | The logo in its held box, bottom-left; without one, or when it fails, the title in the variant's type in the same box: `tile` `title3`, `card` `title2` (2 lines, the web's 0 2 12 black/45 shadow), `hero` `display` (the place's lines, shrinks to 40% before it cuts). The place gives the box and its heading trait (`TitleArt.tsx`, `titleArtSpec.ts`) | custom |
 | `LogoMark` | A provider or network mark, fitted; the place gives the fallback, a network's is its name (`ServiceIcon.tsx`, `NetworkWordmark.tsx`, `Information.tsx`) | custom |
 | Ghost | A shape in the web's `GHOST_LOOK` (`RowGhosts.tsx`): loading white/5; retrying a dashed white/14 edge on white/6; failed the dashed edge alone. The block pulses, never the shape | `Ghost(shape:look:)` + `ghostPulse(look.pulses)` |
-| Focus tile | still + EyePill, NEXT UP `overline` cyan + 6 pt dot, `title3` | custom |
-| Section header | `title2` + 2 pt rule white/8 + bordered capsule; 44 tall | custom |
-| Ticket | 78 pt stub + body, r12, white/5 | custom |
-| Cast faces | 56 pt faces (48 closed and tall), 2 pt ring, "+N"; tap opens Cast & crew | `.contextMenu(menuItems:preview:)` on long press |
-| Date panel | inline in its host, never a sheet; a tap applies, Undo in the toast; our own month grid (Monday first, 44 pt slots) | custom, not `UICalendarView` |
-| Toast | the web's: Undo, errors with Try again, 6 s, one at a time; glass capsule in its own window, clear of the bar and fold | window-level overlay |
-| Context menu | long press on every series tile (posters, backdrop tiles, tickets, the pick card): the tile itself lifts as the preview, in its own radius; the Remote's keys (`RemoteKey`) in its order and groups (Watched next episode · Edit watch history…, favourites, watchlist · Wait, Stopped watching), our line icons leading, unavailable keys hidden; signed out the web's four keys, each asking to sign in; signed in none until marking lands | `.seriesContextMenu(in:)`: `.contentShape(.contextMenuPreview, _:)` + `.contextMenu` |
-| Remote keys | the web's BigKey, KeyButton, WideKey, KeyRow, in the `remote-surface` steps | custom `ButtonStyle` / `ToggleStyle` |
+| Focus tile | still, cyan `EyePill` primary, NEXT UP `overline` cyan + 6 pt dot, `title3`; one per screen | custom |
+| Section header | `title2`, then a 2 pt rule white/8 taking what's left, then the action as a bordered capsule (sm 36); 44 tall; `title2` grows open wide | `HStack(spacing: 16) { title; Capsule().fill(.white.opacity(0.08)).frame(height: 2); action }` |
+| Ticket | 78 pt stub, min 84 tall, r12, white/5; notches 14; premiere stub pink/7, finale stub cyan/5; text inset 16 | custom: `Grid` + notch mask |
+| Cast faces | open wide 56 pt faces, 2 pt white ring, 6 pt overlap, "+N" in a same-size circle at 13 pt, as many as fit (never wrapping), under "Created by" in the hero column; closed and tall a six-slot stack at 48 pt. Tap opens Cast & crew; long press opens a context menu with the person's preview (Open person, See full cast) | `HStack(spacing: -6)` + `.contextMenu(menuItems:preview:)` |
+| Date panel | the web picker's content inline in its host (the episode sheet's record row, the history editor's season card), never a sheet over a sheet; quick answers (Just now, Yesterday, Last weekend, On release day, I don't remember, Skipped), then our own month grid at the web's sizes: month 14 semibold, weekdays 12 from Monday, days 14 tabular in 36–38 pt cells on 44 pt slots; open wide in the editor: answers left, calendar right, the fold band as the gap. A tap applies; Undo in the toast; no Done | DisclosureGroup-style expansion + `Grid` (7 columns, 44 pt rows), not `UICalendarView` |
+| Toast | the web's (Sonner-like, `lib/marking/copy.ts`): Undo and "Mark the N before too" (two actions take a second line), errors with Try again or the bare warning symbol; 6 s, held while touched, swipe away (VoiceOver gets a Dismiss action and keeps it until it moves on); one at a time, replaced not stacked. A glass capsule (floating layer) at the bottom of the content area, clear of the bar and the fold (`reservedRegions`): closed 16 in from the left, clear of the side bar, 24 up; open wide centred on the right half, clear of the band and the side bar, 24 up (also over an inspector); held tall centred, 12 above the floating tab bar, following it down when it minimises | custom overlay view + `.safeAreaInset(edge: .bottom)` |
+| Context menu | system-drawn (dark) on a long press of every series tile (posters, backdrop tiles, tickets, the pick card; not the Spotlight): the tile itself lifts as the preview, in its own radius; the system's iOS 26/27 metrics (238 pt wide, 34 pt corners, 44 pt rows, 17 pt body text, leading icons). Items: the Remote's actions in the Remote's order (`RemoteKey`), at most three groups (Watched next episode with its episode as subtitle · Edit watch history…, Add to / Remove from favourites, Add to / Remove from watchlist · Wait for the full season, Stopped watching), sentence case, our line icons leading; unavailable actions hidden, not dimmed (Add to watchlist is gone once the series is started; Wait only while a season airs weekly; Stopped once something is watched); Stopped watching stays plain (nothing is destroyed). No key letters; no "Open" item (the preview opens the series). Signed out the web's four keys, each asking to sign in; signed in none until marking lands | `.seriesContextMenu(in:)`: `.contentShape(.contextMenuPreview, _:)` + `.contextMenu` |
+| Remote keys | the web's keys on the white `remote-surface`, at its sheet sizes, Inter, 44 pt minimum. BigKey 104 tall, r12, still 144 × 80 r6 (1 pt black/10 rim), label 14/500 rk-text, meta 13 rk-meta tabular; states default, pending (veil white/55 + ring), no still (empty box, icon rk-w40), disabled with its reason. KeyButton 104 tall, padding 8 across, 22 top, 12 bottom, gap 4, icon 20, caption 12/16 500 balanced ≤ 2 lines, meta caption rk-meta; rk-w80 at rest, checked or latched rk-text with the filled icon (the key keeps its fill), disabled rk-w40 on a transparent key, pending: the ring replaces the icon. WideKey min 80 tall, padding 32 across, 14 top, 12 bottom. KeyRow: equal widths, gap 8. Section head: rk-line rule on top, padding 4 across, 8 top, overline rk-w64, icon 13, gap 6, a caption note at the end. Pending ring 20, stroke 1.5. Key press: the web's 1 pt press-down (edge 2 → 1 pt). Letter chips only with a hardware keyboard (`.keyboardShortcut`) | custom `ButtonStyle` / `ToggleStyle` (`kitKey`) |
 | Empty | the web's words | `ContentUnavailableView` |
-| Confirm | destructive role, sentence case | `confirmationDialog` |
+| Confirm | attached to its control; the destructive action with `role: .destructive` ("Unmark season", "Unmark all", "Stop this series") + Cancel; sentence case | `confirmationDialog` |
+
+The Remote's `remote-surface` steps (each mixed from the ground and white, whatever the page colour):
+
+| Step | iOS | Use and contrast |
+| --- | --- | --- |
+| rk-text | #1c2223 | Labels, icons when latched; 14:1 on a key |
+| rk-key | #f1f2f2 | Key fill |
+| rk-key-hover | #e8e9e9 | The pressed fill |
+| rk-edge | #1c2223 at 14% | Key bottom edge (2 pt, 1 pt pressed) |
+| rk-line | #1c2223 at 7% | Key hairline, section rule, disabled key outline |
+| rk-mark | #898c8d | Focus / keyboard marker ring, 3.4:1 on white |
+| rk-w80 | #494e4f | Key icon and caption at rest; 6.9:1 on a key |
+| rk-meta | #5c6061 | Meta lines; 5.2:1 on a key |
+| rk-w64 | #6e7272 | Section heads, chip text; 4.9:1 on white only |
+| rk-w40 | #a4a7a7 | Disabled text only (2.4:1) |
+| surface | #ffffff | `.presentationBackground(.white)`; inside, `.environment(\.colorScheme, .light)` so the grabber, title and Close draw dark on white |
 
 ### Hero shade
 
@@ -173,22 +279,35 @@ The side tint's strength follows the box's shape: 0 when it's as tall as wide or
 
 | Sheet | Presentation | Header |
 | --- | --- | --- |
-| Remote | closed and tall: `.sheet`, `[.medium, .large]`, white; open wide: an anchored panel placed from the ⋯ with `anchorPreference`, 12 pt away, flipping at the fold or edge (not `.popover`, whose arrowless mode centres on its source) | series title, Close; the panel has none |
-| Watch history | `.fullScreenCover`, `editor` surface | title, Close, Mark all watched `.primaryAction`; `List` sections per season |
-| Episode | `.sheet` at `.large`, zooming from its tile | ‹ and › as separate circles, Close |
-| Cast & crew, Synopsis | `.sheet` `[.medium, .large]`; open wide `.inspector(isPresented:)` | title, Close |
-| I'm up to… | `.sheet` `[.large]` | Cancel, confirm `.confirmationAction` |
-| Settings | `.sheet`, `List` `.insetGrouped`; Sign out at the foot | title, Close |
+From Guide · Chrome.
 
-- Every sheet: `NavigationStack`, inline centred `.navigationTitle`, `.presentationDragIndicator(.visible)`, swipe down dismisses.
-- Close is a 30 pt glass circle with a 13 pt semibold xmark at the trailing top (`.cancellationAction`, 44 pt hit). Toolbar circles are separate `ToolbarItem`s with `.sharedBackgroundVisibility(.hidden)`, 8 pt apart, never merged into one capsule.
-- One overlay at a time; a confirm over a sheet is the one exception. Cancel and Done only where something is saved.
+| Sheet | Presentation | Header | Content |
+| --- | --- | --- | --- |
+| Remote | closed and tall: `.sheet`, `[.medium, .large]`, grabber; open wide: `.popover` from the bar's ⋯ (owner, 6 Dec), opening to its left, a tap outside closes it; white (`remote` surface), no series ink | series title inline, Close; the popover has none | the web's keys (custom) in the rk steps; never a Settings-style List |
+| Watch history | `.fullScreenCover` (a long, multi-part task), `editor` surface, solid | title "Tulsa King · 21 of 47", Close, Mark all watched `.primaryAction` | `Picker(.segmented)` modes with the hint line under it (`caption` white/60); `List` sections per season with native headers ("Season 3 · 9 of 10"); the chip grid (`.adaptive(minimum: 44)`, spacing 8 / 14) |
+| Episode | `.sheet` at `.large`, grabber, zooming from its tile; the `editor` Episode background | ‹ and › as separate 30 pt glass circles 8 pt apart, Close | `ScrollView`: facts, credits; the record's actions as kit buttons |
+| Cast & crew, Synopsis | `.sheet` `[.medium, .large]`, grabber, `panel` surface; open wide `.inspector(isPresented:)` | title ("Tulsa King · 389 people"), Close | `List`: Section Cast, Section Crew by job; rows face 40 + name + role; "Show all 389" |
+| I'm up to… | `.sheet` `[.large]`, grabber | Cancel, "Mark 6 episodes · just now" `.confirmationAction` | `Picker(.segmented)` seasons (≤ 5, else `Menu`); Section "When" as `Picker(.inline)`; the chip grid |
+| Settings | `.sheet`, `panel` surface, `List` `.insetGrouped`; Sign out at the foot | title, Close | native rows |
+| Sign-in prompt (parked) | `.sheet` `[.medium]`, grabber | title "Sign in", Cancel `.cancellationAction` | Sign in with Apple, then Google and email code as kit capsules (Apple sign-in is an owner decision) |
+| Season menu | not a sheet: `Menu` / `Picker(.menu)` on "Season 4 ⌃⌄" | — | sections: pinned "Continue · S03E05", then seasons with subtitles ("4 of 10"); rows lose the web's pink |
+| Date panel | not a sheet: inline in its host (Components) | — (a tap applies; no Done) | — |
+| Confirms | `.confirmationDialog` attached to its control | — | the destructive action + Cancel |
+
+- Every sheet: a `NavigationStack` inside, `.navigationTitle` inline and centred, `.presentationDetents` + `.presentationDragIndicator(.visible)`, swipe down dismisses (confirm unsaved changes with a `confirmationDialog`). Liquid Glass is the system background at partial detents; at `.large` it turns opaque. Never a hand-drawn header.
+- Close sits at the trailing top corner: a 30 pt glass circle with a 13 pt semibold xmark, 44 pt target, inset to the sheet's content margin, as `.cancellationAction`. Every sheet and cover with a Close: Cast, Synopsis, Episode, the history editor, Settings, the Remote sheet; the Remote popover has none. Cancel and Done only where something is saved.
+- Sheet toolbar buttons: each its own 30 pt glass circle, 8 pt apart, a separate `ToolbarItem` with `.sharedBackgroundVisibility(.hidden)`; never one shared capsule (not ⋯ with ×, not ‹ with ›).
+- Toolbar items use semantic placements (`.cancellationAction`, `.confirmationAction`, `.primaryAction`), each a `Label` with title and icon so the Duo's vertical bar and overflow menu can use either; priorities with `visibilityPriority`.
+- Sheet content: `List` / `Form` `.insetGrouped`, native rows, headers, footers and swipe actions; the Remote is the one exception.
+- Inspector: open wide, series panels that stay open while the page works (Cast, Synopsis): full height to the display edge, starting right of the fold, the side bar floating over its trailing strip, the `panel` surface; compact, they become sheets.
+- One overlay at a time; a confirm over a sheet is the one exception. Edit watch history from the Remote closes the Remote first.
+- The bars, status cluster and sheet chrome on the boards are stand-ins: none of their sizes is hard-coded.
 
 ## Safe areas and the fold
 
 - Never pad to guess a bar's inset: the page margin sits inside the safe area, and art runs under bars with `.ignoresSafeArea()` or `backgroundExtensionEffect()`.
 - The fold is a 40 pt band (x 455–495 open wide, y 455–495 open tall). Read it with `reservedRegions(kind: .division)`, options `.includeInactive`, checking `isActive`; never hard-code it.
-- Fixed controls, toasts, the Remote panel and inspectors stay out of the band; scrolling content may cross it. An inspector starts right of the fold.
+- Fixed controls, toasts and inspectors stay out of the band; scrolling content may cross it. An inspector starts right of the fold.
 - The system keeps sheets, alerts and context menus clear of the fold.
 
 ## Layout per pose
@@ -206,7 +325,7 @@ The side tint's strength follows the box's shape: 0 when it's as tall as wide or
 - **Ground:** the series page's ground is the opening tile's API colour from the zoom's first frame (`SeriesRoute.color`), then the series' own; the hero's words and controls fade in over it (placeholder → page, 0.3 s ease-out). Push and pop crossfade one ground into the other; nothing flashes the app's ground in between.
 - **Mark watched:** the EyePill's state change with `.sensoryFeedback(.success)`; toggles get `.selection`.
 - **Elastic hero:** the art stretches on overscroll (`visualEffect`).
-- **Remote panel:** scale 0.92 → 1 + fade from the ⋯'s centre, 0.18 s, the web's curve.
+- **Remote popover (open wide):** the system's popover motion from the bar's ⋯.
 - **Spotlight:** auto-advance with the page control's timer; pauses on touch, with Reduce Motion and with VoiceOver.
 - Context menu previews keep the tile's radius as they lift.
 - Reduce Motion: nothing travels, fades stay.
@@ -224,11 +343,11 @@ The side tint's strength follows the box's shape: 0 when it's as tall as wide or
 
 ## Navigation
 
-- **Tabs:** `TabView` with Home · Discover · You. Closed and open wide they sit in the vertical bar; open tall the floating bar minimises on scroll (`.tabBarMinimizeBehavior(.onScrollDown)`). The selected tab is white.
+- **Tabs:** `TabView` with Home · Discover · You. Closed and open wide they sit in the system's side bar on the right edge: on a tab's root the status cluster at the top, then the screen's own actions (none on Home; You's gear), the tabs capsule at the bottom (icons only, selected white on a lighter pill). Open tall the iOS 26 floating Liquid Glass capsule, centred above the content with side and bottom margins, icon + label, content scrolling under it, and `.tabBarMinimizeBehavior(.onScrollDown)` shrinks it to a pill of the current tab. Same order and selection in both. The tab bar stays visible on pushed pages (as Apple's TV app).
 - **Search:** being designed; not in the app yet.
 - **You:** the member's profile with the web's tabs inside (Overview, Calendar, Library, History, Circle, Stats). A gear in its bar opens Settings. **Discover** is a placeholder until it's built.
 - **Page names:** tab roots draw their name in the content as `display`; `.navigationTitle` stays for VoiceOver with `.toolbar(removing: .title)`.
-- **Series page:** a push, never a sheet. System Back (and edge swipe) on the leading side; top trailing one capsule [Share · ⋯] (`ShareLink`, then ⋯, which opens the Remote). In the vertical bar: Back at the top, then that capsule. Person page: Back · Share.
+- **Series page:** a push, never a sheet. System Back (and edge swipe) as its own glass circle on the leading side; top trailing one capsule [Share · ⋯] beside the status cluster (`ShareLink`, then ⋯, which opens the Remote, as Apple TV, Music and Podcasts detail pages); the art runs under it. In the side bar: Back at the top, then that capsule. The hero keeps eye, heart and watchlist beside the ★ rating. Person page: Back · Share.
 - **Signed out, like the web:** no welcome screen or login wall. Home, series and person pages work for everyone; Home shows no personal rows. You shows the shared signed-out screen. A mark, Watchlist or Favourite asks to sign in when tapped.
 
 ## Different from the web, and why
@@ -241,10 +360,27 @@ The side tint's strength follows the box's shape: 0 when it's as tall as wide or
 - **Watch history → full-screen cover:** a long, multi-part task (HIG Sheets).
 - **Segmented, season menu, page control, switch → native controls.** The toggle is tinted white/50 because its knob can't turn ink; season menu rows lose the web's pink.
 - **Underlined links → link + chevron:** iOS plain buttons aren't underlined.
-- **Date picker dialog → inline month grid:** one overlay at a time.
-- **Dynamic Type:** the web's sizes are the default and scale with the reader's text size.
+- **Date picker dialog → the date panel inline in its host:** one overlay at a time (HIG Sheets); a tap applies and Undo goes in the toast, so no Done.
+- **Dynamic Type:** the web's sizes are the default and scale with the reader's text size (the web leaves it to browser zoom).
+- **System chrome in SF:** the system draws bars, titles, menus, pickers, segmented controls and dialogs; restyling them breaks native behaviour (HIG Typography).
+- **Pink small text → pink-light everywhere:** the web mixes #ff0080 and #ff4da6 for 12–13 pt words; the app uses the web's AA step for all of them.
+- **App tint = white:** the selected tab, toggles, links and the date picker take it; the web has no tint.
+- **Toggle on = white/50:** the native switch's knob is always white, so a solid white track would hide it (3.2:1 knob to track).
+- **Dark only.**
+- **Hover → press states; loading adds a spinner:** touch has no hover (HIG Buttons); the web only dims a loading button.
+- **Progress line: hover background → chevron.right after the text:** the chevron says it opens Watch history (HIG Disclosure controls). **Season line: hover preview → long press.** **Cast faces: hover grows a face → the stack opens Cast & crew, long press a context menu with a preview.**
+- **"Last watched" pill and episode strip on the standard material:** no Liquid Glass in the content layer (HIG Materials); same look.
+- **Faces 44:** the face is the target; the web's phone faces scale with the row.
+- **Context menus on every series tile:** new on iOS (the web has only ⋯): the Remote's actions, its order, sentence case; the web's tile Remote has Edit watch history only. Keys that are off are hidden (HIG Context menus; the ⋯ Remote keeps the web's dimmed keys with their reasons); Watchlist on a started series is hidden (the web answers with a toast); no key letters; the key's meta line becomes the item's subtitle.
+- **Remote letter chips hidden:** shown only with a hardware keyboard. **Key press:** the web's 1 pt press-down stays; the hover fill becomes the pressed fill.
+- **Toast card → glass capsule, placed per pose:** it floats over content (HIG Liquid Glass); the web's bottom right, 24 in, becomes per pose, clear of the side bar, the fold and the tab bar; the ✕ becomes swipe away (VoiceOver: Dismiss). 6 s as the web, not 4.
+- **Dialog ✕ → Close or Cancel in the sheet's toolbar; swipe to dismiss** (HIG Sheets). The web's phone-sheet dim tint (ink 40%) is dropped: iOS draws the dim itself.
+- **Up to here dialog → `confirmationDialog`; Delete and Undo import dialogs → native alerts** (HIG Action sheets, Alerts).
+- **Season ▾ popover → native menu:** rows lose the web's pink states (system menus can't colour items).
+- **Remote open wide → `.popover` from the bar's ⋯** (owner, 6 Dec): the web's desktop popover.
 - **Hero shade: one proportional recipe instead of the web's phone/desktop split at 768** (owner, 6 Dec): the Duo crosses 768 live as it unfolds, and a step there would swap the shade mid-gesture. See "Hero shade" under Components.
-- **14 pt gaps → 16;** history chip rows sit 14 apart for 44 pt targets.
+- **14 pt gaps → 16;** ticket text inset 14 → 16 vertical (the 4/8 scale); history chip rows sit 14 apart (web 5 on phones) for 44 pt targets.
+- **Two panes at the fold, open wide:** HIG Designing for iPhone Duo: even columns, content divides cleanly at the fold.
 - **A picture that fails to load shows its kind's missing-art fallback:** the web handles failure only in the Spotlight and leaves a broken image elsewhere; the app treats a failed picture as a missing one everywhere, so a logo always becomes the written title.
 - **Every picture fades in on load:** the web fades only the Spotlight and the countdown; the app fades every downloaded picture with the Spotlight's timing, so art never pops in.
 - **ArtPlaceholder's outline 10 → 8 in:** the 4/8 scale.

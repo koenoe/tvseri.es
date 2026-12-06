@@ -909,6 +909,11 @@
               "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_traitors.jpg",
               "title": "The Traitors: The Celebrity Edition Returns"
             }
+          ],
+          "links": [
+            {
+              "open": "Open The Traitors: The Celebrity Edition Returns"
+            }
           ]
         },
         "didYouKnow": null,

@@ -18,6 +18,7 @@ struct HomeFeatureSnapshotTests {
     private static let poses: [(name: String, width: CGFloat)] = [("closed", 466), ("tall", 669), ("wide", 951)]
     private static let kinds: [(name: String, kind: Home.Feature.Kind)] = [
         ("archive", .archive), ("did-you-know", .didYouKnow), ("stills", .stills), ("countdown", .countdown),
+        ("binge", .binge),
     ]
 
     @Test(.enabled(if: folder != nil))
@@ -36,7 +37,9 @@ struct HomeFeatureSnapshotTests {
                     .background(Color(.ground).ignoresSafeArea())
                 }
                 .environment(DemoServices.model(.signedOut))
-                let image = try await render(card, size: CGSize(width: pose.width, height: 700))
+                // The binge stacks taller on a phone; the screen is 951 tall.
+                let height: CGFloat = name == "binge" ? 950 : 700
+                let image = try await render(card, size: CGSize(width: pose.width, height: height))
                 try #require(image.pngData()).write(to: folder.appending(path: "feature-\(name)-\(pose.name)-sim.png"))
             }
         }
@@ -51,6 +54,7 @@ struct HomeFeatureSnapshotTests {
             for show in shows {
                 pictures += [(show.backdrop, DecodeSlot.card), (show.backdrop, .hero), (show.logo, .logo)]
             }
+            pictures += (feature.binge?.choices ?? []).map { ($0.show.poster, DecodeSlot.poster) }
             if let stills = feature.stills {
                 pictures.append((stills.season.poster, .poster))
                 pictures += stills.stills.map { ($0.image, DecodeSlot.still) }

@@ -84,4 +84,24 @@ struct HomeContractTests {
         case .unknown: Issue.record("no fixture of an unknown kind")
         }
     }
+
+    @Test func theBingeCarriesAPlanForEverySwitchWithItsWords() throws {
+        let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/feature-binge.json"))
+        let binge = try #require(home.sections.first { $0.kind == .feature }?.feature?.binge)
+        let words = try #require(binge.words)
+
+        for choice in binge.choices {
+            let plans = try #require(choice.plans)
+            // One plan per episodes-a-night × nights option, so every switch lands on one.
+            #expect(plans.count == words.perNightOptions.count * words.nightsOptions.count)
+            for perNight in words.perNightOptions.map(\.perNight) {
+                for nights in words.nightsOptions.map(\.nights) {
+                    #expect(plans.contains { $0.perNight == perNight && $0.nights == nights })
+                }
+            }
+            #expect(plans.allSatisfy { $0.ladder.rows.last?.last == true })
+            #expect(choice.open?.isEmpty == false)
+        }
+        #expect(binge.choices.first?.plans?.contains { $0.perNight == words.defaults.perNight && $0.nights == words.defaults.nights } == true)
+    }
 }

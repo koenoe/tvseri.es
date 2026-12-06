@@ -114,8 +114,7 @@ struct HomeScreen: View {
 extension Home {
     /// The sections this build draws, so a section that draws nothing adds
     /// no gap: a feature or toy whose part is empty (the web draws those as
-    /// nothing), and a Binge feature, which waits for the server to word its
-    /// plan (the web's `planBinge`).
+    /// nothing), and a Binge feature from an answer without its worded plan.
     var drawnSections: [Section] {
         sections.filter { section in
             switch section.kind {
@@ -134,7 +133,8 @@ extension Home.Feature {
         case .countdown: !(countdown?.items.isEmpty ?? true)
         case .didYouKnow: !(didYouKnow?.facts.isEmpty ?? true)
         case .stills: !(stills?.stills.isEmpty ?? true)
-        case .binge, .unknown: false
+        case .binge: !(binge?.choices.isEmpty ?? true) && binge?.choices.first?.plans?.isEmpty == false && binge?.words != nil
+        case .unknown: false
         }
     }
 }

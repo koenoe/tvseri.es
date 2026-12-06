@@ -34,7 +34,7 @@ struct FactSlide: View {
             if pose == .wide {
                 Spacer(minLength: Spacing.s24)
             }
-            FeatureOpenButton(show: fact.show, source: Self.source)
+            FeatureOpenButton(show: fact.show, source: Self.source, words: fact.open)
                 .padding(.top, pose == .wide ? 0 : Spacing.s16)
         }
         .frame(maxWidth: pose == .wide ? 600 : .infinity, maxHeight: .infinity, alignment: .topLeading)

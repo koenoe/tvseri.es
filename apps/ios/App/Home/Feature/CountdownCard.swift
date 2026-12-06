@@ -11,6 +11,8 @@ import SwiftUI
 struct CountdownCard: View {
     let label: String
     let items: [Home.Tile]
+    /// The answer's words per item, in `items`' order.
+    var links: [Home.Feature.Countdown.Link]?
 
     @Environment(\.pose) private var pose
     @State private var shown = 0
@@ -77,9 +79,14 @@ struct CountdownCard: View {
         }
     }
 
+    private func open(_ premiere: Home.Tile) -> String? {
+        guard let links, let index = items.firstIndex(where: { $0.id == premiere.id }), links.indices.contains(index) else { return nil }
+        return links[index].open
+    }
+
     @ViewBuilder private func foot(_ drawn: [Home.Tile], premiere: Home.Tile) -> some View {
         if drawn.count == 1 {
-            FeatureOpenButton(show: premiere, source: Self.source)
+            FeatureOpenButton(show: premiere, source: Self.source, words: open(premiere))
         } else {
             PageControl(count: drawn.count, page: Binding { shown } set: { shown = $0 })
         }

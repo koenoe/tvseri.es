@@ -106,7 +106,7 @@ Upstreams: TMDB (series data, watch providers via JustWatch), OMDb (IMDb ratings
 - Queues for metrics, account deletion and import undo; dominant-colour extraction.
 - Daily crons: watched-status validation and summary repair, metrics aggregation, the nightly connection sync.
 
-Each series in a member's Library sits on one shelf: Watching, Up to date, Watchlist, Snoozed, Stopped or Finished (`LIBRARY_SHELVES` in `packages/schemas/src/library-page.ts`, beside Favourites and All series). `src/lib/listSync` decides the shelf; the `watched` stream and the daily watched-status job run it.
+Each series in a member's Library sits on one shelf: Watching, Up to date, Watchlist, Stopped or Finished (`LIBRARY_SHELVES` in `packages/schemas/src/library-page.ts`, beside Favourites and All series). Snoozed and waiting-to-binge series stay on Watching, filtered by Status. `src/lib/listSync` decides the shelf; the `watched` stream and the daily watched-status job run it.
 
 Every watched write stores where it came from (`source`, `WatchSource` in `packages/schemas/src/watch-source.ts`); older items get theirs from `watchSourceOf`, and History's `?from=` filter, the per-source counters and the members' views (`routes/user/watchedView.ts`, never `importId`) all follow it. A sync skips a match the viewer marked "Not this show" (`lib/db/connections/notThisShow.ts`).
 

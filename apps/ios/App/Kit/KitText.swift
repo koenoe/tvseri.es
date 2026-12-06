@@ -29,10 +29,15 @@ private struct KitText: ViewModifier {
         let spec = token.spec(wide: wide)
         let scale = UIFontMetrics(forTextStyle: spec.textStyle.uiKit)
             .scaledValue(for: 1, compatibleWith: UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize)))
+        // The web's line box (CSS line-height): the leading is split above
+        // and below every line, so one line of `body` is 28 tall as on the
+        // boards, not the face's own 19; between lines it's line spacing.
+        let leading = max(0, (spec.lineHeight - naturalLineHeight(spec)) * scale)
         content
             .font(font(spec))
             .tracking(spec.tracking * spec.size * scale)
-            .lineSpacing(max(0, (spec.lineHeight - naturalLineHeight(spec)) * scale))
+            .lineSpacing(leading)
+            .padding(.vertical, leading / 2)
     }
 
     private func font(_ spec: KitFont.Spec) -> Font {
@@ -45,7 +50,8 @@ private struct KitText: ViewModifier {
     }
 
     /// The face's own line height at the token's size; the gap to the web's
-    /// line height becomes line spacing.
+    /// line height is the leading (half above, half below, the rest between
+    /// lines).
     private func naturalLineHeight(_ spec: KitFont.Spec) -> CGFloat {
         UIFont(name: spec.face.name, size: spec.size)?.lineHeight ?? spec.size * 1.21
     }

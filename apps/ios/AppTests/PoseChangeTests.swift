@@ -29,21 +29,15 @@ extension WindowSuites {
                 }
             }
             .environment(model)
-            .windowLayout()
-            let controller = UIHostingController(rootView: root)
-            let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-            let window = UIWindow(windowScene: scene)
-            window.frame = CGRect(x: 0, y: 0, width: 466, height: 678)
-            window.rootViewController = controller
-            window.makeKeyAndVisible()
+            let window = try SnapshotWindow.show(root, in: SnapshotWindow.closed)
             defer { window.isHidden = true }
             try await Task.sleep(for: .seconds(2))
             let loaded = log.all
             #expect(!loaded.isEmpty, "the screen never asked for its answer")
 
-            for size in [CGSize(width: 951, height: 669), CGSize(width: 669, height: 951), CGSize(width: 466, height: 678)] {
-                window.frame = CGRect(origin: .zero, size: size)
-                controller.view.layoutIfNeeded()
+            for pose in [SnapshotWindow.wide, SnapshotWindow.tall, SnapshotWindow.closed] {
+                window.frame = CGRect(origin: .zero, size: pose.size)
+                window.layoutIfNeeded()
                 try await Task.sleep(for: .seconds(1))
             }
 

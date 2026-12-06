@@ -29,13 +29,13 @@ extension WindowSuites {
             try FileManager.default.createDirectory(at: folder.appending(path: "logs"), withIntermediateDirectories: true)
             for screen in Screen.allCases {
                 await artwork(for: screen)
-                let shots: [(name: String, size: CGSize, mode: DemoServices.Mode)] = [
-                    // Wide first: the pose of the P0 freeze, so a hang there
-                    // shows as the last marker before anything else is drawn.
-                    ("wide", CGSize(width: 951, height: 669), .signedOut),
-                    ("tall", CGSize(width: 669, height: 951), .signedOut),
-                    ("closed-loading", CGSize(width: 466, height: 678), .loading),
-                    ("closed-loaded", CGSize(width: 466, height: 678), .signedOut),
+                // Wide first: the pose of the P0 freeze, so a hang there shows
+                // as the last marker before anything else is drawn.
+                let shots: [(name: String, pose: SnapshotWindow.Pose, mode: DemoServices.Mode)] = [
+                    ("wide", SnapshotWindow.wide, .signedOut),
+                    ("tall", SnapshotWindow.tall, .signedOut),
+                    ("closed-loading", SnapshotWindow.closed, .loading),
+                    ("closed-loaded", SnapshotWindow.closed, .signedOut),
                 ]
                 for shot in shots where screen != .seriesBright || shot.mode != .loading {
                     // Which shot a hung run was drawing: the last marker written.
@@ -43,7 +43,7 @@ extension WindowSuites {
                     // Open wide, also two screens further down: the panes that
                     // meet at the fold (cast, the wall, storyline, information).
                     let screens = shot.name == "wide" && screen != .seriesBright ? 3 : 1
-                    let images = try await render(screen, size: shot.size, mode: shot.mode, screens: screens)
+                    let images = try await render(screen, pose: shot.pose, mode: shot.mode, screens: screens)
                     for (index, image) in images.enumerated() {
                         let suffix = index == 0 ? "" : "-scrolled-\(index)"
                         try #require(image.pngData()).write(to: folder.appending(path: "\(screen)-\(shot.name)\(suffix)-sim.png"))
@@ -61,10 +61,10 @@ extension WindowSuites {
             }
         }
 
-        /// Shows a screen in a window of the pose's size and snapshots it once
-        /// its pictures are drawn: they come from the cache, so the wait only
-        /// covers the 0.6 s fade-in.
-        private func render(_ screen: Screen, size: CGSize, mode: DemoServices.Mode, screens: Int) async throws -> [UIImage] {
+        /// Shows a screen in a window of the pose (`SnapshotWindow`) and
+        /// draws it once its pictures are in: they come from the cache, so the
+        /// wait only covers the 0.6 s fade-in. Open wide it also scrolls on.
+        private func render(_ screen: Screen, pose: SnapshotWindow.Pose, mode: DemoServices.Mode, screens: Int) async throws -> [UIImage] {
             let model = DemoServices.model(mode)
             let root = Group {
                 switch screen {
@@ -76,32 +76,17 @@ extension WindowSuites {
                 }
             }
             .environment(model)
-            .windowLayout()
-            .tint(.white)
-            let controller = UIHostingController(rootView: root)
-            controller.view.backgroundColor = UIColor(named: "Ground")
-            let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-            let window = UIWindow(windowScene: scene)
-            window.frame = CGRect(origin: .zero, size: size)
-            window.rootViewController = controller
-            window.makeKeyAndVisible()
+            let window = try SnapshotWindow.show(root, in: pose)
             defer { window.isHidden = true }
             try await Task.sleep(for: .milliseconds(1200))
-            // The window as drawn on screen, the way the app's frame recorder
-            // takes it: no snapshot strategy that re-hosts the controller and
-            // waits on a callback (a run that hung at the first shot).
-            let format = UIGraphicsImageRendererFormat()
-            format.scale = window.screen.scale
             var images: [UIImage] = []
             for index in 0..<screens {
                 if index > 0, let scroll = Self.pageScroll(in: window) {
                     let bottom = max(0, scroll.contentSize.height - scroll.bounds.height)
-                    scroll.setContentOffset(CGPoint(x: 0, y: min(bottom, CGFloat(index) * size.height * 0.9)), animated: false)
+                    scroll.setContentOffset(CGPoint(x: 0, y: min(bottom, CGFloat(index) * pose.size.height * 0.9)), animated: false)
                     try await Task.sleep(for: .milliseconds(1200))
                 }
-                images.append(UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
-                    window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
-                })
+                images.append(SnapshotWindow.draw(window))
             }
             return images
         }

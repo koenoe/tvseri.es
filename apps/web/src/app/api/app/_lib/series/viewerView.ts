@@ -4,6 +4,7 @@ import type { SeriesDetails } from '@tvseri.es/schemas';
 
 import type { ViewerContext } from '@/auth/viewerContext';
 import { withParkedWatchlist } from '@/lib/marking/progress';
+import { seedFactsOf } from '@/lib/marking/seasonInfo';
 import { readSeriesSeed } from '@/lib/marking/server/seed';
 import { seedToBase } from '@/lib/marking/state';
 import type { SeriesBase } from '@/lib/marking/types';
@@ -26,3 +27,18 @@ export async function viewerViewOf(
   }
   return withParkedWatchlist(seedToBase(seed));
 }
+
+/**
+ * The marks a season or an episode is drawn with: the viewer's, or signed
+ * out the series' seasons and no marks (the page's signed-out seed,
+ * `seedFor`), so the answer is the same for everyone
+ */
+export const marksOf = (
+  viewer: ViewerContext | null,
+  series: SeriesDetails,
+): Promise<SeriesBase> =>
+  viewer
+    ? viewerViewOf(viewer, series)
+    : Promise.resolve(
+        seedToBase({ ...seedFactsOf(series), seriesId: series.id }),
+      );

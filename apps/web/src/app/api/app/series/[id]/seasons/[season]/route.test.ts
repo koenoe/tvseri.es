@@ -18,8 +18,11 @@ vi.mock('next/cache', () => ({
 
 const { GET } = await import('./route');
 
-const get = (id: string, season: string) =>
-  GET(appRequest(`/series/${id}/seasons/${season}`), paramsOf({ id, season }));
+const get = (id: string, season: string, viewer?: string | null) =>
+  GET(
+    appRequest(`/series/${id}/seasons/${season}`, { viewer }),
+    paramsOf({ id, season }),
+  );
 
 beforeEach(async () => {
   await useStubApi();
@@ -97,6 +100,25 @@ describe('GET /api/app/series/:id/seasons/:season', () => {
     expect(body.open).toEqual([]);
     expect(body.facts.last).toEqual({ kind: 'eye', text: 'Watched' });
     await expectContract('season', 'watched', body);
+  });
+
+  it('answers signed out as the page’s shell does: no marks, no records, the season’s own facts', async () => {
+    const res = await get('136315', '2', null);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe(
+      'public, s-maxage=86400, stale-while-revalidate=21600',
+    );
+    const body = await res.json();
+    expect(body.facts.count).toBe('10 episodes');
+    expect(body.watched).toBeNull();
+    const tiles = [body.focus?.episode, ...body.open].filter(Boolean);
+    expect(
+      tiles.every((tile: { record: unknown }) => tile.record === null),
+    ).toBe(true);
+    expect(
+      body.line.every(({ mark }: Tile) => mark === 'open' || mark === 'next'),
+    ).toBe(true);
+    await expectContract('season', 'signed-out', body);
   });
 
   it('lists the airing season’s episodes still to come, with their air dates', async () => {

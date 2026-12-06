@@ -1,0 +1,195 @@
+{
+  "facts": {
+    "binge": null,
+    "count": "10 episodes",
+    "date": "Jun 22, 2023",
+    "last": {
+      "kind": "clock",
+      "text": "6h 9m"
+    },
+    "skipped": null
+  },
+  "focus": null,
+  "fold": {
+    "label": "Show all 10 episodes",
+    "narrow": 1,
+    "wide": null
+  },
+  "line": [
+    {
+      "episodeNumber": 1,
+      "mark": "open",
+      "weight": 30
+    },
+    {
+      "episodeNumber": 2,
+      "mark": "open",
+      "weight": 31
+    },
+    {
+      "episodeNumber": 3,
+      "mark": "open",
+      "weight": 27
+    },
+    {
+      "episodeNumber": 4,
+      "mark": "open",
+      "weight": 30
+    },
+    {
+      "episodeNumber": 5,
+      "mark": "open",
+      "weight": 34
+    },
+    {
+      "episodeNumber": 6,
+      "mark": "open",
+      "weight": 67
+    },
+    {
+      "episodeNumber": 7,
+      "mark": "open",
+      "weight": 36
+    },
+    {
+      "episodeNumber": 8,
+      "mark": "open",
+      "weight": 33
+    },
+    {
+      "episodeNumber": 9,
+      "mark": "open",
+      "weight": 40
+    },
+    {
+      "episodeNumber": 10,
+      "mark": "open",
+      "weight": 41
+    }
+  ],
+  "name": "Season 2",
+  "number": 2,
+  "open": [
+    {
+      "airDate": "2023-06-22",
+      "airDateText": "Jun 22, 2023",
+      "code": "S02E01",
+      "episodeNumber": 1,
+      "mark": "open",
+      "record": null,
+      "runtime": "30m",
+      "seasonNumber": 2,
+      "still": "https://assets.test/img/ep_s2e1.jpg",
+      "title": "Beef"
+    },
+    {
+      "airDate": "2023-06-22",
+      "airDateText": "Jun 22, 2023",
+      "code": "S02E02",
+      "episodeNumber": 2,
+      "mark": "open",
+      "record": null,
+      "runtime": "31m",
+      "seasonNumber": 2,
+      "still": "https://assets.test/img/ep_s2e2.jpg",
+      "title": "Pasta"
+    },
+    {
+      "airDate": "2023-06-22",
+      "airDateText": "Jun 22, 2023",
+      "code": "S02E03",
+      "episodeNumber": 3,
+      "mark": "open",
+      "record": null,
+      "runtime": "27m",
+      "seasonNumber": 2,
+      "still": "https://assets.test/img/ep_s2e3.jpg",
+      "title": "Sundae"
+    },
+    {
+      "airDate": "2023-06-22",
+      "airDateText": "Jun 22, 2023",
+      "code": "S02E04",
+      "episodeNumber": 4,
+      "mark": "open",
+      "record": null,
+      "runtime": "30m",
+      "seasonNumber": 2,
+      "still": "https://assets.test/img/ep_s2e4.jpg",
+      "title": "Honeydew"
+    },
+    {
+      "airDate": "2023-06-22",
+      "airDateText": "Jun 22, 2023",
+      "code": "S02E05",
+      "episodeNumber": 5,
+      "mark": "open",
+      "record": null,
+      "runtime": "34m",
+      "seasonNumber": 2,
+      "still": "https://assets.test/img/ep_s2e5.jpg",
+      "title": "Pop"
+    },
+    {
+      "airDate": "2023-06-22",
+      "airDateText": "Jun 22, 2023",
+      "code": "S02E06",
+      "episodeNumber": 6,
+      "mark": "open",
+      "record": null,
+      "runtime": "1h 7m",
+      "seasonNumber": 2,
+      "still": "https://assets.test/img/ep_s2e6.jpg",
+      "title": "Fishes"
+    },
+    {
+      "airDate": "2023-06-22",
+      "airDateText": "Jun 22, 2023",
+      "code": "S02E07",
+      "episodeNumber": 7,
+      "mark": "open",
+      "record": null,
+      "runtime": "36m",
+      "seasonNumber": 2,
+      "still": "https://assets.test/img/ep_s2e7.jpg",
+      "title": "Forks"
+    },
+    {
+      "airDate": "2023-06-22",
+      "airDateText": "Jun 22, 2023",
+      "code": "S02E08",
+      "episodeNumber": 8,
+      "mark": "open",
+      "record": null,
+      "runtime": "33m",
+      "seasonNumber": 2,
+      "still": "https://assets.test/img/ep_s2e8.jpg",
+      "title": "Bolognese"
+    },
+    {
+      "airDate": "2023-06-22",
+      "airDateText": "Jun 22, 2023",
+      "code": "S02E09",
+      "episodeNumber": 9,
+      "mark": "open",
+      "record": null,
+      "runtime": "40m",
+      "seasonNumber": 2,
+      "still": "https://assets.test/img/ep_s2e9.jpg",
+      "title": "Omelette"
+    },
+    {
+      "airDate": "2023-06-22",
+      "airDateText": "Jun 22, 2023",
+      "code": "S02E10",
+      "episodeNumber": 10,
+      "mark": "open",
+      "record": null,
+      "runtime": "41m",
+      "seasonNumber": 2,
+      "still": "https://assets.test/img/ep_s2e10.jpg",
+      "title": "The Bear"
+    }
+  ],
+  "watched": null
+}

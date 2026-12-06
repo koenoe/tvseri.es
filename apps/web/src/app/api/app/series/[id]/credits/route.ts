@@ -10,7 +10,7 @@ import {
 } from '@/lib/series/castAndCrew';
 import { loadSeriesCredits } from '@/lib/series/loaders';
 
-import { appRoute } from '../../../_lib/appRoute';
+import { publicAppRoute } from '../../../_lib/appRoute';
 import { seriesFor } from '../../../_lib/series/seriesFor';
 
 type Context = Readonly<{ params: Promise<{ id: string }> }>;
@@ -27,7 +27,8 @@ const toPerson = ({ id, image, name, role }: CastCrewPerson) => ({
  * sections) from the same cached credits read, asked for only when the
  * sheet opens. Credits that didn't load are a failed read.
  */
-export const GET = appRoute(
+export const GET = publicAppRoute(
+  'short',
   async (_viewer, _req, { params }: Context): Promise<AppCredits> => {
     const series = await seriesFor((await params).id);
     const credits = await loadSeriesCredits(series.id);

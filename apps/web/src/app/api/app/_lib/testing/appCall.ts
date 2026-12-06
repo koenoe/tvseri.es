@@ -38,19 +38,21 @@ export async function useStubApi(): Promise<void> {
 }
 
 type Call = Readonly<{
-  /** The viewer (default `alex`) */
-  viewer?: string;
+  /** The viewer (default `alex`); null signed out, no Authorization header */
+  viewer?: string | null;
   ifNoneMatch?: string;
 }>;
 
-/** The app's GET of `/api/app<path>`: a viewer's token, build 1, a phone in the UK */
+/** The app's GET of `/api/app<path>`: a viewer's token (or none), build 1, a phone in the UK */
 export const appRequest = (
   path: string,
   { ifNoneMatch, viewer = VIEWERS.alex.id }: Call = {},
 ): NextRequest =>
   new NextRequest(`https://www.tvseri.es/api/app${path}`, {
     headers: {
-      authorization: `Bearer ${stubToken(viewer)}`,
+      ...(viewer === null
+        ? {}
+        : { authorization: `Bearer ${stubToken(viewer)}` }),
       'x-client-platform': 'ios',
       'x-client-version': '1',
       'x-vercel-ip-country': 'GB',

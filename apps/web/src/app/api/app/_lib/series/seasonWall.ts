@@ -87,6 +87,8 @@ function watchedOf(slots: ReadonlyArray<WallSlot>): AppSeason['watched'] {
 type Input = Readonly<{
   binge: AiringBinge | null;
   episodes: ShowSeasonEpisodes;
+  /** The marks are a viewer's: the facts say "4 of 10 watched", their wait shows */
+  personal: boolean;
   season: ShowSeason;
   view: SeriesBase;
 }>;
@@ -99,6 +101,7 @@ type Input = Readonly<{
 export function toAppSeason({
   binge,
   episodes,
+  personal,
   season,
   view,
 }: Input): AppSeason {
@@ -113,9 +116,9 @@ export function toAppSeason({
   const facts = season.placeholder
     ? PLACEHOLDER_FACTS
     : withBinge(
-        seasonFacts(marked, season.airDate, true),
+        seasonFacts(marked, season.airDate, personal),
         seasonBinge,
-        waitingIn(seasonBinge, view.prefs?.waitSeason),
+        personal ? waitingIn(seasonBinge, view.prefs?.waitSeason) : null,
       );
   const all = planWall(marked, EXPANDED).slots;
   // the season line's widths, as the page's line weighs them (`lineGeometry`)

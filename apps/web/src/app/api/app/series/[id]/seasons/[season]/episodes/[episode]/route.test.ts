@@ -18,9 +18,16 @@ vi.mock('next/cache', () => ({
 
 const { GET } = await import('./route');
 
-const get = (id: string, season: string, episode: string) =>
+const get = (
+  id: string,
+  season: string,
+  episode: string,
+  viewer?: string | null,
+) =>
   GET(
-    appRequest(`/series/${id}/seasons/${season}/episodes/${episode}`),
+    appRequest(`/series/${id}/seasons/${season}/episodes/${episode}`, {
+      viewer,
+    }),
     paramsOf({ episode, id, season }),
   );
 
@@ -62,6 +69,17 @@ describe('GET /api/app/series/:id/seasons/:season/episodes/:episode', () => {
       text: 'Watched {when}',
     });
     await expectContract('episode', 'watched', body);
+  });
+
+  it('answers signed out with no record and no Next up, for the CDN to keep', async () => {
+    const res = await get('136315', '2', '5', null);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toContain('public');
+    const body = await res.json();
+    expect(body.record).toBeNull();
+    expect(body.sub).toBeNull();
+    expect(body.title).toBeTruthy();
+    await expectContract('episode', 'signed-out', body);
   });
 
   it('says a skipped episode is skipped', async () => {

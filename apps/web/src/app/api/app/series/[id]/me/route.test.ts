@@ -24,7 +24,7 @@ vi.mock('next/cache', () => ({
 
 const { GET } = await import('./route');
 
-const get = (id: string, viewer?: string) =>
+const get = (id: string, viewer?: string | null) =>
   GET(appRequest(`/series/${id}/me`, { viewer }), paramsOf({ id }));
 
 beforeEach(async () => {
@@ -108,6 +108,12 @@ describe('GET /api/app/series/:id/me', () => {
     const res = await get('136315');
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({ error: 'Failed' });
+  });
+
+  it('is 401 signed out: these parts are a viewer’s', async () => {
+    const res = await get('136315', null);
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: 'Unauthorized' });
   });
 
   it('is 404 for an id that can’t be a series', async () => {

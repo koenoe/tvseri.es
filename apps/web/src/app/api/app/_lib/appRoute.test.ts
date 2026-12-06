@@ -13,7 +13,7 @@ const config = vi.hoisted(() => ({
 }));
 vi.mock('./appConfig', () => ({ readAppConfig: async () => config }));
 
-const { AppNotFound, appRoute } = await import('./appRoute');
+const { AppNotFound, appRoute, publicAppRoute } = await import('./appRoute');
 
 const CONTEXT = { params: Promise.resolve({}) };
 
@@ -234,5 +234,67 @@ describe('appRoute', () => {
       const res = await route(request({ 'if-none-match': etag }), CONTEXT);
       expect(res.status).toBe(401);
     });
+  });
+});
+
+describe('publicAppRoute', () => {
+  const read = publicAppRoute('short', handler);
+  const anonymous = (headers: Record<string, string> = {}) =>
+    request({ authorization: '', ...headers });
+  const withoutAuthorization = (headers: Record<string, string> = {}) => {
+    const req = anonymous(headers);
+    req.headers.delete('authorization');
+    return req;
+  };
+
+  it('reads signed out with no viewer, and the CDN keeps the answer, apart from signed-in ones', async () => {
+    const res = await read(withoutAuthorization(), CONTEXT);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ hello: 'world' });
+    expect(handler.mock.calls[0]?.[0]).toBeNull();
+    expect(authClient.verify).not.toHaveBeenCalled();
+    expect(res.headers.get('cache-control')).toBe(
+      'public, s-maxage=86400, stale-while-revalidate=21600',
+    );
+    expect(res.headers.get('vary')).toBe(
+      'Authorization, x-client-platform, x-client-version',
+    );
+    expect(res.headers.get('etag')).toMatch(/^W\/"[\w-]+"$/);
+  });
+
+  it('answers a signed-in read as the viewer’s own, never shared', async () => {
+    const res = await read(request(), CONTEXT);
+    expect(res.status).toBe(200);
+    expect(handler.mock.calls[0]?.[0]).toMatchObject({ id: 'user-1' });
+    expect(res.headers.get('cache-control')).toBe('private, no-cache');
+    expect(res.headers.get('vary')).toContain('Authorization');
+  });
+
+  it.each([
+    ['a refused token', 'Bearer access-1', () => verified('website')],
+    ['a cookie-style scheme', 'Basic access-1', () => verified('ios')],
+    ['an empty Bearer', 'Bearer ', () => verified('ios')],
+  ])('is 401 for %s, so the app refreshes it', async (_, authorization, as) => {
+    authClient.verify.mockResolvedValue(as());
+    const res = await read(request({ authorization }), CONTEXT);
+    expect(res.status).toBe(401);
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it('still answers 426 to a build under the minimum, signed out', async () => {
+    const res = await read(
+      withoutAuthorization({ 'x-client-version': '39' }),
+      CONTEXT,
+    );
+    expect(res.status).toBe(426);
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+  });
+
+  it('never lets the CDN keep a failed or missing answer', async () => {
+    handler.mockRejectedValue(new AppNotFound());
+    const res = await read(withoutAuthorization(), CONTEXT);
+    expect(res.status).toBe(404);
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
   });
 });

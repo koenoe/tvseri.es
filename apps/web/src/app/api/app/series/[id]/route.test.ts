@@ -18,8 +18,8 @@ vi.mock('next/cache', () => ({
 
 const { GET } = await import('./route');
 
-const get = (id: string, ifNoneMatch?: string) =>
-  GET(appRequest(`/series/${id}`, { ifNoneMatch }), paramsOf({ id }));
+const get = (id: string, ifNoneMatch?: string, viewer?: string | null) =>
+  GET(appRequest(`/series/${id}`, { ifNoneMatch, viewer }), paramsOf({ id }));
 
 beforeEach(async () => {
   await useStubApi();
@@ -59,6 +59,25 @@ describe('GET /api/app/series/:id', () => {
       ]),
     );
     await expectContract('series', 'the-bear', body);
+  });
+
+  it('answers signed out the same, for the CDN to keep, asking nothing about a viewer', async () => {
+    const signedIn = await (await get('136315')).json();
+    vi.mocked(fetch).mockClear();
+    const res = await get('136315', undefined, null);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe(
+      'public, s-maxage=86400, stale-while-revalidate=21600',
+    );
+    expect(res.headers.get('vary')).toContain('Authorization');
+    expect(await res.json()).toEqual(signedIn);
+    expect(apiPaths().filter((path) => /\/(me|user)\//.test(path))).toEqual([]);
+  });
+
+  it('is 401 for a token it can’t accept, so the app refreshes it', async () => {
+    authClient.verify.mockResolvedValue({ aud: 'website', subject: {} });
+    const res = await get('136315');
+    expect(res.status).toBe(401);
   });
 
   it('is a 304 for the app that already holds the answer', async () => {

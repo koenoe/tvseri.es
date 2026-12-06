@@ -78,6 +78,8 @@ type Input = Readonly<{
   ref: EpisodeRef;
   regulars: ReadonlyArray<Person>;
   seasons: ReadonlyArray<ShowSeason>;
+  /** Signed out there is no record and no Next up: nothing about a viewer */
+  signedIn: boolean;
   view: SeriesBase;
 }>;
 
@@ -93,6 +95,7 @@ export function toAppEpisode({
   ref,
   regulars,
   seasons,
+  signedIn,
   view,
 }: Input): AppEpisode {
   const [marked] = episode
@@ -110,15 +113,14 @@ export function toAppEpisode({
     position: positionLabel(seasons, ref),
     previous: refOf(stepEpisode(seasons, ref, -1)),
     rating: ratingOf(ratings, ref.episodeNumber),
-    record: recordWords(mark, marked?.record) ?? {
-      at: null,
-      text: NOT_WATCHED,
-    },
+    record: signedIn
+      ? (recordWords(mark, marked?.record) ?? { at: null, text: NOT_WATCHED })
+      : null,
     runtime: runtimeWords(episode?.runtime ?? 0),
     season: seasonName(ref.seasonNumber),
     seasonNumber: ref.seasonNumber,
     still: episode?.stillImage ?? '',
-    sub: mark === 'next' ? 'Next up' : null,
+    sub: signedIn && mark === 'next' ? 'Next up' : null,
     title: episode?.title || `Episode ${ref.episodeNumber}`,
   };
 }

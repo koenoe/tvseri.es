@@ -39,8 +39,8 @@ export const AppEpisodeSchema = v.strictObject({
   previous: v.nullable(EpisodeRefSchema),
   /** IMDb's rating: "8.4 IMDb", or "No rating" greyed out */
   rating: v.strictObject({ rated: v.boolean(), text: v.string() }),
-  /** What the viewer did with it; for one not watched, "Not watched yet" */
-  record: AppRecordSchema,
+  /** What the viewer did with it ("Not watched yet" for nothing); null signed out */
+  record: v.nullable(AppRecordSchema),
   /** "28m", '' when unknown */
   runtime: v.string(),
   /** "Season 3", "Specials" */

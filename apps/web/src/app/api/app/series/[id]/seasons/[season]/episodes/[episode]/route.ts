@@ -13,10 +13,10 @@ import { toNumberParam } from '@/lib/series/numberParam';
 import { loadWallEpisodes } from '@/lib/series/pageLoaders';
 import { toShowSummary } from '@/lib/series/showSummary';
 
-import { AppNotFound, appRoute } from '../../../../../../_lib/appRoute';
+import { AppNotFound, publicAppRoute } from '../../../../../../_lib/appRoute';
 import { toAppEpisode } from '../../../../../../_lib/series/episodeSheet';
 import { seriesFor } from '../../../../../../_lib/series/seriesFor';
-import { viewerViewOf } from '../../../../../../_lib/series/viewerView';
+import { marksOf } from '../../../../../../_lib/series/viewerView';
 
 type Context = Readonly<{
   params: Promise<{ episode: string; id: string; season: string }>;
@@ -28,7 +28,8 @@ type Context = Readonly<{
  * regulars) and the viewer's marks. The ratings and the regulars are best
  * effort, as in the modal; an episode the series doesn't have is a 404.
  */
-export const GET = appRoute(
+export const GET = publicAppRoute(
+  'short',
   async (viewer, _req, { params }: Context): Promise<AppEpisode> => {
     const { episode: episodeParam, id, season: seasonParam } = await params;
     const series = await seriesFor(id);
@@ -43,7 +44,7 @@ export const GET = appRoute(
       throw new AppNotFound();
     }
     const [view, episodes, details, regulars, ratings] = await Promise.all([
-      viewerViewOf(viewer, series),
+      marksOf(viewer, series),
       loadWallEpisodes(series.id, ref.seasonNumber),
       loadEpisodeWithCredits(series.id, ref.seasonNumber, ref.episodeNumber),
       loadSeriesCredits(series.id).catch(() => null),
@@ -64,6 +65,7 @@ export const GET = appRoute(
       ref,
       regulars: regulars && !isUnavailable(regulars) ? regulars.cast : [],
       seasons,
+      signedIn: viewer !== null,
       view,
     });
   },

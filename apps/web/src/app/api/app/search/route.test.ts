@@ -17,8 +17,8 @@ vi.mock('next/cache', () => ({
 
 const { GET } = await import('./route');
 
-const search = (q: string) =>
-  GET(appRequest(`/search?q=${encodeURIComponent(q)}`), undefined);
+const search = (q: string, viewer?: string | null) =>
+  GET(appRequest(`/search?q=${encodeURIComponent(q)}`, { viewer }), undefined);
 
 beforeEach(async () => {
   await useStubApi();
@@ -59,6 +59,15 @@ describe('GET /api/app/search', () => {
       'brian cox',
     ]);
     await expectContract('search', 'results', body);
+  });
+
+  it('answers signed out too, kept by the CDN as the web’s search is', async () => {
+    const res = await search('the bear', null);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe(
+      'public, s-maxage=604800, stale-while-revalidate=86400',
+    );
+    expect((await res.json()).series[0].title).toBe('The Bear');
   });
 
   it('says so when nothing is found', async () => {

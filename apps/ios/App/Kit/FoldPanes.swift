@@ -33,16 +33,19 @@ struct FoldPanesLayout: Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         guard let leading = subviews.first else { return .zero }
         let trailing = subviews.dropFirst().first
+        // An unbounded proposal (a scroll axis, a probe) is no width to fill
+        // (as Swiftfin's ImageContentColumnsLayout resolves it).
+        let proposed = proposal.width.flatMap { $0.isFinite ? $0 : nil }
         if let split {
-            let width = proposal.width ?? split + Spacing.foldGap + (trailing?.sizeThatFits(.unspecified).width ?? 0)
+            let width = proposed ?? split + Spacing.foldGap + (trailing?.sizeThatFits(.unspecified).width ?? 0)
             let leadingSize = leading.sizeThatFits(ProposedViewSize(width: split, height: proposal.height))
             let trailingSize = trailing?.sizeThatFits(ProposedViewSize(width: trailingWidth(in: width, split: split), height: proposal.height)) ?? .zero
             return CGSize(width: width, height: max(leadingSize.height, trailingSize.height))
         }
-        let leadingSize = leading.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
-        let trailingSize = trailing?.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil)) ?? .zero
+        let leadingSize = leading.sizeThatFits(ProposedViewSize(width: proposed, height: nil))
+        let trailingSize = trailing?.sizeThatFits(ProposedViewSize(width: proposed, height: nil)) ?? .zero
         let gap = trailingSize.height > 0 ? stackSpacing : 0
-        return CGSize(width: proposal.width ?? max(leadingSize.width, trailingSize.width), height: leadingSize.height + gap + trailingSize.height)
+        return CGSize(width: proposed ?? max(leadingSize.width, trailingSize.width), height: leadingSize.height + gap + trailingSize.height)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
@@ -59,8 +62,10 @@ struct FoldPanesLayout: Layout {
         }
         let width = ProposedViewSize(width: bounds.width, height: nil)
         let leadingHeight = leading.sizeThatFits(width).height
+        let trailingHeight = trailing?.sizeThatFits(width).height ?? 0
+        let gap = trailingHeight > 0 ? stackSpacing : 0
         leading.place(at: bounds.origin, anchor: .topLeading, proposal: width)
-        trailing?.place(at: CGPoint(x: bounds.minX, y: bounds.minY + leadingHeight + stackSpacing), anchor: .topLeading, proposal: width)
+        trailing?.place(at: CGPoint(x: bounds.minX, y: bounds.minY + leadingHeight + gap), anchor: .topLeading, proposal: width)
     }
 
     private func trailingWidth(in width: CGFloat, split: CGFloat) -> CGFloat {

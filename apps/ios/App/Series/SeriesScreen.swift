@@ -8,6 +8,7 @@ struct SeriesScreen: View {
     let id: Int
 
     @Environment(AppModel.self) private var model
+    @Environment(\.seriesGroundHint) private var groundHint
     @State private var page: SeriesPage?
 
     var body: some View {
@@ -15,7 +16,8 @@ struct SeriesScreen: View {
             if let page {
                 SeriesContent(page: page)
             } else {
-                Color(.ground).ignoresSafeArea()
+                // The opening tile's colour until the page exists.
+                Color(ink: groundHint).ignoresSafeArea()
             }
         }
         .task(id: id) {
@@ -31,6 +33,7 @@ struct SeriesScreen: View {
 private struct SeriesContent: View {
     let page: SeriesPage
 
+    @Environment(\.seriesGroundHint) private var groundHint
     @State private var sheet: SeriesSheet?
     @Namespace private var episodes
 
@@ -64,7 +67,7 @@ private struct SeriesContent: View {
             } else {
                 // The real page on a placeholder answer (no seasons, so it
                 // asks for nothing): the loaded page's boxes from frame one.
-                SeriesBody(page: page, series: .placeholder, episodes: episodes, sheet: .constant(nil))
+                SeriesBody(page: page, series: .placeholder(ground: groundHint), episodes: episodes, sheet: .constant(nil))
                     .placeholderState()
                     .transition(.opacity)
             }

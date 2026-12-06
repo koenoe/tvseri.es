@@ -42,8 +42,8 @@ enum KitFont {
         case .body:
             Spec(face: .inter, size: 16, lineHeight: 28, weight: .regular, textStyle: .callout, tracking: 0)
         case .synopsis:
-            // The hero's description: 16 / 22 in every pose (DESIGN.md).
-            Spec(face: .inter, size: 16, lineHeight: 22, weight: .regular, textStyle: .callout, tracking: 0)
+            // The hero's description: 16 / 22, 16 / 28 open wide (Guide · Typography).
+            Spec(face: .inter, size: 16, lineHeight: wide ? 28 : 22, weight: .regular, textStyle: .callout, tracking: 0)
         case .bodySm:
             Spec(face: .inter, size: 14, lineHeight: 24, weight: .regular, textStyle: .subheadline, tracking: 0)
         case .tileTitle:

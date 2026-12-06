@@ -112,10 +112,42 @@ struct HomeScreen: View {
 }
 
 extension Home {
-    /// The sections this build draws: a Binge feature waits for the server
-    /// to word its plan (the web's `planBinge`), so that day has no feature.
+    /// The sections this build draws, so a section that draws nothing adds
+    /// no gap: a feature or toy whose part is empty (the web draws those as
+    /// nothing), and a Binge feature, which waits for the server to word its
+    /// plan (the web's `planBinge`).
     var drawnSections: [Section] {
-        sections.filter { $0.kind != .feature || $0.feature?.kind != .binge }
+        sections.filter { section in
+            switch section.kind {
+            case .feature: section.failed || (section.feature?.isDrawn ?? false)
+            case .toy: section.failed || (section.toy?.isDrawn ?? false)
+            default: true
+            }
+        }
+    }
+}
+
+extension Home.Feature {
+    var isDrawn: Bool {
+        switch kind {
+        case .archive: archive != nil
+        case .countdown: !(countdown?.items.isEmpty ?? true)
+        case .didYouKnow: !(didYouKnow?.facts.isEmpty ?? true)
+        case .stills: !(stills?.stills.isEmpty ?? true)
+        case .binge, .unknown: false
+        }
+    }
+}
+
+extension Home.Toy {
+    var isDrawn: Bool {
+        switch kind {
+        case .connectedBy: !(connectedBy?.paths.isEmpty ?? true)
+        case .versus: !(versus?.pairs.isEmpty ?? true)
+        case .whatsOn: !(whatsOn?.channels.isEmpty ?? true)
+        case .whereSet: !(whereSet?.places.isEmpty ?? true)
+        case .unknown: false
+        }
     }
 }
 

@@ -423,4 +423,5 @@ From Guide · Chrome.
 ## Before calling it done
 
 - A board-or-spec-vs-build screenshot pair per Duo pose shows no differences left.
+- Snapshots (`AppTests/Support/SnapshotWindow.swift`, shared by every suite) draw each pose in a window of its size with the simulator's own screen insets off and the boards' bar room instead: 66 pt trailing closed and open wide, none held tall. The Duo's real vertical-bar inset is the system's and is checked on the device; if it isn't 66, the boards' bar room is what changes.
 - Long titles and empty data; VoiceOver, AX3 and AX5 text sizes, Reduce Motion, Bold Text.

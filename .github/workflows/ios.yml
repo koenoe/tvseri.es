@@ -13,7 +13,8 @@ name: iOS
 on:
   workflow_call:
   push:
-    branches: [main]
+    # ios/**: review branches, which also render the pose snapshots below
+    branches: [main, 'ios/**']
     paths:
       - 'apps/ios/**'
       - 'contract/**'
@@ -75,7 +76,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.ios == 'true'
     runs-on: xcode-27
-    timeout-minutes: 30
+    # Review branches add the snapshot run; main keeps its 30
+    timeout-minutes: ${{ startsWith(github.ref, 'refs/heads/ios/') && 60 || 30 }}
 
     steps:
       - name: Checkout
@@ -122,3 +124,43 @@ jobs:
             exit 1
           fi
           apps/ios/scripts/check-built-app.sh "$app"
+
+      # Review branches only (ios/**): the pose snapshots (AppTests'
+      # PoseSnapshotTests and their placeholder checks) on one iPhone Duo
+      # simulator, never in parallel, for the board-vs-build pairs. Main and
+      # PRs never run it
+      - name: Pose snapshots
+        if: startsWith(github.ref, 'refs/heads/ios/')
+        working-directory: apps/ios
+        env:
+          TEST_RUNNER_SNAPSHOT_DIR: ${{ runner.temp }}/snapshots
+        run: |
+          mkdir -p "$TEST_RUNNER_SNAPSHOT_DIR"
+          if ! xcrun simctl list devices available | grep -q "iPhone Duo ("; then
+            type=$(xcrun simctl list devicetypes | grep -m1 "iPhone Duo" | sed -E 's/.*\((com\.apple[^)]*)\).*/\1/')
+            if [ -z "$type" ]; then
+              echo "::error::No iPhone Duo simulator or device type on this runner"
+              xcrun simctl list devicetypes | grep -i iphone
+              exit 1
+            fi
+            xcrun simctl create "iPhone Duo" "$type"
+          fi
+          xcrun simctl list devices available | grep "iPhone Duo ("
+          xcodebuild test \
+            -project tvseries.xcodeproj \
+            -scheme tvseries \
+            -destination 'platform=iOS Simulator,name=iPhone Duo' \
+            -derivedDataPath DerivedData \
+            -parallel-testing-enabled NO \
+            -only-testing:AppTests/PoseSnapshotTests \
+            -only-testing:AppTests/PlaceholderTests \
+            -only-testing:AppTests/PoseTests \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Upload the snapshots
+        if: always() && startsWith(github.ref, 'refs/heads/ios/')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-snapshots
+          path: ${{ runner.temp }}/snapshots
+          if-no-files-found: error

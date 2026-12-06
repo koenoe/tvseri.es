@@ -1,27 +1,19 @@
 import SwiftUI
 
-/// The description: three lines closed and held tall, one line open wide
-/// (a hook; the sheet and Storyline carry the rest), with Read more only
-/// when the words don't fit.
+/// The description: three lines, five at the accessibility text sizes
+/// (DESIGN.md, `synopsis`), with Read more only when the words don't fit.
 struct HeroDescription: View {
     let text: String
     let onReadMore: () -> Void
 
-    @Environment(\.pose) private var pose
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var fullHeight: CGFloat = 0
     @State private var shownHeight: CGFloat = 0
 
     var body: some View {
-        if pose == .wide {
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.s12) {
-                words
-                readMore
-            }
-        } else {
-            VStack(alignment: .leading, spacing: 0) {
-                words
-                readMore
-            }
+        VStack(alignment: .leading, spacing: 0) {
+            words
+            readMore
         }
     }
 
@@ -29,7 +21,7 @@ struct HeroDescription: View {
         Text(text)
             .kitFont(.synopsis)
             .foregroundStyle(.white.opacity(0.8))
-            .lineLimit(pose == .wide ? 1 : 3)
+            .lineLimit(typeSize.isAccessibilitySize ? 5 : 3)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { shownHeight = $0 }
             .background {
                 // The whole text, unseen, to tell whether the lines cut it.

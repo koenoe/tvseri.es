@@ -20,7 +20,7 @@ struct SeriesResultTile: View {
                     Text(item.title)
                         .kitFont(.tileTitle)
                         .foregroundStyle(Color.rkText)
-                        .lineLimit(1)
+                        .lineLimit(2, reservesSpace: true)
                     if !item.year.isEmpty {
                         MetaItem(text: item.year, glyph: .calendar13, color: .rkW64)
                     }

@@ -29,6 +29,5 @@ struct SignInInvitation: View {
             .accessibilityLabel(Text(.signIn))
         }
         .frame(maxWidth: Spacing.readingWidth, alignment: .leading)
-        .endsBeforeFold()
     }
 }

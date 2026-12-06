@@ -199,7 +199,7 @@ export const iosCatalog = path.join(
   root,
   'apps/ios/App/Resources/Assets.xcassets/Glyphs',
 );
-export const iosSwift = path.join(root, 'apps/ios/App/Kit/Glyph.swift');
+const iosSwift = path.join(root, 'apps/ios/App/Kit/Glyph.swift');
 
 const XCODE_INFO = { author: 'xcode', version: 1 };
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
@@ -238,7 +238,12 @@ ${cases}
 
     /// The image for the reader's legibility weight.
     func image(bold: Bool) -> ImageResource {
-        ImageResource(name: bold ? "\\(name).bold" : name, bundle: .main)
+        ImageResource(name: assetName(bold: bold), bundle: .main)
+    }
+
+    /// Its image's name in the asset catalog.
+    func assetName(bold: Bool) -> String {
+        bold ? "\\(name).bold" : name
     }
 
     private var name: String {

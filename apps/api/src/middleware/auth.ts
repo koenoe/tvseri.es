@@ -12,12 +12,19 @@ import { recheckWatchedStatusIfInactive } from '@/lib/watchedStatus';
 import { enforcePrivateCache } from './cacheControl';
 
 export type Auth = Readonly<{
+  /** The client the token was issued to (`aud`): website, dashboard, ios */
+  client: string;
   user: User;
 }>;
 
 /** What auth() leaves: `null` for an anonymous request */
 export type Variables = Readonly<{
   auth: Auth | null;
+  /**
+   * Let in without the API key, on a dashboard route's Bearer token alone
+   * (middleware/apiKey.ts): only the dashboard's own token may act there
+   */
+  dashboardOnly?: true;
 }>;
 
 /**
@@ -92,6 +99,7 @@ export const auth = (): MiddlewareHandler<{
       );
 
       c.set('auth', {
+        client: verified.aud,
         user,
       });
 
@@ -130,8 +138,13 @@ const checkAuthAdmin = (): MiddlewareHandler<{ Variables: Variables }> => {
         message: 'Authentication required',
       });
     }
-    // Signed in, but not an admin: signing in again won't help
-    if (auth.user.role !== 'admin') {
+    // Signed in, but not an admin (or, on a route the dashboard reaches
+    // without the API key, not through the dashboard): signing in again
+    // won't help
+    if (
+      auth.user.role !== 'admin' ||
+      (c.get('dashboardOnly') && auth.client !== 'dashboard')
+    ) {
       throw new HTTPException(403, {
         message: 'Forbidden',
       });

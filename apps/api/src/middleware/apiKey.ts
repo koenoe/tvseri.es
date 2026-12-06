@@ -7,6 +7,8 @@ import {
 import type { MiddlewareHandler } from 'hono';
 import { Resource } from 'sst';
 
+import type { Variables } from './auth';
+
 // Read on first request: no module reads a linked resource at import
 let apiKey: Buffer | undefined;
 const expectedKey = () => {
@@ -49,7 +51,9 @@ const isApiKeyValid = (value: string | undefined) => {
  * well-formed `token` (the edge checked it against the KeyValueStore; the
  * route looks it up before it reads the body).
  */
-export const requireApiKey = (): MiddlewareHandler => {
+export const requireApiKey = (): MiddlewareHandler<{
+  Variables: Variables;
+}> => {
   return async (c, next) => {
     const method = c.req.method;
 
@@ -70,7 +74,12 @@ export const requireApiKey = (): MiddlewareHandler => {
       SCROBBLE_WEBHOOK_PATH.test(path) &&
       WEBHOOK_TOKEN.test(c.req.query('token') ?? '');
 
-    if (isDashboard || isScrobbleWebhook) {
+    if (isDashboard) {
+      // The route's admin guard then takes only the dashboard's token
+      c.set('dashboardOnly', true);
+      return next();
+    }
+    if (isScrobbleWebhook) {
       return next();
     }
 

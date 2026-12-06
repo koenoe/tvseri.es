@@ -1,20 +1,21 @@
 import Core
 import SwiftUI
 
-/// The season line: one 4 pt segment per episode, as wide as its runtime,
-/// 2 pt apart. Watched white, watched without a day white/45, skipped
+/// The season line: one 4 pt segment per episode, as wide as its runtime
+/// (the web's `linePlan`), 2 pt apart, centred in the board's 36 pt row
+/// (k-sl), the room the web's touch targets take. Watched white, watched without a day white/45, skipped
 /// white/5, next cyan/55, not aired a pink outline, the rest the track.
 struct SeasonLine: View {
     let line: [Season.LineEpisode]
 
     var body: some View {
-        WeightedRow(weights: line.map(\.weight), spacing: 2) {
+        WeightedRow(weights: line.map(\.weight), spacing: Spacing.s2) {
             ForEach(line, id: \.episodeNumber) { episode in
                 segment(episode.mark)
                     .frame(height: 4)
             }
         }
-        .frame(height: 4)
+        .frame(height: 36)
         .accessibilityHidden(true)
     }
 
@@ -37,7 +38,7 @@ private struct WeightedRow: Layout {
     let spacing: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        CGSize(width: proposal.width ?? 0, height: proposal.height ?? 4)
+        CGSize(width: proposal.width ?? 0, height: proposal.height ?? 36)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
@@ -47,7 +48,7 @@ private struct WeightedRow: Layout {
         var x = bounds.minX
         for (index, subview) in subviews.enumerated() {
             let width = free * CGFloat(weights[index] / total)
-            subview.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: width, height: bounds.height))
+            subview.place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(width: width, height: 4))
             x += width + spacing
         }
     }

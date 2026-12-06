@@ -55,7 +55,7 @@ final class LaunchTests: XCTestCase {
     @MainActor
     func testATileOpensItsSeriesWithShareAndTheRemoteAndBackReturns() {
         let app = launch("signedOut")
-        let tile = app.buttons["Severance"]
+        let tile = app.buttons["VisionQuest"]
         XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 10))
         for _ in 0..<4 where !tile.isHittable {
             app.swipeUp()

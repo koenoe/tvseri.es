@@ -74,8 +74,8 @@ private struct DemoTransport: HTTPTransport {
         }
     }
 
-    /// TEMPORARY: the series page's answers (The Bear for every id) until the
-    /// slice 2 API is live. A member's (`…/me`) seasons 1 and 3 carry marks.
+    /// The series page's answers: The Bear for every id. A member's (`…/me`)
+    /// seasons 1 and 3 carry marks.
     private static func series(_ path: String) -> String {
         var parts = path.split(separator: "/").map(String.init) // api app series :id …
         let signedIn = parts.last == "me"
@@ -92,10 +92,8 @@ private struct DemoTransport: HTTPTransport {
             case ("3", true): return DemoSeriesData.seasonNextUp
             case ("5", _): return DemoSeriesData.seasonAiring
             default:
-                // Season 2's answer, renumbered so the menu and codes agree.
+                // Production's season 1, for every season signed out.
                 return DemoSeriesData.seasonSignedOut
-                    .replacing("S02E", with: String(format: "S%02dE", Int(number) ?? 2))
-                    .replacing("\"Season 2\"", with: "\"Season \(number)\"")
             }
         default: return "{}"
         }

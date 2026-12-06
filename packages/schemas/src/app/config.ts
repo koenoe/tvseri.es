@@ -3,6 +3,8 @@ import * as v from 'valibot';
 /** The native clients `/api/app/*` serves (`x-client-platform`) */
 export const AppPlatformSchema = v.picklist(['ios']);
 
+export type AppPlatform = v.InferOutput<typeof AppPlatformSchema>;
+
 /** A build number (`CFBundleVersion` on iOS): a whole number from 1 */
 const BuildSchema = v.pipe(v.number(), v.safeInteger(), v.minValue(1));
 

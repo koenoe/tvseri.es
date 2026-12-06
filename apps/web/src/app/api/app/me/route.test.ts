@@ -14,13 +14,13 @@ const { GET } = await import('./route');
 const fetchStub = await stubApiFetch();
 
 /** The app's request for `id`: its token, its build, a phone in the US */
-const call = (id: string) =>
+const call = (id: string, build = '1') =>
   GET(
     new NextRequest('https://www.tvseri.es/api/app/me', {
       headers: {
         authorization: `Bearer ${stubToken(id)}`,
         'x-client-platform': 'ios',
-        'x-client-version': '1',
+        'x-client-version': build,
         'x-vercel-ip-country': 'US',
       },
     }),
@@ -53,6 +53,18 @@ describe('GET /api/app/me', () => {
       username: 'alex',
     });
     await expectContract('me', 'member', body);
+  });
+
+  it('asks the API as the app, with its build, so its metrics count the build', async () => {
+    const res = await call(VIEWERS.alex.id, '7');
+    expect(res.status).toBe(200);
+    const calls = vi.mocked(fetch).mock.calls;
+    expect(calls).toHaveLength(1);
+    const [url, init] = calls[0] ?? [];
+    expect(String(url)).toBe('https://api.test/me');
+    const headers = new Headers(init?.headers);
+    expect(headers.get('x-client-platform')).toBe('ios');
+    expect(headers.get('x-client-version')).toBe('7');
   });
 
   it('passes AccountGone through for a member whose deletion was asked for: the app signs out', async () => {

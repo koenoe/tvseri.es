@@ -15,6 +15,7 @@ import {
 } from '@/app/api/_lib/answers';
 import { readBearer } from '@/auth/bearer';
 import { bearerViewer, type ViewerContext } from '@/auth/viewerContext';
+import { type ApiCaller, asCaller } from '@/lib/api/caller';
 
 import { readAppConfig } from './appConfig';
 
@@ -32,6 +33,9 @@ import { readAppConfig } from './appConfig';
  *    a body when the app already holds it;
  * 5. adds `x-app-upgrade: recommended` under the recommended build.
  *
+ * The handler's API calls go out as the app, with its validated platform
+ * and build (`asCaller`), so the API's metrics count app builds.
+ *
  * Never in the proxy's matcher: no cookie to refresh, and the app refreshes
  * its own tokens (`proxyMatcher.test.ts`).
  */
@@ -42,25 +46,37 @@ type BuildPlace = 'unsupported' | 'outdated' | 'current';
 const BUILD = /^[1-9]\d{0,9}$/;
 
 /**
- * Where the request's build sits in its platform's range. A client the
- * config can't place (no platform it knows, no build number) can't be
- * trusted to read the contract, so it is under the minimum too.
+ * The app the request comes from, and where its build sits in its
+ * platform's range. A client the config can't place (no platform it knows,
+ * no build number) can't be trusted to read the contract, so it is under
+ * the minimum too.
  */
-function placeBuild(config: AppConfig, headers: Headers): BuildPlace {
+function placeBuild(
+  config: AppConfig,
+  headers: Headers,
+):
+  | Readonly<{ place: 'unsupported' }>
+  | Readonly<{
+      caller: ApiCaller;
+      place: Exclude<BuildPlace, 'unsupported'>;
+    }> {
   const platform = v.safeParse(
     AppPlatformSchema,
     headers.get('x-client-platform'),
   );
   const version = headers.get('x-client-version') ?? '';
   if (!platform.success || !BUILD.test(version)) {
-    return 'unsupported';
+    return { place: 'unsupported' };
   }
   const build = Number(version);
   const { minimum, recommended } = config.builds[platform.output];
   if (build < minimum) {
-    return 'unsupported';
+    return { place: 'unsupported' };
   }
-  return build < recommended ? 'outdated' : 'current';
+  return {
+    caller: { platform: platform.output, version },
+    place: build < recommended ? 'outdated' : 'current',
+  };
 }
 
 const appError = (
@@ -187,12 +203,15 @@ export function appRoute<Context>(
 ): (req: NextRequest, context: Context) => Promise<Response> {
   return async (req, context) => {
     const build = placeBuild(await readAppConfig(), req.headers);
-    if (build === 'unsupported') {
-      return finish(req, appError('UpgradeRequired', 426), build);
+    if (build.place === 'unsupported') {
+      return finish(req, appError('UpgradeRequired', 426), build.place);
     }
-    const response = await answerFor(await bearerSource(req), (viewer) =>
-      handler(viewer, req, context).then((data) => answerData(req, data)),
+    // Every API call the handler makes goes out as this app and build
+    const response = await asCaller(build.caller, async () =>
+      answerFor(await bearerSource(req), (viewer) =>
+        handler(viewer, req, context).then((data) => answerData(req, data)),
+      ),
     );
-    return finish(req, response, build);
+    return finish(req, response, build.place);
   };
 }

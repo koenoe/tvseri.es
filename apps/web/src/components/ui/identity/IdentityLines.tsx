@@ -16,7 +16,10 @@ export const IDENTITY_BLOCK = 'flex flex-col gap-[22px]';
 const IDENTITY_LINES =
   'flex flex-col gap-3 text-[14px] leading-[normal] text-white/70';
 
-const IDENTITY_LINE = 'flex items-center gap-2.5 whitespace-nowrap';
+// A pill that doesn't fit beside the count ("Follows you" in a narrow
+// sidebar) drops to its own row instead of running past the edge
+const IDENTITY_LINE =
+  'flex flex-wrap items-center gap-x-2.5 gap-y-2 whitespace-nowrap';
 
 const IDENTITY_ICON = 'size-[15px]';
 

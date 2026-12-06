@@ -12,8 +12,6 @@ struct PickResult: View {
     /// `nil` with one card: nothing to roll to.
     let roll: (() -> Void)?
 
-    @Environment(\.legibilityWeight) private var legibility
-
     var body: some View {
         VStack(alignment: stacked ? .center : .leading, spacing: Spacing.s8) {
             VStack(alignment: stacked ? .center : .leading, spacing: Spacing.s8) {
@@ -36,9 +34,7 @@ struct PickResult: View {
                 WatchlistCapsule(title: tile.title)
                 if let roll {
                     Button(action: roll) {
-                        Label(.rollAgain, glyph: .variantDice16, bold: legibility == .bold)
-                            .kitFont(.bodySm, weight: .medium)
-                            .lineLimit(1)
+                        CapsuleLabel(title: .rollAgain, glyph: .variantDice16)
                     }
                     .buttonStyle(.bordered)
                     .buttonBorderShape(.capsule)

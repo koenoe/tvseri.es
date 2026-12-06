@@ -20,7 +20,7 @@ struct NewThisWeekRow: View {
                 LeadTile(tile: lead, size: leadSize)
             }
             ForEach(posters) { tile in
-                PosterTile(id: tile.id, poster: tile.poster, title: tile.title, source: Self.source)
+                PosterTile(id: tile.id, poster: tile.poster, title: tile.title, source: Self.source, color: tile.color)
             }
         }
         // The visible width: the row runs under the bar, the peek must not.

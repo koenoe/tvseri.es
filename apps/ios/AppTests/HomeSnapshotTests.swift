@@ -1,5 +1,4 @@
 import Core
-import SnapshotSupport
 import SwiftUI
 import Testing
 import UIKit
@@ -80,10 +79,12 @@ struct HomeSnapshotTests {
         window.makeKeyAndVisible()
         defer { window.isHidden = true }
         try await Task.sleep(for: .milliseconds(1200))
-        return await withCheckedContinuation { continuation in
-            Snapshotting<UIViewController, UIImage>.image(drawHierarchyInKeyWindow: true, size: size)
-                .snapshot(controller)
-                .run { continuation.resume(returning: $0) }
+        // The window as drawn, as PoseSnapshotTests takes it (no strategy
+        // that re-hosts the controller and waits on a callback).
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = window.screen.scale
+        return UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
         }
     }
 }

@@ -10,7 +10,6 @@ struct SectionHeader: View {
     private let subtitleGlyph: Glyph?
 
     @Environment(\.pose) private var pose
-    @Environment(\.legibilityWeight) private var legibility
 
     init(title: LocalizedStringResource) {
         self.title = Text(title)
@@ -48,11 +47,11 @@ struct SectionHeader: View {
         .frame(minHeight: 44)
     }
 
-    /// body-sm white/60, its 13 pt icon centred on the words (`RowHeader`).
+    /// body-sm white/60, its 13 pt symbol centred on the words (`RowHeader`).
     private var subtitleLine: some View {
         HStack(alignment: .center, spacing: Spacing.iconGap) {
             if let subtitleGlyph {
-                Image(subtitleGlyph.image(bold: legibility == .bold))
+                GlyphIcon(glyph: subtitleGlyph, textStyle: .footnote)
                     .accessibilityHidden(true)
             }
             Text(verbatim: subtitle)

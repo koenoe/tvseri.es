@@ -3,6 +3,7 @@
   "sections": [
     {
       "failed": false,
+      "feature": null,
       "items": [
         {
           "airDate": "",
@@ -17,6 +18,7 @@
           "label": "#1 trending this week",
           "line": "Vince Gilligan’s first show since Better Call Saul",
           "logo": "https://image.tmdb.org/t/p/w500/ds_pluribus_logo.png",
+          "logoRatio": 2.5,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_pluribus_p.jpg",
           "title": "Pluribus"
         },
@@ -33,6 +35,7 @@
           "label": "#2 trending this week",
           "line": "Everyone in this town is hiding something.",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_task.png",
+          "logoRatio": 4,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_task.jpg",
           "title": "Task"
         },
@@ -49,6 +52,7 @@
           "label": "#3 trending this week",
           "line": "A brilliant but troubled detective is put in charge of a new cold-case unit in the…",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_deptq.png",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_deptq_p.jpg",
           "title": "Dept. Q"
         },
@@ -65,6 +69,7 @@
           "label": "#4 trending this week",
           "line": "Follow the staff of a Pittsburgh trauma centre through a single fifteen-hour shift, hour…",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_pitt.png",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_pitt.jpg",
           "title": "The Pitt"
         },
@@ -81,6 +86,7 @@
           "label": "#5 trending this week",
           "line": "With Tom Hardy, Helen Mirren and Pierce Brosnan",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_mobland.png",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_mobland.jpg",
           "title": "MobLand"
         },
@@ -97,6 +103,7 @@
           "label": "#6 trending this week",
           "line": "Ended: 5 seasons, 42 episodes",
           "logo": "",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/original/er_stranger.jpg",
           "title": "Stranger Things"
         },
@@ -113,6 +120,7 @@
           "label": "#7 trending this week",
           "line": "From Bill Hader and Alec Berg",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_barry.png",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_barry.jpg",
           "title": "Barry"
         },
@@ -129,6 +137,7 @@
           "label": "#8 trending this week",
           "line": "Every episode is a whole story.",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_blackmirror.png",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_blackmirror.jpg",
           "title": "Black Mirror"
         },
@@ -145,6 +154,7 @@
           "label": "#9 trending this week",
           "line": "Season 4 premieres Nov 17",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_whitelotus.png",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_whitelotus.jpg",
           "title": "The White Lotus"
         },
@@ -161,16 +171,19 @@
           "label": "#10 trending this week",
           "line": "",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_dexres.png",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_dexres.jpg",
           "title": "Dexter: Resurrection"
         }
       ],
       "kind": "spotlight",
       "subtitle": "",
-      "title": "Trending this week"
+      "title": "Trending this week",
+      "toy": null
     },
     {
       "failed": false,
+      "feature": null,
       "items": [
         {
           "airDate": "",
@@ -181,6 +194,7 @@
           "label": "",
           "line": "",
           "logo": "",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_severance_p.jpg",
           "title": "Severance"
         },
@@ -193,6 +207,7 @@
           "label": "",
           "line": "",
           "logo": "",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_adolescence.jpg",
           "title": "Adolescence"
         },
@@ -205,6 +220,7 @@
           "label": "",
           "line": "",
           "logo": "",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_silo_p.jpg",
           "title": "Silo"
         },
@@ -217,6 +233,7 @@
           "label": "",
           "line": "",
           "logo": "",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_paradise.jpg",
           "title": "Paradise"
         },
@@ -229,6 +246,7 @@
           "label": "",
           "line": "",
           "logo": "",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_penguin_p.jpg",
           "title": "The Penguin"
         },
@@ -241,6 +259,7 @@
           "label": "",
           "line": "",
           "logo": "",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_daredevil.jpg",
           "title": "Daredevil: Born Again"
         },
@@ -253,6 +272,7 @@
           "label": "",
           "line": "",
           "logo": "",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_morningshow.jpg",
           "title": "The Morning Show"
         },
@@ -265,6 +285,7 @@
           "label": "",
           "line": "",
           "logo": "",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_monster_p.jpg",
           "title": "Monster"
         },
@@ -277,6 +298,7 @@
           "label": "",
           "line": "",
           "logo": "",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_slowhorses_p.jpg",
           "title": "Slow Horses"
         },
@@ -289,6 +311,7 @@
           "label": "",
           "line": "",
           "logo": "",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_traitors.jpg",
           "title": "The Traitors"
         },
@@ -301,6 +324,7 @@
           "label": "",
           "line": "",
           "logo": "",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_outlander_p.jpg",
           "title": "Outlander"
         },
@@ -313,16 +337,19 @@
           "label": "",
           "line": "",
           "logo": "",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_loki_p.jpg",
           "title": "Loki"
         }
       ],
       "kind": "top-picks",
       "subtitle": "",
-      "title": "Top Picks for November"
+      "title": "Top Picks for November",
+      "toy": null
     },
     {
       "failed": false,
+      "feature": null,
       "items": [
         {
           "airDate": "",
@@ -337,6 +364,7 @@
           "label": "",
           "line": "Ended: 4 seasons, 13 episodes",
           "logo": "https://stub.test/img/logo/Sherlock.svg",
+          "logoRatio": null,
           "poster": "https://stub.test/img/poster/Sherlock.svg",
           "title": "Sherlock"
         },
@@ -353,6 +381,7 @@
           "label": "",
           "line": "Ended: 8 seasons, 73 episodes",
           "logo": "https://stub.test/img/logo/Game%20of%20Thrones.svg",
+          "logoRatio": null,
           "poster": "https://stub.test/img/poster/Game%20of%20Thrones.svg",
           "title": "Game of Thrones"
         },
@@ -369,6 +398,7 @@
           "label": "",
           "line": "Ended: 5 seasons, 62 episodes",
           "logo": "https://stub.test/img/logo/Breaking%20Bad.svg",
+          "logoRatio": null,
           "poster": "https://stub.test/img/poster/Breaking%20Bad.svg",
           "title": "Breaking Bad"
         },
@@ -385,6 +415,7 @@
           "label": "",
           "line": "2 seasons, 38 episodes",
           "logo": "https://stub.test/img/logo/Frieren%3A%20Beyond%20Journey%E2%80%99s%20End.svg",
+          "logoRatio": null,
           "poster": "https://stub.test/img/poster/Frieren%3A%20Beyond%20Journey%E2%80%99s%20End.svg",
           "title": "Frieren: Beyond Journey’s End"
         },
@@ -401,6 +432,7 @@
           "label": "",
           "line": "Ended: 6 seasons, 63 episodes",
           "logo": "https://stub.test/img/logo/Better%20Call%20Saul.svg",
+          "logoRatio": null,
           "poster": "https://stub.test/img/poster/Better%20Call%20Saul.svg",
           "title": "Better Call Saul"
         },
@@ -417,6 +449,7 @@
           "label": "",
           "line": "Complete: 74 episodes",
           "logo": "https://stub.test/img/logo/Monster.svg",
+          "logoRatio": null,
           "poster": "https://stub.test/img/poster/Monster.svg",
           "title": "Monster"
         },
@@ -433,16 +466,19 @@
           "label": "",
           "line": "Complete: 20 episodes",
           "logo": "https://stub.test/img/logo/Reply%201988.svg",
+          "logoRatio": null,
           "poster": "https://stub.test/img/poster/Reply%201988.svg",
           "title": "Reply 1988"
         }
       ],
       "kind": "pick-one",
       "subtitle": "",
-      "title": "Can’t decide? Let us pick"
+      "title": "Can’t decide? Let us pick",
+      "toy": null
     },
     {
       "failed": false,
+      "feature": null,
       "items": [
         {
           "airDate": "",
@@ -453,6 +489,7 @@
           "label": "",
           "line": "",
           "logo": "",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_eric_p.jpg",
           "title": "Eric"
         },
@@ -465,6 +502,7 @@
           "label": "",
           "line": "",
           "logo": "",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_haltandcatchfire_p.jpg",
           "title": "Halt and Catch Fire"
         },
@@ -477,6 +515,7 @@
           "label": "",
           "line": "",
           "logo": "",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_badsisters_p.jpg",
           "title": "Bad Sisters"
         },
@@ -489,6 +528,7 @@
           "label": "",
           "line": "",
           "logo": "",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_travelers_p.jpg",
           "title": "Travelers"
         },
@@ -501,6 +541,7 @@
           "label": "",
           "line": "",
           "logo": "",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_athousandblows_p.jpg",
           "title": "A Thousand Blows"
         },
@@ -513,6 +554,7 @@
           "label": "",
           "line": "",
           "logo": "",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_formankind_p.jpg",
           "title": "For All Mankind"
         },
@@ -525,6 +567,7 @@
           "label": "",
           "line": "",
           "logo": "",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_lifeonmars_p.jpg",
           "title": "Life on Mars"
         },
@@ -537,6 +580,7 @@
           "label": "",
           "line": "",
           "logo": "",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_nightmanager_p.jpg",
           "title": "The Night Manager"
         },
@@ -549,6 +593,7 @@
           "label": "",
           "line": "",
           "logo": "",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_1122_p.jpg",
           "title": "11.22.63"
         },
@@ -561,16 +606,56 @@
           "label": "",
           "line": "",
           "logo": "",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_counterpart_p.jpg",
           "title": "Counterpart"
         }
       ],
       "kind": "hidden-gems",
       "subtitle": "Loved by the few who found them",
-      "title": "Hidden gems"
+      "title": "Hidden gems",
+      "toy": null
     },
     {
       "failed": false,
+      "feature": {
+        "archive": {
+          "line": "Five seasons, one city, every institution in it. The oldest series in the all-time top 5, and the one nobody is talking about this week.",
+          "show": {
+            "airDate": "",
+            "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_wire_bd.jpg",
+            "color": "#1c2223",
+            "facts": [
+              "2002",
+              "5 seasons",
+              "Crime"
+            ],
+            "id": 1438,
+            "label": "",
+            "line": "",
+            "logo": "",
+            "logoRatio": null,
+            "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_wire_p.jpg",
+            "title": "The Wire"
+          },
+          "why": "24 years old, not trending this week"
+        },
+        "binge": null,
+        "countdown": null,
+        "didYouKnow": null,
+        "stills": null,
+        "kind": "archive",
+        "label": "From the archive"
+      },
+      "items": [],
+      "kind": "feature",
+      "subtitle": "",
+      "title": "Today’s feature",
+      "toy": null
+    },
+    {
+      "failed": false,
+      "feature": null,
       "items": [
         {
           "airDate": "",
@@ -583,6 +668,7 @@
           "label": "Series premiere · Nov 9",
           "line": "",
           "logo": "https://image.tmdb.org/t/p/w500/pp_logo_revival.png",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pp_p_revival.jpg",
           "title": "Malcolm in the Middle: Life’s Still Unfair"
         },
@@ -597,6 +683,7 @@
           "label": "Season 3 premiere · Nov 6",
           "line": "",
           "logo": "",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pp_p_sneaky.jpg",
           "title": "Sneaky Pete"
         },
@@ -611,6 +698,7 @@
           "label": "Season 8 premiere · Nov 8",
           "line": "",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_billions.png",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_billions.jpg",
           "title": "Billions"
         },
@@ -625,6 +713,7 @@
           "label": "Season 2 premiere · Nov 10",
           "line": "",
           "logo": "",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pp_p_yh.jpg",
           "title": "Your Honor"
         },
@@ -639,16 +728,19 @@
           "label": "Season 5 premiere · Nov 4",
           "line": "",
           "logo": "",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_bear.jpg",
           "title": "The Bear"
         }
       ],
       "kind": "new-this-week",
       "subtitle": "",
-      "title": "New this week"
+      "title": "New this week",
+      "toy": null
     },
     {
       "failed": false,
+      "feature": null,
       "items": [
         {
           "airDate": "2026-11-11",
@@ -662,6 +754,7 @@
           "label": "Season 7 premiere",
           "line": "",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_mocro.png",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_mocro.jpg",
           "title": "Mocro Maffia"
         },
@@ -677,6 +770,7 @@
           "label": "Season 2 premiere",
           "line": "",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_deptq.png",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_deptq.jpg",
           "title": "Dept. Q"
         },
@@ -691,6 +785,7 @@
           "label": "Season 2 premiere",
           "line": "",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_celeb.png",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_celeb.jpg",
           "title": "Celebrity Traitors"
         },
@@ -706,6 +801,7 @@
           "label": "Season 5 premiere",
           "line": "",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_traitors.png",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_traitors.jpg",
           "title": "The Traitors"
         },
@@ -721,13 +817,15 @@
           "label": "Season 2 premiere",
           "line": "",
           "logo": "https://image.tmdb.org/t/p/w500/st_logo_task.png",
+          "logoRatio": null,
           "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_task.jpg",
           "title": "Task"
         }
       ],
       "kind": "premieres",
       "subtitle": "New series and new seasons, next 60 days",
-      "title": "Premieres"
+      "title": "Premieres",
+      "toy": null
     }
   ]
 }

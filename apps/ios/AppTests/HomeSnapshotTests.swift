@@ -59,7 +59,7 @@ struct HomeSnapshotTests {
         let longest = try #require(slides.max { $0.line.count < $1.line.count })
         variants += [("written", written), ("nohook", noHook), ("longhook", longHook), ("longest", longest)]
         for (pose, spotlight) in Self.poses {
-            let window = SnapshotWindow.Pose(name: pose.name, size: CGSize(width: pose.size.width, height: spotlight), bar: pose.bar)
+            let window = SnapshotWindow.Pose(name: pose.name, size: CGSize(width: pose.size.width, height: spotlight + Spacing.s48), bar: pose.bar)
             for variant in variants {
                 let name = "spotlight-\(variant.name)-\(pose.name)"
                 // A second slide, so the page control draws.

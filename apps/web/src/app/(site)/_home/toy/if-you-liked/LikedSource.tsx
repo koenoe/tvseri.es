@@ -7,8 +7,8 @@ import { CAPTION_STACK_GAP } from '@/components/ui/tile/caption/captionStyles';
 import PosterArt from '@/components/ui/tile/PosterArt';
 import WatchedLabel from '@/components/ui/tile/WatchedLabel';
 import WatchedOverlay from '@/components/ui/tile/WatchedOverlay';
+import { showSeasons, showYears } from '@/lib/home/showFacts';
 import showPath from '@/lib/routing/showPath';
-import { showSeasons, showYears } from '../../showFacts';
 
 type Source = NonNullable<BecauseYouWatched['source']>;
 

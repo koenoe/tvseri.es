@@ -119,6 +119,7 @@ jobs:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+          APP_REVIEW_CODE: ${{ secrets.APP_REVIEW_CODE }}
         run: |
           pnpm sst secret set MdblistApiKey "$MDBLIST_API_KEY" --stage production
           pnpm sst secret set OmdbApiKey "$OMDB_API_KEY" --stage production
@@ -126,6 +127,13 @@ jobs:
           pnpm sst secret set TmdbApiKey "$TMDB_API_KEY" --stage production
           pnpm sst secret set GoogleClientId "$GOOGLE_CLIENT_ID" --stage production
           pnpm sst secret set SessionSecret "$SESSION_SECRET" --stage production
+          # App Review's sign-in, `<address>:<6 digits>` (the address stays
+          # private: anyone who knew it could spend its tries for the day).
+          # Unset until submission, so it stays off (its default); "off" or
+          # any other shape turns it off again
+          if [ -n "$APP_REVIEW_CODE" ]; then
+            pnpm sst secret set AppReviewCode "$APP_REVIEW_CODE" --stage production
+          fi
 
       - name: Deploy Production
         env:

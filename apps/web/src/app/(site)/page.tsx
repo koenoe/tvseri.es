@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { getHomeDay } from './_home/data/home';
+import { getHomeDay } from '@/lib/home/loaders';
 import HomeView from './_home/HomeView';
 
 export const metadata: Metadata = {

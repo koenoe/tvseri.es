@@ -83,3 +83,19 @@ test('a show by its id alone 308s to the canonical URL', async ({
     expect.soft(response.headers().location, from).toMatch(to);
   }
 });
+
+// Apple fetches the iOS app's association file without following
+// redirects: it must answer itself, as JSON, at exactly this path
+test('the Apple app site association answers as JSON, without a redirect', async ({
+  request,
+}) => {
+  const response = await request.get(
+    '/.well-known/apple-app-site-association',
+    { maxRedirects: 0 },
+  );
+  expect(response.status()).toBe(200);
+  expect(response.headers()['content-type']).toBe('application/json');
+  expect(await response.json()).toMatchObject({
+    webcredentials: { apps: ['DKH28E327P.es.tvseri.app'] },
+  });
+});

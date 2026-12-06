@@ -8,8 +8,8 @@ import RowFrame from '@/components/ui/row/RowFrame';
 import RowHeader from '@/components/ui/row/RowHeader';
 import RowLink from '@/components/ui/row/RowLink';
 import RowScrollRestore from '@/components/ui/row/RowScrollRestore';
+import { HOME_SUBTITLE, HOME_TITLE } from '@/lib/home/homeCopy';
 import profilePath from '@/lib/routing/profilePath';
-import { HOME_SUBTITLE, HOME_TITLE } from '../homeCopy';
 import HomeHint from './HomeHint';
 import {
   THIS_WEEK_ID,

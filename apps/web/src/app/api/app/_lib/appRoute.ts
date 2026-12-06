@@ -13,6 +13,7 @@ import {
   PRIVATE_CACHE_CONTROL,
   privateJson,
 } from '@/app/api/_lib/answers';
+import { CACHE_HEADERS } from '@/app/api/cacheHeaders';
 import { readBearer } from '@/auth/bearer';
 import { bearerViewer, type ViewerContext } from '@/auth/viewerContext';
 import { type ApiCaller, asCaller } from '@/lib/api/caller';
@@ -21,16 +22,21 @@ import { readAppConfig } from './appConfig';
 
 /**
  * The one door of the native apps: every `/api/app/*` handler is wrapped in
- * `appRoute`, which
+ * `appRoute` (the viewer's own answers) or `publicAppRoute` (what anyone
+ * may read, signed in or not), which
  * 1. answers 426 to a build under the config's minimum for its platform
  *    (`x-client-platform`, `x-client-version`), before anything else, so a
  *    build too old to sign in still learns to update;
  * 2. reads the viewer from the Bearer token, the app's (`aud` `ios`) only:
- *    401 without one or for a bad one, 503 when the keys can't be reached;
+ *    401 without one (`appRoute`; `publicAppRoute` needs none and hands its
+ *    handler no viewer) or for a bad one, 503 when the keys can't be
+ *    reached;
  * 3. runs the handler on the shared core (`answerFor`: a failed read is
- *    `failed`'s answer, an `AccountGone` passing through as the sign-out);
+ *    `failed`'s answer, an `AccountGone` passing through as the sign-out;
+ *    `AppNotFound` is a 404);
  * 4. answers its data `private, no-cache` with a weak ETag, and 304 without
- *    a body when the app already holds it;
+ *    a body when the app already holds it; a public read, the same for
+ *    everyone, is the CDN's for its life (`Vary` on the build);
  * 5. adds `x-app-upgrade: recommended` under the recommended build.
  *
  * The handler's API calls go out as the app, with its validated platform
@@ -79,7 +85,11 @@ function placeBuild(
   };
 }
 
-const appError = (
+/**
+ * A refusal a handler answers itself (a 400 with its code): returned in
+ * place of data, it goes out as it is
+ */
+export const appError = (
   error: AppError['error'],
   status: number,
   headers: Readonly<Record<string, string>> = {},
@@ -162,21 +172,60 @@ async function answerData(req: NextRequest, data: unknown): Promise<Response> {
 }
 
 /**
+ * How a door caches its reads: `private` for the viewer's own answers; a
+ * public read is the same for everyone (its handler never sees a viewer),
+ * so the CDN keeps it for the life its answer names (`Cache-Control`)
+ */
+type Caching<Data> = Readonly<
+  | { kind: 'private' }
+  | { kind: 'public'; lifeOf: (data: Data) => string | Promise<string> }
+>;
+
+/**
+ * A public read's CDN life: a `CACHE_HEADERS` profile, or a header the
+ * answer names itself (one whose words name the day, or whose reads
+ * failed, lives shorter)
+ */
+type PublicLife<Data> =
+  | keyof typeof CACHE_HEADERS
+  | ((data: Data) => string | Promise<string>);
+
+/**
+ * What a public read's answer varies by: the build, whose 426 gate and
+ * upgrade nudge a CDN must not hand to another build. Vercel's CDN adds
+ * the request headers `Vary` names to the cache key, custom ones included
+ * (vercel.com/docs/caching/cdn-cache, "Vary"). No `Authorization`: the
+ * answer doesn't depend on it, and Vercel never stores an answer to a
+ * request that carries one.
+ */
+const PUBLIC_VARY = 'x-client-platform, x-client-version';
+
+/**
  * The headers every app answer ends with. A read's answer (200, 304) may be
- * kept by the app's URL cache, revalidated every time; anything else, or
- * a write's, is never kept.
+ * kept by the app's URL cache, revalidated every time, and a public read by
+ * the CDN too; anything else, or a write's, is never kept.
  */
 function finish(
   req: NextRequest,
   response: Response,
   build: BuildPlace,
+  caching: Readonly<{ kind: 'private' | 'public' }>,
+  /** The CDN life the answer named, for a public read's answer */
+  life: string | null = null,
 ): Response {
   const revalidated =
     isRead(req) && (response.status === 200 || response.status === 304);
   response.headers.set(
     'Cache-Control',
-    revalidated ? 'private, no-cache' : PRIVATE_CACHE_CONTROL,
+    revalidated && caching.kind === 'public' && life
+      ? life
+      : revalidated
+        ? 'private, no-cache'
+        : PRIVATE_CACHE_CONTROL,
   );
+  if (caching.kind === 'public') {
+    response.headers.set('Vary', PUBLIC_VARY);
+  }
   // A 401 the API gave (`failed`: `AccountGone`, a token it refused)
   if (response.status === 401 && !response.headers.has('WWW-Authenticate')) {
     response.headers.set('WWW-Authenticate', INVALID_TOKEN);
@@ -187,31 +236,109 @@ function finish(
   return response;
 }
 
-/** What an app handler gets: the viewer, the request, the route's context; it returns the answer's data */
-type AppHandler<Context> = (
-  viewer: ViewerContext,
-  req: NextRequest,
-  context: Context,
-) => Promise<unknown>;
+/**
+ * What a handler throws when there is nothing at the path: no such series
+ * (an adult one neither), season or episode, or an id that can't be one
+ */
+export class AppNotFound extends Error {
+  constructor() {
+    super('Not found');
+    this.name = 'AppNotFound';
+  }
+}
+
+const notFoundAsAnswer = (error: unknown): Response => {
+  if (error instanceof AppNotFound) {
+    return appError('NotFound', 404);
+  }
+  throw error;
+};
 
 /**
- * @example
- * export const GET = appRoute(async (viewer) => answerMe(viewer));
+ * What an app handler gets: the viewer, the request, the route's context;
+ * it returns the answer's data, or a refusal of its own (`appError`)
  */
-export function appRoute<Context>(
-  handler: AppHandler<Context>,
-): (req: NextRequest, context: Context) => Promise<Response> {
+type AppHandler<Viewer, Context, Data = unknown> = (
+  viewer: Viewer,
+  req: NextRequest,
+  context: Context,
+) => Promise<Data | Response>;
+
+type Door<Context> = (req: NextRequest, context: Context) => Promise<Response>;
+
+/** The door's one run: the build gate, the viewer, the handler, the headers */
+function door<Viewer extends ViewerContext | null, Context, Data>(
+  viewerOf: (req: NextRequest) => Promise<Viewer | Response>,
+  handler: AppHandler<Viewer, Context, Data>,
+  caching: Caching<Data>,
+): Door<Context> {
   return async (req, context) => {
     const build = placeBuild(await readAppConfig(), req.headers);
     if (build.place === 'unsupported') {
-      return finish(req, appError('UpgradeRequired', 426), build.place);
+      return finish(
+        req,
+        appError('UpgradeRequired', 426),
+        build.place,
+        caching,
+      );
     }
+    let life: string | null = null;
     // Every API call the handler makes goes out as this app and build
     const response = await asCaller(build.caller, async () =>
-      answerFor(await bearerSource(req), (viewer) =>
-        handler(viewer, req, context).then((data) => answerData(req, data)),
+      answerFor(await viewerOf(req), (viewer) =>
+        handler(viewer, req, context)
+          .then(async (data) => {
+            if (data instanceof Response) {
+              return data;
+            }
+            life =
+              caching.kind === 'public' ? await caching.lifeOf(data) : null;
+            return answerData(req, data);
+          })
+          .catch(notFoundAsAnswer),
       ),
     );
-    return finish(req, response, build.place);
+    return finish(req, response, build.place, caching, life);
   };
 }
+
+/**
+ * A door for the viewer's own answers: a token is required.
+ *
+ * @example
+ * export const GET = appRoute(async (viewer) => answerMe(viewer));
+ */
+export const appRoute = <Context>(
+  handler: AppHandler<ViewerContext, Context>,
+): Door<Context> => door(bearerSource, handler, { kind: 'private' });
+
+/**
+ * A public read takes no viewer, but a token that comes with it must
+ * still be good (401, so the app refreshes it; 503 while the keys are away)
+ */
+const tokenIfAny = async (req: NextRequest): Promise<null | Response> => {
+  if (!req.headers.has('authorization')) {
+    return null;
+  }
+  const found = await bearerSource(req);
+  return found instanceof Response ? found : null;
+};
+
+/**
+ * A door for what anyone may read (search, a series, its seasons): the app
+ * works without an account, as the website does. The handler never sees a
+ * viewer, so the answer is the same for everyone and the CDN keeps it for
+ * `life`: a `CACHE_HEADERS` profile, or the header the answer names itself.
+ * The viewer's own parts are `appRoute`s (`…/me`).
+ *
+ * @example
+ * export const GET = publicAppRoute('short', async (req) => …);
+ */
+export const publicAppRoute = <Context, Data>(
+  life: PublicLife<Data>,
+  handler: (req: NextRequest, context: Context) => Promise<Data | Response>,
+): Door<Context> =>
+  door(tokenIfAny, (_none, req, context) => handler(req, context), {
+    kind: 'public',
+    lifeOf: typeof life === 'function' ? life : () => CACHE_HEADERS[life],
+  });

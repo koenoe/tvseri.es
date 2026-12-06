@@ -6,7 +6,7 @@ import ChipCloud, {
 import { isUnavailable } from '@/lib/cache/unavailable';
 import landingPath from '@/lib/routing/landingPath';
 
-import { loadKeywords } from '../../_data/loaders';
+import { loadKeywords } from '@/lib/series/pageLoaders';
 
 /**
  * A keyword of a theme's set links to the theme's landing (`/theme/{slug}`),

@@ -22,11 +22,11 @@ import {
 } from '@/components/ui/title/TitleTreatment';
 import cn from '@/lib/cn';
 import { ratingLabel } from '@/lib/series/episodeRatings';
+import { positionLabel } from '@/lib/series/episodes/episodeSteps';
 import { formatAirDate } from '@/lib/series/episodes/format';
+import { seasonName } from '@/lib/series/episodes/panelRows';
+import type { ShowSeason } from '@/lib/series/showSummary';
 import { useSeasonRatings } from '@/lib/series/useEpisodeData';
-import type { ShowSeason } from '../../_lib/show';
-import { seasonName } from '../episodes/panelRows';
-import { positionLabel } from './episodeSteps';
 
 type Props = Readonly<{
   seriesId: number;

@@ -6,9 +6,9 @@ import ButtonLink from '@/components/ui/button/ButtonLink';
 import { userGlyph } from '@/components/ui/icon/glyphs';
 import type { UpNextArt } from '@/components/up-next/UpNextItemCard';
 import useFinishHold from '@/components/up-next/useFinishHold';
+import { HOME_TITLE } from '@/lib/home/homeCopy';
 import { useLiveUpNext } from '@/lib/marking/hooks';
 import profilePath from '@/lib/routing/profilePath';
-import { HOME_TITLE } from '../homeCopy';
 import {
   CONTINUE_HEAD,
   CONTINUE_SECTION,

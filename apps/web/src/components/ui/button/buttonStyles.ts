@@ -170,6 +170,8 @@ const badge = cva('', {
       label: 'badge-label text-meta',
       /** "New" on an option */
       new: 'badge-new text-overline',
+      /** "Follows you", "It’s you" beside a person: the overline's size, not its caps */
+      relation: 'badge-relation text-overline tracking-normal',
     },
   },
 });

@@ -2,7 +2,7 @@ import type { NextSeasonOutlook } from '@tvseri.es/schemas';
 
 import LevelMeter from '@/components/ui/meter/LevelMeter';
 
-import { nextSeasonFact } from './infoFacts';
+import { nextSeasonFact } from '@/lib/series/infoFacts';
 
 /**
  * The same for every viewer, from the show's cached details, so it is there at

@@ -2,10 +2,10 @@ import type { ReactNode } from 'react';
 import { variantBurstGlyph } from '@/components/ui/icon/glyphs';
 import RowError, { SectionError } from '@/components/ui/row/RowError';
 import { isUnavailable } from '@/lib/cache/unavailable';
+import { HOME_SUBTITLE, HOME_TITLE, topPicksTitle } from '@/lib/home/homeCopy';
+import { getSpotlight } from '@/lib/home/loaders';
 import { getHomeControlStates } from './data/controlStates';
-import { getSpotlight } from './data/home';
 import Feature from './feature/Feature';
-import { HOME_SUBTITLE, HOME_TITLE, topPicksTitle } from './homeCopy';
 import NewThisWeekRow from './new-this-week/NewThisWeekRow';
 import PickOneForMe from './pick/PickOneForMe';
 import PremieresRow from './premieres/PremieresRow';
@@ -19,7 +19,7 @@ import Toy from './toy/Toy';
  * The shared sections of home, each its own async server component so a failure
  * stays in its section (`GuardedSection` in `HomeView`). An unavailable read
  * bakes the section's failed-row state (with Try again) under the `unavailable`
- * life (`data/home.ts`): never a skeleton that waits forever. The sections with
+ * life (`lib/home/loaders.ts`): never a skeleton that waits forever. The sections with
  * marking controls hand them the page's one read of the viewer's states
  * (`getHomeControlStates`), unawaited: each control streams into its own
  * Suspense hole. A section fails over its `placeholder` (`SectionError`): the

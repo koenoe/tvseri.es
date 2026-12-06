@@ -1,10 +1,10 @@
 import type { CircleRow } from '@tvseri.es/schemas';
 import LevelLine from '@/components/circle/LevelLine';
 import PersonRow from '@/components/circle/PersonRow';
-import { TAG } from '@/components/circle/rowBoxes';
 import SharedCount from '@/components/circle/SharedCount';
+import Badge from '@/components/ui/button/Badge';
 import FollowButton from '../../_components/shell/FollowButton';
-import { proofLine } from '../../_lib/circleCopy';
+import { CIRCLE_COPY, proofLine } from '../../_lib/circleCopy';
 import WatchingLine from './WatchingLine';
 
 const NO_TAGS = [] as const;
@@ -13,8 +13,8 @@ const NO_TAGS = [] as const;
  * "Follows you" beside the name from md; on a phone it sits at the end of
  * the button's row, so the name and the level line keep their width
  */
-const TAG_BESIDE_NAME = `${TAG} max-md:hidden`;
-const TAG_BY_BUTTON = `${TAG} ml-auto md:hidden`;
+const TAG_BESIDE_NAME = 'max-md:hidden';
+const TAG_BY_BUTTON = 'ml-auto md:hidden';
 
 export default function OwnerPersonRow({
   first,
@@ -31,7 +31,11 @@ export default function OwnerPersonRow({
   const fact = (
     <>
       <SharedCount count={sharedCount} />
-      {mutual ? <span className={TAG_BESIDE_NAME}>Follows you</span> : null}
+      {mutual ? (
+        <Badge className={TAG_BESIDE_NAME} variant="relation">
+          {CIRCLE_COPY.followsYou}
+        </Badge>
+      ) : null}
     </>
   );
   const action = (
@@ -43,7 +47,11 @@ export default function OwnerPersonRow({
         userId={row.id}
         username={row.username}
       />
-      {mutual ? <span className={TAG_BY_BUTTON}>Follows you</span> : null}
+      {mutual ? (
+        <Badge className={TAG_BY_BUTTON} variant="relation">
+          {CIRCLE_COPY.followsYou}
+        </Badge>
+      ) : null}
     </>
   );
   const detail = <WatchingLine watching={row.watching} />;

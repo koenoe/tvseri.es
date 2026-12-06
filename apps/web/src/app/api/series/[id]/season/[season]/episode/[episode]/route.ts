@@ -1,9 +1,8 @@
-import type { EpisodePerson } from '@tvseri.es/schemas';
-import { toSlug } from '@tvseri.es/utils';
 import { failedJson, notFoundJson, publicJson } from '@/app/api/cacheHeaders';
 import { isTmdbId } from '@/app/api/handlers';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { toEpisodeModalCredits } from '@/lib/series/episodeCredits';
+import { episodeCreditsOf } from '@/lib/series/episodeSlugs';
 import {
   loadEpisodeWithCredits,
   loadSeriesCredits,
@@ -12,16 +11,6 @@ import {
 // Four digits: TMDB numbers some shows' seasons by year
 const SEASON = /^\d{1,4}$/;
 const EPISODE = /^\d{1,4}$/;
-
-/**
- * A guest star or crew member with the person page's slug, made by the API's
- * own rule (`normalizePersons`): the modal links straight to the canonical
- * URL. Here, not in the modal's module, so the slug code stays out of the browser.
- */
-const withSlug = (person: EpisodePerson) => ({
-  ...person,
-  slug: toSlug(person.name),
-});
 
 type Params = Readonly<{ id: string; season: string; episode: string }>;
 
@@ -47,14 +36,8 @@ export async function GET(
     if (!details) {
       return notFoundJson('short');
     }
-    const episodeCredits = {
-      credits: {
-        crew: details.credits.crew.map(withSlug),
-        guestStars: details.credits.guestStars.map(withSlug),
-      },
-    };
     return publicJson(
-      toEpisodeModalCredits(episodeCredits, credits?.cast ?? []),
+      toEpisodeModalCredits(episodeCreditsOf(details), credits?.cast ?? []),
       {
         life: credits ? 'short' : 'no-store',
       },

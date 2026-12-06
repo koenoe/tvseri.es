@@ -1,8 +1,7 @@
 import type { TvSeries } from '@tvseri.es/schemas';
-
+import { toSlide } from '@/lib/home/slide';
 import { HOME_GROUND } from './ground';
 import SpotlightCarousel from './SpotlightCarousel';
-import { toSlide } from './slide';
 
 /**
  * The server keeps the client island small: each show is reduced to what a

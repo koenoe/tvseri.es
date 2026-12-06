@@ -2,6 +2,7 @@
 import type { Child } from 'hono/jsx';
 
 import { CSS, FAVICON, FONT, type PageKind, SCRIPT } from './assets';
+import type { Door } from './door';
 import { CloseIcon, LockIcon, Logo } from './icons';
 
 type Props = Readonly<{
@@ -10,8 +11,8 @@ type Props = Readonly<{
   className?: string;
   /** Which page's CSS to inline; the error page has no lock line */
   kind: PageKind;
-  /** Where the logo and Not now go: the website on this stage */
-  site: string;
+  /** Where the logo and Not now go (`doorFor`) */
+  door: Door;
   /** The code page's state, for the CSS and the script */
   state?: string;
   /** The page's name; an error after a post prefixes `Error:` (GOV.UK) */
@@ -26,8 +27,8 @@ type Props = Readonly<{
 export function Layout({
   children,
   className,
+  door,
   kind,
-  site,
   state,
   title,
 }: Props) {
@@ -53,12 +54,20 @@ export function Layout({
       <body>
         <div class={pageClass} data-state={state}>
           <header class="a-hd">
-            <a aria-label="tvseri.es home" class="a-logo" href={site}>
-              <Logo />
-            </a>
+            {/* In an app's sign-in sheet the logo leads nowhere: the site
+                would open inside the sheet */}
+            {door.home ? (
+              <a aria-label="tvseri.es home" class="a-logo" href={door.home}>
+                <Logo />
+              </a>
+            ) : (
+              <span class="a-logo">
+                <Logo />
+              </span>
+            )}
             {/* The error pages' way out is their own Home button */}
             {kind === 'error' ? null : (
-              <a class="a-nn" href={site}>
+              <a class="a-nn" href={door.notNow}>
                 <CloseIcon />
                 <span>Not now</span>
               </a>

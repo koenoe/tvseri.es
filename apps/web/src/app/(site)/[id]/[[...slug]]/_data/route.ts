@@ -4,7 +4,7 @@ import { isUnavailable } from '@/lib/cache/unavailable';
 import type { EntitySpec } from '@/lib/routing/entityRoute';
 import showPath from '@/lib/routing/showPath';
 
-import { loadShow } from './loaders';
+import { loadShow } from '@/lib/series/pageLoaders';
 
 /** How the show page and its metadata resolve the URL (`resolveEntityRoute`) */
 export const SHOW_ROUTE: EntitySpec<SeriesDetails> = {

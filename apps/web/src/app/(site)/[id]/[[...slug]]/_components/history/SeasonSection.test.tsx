@@ -6,9 +6,8 @@ import MarkingProvider, {
   useMarkingStoreApi,
 } from '@/lib/marking/MarkingProvider';
 import type { MarkingStoreApi } from '@/lib/marking/store';
-
+import type { ShowSummary } from '@/lib/series/showSummary';
 import ShowProvider from '../../_lib/ShowProvider';
-import type { ShowSummary } from '../../_lib/show';
 import SeasonSection from './SeasonSection';
 import { createSheetUi, SheetUiContext, type SheetUiStore } from './sheetUi';
 

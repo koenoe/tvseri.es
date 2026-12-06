@@ -5,11 +5,11 @@ import { type RefObject, useCallback, useEffect, useRef } from 'react';
 
 import { getTopLayer } from '@/components/ui/layer/topLayer';
 import { codeOf } from '@/lib/marking/progress';
+import { stepEpisode } from '@/lib/series/episodes/episodeSteps';
+import type { ShowSummary } from '@/lib/series/showSummary';
 import { prefetchEpisode } from '@/lib/series/useEpisodeData';
 import { requestSeason } from '@/lib/series/useSeasonEpisodes';
-import type { ShowSummary } from '../../_lib/show';
 import { openEpisode } from '../../_lib/urlState';
-import { stepEpisode } from './episodeSteps';
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
@@ -30,17 +30,26 @@ export default function useEpisodeStepping(
   // The episode the last step asked for, so two quick presses move two
   // episodes before React has rendered the first. Not read back from the
   // URL: Next writes each committed router state back to it, and under load
-  // an older step's commit lands after a newer step's write. `current` only
-  // passes through episodes these steps asked for; any other (closed, Back,
-  // a link) starts the steps from it again.
+  // an older step's commit lands after a newer step's write. `pending` holds
+  // the steps asked for but not shown yet: `current` passing through one of
+  // them is the router catching up; reaching the last one settles the steps.
+  // Any other episode (closed, Back, a link, an earlier step's episode
+  // opened again after they settled) starts the steps from it again.
   const asked = useRef<EpisodeRef | null>(null);
-  const trail = useRef(new Set<string>());
+  const pending = useRef(new Set<string>());
+  // By episode, not object: the island hands a fresh object every render
+  const shown = isOpen && current ? codeOf(current) : null;
   useEffect(() => {
-    if (!isOpen || !current || !trail.current.has(codeOf(current))) {
-      asked.current = null;
-      trail.current.clear();
+    if (shown && pending.current.has(shown)) {
+      if (asked.current && codeOf(asked.current) === shown) {
+        asked.current = null;
+        pending.current.clear();
+      }
+      return;
     }
-  }, [current, isOpen]);
+    asked.current = null;
+    pending.current.clear();
+  }, [shown]);
 
   const step = useCallback(
     (direction: -1 | 1) => {
@@ -48,7 +57,7 @@ export default function useEpisodeStepping(
       const next = from && stepEpisode(show.seasons, from, direction);
       if (next) {
         asked.current = next;
-        trail.current.add(codeOf(next));
+        pending.current.add(codeOf(next));
         openEpisode(next);
       }
     },

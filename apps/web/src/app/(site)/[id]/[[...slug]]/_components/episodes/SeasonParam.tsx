@@ -1,10 +1,9 @@
 'use client';
 
 import { useLayoutEffect } from 'react';
-
+import { seasonFromQuery } from '@/lib/series/episodes/panelRows';
 import { useShow } from '../../_lib/ShowProvider';
 import useShowQuery from '../../_lib/useShowQuery';
-import { seasonFromQuery } from './panelRows';
 import { chooseFromUrl } from './seasonChoice';
 
 /**

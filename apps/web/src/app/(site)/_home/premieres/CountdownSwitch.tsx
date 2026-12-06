@@ -1,13 +1,23 @@
 'use client';
 
-import { type ReactNode, useCallback, useRef, useState } from 'react';
+import * as m from 'motion/react-m';
+import {
+  type PointerEvent,
+  type ReactNode,
+  useCallback,
+  useRef,
+  useState,
+} from 'react';
 
+import MaxMotion from '@/components/motion/MaxMotion';
 import { textArrival } from '@/components/motion/textArrival';
+import { deckSwipe } from '@/components/ui/dots/deckSwipe';
+import { stepWithin } from '@/components/ui/dots/dotWindow';
 import cn from '@/lib/cn';
 import useWarmSet from '../toy/useWarmSet';
 import CountdownBackdrop from './CountdownBackdrop';
 import CountdownDots, { type CountdownDot } from './CountdownDots';
-import { COUNTDOWN_FOOT } from './countdownLayout';
+import { COUNTDOWN_CARD, COUNTDOWN_FOOT } from './countdownLayout';
 
 export type CountdownSlide = Readonly<{
   backdrop: string;
@@ -66,12 +76,18 @@ function useCountdownChoice(count: number) {
  * under it, then goes, so the card's ground never shows through; the foreground
  * arrives behind it, rising 6px 150ms later, as the favourites accordion's text
  * does. Only the shown layer is opaque, so quick switching settles on the last
- * choice.
+ * choice. On a phone a sideways swipe on the card picks the next or previous
+ * premiere, stopping at the ends as the dots do (`deckSwipe`); a touch mounts
+ * the other backdrops first, as approaching the dots does. The card is drawn
+ * here, so the swipe covers it whole.
  */
 export default function CountdownSwitch({
+  label,
   open,
   slides,
 }: Readonly<{
+  /** The card's label, over the premieres */
+  label: ReactNode;
   /** "Open" for the day's only premiere, in the dots' place */
   open: ReactNode;
   slides: ReadonlyArray<CountdownSlide>;
@@ -80,54 +96,69 @@ export default function CountdownSwitch({
     slides.length,
   );
   const dots = slides.map((slide) => slide.dot);
+  const swipe = deckSwipe((step) => {
+    const next = stepWithin(target, step, slides.length);
+    if (next !== target) {
+      choose(next);
+    }
+  });
+  const touch = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch') {
+      warmAll();
+    }
+  };
+  // The swipe is a pan gesture: domMax (MaxMotion)
   return (
-    <>
-      {slides.map((slide, index) => {
-        const on = index === shown;
-        return warm.has(index) ? (
-          <CountdownBackdrop
-            backdrop={slide.backdrop}
-            color={slide.color}
-            index={index}
-            key={slide.key}
-            on={on}
-            onLoaded={loaded}
-          />
-        ) : null;
-      })}
-      {slides.map((slide, index) => {
-        const on = index === shown;
-        const off = !on;
-        // the foreground arrives behind its backdrop (`textArrival`)
-        const layer = cn(
-          'absolute inset-0 z-2',
-          textArrival(on),
-          off && 'pointer-events-none',
-        );
-        return (
-          <div
-            aria-hidden={off}
-            className={layer}
-            data-countdown-body={index}
-            inert={off}
-            key={slide.key}
-          >
-            {slide.body}
-          </div>
-        );
-      })}
-      <div className={COUNTDOWN_FOOT}>
-        {slides.length > 1 ? (
-          <CountdownDots
-            current={target}
-            dots={dots}
-            onChoose={choose}
-            onWarm={warmAll}
-          />
-        ) : (
-          open
-        )}
-      </div>
-    </>
+    <MaxMotion>
+      <m.div className={COUNTDOWN_CARD} onPointerDown={touch} {...swipe}>
+        {slides.map((slide, index) => {
+          const on = index === shown;
+          return warm.has(index) ? (
+            <CountdownBackdrop
+              backdrop={slide.backdrop}
+              color={slide.color}
+              index={index}
+              key={slide.key}
+              on={on}
+              onLoaded={loaded}
+            />
+          ) : null;
+        })}
+        {slides.map((slide, index) => {
+          const on = index === shown;
+          const off = !on;
+          // the foreground arrives behind its backdrop (`textArrival`)
+          const layer = cn(
+            'absolute inset-0 z-2',
+            textArrival(on),
+            off && 'pointer-events-none',
+          );
+          return (
+            <div
+              aria-hidden={off}
+              className={layer}
+              data-countdown-body={index}
+              inert={off}
+              key={slide.key}
+            >
+              {slide.body}
+            </div>
+          );
+        })}
+        <div className={COUNTDOWN_FOOT}>
+          {slides.length > 1 ? (
+            <CountdownDots
+              current={target}
+              dots={dots}
+              onChoose={choose}
+              onWarm={warmAll}
+            />
+          ) : (
+            open
+          )}
+        </div>
+        {label}
+      </m.div>
+    </MaxMotion>
   );
 }

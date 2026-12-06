@@ -8,8 +8,12 @@ import { stubApiFetch, stubToken } from '../_lib/testing/stubApi';
 
 const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
 vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
+// The build gate's config read (`'use cache'`) runs uncached here, against
+// the stub API's /config; a delete expires the member's pages
+const revalidateTag = vi.hoisted(() => vi.fn());
+vi.mock('next/cache', () => ({ cacheLife: () => undefined, revalidateTag }));
 
-const { GET } = await import('./route');
+const { DELETE, GET } = await import('./route');
 
 const fetchStub = await stubApiFetch();
 
@@ -58,7 +62,11 @@ describe('GET /api/app/me', () => {
   it('asks the API as the app, with its build, so its metrics count the build', async () => {
     const res = await call(VIEWERS.alex.id, '7');
     expect(res.status).toBe(200);
-    const calls = vi.mocked(fetch).mock.calls;
+    // Beside the build gate's config read (cached across requests in
+    // production): one call for the member
+    const calls = vi
+      .mocked(fetch)
+      .mock.calls.filter(([url]) => !String(url).endsWith('/config'));
     expect(calls).toHaveLength(1);
     const [url, init] = calls[0] ?? [];
     expect(String(url)).toBe('https://api.test/me');
@@ -86,5 +94,87 @@ describe('GET /api/app/me', () => {
     const res = await call('01STUBNOBODY00000000000000');
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({ error: 'Failed' });
+  });
+});
+
+/** The app's Delete account: the typed username as `confirm` */
+const remove = (id: string, body: unknown) =>
+  DELETE(
+    new NextRequest('https://www.tvseri.es/api/app/me', {
+      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: {
+        authorization: `Bearer ${stubToken(id)}`,
+        'content-type': 'application/json',
+        'x-client-platform': 'ios',
+        'x-client-version': '1',
+      },
+      method: 'DELETE',
+    }),
+    undefined,
+  );
+
+/** kit's settings state, put back after a test that deletes kit */
+const kit = () => {
+  const state = settingsOf(VIEWERS.kit.id);
+  if (!state) {
+    throw new Error('kit has no settings state');
+  }
+  return state;
+};
+
+describe('DELETE /api/app/me', () => {
+  it('deletes the account when the typed username is the member’s, as the web does', async () => {
+    const state = kit();
+    const { plex } = state;
+    try {
+      const res = await remove(VIEWERS.kit.id, {
+        confirm: ` ${state.user.username} `,
+      });
+      expect(res.status).toBe(200);
+      expect(res.headers.get('cache-control')).toBe('private, no-store');
+      const body = await res.json();
+      expect(body).toEqual({ deleted: true });
+      await expectContract('me-delete', 'deleted', body);
+      expect(state.deletionRequestedAt).toBeDefined();
+      // The member's pages go with the account
+      expect(revalidateTag).toHaveBeenCalled();
+    } finally {
+      delete state.deletionRequestedAt;
+      state.plex = plex;
+    }
+  });
+
+  it('refuses another username with UsernameMismatch and deletes nothing', async () => {
+    const res = await remove(VIEWERS.kit.id, { confirm: 'someone-else' });
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body).toEqual({ error: 'UsernameMismatch' });
+    await expectContract('error', 'username-mismatch', body);
+    expect(kit().deletionRequestedAt).toBeUndefined();
+  });
+
+  it.each([
+    ['an empty username', { confirm: '' }],
+    ['no username', {}],
+    ['no body', undefined],
+  ])('refuses %s the same way', async (_, body) => {
+    const res = await remove(VIEWERS.kit.id, body);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: 'UsernameMismatch' });
+    expect(kit().deletionRequestedAt).toBeUndefined();
+  });
+
+  it('passes AccountGone through for an account already being deleted: the app signs out', async () => {
+    const state = kit();
+    state.deletionRequestedAt = Date.now();
+    try {
+      const res = await remove(VIEWERS.kit.id, {
+        confirm: state.user.username,
+      });
+      expect(res.status).toBe(401);
+      expect(await res.json()).toEqual({ error: 'AccountGone' });
+    } finally {
+      delete state.deletionRequestedAt;
+    }
   });
 });

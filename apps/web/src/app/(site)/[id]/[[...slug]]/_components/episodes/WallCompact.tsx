@@ -8,7 +8,12 @@ import { codeOf } from '@/lib/marking/progress';
 import type { WatchRecord } from '@/lib/marking/types';
 import { formatWatchedDay } from '@/lib/series/episodes/format';
 import type { EpisodeMark, MarkedEpisode } from '@/lib/series/episodes/marks';
-import { stackLine, stackTitle } from '@/lib/series/episodes/wall';
+import {
+  recordWords,
+  stackLine,
+  stackTitle,
+  WHEN_SLOT,
+} from '@/lib/series/episodes/wall';
 import type { ShowEpisode } from '@/lib/series/seasonEpisodes';
 import { useClock } from './clock';
 import type { WallDispatch } from './EpisodesView';
@@ -47,12 +52,12 @@ export const CompactTile = memo(function CompactTile({
   seriesId: number;
 }>) {
   const clock = useClock();
+  const words = recordWords(mark, record);
+  // a row is watched or skipped, so it always has words
   const line =
-    mark === 'skipped'
-      ? 'Skipped'
-      : mark === 'unknown' || record === undefined
-        ? 'Watched · don’t remember when'
-        : `Watched ${formatWatchedDay(record.watchedAt, clock, false)}`;
+    words === null || words.at === null
+      ? (words?.text ?? '')
+      : words.text.replace(WHEN_SLOT, formatWatchedDay(words.at, clock, false));
   const skipped = mark === 'skipped';
   const thumb = cn('object-cover', skipped && 'brightness-50 grayscale');
   const row = cn(TILE, ROW, skipped && ROW_ACTION_UNDER);

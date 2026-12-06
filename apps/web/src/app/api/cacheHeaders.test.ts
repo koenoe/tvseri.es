@@ -13,6 +13,7 @@ describe('CACHE_HEADERS', () => {
     expect(CACHE_HEADERS).toEqual({
       medium: 'public, s-maxage=604800, stale-while-revalidate=86400',
       short: 'public, s-maxage=86400, stale-while-revalidate=21600',
+      unavailable: 'public, s-maxage=30, stale-while-revalidate=86400',
     });
   });
 });

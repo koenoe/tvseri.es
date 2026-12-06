@@ -4,6 +4,7 @@ import { execSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { apiRouter, apiWriteOrigin } from './api';
+import { waitForApiKey } from './apiProbe';
 import { auth } from './auth';
 import { domain, zone } from './dns';
 import * as secrets from './secrets';
@@ -163,20 +164,21 @@ export const web = $dev
           ),
       );
 
-      const deployedUrl = $resolve([
-        apiRouter.url,
+      // By name, not position: a value added to a positional list shifted
+      // every name after it (the probe sent the auth URL as the API key)
+      const deployedUrl = $resolve({
+        apiKey: secrets.apiKeyRandom.result,
+        apiUrl: apiRouter.url,
+        authUrl: auth.url,
         // Resolves once the API's distribution is deployed (see the wait below)
-        apiRouter.distributionID,
-        // Resolves once both API functions, their URLs and routes exist. The
-        // wait below blocks the deploy's program, so a resource it hasn't
-        // created by then (a new stage's API) waits out the 5 minutes too
-        apiWriteOrigin.id,
-        auth.url,
-        secrets.apiKeyRandom.result,
-        secrets.sessionSecret.value,
-        project.id,
-        ...envVars.map((e) => e.id),
-      ]).apply(([apiUrl, , authUrl, apiKey, secretKey, projectId]) => {
+        distributionId: apiRouter.distributionID,
+        envVarIds: envVars.map((e) => e.id),
+        projectId: project.id,
+        secretKey: secrets.sessionSecret.value,
+        // Resolves once both API functions, their URLs and routes exist; the
+        // wait below is asynchronous, so the program keeps creating the rest
+        writeOriginId: apiWriteOrigin.id,
+      }).apply(async ({ apiKey, apiUrl, authUrl, projectId, secretKey }) => {
         // Pulumi runs apply callbacks during previews (`sst diff`) too: never build/deploy/alias there.
         if ($util.runtime.isDryRun()) return siteUrl;
 
@@ -184,19 +186,9 @@ export const web = $dev
         const environment = isProduction ? 'production' : 'preview';
 
         // The build prerenders against the API, so wait until the API
-        // answers with this deploy's key: a new stage's domain and routes are
-        // created in this same deploy, and a replaced key reaches the edge
-        // minutes after it changes. An unknown username is the API's 404;
-        // the edge refusing the key is a 401, so that keeps waiting.
-        console.log('|  Waiting for the API to accept the key...');
-        execSync(
-          'for i in $(seq 1 60); do code=$(curl -s -o /dev/null -w "%{http_code}" -H "x-api-key: $API_KEY" "$API_URL/user/by-username/deploy-probe"); [ "$code" = "404" ] && exit 0; sleep 5; done; echo "API not accepting the key after 5 minutes (last: $code)"; exit 1',
-          {
-            env: { ...process.env, API_KEY: apiKey, API_URL: apiUrl },
-            shell: '/bin/bash',
-            stdio: 'inherit',
-          },
-        );
+        // answers with this deploy's key (apiProbe.ts). The Vercel steps
+        // below block, which is fine once the API is there.
+        await waitForApiKey({ apiKey, apiUrl });
 
         console.log('|  Pulling Vercel project settings...');
         runVercel(`pull --yes --environment=${environment}`, projectId);

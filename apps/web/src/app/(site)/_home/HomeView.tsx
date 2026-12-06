@@ -3,8 +3,8 @@ import { Fragment } from 'react';
 import Page from '@/components/background/Page';
 import cn from '@/lib/cn';
 
-import { getSpotlightColor } from './data/home';
-import { HOME_SLOTS } from './data/order';
+import { getSpotlightColor } from '@/lib/home/loaders';
+import { HOME_SLOTS } from '@/lib/home/order';
 import { homeSlots } from './Slots';
 import spotlightStyles from './spotlight/spotlight.module.css';
 
@@ -20,12 +20,12 @@ const [HERO, ...ROWS] = HOME_SLOTS;
  * Home's page for a day; `/` passes today
  * (`getHomeDay`), the dev preview any day.
  *
- * Home: discovery for everyone, no show twice on the page (`data/rows.ts`),
- * its slots in the order `HOME_SLOTS` gives (`data/order.ts`).
+ * Home: discovery for everyone, no show twice on the page (`lib/home/rows.ts`),
+ * its slots in the order `HOME_SLOTS` gives (`lib/home/order.ts`).
  * Signed out, the spotlight, the rows and the day's moments are `use cache`
  * content prerendered into the static shell and served from the CDN,
  * revalidating on its CACHE_LIFE profile (a failed read bakes the section's
- * failed state under the short `unavailable` life: `data/home.ts`). Signed
+ * failed state under the short `unavailable` life: `lib/home/loaders.ts`). Signed
  * in, every row below the spotlight holds its placeholder while the
  * viewer's own streams in (their rows in their places, without what they
  * finished or have on their watchlist: `data/viewer.ts`); `auth()` is read

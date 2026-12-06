@@ -12,6 +12,8 @@ export const connections = new sst.aws.Dynamo('Connections', {
     // fields to "match" anything: that rebuilds the table.
     // Primary key. Connection items: USER#{userId} / SERVICE#{service}.
     // Link code items: CODE#{code} / CODE.
+    // The native apps' config record (one): CONFIG#app / CONFIG, with
+    // value (AppConfigSchema), version and updatedAt (lib/db/appConfig.ts).
     // Live code pointer (one per user): USER#{userId} / LINKCODE.
     pk: 'string',
     sk: 'string',

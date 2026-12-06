@@ -3,10 +3,9 @@ import type { ReactNode } from 'react';
 
 import GuardedSection from '@/components/ui/row/GuardedSection';
 import RowSkeleton from '@/components/ui/row/RowSkeleton';
-
-import { getFeatureSlot, getToySlot } from './data/home';
-import type { HomeSlot } from './data/order';
-import { HOME_SUBTITLE, HOME_TITLE, topPicksTitle } from './homeCopy';
+import { HOME_SUBTITLE, HOME_TITLE, topPicksTitle } from '@/lib/home/homeCopy';
+import { getFeatureSlot, getToySlot } from '@/lib/home/loaders';
+import type { HomeSlot } from '@/lib/home/order';
 import { NewThisWeekSkeleton } from './new-this-week/NewThisWeekRow';
 import {
   BecauseYouWatchedSection,

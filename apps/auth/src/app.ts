@@ -7,7 +7,7 @@ import { GOOGLE_UNVERIFIED_DESCRIPTION } from '@tvseri.es/constants';
 import { subjects, type User } from '@tvseri.es/schemas';
 import { Hono } from 'hono';
 import { csrf } from 'hono/csrf';
-
+import { allowsProvider, clientOf } from './lib/allowClient';
 import { renderCodeEmail } from './lib/codeEmail';
 import {
   CONNECTION_IP_HEADER,
@@ -16,6 +16,7 @@ import {
 } from './lib/sendLimits';
 import { contentSecurityPolicy, FONT } from './ui/assets';
 import { CodeUI } from './ui/code';
+import { clientHint, doorFor, hintCookie } from './ui/door';
 import { lostStateResponse } from './ui/error';
 import { changeAddressPage, SelectUI } from './ui/select';
 
@@ -48,6 +49,14 @@ export type AppConfig = Readonly<{
   google: ReturnType<typeof OidcProvider>;
   /** How long a sent code works, in seconds (`CODE_TTL`) */
   codeTtl: number;
+  /**
+   * A code the app picks for a claim and the sign-in's client instead of a
+   * random one, never sent: the App Review demo code (`lib/reviewCode.ts`)
+   */
+  fixedCode?: (
+    claims: Record<string, string>,
+    clientID: string | undefined,
+  ) => string | undefined;
   /** The ceiling on code emails per UTC day (`DAILY_SENDS`) */
   dailySends: number;
   /** OpenAuth's refresh hook (our patch): re-reads the user's role on a refresh */
@@ -85,6 +94,11 @@ const hasAuthorization = (req: Request) =>
   /(?:^|;\s*)authorization=/.test(req.headers.get('cookie') ?? '');
 
 const YEAR = 60 * 60 * 24 * 365;
+
+const endsSignIn = (res: Response) =>
+  res.headers
+    .getSetCookie()
+    .some((line) => /^authorization=;.*max-age=0/i.test(line));
 
 /**
  * OpenAuth builds its URLs (the discovery document, which CloudFront caches for
@@ -132,8 +146,12 @@ export function createApp(config: AppConfig) {
 
   const issuerApp = issuer({
     allow: config.allow,
+    // Our patch: on every route of a provider, from the authorization itself
+    allowProvider: ({ clientID, provider }) =>
+      allowsProvider(clientID, provider),
     // UnknownStateError: typed @internal in OpenAuth, but the issuer calls it
-    error: async () => lostStateResponse(config.site),
+    error: async (_error, req) =>
+      lostStateResponse(config.site, clientHint(req)),
     providers: {
       code: CodeProvider({
         ...CodeUI({
@@ -148,6 +166,8 @@ export function createApp(config: AppConfig) {
         }),
         // The patch's send caps beyond one address: per network and per day
         dailySends: config.dailySends,
+        // The patch's fixed code, checked against the authorization's client
+        fixedCode: config.fixedCode,
         source: sendSourceFor(config.edgeKey),
         // The patch's expiry: the same value the email and the page say
         ttl: config.codeTtl,
@@ -207,6 +227,12 @@ export function createApp(config: AppConfig) {
         // the router's edge key arrives
         checkEdgeKey(c.req.raw);
         await next();
+        // The issuer dropped its authorization: the sign-in is over (a
+        // success or an error sent to the client), and an app's page hint
+        // goes with it, so a later lost page here is the website's again
+        if (clientHint(c.req.raw) && endsSignIn(c.res)) {
+          c.res.headers.append('Set-Cookie', hintCookie(undefined, c.req.raw));
+        }
         if (c.res.headers.get('content-type')?.startsWith('text/html')) {
           c.res.headers.set('Content-Security-Policy', csp);
           c.res.headers.set('X-Content-Type-Options', 'nosniff');
@@ -243,7 +269,7 @@ export function createApp(config: AppConfig) {
         `/:provider{${Object.keys(providers).join('|')}}/authorize`,
         async (c, next) => {
           if (!hasAuthorization(c.req.raw)) {
-            return lostStateResponse(config.site);
+            return lostStateResponse(config.site, clientHint(c.req.raw));
           }
           await next();
         },
@@ -264,10 +290,26 @@ export function createApp(config: AppConfig) {
         }
         const email = form.get('email');
         return changeAddressPage({
+          door: doorFor(config.site, clientHint(c.req.raw)),
           email: typeof email === 'string' ? email : '',
           providers,
-          site: config.site,
         });
+      })
+      // The pages' client hint (ui/door.ts), on every sign-in the issuer
+      // accepted: kept for a native client as long as the authorization,
+      // cleared for any other, so an app's sign-in never changes the
+      // website's pages in the same browser
+      .get('/authorize', async (c, next) => {
+        await next();
+        if (c.res.status >= 400) {
+          return;
+        }
+        const clientID = c.req.query('client_id');
+        if (clientOf(clientID)?.native) {
+          c.res.headers.append('Set-Cookie', hintCookie(clientID, c.req.raw));
+        } else if (clientHint(c.req.raw)) {
+          c.res.headers.append('Set-Cookie', hintCookie(undefined, c.req.raw));
+        }
       })
       // `mount` (not `route`) keeps the issuer's own error handling
       .mount('/', (req, ...rest) =>

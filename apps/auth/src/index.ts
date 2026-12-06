@@ -14,6 +14,7 @@ import { CODE_TTL } from './lib/codeLifetime';
 import { createUser, findUser } from './lib/db/user';
 import { sendEmail } from './lib/email';
 import { createRefreshProperties } from './lib/refresh';
+import { createReviewCode } from './lib/reviewCode';
 import { DAILY_SENDS } from './lib/sendLimits';
 
 // The edge key only sharpens the code send cap: if its link doesn't resolve,
@@ -22,6 +23,16 @@ import { DAILY_SENDS } from './lib/sendLimits';
 const readEdgeKey = () => {
   try {
     return Resource.AuthEdgeKey.value;
+  } catch {
+    return '';
+  }
+};
+
+// Like the edge key: an unresolved link leaves the review code off rather
+// than stopping sign-in
+const readReviewCode = () => {
+  try {
+    return Resource.AppReviewCode.value;
   } catch {
     return '';
   }
@@ -59,6 +70,10 @@ const app = createApp({
   dailySends: DAILY_SENDS,
   edgeKey: readEdgeKey(),
   findOrCreateUser,
+  fixedCode: createReviewCode({
+    production: Resource.App.stage === 'production',
+    value: readReviewCode(),
+  }),
   formTargets: CLIENT_ORIGINS,
   google: GoogleOidcProvider({
     clientID: Resource.GoogleClientId.value,

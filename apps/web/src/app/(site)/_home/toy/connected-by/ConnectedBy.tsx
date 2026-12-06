@@ -2,14 +2,14 @@ import type { ConnectedPath } from '@tvseri.es/schemas';
 
 import { routeGlyph } from '@/components/ui/icon/glyphs';
 import MomentLabel from '@/components/ui/title/MomentLabel';
+import { TOY_TITLE } from '@/lib/home/homeCopy';
+import { endOf, startOf } from '@/lib/home/viewerPaths';
 import { MomentFrame } from '../../feature/Moment';
 import { PAGE_COLUMN } from '../../frame';
-import { TOY_TITLE } from '../../homeCopy';
 import Chain from './Chain';
 import { pathTitle } from './copy';
 import { CONNECTED_CARD, PATH_LABEL } from './layout';
 import PathSwitcher from './PathSwitcher';
-import { endOf, startOf } from './viewerPaths';
 
 const titleOf = (path: ConnectedPath) =>
   pathTitle(startOf(path)?.title ?? '', endOf(path)?.title ?? '');

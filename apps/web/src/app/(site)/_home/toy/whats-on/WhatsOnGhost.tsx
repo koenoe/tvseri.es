@@ -5,10 +5,10 @@ import MomentLabel from '@/components/ui/title/MomentLabel';
 import { TitleArtFoot } from '@/components/ui/title/TitleArt';
 import { titleArt } from '@/components/ui/title/titleArtSpec';
 import cn from '@/lib/cn';
+import { TOY_TITLE } from '@/lib/home/homeCopy';
 import { ACTION_PAIR } from '../../actionPair';
 import { MomentFrame } from '../../feature/Moment';
 import { PAGE_COLUMN } from '../../frame';
-import { TOY_TITLE } from '../../homeCopy';
 import {
   CAPTION_CHANNEL,
   CAPTION_META,

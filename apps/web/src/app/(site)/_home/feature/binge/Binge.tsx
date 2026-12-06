@@ -1,8 +1,8 @@
 import type { Feature } from '@tvseri.es/schemas';
+import { bingeChoices } from '@/lib/home/bingeChoices';
 import { PAGE_COLUMN } from '../../frame';
 import { MomentFrame } from '../Moment';
 import BingeCalculator from './BingeCalculator';
-import { bingeChoices } from './choices';
 
 type BingeFeature = Extract<Feature, Readonly<{ kind: 'binge' }>>;
 

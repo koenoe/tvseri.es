@@ -13,7 +13,7 @@ const config = vi.hoisted(() => ({
 }));
 vi.mock('./appConfig', () => ({ readAppConfig: async () => config }));
 
-const { appRoute } = await import('./appRoute');
+const { AppNotFound, appRoute, publicAppRoute } = await import('./appRoute');
 
 const CONTEXT = { params: Promise.resolve({}) };
 
@@ -122,6 +122,15 @@ describe('appRoute', () => {
     await expectContract('error', 'failed', await res.json());
   });
 
+  it('is 404 NotFound when the handler finds nothing there, with nothing kept', async () => {
+    handler.mockRejectedValue(new AppNotFound());
+    const res = await route(request(), CONTEXT);
+    expect(res.status).toBe(404);
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+    expect(res.headers.get('etag')).toBeNull();
+    await expectContract('error', 'not-found', await res.json());
+  });
+
   it('is 503 with Retry-After when the auth server’s keys can’t be reached: the session stays', async () => {
     authClient.verify.mockRejectedValue(new TypeError('fetch failed'));
     const res = await route(request(), CONTEXT);
@@ -225,5 +234,76 @@ describe('appRoute', () => {
       const res = await route(request({ 'if-none-match': etag }), CONTEXT);
       expect(res.status).toBe(401);
     });
+  });
+});
+
+describe('publicAppRoute', () => {
+  const read = publicAppRoute('short', (req, context) =>
+    handler(null, req, context),
+  );
+  const withoutAuthorization = (headers: Record<string, string> = {}) => {
+    const req = request(headers);
+    req.headers.delete('authorization');
+    return req;
+  };
+
+  it('reads with no viewer, and the CDN keeps the answer per build', async () => {
+    const res = await read(withoutAuthorization(), CONTEXT);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ hello: 'world' });
+    expect(authClient.verify).not.toHaveBeenCalled();
+    expect(res.headers.get('cache-control')).toBe(
+      'public, s-maxage=86400, stale-while-revalidate=21600',
+    );
+    expect(res.headers.get('vary')).toBe('x-client-platform, x-client-version');
+    expect(res.headers.get('etag')).toMatch(/^W\/"[\w-]+"$/);
+  });
+
+  it('checks a token that comes along, but the answer stays the same for everyone', async () => {
+    const res = await read(request(), CONTEXT);
+    expect(res.status).toBe(200);
+    expect(authClient.verify).toHaveBeenCalled();
+    expect(handler.mock.calls[0]?.[0]).toBeNull();
+    expect(res.headers.get('cache-control')).toContain('public');
+  });
+
+  it.each([
+    ['a refused token', 'Bearer access-1', () => verified('website')],
+    ['a cookie-style scheme', 'Basic access-1', () => verified('ios')],
+    ['an empty Bearer', 'Bearer ', () => verified('ios')],
+  ])('is 401 for %s, so the app refreshes it', async (_, authorization, as) => {
+    authClient.verify.mockResolvedValue(as());
+    const res = await read(request({ authorization }), CONTEXT);
+    expect(res.status).toBe(401);
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it('still answers 426 to a build under the minimum, signed out', async () => {
+    const res = await read(
+      withoutAuthorization({ 'x-client-version': '39' }),
+      CONTEXT,
+    );
+    expect(res.status).toBe(426);
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+  });
+
+  it('lets the handler’s answer name its own CDN life, the same with a token', async () => {
+    const lifeOf = vi.fn((_data: unknown) => 'public, s-maxage=60');
+    const named = publicAppRoute(lifeOf, (req, context) =>
+      handler(null, req, context),
+    );
+    const signedOut = await named(withoutAuthorization(), CONTEXT);
+    expect(lifeOf).toHaveBeenCalledWith({ hello: 'world' });
+    expect(signedOut.headers.get('cache-control')).toBe('public, s-maxage=60');
+    const signedIn = await named(request(), CONTEXT);
+    expect(signedIn.headers.get('cache-control')).toBe('public, s-maxage=60');
+  });
+
+  it('never lets the CDN keep a failed or missing answer', async () => {
+    handler.mockRejectedValue(new AppNotFound());
+    const res = await read(withoutAuthorization(), CONTEXT);
+    expect(res.status).toBe(404);
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
   });
 });

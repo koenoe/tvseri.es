@@ -68,19 +68,23 @@ export function nearestDot(
   return best;
 }
 
+/** `step` dots on from `from`, stopping at the ends (the dots never wrap) */
+export const stepWithin = (from: number, step: number, count: number) =>
+  Math.min(Math.max(from + step, 0), count - 1);
+
 /** A drag of `dx` px along the row from the dot it started on: a dot per pitch, within the ends */
 export const scrubTo = (start: number, dx: number, count: number) =>
-  Math.min(Math.max(start + Math.round(dx / PITCH), 0), count - 1);
+  stepWithin(start, Math.round(dx / PITCH), count);
 
 /** The dot a slider's key moves to (no wrapping: a slider stops at its ends); null for any other key */
 export function stepTo(key: string, from: number, count: number) {
   switch (key) {
     case 'ArrowRight':
     case 'ArrowUp':
-      return Math.min(from + 1, count - 1);
+      return stepWithin(from, 1, count);
     case 'ArrowLeft':
     case 'ArrowDown':
-      return Math.max(from - 1, 0);
+      return stepWithin(from, -1, count);
     case 'Home':
       return 0;
     case 'End':

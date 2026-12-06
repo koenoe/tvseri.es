@@ -7,7 +7,7 @@ import SwapIn from '@/components/motion/SwapIn';
 import { PULSE, TextLine } from '@/components/ui/ghost/ghosts';
 import { scrollParent } from '@/lib/dom/keepInView';
 import { tally } from '@/lib/marking/history/chips';
-import type { ShowSeason } from '../../_lib/show';
+import type { ShowSeason } from '@/lib/series/showSummary';
 import BeforeAsk from './BeforeAsk';
 import ChipGrid, { ChipGridGhost } from './ChipGrid';
 import DateButton from './DateButton';

@@ -5,7 +5,7 @@ import type { Glyph } from '@/components/ui/icon/types';
 import LengthFacts from '@/components/ui/meta/LengthFacts';
 import Row from '@/components/ui/row/Row';
 import BackdropTile from '@/components/ui/tile/BackdropTile';
-import { moreGenreTitle } from '../homeCopy';
+import { moreGenreTitle } from '@/lib/home/homeCopy';
 
 import { moreGenreLength, watchlistShareLine } from './format';
 

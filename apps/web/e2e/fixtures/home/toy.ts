@@ -389,7 +389,7 @@ const side = (
 /**
  * Versus: Dark and Devs first, then five
  * more pairs, none of them in a row above it on Home (a pair with a show
- * drawn above is left out: `data/rows.ts`). Fargo and True Detective have the same number of seasons (no winner
+ * drawn above is left out: `lib/home/rows.ts`). Fargo and True Detective have the same number of seasons (no winner
  * on that row).
  */
 const VERSUS: Toy = {

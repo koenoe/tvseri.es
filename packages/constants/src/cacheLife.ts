@@ -20,6 +20,18 @@ const STATS_CDN_SECONDS = 86400;
  * - staleWhileRevalidate: how long stale content can be served while revalidating
  */
 export const CACHE_LIFE = {
+  /**
+   * The native apps' config record (`GET /config`; the web's `/api/app/*`
+   * read it for the build gate): a minute fresh at the CDN and in the web's
+   * cache, so a raised minimum build reaches the apps within minutes, and
+   * five more served stale while it refreshes. No browser reads it; the
+   * 5-minute `maxAge` is Next's floor for a `use cache` entry's `stale`.
+   */
+  config: {
+    maxAge: 300,
+    sMaxAge: 60,
+    staleWhileRevalidate: 300,
+  },
   /** 1 year: dominant colours, fingerprints, content that never changes. */
   immutable: {
     maxAge: 31536000,
@@ -144,6 +156,17 @@ export const CACHE_LIFE = {
 
 export type CacheLifeProfile = keyof typeof CACHE_LIFE;
 
+/**
+ * A life in a profile's terms, for the one life that isn't a profile: an
+ * answer that names the UTC day (`untilUtcMidnight` in the web), whose
+ * freshness runs to midnight
+ */
+type CacheLifeSpan = Readonly<{
+  maxAge: number;
+  sMaxAge: number;
+  staleWhileRevalidate: number;
+}>;
+
 type CacheControlOptions = Readonly<{
   /**
    * `public` (default): browser and CDN. `private`: the browser only, for
@@ -166,12 +189,15 @@ type CacheControlOptions = Readonly<{
  * @example
  * cacheControlHeader('medium', { scope: 'cdn' })
  * // => 'public, s-maxage=604800, stale-while-revalidate=86400'
+ *
+ * The life can be a span instead of a profile (see `CacheLifeSpan`).
  */
 export const cacheControlHeader = (
-  profile: CacheLifeProfile,
+  profile: CacheLifeProfile | CacheLifeSpan,
   { scope = 'public', staleIfError = false }: CacheControlOptions = {},
 ): string => {
-  const { maxAge, sMaxAge, staleWhileRevalidate } = CACHE_LIFE[profile];
+  const { maxAge, sMaxAge, staleWhileRevalidate } =
+    typeof profile === 'string' ? CACHE_LIFE[profile] : profile;
 
   if (scope === 'private') {
     return `private, max-age=${maxAge}`;

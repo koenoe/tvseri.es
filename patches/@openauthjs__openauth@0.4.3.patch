@@ -1,8 +1,27 @@
 diff --git a/dist/esm/issuer.js b/dist/esm/issuer.js
-index 1b18009bfeaa09f2222e9df760dde0e4eb1d4326..3d58daef39c716cfbce3b98ec84626aa07dadabb 100644
+index 1b18009bfeaa09f2222e9df760dde0e4eb1d4326..deac276f178395024f03f776e30ff941bb9fd035 100644
 --- a/dist/esm/issuer.js
 +++ b/dist/esm/issuer.js
-@@ -257,13 +257,15 @@ function issuer(input) {
+@@ -202,6 +202,18 @@ function issuer(input) {
+     const route = new Hono;
+     route.use(async (c, next) => {
+       c.set("provider", name);
++      // tvseri.es patch: providers per client. Every route of a provider (its
++      // start, Google's callback) checks the sign-in's client, read from the
++      // authorization cookie, so a provider opened directly can't sign in a
++      // client that may not use it; onError sends access_denied to the
++      // client's callback. The client id is kept for the provider's hooks.
++      const authorization = await auth.get(c, "authorization");
++      c.set("clientID", authorization?.client_id);
++      if (authorization && input.allowProvider && !await input.allowProvider({
++        clientID: authorization.client_id,
++        provider: name
++      }))
++        throw new OauthError("access_denied", "This sign-in method isn't available here");
+       await next();
+     });
+     value.init(route, {
+@@ -257,13 +269,15 @@ function issuer(input) {
          }, 400);
        const key = ["oauth:code", code.toString()];
        const payload = await Storage.get(storage, key);
@@ -20,7 +39,7 @@ index 1b18009bfeaa09f2222e9df760dde0e4eb1d4326..3d58daef39c716cfbce3b98ec84626aa
        if (payload.redirectURI !== form.get("redirect_uri")) {
          return c.json({
            error: "invalid_redirect_uri",
-@@ -328,6 +330,19 @@ function issuer(input) {
+@@ -328,6 +342,19 @@ function issuer(input) {
            error_description: "Refresh token has been used or expired"
          }, 400);
        }
@@ -40,7 +59,7 @@ index 1b18009bfeaa09f2222e9df760dde0e4eb1d4326..3d58daef39c716cfbce3b98ec84626aa
        const tokens = await generateTokens(c, payload, {
          generateRefreshToken
        });
-@@ -381,6 +396,43 @@ function issuer(input) {
+@@ -381,6 +408,43 @@ function issuer(input) {
      }
      throw new Error("Invalid grant_type");
    });
@@ -84,7 +103,7 @@ index 1b18009bfeaa09f2222e9df760dde0e4eb1d4326..3d58daef39c716cfbce3b98ec84626aa
    app.get("/authorize", async (c) => {
      const provider = c.req.query("provider");
      const response_type = c.req.query("response_type");
-@@ -401,25 +453,30 @@ function issuer(input) {
+@@ -401,25 +465,30 @@ function issuer(input) {
          method: code_challenge_method
        } : undefined
      };
@@ -125,7 +144,7 @@ index 1b18009bfeaa09f2222e9df760dde0e4eb1d4326..3d58daef39c716cfbce3b98ec84626aa
      await auth.set(c, "authorization", 60 * 60 * 24, authorization);
      if (provider)
        return c.redirect(`/${provider}/authorize`);
-@@ -438,7 +495,10 @@ function issuer(input) {
+@@ -438,7 +507,10 @@ function issuer(input) {
      }
      const authorization = await getAuthorization(c);
      const url = new URL(authorization.redirect_uri);
@@ -138,7 +157,7 @@ index 1b18009bfeaa09f2222e9df760dde0e4eb1d4326..3d58daef39c716cfbce3b98ec84626aa
      url.searchParams.set("error_description", oauth.description);
      return c.redirect(url.toString());
 diff --git a/dist/esm/provider/code.js b/dist/esm/provider/code.js
-index 7cee307550b3d50b49bd3054b517da0d9bd037f8..706597c0f981924b8c90f658129d732fa227f763 100644
+index 7cee307550b3d50b49bd3054b517da0d9bd037f8..21df054f352e80da871f8fa995fbc40f582725d6 100644
 --- a/dist/esm/provider/code.js
 +++ b/dist/esm/provider/code.js
 @@ -1,13 +1,74 @@
@@ -216,10 +235,18 @@ index 7cee307550b3d50b49bd3054b517da0d9bd037f8..706597c0f981924b8c90f658129d732f
        async function transition(c, next, fd, err) {
          await ctx.set(c, "provider", 60 * 60 * 24, next);
          const resp = ctx.forward(c, await config.request(c.req.raw, next, fd, err));
-@@ -27,25 +88,99 @@ function CodeProvider(config) {
+@@ -20,32 +81,115 @@ function CodeProvider(config) {
+         return resp;
+       });
+       routes.post("/authorize", async (c) => {
+-        const code = generate();
+         const fd = await c.req.formData();
+         const state = await ctx.get(c, "provider");
+         const action = fd.get("action")?.toString();
          if (action === "request" || action === "resend") {
            const claims = Object.fromEntries(fd);
            delete claims.action;
+-          const err = await config.sendCode(claims, code);
 +          const id = claimKey(claims);
 +          // A failed resend keeps the user on the code form.
 +          const fallback = action === "resend" && state?.type === "code" ? state : { type: "start" };
@@ -257,12 +284,18 @@ index 7cee307550b3d50b49bd3054b517da0d9bd037f8..706597c0f981924b8c90f658129d732f
 +            if (today === Math.ceil(config.dailySends / 2))
 +              console.warn(`AUTH CODE SENDS HALF: ${today} of ${config.dailySends} sign-in code emails sent today`);
 +          }
-           const err = await config.sendCode(claims, code);
++          // tvseri.es patch: a code the app picks for this claim and client
++          // (the App Review demo code) instead of a random one. Nothing is
++          // sent for it; every cap above still applies, and verify asks the
++          // app again for the client signing in then.
++          const fixed = await config.fixedCode?.(claims, c.get("clientID"));
++          const code = fixed ?? generate();
++          const err = fixed ? undefined : await config.sendCode(claims, code);
            if (err)
 -            return transition(c, { type: "start" }, fd, err);
 +            return transition(c, fallback, fd, err);
 +          const nonce = crypto.randomUUID();
-+          await Storage.set(storage, ["oauth:otp", id, nonce], { code, issuedAt: Date.now() }, sendWindow);
++          await Storage.set(storage, ["oauth:otp", id, nonce], { code, fixed: !!fixed, issuedAt: Date.now() }, sendWindow);
            return transition(c, {
              type: "code",
              resend: action === "resend",
@@ -290,6 +323,10 @@ index 7cee307550b3d50b49bd3054b517da0d9bd037f8..706597c0f981924b8c90f658129d732f
 +          // not counted as an attempt.
 +          const stored = state.nonce ? await Storage.get(storage, key) : undefined;
 +          if (!stored || Date.now() - stored.issuedAt >= codeTtl * 1e3)
++            return fail("code_expired");
++          // tvseri.es patch: a fixed code only for the client it was given
++          // for: another sign-in started in this browser since can't use it
++          if (stored.fixed && await config.fixedCode?.(state.claims, c.get("clientID")) !== stored.code)
 +            return fail("code_expired");
 +          // Atomic attempt counter per code; at the limit the code is dead.
 +          const attempts = await Storage.incr(storage, key, MAX_ATTEMPTS);
@@ -544,10 +581,10 @@ index 4c1fd36915356459bf16732bbb0b2080e558242f..e9123790f0f38c0e7c3f7be1a3c4fdc0
      return value;
    };
 diff --git a/dist/types/issuer.d.ts b/dist/types/issuer.d.ts
-index 904bb5a4c84e7ebd410cdcfd2fb43bb30aa93549..78db474a43f96d0c5eec94457fdf52b41f2dd356 100644
+index 904bb5a4c84e7ebd410cdcfd2fb43bb30aa93549..f94b5e99e342ac4e7cc88136179103706ec1268e 100644
 --- a/dist/types/issuer.d.ts
 +++ b/dist/types/issuer.d.ts
-@@ -369,6 +369,16 @@ export interface IssuerInput<Providers extends Record<string, Provider<any>>, Su
+@@ -369,6 +369,25 @@ export interface IssuerInput<Providers extends Record<string, Provider<any>>, Su
       * ```
       */
      success(response: OnSuccessResponder<SubjectPayload<Subjects>>, input: Result, req: Request): Promise<Response>;
@@ -561,14 +598,23 @@ index 904bb5a4c84e7ebd410cdcfd2fb43bb30aa93549..78db474a43f96d0c5eec94457fdf52b4
 +        properties: Record<string, unknown>;
 +        clientID: string;
 +    }): Promise<Record<string, unknown> | undefined>;
++    /**
++     * tvseri.es patch: whether a client may sign in with a provider, checked
++     * on every route of the provider; a refusal sends `access_denied` to the
++     * client's callback.
++     */
++    allowProvider?(input: {
++        clientID: string;
++        provider: string;
++    }): boolean | Promise<boolean>;
      /**
       * @internal
       */
 diff --git a/dist/types/provider/code.d.ts b/dist/types/provider/code.d.ts
-index 3aa567060b27f491ac5a51f38bc02b08ac67bb81..21bd23fa0a25c737cc880bfcc020ea4f23581763 100644
+index 3aa567060b27f491ac5a51f38bc02b08ac67bb81..acfe5e9e906fa644a67621a63e0a6741ae9405fb 100644
 --- a/dist/types/provider/code.d.ts
 +++ b/dist/types/provider/code.d.ts
-@@ -6,6 +6,27 @@ export interface CodeProviderConfig<Claims extends Record<string, string> = Reco
+@@ -6,6 +6,33 @@ export interface CodeProviderConfig<Claims extends Record<string, string> = Reco
       * @default 6
       */
      length?: number;
@@ -593,10 +639,16 @@ index 3aa567060b27f491ac5a51f38bc02b08ac67bb81..21bd23fa0a25c737cc880bfcc020ea4f
 +     * `AUTH CODE SENDS HALF`. No ceiling when unset.
 +     */
 +    dailySends?: number;
++    /**
++     * tvseri.es patch: a code the app picks for a claim and the sign-in's
++     * client instead of a random one (undefined: a random one). Nothing is
++     * sent for it.
++     */
++    fixedCode?: (claims: Claims, clientID: string | undefined) => Promise<string | undefined> | string | undefined;
      /**
       * The request handler to generate the UI for the code flow.
       *
-@@ -46,7 +67,8 @@ export type CodeProviderState = {
+@@ -46,7 +73,8 @@ export type CodeProviderState = {
  } | {
      type: "code";
      resend?: boolean;
@@ -606,7 +658,7 @@ index 3aa567060b27f491ac5a51f38bc02b08ac67bb81..21bd23fa0a25c737cc880bfcc020ea4f
      claims: Record<string, string>;
  };
  /**
-@@ -56,6 +78,11 @@ export type CodeProviderState = {
+@@ -56,6 +84,11 @@ export type CodeProviderState = {
   * | ----- | ----------- |
   * | `invalid_code` | The code is invalid. |
   * | `invalid_claim` | The _claim_, email or phone number, is invalid. |
@@ -618,7 +670,7 @@ index 3aa567060b27f491ac5a51f38bc02b08ac67bb81..21bd23fa0a25c737cc880bfcc020ea4f
   */
  export type CodeProviderError = {
      type: "invalid_code";
-@@ -63,6 +90,16 @@ export type CodeProviderError = {
+@@ -63,6 +96,16 @@ export type CodeProviderError = {
      type: "invalid_claim";
      key: string;
      value: string;

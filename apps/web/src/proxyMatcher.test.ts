@@ -23,11 +23,11 @@ const READS_SESSION =
 const ADAPTER = path.join(API_DIR, 'handlers.ts');
 
 /**
- * The native app's adapter (`app/api/app/_lib/appRoute.ts`) reads a Bearer
- * token, never the cookie: deliberately not in `READS_SESSION`, and its
+ * The native app's adapters (`app/api/app/_lib/appRoute.ts`) read a Bearer
+ * token, never the cookie: deliberately not in `READS_SESSION`, and their
  * routes must never run the proxy (below)
  */
-const APP_ROUTE = /\bappRoute\(/;
+const APP_ROUTE = /\b(?:appRoute|publicAppRoute)\(/;
 
 function filesMatching(dir: string, pattern: RegExp): ReadonlyArray<string> {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -121,7 +121,9 @@ describe('proxy matcher', () => {
     ['the display cookie', { __tvseries_user: 'juno' }],
     ['no cookie', {}],
   ])('never runs before /api/app/*, with %s', (_, cookies) => {
-    expect(appUrls).toContain('/api/app/me');
+    expect(appUrls).toEqual(
+      expect.arrayContaining(['/api/app/me', '/api/app/search']),
+    );
     for (const url of [
       '/api/app',
       '/api/app/home',

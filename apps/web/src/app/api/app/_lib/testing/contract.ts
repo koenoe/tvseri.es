@@ -1,6 +1,17 @@
 import path from 'node:path';
 
-import { AppErrorSchema, AppMeSchema } from '@tvseri.es/schemas';
+import {
+  AppCreditsSchema,
+  AppEpisodeSchema,
+  AppErrorSchema,
+  AppHomeSchema,
+  AppMeDeletedSchema,
+  AppMeSchema,
+  AppSearchSchema,
+  AppSeasonSchema,
+  AppSeriesMeSchema,
+  AppSeriesSchema,
+} from '@tvseri.es/schemas';
 import * as v from 'valibot';
 import { expect } from 'vitest';
 
@@ -10,8 +21,16 @@ import { expect } from 'vitest';
  * (`error` holds the failed answers every endpoint shares).
  */
 export const APP_CONTRACT = {
+  credits: AppCreditsSchema,
+  episode: AppEpisodeSchema,
   error: AppErrorSchema,
+  home: AppHomeSchema,
   me: AppMeSchema,
+  'me-delete': AppMeDeletedSchema,
+  search: AppSearchSchema,
+  season: AppSeasonSchema,
+  series: AppSeriesSchema,
+  'series-me': AppSeriesMeSchema,
 } as const;
 
 type AppEndpoint = keyof typeof APP_CONTRACT;

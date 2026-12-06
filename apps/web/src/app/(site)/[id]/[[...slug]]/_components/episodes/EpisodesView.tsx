@@ -13,7 +13,7 @@ import {
   wallReducer,
 } from '@/lib/series/episodes/wall';
 import type { ShowSeasonEpisodes } from '@/lib/series/seasonEpisodes';
-import type { ShowSeason } from '../../_lib/show';
+import type { ShowSeason } from '@/lib/series/showSummary';
 import EpisodesError from './EpisodesError';
 import { WallSkeleton } from './EpisodesSkeleton';
 import FocusWall from './FocusWall';

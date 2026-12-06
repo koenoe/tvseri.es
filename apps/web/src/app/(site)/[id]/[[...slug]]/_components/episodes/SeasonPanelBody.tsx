@@ -5,9 +5,8 @@ import { useLayoutEffect, useRef } from 'react';
 import { searchGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { keepInView } from '@/lib/dom/keepInView';
-
+import { optionId } from '@/lib/series/episodes/panelRows';
 import ContinueRow from './ContinueRow';
-import { optionId } from './panelRows';
 import { centreRow } from './popoverPlacement';
 import type { SeasonPanelProps } from './SeasonPanel';
 import SeasonRow from './SeasonRow';

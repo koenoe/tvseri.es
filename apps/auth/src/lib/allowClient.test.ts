@@ -38,11 +38,13 @@ const preview = createAllowClient({
 
 const WEBSITE = 'https://www.example.com/api/auth/callback';
 const DASHBOARD = 'https://dashboard.example.com/';
+const IOS = 'https://www.example.com/sign-in/ios';
 
 describe('createAllowClient', () => {
   it.each([
     ['the website callback', 'website', WEBSITE],
     ['the dashboard', 'dashboard', DASHBOARD],
+    ['the iOS app’s https callback', 'ios', IOS],
   ])('allows %s', async (_, client, uri) => {
     expect(await production(...authorize(client, uri))).toBe(true);
   });
@@ -65,6 +67,16 @@ describe('createAllowClient', () => {
     ['userinfo', 'website', 'https://user@www.example.com/api/auth/callback'],
     ['a port', 'website', 'https://www.example.com:8443/api/auth/callback'],
     ['the other client’s URI', 'dashboard', WEBSITE],
+    ['the website’s callback for the app', 'ios', WEBSITE],
+    ['the app’s callback for the website', 'website', IOS],
+    ['a path under the app’s callback', 'ios', `${IOS}/x`],
+    ['a trailing slash on the app’s callback', 'ios', `${IOS}/`],
+    [
+      'the app’s callback on the dashboard host',
+      'ios',
+      'https://dashboard.example.com/sign-in/ios',
+    ],
+    ['a query on the app’s callback', 'ios', `${IOS}?x=1`],
     ['an unknown client', 'mobile', WEBSITE],
     ['an inherited property as client', 'toString', WEBSITE],
     ['not a URL', 'website', 'not a url'],
@@ -95,6 +107,29 @@ describe('createAllowClient', () => {
     ).toBe(true);
     // The stage's own domain only
     expect(await preview(...authorize('website', WEBSITE))).toBe(false);
+  });
+
+  it('never takes a local callback for the app, off production either', async () => {
+    expect(
+      await preview(...authorize('ios', 'http://localhost:3000/sign-in/ios')),
+    ).toBe(false);
+    expect(
+      await preview(
+        ...authorize('ios', 'https://www.pr-1.dev.example.com/sign-in/ios'),
+      ),
+    ).toBe(true);
+  });
+
+  it.each([
+    ['the website', 'website', WEBSITE, 'google', true],
+    ['the website', 'website', WEBSITE, 'code', true],
+    ['the app', 'ios', IOS, 'code', true],
+    ['the app', 'ios', IOS, 'google', false],
+    ['the app', 'ios', IOS, '__proto__', false],
+  ])('for %s, provider=%s is %s', async (_, client, uri, provider, allowed) => {
+    expect(await production(...authorize(client, uri, { provider }))).toBe(
+      allowed,
+    );
   });
 
   it.each([

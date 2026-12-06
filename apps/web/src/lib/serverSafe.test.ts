@@ -4,14 +4,20 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * The series page's rules and wording, which route handlers (`/api/app/*`)
- * compose into their answers as well as the pages. Each must import in a
- * server context: no `'use client'` file, no React, Next, zustand or Motion,
- * no component or stylesheet anywhere in what it imports at runtime. Type
- * imports are erased, so they don't count.
+ * The series page's and Home's rules and wording, which route handlers
+ * (`/api/app/*`) compose into their answers as well as the pages. Each must
+ * import in a server context: no `'use client'` file, no React, Next,
+ * zustand or Motion, no component or stylesheet anywhere in what it imports
+ * at runtime. Type imports are erased, so they don't count.
  */
 const MODULES = {
   'components/remote/keys': () => import('@/components/remote/keys'),
+  'lib/home/genres': () => import('@/lib/home/genres'),
+  'lib/home/homeCopy': () => import('@/lib/home/homeCopy'),
+  'lib/home/pickWhy': () => import('@/lib/home/pickWhy'),
+  'lib/home/premiereFormat': () => import('@/lib/home/premiereFormat'),
+  'lib/home/releaseLine': () => import('@/lib/home/releaseLine'),
+  'lib/home/slide': () => import('@/lib/home/slide'),
   'lib/marking/controlState': () => import('@/lib/marking/controlState'),
   'lib/marking/copy': () => import('@/lib/marking/copy'),
   'lib/marking/history/chips': () => import('@/lib/marking/history/chips'),
@@ -19,14 +25,21 @@ const MODULES = {
   'lib/marking/recordStubText': () => import('@/lib/marking/recordStubText'),
   'lib/marking/upNext': () => import('@/lib/marking/upNext'),
   'lib/marking/upTo': () => import('@/lib/marking/upTo'),
+  'lib/search/sections': () => import('@/lib/search/sections'),
+  'lib/series/episodes/episodeSteps': () =>
+    import('@/lib/series/episodes/episodeSteps'),
   'lib/series/episodes/facts': () => import('@/lib/series/episodes/facts'),
   'lib/series/episodes/format': () => import('@/lib/series/episodes/format'),
   'lib/series/episodes/marks': () => import('@/lib/series/episodes/marks'),
+  'lib/series/episodes/panelRows': () =>
+    import('@/lib/series/episodes/panelRows'),
   'lib/series/episodes/wall': () => import('@/lib/series/episodes/wall'),
+  'lib/series/infoFacts': () => import('@/lib/series/infoFacts'),
   'lib/series/progress/progressLine': () =>
     import('@/lib/series/progress/progressLine'),
   'lib/series/progress/progressMap': () =>
     import('@/lib/series/progress/progressMap'),
+  'lib/series/showSummary': () => import('@/lib/series/showSummary'),
 } as const;
 
 const SRC = path.resolve(import.meta.dirname, '..');

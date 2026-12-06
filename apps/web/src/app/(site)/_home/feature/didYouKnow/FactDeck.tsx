@@ -1,14 +1,18 @@
 'use client';
 
+import * as m from 'motion/react-m';
 import { type ReactNode, useState } from 'react';
 
+import MaxMotion from '@/components/motion/MaxMotion';
 import { TEXT_ARRIVAL_GROUP } from '@/components/motion/textArrival';
+import { deckSwipe } from '@/components/ui/dots/deckSwipe';
 import { dotLabels } from '@/components/ui/dots/dotLabels';
+import { stepWithin } from '@/components/ui/dots/dotWindow';
 import PageDots from '@/components/ui/dots/PageDots';
 import { infoGlyph } from '@/components/ui/icon/glyphs';
 import MomentLabel from '@/components/ui/title/MomentLabel';
 import cn from '@/lib/cn';
-import { FEATURE_TITLE } from '../../homeCopy';
+import { FEATURE_TITLE } from '@/lib/home/homeCopy';
 import { DECK, DECK_DOTS, DECK_LABEL } from './layout';
 
 /** The slides are on the page already: nothing to warm before a press */
@@ -17,8 +21,9 @@ const NOTHING_TO_WARM = () => undefined;
 /**
  * Did you know's deck: the facts stacked in one place, one shown, its text
  * rising in just behind the picture, as the favourites accordion's does. Hidden
- * facts are inert (out of the tab order). The slides are rendered on the
- * server; this island only holds the index.
+ * facts are inert (out of the tab order). On a phone a sideways swipe moves
+ * one fact, stopping at the ends as the dots do (`deckSwipe`). The slides are
+ * rendered on the server; this island only holds the index.
  */
 export default function FactDeck({
   sentences,
@@ -39,53 +44,66 @@ export default function FactDeck({
     setAnnounced(sentences[index] ?? '');
   };
   const labels = dotLabels(titles);
+  const swipe = deckSwipe((step) => {
+    const next = stepWithin(shown, step, slides.length);
+    if (next !== shown) {
+      show(next);
+    }
+  });
+  // The swipe is a pan gesture: domMax (MaxMotion)
   return (
-    <section aria-label={FEATURE_TITLE['did-you-know']} className={DECK}>
-      <MomentLabel
-        className={DECK_LABEL}
-        glyph={infoGlyph}
-        title={FEATURE_TITLE['did-you-know']}
-      />
-      {/* A region that is always there: one that appears with its text is
-          not reliably announced */}
-      <p aria-live="polite" className="sr-only">
-        {announced}
-      </p>
-      {slides.map((slide, index) => {
-        const on = index === shown;
-        const off = !on;
-        // `data-shown`: the slide's text arrives behind the picture
-        // (`TEXT_ARRIVAL`)
-        const layer = cn(
-          TEXT_ARRIVAL_GROUP,
-          '[grid-area:1/1] transition-opacity duration-500',
-          on ? 'opacity-100' : 'opacity-0',
-        );
-        return (
-          <div
-            aria-hidden={off}
-            className={layer}
-            data-shown={on}
-            inert={off}
-            key={index}
-          >
-            {slide}
+    <MaxMotion>
+      <m.section
+        aria-label={FEATURE_TITLE['did-you-know']}
+        className={DECK}
+        {...swipe}
+      >
+        <MomentLabel
+          className={DECK_LABEL}
+          glyph={infoGlyph}
+          title={FEATURE_TITLE['did-you-know']}
+        />
+        {/* A region that is always there: one that appears with its text is
+            not reliably announced */}
+        <p aria-live="polite" className="sr-only">
+          {announced}
+        </p>
+        {slides.map((slide, index) => {
+          const on = index === shown;
+          const off = !on;
+          // `data-shown`: the slide's text arrives behind the picture
+          // (`TEXT_ARRIVAL`)
+          const layer = cn(
+            TEXT_ARRIVAL_GROUP,
+            '[grid-area:1/1] transition-opacity duration-500',
+            on ? 'opacity-100' : 'opacity-0',
+          );
+          return (
+            <div
+              aria-hidden={off}
+              className={layer}
+              data-shown={on}
+              inert={off}
+              key={index}
+            >
+              {slide}
+            </div>
+          );
+        })}
+        {slides.length > 1 ? (
+          <div className={DECK_DOTS}>
+            <PageDots
+              current={shown}
+              label="Facts"
+              labels={labels}
+              onIntent={NOTHING_TO_WARM}
+              onSelect={show}
+              tipAlign="start-until-lg"
+              titles={titles}
+            />
           </div>
-        );
-      })}
-      {slides.length > 1 ? (
-        <div className={DECK_DOTS}>
-          <PageDots
-            current={shown}
-            label="Facts"
-            labels={labels}
-            onIntent={NOTHING_TO_WARM}
-            onSelect={show}
-            tipAlign="start-until-lg"
-            titles={titles}
-          />
-        </div>
-      ) : null}
-    </section>
+        ) : null}
+      </m.section>
+    </MaxMotion>
   );
 }

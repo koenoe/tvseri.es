@@ -1,3 +1,4 @@
+import Badge from '@/components/ui/button/Badge';
 import { Ghost, PULSE } from '@/components/ui/ghost/ghosts';
 import { eyeGlyph, usersGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
@@ -12,6 +13,7 @@ import { readProfileCounts } from '@/lib/profile/counts';
 import profilePath from '@/lib/routing/profilePath';
 import { loadFollowState } from '../../_data/follow';
 import type { Profile } from '../../_data/profile';
+import { CIRCLE_COPY } from '../../_lib/circleCopy';
 import EpisodesCount from './EpisodesCount';
 import FinishedCount from './FinishedCount';
 import FollowersCount from './FollowersCount';
@@ -20,6 +22,13 @@ const LINES = 'flex flex-col gap-3';
 const LINES_GHOST = `${LINES} ${PULSE}`;
 const COMPACT_LINE_GHOST = `flex h-5 items-center ${PULSE}`;
 const COMPACT_COUNT_GHOST = `h-[13px] w-48 rounded-4 ${GHOST_FILL}`;
+
+/**
+ * The Circle's "Follows you" pill (the owner follows the viewer). Its 22px
+ * overhangs the 17px line instead of growing it, so the line keeps its
+ * placeholder's height when the pill streams in.
+ */
+const FOLLOWS_YOU = '-my-1';
 
 export function IdentityMetaSkeleton() {
   return (
@@ -72,7 +81,11 @@ export default async function IdentityMeta({
             />
           </span>
         )}
-        {followsYou ? <FollowsYou /> : null}
+        {followsYou ? (
+          <Badge className={FOLLOWS_YOU} variant="relation">
+            {CIRCLE_COPY.followsYou}
+          </Badge>
+        ) : null}
       </IdentityLinkLine>
     </>
   );
@@ -115,15 +128,6 @@ export async function CompactIdentityMeta({
           profile.user.username,
         )}
       </span>
-    </span>
-  );
-}
-
-/** "Follows you": the owner follows the viewer */
-function FollowsYou() {
-  return (
-    <span className="ml-1 inline-flex shrink-0 items-center rounded-[5px] bg-black/10 px-[7px] py-0.5 text-[10px] font-medium whitespace-nowrap text-white/60">
-      Follows you
     </span>
   );
 }

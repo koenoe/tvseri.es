@@ -1,0 +1,194 @@
+{
+  "airDateText": "Jun 23, 2022",
+  "code": "S01E08",
+  "credits": [
+    {
+      "people": [
+        {
+          "id": 298401,
+          "image": "",
+          "name": "Christopher Storer",
+          "role": ""
+        }
+      ],
+      "role": "Directed by"
+    },
+    {
+      "people": [
+        {
+          "id": 298401,
+          "image": "",
+          "name": "Christopher Storer",
+          "role": ""
+        },
+        {
+          "id": 909461,
+          "image": "",
+          "name": "Joanna Calo",
+          "role": ""
+        }
+      ],
+      "role": "Written by"
+    },
+    {
+      "people": [
+        {
+          "id": 1646864,
+          "image": "",
+          "name": "Matty Matheson",
+          "role": "Neil Fak"
+        },
+        {
+          "id": 1472895,
+          "image": "",
+          "name": "Edwin Lee Gibson",
+          "role": "Ebraheim"
+        },
+        {
+          "id": 19498,
+          "image": "https://assets.test/img/ep_p_bernthal.jpg",
+          "name": "Jon Bernthal",
+          "role": "Michael Berzatto"
+        },
+        {
+          "id": 74949,
+          "image": "",
+          "name": "Joel McHale",
+          "role": "David Fields"
+        },
+        {
+          "id": 1573273,
+          "image": "https://assets.test/img/ep_p_witaske.jpg",
+          "name": "Chris Witaske",
+          "role": "Pete Katinsky"
+        },
+        {
+          "id": 2109071,
+          "image": "",
+          "name": "Carmen Christopher",
+          "role": "Chester"
+        },
+        {
+          "id": 87220,
+          "image": "",
+          "name": "Brian Boland",
+          "role": "Guard #1"
+        },
+        {
+          "id": 1531587,
+          "image": "",
+          "name": "Corey Hendrix",
+          "role": "Gary 'Sweeps' Woods"
+        },
+        {
+          "id": 1776583,
+          "image": "",
+          "name": "Richard Esteras",
+          "role": "Manny"
+        }
+      ],
+      "role": "Guest starring"
+    },
+    {
+      "people": [
+        {
+          "id": 206905,
+          "image": "https://assets.test/img/ep_p_white.jpg",
+          "name": "Jeremy Allen White",
+          "role": "Carmen ‘Carmy’ Berzatto"
+        },
+        {
+          "id": 21042,
+          "image": "https://assets.test/img/ep_p_mossbachrach.jpg",
+          "name": "Ebon Moss-Bachrach",
+          "role": "Richard ‘Richie’ Jerimovich"
+        },
+        {
+          "id": 2195140,
+          "image": "https://assets.test/img/ep_p_edebiri.jpg",
+          "name": "Ayo Edebiri",
+          "role": "Sydney Adamu"
+        },
+        {
+          "id": 2320708,
+          "image": "https://assets.test/img/ep_p_boyce.jpg",
+          "name": "Lionel Boyce",
+          "role": "Marcus Brooks"
+        },
+        {
+          "id": 1240486,
+          "image": "https://assets.test/img/ep_p_elliott.jpg",
+          "name": "Abby Elliott",
+          "role": "Natalie ‘Sugar’ Berzatto"
+        },
+        {
+          "id": 1646864,
+          "image": "https://assets.test/img/ep_p_matheson.jpg",
+          "name": "Matty Matheson",
+          "role": "Neil Fak"
+        },
+        {
+          "id": 59693,
+          "image": "https://assets.test/img/ep_p_colonzayas.jpg",
+          "name": "Liza Colón-Zayas",
+          "role": "Tina Marrero"
+        },
+        {
+          "id": 17485,
+          "image": "https://assets.test/img/ep_p_platt.jpg",
+          "name": "Oliver Platt",
+          "role": "Uncle Jimmy ’Cicero’ Kalinowski"
+        }
+      ],
+      "role": "Starring"
+    },
+    {
+      "people": [
+        {
+          "id": 940271,
+          "image": "",
+          "name": "Andrew Wehde",
+          "role": ""
+        }
+      ],
+      "role": "Director of photography"
+    },
+    {
+      "people": [
+        {
+          "id": 576562,
+          "image": "",
+          "name": "Joanna Naugle",
+          "role": ""
+        }
+      ],
+      "role": "Edited by"
+    }
+  ],
+  "description": "Invented summary of episode 8: the crew gets ready for an unusually busy service while an old argument comes back to the table, and nobody can agree on what to cook for the night.",
+  "episodeNumber": 8,
+  "mark": "watched",
+  "next": {
+    "episodeNumber": 1,
+    "seasonNumber": 2
+  },
+  "position": "Episode 8 of 8",
+  "previous": {
+    "episodeNumber": 7,
+    "seasonNumber": 1
+  },
+  "rating": {
+    "rated": true,
+    "text": "9.2 IMDb"
+  },
+  "record": {
+    "at": 1731443460000,
+    "text": "Watched {when}"
+  },
+  "runtime": "48m",
+  "season": "Season 1",
+  "seasonNumber": 1,
+  "still": "https://assets.test/img/ep_s1e8.jpg",
+  "sub": null,
+  "title": "Braciole"
+}

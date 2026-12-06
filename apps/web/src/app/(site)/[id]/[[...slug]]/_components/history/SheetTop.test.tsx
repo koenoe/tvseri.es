@@ -7,10 +7,9 @@ import MarkingProvider, {
   useMarkingStoreApi,
 } from '@/lib/marking/MarkingProvider';
 import type { MarkingStoreApi } from '@/lib/marking/store';
-
+import type { ShowSummary } from '@/lib/series/showSummary';
 import { closeDialogs, useDialogs } from '../../_lib/dialogs';
 import ShowProvider from '../../_lib/ShowProvider';
-import type { ShowSummary } from '../../_lib/show';
 import SheetTop from './SheetTop';
 import { SHEET_MODE_KEY } from './sheetMode';
 import { createSheetUi, SheetUiContext } from './sheetUi';

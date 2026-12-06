@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 
 import { fakeGoogleKey } from '../../src/testing/fakeGoogle';
 import { authorizeUrl, createTestApp } from '../../src/testing/testApp';
+import { doorFor } from '../../src/ui/door';
 import { htmlPage } from '../../src/ui/page';
 import { StartPage } from '../../src/ui/start';
 
@@ -53,6 +54,7 @@ export function createHarness(origin: string) {
       .get('/__test/start-4', () =>
         htmlPage(
           StartPage({
+            door: doorFor(`${origin}/site`, undefined),
             providers: {
               apple: 'apple',
               code: 'code',
@@ -60,7 +62,6 @@ export function createHarness(origin: string) {
               github: 'github',
               google: 'google',
             },
-            site: `${origin}/site`,
           }),
         ),
       )

@@ -6,8 +6,14 @@ import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import TileLink from '@/components/ui/tile/TileLink';
 import TitleArt from '@/components/ui/title/TitleArt';
+import {
+  countdownChip,
+  countdownDate,
+  countdownFill,
+  countdownSeason,
+  countdownUnit,
+} from '@/lib/home/premiereFormat';
 import showPath from '@/lib/routing/showPath';
-
 import {
   COUNTDOWN_BODY,
   COUNTDOWN_COUNT,
@@ -18,13 +24,6 @@ import {
   COUNTDOWN_TRACK,
   COUNTDOWN_UNIT,
 } from './countdownLayout';
-import {
-  countdownChip,
-  countdownDate,
-  countdownFill,
-  countdownSeason,
-  countdownUnit,
-} from './format';
 
 export default function CountdownBody({
   premiere,

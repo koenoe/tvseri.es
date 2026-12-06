@@ -13,7 +13,7 @@ import { LaneGhost as BaseLaneGhost } from '@/components/ui/lane/Lane';
 import { HOME_LANE } from '@/components/ui/lane/laneLooks';
 import UpNextCardGhost from '@/components/up-next/UpNextCardGhost';
 import cn from '@/lib/cn';
-import { HOME_TITLE } from '../homeCopy';
+import { HOME_TITLE } from '@/lib/home/homeCopy';
 
 import {
   CONTINUE_HEAD,

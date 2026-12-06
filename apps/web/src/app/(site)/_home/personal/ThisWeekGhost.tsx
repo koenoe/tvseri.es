@@ -6,7 +6,7 @@ import RowFrame from '@/components/ui/row/RowFrame';
 import RowHeader from '@/components/ui/row/RowHeader';
 import { RowLinkGhost } from '@/components/ui/row/RowLink';
 import cn from '@/lib/cn';
-import { HOME_SUBTITLE, HOME_TITLE } from '../homeCopy';
+import { HOME_SUBTITLE, HOME_TITLE } from '@/lib/home/homeCopy';
 
 import {
   PHONE_SHOWN,

@@ -7,7 +7,7 @@ import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
 import type { SeriesBase } from '@/lib/marking/types';
 
-import { seasonName } from './panelRows';
+import { seasonName } from '@/lib/series/episodes/panelRows';
 import useSeasonSelect, { panel } from './useSeasonSelect';
 
 /**

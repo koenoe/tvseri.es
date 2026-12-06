@@ -32,7 +32,8 @@ export const SITE_URL =
  * production, like `createAllowClient`.
  */
 export const CLIENT_ORIGINS: readonly string[] = [
-  ...Object.values(CLIENTS).map(({ host }) => `https://${host}`),
+  // The website and the iOS app share www
+  ...new Set(Object.values(CLIENTS).map(({ host }) => `https://${host}`)),
   ...(IS_PRODUCTION ? [] : ['http://localhost:*', 'http://127.0.0.1:*']),
 ];
 

@@ -1,6 +1,6 @@
+import { bingeChoices } from '@/lib/home/bingeChoices';
 import { FIXTURE_TODAY } from '../../../../../../e2e/fixtures/home/base.ts';
 import { FEATURES } from '../../../../../../e2e/fixtures/home/feature.ts';
-import { bingeChoices } from '../../../_home/feature/binge/choices';
 import Feature from '../../../_home/feature/Feature';
 import { FeatureSkeleton } from '../../../_home/Skeletons';
 

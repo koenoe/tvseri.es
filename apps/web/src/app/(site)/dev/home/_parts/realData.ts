@@ -16,9 +16,9 @@ import type { FeatureKind, ToyKind } from '@tvseri.es/utils';
 import { cookieViewer } from '@/auth/viewerContext';
 import { apiFetch } from '@/lib/api/client';
 
-import { isInApiWindow } from '../../../_home/data/day';
+import { isInApiWindow } from '@/lib/home/day';
+import { onDay } from '@/lib/home/premiereDays';
 import { getIfYouLiked, viewerSession } from '../../../_home/data/personal';
-import { onDay } from '../../../_home/data/premiereDays';
 
 /**
  * The dev preview's reads (next dev only): the API's real answers, asked

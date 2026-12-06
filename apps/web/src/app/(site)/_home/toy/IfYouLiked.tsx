@@ -2,9 +2,9 @@ import type { BecauseYouWatched } from '@tvseri.es/schemas';
 
 import { domeGlyph } from '@/components/ui/icon/glyphs';
 import MomentLabel from '@/components/ui/title/MomentLabel';
+import { HOME_TITLE } from '@/lib/home/homeCopy';
 import { MomentFrame } from '../feature/Moment';
 import { PAGE_COLUMN } from '../frame';
-import { HOME_TITLE } from '../homeCopy';
 import { subline } from './if-you-liked/copy';
 import LikedPick from './if-you-liked/LikedPick';
 import LikedSource from './if-you-liked/LikedSource';

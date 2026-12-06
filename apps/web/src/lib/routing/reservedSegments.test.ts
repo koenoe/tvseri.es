@@ -14,10 +14,20 @@ import {
 
 const APP_DIR = path.resolve(import.meta.dirname, '../../app');
 
-/** Top-level URL segments of the app router: route groups are flattened, private folders skipped. */
+/**
+ * Top-level URL segments of the app router: route groups are flattened,
+ * private folders skipped, and so are dot folders (`.well-known`): the 404
+ * rewrite's first-segment class `[^/._\\[]` never matches a segment that
+ * starts with a dot, so they need no reserving.
+ */
 function topLevelSegments(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && !entry.name.startsWith('_'))
+    .filter(
+      (entry) =>
+        entry.isDirectory() &&
+        !entry.name.startsWith('_') &&
+        !entry.name.startsWith('.'),
+    )
     .flatMap((entry) =>
       entry.name.startsWith('(') && entry.name.endsWith(')')
         ? topLevelSegments(path.join(dir, entry.name))

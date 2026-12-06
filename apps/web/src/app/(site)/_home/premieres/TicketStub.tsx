@@ -1,6 +1,6 @@
 import cn from '@/lib/cn';
 
-import { ticketStub } from './format';
+import { ticketStub } from '@/lib/home/premiereFormat';
 
 type Props = Readonly<{
   daysAway: number;

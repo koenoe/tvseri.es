@@ -3,11 +3,13 @@ import type { TvSeries } from '@tvseri.es/schemas';
 import { nextEpisode } from '@/lib/marking/progress';
 import SeedSeries from '@/lib/marking/SeedSeries';
 import { seedToBase } from '@/lib/marking/state';
-
-import { loadWallEpisodes } from '../../_data/loaders';
+import {
+  defaultSeasonNumber,
+  seasonFromQuery,
+} from '@/lib/series/episodes/panelRows';
+import { loadWallEpisodes } from '@/lib/series/pageLoaders';
 import { getViewerSeed } from '../../_data/viewerSeed';
 import EpisodesClient from './EpisodesClient';
-import { defaultSeasonNumber, seasonFromQuery } from './panelRows';
 
 export type ShowQuery = Promise<
   Readonly<Record<string, string | string[] | undefined>>

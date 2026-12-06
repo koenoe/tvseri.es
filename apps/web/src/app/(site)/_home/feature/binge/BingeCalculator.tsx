@@ -9,15 +9,14 @@ import {
   variantHourglassGlyph,
 } from '@/components/ui/icon/glyphs';
 import MomentLabel from '@/components/ui/title/MomentLabel';
+import type { BingeChoice } from '@/lib/home/bingeChoices';
+import { FEATURE_TITLE } from '@/lib/home/homeCopy';
 import showPath from '@/lib/routing/showPath';
 import { useLocalDay } from '@/lib/viewer/useLocalDay';
-import { FEATURE_TITLE } from '../../homeCopy';
-
 import BingeControls from './BingeControls';
 import BingeHead from './BingeHead';
 import BingeHero from './BingeHero';
 import BingeLadder from './BingeLadder';
-import type { BingeChoice } from './choices';
 import {
   BINGE_CARD,
   BINGE_INTRO,

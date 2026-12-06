@@ -4,7 +4,7 @@ import { PANEL_GLASS } from '@/components/ui/glass/glass';
 import cn from '@/lib/cn';
 import { peopleCount } from '@/lib/series/castAndCrew';
 
-import type { ShowCast } from '../../_data/loaders';
+import type { ShowCast } from '@/lib/series/pageLoaders';
 import CastSheetButton from './CastSheetButton';
 
 /** Phones only: the desktop row takes over from md */

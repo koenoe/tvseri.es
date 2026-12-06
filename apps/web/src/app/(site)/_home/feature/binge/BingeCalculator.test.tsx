@@ -2,9 +2,8 @@
 
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-
+import type { BingeChoice } from '@/lib/home/bingeChoices';
 import BingeCalculator from './BingeCalculator';
-import type { BingeChoice } from './choices';
 
 const show = (id: number, title: string, seasons: number[]): BingeChoice => ({
   id,

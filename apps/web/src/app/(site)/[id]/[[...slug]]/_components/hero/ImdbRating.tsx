@@ -2,16 +2,9 @@ import { starGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import { isUnavailable } from '@/lib/cache/unavailable';
-import { formatScore } from '@/lib/format/rating';
+import { formatScore, formatVotes } from '@/lib/format/rating';
 
-import { loadRating } from '../../_data/loaders';
-
-const votesFormat = new Intl.NumberFormat('en', {
-  maximumFractionDigits: 1,
-  notation: 'compact',
-});
-
-const formatVotes = (votes: number) => votesFormat.format(votes);
+import { loadRating } from '@/lib/series/pageLoaders';
 
 const IMDB_URL = 'https://www.imdb.com/title/';
 

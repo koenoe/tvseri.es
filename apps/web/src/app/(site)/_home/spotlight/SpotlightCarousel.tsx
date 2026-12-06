@@ -4,7 +4,7 @@ import * as m from 'motion/react-m';
 import type { ComponentProps } from 'react';
 import MaxMotion from '@/components/motion/MaxMotion';
 import TileLink from '@/components/ui/tile/TileLink';
-
+import type { Slide } from '@/lib/home/slide';
 import {
   spotlightLineText,
   useSpotlightLines,
@@ -16,7 +16,6 @@ import {
   type SpotlightPreview,
   useSpotlightPreview,
 } from './SpotlightPreviewContext';
-import type { Slide } from './slide';
 import { SPOTLIGHT_STAGE, SPOTLIGHT_TEXT_FRAME } from './slideFrame';
 import type { StageLayer } from './stage';
 import useBackdrops from './useBackdrops';
@@ -24,9 +23,6 @@ import useHomeGround from './useHomeGround';
 import useSharedStart from './useSharedStart';
 import useSlideshow from './useSlideshow';
 import useStage from './useStage';
-
-/** No vertical scroll is lost to the swipe */
-const PAN_STYLE = { touchAction: 'pan-y' } as const;
 
 type Layers = Readonly<{
   layers: ReadonlyArray<StageLayer>;
@@ -158,7 +154,6 @@ export default function SpotlightCarousel({
         className={SPOTLIGHT_STAGE}
         data-slot="spotlight"
         ref={attach}
-        style={PAN_STYLE}
         {...slideshow.handlers}
       >
         {/* not clipped: each slide's ambient glow runs past the stage, under the rows (HomeView) */}

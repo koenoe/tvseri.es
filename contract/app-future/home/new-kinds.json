@@ -1,0 +1,35 @@
+{
+  "day": "2026-11-12",
+  "layout": "wide",
+  "sections": [
+    {
+      "failed": false,
+      "items": [
+        {
+          "airDate": "",
+          "backdrop": "",
+          "color": "",
+          "facts": ["2025", "1 season"],
+          "id": 225171,
+          "label": "",
+          "line": "",
+          "logo": "",
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_pluribus_p.jpg",
+          "rating": "8.4",
+          "title": "Pluribus"
+        }
+      ],
+      "kind": "watch-party",
+      "subtitle": "",
+      "title": "Watch together"
+    },
+    {
+      "failed": false,
+      "items": [],
+      "kind": "top-picks",
+      "more": "See all",
+      "subtitle": "",
+      "title": "Top Picks for November"
+    }
+  ]
+}

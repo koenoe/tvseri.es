@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import type { Slide } from '@/lib/home/slide';
 import SlideBody from './SlideBody';
-import type { Slide } from './slide';
 
 const SLIDE: Slide = {
   backdrop: '',

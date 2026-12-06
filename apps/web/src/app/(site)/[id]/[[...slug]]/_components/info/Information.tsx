@@ -13,10 +13,14 @@ import { isUnavailable } from '@/lib/cache/unavailable';
 import { seriesSeasons, statusLabel } from '@/lib/format/status';
 import externalHref from '@/lib/routing/externalHref';
 import landingPath, { landingPathFor } from '@/lib/routing/landingPath';
-
+import {
+  airedRange,
+  episodesFact,
+  INFO_LABELS,
+  runtimeRange,
+} from '@/lib/series/infoFacts';
 import { loadRuntimes } from '@/lib/series/loaders';
 import { INFORMATION_GRID } from '../frames';
-import { airedRange, episodesFact, runtimeRange } from './infoFacts';
 import NextSeason from './NextSeason';
 
 function Item({
@@ -138,20 +142,24 @@ export default function Information({
       <div className={INFORMATION_GRID} data-slot="information">
         <div className="flex flex-col gap-6">
           {series.originalTitle ? (
-            <Item label="Original title">{series.originalTitle}</Item>
+            <Item label={INFO_LABELS.originalTitle}>
+              {series.originalTitle}
+            </Item>
           ) : null}
-          <Item label="Status">{status}</Item>
+          <Item label={INFO_LABELS.status}>{status}</Item>
           {series.nextSeason ? (
-            <Item label="Next season">
+            <Item label={INFO_LABELS.nextSeason}>
               <NextSeason outlook={series.nextSeason} />
             </Item>
           ) : null}
-          {series.type ? <Item label="Type">{series.type}</Item> : null}
-          {aired ? <Item label="Aired">{aired}</Item> : null}
+          {series.type ? (
+            <Item label={INFO_LABELS.type}>{series.type}</Item>
+          ) : null}
+          {aired ? <Item label={INFO_LABELS.aired}>{aired}</Item> : null}
         </div>
         <div className="flex flex-col gap-6">
           {country ? (
-            <Item label="Country of origin">
+            <Item label={INFO_LABELS.country}>
               {countryHref ? (
                 <Link className={link} href={countryHref}>
                   {country.name}
@@ -162,7 +170,7 @@ export default function Information({
             </Item>
           ) : null}
           {series.languages.length > 0 ? (
-            <Item label="Spoken languages">
+            <Item label={INFO_LABELS.languages}>
               {series.languages.map((language, index) => {
                 const href = `/language/${language.code}`;
                 return (
@@ -176,7 +184,7 @@ export default function Information({
               })}
             </Item>
           ) : null}
-          <Item label="Episodes">
+          <Item label={INFO_LABELS.episodes}>
             {episodesFact(series)}
             <Suspense fallback={<RuntimeSkeleton />}>
               <RuntimeRange series={series} />
@@ -185,7 +193,10 @@ export default function Information({
         </div>
         <div className="flex flex-col gap-6">
           {series.network ? (
-            <Item label="Network" logo={Boolean(series.network.logo)}>
+            <Item
+              label={INFO_LABELS.network}
+              logo={Boolean(series.network.logo)}
+            >
               <Network network={series.network} />
             </Item>
           ) : null}

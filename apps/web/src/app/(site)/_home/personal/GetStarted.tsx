@@ -6,11 +6,10 @@ import SectionHead, {
   type SectionHeadLayout,
 } from '@/components/ui/section/SectionHead';
 import cn from '@/lib/cn';
+import { HOME_TITLE } from '@/lib/home/homeCopy';
 import profilePath from '@/lib/routing/profilePath';
 import { HISTORY_APPS_IN_PROSE } from '@/lib/watchSource/inProse';
-
 import { PAGE_COLUMN } from '../frame';
-import { HOME_TITLE } from '../homeCopy';
 import GetStartedStep, { type Step } from './GetStartedStep';
 
 type Props = Readonly<{

@@ -22,10 +22,6 @@ export const ROW_BOXES: RowBoxes = {
   row: `${ROW} grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_auto_auto]`,
 };
 
-/** A relation tag: "Follows you", "It’s you" */
-export const TAG =
-  'inline-flex h-[22px] shrink-0 items-center rounded-6 bg-white/10 px-2 text-[11px] leading-5 font-semibold whitespace-nowrap text-white/85';
-
 /** A row's line under the name (the level, the last line) */
 export const ROW_LINE =
   'flex min-w-0 items-center gap-2 text-meta whitespace-nowrap';

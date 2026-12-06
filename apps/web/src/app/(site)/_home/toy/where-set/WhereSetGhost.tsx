@@ -3,9 +3,9 @@ import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import { TitleArtFoot } from '@/components/ui/title/TitleArt';
 import { titleArt } from '@/components/ui/title/titleArtSpec';
 import cn from '@/lib/cn';
+import { TOY_TITLE } from '@/lib/home/homeCopy';
 import { MomentFrame } from '../../feature/Moment';
 import { PAGE_COLUMN } from '../../frame';
-import { TOY_TITLE } from '../../homeCopy';
 import {
   DETAIL,
   DETAIL_CHIP,

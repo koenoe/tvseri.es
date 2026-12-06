@@ -5,7 +5,7 @@ import RowSkeleton from '@/components/ui/row/RowSkeleton';
 import PosterTile from '@/components/ui/tile/PosterTile';
 import { isUnavailable } from '@/lib/cache/unavailable';
 
-import { loadRecommendations } from '../../_data/loaders';
+import { loadRecommendations } from '@/lib/series/pageLoaders';
 
 const ROW_ID = 'recommendations';
 const TITLE = 'Recommendations';

@@ -1,0 +1,26 @@
+import Foundation
+
+/// Why an `/api/app/*` request gave no answer to draw.
+public enum APIError: Error, Sendable, Equatable {
+    /// The session is over: sign in again.
+    case signedOut
+    /// The auth server or Keychain gave no verdict; the session stays.
+    case authUnavailable
+    /// The API refused the token even after one refresh.
+    case unauthorized
+    /// 426: this build is under the server's minimum; show "Update tvseri.es".
+    case upgradeRequired
+    /// 503, with how long to wait when the server said (`Retry-After`).
+    case serviceUnavailable(retryAfter: Duration?)
+    /// Any other status the client doesn't handle.
+    case unexpectedStatus(Int)
+    /// The request never got an answer (offline, timeout, TLS).
+    case transport(URLError.Code)
+
+    init(_ error: AuthError) {
+        switch error {
+        case .signedOut: self = .signedOut
+        case .unavailable: self = .authUnavailable
+        }
+    }
+}

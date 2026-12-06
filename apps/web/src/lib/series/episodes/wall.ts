@@ -1,10 +1,12 @@
 import { shortCode } from '@tvseri.es/schemas';
+import { formatDuration } from '@tvseri.es/utils';
 
 import { shouldFold } from '@/lib/fold';
 import { codeOf } from '@/lib/marking/progress';
-
+import type { WatchRecord } from '@/lib/marking/types';
 import { formatMonthYear } from './format';
 import {
+  type EpisodeMark,
   fallbackRuntime,
   isWatchedMark,
   type MarkedEpisode,
@@ -291,4 +293,46 @@ export function wallReducer(view: WallView, action: WallAction): WallView {
         openStacks: new Set([...view.openStacks, action.first]),
       };
   }
+}
+
+/**
+ * The Focus tile's context: "6 left in Season 3 · 3h 46m", no time when no
+ * runtime is known (never an invented one)
+ */
+export function focusContext(
+  slot: Pick<Extract<WallSlot, { kind: 'focus' }>, 'left' | 'leftMinutes'>,
+  seasonNumber: number,
+): string {
+  const time =
+    slot.leftMinutes > 0 ? ` · ${formatDuration(slot.leftMinutes)}` : '';
+  return `${slot.left} left in Season ${seasonNumber}${time}`;
+}
+
+/** Where `RecordWords` puts the relative day of a dated watch */
+export const WHEN_SLOT = '{when}';
+
+/**
+ * A record's words: whole, or with `{when}` for the day of a dated watch,
+ * which the reader words against its own now ("Watched {when}" → "Watched
+ * yesterday", `formatWatchedDay` lower case); `at` is that watch
+ */
+export type RecordWords = Readonly<{ text: string; at: number | null }>;
+
+/**
+ * A watched or skipped row's line ("Skipped", "Watched · don’t remember
+ * when", "Watched {when}"); null for an episode with no record
+ */
+export function recordWords(
+  mark: EpisodeMark,
+  record: WatchRecord | undefined,
+): RecordWords | null {
+  if (mark === 'skipped') {
+    return { at: null, text: 'Skipped' };
+  }
+  if (!isWatchedMark(mark)) {
+    return null;
+  }
+  return mark === 'unknown' || record === undefined
+    ? { at: null, text: 'Watched · don’t remember when' }
+    : { at: record.watchedAt, text: `Watched ${WHEN_SLOT}` };
 }

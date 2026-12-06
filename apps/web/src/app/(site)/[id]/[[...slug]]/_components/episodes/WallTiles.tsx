@@ -13,7 +13,7 @@ import { codeOf } from '@/lib/marking/progress';
 import type { WatchRecord } from '@/lib/marking/types';
 import { formatCountdown } from '@/lib/series/episodes/format';
 import type { EpisodeMark } from '@/lib/series/episodes/marks';
-import type { FocusLayout } from '@/lib/series/episodes/wall';
+import { type FocusLayout, focusContext } from '@/lib/series/episodes/wall';
 import type { ShowEpisode } from '@/lib/series/seasonEpisodes';
 import { useClock } from './clock';
 import EyePill from './EyePill';
@@ -58,9 +58,7 @@ export const FocusTile = memo(function FocusTile({
 }: TileProps &
   Readonly<{ layout: FocusLayout; left: number; leftMinutes: number }>) {
   const look = FOCUS[layout];
-  // No time when no runtime is known (never an invented one)
-  const time = leftMinutes > 0 ? ` · ${formatDuration(leftMinutes)}` : '';
-  const context = `${left} left in Season ${episode.seasonNumber}${time}`;
+  const context = focusContext({ left, leftMinutes }, episode.seasonNumber);
   const classes = cn(
     STILL_TILE,
     'flex flex-col',

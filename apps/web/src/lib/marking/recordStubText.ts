@@ -26,6 +26,9 @@ export type RecordStub = Readonly<{
   phone: Readonly<{ line: string }>;
 }>;
 
+/** An episode's record before the viewer has watched it */
+export const NOT_WATCHED = 'Not watched yet';
+
 type Input = Readonly<{
   /** `undefined` until the show is seeded: drawn as not watched. */
   state: EpisodeState | undefined;
@@ -98,10 +101,10 @@ export function toRecordStub({
   return {
     dateAction: 'Add a date',
     desktop: {
-      line: 'Not watched yet',
+      line: NOT_WATCHED,
       sub: isNextUp ? 'Next up' : airLine(airDate, now, timeZone),
     },
-    phone: { line: 'Not watched yet' },
+    phone: { line: NOT_WATCHED },
     pressed: false,
   };
 }

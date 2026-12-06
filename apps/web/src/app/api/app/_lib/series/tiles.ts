@@ -1,0 +1,34 @@
+import 'server-only';
+
+import { episodeCode } from '@tvseri.es/schemas';
+import { formatDuration } from '@tvseri.es/utils';
+
+import { airDay } from '@/lib/format/airDate';
+import { formatAirDate } from '@/lib/series/episodes/format';
+import type { MarkedEpisode } from '@/lib/series/episodes/marks';
+import { recordWords } from '@/lib/series/episodes/wall';
+
+/** "28m", '' when the runtime is unknown (never an invented one) */
+export const runtimeWords = (minutes: number): string =>
+  minutes > 0 ? formatDuration(minutes) : '';
+
+/**
+ * An air date as the app reads it, its calendar day: `YYYY-MM-DD` (the API
+ * sends a midnight UTC instant), '' when it has none
+ */
+export const airDateOf = (airDate: string | undefined): string =>
+  airDate && airDay(airDate) ? airDate.slice(0, 10) : '';
+
+/** An episode as a tile or row of the wall draws it, with the viewer's mark */
+export const toTile = ({ episode, mark, record }: MarkedEpisode) => ({
+  airDate: airDateOf(episode.airDate),
+  airDateText: formatAirDate(episode.airDate ?? ''),
+  code: episodeCode(episode),
+  episodeNumber: episode.episodeNumber,
+  mark,
+  record: recordWords(mark, record),
+  runtime: runtimeWords(episode.runtime),
+  seasonNumber: episode.seasonNumber,
+  still: episode.stillImage ?? '',
+  title: episode.title,
+});

@@ -6,6 +6,7 @@ import {
   AppConfigSchema,
 } from '@tvseri.es/schemas';
 import { cacheLife } from 'next/cache';
+import { unstable_rethrow } from 'next/navigation';
 
 import { apiFetch } from '@/lib/api/client';
 
@@ -21,7 +22,8 @@ export async function readAppConfig(): Promise<AppConfig> {
     const config = await apiFetch('/config', { schema: AppConfigSchema });
     cacheLife('config');
     return config;
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error);
     cacheLife('unavailable');
     return APP_CONFIG_DEFAULTS;
   }

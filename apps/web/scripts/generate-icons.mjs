@@ -224,6 +224,10 @@ const IOS_GLYPHS = [
   ['variant-burst', 13],
   ['plus', 16],
   ['variant-dice', 16],
+  // The series page: Information's outside links at 13 (the web's external
+  // icon); the episode wall's "Show all" fold pill chevron at 15 (FOLD_PILL).
+  ['external', 13],
+  ['chevron-down', 15],
 ];
 
 // Stroke per point size, in viewBox units: the boards' (Guide-Chrome: tabs,
@@ -232,6 +236,7 @@ const IOS_GLYPHS = [
 const IOS_STROKE = {
   12: { bold: 2.2, regular: 1.7 },
   13: { bold: 2.2, regular: 1.7 },
+  15: { bold: 2.4, regular: 1.9 },
   16: { bold: 2.5, regular: 2 },
   20: { bold: 2.3, regular: 1.8 },
   22: { bold: 2.2, regular: 1.7 },

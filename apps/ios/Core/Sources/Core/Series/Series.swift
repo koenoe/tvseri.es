@@ -68,6 +68,15 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
 
         public var id: Int { number }
 
+        /// The season menu row's subtitle (Overlays · Menus): the count
+        /// without the year, which the season header already shows ("10
+        /// episodes", "Announced", "No date yet"). The board puts the
+        /// viewer's state first ("Watched · 9 episodes"); the series answer
+        /// has no per-season state yet.
+        public var menuSubtitle: String {
+            sub.components(separatedBy: " · ").last ?? sub
+        }
+
         public init(name: String, number: Int, sub: String) {
             self.name = name
             self.number = number

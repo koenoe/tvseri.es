@@ -164,19 +164,21 @@ export const web = $dev
           ),
       );
 
-      const deployedUrl = $resolve([
-        apiRouter.url,
+      // By name, not position: a value added to a positional list shifted
+      // every name after it (the probe sent the auth URL as the API key)
+      const deployedUrl = $resolve({
+        apiKey: secrets.apiKeyRandom.result,
+        apiUrl: apiRouter.url,
+        authUrl: auth.url,
         // Resolves once the API's distribution is deployed (see the wait below)
-        apiRouter.distributionID,
+        distributionId: apiRouter.distributionID,
+        envVarIds: envVars.map((e) => e.id),
+        projectId: project.id,
+        secretKey: secrets.sessionSecret.value,
         // Resolves once both API functions, their URLs and routes exist; the
         // wait below is asynchronous, so the program keeps creating the rest
-        apiWriteOrigin.id,
-        auth.url,
-        secrets.apiKeyRandom.result,
-        secrets.sessionSecret.value,
-        project.id,
-        ...envVars.map((e) => e.id),
-      ]).apply(async ([apiUrl, , authUrl, apiKey, secretKey, projectId]) => {
+        writeOriginId: apiWriteOrigin.id,
+      }).apply(async ({ apiKey, apiUrl, authUrl, projectId, secretKey }) => {
         // Pulumi runs apply callbacks during previews (`sst diff`) too: never build/deploy/alias there.
         if ($util.runtime.isDryRun()) return siteUrl;
 

@@ -15,7 +15,7 @@ struct ShellView: View {
     var body: some View {
         TabView(selection: $tab) {
             Tab(value: AppTab.home) {
-                TabRoot(title: .tabHome, sheet: $sheet, transitions: transitions, listsTemporarySeries: true)
+                HomeRoot(sheet: $sheet, transitions: transitions)
             } label: {
                 Label(.tabHome, systemImage: "house")
             }

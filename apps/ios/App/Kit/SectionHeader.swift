@@ -3,11 +3,20 @@ import SwiftUI
 /// The web's section header: the name in title2, then a 2 pt white/8 rule
 /// running to the edge.
 struct SectionHeader: View {
-    let title: LocalizedStringResource
+    private let title: Text
+
+    init(title: LocalizedStringResource) {
+        self.title = Text(title)
+    }
+
+    /// A name the server wrote ("Top Picks for November").
+    init(verbatim title: String) {
+        self.title = Text(verbatim: title)
+    }
 
     var body: some View {
         HStack(spacing: Spacing.s16) {
-            Text(title)
+            title
                 .kitFont(.title2)
                 .foregroundStyle(.white)
                 .accessibilityAddTraits(.isHeader)

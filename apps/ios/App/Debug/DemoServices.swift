@@ -63,6 +63,8 @@ private struct DemoTransport: HTTPTransport {
             return (Data(body.utf8), Self.response(url, 200))
         case ("DELETE", "/api/app/me"), ("POST", "/revoke"):
             return (Data(), Self.response(url, 200))
+        case ("GET", "/api/app/home"):
+            return (Data(DemoHomeData.home.utf8), Self.response(url, 200))
         case let ("GET", path) where path.hasPrefix("/api/app/series/"):
             return (Data(Self.series(path).utf8), Self.response(url, 200))
         default:

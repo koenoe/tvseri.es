@@ -12,6 +12,11 @@ public enum RelativeDate {
 
         public let count: Int
         public let unit: Unit
+
+        public init(count: Int, unit: Unit) {
+            self.count = count
+            self.unit = unit
+        }
     }
 
     private static let weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
@@ -47,9 +52,8 @@ public enum RelativeDate {
     /// "Fri · tomorrow", "Fri · today" (a past day is today), or "Date to be
     /// announced" without a valid `YYYY-MM-DD`.
     public static func countdown(airDate: String, now: Date) -> String {
-        guard let air = parseDay(airDate) else { return "Date to be announced" }
+        guard let air = parseDay(airDate), let days = daysTo(airDate: airDate, now: now) else { return "Date to be announced" }
         let weekday = weekdays[utc.component(.weekday, from: air) - 1]
-        let days = day(air) - day(now)
         let words = switch days {
         case ...0: "today"
         case 1: "tomorrow"
@@ -67,6 +71,12 @@ public enum RelativeDate {
         case ..<91: Countdown(count: Int((Double(days) / 7).rounded()), unit: .week)
         default: Countdown(count: Int((Double(days) / 30.44).rounded()), unit: .month)
         }
+    }
+
+    /// Whole UTC days from now to a `YYYY-MM-DD` day (0 today, negative
+    /// past); nil without a valid day.
+    public static func daysTo(airDate: String, now: Date) -> Int? {
+        parseDay(airDate).map { day($0) - day(now) }
     }
 
     // MARK: Private

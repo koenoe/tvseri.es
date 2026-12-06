@@ -145,6 +145,66 @@
         }
       }
     },
+    "countdownDay": {
+      "comment": "A premiere ticket's stub under 1.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day"
+          }
+        }
+      }
+    },
+    "countdownDays": {
+      "comment": "A premiere ticket's stub under a count of days.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Days"
+          }
+        }
+      }
+    },
+    "countdownMonths": {
+      "comment": "A premiere ticket's stub under a count of months.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Months"
+          }
+        }
+      }
+    },
+    "countdownTonight": {
+      "comment": "A premiere ticket's stub: it airs today.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tonight"
+          }
+        }
+      }
+    },
+    "countdownWeeks": {
+      "comment": "A premiere ticket's stub under a count of weeks.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weeks"
+          }
+        }
+      }
+    },
     "deleteAccount": {
       "comment": "Your data: the section's title.",
       "extractionState": "manual",
@@ -253,6 +313,30 @@
         }
       }
     },
+    "homeSectionUnavailable": {
+      "comment": "A Home section whose read failed. %@ is its title, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ didn’t load."
+          }
+        }
+      }
+    },
+    "homeUnavailable": {
+      "comment": "Home with nothing to show.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home didn’t load."
+          }
+        }
+      }
+    },
     "imdbOutOfTen": {
       "comment": "After the IMDb rating: 7.9 / 10.",
       "extractionState": "manual",
@@ -357,6 +441,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Read more"
+          }
+        }
+      }
+    },
+    "rollAgain": {
+      "comment": "Pick one for me: shows another series.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roll again"
           }
         }
       }

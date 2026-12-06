@@ -1,0 +1,71 @@
+import Foundation
+
+/// `GET /api/app/home`: Home's sections in the web page's order, each with
+/// its words, the same for everyone for now. A section of a kind this build
+/// doesn't know is skipped.
+public struct Home: Decodable, Sendable, Equatable {
+    /// What fills a section, in the web's names (`HOME_SLOTS`).
+    public enum Kind: String, OpenEnum {
+        case spotlight
+        case premieres
+        case newThisWeek = "new-this-week"
+        case topPicks = "top-picks"
+        case pickOne = "pick-one"
+        case hiddenGems = "hidden-gems"
+        case unknown
+    }
+
+    /// A series as a Home row draws it: every row reads the fields it draws,
+    /// the rest are empty.
+    public struct Tile: Decodable, Sendable, Equatable, Identifiable {
+        /// `YYYY-MM-DD`: the day a premiere counts down to; '' for none.
+        public var airDate: String
+        public var backdrop: String
+        /// `#rrggbb`: the page colour while its spotlight slide shows.
+        public var color: String
+        /// The meta line: "2026–", "1 season", "Comedy"; "Fri Dec 4", "Full season".
+        public var facts: [String]
+        public var id: Int
+        /// "#1 trending this week", "Season 9 premiere"; '' for none.
+        public var label: String
+        /// One line: the spotlight's hook, a pick's why; '' for none.
+        public var line: String
+        public var logo: String
+        public var poster: String
+        public var title: String
+
+        /// "Tonight", "3 Days", "5 Weeks": a premiere's stub, by the web's rule.
+        public func countdown(now: Date) -> RelativeDate.Countdown? {
+            RelativeDate.daysTo(airDate: airDate, now: now).map(RelativeDate.countdownOf(daysToGo:))
+        }
+    }
+
+    public struct Section: Decodable, Sendable, Equatable {
+        /// Its read failed: no items, the web's failed row in its place.
+        public var failed: Bool
+        public var items: [Tile]
+        public var kind: Kind
+        /// "Loved by the few who found them"; '' for none.
+        public var subtitle: String
+        /// "Top Picks for November".
+        public var title: String
+    }
+
+    /// `YYYY-MM-DD` (UTC): the day Home is for.
+    public var day: String
+    public var sections: [Section]
+
+    private enum CodingKeys: String, CodingKey {
+        case day, sections
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        day = try container.decode(String.self, forKey: .day)
+        sections = try container.decode([Section].self, forKey: .sections).filter { $0.kind != .unknown }
+    }
+}
+
+extension Screen where Value == Home {
+    public static let home = Screen(key: "home", path: "/api/app/home", access: .public)
+}

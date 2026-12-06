@@ -1,3 +1,4 @@
+import Artwork
 import Core
 import SwiftUI
 
@@ -98,14 +99,12 @@ struct HeroShade: View {
         .frame(height: height, alignment: .top)
     }
 
-    /// The web's `ambientSource`: TMDB's 300 px backdrop. Blurred and scaled
-    /// up it looks the same as the full file, costs a twentieth of it and
-    /// blurs a tiny bitmap. Anything not from TMDB as it is.
+    /// The web's `ambientSource`: TMDB's 300 px backdrop, through the same
+    /// ladder as every picture (`TMDBImage`). Blurred and scaled up it looks
+    /// the same as the full file, costs a twentieth of it and blurs a tiny
+    /// bitmap. Anything not from TMDB as it is.
     static func ambientSource(_ url: String) -> String {
-        guard url.hasPrefix("https://image.tmdb.org/t/p/"),
-              let size = url.dropFirst("https://image.tmdb.org/t/p/".count).split(separator: "/").first
-        else { return url }
-        return url.replacing("/t/p/\(size)/", with: "/t/p/w300/")
+        TMDBImage.sized(url, pixels: DecodeSlot.ambient.pixelWidth(on: 1))
     }
 
     private func gradient(_ stops: HeroShadeRecipe.Stops, from: UnitPoint = .top, to: UnitPoint = .bottom, color: (Double) -> Color) -> LinearGradient {

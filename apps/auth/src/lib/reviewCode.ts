@@ -2,13 +2,15 @@
 const VALUE = /^([^:\s]+@[^:\s]+):(\d{6})$/;
 
 /**
- * The App Review demo sign-in: Apple's reviewer can't read our sign-in
- * email, so one address gets a fixed code (given to Apple in App Store
- * Connect's review notes) instead of a sent one. Only in production, only
- * for that address and only for the iOS app's sign-in; nothing is mailed
- * for it, and every try and send cap still applies (the provider compares
- * the code in constant time). A website sign-in with the address is an
- * ordinary one: a random code mailed to it.
+ * The App Review demo sign-in: the review notes invite Apple's reviewers to
+ * sign in with their own email, and offer this address as the fallback that
+ * opens an account with data in it. They can't open the inbox a code for it
+ * is sent to, so it gets a fixed code (in App Store Connect's review notes)
+ * instead of a sent one. Only in production, only for that address and
+ * only for the iOS app's sign-in; nothing is mailed for it, and every try
+ * and send cap still applies (the provider compares the code in constant
+ * time). A website sign-in with the address is an ordinary one: a random
+ * code mailed to it.
  *
  * Both come from one secret (`AppReviewCode`), `<address>:<6 digits>`. The
  * address is private because the try caps count per address across

@@ -35,19 +35,21 @@ struct EdgeRow<Content: View>: View {
 }
 
 extension Pose {
-    /// Poster widths per pose (DESIGN.md, the boards' rows): 140 closed,
-    /// ≈ 172 held tall, 188 open wide, so 2, 3 and 4 sit on the page with
-    /// the next one peeking under the bar.
+    /// Poster widths per pose: the web's row rule (`row-tiles-poster`,
+    /// `(row − start − n × gap) / (n + peek)`) at the Duo's widths. Closed
+    /// the phone's fixed 140; held tall (669, 3 + 0.45 peek, gap 12) 174.2;
+    /// open wide (951, 4 + 0.49, gap 16) 190.4 (owner, 7 Dec: production
+    /// over the boards' 172 and 188).
     var posterWidth: CGFloat {
         switch self {
         case .closed: 140
-        case .tall: 172
-        case .wide: 188
+        case .tall: (669 - Spacing.page - 3 * Spacing.s12) / 3.45
+        case .wide: (951 - Spacing.page - 4 * Spacing.s16) / 4.49
         }
     }
 
-    /// r10, r12 for a poster over 160 wide (DESIGN.md, Radii).
+    /// r10, r12 from 768 (the web's `--tile-radius`, Guide · Components).
     var posterRadius: CGFloat {
-        posterWidth > 160 ? 12 : 10
+        self == .wide ? 12 : 10
     }
 }

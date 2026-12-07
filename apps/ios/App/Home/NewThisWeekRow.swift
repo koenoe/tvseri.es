@@ -23,18 +23,20 @@ struct NewThisWeekRow: View {
                 PosterTile(id: tile.id, poster: tile.poster, title: tile.title, source: Self.source, color: tile.color)
             }
         }
-        // The visible width: the row runs under the bar, the peek must not.
+        // The row's own width from its leading edge, as the web's `100cqw`:
+        // the row runs on under the bar, and so does the peek.
         .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.size.width - proxy.safeAreaInsets.leading - proxy.safeAreaInsets.trailing
+            proxy.size.width - proxy.safeAreaInsets.leading
         } action: { width = $0 }
     }
 
     static let source = "new-this-week"
 
     /// The web's `LEAD_WIDTH` / `LEAD_HEIGHT`: 16:9 at the posters' height
-    /// (8/3 of a poster's width: 501 × 282 open wide), narrower where that
-    /// would hide the poster after it, so the next one still peeks 24 past
-    /// the gap inside the visible width.
+    /// (8/3 of a poster's width: 373 × 210 closed, 459 × 258 held tall,
+    /// 501 × 282 open wide), narrower only where the row is too short for
+    /// the next poster to peek 24 past the gap
+    /// (`min(tile × 8/3, 100cqw − rowStart − rowGap − 24px)`).
     private var leadSize: CGSize {
         let height = pose.posterWidth * 3 / 2
         let full = pose.posterWidth * 8 / 3

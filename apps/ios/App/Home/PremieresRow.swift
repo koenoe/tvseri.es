@@ -19,8 +19,9 @@ struct PremieresRow: View {
                     .frame(width: ticketWidth)
             }
         }
+        // The row's own width from its leading edge, as the web's `100vw`.
         .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.size.width - proxy.safeAreaInsets.leading - proxy.safeAreaInsets.trailing
+            proxy.size.width - proxy.safeAreaInsets.leading
         } action: { width = $0 }
     }
 

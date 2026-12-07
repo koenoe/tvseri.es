@@ -14,6 +14,7 @@ struct BigKey: View {
     var state = RemoteKeyState.ready
     let action: () -> Void
 
+    @Environment(\.remoteDensity) private var density
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -25,31 +26,23 @@ struct BigKey: View {
                         .kitFont(.bodySm, weight: .medium)
                         .foregroundStyle(state == .off ? Color.rkW40 : Color.rkText)
                         .lineLimit(lines)
-                    metaLine
+                    if let meta, !meta.isEmpty {
+                        Text(meta)
+                            .kitFont(.meta)
+                            .monospacedDigit()
+                            .foregroundStyle(Color.rkMeta)
+                            // Off, the reason wraps rather than clips (the web's
+                            // whitespace-normal).
+                            .lineLimit(state == .off ? nil : lines)
+                    }
                 }
                 Spacer(minLength: 0)
             }
-            .padding(Spacing.s12)
-            .frame(maxWidth: .infinity, minHeight: RemoteMetrics.bigKeyHeight)
+            .padding(density.bigKeyPadding)
+            .frame(maxWidth: .infinity, minHeight: density.bigKeyHeight)
         }
         .buttonStyle(RemoteKeyStyle(isOff: state == .off))
         .disabled(state == .off)
-    }
-
-    @ViewBuilder private var metaLine: some View {
-        if let meta {
-            Text(meta)
-                .kitFont(.meta)
-                .monospacedDigit()
-                .foregroundStyle(Color.rkMeta)
-                // Off, the reason wraps rather than clips (the web's
-                // whitespace-normal).
-                .lineLimit(state == .off ? nil : lines)
-        } else {
-            Text(verbatim: "\u{00a0}")
-                .kitFont(.meta)
-                .accessibilityHidden(true)
-        }
     }
 
     /// One line each, as the web; at accessibility sizes they wrap instead.

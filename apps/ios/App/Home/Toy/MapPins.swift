@@ -65,5 +65,6 @@ struct MapPins: View {
         }
         .animation(.easeOut(duration: 0.2), value: on)
         .position(point)
+        .zIndex(on ? 1 : 0)
     }
 }

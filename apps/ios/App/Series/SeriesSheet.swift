@@ -10,7 +10,12 @@ enum SeriesSheet: Hashable, Identifiable {
     case storyline
     /// The Remote: every action on the series, from the bar's ⋯.
     case remote
+    /// Your circle on this series, from the Circle row.
+    case circle
+    /// Full watch history editor (`.fullScreenCover`).
+    case history(season: Int?)
+    /// "I'm up to…" bulk-up-to sheet from the Seen-before card.
+    case upTo
 
     var id: Self { self }
-
 }

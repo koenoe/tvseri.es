@@ -1,20 +1,32 @@
 import SwiftUI
 
-/// A bordered capsule's label on Home (Watchlist, Roll again): the words in
-/// bodySm 500 and the icon's symbol at 16 pt (the callout style), weight
-/// matched (Guide · Typography, Symbols: "16 in labels"), scaling with
-/// Dynamic Type; one line, never truncated.
+/// Icon + label for capsule buttons (`WatchlistCapsule`, `PickResult`,
+/// `ToyCapsule`, `ToyOpenButton`, `FeatureOpenButton`): the icon 8 before the
+/// words (`k-btn` gap), sized to `.callout` so it scales with Dynamic Type.
+/// Typography comes from the enclosing capsule button style (`PrimaryCapsule`
+/// or `BorderedCapsule`) so vertical leading is applied once.
 struct CapsuleLabel: View {
-    let title: LocalizedStringResource
-    let glyph: Glyph
+    private let text: Text
+    private let glyph: Glyph
+    private let size: CapsuleSize
+
+    init(title: LocalizedStringResource, glyph: Glyph, size: CapsuleSize = .sm) {
+        self.text = Text(title)
+        self.glyph = glyph
+        self.size = size
+    }
+
+    init(verbatim: String, glyph: Glyph, size: CapsuleSize = .sm) {
+        self.text = Text(verbatim: verbatim)
+        self.glyph = glyph
+        self.size = size
+    }
 
     var body: some View {
-        // The icon 8 before the words (`k-btn` gap), not Label's own spacing.
-        HStack(spacing: Spacing.s8) {
-            GlyphIcon(glyph: glyph, textStyle: .callout)
+        HStack(spacing: size.iconGap) {
+            GlyphIcon(glyph: glyph, size: size.iconSize, textStyle: size.textStyle, weight: .medium)
                 .accessibilityHidden(true)
-            Text(title)
-                .kitFont(.bodySm, weight: .medium)
+            text
         }
         .lineLimit(1)
     }

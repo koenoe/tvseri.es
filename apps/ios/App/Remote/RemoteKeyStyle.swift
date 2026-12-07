@@ -9,10 +9,11 @@ import SwiftUI
 struct RemoteKeyStyle: ButtonStyle {
     var isOff = false
 
+    @Environment(\.remoteDensity) private var density
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
-        let shape = RoundedRectangle(cornerRadius: RemoteMetrics.keyRadius)
+        let shape = RoundedRectangle(cornerRadius: density.keyRadius)
         let pressed = configuration.isPressed && !isOff
         let edge = pressed ? RemoteMetrics.keyEdge / 2 : RemoteMetrics.keyEdge
         configuration.label
@@ -21,9 +22,10 @@ struct RemoteKeyStyle: ButtonStyle {
                     ZStack {
                         shape.fill(pressed ? Color.rkKeyPressed : Color.rkKey)
                         // The inset edge: the key's own outline less itself
-                        // lifted by the edge, so it follows the corners.
+                        // lifted by the edge, so it follows the corners cleanly.
                         shape.subtracting(shape.offset(y: -edge)).fill(Color.rkEdge)
                     }
+                    .clipShape(shape)
                 }
             }
             .overlay {

@@ -38,7 +38,7 @@ struct SpotlightWords: View {
             .padding(.bottom, pose.spotlightTitleGap(logo: !tile.logo.isEmpty))
             ZStack(alignment: line) {
                 Text(verbatim: " ").kitFont(.meta).hidden()
-                MetaRow(items: tile.metaItems, spacing: pose.spotlightMetaItemGap)
+                MetaRow(items: tile.metaItems, spacing: pose.spotlightMetaItemGap, alignment: line)
             }
             .padding(.bottom, pose.spotlightMetaGap)
             ZStack(alignment: line) {

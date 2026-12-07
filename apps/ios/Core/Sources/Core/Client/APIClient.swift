@@ -44,6 +44,17 @@ public final class APIClient: Sendable {
         return try await send(APIRequest(method: "GET", path: path, query: items, ifNoneMatch: ifNoneMatch, access: access))
     }
 
+    /// A `POST` with a JSON body (marking writes, list toggles, series prefs).
+    public func post<Body: Encodable>(
+        _ path: String,
+        query: KeyValuePairs<String, String> = [:],
+        json body: Body
+    ) async throws(APIError) -> APIResponse {
+        let items = query.map { URLQueryItem(name: $0.key, value: $0.value) }
+        let data = (try? JSONEncoder().encode(body)) ?? Data()
+        return try await send(APIRequest(method: "POST", path: path, query: items, body: data))
+    }
+
     /// A `DELETE` with a JSON body (the account's deletion).
     public func delete(_ path: String, json body: [String: String]) async throws(APIError) -> APIResponse {
         let data = (try? JSONEncoder().encode(body)) ?? Data()

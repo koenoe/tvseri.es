@@ -19,6 +19,12 @@ struct HeroShade: View {
     let backdrop: String
     /// The API's `#rrggbb` page colour.
     let color: String
+    /// Optional live-interpolated ink (Home's Spotlight paging ground) so the
+    /// slide's fade and the whole page background morph as one seamless colour.
+    var inkOverride: Color? = nil
+    /// When true, the view's layout height includes `recipe.reach` so a paging
+    /// `ScrollView` never clips the ambient glow at `height` during zoom-back.
+    var includeReachInFrame = false
     /// The hero's height; the ambient runs `reach` further.
     let height: CGFloat
 
@@ -31,28 +37,29 @@ struct HeroShade: View {
     }
 
     private func layers(_ recipe: HeroShadeRecipe) -> some View {
-        let ink = Color(ink: color)
+        let ink = inkOverride ?? Color(ink: color)
+        let frameHeight = includeReachInFrame ? height + recipe.reach : height
         return ZStack(alignment: .top) {
-            ambient(recipe, ink: ink)
+            ambient(recipe, ink: ink, frameHeight: frameHeight)
             Picture(backdrop, .hero)
                 .frame(height: height)
                 .frame(maxWidth: .infinity)
                 .clipped()
                 .mask { gradient(recipe.mask) { Color.black.opacity($0) } }
-            tints(recipe, ink: ink)
+            tints(recipe, ink: ink, frameHeight: frameHeight)
         }
-        .frame(height: height, alignment: .top)
+        .frame(height: frameHeight, alignment: .top)
     }
 
-    private func ambient(_ recipe: HeroShadeRecipe, ink: Color) -> some View {
+    /// The ambient bitmap is pre-blurred, saturated (1.4x) and dimmed (0.62x)
+    /// once inside `DecodeSlot.ambient`'s processor, so this layer renders as a
+    /// plain cached `UIImage` with zero live `CAFilter` blur hitch on pop.
+    private func ambient(_ recipe: HeroShadeRecipe, ink: Color, frameHeight: CGFloat) -> some View {
         let box = height + recipe.reach
         return Picture(Self.ambientSource(backdrop), .ambient)
             .frame(height: box)
             .frame(maxWidth: .infinity)
             .scaleEffect(1.18)
-            .blur(radius: recipe.blur, opaque: true)
-            .saturation(1.4)
-            .colorMultiply(Color(white: 0.62))
             .overlay {
                 LinearGradient(
                     stops: [
@@ -65,16 +72,16 @@ struct HeroShade: View {
                 )
             }
             .clipped()
-            .frame(height: height, alignment: .top)
+            .frame(height: frameHeight, alignment: .top)
     }
 
     /// The header's tint (the colour at half brightness, so the bars read on
     /// bright art) and the left one behind the words, as strong as the box is
     /// landscape; they run to the ambient's foot so the glow never shows a
     /// hard line.
-    private func tints(_ recipe: HeroShadeRecipe, ink: Color) -> some View {
+    private func tints(_ recipe: HeroShadeRecipe, ink: Color, frameHeight: CGFloat) -> some View {
         let box = height + recipe.reach
-        let half = Color(halfInk: color)
+        let half = inkOverride.map { $0.mix(with: .black, by: 0.5) } ?? Color(halfInk: color)
         return ZStack {
             LinearGradient(
                 stops: [
@@ -90,7 +97,7 @@ struct HeroShade: View {
             }
         }
         .frame(height: box)
-        .frame(height: height, alignment: .top)
+        .frame(height: frameHeight, alignment: .top)
     }
 
     /// The web's `ambientSource`: TMDB's 300 px backdrop, through the same

@@ -59,15 +59,22 @@ struct FocusTile: View {
     }
 
     @ViewBuilder private var still: some View {
+        let source = focus.episode.still.isEmpty ? standIn : focus.episode.still
         if tall {
             Color.black
                 .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
                 .overlay {
-                    Picture(focus.episode.still.isEmpty ? standIn : focus.episode.still, .hero, slot: .card)
+                    if source.isEmpty {
+                        ArtPlaceholder(title: "", radius: 12)
+                    } else {
+                        Picture(source, .hero, slot: .card)
+                    }
                 }
+                .overlay { StillFade() }
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: 12, topTrailingRadius: 12))
         } else {
             Picture(focus.episode.still, .still, standIn: standIn, slot: .card)
+                .overlay { StillFade() }
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: 12, topTrailingRadius: 12))
         }
     }

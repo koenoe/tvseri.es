@@ -75,12 +75,12 @@ struct CreditsRoll: View {
         .accessibilityIdentifier("episode-credits")
     }
 
-    /// Rolls only open wide (the board's end credits on the right display;
-    /// closed and held tall it's the web's below-lg masked scroller, which
-    /// never moves by itself), and only when it has somewhere to go and
-    /// nothing asks it not to.
+    /// Rolls across every pose whenever one pass overflows the box (matching
+    /// web's `CreditsRoll.tsx`), and stops cleanly on the first touch so the
+    /// finger takes over from where the roll left off. Never rolls with Reduce
+    /// Motion, VoiceOver, or loading placeholders.
     private var rolling: Bool {
-        wide && !stopped && !reduceMotion && !voiceOver && redaction.isEmpty && box > 0 && pass > box
+        !stopped && !reduceMotion && !voiceOver && redaction.isEmpty && box > 0 && pass > box
     }
 
     /// How far the roll has carried the list at `date`, within one pass: the

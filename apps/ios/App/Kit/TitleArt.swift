@@ -52,23 +52,38 @@ struct TitleArt: View {
     }
 
     var body: some View {
-        Group {
-            if logo.isEmpty || failedLogo == logo {
-                Text(title)
-                    .kitFont(variant.token)
-                    .foregroundStyle(.white)
-                    .lineLimit(lines)
-                    .multilineTextAlignment(centred ? .center : .leading)
-                    // The display face shrinks into its box before it cuts.
-                    .minimumScaleFactor(variant == .hero ? 0.4 : 1)
-            } else {
-                Picture(logo, .logo, onLoad: onLoad) { failedLogo = logo }
+        if logo.isEmpty, variant == .hero {
+            // When TMDB has no logo at all, let the display title span the
+            // column (web `TitleArt.tsx` / `SlideBody.tsx`) instead of
+            // squeezing it into a logo box.
+            Text(title)
+                .kitFont(variant.token)
+                .foregroundStyle(.white)
+                .lineLimit(lines)
+                .multilineTextAlignment(centred ? .center : .leading)
+                .minimumScaleFactor(0.4)
+                .frame(maxWidth: .infinity, alignment: centred ? .bottom : .bottomLeading)
+                .accessibilityElement()
+                .accessibilityLabel(title)
+        } else {
+            Group {
+                if logo.isEmpty || failedLogo == logo {
+                    Text(title)
+                        .kitFont(variant.token)
+                        .foregroundStyle(.white)
+                        .lineLimit(lines)
+                        .multilineTextAlignment(centred ? .center : .leading)
+                        // The display face shrinks into its box before it cuts.
+                        .minimumScaleFactor(variant == .hero ? 0.4 : 1)
+                } else {
+                    Picture(logo, .logo, onLoad: onLoad) { failedLogo = logo }
+                }
             }
+            .frame(width: box.width, height: box.height, alignment: centred ? .bottom : .bottomLeading)
+            // The web's drop-shadow(0 2px 12px black/45) under tile and card logos.
+            .shadow(color: .black.opacity(variant == .hero ? 0 : 0.45), radius: 6, y: 2)
+            .accessibilityElement()
+            .accessibilityLabel(title)
         }
-        .frame(width: box.width, height: box.height, alignment: centred ? .bottom : .bottomLeading)
-        // The web's drop-shadow(0 2px 12px black/45) under tile and card logos.
-        .shadow(color: .black.opacity(variant == .hero ? 0 : 0.45), radius: 6, y: 2)
-        .accessibilityElement()
-        .accessibilityLabel(title)
     }
 }

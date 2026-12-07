@@ -8,6 +8,13 @@ struct SeriesRoute: Hashable {
     let id: Int
     var source = ""
     var color = ""
+    var backdrop = ""
+    var season: Int?
+    var episode: Int?
+    /// `true` uses the zoom-from-tile transition (tiles, posters, cards, and
+    /// open buttons); `false` uses the standard navigation push/pop (full-bleed
+    /// Spotlight slides).
+    var zoom = true
 }
 
 extension EnvironmentValues {
@@ -16,6 +23,9 @@ extension EnvironmentValues {
     /// The opening tile's API colour: the series page's ground until its
     /// own answer gives one.
     @Entry var seriesGroundHint = ""
+    /// The opening tile's backdrop URL (when the source already drew it, e.g.
+    /// Spotlight), so the hero art stays continuous on frame 0 of a push.
+    @Entry var seriesBackdropHint = ""
 }
 
 extension View {
@@ -40,14 +50,18 @@ private struct SeriesNavigation: ViewModifier {
         content
             .environment(\.seriesZoom, zoom)
             .navigationDestination(for: SeriesRoute.self) { route in
-                SeriesScreen(id: route.id)
-                    // The brief's signature push: the page grows out of the
-                    // tile, and drag down shrinks it back. Its ground is the
-                    // tile's colour from the first frame, so the push and the
-                    // pop crossfade between two grounds rather than flash.
-                    .navigationTransition(.zoom(sourceID: route, in: zoom))
+                let screen = SeriesScreen(id: route.id, initialSeason: route.season, initialEpisode: route.episode)
                     .environment(\.seriesZoom, zoom)
                     .environment(\.seriesGroundHint, route.color)
+                    .environment(\.seriesBackdropHint, route.backdrop)
+                if route.zoom {
+                    // Tiles, posters, cards and open buttons grow out of their
+                    // source and shrink back into it.
+                    screen.navigationTransition(.zoom(sourceID: route, in: zoom))
+                } else {
+                    // Full-bleed Spotlight slides use the standard push/pop.
+                    screen
+                }
             }
     }
 }

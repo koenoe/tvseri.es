@@ -12,25 +12,21 @@ struct ConnectedByCard: View {
     let connected: Home.Toy.ConnectedBy
     let label: String
 
-    @Environment(\.pose) private var pose
+    @Environment(\.kitWide) private var wide
     @State private var current = 0
 
     var body: some View {
         if !connected.paths.isEmpty {
             let path = connected.paths[current % connected.paths.count]
+            let headLayout = wide
+                ? AnyLayout(HStackLayout(alignment: .bottom, spacing: Spacing.s16))
+                : AnyLayout(VStackLayout(spacing: Spacing.s16))
             ToyPanel {
-                VStack(alignment: pose == .wide ? .leading : .center, spacing: Spacing.s24) {
-                    if pose == .wide {
-                        HStack(alignment: .bottom, spacing: Spacing.s16) {
-                            heading(path, font: .title2, lines: 1)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            another
-                        }
-                    } else {
-                        VStack(spacing: Spacing.s16) {
-                            heading(path, font: .title3, lines: 2)
-                            another
-                        }
+                VStack(alignment: wide ? .leading : .center, spacing: Spacing.s24) {
+                    headLayout {
+                        heading(path, font: wide ? .title2 : .title3, lines: wide ? 1 : 2)
+                            .frame(maxWidth: wide ? .infinity : nil, alignment: wide ? .leading : .center)
+                        another
                     }
                     ConnectedChain(path: path)
                         .id(current)
@@ -45,12 +41,12 @@ struct ConnectedByCard: View {
     /// The label, then the path's title (its two lines' box on a phone, so
     /// the head is as tall whatever the day's series are called).
     private func heading(_ path: Home.Toy.ConnectedBy.Path, font: KitFont, lines: Int) -> some View {
-        VStack(alignment: pose == .wide ? .leading : .center, spacing: 0) {
+        VStack(alignment: wide ? .leading : .center, spacing: 0) {
             ToyLabel(icon: .link16, title: label)
             Text(verbatim: path.title)
                 .kitFont(font)
                 .foregroundStyle(.white)
-                .multilineTextAlignment(pose == .wide ? .leading : .center)
+                .multilineTextAlignment(wide ? .leading : .center)
                 .lineLimit(lines, reservesSpace: true)
                 .id(current)
                 .transition(.opacity)

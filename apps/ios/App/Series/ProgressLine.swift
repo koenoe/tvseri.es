@@ -2,41 +2,149 @@ import AuthenticationServices
 import Core
 import SwiftUI
 
-/// The hero's progress line signed out (the web's `ProgressBar` with
-/// `SizeFacts`; Guide · Components, Progress; Show · states, Signed out):
-/// the web's signed-out track (aired share, the airing tick), then the series' size in `meta`
-/// white/60, facts 6 apart around " · ", ending in an 11 pt chevron; laid
-/// out by its own width as the web's `ProgressLineLayout`; one 44 pt
-/// button which, signed out, asks to sign in (the web's `promptSignIn`).
-/// The facts come from the server.
+/// The hero's progress line (`ProgressBar` in web):
+/// - Signed out: aired track + series size facts (`Series.Progress`), tapping
+///   asks to sign in.
+/// - Signed in: segmented watched/skipped/open/unaired runs + percentage +
+///   live facts (`SeriesMe.Progress`), tapping opens Watch History.
 struct ProgressLine: View {
-    let progress: Series.Progress
+    let signedOut: Series.Progress?
+    var signedIn: SeriesMe.Progress? = nil
+    var onOpenHistory: (() -> Void)? = nil
 
     @Environment(AppModel.self) private var model
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @Environment(\.pose) private var pose
+
+    /// Signed-out initializer kept for previews and snapshots.
+    init(progress: Series.Progress) {
+        self.signedOut = progress
+        self.signedIn = nil
+        self.onOpenHistory = nil
+    }
+
+    init(signedOut: Series.Progress?, signedIn: SeriesMe.Progress?, onOpenHistory: @escaping () -> Void) {
+        self.signedOut = signedOut
+        self.signedIn = signedIn
+        self.onOpenHistory = onOpenHistory
+    }
 
     var body: some View {
-        Button {
-            Task { await model.signIn(with: webAuthenticationSession) }
-        } label: {
-            ProgressLineLayout {
-                ProgressTrack(aired: progress.aired, airing: progress.airing)
-                HStack(spacing: Spacing.s4) {
-                    Text(progress.facts.joined(separator: " · "))
-                        .kitFont(.meta)
-                        .monospacedDigit()
-                        .lineLimit(1)
-                    GlyphIcon(systemName: "chevron.right", size: 11)
-                        .accessibilityHidden(true)
+        if let signedIn {
+            Button {
+                onOpenHistory?()
+            } label: {
+                ProgressLineLayout {
+                    MemberProgressTrack(progress: signedIn)
+                    HStack(spacing: Spacing.s4) {
+                        Text(memberFactsText(signedIn))
+                            .kitFont(.meta)
+                            .monospacedDigit()
+                            .lineLimit(1)
+                        GlyphIcon(systemName: "chevron.right", size: 11, textStyle: .footnote, weight: .semibold)
+                            .accessibilityHidden(true)
+                    }
+                    .foregroundStyle(.white.opacity(0.65))
                 }
-                .foregroundStyle(.white.opacity(0.6))
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(.rect)
             }
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .contentShape(.rect)
+            .buttonStyle(.plain)
+            .accessibilityLabel(signedIn.label)
+        } else if let progress = signedOut, !progress.facts.isEmpty {
+            Button {
+                if model.phase == .signedIn {
+                    onOpenHistory?()
+                } else {
+                    Task { await model.signIn(with: webAuthenticationSession) }
+                }
+            } label: {
+                ProgressLineLayout {
+                    ProgressTrack(aired: progress.aired, airing: progress.airing)
+                    HStack(spacing: Spacing.s4) {
+                        Text(progress.facts.joined(separator: " · "))
+                            .kitFont(.meta)
+                            .monospacedDigit()
+                            .lineLimit(1)
+                        GlyphIcon(systemName: "chevron.right", size: 11, textStyle: .footnote, weight: .semibold)
+                            .accessibilityHidden(true)
+                    }
+                    .foregroundStyle(.white.opacity(0.6))
+                }
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .disabled(model.isSigningIn)
+            .accessibilityLabel(progress.label)
         }
-        .buttonStyle(.plain)
-        .disabled(model.isSigningIn)
-        .accessibilityLabel(progress.label)
+    }
+
+    private func memberFactsText(_ progress: SeriesMe.Progress) -> String {
+        let narrow = pose == .closed
+        let texts = progress.facts.map { fact in
+            if narrow, let short = fact.short, !short.isEmpty {
+                return short
+            }
+            return fact.text
+        }
+        return texts.joined(separator: " · ")
+    }
+}
+
+/// Signed-in segmented progress track (`ShowProgressTrack`): watched segments
+/// in cyan, skipped in muted white/35, open aired in white/20, unaired in
+/// white/10, with the airing tick when a season is airing.
+struct MemberProgressTrack: View {
+    let progress: SeriesMe.Progress
+
+    @Environment(\.displayScale) private var displayScale
+
+    var body: some View {
+        let total = max(1, progress.runs.reduce(0) { $0 + max(0, $1.count) })
+        let airedShare = min(1, max(0, progress.aired / 100))
+
+        GeometryReader { proxy in
+            let width = proxy.size.width
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(.white.opacity(0.12))
+                    .frame(height: ProgressTrack.height)
+
+                HStack(spacing: 0) {
+                    ForEach(Array(progress.runs.enumerated()), id: \.offset) { _, run in
+                        let fraction = CGFloat(max(0, run.count)) / CGFloat(total)
+                        Rectangle()
+                            .fill(color(for: run.state))
+                            .frame(width: max(0, width * fraction), height: ProgressTrack.height)
+                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 2))
+
+                if progress.airing {
+                    RoundedRectangle(cornerRadius: 1)
+                        .fill(.white.opacity(0.75))
+                        .frame(width: 2, height: ProgressTrack.height + ProgressTrack.tickReach * 2)
+                        .offset(x: snapped(width * airedShare) - 1)
+                }
+            }
+            .frame(maxHeight: .infinity)
+        }
+        .frame(height: ProgressTrack.height + ProgressTrack.tickReach * 2)
+        .accessibilityHidden(true)
+    }
+
+    private func color(for state: SeriesMe.RunState) -> Color {
+        switch state {
+        case .watched: .cyan
+        case .skipped: .white.opacity(0.45)
+        case .open: .white.opacity(0.24)
+        case .unaired, .unknown: .white.opacity(0.08)
+        }
+    }
+
+    private func snapped(_ value: CGFloat) -> CGFloat {
+        (value * displayScale).rounded() / displayScale
     }
 }
 
@@ -94,10 +202,6 @@ struct ProgressLineLayout: Layout {
 /// nothing watched): the 4 pt track at white/12, r2, the aired share filled
 /// at white/30 (`TrackAired`), and while a season airs a 2 pt white/70 tick
 /// at the aired share, reaching 4 above and below the track (`TrackTick`).
-/// Each part sets its own height: the fill once shared a ZStack with the
-/// 12 pt tick and took the stack's 12, a thick bar with the track showing
-/// through its middle (owner's Duo, 7 Dec). Edges land on whole pixels.
-/// Decorative: the button's label says it all.
 struct ProgressTrack: View {
     let aired: Double
     let airing: Bool

@@ -1,29 +1,25 @@
 import Core
 import SwiftUI
 
-/// "Open The Wire" (the boards' `k-btn k-sm k-borderedbtn`, the web's
-/// ButtonLink): a bordered capsule that pushes the series, zooming out of
-/// `route`'s source, the arrow leading as the board draws it.
+/// "Open The Wire" (web's `<ButtonLink>`): defaults to `md` (40 pt, matching
+/// web's Stills, wide Binge, and Countdown), `sm` (36 pt) for Did you know,
+/// and `lg` (48 pt, full width, 20 pt icon) for phone Binge (`fill: true`).
 struct FeatureOpenButton: View {
     let show: Home.Tile
     let source: String
     /// The answer's "Open The Wire"; the web's words without it.
     var words: String?
-    /// Across its card at lg (the web's phone Binge, `max-lg:h-11 w-full`);
-    /// its own width at sm otherwise.
+    /// Capsule size when not full-width (web's default `<ButtonLink>` is `md`).
+    var size: CapsuleSize = .md
+    /// Across its card at lg (the web's phone Binge, `max-lg:h-11 w-full`).
     var fill = false
 
     var body: some View {
+        let resolved: CapsuleSize = fill ? .lg : size
         NavigationLink(value: SeriesRoute(id: show.id, source: source, color: show.color)) {
-            // The icon 8 before the words (`k-btn` gap).
-            HStack(spacing: Spacing.s8) {
-                GlyphIcon(glyph: .arrowRight16)
-                    .accessibilityHidden(true)
-                Text(verbatim: words ?? "Open \(show.title)")
-            }
-            .lineLimit(1)
-            .frame(maxWidth: fill ? .infinity : nil)
+            CapsuleLabel(verbatim: words ?? "Open \(show.title)", glyph: .arrowRight16, size: resolved)
+                .frame(maxWidth: fill ? .infinity : nil)
         }
-        .buttonStyle(.borderedCapsule(fill ? .lg : .sm))
+        .buttonStyle(.borderedCapsule(resolved))
     }
 }

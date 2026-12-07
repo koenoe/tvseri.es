@@ -2,61 +2,80 @@ import Core
 import SwiftUI
 
 /// The Spotlight (Home boards, "Top of Home"): trending series one slide at
-/// a time, full-bleed under the side bar, words bottom-left. A paging scroll
-/// view, so its offset is the one source for the page control and for the
-/// page's ground, which mixes from one slide's colour to the next as the
-/// finger moves (`position`, fractional). It moves on by itself every 7 s
-/// and holds still by the web's one rule (`useAutoAdvance`): a finger on
-/// it, less than half of it on screen, the app not active, a page pushed
-/// over Home; never with Reduce Motion or VoiceOver. Held, the slide (and
-/// so the page's colour) stays; back in view its countdown starts again.
+/// a time, full-bleed under the side bar, words bottom-left. A native paging
+/// scroll view (`scrollTargetBehavior(.paging)`), so horizontal swiping tracks
+/// the finger cleanly without firing a slide's `NavigationLink`, and its
+/// fractional scroll offset (`position`) continuously mixes one unified ground
+/// colour across both slides' fades and the entire Home page below. Holds
+/// immediately while touched, offscreen (< 50% visible), backgrounded, covered
+/// by Search (`searchOverlayOpen`), or covered by a pushed page
+/// (`homeStackCovered`) so zoom-back lands seamlessly on the exact slide and
+/// colour it left.
 struct SpotlightCarousel: View {
     let items: [Home.Tile]
-    /// Where the deck is, in slides: 1.5 is halfway from the second to the third.
+    /// Fractional slide position (`1.5` is halfway between slide 1 and 2);
+    /// drives the unified page + slide fade colour every frame.
     @Binding var position: Double
+    /// The unified ground colour for `position`, shared with `HomeScreen`.
+    let groundColor: Color
     /// The safe area beside the art (the vertical bar's side), so the words
     /// keep the page margin from the visible edge while the art runs under.
     let insets: EdgeInsets
 
+    /// The web's 8 s auto-advance (`spotlight-countdown`).
+    static let interval: TimeInterval = 8
+
     @Environment(\.pose) private var pose
+    @Environment(\.windowSize) private var window
     @Environment(\.spotlightScreenHeight) private var screen
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.homeStackCovered) private var stackCovered
+    @Environment(\.searchOverlayOpen) private var searchOpen
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var page: Int? = 0
-    /// A finger on the deck pauses its timer.
+    /// A finger dragging on the deck pauses its timer.
     @State private var touched = false
-    /// A slide opened its series, or the page is covered: the deck holds its
-    /// slide so the zoom back lands where it left (from the tap until Home
-    /// shows again).
-    @State private var holding = false
-    /// Home is covered by a pushed page.
-    @State private var covered = false
+    /// Fallback covered flag when hosted outside `HomeRoot` (e.g. tests).
+    @State private var disappeared = false
     /// Less than half of the Spotlight on screen (`VISIBLE_SHARE`).
     @State private var offscreen = false
-    /// Bumped when it comes back into view: the countdown starts from zero.
+    /// Bumped when returning to view: resets the countdown cleanly.
     @State private var run = 0
-    /// The page control's drawn size: its height centres it on the web's
-    /// dots row, its width keeps the hook clear of it open wide.
+    /// The page control's drawn size: centres on the web's dots row and keeps
+    /// the hook clear of it open wide.
     @State private var pagesSize = CGSize.zero
     /// The deck's width, for the hook's room beside the dots.
     @State private var width: CGFloat = 0
 
     var body: some View {
+        let stageHeight = pose.spotlightHeight(screen: screen)
+        let reach = HeroShadeRecipe(.spotlight, height: stageHeight, window: window).reach
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 ForEach(Array(items.enumerated()), id: \.offset) { index, tile in
-                    SpotlightSlide(tile: tile, index: index, insets: insets, hookWidth: hookWidth)
-                        .containerRelativeFrame(.horizontal)
-                        .id(index)
+                    SpotlightSlide(
+                        tile: tile,
+                        index: index,
+                        insets: insets,
+                        hookWidth: hookWidth,
+                        groundColor: groundColor,
+                        stageHeight: stageHeight,
+                        reach: reach
+                    )
+                    .containerRelativeFrame(.horizontal)
+                    .id(index)
                 }
             }
             .scrollTargetLayout()
         }
         .scrollTargetBehavior(.paging)
-        // The shade's glow runs past the Spotlight's foot into the page.
-        .scrollClipDisabled()
         .scrollPosition(id: $page)
+        // Let `.elasticHero()` stretch upward past `y = 0` when pulling down
+        // on Home's vertical ScrollView without clipping off the top edge
+        // (slides already span the full display width, so horizontal neighbours
+        // remain off-screen).
+        .scrollClipDisabled(true)
         .onScrollPhaseChange { _, phase in
             touched = phase == .interacting || phase == .tracking
         }
@@ -65,29 +84,41 @@ struct SpotlightCarousel: View {
             if visible, offscreen { run += 1 }
             offscreen = !visible
         }
-        .simultaneousGesture(TapGesture().onEnded { hold() })
-        .onAppear {
-            covered = false
-            holding = false
+        .onAppear { disappeared = false }
+        .onDisappear { disappeared = true }
+        .onChange(of: stackCovered) { wasCovered, isCovered in
+            if wasCovered, !isCovered { run += 1 }
         }
-        .onDisappear {
-            covered = true
-            holding = true
-        }
-        .onScrollGeometryChange(for: Double.self) { geometry in
-            geometry.containerSize.width > 0 ? geometry.contentOffset.x / geometry.containerSize.width : 0
+        .onScrollGeometryChange(for: Double?.self) { geometry in
+            guard geometry.containerSize.width > 0 else { return nil }
+            return geometry.contentOffset.x / geometry.containerSize.width
         } action: { _, offset in
+            guard let offset, !stackCovered else { return }
             position = min(max(offset, 0), Double(max(items.count - 1, 0)))
         }
-        .frame(height: pose.spotlightHeight(screen: screen))
+        .frame(height: stageHeight + reach)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         // Edge to edge: the art runs under the vertical bar, whose glass
         // floats over it; the words and dots keep the inset (`insets`).
         .ignoresSafeArea(.container, edges: .horizontal)
-        // The web's dots row (`SPOTLIGHT_DOTS`): portrait centred on its
-        // own 44 pt row hanging 16 past the stage (`-bottom-4`), so its centre
-        // is 6 above the foot; open wide at the row's end, 28 in
-        // (`md:right-7`) on a row 16 above the foot (`md:bottom-4`).
+        // Brand wordmark top-left over the Spotlight, scrolling up naturally
+        // with the Spotlight as Home scrolls down (20 pt closed/tall, 24 pt
+        // open wide, matching web's `HeaderLogo`).
+        .overlay(alignment: .topLeading) {
+            let topInset = insets.top > 24 ? insets.top + Spacing.s8 : Spacing.s20
+            Image("BrandWordmark")
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .frame(height: pose == .wide ? 24 : 20)
+                .foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.35), radius: 8, y: 1)
+                .padding(.leading, Spacing.page + insets.leading)
+                .padding(.top, topInset)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+        // The web's dots row (`SPOTLIGHT_DOTS`), positioned relative to
+        // `stageHeight` (above the `reach` ambient glow band).
         .overlay(alignment: pose.spotlightCentred ? .bottom : .bottomTrailing) {
             if let pageControl {
                 pageControl
@@ -95,25 +126,12 @@ struct SpotlightCarousel: View {
                     // The overlay keeps the safe area (the bar's side) itself.
                     .padding(.leading, pose.spotlightCentred ? Spacing.page : 0)
                     .padding(.trailing, pose.spotlightCentred ? Spacing.page : Self.wideDotsInset)
-                    .padding(.bottom, Self.dotsCentre(pose) - pagesSize.height / 2)
+                    .padding(.bottom, reach + Self.dotsCentre(pose) - pagesSize.height / 2)
             }
         }
-    }
-
-    /// Holds the deck from a tap; a tap that pushed nothing (one that only
-    /// stopped a swipe) lets go again once nothing has covered Home for 3 s.
-    /// A push can take over 1.5 s to cover Home on a loaded device (the
-    /// runner's SpotlightHoldTests caught the deck moving under the page),
-    /// so it checks each second rather than once.
-    private func hold() {
-        holding = true
-        Task {
-            for _ in 0..<3 {
-                try? await Task.sleep(for: .seconds(1))
-                if covered { return }
-            }
-            holding = false
-        }
+        // Pull the next Home section up over the softly fading ambient glow
+        // without ever letting `UIScrollView` clip the glow at `stageHeight`.
+        .padding(.bottom, -reach)
     }
 
     /// The dots' centre above the stage's foot: 6 on a phone (a 44 row at
@@ -135,25 +153,31 @@ struct SpotlightCarousel: View {
     }
 
     private var paused: Bool {
-        touched || holding || offscreen || scenePhase != .active
+        touched || stackCovered || searchOpen || disappeared || offscreen || scenePhase != .active
     }
 
     private var autoAdvances: Bool {
         !reduceMotion && !voiceOver && items.count > 1
     }
 
-    /// The dots follow the finger (the slide nearest the deck's position);
-    /// a tap on them pages the deck, and their timer moves it on. With
-    /// Reduce Motion a tap jumps: nothing travels.
+    /// The dots follow the finger; tapping a dot or letting the 8 s timer
+    /// complete slides smoothly to the target slide, updating the whole screen
+    /// ground in lockstep via `onScrollGeometryChange`.
     private var pageControl: PageControl? {
         guard items.count > 1 else { return nil }
         let current = Binding<Int> {
             Int(position.rounded())
         } set: { index in
-            withAnimation(reduceMotion ? nil : .smooth(duration: 0.4)) { page = index }
+            withAnimation(reduceMotion ? nil : .smooth(duration: 0.45)) { page = index }
         }
-        return PageControl(count: items.count, page: current, autoAdvance: autoAdvances ? 7 : nil, paused: paused, run: run) { index in
-            withAnimation(.smooth(duration: 0.6)) { page = index }
+        return PageControl(
+            count: items.count,
+            page: current,
+            autoAdvance: autoAdvances ? Self.interval : nil,
+            paused: paused,
+            run: run
+        ) { index in
+            withAnimation(reduceMotion ? nil : .smooth(duration: 0.6)) { page = index }
         }
     }
 }

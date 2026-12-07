@@ -40,6 +40,11 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
 
         public var rating: Rating?
         public var url: String?
+
+        public init(rating: Rating?, url: String?) {
+            self.rating = rating
+            self.url = url
+        }
     }
 
     public struct Fact: Decodable, Sendable, Equatable {
@@ -49,6 +54,21 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
         public init(label: String, value: String) {
             self.label = label
             self.value = value
+        }
+    }
+
+    public struct NextSeason: Decodable, Sendable, Equatable {
+        public enum Confidence: String, OpenEnum {
+            case low, medium, high
+            case unknown
+        }
+
+        public var confidence: Confidence?
+        public var reason: String
+
+        public init(confidence: Confidence?, reason: String) {
+            self.confidence = confidence
+            self.reason = reason
         }
     }
 
@@ -87,6 +107,11 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
         public var label: String
         /// "15", "TV-MA": drawn in its outlined box.
         public var value: String
+
+        public init(label: String, value: String) {
+            self.label = label
+            self.value = value
+        }
     }
 
     public struct Provider: Decodable, Sendable, Equatable {
@@ -95,6 +120,12 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
         /// TMDB's square logo.
         public var logo: String
         public var name: String
+
+        public init(label: String, logo: String, name: String) {
+            self.label = label
+            self.logo = logo
+            self.name = name
+        }
     }
 
     public struct Progress: Decodable, Sendable, Equatable {
@@ -129,6 +160,11 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
 
         public var kind: Kind
         public var text: String
+
+        public init(kind: Kind, text: String) {
+            self.kind = kind
+            self.text = text
+        }
     }
 
     /// A season in the season menu.
@@ -192,11 +228,16 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
     public var prompt: Prompt?
     /// nil without a network, and in answers cached before the field shipped.
     public var network: Network?
+    /// Confidence meter and reason under the "Next season" Information item;
+    /// nil when dated or absent from older answers.
+    public var nextSeason: NextSeason?
     public var recommendations: [Recommendation]
     /// Specials last.
     public var seasons: [SeasonOption]
     public var slug: String
     public var title: String
+    /// Official site URL for Information's Links row; nil when absent.
+    public var website: String?
 
     /// The website's page for this series, as the web's `showPath`.
     public var webPath: String {

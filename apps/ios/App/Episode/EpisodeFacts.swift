@@ -1,3 +1,4 @@
+import Artwork
 import Core
 import SwiftUI
 
@@ -12,13 +13,20 @@ struct EpisodeFacts: View {
     /// Open wide the record row ends the column; closed it floats at the
     /// sheet's foot instead.
     let record: Bool
+    var busy = false
+    var onToggleWatch: (() -> Void)? = nil
+    var onSetDate: ((MarkWhen) -> Void)? = nil
+    var onSeeHistory: (() -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s16) {
-            // No logo, no line, as on the web.
+            // No logo (or a failed load), no line, as on the web (`TitleTreatmentLogo`).
             if !series.art.logo.isEmpty {
-                TitleArt(logo: series.art.logo, title: series.title, variant: .tile, box: CGSize(width: 122, height: 20), lines: 1)
-                    .opacity(0.9)
+                LogoMark(url: series.art.logo, slot: .logo, alignment: .leading) {
+                    EmptyView()
+                }
+                .frame(width: 122, height: 20, alignment: .leading)
+                .opacity(0.9)
             }
             VStack(alignment: .leading, spacing: Spacing.s8) {
                 FlowLayout(spacing: Spacing.metaGap, lineSpacing: Spacing.s4) {
@@ -42,9 +50,16 @@ struct EpisodeFacts: View {
             }
             EpisodeFaces(credits: episode.credits)
             if record {
-                EpisodeRecordRow(episode: episode, fill: .white.opacity(0.08))
-                    // With the column's 16: the web's room for a face's caption.
-                    .padding(.top, Spacing.s24)
+                EpisodeRecordRow(
+                    episode: episode,
+                    fill: .white.opacity(0.08),
+                    onToggleWatch: onToggleWatch,
+                    onSetDate: onSetDate,
+                    onSeeHistory: onSeeHistory,
+                    busy: busy
+                )
+                // With the column's 16: the web's room for a face's caption.
+                .padding(.top, Spacing.s24)
             }
         }
     }

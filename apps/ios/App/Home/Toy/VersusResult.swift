@@ -8,16 +8,24 @@ struct VersusResult: View {
     let hint: String
     let chosen: Home.Toy.Versus.Side?
 
-    /// The primary capsule's height (`PrimaryCapsule`), held either way.
-    @ScaledMetric(relativeTo: .subheadline) private var height: CGFloat = 44
+    /// The sm capsule's height (`CapsuleSize.sm`), held either way.
+    @ScaledMetric(relativeTo: .subheadline) private var height: CGFloat = 36
 
     var body: some View {
         ZStack {
             Color.clear.frame(height: height)
             if let chosen {
-                HStack(spacing: Spacing.s8) {
-                    ToyOpenButton(id: chosen.id, title: chosen.title, source: "versus", words: chosen.open)
-                    WatchlistCapsule(title: chosen.title)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Spacing.s12) {
+                        ToyOpenButton(id: chosen.id, title: chosen.title, source: "versus", words: chosen.open)
+                            .fixedSize()
+                        WatchlistCapsule(title: chosen.title)
+                            .fixedSize()
+                    }
+                    VStack(spacing: Spacing.s8) {
+                        ToyOpenButton(id: chosen.id, title: chosen.title, source: "versus", words: chosen.open)
+                        WatchlistCapsule(title: chosen.title)
+                    }
                 }
                 .transition(.opacity)
             } else {

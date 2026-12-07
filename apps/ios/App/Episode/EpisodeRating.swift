@@ -22,13 +22,10 @@ struct EpisodeRating: View {
 
     @ViewBuilder private var star: some View {
         if rating.rated {
-            // Our icon set has no filled 13 pt star; the hero's rating draws
-            // the same SF star in the same yellow.
-            Image(systemName: "star.fill")
-                .font(.system(size: 12))
+            GlyphIcon(glyph: .star13, textStyle: .footnote)
                 .foregroundStyle(Color.star)
         } else {
-            GlyphIcon(glyph: .star13, textStyle: .footnote)
+            GlyphIcon(systemName: "star", size: 13, textStyle: .footnote)
                 .foregroundStyle(.white.opacity(0.4))
         }
     }

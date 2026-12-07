@@ -8,9 +8,16 @@ import SwiftUI
 struct StillTile: View {
     let still: Home.Feature.Stills.Still
     let show: Home.Tile
+    let seasonNumber: Int
 
     var body: some View {
-        let route = SeriesRoute(id: show.id, source: "\(StillsCard.source)-\(still.episodeNumber)", color: show.color)
+        let route = SeriesRoute(
+            id: show.id,
+            source: "\(StillsCard.source)-\(still.episodeNumber)",
+            color: show.color,
+            season: seasonNumber,
+            episode: still.episodeNumber
+        )
         NavigationLink(value: route) {
             Picture(still.image, .hero, slot: .still)
                 .background(.white.opacity(0.06))

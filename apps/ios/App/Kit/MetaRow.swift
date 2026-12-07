@@ -8,6 +8,8 @@ struct MetaRow: View {
     let items: [MetaItem]
     /// 16 between items; the web's phone Spotlight sets 12 (`gap-3`).
     var spacing: CGFloat = Spacing.metaGap
+    /// Alignment for the single-item truncation fallback (`.center` for centred Spotlight/PickResult).
+    var alignment: Alignment = .leading
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -16,7 +18,7 @@ struct MetaRow: View {
             }
             // Only the first fact, truncated to the line.
             if let first = items.first {
-                first.frame(maxWidth: .infinity, alignment: .leading)
+                first.frame(maxWidth: .infinity, alignment: alignment)
             }
         }
         .accessibilityElement(children: .combine)

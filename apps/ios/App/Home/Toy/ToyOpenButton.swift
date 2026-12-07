@@ -1,8 +1,10 @@
 import Core
 import SwiftUI
 
-/// "Open {series}": the toy's one white primary (the boards' `k-primary`
-/// with the arrow), pushing the series with its colour as the ground.
+/// "Open {series}": the toy's one white primary (`ButtonLink size="sm"
+/// variant="primary"`), pushing the series with its colour as the ground.
+/// Uses `sm` (36 pt) so it matches companion bordered capsules (`Watchlist`,
+/// `Another pair`) in height, padding and icon spacing.
 struct ToyOpenButton: View {
     let id: Int
     let title: String
@@ -13,14 +15,8 @@ struct ToyOpenButton: View {
 
     var body: some View {
         NavigationLink(value: SeriesRoute(id: id, source: source, color: color)) {
-            Label {
-                Text(verbatim: words ?? ToyWords.open(title))
-            } icon: {
-                GlyphIcon(glyph: .arrowRight16)
-                    .accessibilityHidden(true)
-            }
+            CapsuleLabel(verbatim: words ?? ToyWords.open(title), glyph: .arrowRight16)
         }
-        .buttonStyle(.primaryCapsule)
-        .fixedSize()
+        .buttonStyle(.primaryCapsule(.sm, leadingIcon: true, fullWidth: false))
     }
 }

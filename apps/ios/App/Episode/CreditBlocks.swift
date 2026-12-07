@@ -13,12 +13,13 @@ struct CreditBlocks: View {
     let wide: Bool
     var copy = false
 
-    /// The web's `pt-[300px]` before the first block open wide: the roll
-    /// starts with its box mostly empty.
-    private static let wideLead: CGFloat = 300
+    /// Initial top lead open wide: starts the first block cleanly below the top
+    /// fade mask on the 669 pt tall Duo display without leaving half the pane
+    /// empty or creating an oversized gap between loop passes.
+    private static let wideLead: CGFloat = 100
 
     var body: some View {
-        VStack(spacing: wide ? Spacing.s48 : Spacing.s16) {
+        VStack(spacing: wide ? Spacing.s32 : Spacing.s16) {
             ForEach(credits, id: \.role) { credit in
                 block(credit)
             }
@@ -29,7 +30,7 @@ struct CreditBlocks: View {
     }
 
     private func block(_ credit: Episode.Credit) -> some View {
-        VStack(spacing: wide ? Spacing.s12 : Spacing.s6) {
+        VStack(spacing: wide ? Spacing.s8 : Spacing.s6) {
             Text(credit.role)
                 .textCase(.uppercase)
                 .kitFont(.overline)
@@ -37,7 +38,7 @@ struct CreditBlocks: View {
                 .accessibilityAddTraits(.isHeader)
             // Cast carry their character; crew carry none.
             if credit.people.contains(where: { !$0.role.isEmpty }) {
-                VStack(spacing: wide ? Spacing.s8 : Spacing.s4) {
+                VStack(spacing: wide ? Spacing.s6 : Spacing.s4) {
                     ForEach(credit.people) { person in
                         pair(person)
                     }
@@ -53,7 +54,7 @@ struct CreditBlocks: View {
     /// separated (the web's below-lg block).
     @ViewBuilder private func names(_ people: [Person]) -> some View {
         if wide {
-            VStack(spacing: Spacing.s12) {
+            VStack(spacing: Spacing.s6) {
                 ForEach(people) { person in
                     Text(person.name)
                         .accessibilityIdentifier("credit-person-\(person.id)")
@@ -70,7 +71,7 @@ struct CreditBlocks: View {
 
     /// The name right-aligned to the middle, the character left of it.
     private func pair(_ person: Person) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Spacing.s24) {
+        HStack(alignment: .firstTextBaseline, spacing: wide ? Spacing.s16 : Spacing.s24) {
             Text(person.name)
                 .kitFont(.bodySm, weight: .medium)
                 .multilineTextAlignment(.trailing)

@@ -1,32 +1,23 @@
 import SwiftUI
 
-/// The description (the web's `ReadMoreText` in the hero). Closed and held
-/// tall: three lines, five at the accessibility text sizes (`synopsis`,
-/// 16/22), Read more under them. Open wide: one line (`synopsis` at 16/28)
-/// with Read more beside it, 12 apart in a 32 pt row (Show · open wide). One
-/// layout either way, so a pose change keeps the view. Read more
-/// shows only when the words don't fit; the hidden full text that tells is
-/// measured at the shown text's width.
+/// The description (the web's `ReadMoreText` in the hero): three lines in
+/// every pose, five at the accessibility text sizes (`synopsis`, 16/22 on
+/// phones and 16/28 open wide), with Read more under them when the words
+/// don't fit. The hidden full text that tells is measured at the shown text's
+/// width.
 struct HeroDescription: View {
     let text: String
     let onReadMore: () -> Void
 
-    @Environment(\.pose) private var pose
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var fullHeight: CGFloat = 0
     @State private var shownHeight: CGFloat = 0
 
     var body: some View {
-        let wide = pose == .wide
-        let layout = wide
-            ? AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.s12))
-            : AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
-        layout {
-            words(lines: wide ? 1 : typeSize.isAccessibilitySize ? 5 : 3)
-                .frame(maxWidth: wide ? .infinity : nil, alignment: .leading)
+        VStack(alignment: .leading, spacing: 0) {
+            words(lines: typeSize.isAccessibilitySize ? 5 : 3)
             readMore
         }
-        .frame(minHeight: wide ? 32 : nil, alignment: .leading)
     }
 
     private func words(lines: Int) -> some View {
@@ -49,12 +40,14 @@ struct HeroDescription: View {
     @ViewBuilder private var readMore: some View {
         if fullHeight > shownHeight + 1 {
             Button(action: onReadMore) {
-                // The board's k-link: 14/20 at 500, white/80, a 32 pt row.
+                // The board's k-link: 14/20 at 500, white/80, a 32 pt row with a 44 pt target.
                 Text(.readMore)
                     .kitFont(.bodySm, weight: .medium)
                     .foregroundStyle(.white.opacity(0.8))
                     .frame(minHeight: 32)
+                    .padding(.vertical, 6)
                     .contentShape(.rect)
+                    .padding(.vertical, -6)
             }
             .buttonStyle(.plain)
             .fixedSize()

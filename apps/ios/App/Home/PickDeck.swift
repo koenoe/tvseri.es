@@ -31,7 +31,7 @@ struct PickDeck: View {
         let pose = phase == .shuffle
             ? PickDeckPose.shuffle(card: index, seed: seed)
             : PickDeckPose.rest(pick: pick, card: index, count: items.count)
-        let route = SeriesRoute(id: tile.id, source: Self.source, color: tile.color)
+        let route = SeriesRoute(id: tile.id, source: Self.source, color: tile.color, backdrop: tile.backdrop)
         return NavigationLink(value: route) {
             Picture(tile.poster, .poster, radius: 10, title: tile.title)
                 .frame(width: Self.poster)
@@ -41,7 +41,10 @@ struct PickDeck: View {
                 }
                 .overlay {
                     if front {
-                        RoundedRectangle(cornerRadius: 10).strokeBorder(.white, lineWidth: 2).padding(-Spacing.s2)
+                        // Drawn strictly inside the poster's bounds (no negative
+                        // padding) so UIKit's `.matchedTransitionSource` zoom
+                        // clip never squares or offsets the white ring on pop.
+                        RoundedRectangle(cornerRadius: 10).strokeBorder(.white, lineWidth: 2)
                     }
                 }
                 .shadow(color: .black.opacity(front ? 0.5 : 0.7), radius: front ? 15 : 12, y: front ? 12 : 10)

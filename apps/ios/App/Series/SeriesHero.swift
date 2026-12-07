@@ -4,21 +4,52 @@ import SwiftUI
 
 /// The art owns the first screen and the hero block hangs from its foot:
 /// 32 pt above it closed and open wide, 24 pt above the tab bar held tall
-/// (Show boards, "One rule on every pose"). Open wide the block keeps the
-/// left page's width, clear of the fold.
+/// (Show boards, "One rule on every pose"). Open wide the title, meta row and
+/// rating keep the left page's width, clear of the fold, while the progress
+/// line and Seen-before card (up to 730 pt) and the three-line synopsis (up
+/// to 973 pt) match web production across the hero.
 struct SeriesHero: View {
     let series: Series
+    var me: SeriesMe? = nil
     let firstScreen: CGFloat
     @Binding var synopsisColumn: SynopsisColumn?
+    var loading = false
     let onReadMore: () -> Void
+    var onOpenCircle: (() -> Void)? = nil
+    var onOpenHistory: (() -> Void)? = nil
+    var onOpenUpTo: (() -> Void)? = nil
+    var onPromptStarting: (() -> Void)? = nil
+    var onPromptFinished: ((ScopeMarkWhen) -> Void)? = nil
+    var onPromptNotNow: (() -> Void)? = nil
+    var onMarkWholeSeries: ((ScopeMarkWhen) -> Void)? = nil
+    var onUnmarkWholeSeries: (() -> Void)? = nil
+    var onToggleFavourite: (() -> Void)? = nil
+    var onToggleWatchlist: (() -> Void)? = nil
 
     @Environment(\.pose) private var pose
+    @State private var artFrame = CGRect.zero
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             // Keeps the title off the status bar at the largest text sizes.
             Spacer(minLength: Spacing.s64 + Spacing.s8)
-            HeroBlock(series: series, synopsisColumn: $synopsisColumn, onReadMore: onReadMore)
+            HeroBlock(
+                series: series,
+                me: me,
+                synopsisColumn: $synopsisColumn,
+                onReadMore: onReadMore,
+                onOpenCircle: onOpenCircle,
+                onOpenHistory: onOpenHistory,
+                onOpenUpTo: onOpenUpTo,
+                onPromptStarting: onPromptStarting,
+                onPromptFinished: onPromptFinished,
+                onPromptNotNow: onPromptNotNow,
+                onMarkWholeSeries: onMarkWholeSeries,
+                onUnmarkWholeSeries: onUnmarkWholeSeries,
+                onToggleFavourite: onToggleFavourite,
+                onToggleWatchlist: onToggleWatchlist
+            )
+            .modifier(ConditionalPlaceholder(active: loading))
         }
         .padding(.horizontal, Spacing.page)
         .padding(.bottom, pose == .tall ? Spacing.s24 : Spacing.s32)
@@ -29,7 +60,18 @@ struct SeriesHero: View {
                 // backgroundExtensionEffect (TOKENS.md §2): it clips to the
                 // band, cutting the web shade's glow off in a hard line.
                 .ignoresSafeArea(.container, edges: .horizontal)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(PanelGlass.heroSpace)) } action: { artFrame = $0 }
         }
+        .coordinateSpace(name: PanelGlass.heroSpace)
+        .environment(
+            \.panelGlassBackdrop,
+            PanelGlass.Backdrop(
+                backdrop: series.art.backdrop,
+                color: series.art.backdropColor,
+                height: artHeight,
+                frame: artFrame
+            )
+        )
     }
 
     /// Closed the web's 520 pt phone band; held tall 720, so it reaches the
@@ -44,16 +86,28 @@ struct SeriesHero: View {
 }
 
 /// The hero's words, in the web's order, 12 apart (the boards' hero block):
-/// title art, the meta line, the description, the IMDb rating beside the
-/// circles. Signed out there's no progress line or Your circle line: those
-/// come with the member's slice. Open wide the block keeps the left page,
-/// except the description, which takes the web's width rule
-/// (`HERO_DESCRIPTION`: 973 of the 1216 page, four fifths of the page's
-/// content width); closed and held tall everything spans the column.
+/// title art, the meta line, the progress line, the Seen-before prompt, the
+/// description, the IMDb rating beside the circles. Open wide the title, meta
+/// line and actions keep the left page; the progress line and Seen-before card
+/// span up to 730 pt (so the progress facts sit beside the bar and the prompt
+/// sits on one row, matching web production) and the description spans up to
+/// 973 pt (`HERO_DESCRIPTION`). Closed and held tall everything spans the
+/// column.
 private struct HeroBlock: View {
     let series: Series
+    let me: SeriesMe?
     @Binding var synopsisColumn: SynopsisColumn?
     let onReadMore: () -> Void
+    let onOpenCircle: (() -> Void)?
+    let onOpenHistory: (() -> Void)?
+    let onOpenUpTo: (() -> Void)?
+    let onPromptStarting: (() -> Void)?
+    let onPromptFinished: ((ScopeMarkWhen) -> Void)?
+    let onPromptNotNow: (() -> Void)?
+    let onMarkWholeSeries: ((ScopeMarkWhen) -> Void)?
+    let onUnmarkWholeSeries: (() -> Void)?
+    let onToggleFavourite: (() -> Void)?
+    let onToggleWatchlist: (() -> Void)?
 
     @Environment(\.pose) private var pose
     @Environment(\.leadingPane) private var leadingPane
@@ -62,24 +116,52 @@ private struct HeroBlock: View {
     @State private var contentWidth: CGFloat = 0
 
     var body: some View {
+        let signedIn = model.phase == .signedIn
+        let showsPromptCard = signedIn && (me?.askFirstTracking == true) && series.prompt != nil
+
         VStack(alignment: .leading, spacing: Spacing.s12) {
             Group {
                 TitleTreatment(series: series)
-                // The facts left, the age rating and the service right
-                // (the board's meta row, `justify-between`).
-                HStack(spacing: Spacing.s16) {
-                    HeroFacts(series: series)
-                    Spacer(minLength: 0)
-                    RatingAndProvider(rating: series.contentRating, provider: series.provider)
-                }
-                if model.phase != .signedIn, let progress = series.progress, !progress.facts.isEmpty {
-                    ProgressLine(progress: progress)
-                }
-                if let prompt = series.prompt {
-                    SeenBeforePrompt(seriesID: series.id, title: series.title, prompt: prompt)
-                }
+                HeroMetaRow(series: series)
             }
             .frame(maxWidth: blockWidth, alignment: .leading)
+
+            if signedIn, let progress = me?.progress {
+                ProgressLine(signedOut: series.progress, signedIn: progress) {
+                    onOpenHistory?()
+                }
+                .frame(maxWidth: promptWidth, alignment: .leading)
+            } else if let progress = series.progress, !progress.facts.isEmpty {
+                ProgressLine(signedOut: progress, signedIn: nil) {
+                    if signedIn {
+                        onOpenHistory?()
+                    }
+                }
+                .frame(maxWidth: promptWidth, alignment: .leading)
+            }
+
+            // Standalone Circle row sits under ProgressLine whenever the
+            // Seen-before card is not hosting it.
+            if signedIn, let me, !showsPromptCard, !me.knownCircle.isEmpty, let onOpenCircle {
+                CircleRow(me: me, variant: .line, onOpenCircle: onOpenCircle)
+                    .frame(maxWidth: promptWidth, alignment: .leading)
+            }
+
+            if let prompt = series.prompt {
+                SeenBeforePrompt(
+                    seriesID: series.id,
+                    title: series.title,
+                    prompt: prompt,
+                    me: me,
+                    onStarting: onPromptStarting,
+                    onUpTo: onOpenUpTo,
+                    onFinished: onPromptFinished,
+                    onNotNow: onPromptNotNow,
+                    onOpenCircle: onOpenCircle
+                )
+                .frame(maxWidth: promptWidth, alignment: .leading)
+            }
+
             if !series.description.isEmpty {
                 HeroDescription(text: series.description, onReadMore: onReadMore)
                     .frame(maxWidth: descriptionWidth, alignment: .leading)
@@ -98,17 +180,20 @@ private struct HeroBlock: View {
         }
     }
 
-    /// The web's `HERO_ACTIONS_ROW`: closed and held tall the rating left
-    /// and the circles right; open wide (the web's md) the circles 48 after
-    /// the rating. Without a rating (none, or its read failed) the circles
-    /// start at the left edge (`HERO_RATING_CELL`).
     private var ratingAndCircles: some View {
         HStack(spacing: kitWide ? Spacing.s48 : Spacing.s16) {
-            if let rating = series.imdb?.rating {
-                IMDbRating(rating: rating)
+            if let imdb = series.imdb {
+                IMDbRating(imdb: imdb)
                 if !kitWide { Spacer(minLength: 0) }
             }
-            HeroCircles()
+            HeroCircles(
+                seriesTitle: series.title,
+                me: me,
+                onMarkWholeSeries: onMarkWholeSeries,
+                onUnmarkWholeSeries: onUnmarkWholeSeries,
+                onToggleFavourite: onToggleFavourite,
+                onToggleWatchlist: onToggleWatchlist
+            )
         }
     }
 
@@ -116,82 +201,11 @@ private struct HeroBlock: View {
         leadingPane ?? .infinity
     }
 
+    private var promptWidth: CGFloat {
+        kitWide ? (contentWidth > 0 ? min(730, contentWidth) : 730) : .infinity
+    }
+
     private var descriptionWidth: CGFloat {
-        pose == .wide && contentWidth > 0 ? contentWidth * 0.8 : .infinity
-    }
-}
-
-/// The meta line on one line, as the board: year and seasons whole, the
-/// genres giving way with an ellipsis. Each fact's icon comes from its kind
-/// (the web's `HeroMeta`: calendar, seasons, tag; none for a kind this build
-/// doesn't know); an answer from before the kinds shipped falls back to the
-/// web's order.
-private struct HeroFacts: View {
-    let series: Series
-
-    var body: some View {
-        HStack(spacing: Spacing.metaGap) {
-            ForEach(Array(items.prefix(3).enumerated()), id: \.offset) { _, item in
-                MetaItem(text: item.text, glyph: item.glyph)
-                    .layoutPriority(item.shrinks ? 0 : 1)
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private var items: [(text: String, glyph: Glyph?, shrinks: Bool)] {
-        if let meta = series.meta {
-            return meta.map { ($0.text, Self.glyph($0.kind), $0.kind == .genres) }
-        }
-        let kinds: [Series.MetaFact.Kind] = [.date, .seasons, .genres]
-        return series.facts.enumerated().map { index, text in
-            let kind = index < kinds.count ? kinds[index] : .unknown
-            return (text, Self.glyph(kind), kind == .genres)
-        }
-    }
-
-    private static func glyph(_ kind: Series.MetaFact.Kind) -> Glyph? {
-        switch kind {
-        case .date: .calendar13
-        case .seasons: .season13
-        case .genres: .tag13
-        case .unknown: nil
-        }
-    }
-}
-
-/// The age rating and the streaming service after the meta line (the web's
-/// `RatingAndProvider`; Guide · Components, Code chips): the rating in its
-/// outlined 24 pt box (r6, 1 pt white/20, `caption` white/60, tabular), the
-/// service's logo tile 24 pt (r6), 8 apart. Either is left out without
-/// one; not links.
-private struct RatingAndProvider: View {
-    let rating: Series.ContentRating?
-    let provider: Series.Provider?
-
-    var body: some View {
-        HStack(spacing: Spacing.s8) {
-            if let rating {
-                Text(rating.value)
-                    .kitFont(.caption)
-                    .monospacedDigit()
-                    .foregroundStyle(.white.opacity(0.6))
-                    .lineLimit(1)
-                    .padding(.horizontal, Spacing.s4)
-                    .frame(minWidth: 24, minHeight: 24)
-                    .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(.white.opacity(0.2), lineWidth: 1) }
-                    .accessibilityLabel(rating.label)
-            }
-            if let provider {
-                LogoMark(url: provider.logo, slot: .icon) {
-                    Color.white.opacity(0.1)
-                }
-                .frame(width: 24, height: 24)
-                .clipShape(.rect(cornerRadius: 6))
-                .accessibilityElement()
-                .accessibilityLabel(provider.label)
-            }
-        }
-        .fixedSize()
+        pose == .wide && contentWidth > 0 ? min(973, contentWidth) : .infinity
     }
 }

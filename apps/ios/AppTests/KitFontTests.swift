@@ -1,0 +1,49 @@
+import CoreText
+import SwiftUI
+import Testing
+import UIKit
+@testable import tvseries
+
+@MainActor
+struct KitFontTests {
+    @Test
+    func interDrivesVariableWeightAxis() {
+        let regular = KitFont.uiFont(face: .inter, size: 14, weight: .regular, textStyle: .subheadline, typeSize: .large, legibility: nil)
+        let medium = KitFont.uiFont(face: .inter, size: 14, weight: .medium, textStyle: .subheadline, typeSize: .large, legibility: nil)
+        let semibold = KitFont.uiFont(face: .inter, size: 14, weight: .semibold, textStyle: .subheadline, typeSize: .large, legibility: nil)
+
+        #expect(regular.familyName == "Inter")
+        #expect(abs(regular.pointSize - 14) < 0.5)
+        // CoreText omits default variation coordinates (400 is Inter's default wght).
+        #expect((weightValue(of: regular) ?? 400) == 400)
+        #expect(weightValue(of: medium) == 500)
+        #expect(weightValue(of: semibold) == 600)
+    }
+
+    @Test
+    func boldTextStepsInterWeightUp() {
+        let boldTextMedium = KitFont.uiFont(face: .inter, size: 14, weight: .medium, textStyle: .subheadline, typeSize: .large, legibility: .bold)
+        let boldTextSemibold = KitFont.uiFont(face: .inter, size: 14, weight: .semibold, textStyle: .subheadline, typeSize: .large, legibility: .bold)
+
+        #expect(weightValue(of: boldTextMedium) == 600)
+        #expect(weightValue(of: boldTextSemibold) == 700)
+    }
+
+    @Test
+    func glyphIconFitsToDrawnBoxEvenWithTextStyle() {
+        let swap = UIHostingController(
+            rootView: GlyphIcon(glyph: .swap16, textStyle: .title2)
+                .environment(\.dynamicTypeSize, .large)
+        )
+        let size = swap.sizeThatFits(in: CGSize(width: 100, height: 100))
+        let expected = Glyph.swap16.drawn(at: Glyph.swap16.pointSize)
+
+        #expect(abs(size.width - expected.width) < 0.5, "width \(size.width) != \(expected.width)")
+        #expect(abs(size.height - expected.height) < 0.5, "height \(size.height) != \(expected.height)")
+    }
+
+    private func weightValue(of font: UIFont) -> Double? {
+        let variations = CTFontCopyVariation(font as CTFont) as? [NSNumber: NSNumber]
+        return variations?[NSNumber(value: 0x7767_6874 as UInt32)]?.doubleValue
+    }
+}

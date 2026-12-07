@@ -5,9 +5,10 @@ import SwiftUI
 /// Next big premiere (no board frame; the web's `Countdown`, in the kit's
 /// tokens): one tall card (440, 400 open wide, r16) on the premiere's
 /// backdrop under a fade in its shade, the label top left, the words
-/// (`CountdownBody`) bottom left; one premiere puts "Open …" at the foot,
-/// several put the page control there, switching with a crossfade. The foot
-/// sits bottom right open wide, in its own row under the words otherwise.
+/// (`CountdownBody`, whose title opens the series) bottom left; one premiere
+/// puts "Open …" at the foot, several put the page control there, switching
+/// with a crossfade or horizontal swipe. The foot sits bottom right open wide,
+/// in its own row under the words otherwise.
 struct CountdownCard: View {
     let label: String
     let items: [Home.Tile]
@@ -21,11 +22,12 @@ struct CountdownCard: View {
 
     var body: some View {
         let drawn = items.filter { !$0.backdrop.isEmpty }
-        if drawn.indices.contains(shown) {
-            let premiere = drawn[shown]
+        if !drawn.isEmpty {
+            let index = min(max(shown, 0), drawn.count - 1)
+            let premiere = drawn[index]
             ZStack(alignment: .bottomLeading) {
-                backdrops(drawn)
-                CountdownBody(premiere: premiere, now: .now)
+                backdrops(drawn, index: index)
+                CountdownBody(premiere: premiere, now: .now, source: Self.source)
                     .id(premiere.id)
                     .transition(.opacity)
                     .padding(.horizontal, inset)
@@ -40,17 +42,30 @@ struct CountdownCard: View {
                     .padding(.top, pose == .wide ? Spacing.s32 : Spacing.s24)
             }
             .overlay(alignment: pose == .wide ? .bottomTrailing : .bottomLeading) {
-                foot(drawn, premiere: premiere)
+                foot(drawn, index: index, premiere: premiere)
                     .padding(.horizontal, pose == .wide ? Spacing.s32 : inset)
                     .padding(.bottom, pose == .wide ? Spacing.s32 : Spacing.s20)
             }
             .background(Color(.groundDeep))
             .clipShape(.rect(cornerRadius: 16))
-            .animation(.easeInOut(duration: 0.3), value: shown)
+            .simultaneousGesture(swipeGesture(count: drawn.count))
+            .animation(.easeInOut(duration: 0.3), value: index)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text(verbatim: label))
             .padding(.horizontal, Spacing.page)
         }
+    }
+
+    private func swipeGesture(count: Int) -> some Gesture {
+        DragGesture(minimumDistance: 24)
+            .onEnded { value in
+                guard count > 1 else { return }
+                let dx = value.translation.width
+                let dy = value.translation.height
+                guard abs(dx) >= 40, abs(dx) > abs(dy) * 1.2 else { return }
+                let delta = dx < 0 ? 1 : -1
+                shown = (shown + delta + count) % count
+            }
     }
 
     /// The web's 20 in on a phone, 40 from md.
@@ -58,7 +73,7 @@ struct CountdownCard: View {
         pose == .closed ? Spacing.s20 : Spacing.s40
     }
 
-    private func backdrops(_ drawn: [Home.Tile]) -> some View {
+    private func backdrops(_ drawn: [Home.Tile], index current: Int) -> some View {
         ZStack {
             ForEach(Array(drawn.enumerated()), id: \.offset) { index, premiere in
                 let shade = Color(ink: premiere.color).mix(with: .black, by: 0.5)
@@ -74,7 +89,7 @@ struct CountdownCard: View {
                             endPoint: .top
                         )
                     }
-                    .opacity(index == shown ? 1 : 0)
+                    .opacity(index == current ? 1 : 0)
             }
         }
     }
@@ -84,11 +99,11 @@ struct CountdownCard: View {
         return links[index].open
     }
 
-    @ViewBuilder private func foot(_ drawn: [Home.Tile], premiere: Home.Tile) -> some View {
+    @ViewBuilder private func foot(_ drawn: [Home.Tile], index: Int, premiere: Home.Tile) -> some View {
         if drawn.count == 1 {
             FeatureOpenButton(show: premiere, source: Self.source, words: open(premiere))
         } else {
-            PageControl(count: drawn.count, page: Binding { shown } set: { shown = $0 })
+            PageControl(count: drawn.count, page: Binding { index } set: { shown = $0 })
         }
     }
 }

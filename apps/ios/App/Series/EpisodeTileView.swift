@@ -20,6 +20,11 @@ struct EpisodeTileView: View {
             Picture(episode.still, .still, standIn: standIn, slot: .still)
                 .saturation(upcoming ? 0.4 : 1)
                 .colorMultiply(upcoming ? Color(white: 0.45) : .white)
+                .overlay {
+                    if !upcoming {
+                        StillFade()
+                    }
+                }
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: 12, topTrailingRadius: 12))
                 .stillAnchor()
             VStack(alignment: .leading, spacing: Spacing.s8) {
@@ -42,7 +47,7 @@ struct EpisodeTileView: View {
             }
             .padding(Spacing.cardPad)
         }
-        .tileSurface(number: episode.episodeNumber)
+        .tileSurface(number: upcoming ? nil : episode.episodeNumber)
         .accessibilityElement(children: .combine)
     }
 
@@ -98,7 +103,7 @@ extension View {
     /// The wall's tile surface (the web's `TILE`): white/5, r12, the row's
     /// height when it shares one, and the faded episode number (`FadedNumber`:
     /// 120 pt closed and held tall, 200 open wide, 7.5%, cut by the edge).
-    func tileSurface(number: Int) -> some View {
+    func tileSurface(number: Int?) -> some View {
         modifier(TileSurface(number: number))
     }
 
@@ -109,7 +114,7 @@ extension View {
 }
 
 private struct TileSurface: ViewModifier {
-    let number: Int
+    let number: Int?
 
     @Environment(\.pose) private var pose
 
@@ -117,27 +122,57 @@ private struct TileSurface: ViewModifier {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(alignment: .bottomTrailing) {
-                Watermark(number: number, wide: pose == .wide)
+                if let number {
+                    Watermark(number: number, wide: pose == .wide)
+                }
             }
             .background(.white.opacity(0.05))
             .clipShape(.rect(cornerRadius: 12))
     }
 }
 
+/// The web's `StillFade` (bottom 40% black/60 → transparent) behind `EyePill`
+/// so the pill stays legible over bright stills.
+struct StillFade: View {
+    var body: some View {
+        LinearGradient(
+            stops: [
+                .init(color: .black.opacity(0.6), location: 0),
+                .init(color: .black.opacity(0), location: 0.4),
+            ],
+            startPoint: .bottom,
+            endPoint: .top
+        )
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 /// The decorative episode number (DESIGN.md `watermark`): Inter 700 at a
-/// fixed size, white at 7.5%, its foot and right edge past the tile's
-/// (the web's -16/-10 on phones, -28/-16 from md), never read out.
+/// fixed size, white at 7.5%, shifted by the font's exact descender plus a
+/// slight bleed so the bottom of the digits sits flush into the tile's bottom
+/// edge (matching web's `FadedNumber` with `line-height: 1`), never read out.
 private struct Watermark: View {
     let number: Int
     let wide: Bool
 
     var body: some View {
+        let size: CGFloat = wide ? 200 : 120
+        let uiFont = KitFont.uiFont(
+            face: .inter,
+            size: size,
+            weight: .bold,
+            textStyle: nil,
+            typeSize: .large,
+            legibility: nil
+        )
+        let descender = abs(uiFont.descender)
         Text(verbatim: "\(number)")
-            .font(.custom("Inter", fixedSize: wide ? 200 : 120).weight(.bold))
+            .font(Font(uiFont))
             .foregroundStyle(.white.opacity(0.075))
             .lineLimit(1)
             .fixedSize()
-            .offset(x: wide ? 16 : 10, y: wide ? 28 : 16)
+            .offset(x: wide ? 12 : 8, y: descender + (wide ? 10 : 6))
             .accessibilityHidden(true)
             .allowsHitTesting(false)
     }

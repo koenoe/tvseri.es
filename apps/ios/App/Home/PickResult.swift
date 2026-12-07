@@ -26,20 +26,33 @@ struct PickResult: View {
                 // UI tests find the pick by it: the deck is hidden from
                 // VoiceOver, and the card has no visible heading.
                 .accessibilityIdentifier("pick-one")
-                MetaRow(items: facts)
+                MetaRow(items: facts, alignment: stacked ? .center : .leading)
                 if !stacked, !tile.line.isEmpty {
                     MetaRow(items: [MetaItem(text: tile.line, glyph: .trending13)])
                 }
             }
             .id(tile.id)
             .transition(.opacity)
-            HStack(spacing: Spacing.s8) {
-                WatchlistCapsule(title: tile.title)
-                if let roll {
-                    Button(action: roll) {
-                        CapsuleLabel(title: .rollAgain, glyph: .variantDice16)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Spacing.s8) {
+                    WatchlistCapsule(title: tile.title)
+                        .fixedSize()
+                    if let roll {
+                        Button(action: roll) {
+                            CapsuleLabel(title: .rollAgain, glyph: .variantDice16)
+                        }
+                        .buttonStyle(.borderedCapsule())
+                        .fixedSize()
                     }
-                    .buttonStyle(.borderedCapsule())
+                }
+                VStack(alignment: stacked ? .center : .leading, spacing: Spacing.s8) {
+                    WatchlistCapsule(title: tile.title)
+                    if let roll {
+                        Button(action: roll) {
+                            CapsuleLabel(title: .rollAgain, glyph: .variantDice16)
+                        }
+                        .buttonStyle(.borderedCapsule())
+                    }
                 }
             }
             .padding(.top, Spacing.s16)

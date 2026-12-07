@@ -20,9 +20,16 @@ struct EpisodeBackdrop: View {
         let dim = ink.mix(with: .black, by: 0.4, in: .device)
         ZStack {
             ground(wide: wide)
-            Picture(still, .hero)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .clipped()
+            ZStack {
+                if !still.isEmpty {
+                    Picture(still, .hero)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .clipped()
+                        .id(still)
+                        .transition(.opacity)
+                }
+            }
+            .animation(.easeOut(duration: 0.28), value: still)
             LinearGradient(
                 stops: [.init(color: dim.opacity(0.9), location: 0), .init(color: dim.opacity(0), location: 0.45)],
                 startPoint: .bottom,

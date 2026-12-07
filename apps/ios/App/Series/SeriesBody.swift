@@ -11,7 +11,15 @@ struct SeriesBody: View {
     let page: SeriesPage
     let series: Series
     let episodes: Namespace.ID
-    @Binding var sheet: SeriesSheet?
+    let onOpenSheet: (SeriesSheet) -> Void
+    var onMarkEpisode: ((EpisodeTile) -> Void)? = nil
+    var onPromptStarting: (() -> Void)? = nil
+    var onPromptFinished: ((ScopeMarkWhen) -> Void)? = nil
+    var onPromptNotNow: (() -> Void)? = nil
+    var onMarkWholeSeries: ((ScopeMarkWhen) -> Void)? = nil
+    var onUnmarkWholeSeries: (() -> Void)? = nil
+    var onToggleFavourite: (() -> Void)? = nil
+    var onToggleWatchlist: (() -> Void)? = nil
     /// The synopsis sheet's column, measured by the hero.
     @Binding var synopsisColumn: SynopsisColumn?
     /// The loading page: the season block's ghosts hold the wall's place.
@@ -25,26 +33,50 @@ struct SeriesBody: View {
         let ink = Color(ink: series.art.backdropColor)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                SeriesHero(series: series, firstScreen: firstScreen, synopsisColumn: $synopsisColumn) { sheet = .storyline }
-                // The boards' next screen: Created by, the faces 12 under it,
-                // then 20 more (12 + 20 + 12) to the season block.
-                VStack(alignment: .leading, spacing: Spacing.s12) {
-                    CreatorsAndCast(series: series) { sheet = .credits }
-                    Color.clear.frame(height: Spacing.s20)
-                    if loading {
-                        SeasonGhost()
-                    } else {
-                        SeasonSection(page: page, series: series, episodes: episodes) { ref in
-                            sheet = .episode(ref)
+                SeriesHero(
+                    series: series,
+                    me: loading ? nil : page.me,
+                    firstScreen: firstScreen,
+                    synopsisColumn: $synopsisColumn,
+                    loading: loading,
+                    onReadMore: { onOpenSheet(.storyline) },
+                    onOpenCircle: { onOpenSheet(.circle) },
+                    onOpenHistory: { onOpenSheet(.history(season: page.selectedSeason)) },
+                    onOpenUpTo: { onOpenSheet(.upTo) },
+                    onPromptStarting: onPromptStarting,
+                    onPromptFinished: onPromptFinished,
+                    onPromptNotNow: onPromptNotNow,
+                    onMarkWholeSeries: onMarkWholeSeries,
+                    onUnmarkWholeSeries: onUnmarkWholeSeries,
+                    onToggleFavourite: onToggleFavourite,
+                    onToggleWatchlist: onToggleWatchlist
+                )
+                // The boards' next screen: Created by, 32/36 under it the cast
+                // faces (`CreatorsAndCast`), then 32 to the season block.
+                VStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: Spacing.s32) {
+                        CreatorsAndCast(series: series) { onOpenSheet(.credits) }
+                        if loading {
+                            SeasonGhost()
+                        } else {
+                            SeasonSection(
+                                page: page,
+                                series: series,
+                                episodes: episodes,
+                                onEpisode: { ref in onOpenSheet(.episode(ref)) },
+                                onMarkEpisode: onMarkEpisode
+                            )
                         }
                     }
+                    .padding(.horizontal, Spacing.page)
+                    if !series.recommendations.isEmpty {
+                        RecommendationsRow(recommendations: series.recommendations)
+                            .padding(.top, pose.sectionGap)
+                    }
+                    LowerBand(series: series)
+                        .padding(.top, series.recommendations.isEmpty ? pose.sectionGap : Spacing.s16)
                 }
-                .padding(.top, Spacing.s24)
-                .padding(.horizontal, Spacing.page)
-                RecommendationsRow(recommendations: series.recommendations)
-                    .padding(.top, pose.sectionGap)
-                LowerBand(series: series)
-                    .padding(.top, Spacing.s16)
+                .modifier(ConditionalPlaceholder(active: loading))
             }
         }
         // The art runs to the top edge, under the status bar and Back.

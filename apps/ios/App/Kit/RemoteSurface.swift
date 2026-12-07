@@ -25,6 +25,7 @@ extension Color {
     static let rkLine = Color(.ground).opacity(0.07)
 
     private static func remoteMix(_ ground: Double) -> Color {
-        Color(.ground).mix(with: .white, by: 1 - ground)
+        // Explicit sRGB (`in: .device`) to match web's `color-mix(in srgb, ...)`.
+        Color(.ground).mix(with: .white, by: 1 - ground, in: .device)
     }
 }

@@ -1,25 +1,30 @@
 import Core
 import SwiftUI
 
-/// A Countdown slide's words (the web's `CountdownBody`): the count in
-/// numeralXL with its unit 12 beside it in title2 (or "Tonight"), the
-/// 30-day line (2 pt, white/18, filled white to its share, a 10 pt pink dot
-/// at the fill's end), the title art in one line, and the day in pink words
-/// beside the season, 16 apart. The count and the fill are worded from the
-/// air day by the app's rule (`countdownOf`), as the premiere tickets'.
+/// A Countdown slide's words (the web's `CountdownBody`): the days away in
+/// numeralXL with "day to go" / "days to go" 12 beside it in title2 (or
+/// "Tonight"), the 30-day line (2 pt, white/18, filled white to its share, a
+/// 10 pt pink dot at the fill's end), the title art linking to the series,
+/// and the day in pink words beside the season, 16 apart.
 struct CountdownBody: View {
     let premiere: Home.Tile
     let now: Date
+    let source: String
 
     @Environment(\.pose) private var pose
 
     var body: some View {
         let days = RelativeDate.daysTo(airDate: premiere.airDate, now: now) ?? 0
+        let route = SeriesRoute(id: premiere.id, source: "\(source)-\(premiere.id)", color: premiere.color)
         VStack(alignment: .leading, spacing: Spacing.s16) {
             count(days)
                 .foregroundStyle(.white)
             track(days)
-            TitleArt(logo: premiere.logo, title: premiere.title, variant: .card, box: logoBox, lines: 1)
+            NavigationLink(value: route) {
+                TitleArt(logo: premiere.logo, title: premiere.title, variant: .card, box: logoBox, lines: 1)
+            }
+            .buttonStyle(.plain)
+            .seriesZoomSource(route)
             MetaRow(items: facts)
         }
         .frame(maxWidth: Self.column, alignment: .leading)
@@ -30,16 +35,15 @@ struct CountdownBody: View {
     private static let dot: CGFloat = 10
 
     @ViewBuilder private func count(_ days: Int) -> some View {
-        let countdown = RelativeDate.countdownOf(daysToGo: days)
-        if countdown.unit == .today {
+        if days <= 0 {
             Text(.countdownTonight)
                 .kitFont(.numeralXL)
         } else {
             HStack(alignment: .firstTextBaseline, spacing: Spacing.s12) {
-                Text(verbatim: "\(countdown.count)")
+                Text(verbatim: "\(days)")
                     .kitFont(.numeralXL)
                     .monospacedDigit()
-                Text(unit(countdown))
+                Text(days == 1 ? .countdownDayToGo : .countdownDaysToGo)
                     .kitFont(.title2)
             }
         }
@@ -79,15 +83,5 @@ struct CountdownBody: View {
             items.append(MetaItem(text: premiere.facts[1], glyph: .season13))
         }
         return items
-    }
-
-    private func unit(_ countdown: RelativeDate.Countdown) -> LocalizedStringResource {
-        switch countdown.unit {
-        case .today: .countdownTonight
-        case .day where countdown.count == 1: .countdownDay
-        case .day: .countdownDays
-        case .week: .countdownWeeks
-        case .month: .countdownMonths
-        }
     }
 }

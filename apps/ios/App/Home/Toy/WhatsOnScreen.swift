@@ -44,6 +44,10 @@ struct WhatsOnScreen: View {
             } else {
                 LogoMark(network: channel.network.wordmark, name: channel.network.name)
                     .frame(maxWidth: 112, maxHeight: 15, alignment: .trailing)
+                    // The web's `<NetworkWordmark>` (`brightness-0 invert`): dark
+                    // TMDB wordmarks read white over the TV backdrop.
+                    .colorMultiply(.black)
+                    .colorInvert()
             }
         }
         .foregroundStyle(.white)

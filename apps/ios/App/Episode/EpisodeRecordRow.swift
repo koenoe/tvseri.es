@@ -3,41 +3,86 @@ import Core
 import SwiftUI
 
 /// The record row (`RecordStub.tsx`, the board's pill): the eye in a 44 pt
-/// glass circle, "Not watched yet", then the server's "Next up" when it has
-/// one, Add a date and See full history. Signed out, as here, the web draws
-/// it with the series' facts and asks to sign in on every action; the app
-/// does the same, as the hero's circles do. The ‹ › that end the web's stub
-/// live in the sheet's bar.
+/// glass circle, watch status ("Not watched yet" or "Watched yesterday"),
+/// "Next up", "Add a date" / "Change date", and "See full history".
+/// Signed out every action asks to sign in; signed in each acts live against
+/// `SeriesPage` with haptics and toasts.
 struct EpisodeRecordRow: View {
     let episode: Episode
     /// White/8 in the column open wide; a solid mix of the ground when it
     /// floats over the credits closed.
     let fill: Color
+    var onToggleWatch: (() -> Void)? = nil
+    var onSetDate: ((MarkWhen) -> Void)? = nil
+    var onSeeHistory: (() -> Void)? = nil
+    var busy = false
 
     @Environment(AppModel.self) private var model
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @Environment(\.pose) private var pose
+    @State private var askingDate = false
+    @State private var pickingCustomDate = false
+    @State private var customDate = Date.now
 
     var body: some View {
+        let signedIn = model.phase == .signedIn
+        let watched = signedIn && (episode.mark == .watched || episode.mark == .undated)
+        let recordLine: String = if signedIn, let record = episode.record {
+            record.text(now: .now)
+        } else {
+            String(localized: .episodeNotWatchedYet)
+        }
+
         HStack(spacing: Spacing.s12) {
-            Button(action: signIn) {
-                GlyphIcon(glyph: .eye20)
-                    .foregroundStyle(.white.opacity(0.8))
+            Button {
+                if signedIn {
+                    onToggleWatch?()
+                } else {
+                    signIn()
+                }
+            } label: {
+                if busy {
+                    ProgressView()
+                        .controlSize(.small)
+                        .tint(.white)
+                } else {
+                    GlyphIcon(glyph: .eye20)
+                        .foregroundStyle(watched ? .cyan : .white.opacity(0.8))
+                }
             }
             .buttonStyle(.glassCircle(44))
+            .disabled(busy || episode.mark == .unaired)
+            .sensoryFeedback(.success, trigger: watched)
             .accessibilityLabel(Text(.episodeMarkWatched(episode.code)))
+
             VStack(alignment: .leading, spacing: 0) {
-                Text(.episodeNotWatchedYet)
+                Text(recordLine)
                     .kitFont(.bodySm, weight: .semibold)
                     .foregroundStyle(.white)
                     .lineLimit(1)
                 HStack(spacing: Spacing.s12) {
-                    if let sub = episode.sub {
+                    if pose != .closed, let sub = episode.sub {
                         Text(sub)
                             .kitFont(.meta)
                             .foregroundStyle(.white.opacity(0.6))
                     }
-                    link(.episodeAddDate, emphasised: true)
-                    link(.episodeSeeFullHistory, emphasised: false)
+                    link(
+                        watched ? "Change date" : String(localized: .episodeAddDate),
+                        emphasised: true
+                    ) {
+                        if signedIn {
+                            askingDate = true
+                        } else {
+                            signIn()
+                        }
+                    }
+                    link(String(localized: .episodeSeeFullHistory), emphasised: false) {
+                        if signedIn {
+                            onSeeHistory?()
+                        } else {
+                            signIn()
+                        }
+                    }
                 }
                 .lineLimit(1)
             }
@@ -48,12 +93,58 @@ struct EpisodeRecordRow: View {
         .padding(.trailing, Spacing.s16)
         .background(fill, in: .capsule)
         .disabled(model.isSigningIn)
+        .confirmationDialog(
+            "\(episode.code) · \(episode.title)",
+            isPresented: $askingDate,
+            titleVisibility: .visible
+        ) {
+            Button("Just now") { onSetDate?(.now) }
+            if !episode.airDateText.isEmpty {
+                Button("On air date (\(episode.airDateText))") {
+                    onSetDate?(.localRelease())
+                }
+            }
+            Button("I don't remember") { onSetDate?(.unknown) }
+            Button("Pick a date…") {
+                if let at = episode.record?.at {
+                    customDate = Date(timeIntervalSince1970: at / 1000)
+                } else {
+                    customDate = Date.now
+                }
+                pickingCustomDate = true
+            }
+            Button("Cancel", role: .cancel) {}
+        }
+        .sheet(isPresented: $pickingCustomDate) {
+            NavigationStack {
+                DatePicker(
+                    "Watched date",
+                    selection: $customDate,
+                    in: ...Date.now,
+                    displayedComponents: [.date]
+                )
+                .datePickerStyle(.graphical)
+                .padding()
+                .navigationTitle(episode.code)
+                .toolbarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { pickingCustomDate = false }
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Save") {
+                            pickingCustomDate = false
+                            onSetDate?(.date(Int64(customDate.timeIntervalSince1970 * 1000)))
+                        }
+                    }
+                }
+            }
+            .presentationDetents([.medium])
+        }
     }
 
-    /// A 20 pt line with a 44 pt target. Add a date is the board's
-    /// underlined white link; See full history the quiet one.
-    private func link(_ title: LocalizedStringResource, emphasised: Bool) -> some View {
-        Button(action: signIn) {
+    private func link(_ title: String, emphasised: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
             Text(title)
                 .underline(emphasised)
                 .kitFont(.meta, weight: emphasised ? .medium : nil)

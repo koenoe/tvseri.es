@@ -12,7 +12,7 @@ struct SeasonPicture: View {
 
     var body: some View {
         let show = stills.show
-        let route = SeriesRoute(id: show.id, source: StillsCard.source, color: show.color)
+        let route = SeriesRoute(id: show.id, source: StillsCard.source, color: show.color, season: stills.season.number)
         NavigationLink(value: route) {
             Picture(show.backdrop, .hero, slot: .card)
                 .background(.white.opacity(0.06))

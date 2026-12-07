@@ -15,7 +15,8 @@ struct KeyIcon: View {
                     .controlSize(.small)
                     .tint(Color.rkText)
             } else {
-                GlyphIcon(glyph: glyph)
+                // Web `Icon.tsx`: 20px icon renders a crisp 1.5px stroke (`.regular` SF weight).
+                GlyphIcon(glyph: glyph, weight: .regular)
                     .foregroundStyle(state.ink)
             }
         }

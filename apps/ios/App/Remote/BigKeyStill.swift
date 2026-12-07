@@ -10,6 +10,8 @@ struct BigKeyStill: View {
     let glyph: Glyph
     let pending: Bool
 
+    @Environment(\.remoteDensity) private var density
+
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: RemoteMetrics.stillRadius)
         ZStack {
@@ -25,7 +27,7 @@ struct BigKeyStill: View {
                 }
             }
         }
-        .frame(width: RemoteMetrics.stillSize.width, height: RemoteMetrics.stillSize.height)
+        .frame(width: density.stillSize.width, height: density.stillSize.height)
         .clipShape(shape)
         .overlay {
             shape.strokeBorder(still.isEmpty ? Color.rkLine : Color.black.opacity(0.1), lineWidth: 1)

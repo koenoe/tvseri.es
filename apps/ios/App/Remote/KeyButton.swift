@@ -18,17 +18,19 @@ struct KeyButton: View {
     var isToggle = false
     let action: () -> Void
 
+    @Environment(\.remoteDensity) private var density
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        let hasMeta = meta != nil
         Button(action: press) {
             VStack(spacing: Spacing.s4) {
                 KeyIcon(glyph: glyph, state: state)
-                // The board's keycap is 12/16 at 500; `caption` is 12/20
-                // until the kit has the 16 pt line.
+                // Exact web KeyButton: 12/16 Inter 500 in full dark ink
+                // (`var(--rk-text)`), while the icon carries `rk-w80` at rest.
                 Text(title)
-                    .kitFont(.caption, weight: .medium)
-                    .foregroundStyle(state.ink)
+                    .kitFont(.caption, weight: .medium, lineHeight: 16)
+                    .foregroundStyle(state == .off ? Color.rkW40 : Color.rkText)
                     .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                 if let meta {
                     metaLine(meta)
@@ -36,9 +38,9 @@ struct KeyButton: View {
             }
             .multilineTextAlignment(.center)
             .padding(.horizontal, kind == .small ? Spacing.s8 : Spacing.s32)
-            .padding(.top, kind == .small ? RemoteMetrics.smallKeyTop : RemoteMetrics.wideKeyTop)
-            .padding(.bottom, Spacing.s12)
-            .frame(maxWidth: .infinity, minHeight: minHeight, maxHeight: .infinity, alignment: .top)
+            .padding(.top, hasMeta ? (kind == .small ? density.smallKeyTop : density.wideKeyTop) : Spacing.s12)
+            .padding(.bottom, hasMeta ? density.smallKeyBottom : Spacing.s12)
+            .frame(maxWidth: .infinity, minHeight: minHeight, maxHeight: .infinity, alignment: hasMeta ? .top : .center)
         }
         .buttonStyle(RemoteKeyStyle(isOff: state == .off))
         .disabled(state == .off)
@@ -49,7 +51,7 @@ struct KeyButton: View {
     /// whatever they say; a wide key grows with its reason.
     @ViewBuilder private func metaLine(_ meta: String) -> some View {
         let line = Text(meta)
-            .kitFont(.caption)
+            .kitFont(.caption, lineHeight: 16)
             .foregroundStyle(Color.rkMeta)
         if kind == .small {
             line.lineLimit(2, reservesSpace: true)
@@ -59,7 +61,7 @@ struct KeyButton: View {
     }
 
     private var minHeight: CGFloat {
-        kind == .small ? RemoteMetrics.smallKeyHeight : RemoteMetrics.wideKeyHeight
+        kind == .small ? density.smallKeyHeight : density.wideKeyHeight
     }
 
     private var traits: AccessibilityTraits {

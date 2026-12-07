@@ -8,6 +8,10 @@ import SwiftUI
 /// for: who is signed in, Your data (account deletion), Privacy,
 /// Acknowledgements and Sign out.
 struct SettingsSheet: View {
+    /// Provided when hosted inside `ClosedBottomCard` (Closed Duo); `nil` when
+    /// presented natively via `.sheet` (Held Tall and Open Wide).
+    var onClose: (() -> Void)? = nil
+
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
 
@@ -50,7 +54,9 @@ struct SettingsSheet: View {
                 }
             }
             .toolbar {
-                SheetClose { dismiss() }
+                SheetClose {
+                    if let onClose { onClose() } else { dismiss() }
+                }
             }
             .sheetChrome()
         }

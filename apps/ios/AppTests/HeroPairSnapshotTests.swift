@@ -61,7 +61,7 @@ extension WindowSuites {
                     Group {
                         SeenBeforePrompt(seriesID: 2, title: title, prompt: prompt)
                         HStack(spacing: Spacing.s16) {
-                            IMDbRating(rating: rating)
+                            IMDbRating(imdb: Series.IMDb(rating: rating, url: nil))
                             Spacer(minLength: 0)
                             HeroCircles()
                         }

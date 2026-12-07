@@ -11,6 +11,7 @@ struct InformationSection: View {
     let series: Series
 
     @Environment(\.pose) private var pose
+    @Environment(\.kitWide) private var kitWide
     @Environment(\.leadingPane) private var leadingPane
 
     var body: some View {
@@ -18,15 +19,19 @@ struct InformationSection: View {
             SectionHeader(title: .seriesInformation)
             // The board's `203 203 | 171 171` open wide: two columns a
             // display, 16 between, rows 24 apart; one column, 16 apart,
-            // closed and held tall.
+            // closed and held tall (and closed landscape).
             RowGrid(
-                columns: pose == .wide ? 4 : 1,
-                split: leadingPane,
+                columns: kitWide ? 4 : 1,
+                split: kitWide ? leadingPane : nil,
                 columnGap: Spacing.s16,
-                rowGap: pose == .wide ? Spacing.s24 : Spacing.s16
+                rowGap: kitWide ? Spacing.s24 : Spacing.s16
             ) {
                 ForEach(Array(series.information.enumerated()), id: \.offset) { _, fact in
-                    FactItem(fact: fact, network: series.network)
+                    FactItem(
+                        fact: fact,
+                        network: series.network,
+                        nextSeason: fact.label == "Next season" ? series.nextSeason : nil
+                    )
                 }
                 InformationLinks(series: series)
                     .gridSpan(.row)
@@ -35,10 +40,12 @@ struct InformationSection: View {
     }
 }
 
-/// One fact. The network's value is its wordmark when the API has one.
+/// One fact. The network's value is its wordmark when the API has one;
+/// "Next season" draws its confidence meter and reason underneath when sent.
 private struct FactItem: View {
     let fact: Series.Fact
     let network: Series.Network?
+    let nextSeason: Series.NextSeason?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s4) {
@@ -53,8 +60,46 @@ private struct FactItem: View {
                     .foregroundStyle(.white)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if let nextSeason, !nextSeason.reason.isEmpty {
+                HStack(alignment: .top, spacing: Spacing.iconGap) {
+                    ConfidenceMeter(confidence: nextSeason.confidence)
+                        .frame(height: 20, alignment: .center)
+                    Text(nextSeason.reason)
+                        .kitFont(.meta)
+                        .foregroundStyle(.white.opacity(0.6))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Confidence meter (DESIGN.md, Components): 3 steps 3 wide, 5 / 7 / 9 tall,
+/// gap 1.5, current colour at 100% / 14%.
+private struct ConfidenceMeter: View {
+    let confidence: Series.NextSeason.Confidence?
+
+    private static let heights: [CGFloat] = [5, 7, 9]
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 1.5) {
+            ForEach(0..<3, id: \.self) { index in
+                RoundedRectangle(cornerRadius: 1)
+                    .fill(.white.opacity(index < lit ? 0.6 : 0.14))
+                    .frame(width: 3, height: Self.heights[index])
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var lit: Int {
+        switch confidence {
+        case .low: 1
+        case .medium: 2
+        case .high: 3
+        case .unknown, nil: 0
+        }
     }
 }
 
@@ -84,9 +129,8 @@ private struct NetworkWordmark: View {
     }
 }
 
-/// Links: IMDb and TMDB, each with the external icon, 16 apart, opening in
-/// the browser (`Links`). The web's Official site needs the series' website,
-/// which the app's answer doesn't carry yet.
+/// Links: IMDb, TMDB and Official site (when sent), each with the external
+/// icon, 16 apart, opening in the browser (`Links`).
 private struct InformationLinks: View {
     let series: Series
 
@@ -102,6 +146,9 @@ private struct InformationLinks: View {
                 }
                 if let tmdb = URL(string: "https://www.themoviedb.org/tv/\(series.id)") {
                     link(Text(verbatim: "TMDB"), to: tmdb)
+                }
+                if let website = series.website.flatMap(URL.init(string:)) {
+                    link(Text(.informationOfficialSite), to: website)
                 }
             }
         }
@@ -120,7 +167,9 @@ private struct InformationLinks: View {
                     .accessibilityHidden(true)
             }
             .frame(minHeight: 24)
-            .contentShape(Rectangle().inset(by: -Spacing.s8))
+            .padding(.vertical, 10)
+            .contentShape(.rect)
+            .padding(.vertical, -10)
         }
         .accessibilityHint(Text(.opensInBrowser))
     }

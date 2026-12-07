@@ -10,10 +10,13 @@ struct CreatorsAndCast: View {
     let onCast: () -> Void
 
     @Environment(\.leadingPane) private var leadingPane
+    @Environment(\.kitWide) private var kitWide
 
     var body: some View {
         if !series.creators.isEmpty || series.cast != nil {
-            VStack(alignment: .leading, spacing: Spacing.s12) {
+            // Matches web's `CAST_SPACE` (`mt-8 md:mt-9`: 32 pt phone / 36 pt wide)
+            // between "Created by:" and the cast avatars.
+            VStack(alignment: .leading, spacing: kitWide ? Spacing.s32 + Spacing.s4 : Spacing.s32) {
                 if !series.creators.isEmpty {
                     createdBy
                 }
@@ -31,12 +34,24 @@ struct CreatorsAndCast: View {
 
     /// "Created by:" at white/60, the names semibold white, one wrapping
     /// line in `bodySm`.
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.legibilityWeight) private var legibility
+
     private var createdBy: some View {
         var label = AttributedString(localized: .seriesCreatedBy)
         label.foregroundColor = .white.opacity(0.6)
         var names = AttributedString(" " + series.creators.map(\.name).formatted(.list(type: .and)))
         names.foregroundColor = .white
-        names.inlinePresentationIntent = .stronglyEmphasized
+        names.font = Font(
+            KitFont.uiFont(
+                face: .inter,
+                size: 14,
+                weight: .semibold,
+                textStyle: .subheadline,
+                typeSize: typeSize,
+                legibility: legibility
+            )
+        )
         return Text(label + names)
             .kitFont(.bodySm)
     }
@@ -54,6 +69,8 @@ private struct CastStack: View {
     let cast: Series.Cast
 
     @Environment(\.pose) private var pose
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.legibilityWeight) private var legibility
     @State private var width: CGFloat = 0
 
     var body: some View {
@@ -92,7 +109,7 @@ private struct CastStack: View {
             }
             if let more = more(hidden: cast.faces.count - shown) {
                 Text(more.text)
-                    .font(.custom("Inter", size: more.long ? 13 : 17).weight(.semibold))
+                    .font(Font(KitFont.uiFont(face: .inter, size: more.long ? 13 : 17, weight: .semibold, textStyle: nil, typeSize: typeSize, legibility: legibility)))
                     .monospacedDigit()
                     .foregroundStyle(.white)
                     .lineLimit(1)

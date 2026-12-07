@@ -12,14 +12,37 @@ struct GlassCircle: ButtonStyle {
     let diameter: CGFloat
     var roomy = true
 
+    @Environment(\.isEnabled) private var isEnabled
+
     func makeBody(configuration: Configuration) -> some View {
         let reach = max(0, (44 - diameter) / 2)
         configuration.label
+            .opacity(isEnabled ? 1 : 0.32)
             .frame(width: diameter, height: diameter)
-            .glassEffect(.regular.interactive(), in: .circle)
+            .modifier(GlassCircleSurface(enabled: isEnabled))
             .padding(reach)
             .contentShape(.rect)
             .padding(roomy ? 0 : -reach)
+    }
+}
+
+private struct GlassCircleSurface: ViewModifier {
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.glassEffect(.regular.interactive(), in: .circle)
+        } else {
+            // Disabled circles drop live Liquid Glass (which ignores outer
+            // opacity and keeps specular highlights) for a muted, inert circle.
+            content
+                .background(.white.opacity(0.08), in: .circle)
+                .overlay {
+                    Circle()
+                        .strokeBorder(.white.opacity(0.12), lineWidth: 0.5)
+                        .allowsHitTesting(false)
+                }
+        }
     }
 }
 

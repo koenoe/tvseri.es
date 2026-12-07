@@ -59,15 +59,20 @@ struct PlaceDetail: View {
         .padding(.trailing, Spacing.s12)
         .frame(height: Spacing.s32)
         .background(.ultraThinMaterial, in: .capsule)
-        .padding(Spacing.s12)
+        .padding(.top, Spacing.s12)
+        .padding(.leading, Spacing.s12)
+        // Leave room for the top-right arrows (`ARROWS_ROOM`) when multiple series exist.
+        .padding(.trailing, place.shows.count > 1 ? 92 : Spacing.s12)
         .accessibilityHidden(true)
     }
 
     @ViewBuilder private var arrows: some View {
         if place.shows.count > 1 {
-            HStack(spacing: Spacing.s8) {
-                arrow(.chevronLeft16, title: place.previous ?? ToyWords.previousSet(in: place.name), to: step - 1)
-                arrow(.chevronRight16, title: place.next ?? ToyWords.nextSet(in: place.name), to: step + 1)
+            GlassEffectContainer(spacing: Spacing.s8) {
+                HStack(spacing: Spacing.s8) {
+                    arrow(.chevronLeft16, title: place.previous ?? ToyWords.previousSet(in: place.name), to: step - 1)
+                    arrow(.chevronRight16, title: place.next ?? ToyWords.nextSet(in: place.name), to: step + 1)
+                }
             }
             .padding(Spacing.s8)
         }

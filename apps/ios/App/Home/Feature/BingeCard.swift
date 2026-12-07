@@ -14,7 +14,7 @@ struct BingeCard: View {
     let binge: Home.Feature.Binge
     let words: Home.Feature.Binge.Words
 
-    @Environment(\.pose) private var pose
+    @Environment(\.kitWide) private var isWide
     @State private var selected = 0
     @State private var perNight: Int
     @State private var nights: String
@@ -32,7 +32,7 @@ struct BingeCard: View {
         let plans = choice.plans ?? []
         if let plan = plans.first(where: { $0.perNight == perNight && $0.nights == nights }) ?? plans.first {
             Group {
-                if pose == .wide {
+                if isWide {
                     wide(choice, plan: plan, plans: plans)
                 } else {
                     stacked(choice, plan: plan, plans: plans)
@@ -62,7 +62,7 @@ struct BingeCard: View {
                     controls(plans)
                         .padding(.top, Spacing.s8)
                 }
-                .frame(width: 383, alignment: .leading)
+                .frame(maxWidth: 383, alignment: .leading)
                 BingeLadder(ladder: plan.ladder, tonight: words.tonight)
                     .frame(maxWidth: 350, maxHeight: .infinity, alignment: .top)
             }

@@ -1,0 +1,72 @@
+import SwiftUI
+
+/// Shared capsule size scale for `PrimaryCapsule` and `BorderedCapsule`
+/// (web `controls.css` + iOS 27 control proportions):
+/// - `lg`: 48 pt (`body` 16 pt 500, 20 pt icon, 10 pt gap) — full-width CTAs
+///   (`Open {series}` in phone Binge, `Sign in`, `Try again`, `Update`),
+///   matching iOS 27's native segmented/control scale so full-width buttons
+///   never look shorter or smaller than the controls above them.
+/// - `md`: 40 pt (`bodySm` 14 pt 500, 16 pt icon, 8 pt gap) — web's default
+///   `<ButtonLink>` (`Stills`, wide `Binge`, `Countdown`).
+/// - `sm`: 36 pt (`bodySm` 14 pt 500, 16 pt icon, 8 pt gap) — compact row
+///   and toy actions (`Fact`, `WhatsOn`, `Versus`, `Watchlist`, `Roll again`).
+/// - `xs`: 32 pt (`caption` 12 pt 500, 16 pt icon, 8 pt gap) — `WatchedGroup`.
+enum CapsuleSize: Equatable, Sendable {
+    case lg, md, sm
+    /// 32 with a `caption` label (Guide · Buttons xs): the watched group's Show / Hide.
+    case xs
+
+    var height: CGFloat {
+        switch self {
+        case .lg: 48
+        case .md: 40
+        case .sm: 36
+        case .xs: 32
+        }
+    }
+
+    /// `pill-lg` 20, `pill-md` 16, `pill-sm` / `pill-xs` 14.
+    var padding: CGFloat {
+        switch self {
+        case .lg: Spacing.s20
+        case .md: Spacing.s16
+        case .sm, .xs: 14
+        }
+    }
+
+    /// Leading padding when an icon precedes the label (`has-[>svg:first-child]`).
+    var iconPadding: CGFloat {
+        switch self {
+        case .lg: Spacing.s16
+        case .md: 14
+        case .sm: Spacing.s12
+        case .xs: 10
+        }
+    }
+
+    /// Web `BUTTON_ICON_SIZE`: 20 on `lg`, 16 on `md`/`sm`/`xs`.
+    var iconSize: CGFloat {
+        self == .lg ? 20 : 16
+    }
+
+    /// Web `pill-lg` `gap-2.5` (10 pt), `gap-2` (8 pt) on smaller sizes.
+    var iconGap: CGFloat {
+        self == .lg ? 10 : Spacing.s8
+    }
+
+    var font: KitFont {
+        switch self {
+        case .lg: .body
+        case .md, .sm: .bodySm
+        case .xs: .caption
+        }
+    }
+
+    var textStyle: Font.TextStyle {
+        switch self {
+        case .lg: .callout
+        case .md, .sm: .subheadline
+        case .xs: .caption
+        }
+    }
+}

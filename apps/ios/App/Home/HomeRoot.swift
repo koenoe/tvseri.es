@@ -2,9 +2,19 @@ import SwiftUI
 
 /// The Home tab's root: Home in its navigation stack, which pushes series
 /// pages. Nothing sits top right: the Spotlight's art owns the first screen.
+/// Exposes whether a pushed route covers Home so Spotlight holds immediately
+/// on push and resumes on back without a timer.
 struct HomeRoot: View {
+    private let externalPath: Binding<NavigationPath>?
+    @State private var localPath = NavigationPath()
+
+    init(path: Binding<NavigationPath>? = nil) {
+        self.externalPath = path
+    }
+
     var body: some View {
-        NavigationStack {
+        let binding = externalPath ?? $localPath
+        NavigationStack(path: binding) {
             HomeScreen()
                 // For VoiceOver and the app switcher; Home draws no title,
                 // the Spotlight owns its top (as the web's).
@@ -13,5 +23,13 @@ struct HomeRoot: View {
                 .toolbar(removing: .title)
                 .seriesNavigation()
         }
+        .environment(\.homeStackCovered, !binding.wrappedValue.isEmpty)
     }
+}
+
+extension EnvironmentValues {
+    /// True while Home's navigation stack has a pushed destination covering it.
+    @Entry var homeStackCovered = false
+    /// True while the Search overlay covers the active tab.
+    @Entry var searchOverlayOpen = false
 }

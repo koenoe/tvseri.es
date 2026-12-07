@@ -9,6 +9,7 @@ struct SeasonSection: View {
     let series: Series
     let episodes: Namespace.ID
     let onEpisode: (Episode.Ref) -> Void
+    var onMarkEpisode: ((EpisodeTile) -> Void)? = nil
 
     var body: some View {
         if let selected = page.selectedSeason, !series.seasons.isEmpty {
@@ -20,9 +21,15 @@ struct SeasonSection: View {
                     }
                 }
                 if let season = page.season {
-                    EpisodeWall(season: season, standIn: series.art.backdrop, episodes: episodes, onEpisode: onEpisode)
-                        // A new season is a new wall: its fold starts closed.
-                        .id(season.number)
+                    EpisodeWall(
+                        season: season,
+                        standIn: series.art.backdrop,
+                        episodes: episodes,
+                        onEpisode: onEpisode,
+                        onMarkEpisode: onMarkEpisode
+                    )
+                    // A new season is a new wall: its fold starts closed.
+                    .id(season.number)
                 } else if page.failedSeasons.contains(selected) {
                     RetryLine(message: .seasonUnavailable) {
                         Task { await page.select(season: selected) }
@@ -70,22 +77,23 @@ private struct SeasonMenu: View {
     let series: Series
     let selected: Int
 
+    @Environment(\.kitWide) private var kitWide
+
     var body: some View {
         Menu {
             ForEach(series.seasons) { option in
                 Toggle(isOn: binding(option.number)) {
                     Text(option.name)
-                    Text(option.menuSubtitle)
+                    Text(subtitle(for: option))
                 }
             }
         } label: {
             // The web's trigger in the board's k-menu: title3, chevron 6 apart at white/60.
             HStack(spacing: Spacing.iconGap) {
                 Text(name)
-                    .kitFont(.title3)
+                    .kitFont(kitWide ? .title2 : .title3)
                     .foregroundStyle(.white)
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.system(size: 12, weight: .semibold))
+                GlyphIcon(systemName: "chevron.up.chevron.down", size: 14, textStyle: .headline, weight: .semibold)
                     .foregroundStyle(.white.opacity(0.6))
             }
             .frame(minHeight: 44)
@@ -98,6 +106,14 @@ private struct SeasonMenu: View {
 
     private var name: String {
         series.seasons.first { $0.number == selected }?.name ?? ""
+    }
+
+    private func subtitle(for option: Series.SeasonOption) -> String {
+        if let memberState = page.me?.seasons.first(where: { $0.number == option.number }),
+           !memberState.state.isEmpty {
+            return memberState.state
+        }
+        return option.menuSubtitle
     }
 
     private func binding(_ number: Int) -> Binding<Bool> {

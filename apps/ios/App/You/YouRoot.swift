@@ -6,12 +6,19 @@ import SwiftUI
 /// the top of the vertical bar), as the Menu board approves.
 struct YouRoot: View {
     @Binding var sheet: ShellSheet?
+    private let externalPath: Binding<NavigationPath>?
+    @State private var localPath = NavigationPath()
 
     @Environment(AppModel.self) private var model
     @Environment(\.legibilityWeight) private var legibility
 
+    init(sheet: Binding<ShellSheet?>, path: Binding<NavigationPath>? = nil) {
+        self._sheet = sheet
+        self.externalPath = path
+    }
+
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: externalPath ?? $localPath) {
             content
                 .navigationTitle(Text(.tabYou))
                 .toolbarTitleDisplayMode(.inline)

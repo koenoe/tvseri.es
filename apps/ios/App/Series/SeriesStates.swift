@@ -12,7 +12,7 @@ struct RetryLine: View {
                 .kitFont(.bodySm)
                 .foregroundStyle(.white.opacity(0.8))
             Button(action: retry) {
-                Text(.tryAgain).kitFont(.bodySm, weight: .medium)
+                Text(.tryAgain)
             }
             .buttonStyle(.borderedCapsule(leadingIcon: false))
         }

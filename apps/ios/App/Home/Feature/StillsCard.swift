@@ -13,14 +13,14 @@ struct StillsCard: View {
     let label: String
     let stills: Home.Feature.Stills
 
-    @Environment(\.pose) private var pose
+    @Environment(\.kitWide) private var isWide
 
     static let source = "feature-stills"
     private static let picture = CGSize(width: 400, height: 225)
 
     var body: some View {
         Group {
-            if pose == .wide {
+            if isWide {
                 VStack(alignment: .leading, spacing: Spacing.s24) {
                     HStack(alignment: .bottom, spacing: Spacing.s16) {
                         heading(stacked: false)
@@ -30,7 +30,7 @@ struct StillsCard: View {
                     HStack(alignment: .top, spacing: Spacing.s16) {
                         SeasonPicture(stills: stills)
                             .frame(width: Self.picture.width, height: Self.picture.height)
-                        StillsGrid(stills: stills.stills, show: stills.show, height: Self.picture.height)
+                        StillsGrid(stills: stills.stills, show: stills.show, seasonNumber: stills.season.number, height: Self.picture.height)
                     }
                 }
             } else {
@@ -39,7 +39,7 @@ struct StillsCard: View {
                     SeasonPicture(stills: stills)
                         .aspectRatio(16 / 9, contentMode: .fit)
                         .padding(.top, Spacing.s24)
-                    StillsGrid(stills: stills.stills, show: stills.show, height: nil)
+                    StillsGrid(stills: stills.stills, show: stills.show, seasonNumber: stills.season.number, height: nil)
                         .padding(.top, Spacing.s8)
                     FeatureOpenButton(show: stills.show, source: Self.source, words: stills.open)
                         .padding(.top, Spacing.s24)
@@ -61,9 +61,15 @@ struct StillsCard: View {
                 Text(verbatim: stills.title)
                     .kitFont(.title2)
                     .foregroundStyle(.white)
-                Text(verbatim: stills.facts)
-                    .kitFont(.title2, weight: .regular)
-                    .foregroundStyle(.white.opacity(0.6))
+                if !stills.facts.isEmpty {
+                    Text(verbatim: stills.facts)
+                        .kitFont(.title2, weight: .regular)
+                        .foregroundStyle(.white.opacity(0.6))
+                }
+            } else if stills.facts.isEmpty {
+                Text(verbatim: stills.title)
+                    .kitFont(.title2)
+                    .foregroundStyle(.white)
             } else {
                 let facts = Text(verbatim: " · \(stills.facts)")
                     .fontWeight(.regular)

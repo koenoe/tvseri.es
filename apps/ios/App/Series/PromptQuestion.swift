@@ -10,6 +10,7 @@ struct PromptQuestion: View {
     let question: String
     let title: String
     var wraps = false
+    var weight: Font.Weight = .semibold
 
     var body: some View {
         Group {
@@ -26,7 +27,7 @@ struct PromptQuestion: View {
                 Text(question).truncationMode(.tail)
             }
         }
-        .kitFont(.bodySm, weight: .semibold)
+        .kitFont(.bodySm, weight: weight)
         .foregroundStyle(.white)
         .lineLimit(wraps ? nil : 1)
         .accessibilityElement(children: .ignore)

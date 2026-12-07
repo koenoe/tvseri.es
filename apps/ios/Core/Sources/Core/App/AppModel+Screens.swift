@@ -18,6 +18,34 @@ extension AppModel {
         }
     }
 
+    /// Sends a marking, list, or preference command for one series and returns
+    /// the refreshed `SeriesMe` payload from the server.
+    public func markSeries(
+        _ id: Int,
+        region: String = Locale.current.region?.identifier ?? "US",
+        command: SeriesMarkCommand
+    ) async throws(LoadError) -> SeriesMe {
+        do {
+            let response = try await services.client.post(
+                "/api/app/series/\(id)/marks",
+                query: ["region": region],
+                json: command
+            )
+            do {
+                return try JSONDecoder().decode(SeriesMe.self, from: response.body)
+            } catch {
+                throw LoadError.undecodable
+            }
+        } catch let error as APIError {
+            await handle(error)
+            throw LoadError.api(error)
+        } catch let error as LoadError {
+            throw error
+        } catch {
+            throw LoadError.undecodable
+        }
+    }
+
     /// A page on the website the app talks to, for Share.
     public func webURL(_ path: String) -> URL? {
         var components = URLComponents()

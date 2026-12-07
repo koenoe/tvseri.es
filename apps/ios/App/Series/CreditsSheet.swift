@@ -1,52 +1,80 @@
 import Core
 import SwiftUI
 
-/// All cast & crew (the web's `CastSheet` and `CastSheetList`; Overlays ·
-/// Panels): plain system glass, the inline title (with the web's desktop
-/// subtitle "Tulsa King · 394 people" open wide), Close only. Closed and held
-/// tall a sheet at [.medium, .large] with the grabber; open wide the page's
-/// inspector. Under a hairline: the sticky section overlines, then the rows,
-/// 20 cast and 6 a crew section before "Show all N". People are rows, not
-/// buttons, until the person page exists.
+/// All cast & crew (Overlays · Panels): a `.sheet` at `[.medium, .large]` with
+/// the grabber closed and held tall; open wide `CreditsPanelBody` renders
+/// inside `SeriesInspector` right of the fold. Plain system sheet glass,
+/// uniform horizontal rails (20 closed, 24 tall, 28/24 open wide) so section
+/// overlines, person rows and the "Show all N" bar all share one crisp edge.
 struct CreditsSheet: View {
     let series: Series
     let onClose: () -> Void
 
-    @Environment(AppModel.self) private var model
-    @Environment(\.pose) private var pose
-    @State private var credits: Credits?
-    @State private var failed = false
+    @State private var detent: PresentationDetent = .medium
 
     var body: some View {
+        let expanded = detent == .large
         NavigationStack {
-            content
+            CreditsPanelBody(series: series, inInspector: false)
+                .background {
+                    Color(ink: series.art.backdropColor)
+                        .opacity(expanded ? 1 : 0)
+                        .ignoresSafeArea()
+                        .animation(.easeInOut(duration: 0.24), value: expanded)
+                }
+                .containerBackground(.clear, for: .navigation)
                 .navigationTitle(Text(.allCastAndCrew))
-                .navigationSubtitle(subtitle)
                 .toolbarTitleDisplayMode(.inline)
                 .sheetChrome()
                 .toolbar {
                     SheetClose(action: onClose)
                 }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.medium, .large], selection: $detent)
         .presentationDragIndicator(.visible)
-        .task { await load() }
+        .duoSheetPlacement()
     }
+}
 
-    /// Open wide only, as the web's desktop panel.
-    private var subtitle: String {
-        guard pose == .wide, let count = credits?.count, !count.isEmpty else { return "" }
-        return "\(series.title) · \(count)"
-    }
+/// The scrollable cast and crew list shared by `CreditsSheet` (closed/tall)
+/// and `SeriesInspector` (open wide).
+struct CreditsPanelBody: View {
+    let series: Series
+    let inInspector: Bool
+    var onCount: ((String) -> Void)?
 
-    @ViewBuilder private var content: some View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.pose) private var pose
+    @State private var credits: Credits?
+    @State private var failed = false
+    @State private var scrolled = false
+
+    var body: some View {
         ScrollView {
             Group {
                 if let credits {
                     LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
-                        PeopleSection(title: String(localized: .castHeading), people: credits.cast, cap: 20)
+                        PeopleSection(
+                            title: String(localized: .castHeading),
+                            people: credits.cast,
+                            cap: 20,
+                            isFirst: true,
+                            scrolled: scrolled,
+                            wideFaces: inInspector,
+                            leadingInset: leadingInset,
+                            trailingInset: trailingInset
+                        )
                         ForEach(Array(credits.crew.enumerated()), id: \.offset) { _, section in
-                            PeopleSection(title: section.title, people: section.people, cap: 6)
+                            PeopleSection(
+                                title: section.title,
+                                people: section.people,
+                                cap: 6,
+                                isFirst: false,
+                                scrolled: scrolled,
+                                wideFaces: inInspector,
+                                leadingInset: leadingInset,
+                                trailingInset: trailingInset
+                            )
                         }
                     }
                 } else if failed {
@@ -54,77 +82,114 @@ struct CreditsSheet: View {
                         Task { await load() }
                     }
                     .padding(.top, Spacing.s16)
+                    .padding(.leading, leadingInset)
+                    .padding(.trailing, trailingInset)
                 } else {
-                    CreditsGhost(count: 10)
+                    CreditsGhost(count: 10, wideFaces: inInspector)
+                        .padding(.leading, leadingInset)
+                        .padding(.trailing, trailingInset)
                 }
             }
-            .padding(.leading, pose == .wide ? Spacing.s24 + Spacing.s4 : Spacing.s20)
-            .padding(.trailing, pose == .wide ? Spacing.s24 : Spacing.s20)
-            .padding(.bottom, Spacing.s24)
+            .padding(.bottom, Spacing.s32)
+        }
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > 4
+        } action: { _, isScrolled in
+            scrolled = isScrolled
         }
         .scrollIndicators(.hidden)
-        // The board's hairline under the bar.
-        .overlay(alignment: .top) {
-            Rectangle().fill(.white.opacity(0.08)).frame(height: 0.5)
-        }
+        .task { await load() }
+    }
+
+    private var leadingInset: CGFloat {
+        if inInspector { return Spacing.s24 + Spacing.s4 }
+        return pose == .tall ? Spacing.s24 : Spacing.s20
+    }
+
+    private var trailingInset: CGFloat {
+        if inInspector { return Spacing.s24 }
+        return pose == .tall ? Spacing.s24 : Spacing.s20
     }
 
     private func load() async {
         failed = false
         credits = credits ?? model.stored(.credits(of: series.id))
+        if let count = credits?.count, !count.isEmpty {
+            onCount?(count)
+        }
         do {
-            credits = try await model.load(.credits(of: series.id))
+            let loaded = try await model.load(.credits(of: series.id))
+            credits = loaded
+            if !loaded.count.isEmpty {
+                onCount?(loaded.count)
+            }
         } catch {
             failed = credits == nil
         }
     }
 }
 
-/// A section: its sticky overline, its first `cap` people, then the web's
-/// "Show all N" bar (48 tall, r12, white/5) that opens the rest in place.
+/// One credits section: uppercase department header that sits flush on the
+/// sheet's glass at rest (no opaque bar slab) and lifts into a frosted Liquid
+/// Glass capsule as soon as it pins at the top while scrolling.
 private struct PeopleSection: View {
     let title: String
     let people: [Person]
     let cap: Int
+    let isFirst: Bool
+    let scrolled: Bool
+    let wideFaces: Bool
+    let leadingInset: CGFloat
+    let trailingInset: CGFloat
 
-    @Environment(\.pose) private var pose
     @State private var open = false
-
-    /// The list's side insets (`CreditsSheet`), so the sticky header's
-    /// material reaches the panel's edges.
-    private var inset: (leading: CGFloat, trailing: CGFloat) {
-        pose == .wide ? (Spacing.s24 + Spacing.s4, Spacing.s24) : (Spacing.s20, Spacing.s20)
-    }
+    @State private var isPinned = false
 
     var body: some View {
         if !people.isEmpty {
+            let showGlass = isPinned && (!isFirst || scrolled)
             Section {
-                ForEach(Array(shown.enumerated()), id: \.offset) { _, person in
-                    PersonRow(person: person)
-                }
-                if people.count > cap {
-                    ShowAllBar(count: people.count, open: open) {
-                        withAnimation(.snappy) { open.toggle() }
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(shown.enumerated()), id: \.offset) { _, person in
+                        PersonRow(person: person, wide: wideFaces)
                     }
-                    .padding(.top, Spacing.s8)
+
+                    if people.count > cap {
+                        ShowAllBar(count: people.count, open: open) {
+                            withAnimation(.snappy) { open.toggle() }
+                        }
+                        .padding(.top, Spacing.s12)
+                    }
                 }
+                .padding(.leading, leadingInset)
+                .padding(.trailing, trailingInset)
+                .padding(.bottom, Spacing.s12)
             } header: {
-                // The overline in `overline` white/80, 16 above and 4 below,
-                // on the panel's glass so rows slide under it.
-                // The bar's material runs the panel's full width behind it.
-                Text(title)
-                    .kitFont(.overline)
-                    .textCase(.uppercase)
-                    .foregroundStyle(.white.opacity(0.8))
-                    .padding(.top, Spacing.s16)
-                    .padding(.bottom, Spacing.s4)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.leading, inset.leading)
-                    .padding(.trailing, inset.trailing)
-                    .background(.bar)
-                    .padding(.leading, -inset.leading)
-                    .padding(.trailing, -inset.trailing)
-                    .accessibilityAddTraits(.isHeader)
+                HStack(spacing: 0) {
+                    Text(title)
+                        .kitFont(.overline)
+                        .textCase(.uppercase)
+                        .foregroundStyle(showGlass ? .white.opacity(0.9) : .white.opacity(0.6))
+                        .padding(.horizontal, Spacing.s12)
+                        .padding(.vertical, Spacing.s4)
+                        .background {
+                            Color.clear
+                                .glassEffect(.regular, in: .capsule)
+                                .opacity(showGlass ? 1 : 0)
+                        }
+                    Spacer(minLength: 0)
+                }
+                .padding(.top, isFirst ? Spacing.s12 : Spacing.s16)
+                .padding(.bottom, Spacing.s6)
+                .padding(.leading, max(0, leadingInset - Spacing.s12))
+                .padding(.trailing, trailingInset)
+                .animation(.easeOut(duration: 0.16), value: showGlass)
+                .onGeometryChange(for: Bool.self) { proxy in
+                    proxy.frame(in: .scrollView(axis: .vertical)).minY <= 2
+                } action: { pinned in
+                    isPinned = pinned
+                }
+                .accessibilityAddTraits(.isHeader)
             }
         }
     }
@@ -134,21 +199,19 @@ private struct PeopleSection: View {
     }
 }
 
-/// A person: the face (44 pt closed and held tall, 56 open wide, cropped to
-/// the top), the name in `tileTitle` and the role under it (`caption`
-/// closed, `meta` open wide) at white/60, both one line; 8 above and below,
-/// 12 between (16 open wide).
+/// A person row: 44 pt face closed/tall, 56 pt open wide, subtle 1 pt white/10
+/// rim, `tileTitle` white name and `caption` (`meta` open wide) white/60 role.
 private struct PersonRow: View {
     let person: Person
-
-    @Environment(\.pose) private var pose
+    let wide: Bool
 
     var body: some View {
-        let wide = pose == .wide
+        let faceSize: CGFloat = wide ? 56 : 44
         HStack(spacing: wide ? Spacing.s16 : Spacing.s12) {
             Picture(person.image, .face)
-                .frame(width: wide ? 56 : 44, height: wide ? 56 : 44)
-            VStack(alignment: .leading, spacing: 0) {
+                .frame(width: faceSize, height: faceSize)
+                .overlay(Circle().strokeBorder(.white.opacity(0.1), lineWidth: 1))
+            VStack(alignment: .leading, spacing: Spacing.s2) {
                 Text(person.name)
                     .kitFont(.tileTitle)
                     .foregroundStyle(.white)
@@ -167,66 +230,70 @@ private struct PersonRow: View {
     }
 }
 
-/// The web's `SHOW_ALL`: a full-width bar, 48 tall, r12, white/5, its label
-/// in `bodySm` 500 white with the chevron 8 after it; pressed white/8.
+/// Inset "Show all N" disclosure bar aligned with the rows above it (never
+/// flush to the sheet edge): 44 pt tall, r12, white/8 with a subtle white/14
+/// hairline, `bodySm` 500 white and fitted `chevronDown15` icon.
 private struct ShowAllBar: View {
     let count: Int
     let open: Bool
     let action: () -> Void
-
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: Spacing.s8) {
                 Text(open ? String(localized: .showFewer) : String(localized: .showAllPeople(count)))
                     .kitFont(.bodySm, weight: .medium)
-                GlyphIcon(glyph: .chevronDown15)
+                GlyphIcon(glyph: .chevronDown15, textStyle: .subheadline)
                     .rotationEffect(.degrees(open ? 180 : 0))
                     .accessibilityHidden(true)
             }
             .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, minHeight: 48)
             .padding(.horizontal, Spacing.s16)
+            .frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(ShowAllBarStyle())
     }
 }
 
 private struct ShowAllBarStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 12)
         configuration.label
-            .background(.white.opacity(configuration.isPressed ? 0.08 : 0.05), in: .rect(cornerRadius: 12))
-            .contentShape(.rect(cornerRadius: 12))
+            .background(.white.opacity(configuration.isPressed ? 0.14 : 0.08), in: shape)
+            .overlay { shape.strokeBorder(.white.opacity(0.14), lineWidth: 1) }
+            .contentShape(shape)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
+            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
     }
 }
 
-/// The rows while they load (the web's `RowsSkeleton`): the Cast overline,
-/// then up to a screen of face and two-line ghosts, one pulse.
+/// Loading ghost rows matching the exact insets and avatar sizes.
 private struct CreditsGhost: View {
     let count: Int
-
-    @Environment(\.pose) private var pose
+    let wideFaces: Bool
 
     var body: some View {
-        let wide = pose == .wide
+        let faceSize: CGFloat = wideFaces ? 56 : 44
         VStack(alignment: .leading, spacing: 0) {
             Text(.castHeading)
                 .kitFont(.overline)
                 .textCase(.uppercase)
-                .foregroundStyle(.white.opacity(0.8))
+                .foregroundStyle(.white.opacity(0.6))
                 .padding(.top, Spacing.s16)
-                .padding(.bottom, Spacing.s4)
+                .padding(.bottom, Spacing.s6)
             ForEach(0..<count, id: \.self) { _ in
-                HStack(spacing: wide ? Spacing.s16 : Spacing.s12) {
+                HStack(spacing: wideFaces ? Spacing.s16 : Spacing.s12) {
                     Ghost(shape: Circle())
-                        .frame(width: wide ? 56 : 44, height: wide ? 56 : 44)
+                        .frame(width: faceSize, height: faceSize)
                     VStack(alignment: .leading, spacing: Spacing.s4) {
                         Ghost(shape: Capsule()).frame(width: 160, height: 14)
                         Ghost(shape: Capsule()).frame(width: 112, height: 12)
                     }
                 }
                 .padding(.vertical, Spacing.s8)
-                .frame(minHeight: wide ? 68 : 60, alignment: .leading)
+                .frame(minHeight: wideFaces ? 68 : 60, alignment: .leading)
             }
         }
         .ghostPulse()

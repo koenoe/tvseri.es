@@ -13,14 +13,14 @@ struct VersusCard: View {
     let versus: Home.Toy.Versus
     let label: String
 
-    @Environment(\.pose) private var pose
+    @Environment(\.kitWide) private var isWide
     @State private var shown = 0
     @State private var chosen: VersusSide?
 
     var body: some View {
         if let pair = versus.pairs.isEmpty ? nil : versus.pairs[shown % versus.pairs.count] {
             ToyPanel {
-                if pose == .wide {
+                if isWide {
                     wide(pair)
                 } else {
                     stacked(pair)
@@ -34,7 +34,7 @@ struct VersusCard: View {
     private func wide(_ pair: Home.Toy.Versus.Pair) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s24) {
             HStack(spacing: Spacing.s12) {
-                GlyphIcon(glyph: .swap16, textStyle: .title3)
+                GlyphIcon(glyph: .swap16, textStyle: .title2)
                     .accessibilityHidden(true)
                     .foregroundStyle(.white)
                 Text(verbatim: versus.line)
@@ -44,13 +44,13 @@ struct VersusCard: View {
                 Spacer(minLength: Spacing.s16)
                 another
             }
-            HStack(alignment: .top, spacing: Spacing.s48) {
+            HStack(alignment: .top, spacing: Spacing.s32) {
                 poster(pair.left, side: .left)
                 VStack(spacing: Spacing.s16) {
                     VersusRows(pair: pair, rowHeight: 44)
                     result(pair)
                 }
-                .frame(width: 320)
+                .frame(minWidth: 240, maxWidth: 320)
                 .padding(.top, Spacing.s32)
                 poster(pair.right, side: .right)
             }
@@ -86,8 +86,8 @@ struct VersusCard: View {
         VersusPoster(side: side, state: chosen == nil ? .idle : chosen == which ? .chosen : .out) {
             chosen = chosen == which ? nil : which
         }
-        .frame(width: pose == .wide ? 160 : nil)
-        .frame(maxWidth: pose == .wide ? nil : 150)
+        .frame(width: isWide ? 150 : nil)
+        .frame(maxWidth: isWide ? nil : 150)
     }
 
     private func result(_ pair: Home.Toy.Versus.Pair) -> some View {

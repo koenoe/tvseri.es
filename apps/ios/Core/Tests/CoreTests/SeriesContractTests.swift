@@ -41,6 +41,16 @@ struct SeriesContractTests {
         try decodeAll(SearchResults.self, "search", generation)
     }
 
+    @Test(arguments: ["app", "app-future"])
+    func everySeriesMeAnswerDecodes(_ generation: String) throws {
+        try decodeAll(SeriesMe.self, "series-me", generation)
+    }
+
+    @Test(arguments: ["app", "app-future"])
+    func everySeriesHistoryAnswerDecodes(_ generation: String) throws {
+        try decodeAll(SeriesHistory.self, "series-history", generation)
+    }
+
     @Test func theBearReadsAsItsKnownValues() throws {
         let series = try JSONDecoder().decode(Series.self, from: Contract.data("app/series/the-bear.json"))
 
@@ -125,5 +135,18 @@ struct SeriesContractTests {
         #expect(episode.credits.map(\.role).prefix(2) == ["Directed by", "Written by"])
         #expect(episode.previous == Episode.Ref(seasonNumber: 2, episodeNumber: 4))
         #expect(episode.next == Episode.Ref(seasonNumber: 2, episodeNumber: 6))
+    }
+
+    @Test func seriesMeReadsCircleAndRemoteKeys() throws {
+        let me = try JSONDecoder().decode(SeriesMe.self, from: Contract.data("app/series-me/partway.json"))
+
+        #expect(me.watchedCount == 21)
+        #expect(me.airedCount == 47)
+        #expect(me.lists.favourite == true)
+        #expect(me.circle.map(\.username) == ["juno", "tamsin", "oskar", "bea"])
+        #expect(me.namedCircle(maxNamed: 2).named.map(\.username) == ["juno", "tamsin"])
+        #expect(me.namedCircle(maxNamed: 2).rest == 2)
+        #expect(me.namedCircle(maxNamed: 1).rest == 3)
+        #expect(me.remote.next.episode == Episode.Ref(seasonNumber: 3, episodeNumber: 5))
     }
 }

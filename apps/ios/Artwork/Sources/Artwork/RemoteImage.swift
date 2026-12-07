@@ -53,9 +53,8 @@ public struct RemoteImage<Loading: View>: View {
                     .setProcessor(slot.processor)
                     .scaleFactor(slot.scale(on: displayScale))
                     .backgroundDecode()
-                    // Memory hits draw in the first pass and never animate;
-                    // this makes a disk read fade like a download.
-                    .forceTransition()
+                    // Memory hits draw on frame 1 without fading; only fresh
+                    // loads fade in over 600 ms.
                     .loadTransition(reduceMotion ? AnyTransition.identity : .opacity, animation: reduceMotion ? nil : Self.fade)
                     .placeholder { placeholder }
                     .onSuccess { result in

@@ -13,24 +13,35 @@ struct EpisodeSteps: ToolbarContent {
     let next: Episode.Ref?
     let step: (Episode.Ref) -> Void
 
-    /// The board's toolbar circle and the target around it.
-    private static let circleSize: CGFloat = 30
-    private static let targetSize: CGFloat = 44
-
     var body: some ToolbarContent {
         // One item holding both circles: two items would sit at the bar's own
         // spacing, not the board's 8 pt.
         ToolbarItem(placement: .topBarTrailing) {
-            // Zero: the two never blend into one shape.
-            GlassEffectContainer(spacing: 0) {
-                // The targets overlap so the circles sit 8 apart.
-                HStack(spacing: Spacing.s8 - (Self.targetSize - Self.circleSize)) {
-                    circle(.previousEpisode, systemImage: "chevron.left", to: previous, key: .leftArrow)
-                    circle(.nextEpisode, systemImage: "chevron.right", to: next, key: .rightArrow)
-                }
-            }
+            EpisodeStepCircles(previous: previous, next: next, step: step)
         }
         .sharedBackgroundVisibility(.hidden)
+    }
+}
+
+/// The two 30 pt glass step circles (`‹` `›`), shared by the native sheet
+/// toolbar (`EpisodeSteps`) and the Closed Duo `ClosedBottomCard` bar.
+struct EpisodeStepCircles: View {
+    let previous: Episode.Ref?
+    let next: Episode.Ref?
+    let step: (Episode.Ref) -> Void
+
+    private static let circleSize: CGFloat = 30
+    private static let targetSize: CGFloat = 44
+
+    var body: some View {
+        // Zero: the two never blend into one shape.
+        GlassEffectContainer(spacing: 0) {
+            // The targets overlap so the circles sit 8 apart.
+            HStack(spacing: Spacing.s8 - (Self.targetSize - Self.circleSize)) {
+                circle(.previousEpisode, systemImage: "chevron.left", to: previous, key: .leftArrow)
+                circle(.nextEpisode, systemImage: "chevron.right", to: next, key: .rightArrow)
+            }
+        }
     }
 
     /// Drawn as `SheetClose`: the 13 pt semibold symbol on the glass circle.
@@ -44,8 +55,6 @@ struct EpisodeSteps: ToolbarContent {
         }
         .buttonStyle(.glassCircle(Self.circleSize))
         .disabled(target == nil)
-        // DESIGN.md: disabled drops to 30%.
-        .opacity(target == nil ? 0.3 : 1)
         .keyboardShortcut(key, modifiers: [])
         .accessibilityLabel(Text(title))
     }

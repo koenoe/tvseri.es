@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// The icons as SF Symbols (owner, 6 Dec; DESIGN.md, Icons): each of the
 /// web's icons names the symbol that says the same thing, so every place
@@ -66,9 +67,9 @@ extension Glyph {
     }
 
     /// What the web's glyph draws at `size` (its 24-unit path, stroke
-    /// included), measured in production: the box a symbol is fitted into
-    /// where the web's size matters (the hero's circles, the IMDb star).
-    /// Glyphs not measured yet fill 20 of the 24 units, Lucide's live area.
+    /// included), measured in production: the box every SF Symbol is fitted
+    /// into so symbols never over-draw past their web Lucide counterparts.
+    /// Glyphs not measured explicitly fill 20 of the 24 units, Lucide's live area.
     func drawn(at size: CGFloat) -> CGSize {
         let units: CGSize = switch self {
         case .eye13, .eye20, .eye24: CGSize(width: 21.6, height: 15.1)
@@ -87,71 +88,87 @@ extension Glyph {
     }
 }
 
-/// An icon in content: the symbol at the boards' size (or `textStyle`'s,
-/// so it scales with Dynamic Type beside its text), regular, a weight up
-/// with Bold Text, as the text beside it steps. `init(systemName:)` is for a
-/// symbol the web has no drawing of (Home's chevron up).
+/// An icon in content: every SF Symbol is fitted to the web glyph's exact
+/// drawn box (Lucide's live area) rather than raw `.font(.system(size:))`,
+/// which over-draws SF Symbols by ~25–35% and ignored `glyph.pointSize`
+/// whenever `textStyle` was passed. When `textStyle` is given, the fitted box
+/// scales proportionally with Dynamic Type alongside its text.
 struct GlyphIcon: View {
     private let symbol: String?
     private let glyph: Glyph?
     private let size: CGFloat
-    /// Size the symbol as this text style, scaling with Dynamic Type; `nil`
-    /// for the board's fixed size (circles, keys).
+    /// Scale the fitted box with this text style for Dynamic Type; `nil` for
+    /// fixed chrome sizes (circles, Remote keys).
     private let textStyle: Font.TextStyle?
-    /// The web glyph's drawn box the symbol is fitted into, if any.
-    private var box: CGSize?
+    /// Explicit fitted box, when a caller overrides `glyph.drawn(at: size)`.
+    private let box: CGSize?
+    /// Optional explicit symbol weight; stepped up with Bold Text.
+    private let baseWeight: Font.Weight
 
     @Environment(\.legibilityWeight) private var legibility
+    @Environment(\.dynamicTypeSize) private var typeSize
 
-    init(glyph: Glyph, textStyle: Font.TextStyle? = nil) {
+    init(glyph: Glyph, size: CGFloat? = nil, textStyle: Font.TextStyle? = nil, weight: Font.Weight = .regular) {
         self.symbol = glyph.symbol
         self.glyph = glyph
-        self.size = glyph.pointSize
+        self.size = size ?? glyph.pointSize
         self.textStyle = textStyle
+        self.box = nil
+        self.baseWeight = weight
     }
 
-    init(systemName: String, size: CGFloat, textStyle: Font.TextStyle? = nil) {
+    init(systemName: String, size: CGFloat, textStyle: Font.TextStyle? = nil, weight: Font.Weight = .regular) {
         self.symbol = systemName
         self.glyph = nil
         self.size = size
         self.textStyle = textStyle
+        self.box = nil
+        self.baseWeight = weight
     }
 
     /// The symbol fitted into `box`: the drawn size of the web's glyph at
-    /// its place's size (`Glyph.drawn(at:)`), so it looks as large as the
-    /// web's whatever the symbol's own margins.
-    init(glyph: Glyph, fitting box: CGSize) {
+    /// its place's size (`Glyph.drawn(at:)`).
+    init(glyph: Glyph, fitting box: CGSize, weight: Font.Weight = .regular) {
         self.symbol = glyph.symbol
         self.glyph = glyph
         self.size = max(box.width, box.height)
         self.textStyle = nil
         self.box = box
+        self.baseWeight = weight
     }
 
-    init(systemName: String, fitting box: CGSize) {
+    init(systemName: String, fitting box: CGSize, weight: Font.Weight = .regular) {
         self.symbol = systemName
         self.glyph = nil
         self.size = max(box.width, box.height)
         self.textStyle = nil
         self.box = box
+        self.baseWeight = weight
     }
 
     var body: some View {
         let bold = legibility == .bold
-        let weight: Font.Weight = bold ? .semibold : .regular
-        if let symbol, let box {
-            // A symbol draws larger than its point size, and each by a
-            // different amount: fitted to the web glyph's drawn box instead.
+        let weight = bold ? baseWeight.legible : baseWeight
+        if let symbol {
+            let fitted = fittedBox
             Image(systemName: symbol)
                 .resizable()
                 .fontWeight(weight)
                 .scaledToFit()
-                .frame(width: box.width, height: box.height)
-        } else if let symbol {
-            Image(systemName: symbol)
-                .font(textStyle.map { Font.system($0, weight: weight) } ?? .system(size: size, weight: weight))
+                .frame(width: fitted.width, height: fitted.height)
         } else if let glyph {
             Image(glyph.image(bold: bold))
         }
+    }
+
+    private var fittedBox: CGSize {
+        let base = box ?? glyph?.drawn(at: size) ?? CGSize(width: size * 20 / 24, height: size * 20 / 24)
+        guard let textStyle else { return base }
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
+        let metrics = UIFontMetrics(forTextStyle: textStyle.uiKit)
+        return CGSize(
+            width: metrics.scaledValue(for: base.width, compatibleWith: traits),
+            height: metrics.scaledValue(for: base.height, compatibleWith: traits)
+        )
     }
 }

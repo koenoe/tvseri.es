@@ -8,7 +8,8 @@ struct HomeScreen: View {
     @Environment(AppModel.self) private var model
     @State private var home: Home?
     @State private var failed = false
-    /// The Spotlight's position in slides, fractional mid-swipe: the ground follows it.
+    /// Fractional Spotlight slide position: continuously mixes one unified
+    /// ground colour across the whole screen and Spotlight slides in lockstep.
     @State private var spotlight = 0.0
     @State private var insets = EdgeInsets()
     /// The screen's height, for the Spotlight's stage open wide: measured
@@ -56,14 +57,20 @@ struct HomeScreen: View {
     /// are kept apart from the loaded one's).
     private func page(_ home: Home, placeholder: Bool = false) -> some View {
         let frame = placeholder ? "placeholder-" : ""
+        let liveGround = ground(home)
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(home.drawnSections.enumerated()), id: \.offset) { index, section in
                     if section.kind == .spotlight {
                         // Signed out no personal rows follow (Home · states):
                         // sign-in lives on You and the tracking keys.
-                        SpotlightCarousel(items: section.items, position: $spotlight, insets: insets)
-                            .recordsSnapshotFrame(frame + section.kind.rawValue)
+                        SpotlightCarousel(
+                            items: section.items,
+                            position: $spotlight,
+                            groundColor: liveGround,
+                            insets: insets
+                        )
+                        .recordsSnapshotFrame(frame + section.kind.rawValue)
                     } else {
                         // Each section keeps its own horizontal margins: the
                         // header on the page margin, rows edge to edge.
@@ -72,6 +79,7 @@ struct HomeScreen: View {
                         }
                         .recordsSnapshotFrame(frame + section.kind.rawValue)
                         .padding(.top, gap(before: index, in: home))
+                        .zIndex(1)
                     }
                 }
             }
@@ -83,23 +91,22 @@ struct HomeScreen: View {
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: { screenHeight = $0 }
         .environment(\.spotlightScreenHeight, hostScreenHeight > 0 ? hostScreenHeight : screenHeight)
-        .background {
-            // Driven by the scroll offset itself, so it moves with the
-            // finger and settles with the deck's own spring.
-            ground(home)
-                .ignoresSafeArea()
-        }
+        .background(liveGround.ignoresSafeArea())
     }
 
-    /// The page ground takes the showing slide's colour, as on the web,
-    /// mixing into the next slide's as the deck moves between them.
+    /// The page ground interpolates continuously between adjacent Spotlight
+    /// slides as the deck scrolls, so the screen background and both slides'
+    /// fades morph as one smooth colour with zero seam or post-pop flash.
     private func ground(_ home: Home) -> Color {
         let slides = home.sections.first { $0.kind == .spotlight }?.items ?? []
         guard !slides.isEmpty else { return Color(.ground) }
-        let index = min(max(Int(spotlight.rounded(.down)), 0), slides.count - 1)
-        let next = min(index + 1, slides.count - 1)
-        let mix = spotlight - Double(index)
-        return Color(ink: slides[index].color).mix(with: Color(ink: slides[next].color), by: min(max(mix, 0), 1))
+        let clamped = min(max(spotlight, 0), Double(slides.count - 1))
+        let low = Int(clamped.rounded(.down))
+        let high = min(low + 1, slides.count - 1)
+        let fraction = clamped - Double(low)
+        let from = Color(ink: slides[low].color)
+        guard low != high, fraction > 0 else { return from }
+        return from.mix(with: Color(ink: slides[high].color), by: fraction)
     }
 
     /// Under the Spotlight the web's gap to the first header (28 on a
@@ -113,7 +120,10 @@ struct HomeScreen: View {
         failed = false
         home = home ?? model.stored(.home)
         do {
-            home = try await model.load(.home)
+            let fresh = try await model.load(.home)
+            if fresh != home {
+                home = fresh
+            }
         } catch {
             failed = home == nil
         }

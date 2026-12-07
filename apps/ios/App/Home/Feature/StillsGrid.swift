@@ -8,6 +8,7 @@ import SwiftUI
 struct StillsGrid: View {
     let stills: [Home.Feature.Stills.Still]
     let show: Home.Tile
+    let seasonNumber: Int
     /// Open wide, the season picture's height; nil under it.
     let height: CGFloat?
 
@@ -28,11 +29,11 @@ struct StillsGrid: View {
 
     @ViewBuilder private func tile(_ still: Home.Feature.Stills.Still) -> some View {
         if height == nil {
-            StillTile(still: still, show: show)
+            StillTile(still: still, show: show, seasonNumber: seasonNumber)
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .frame(maxWidth: .infinity)
         } else {
-            StillTile(still: still, show: show)
+            StillTile(still: still, show: show, seasonNumber: seasonNumber)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }

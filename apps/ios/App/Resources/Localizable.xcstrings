@@ -169,6 +169,18 @@
         }
       }
     },
+    "countdownDayToGo": {
+      "comment": "Countdown feature hero unit after 1.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "day to go"
+          }
+        }
+      }
+    },
     "countdownDays": {
       "comment": "A premiere ticket's stub under a count of days.",
       "extractionState": "manual",
@@ -177,6 +189,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Days"
+          }
+        }
+      }
+    },
+    "countdownDaysToGo": {
+      "comment": "Countdown feature hero unit after N days.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "days to go"
           }
         }
       }
@@ -445,6 +469,30 @@
         }
       }
     },
+    "imdbNoRating": {
+      "comment": "Subline under – / 10 when a series has an IMDb page but no rating yet.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No rating"
+          }
+        }
+      }
+    },
+    "imdbNoRatingLabel": {
+      "comment": "Spoken label for an unrated IMDb badge that opens the series on IMDb.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rating unavailable. Open on IMDb"
+          }
+        }
+      }
+    },
     "imdbOutOfTen": {
       "comment": "After the IMDb rating: 7.9 / 10.",
       "extractionState": "manual",
@@ -469,14 +517,38 @@
         }
       }
     },
+    "imdbRatingNoVotesLabel": {
+      "comment": "Spoken IMDb rating without a vote count. %@ is the rating.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IMDb rating %@ out of 10"
+          }
+        }
+      }
+    },
     "informationLinks": {
-      "comment": "Information: the outside links (IMDb, TMDB), as the web.",
+      "comment": "Information: the outside links (IMDb, TMDB, Official site), as the web.",
       "extractionState": "manual",
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Links"
+          }
+        }
+      }
+    },
+    "informationOfficialSite": {
+      "comment": "Information Links row: link to the series' official website.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Official site"
           }
         }
       }
@@ -945,6 +1017,126 @@
           "stringUnit": {
             "state": "translated",
             "value": "Home"
+          }
+        }
+      }
+    },
+    "tabSearch": {
+      "comment": "Detached Search circle in the tab bar.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search"
+          }
+        }
+      }
+    },
+    "searchClear": {
+      "comment": "Clears the search field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear search"
+          }
+        }
+      }
+    },
+    "searchClose": {
+      "comment": "Closes the Search overlay.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close search"
+          }
+        }
+      }
+    },
+    "searchFailed": {
+      "comment": "Search overlay error line. %@ is the query.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search didn’t load for “%@”."
+          }
+        }
+      }
+    },
+    "searchFieldLabel": {
+      "comment": "VoiceOver label for the search text field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search series and people"
+          }
+        }
+      }
+    },
+    "searchPeople": {
+      "comment": "Search results section overline.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "People"
+          }
+        }
+      }
+    },
+    "searchPlaceholder": {
+      "comment": "Search field placeholder (the web's phone copy).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Series and people"
+          }
+        }
+      }
+    },
+    "searchRecent": {
+      "comment": "Recent search items section overline.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recent"
+          }
+        }
+      }
+    },
+    "searchSeries": {
+      "comment": "Search results section overline.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Series"
+          }
+        }
+      }
+    },
+    "searchTBA": {
+      "comment": "Fallback air year when a series has no date yet.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TBA"
           }
         }
       }

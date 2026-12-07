@@ -16,6 +16,10 @@ import SwiftUI
 struct EpisodeDetails: View {
     let series: Series
     let episode: Episode
+    var busy = false
+    var onToggleWatch: (() -> Void)? = nil
+    var onSetDate: ((MarkWhen) -> Void)? = nil
+    var onSeeHistory: (() -> Void)? = nil
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
@@ -33,55 +37,67 @@ struct EpisodeDetails: View {
 
     var body: some View {
         let wide = pose == .wide
-        // Signed out the web draws its record stub too (seeded with the
-        // series' facts); every action in it asks to sign in, as the hero's
-        // circles do. Signed in it waits for the marking routes.
-        let record = model.phase != .signedIn
-        let floatingRecord = record && !wide
-        ViewThatFits(in: .vertical) {
-            EpisodeLayout(split: wide ? split : nil, lead: Self.stillRoom, gap: Spacing.s16, minCredits: Self.minCredits) {
-                facts(record: record && wide)
-                    // With the layout's 16 below: the web's 44 px foot margin.
-                    .padding(.bottom, wide ? Spacing.s24 : 0)
-                CreditsRoll(credits: episode.credits, wide: wide)
-                    // The board's 358 pt roll in the 424 pt right pane.
-                    .padding(.trailing, wide ? Spacing.s64 : 0)
-            }
-            ScrollView {
-                VStack(alignment: .leading, spacing: Spacing.s32) {
-                    facts(record: record && wide)
-                        .padding(.top, wide ? 0 : Self.stillRoom)
-                    CreditBlocks(credits: episode.credits, wide: false)
+        let floatingRecord = !wide
+        VStack(spacing: Spacing.s16) {
+            ViewThatFits(in: .vertical) {
+                EpisodeLayout(split: wide ? split : nil, lead: Self.stillRoom, gap: Spacing.s16, minCredits: Self.minCredits) {
+                    facts(record: wide)
+                        // With the layout's 16 below: the web's 44 px foot margin.
+                        .padding(.bottom, wide ? Spacing.s24 : 0)
+                    CreditsRoll(credits: episode.credits, wide: wide)
                 }
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Spacing.s32) {
+                        facts(record: wide)
+                            .padding(.top, wide ? 0 : Self.stillRoom)
+                        CreditBlocks(credits: episode.credits, wide: false)
+                    }
+                }
+                .scrollIndicators(.hidden)
+                .accessibilityIdentifier("episode-credits")
             }
-            .scrollIndicators(.hidden)
-            .accessibilityIdentifier("episode-credits")
-        }
-        .padding(.horizontal, wide ? Spacing.s24 : Spacing.page)
-        .padding(.bottom, floatingRecord ? 0 : Spacing.s16)
-        .safeAreaInset(edge: .bottom, spacing: Spacing.s16) {
+            .padding(.horizontal, wide ? Spacing.s24 : Spacing.page)
+            .frame(maxHeight: .infinity)
+
             if floatingRecord {
-                EpisodeRecordRow(episode: episode, fill: floatingFill)
-                    .padding(.horizontal, Spacing.page)
-                    // With the home indicator's inset, about the board's
-                    // 32 pt from the sheet's foot.
-                    .padding(.bottom, Spacing.s12)
+                EpisodeRecordRow(
+                    episode: episode,
+                    fill: floatingFill,
+                    onToggleWatch: onToggleWatch,
+                    onSetDate: onSetDate,
+                    onSeeHistory: onSeeHistory,
+                    busy: busy
+                )
+                .padding(.horizontal, Spacing.page)
+                // Clears the home indicator inside the bottom-bezel card.
+                .padding(.bottom, Spacing.s16)
             }
         }
+        .padding(.bottom, floatingRecord ? 0 : Spacing.s16)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { sheetWidth = $0 }
     }
 
     private func facts(record: Bool) -> some View {
-        EpisodeFacts(series: series, episode: episode, record: record)
+        EpisodeFacts(
+            series: series,
+            episode: episode,
+            record: record,
+            busy: busy,
+            onToggleWatch: onToggleWatch,
+            onSetDate: onSetDate,
+            onSeeHistory: onSeeHistory
+        )
     }
 
-    /// Open wide, the facts' width: from the sheet's leading padding to the
-    /// fold band. The window's `leadingPane` is for content at the window's
-    /// page margin; the sheet has its own origin, centred on the window, so
-    /// the fold is its middle. The window's value stands in until the sheet
-    /// has been measured.
+    /// Open wide, the facts' width: from the bar-clearing card's leading inset
+    /// (`s8` + `s24`) right up to the Duo's physical fold band (`leadingPane +
+    /// Spacing.page`), so facts sit on the left display, the fold is the
+    /// gutter, and rolling credits fill the right display clear of the bar.
     private var split: CGFloat {
-        guard sheetWidth > 0 else { return leadingPane ?? 0 }
+        if let leadingPane {
+            return max(0, leadingPane + Spacing.page - Spacing.s8 - Spacing.s24)
+        }
+        guard sheetWidth > 0 else { return 0 }
         return max(0, sheetWidth / 2 - Spacing.foldGap / 2 - Spacing.s24)
     }
 

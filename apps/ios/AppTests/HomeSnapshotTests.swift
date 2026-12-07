@@ -155,9 +155,10 @@ private struct SpotlightDeck: View {
     @State private var screen: CGFloat = 0
 
     var body: some View {
+        let ground = Color(ink: items[0].color)
         NavigationStack {
             ScrollView {
-                SpotlightCarousel(items: items, position: $position, insets: insets)
+                SpotlightCarousel(items: items, position: $position, groundColor: ground, insets: insets)
             }
             .ignoresSafeArea(.container, edges: .top)
             // The bar's room and the screen's height, as HomeScreen reads them.

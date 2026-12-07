@@ -1,5 +1,8 @@
 import CoreGraphics
+import CoreImage
+import CoreImage.CIFilterBuiltins
 import Kingfisher
+import UIKit
 
 /// The size a picture is fetched and decoded at: one fixed box per kind of
 /// slot, the largest that slot is drawn at in any pose, never read from the
@@ -52,9 +55,72 @@ public enum DecodeSlot: Hashable, Sendable, CaseIterable {
         Int((points.width * scale(on: displayScale)).rounded(.up))
     }
 
-    /// The decode: the box's longer side × the scale (Kingfisher downsamples
-    /// to that, never up).
-    var processor: DownsamplingImageProcessor {
-        DownsamplingImageProcessor(size: points)
+    /// The decode: downsampled to the slot's box; `.ambient` also pre-bakes
+    /// the hero shade's Gaussian blur, saturation and dim once off-main so
+    /// navigation transitions never drop or re-rasterize a live CAFilter blur.
+    var processor: any ImageProcessor {
+        switch self {
+        case .ambient:
+            AmbientImageProcessor(size: points)
+        default:
+            DownsamplingImageProcessor(size: points)
+        }
+    }
+}
+
+/// Downsamples a 300 px ambient backdrop and bakes the web's hero ambient
+/// filter (`blur(44px) saturate(1.4) brightness(0.62)`) into the cached
+/// bitmap once on a background queue. Drawing the result as a plain `UIImage`
+/// eliminates live `CAFilter` offscreen blur passes that flicker on
+/// `NavigationStack` zoom-back transitions.
+private struct AmbientImageProcessor: ImageProcessor {
+    let size: CGSize
+
+    var identifier: String {
+        "es.tvseri.ambient.v1(\(Int(size.width))x\(Int(size.height)))"
+    }
+
+    private static let context = CIContext(options: [.useSoftwareRenderer: false])
+
+    func process(item: ImageProcessItem, options: KingfisherParsedOptionsInfo) -> KFCrossPlatformImage? {
+        guard let downsampled = DownsamplingImageProcessor(size: size).process(item: item, options: options),
+              let cgImage = downsampled.cgImage
+        else {
+            return nil
+        }
+
+        let input = CIImage(cgImage: cgImage)
+        let extent = input.extent
+        guard !extent.isEmpty else { return downsampled }
+
+        // Matches HeroShadeRecipe's 44 / 690 blur-to-box ratio scaled to the
+        // 300x169 bitmap (accounting for the 1.18x scaleEffect in HeroShade).
+        let blur = CIFilter.gaussianBlur()
+        blur.inputImage = input.clampedToExtent()
+        blur.radius = Float(extent.height * 0.058)
+
+        guard let blurred = blur.outputImage?.cropped(to: extent) else { return downsampled }
+
+        let controls = CIFilter.colorControls()
+        controls.inputImage = blurred
+        controls.saturation = 1.4
+
+        guard let saturated = controls.outputImage else { return downsampled }
+
+        let dim = CIFilter.colorMatrix()
+        dim.inputImage = saturated
+        dim.rVector = CIVector(x: 0.62, y: 0, z: 0, w: 0)
+        dim.gVector = CIVector(x: 0, y: 0.62, z: 0, w: 0)
+        dim.bVector = CIVector(x: 0, y: 0, z: 0.62, w: 0)
+        dim.aVector = CIVector(x: 0, y: 0, z: 0, w: 1)
+        dim.biasVector = CIVector(x: 0, y: 0, z: 0, w: 0)
+
+        guard let output = dim.outputImage,
+              let rendered = Self.context.createCGImage(output, from: extent)
+        else {
+            return downsampled
+        }
+
+        return UIImage(cgImage: rendered, scale: 1, orientation: .up)
     }
 }

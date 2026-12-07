@@ -11,26 +11,20 @@ struct WhatsOnCard: View {
     let whatsOn: Home.Toy.WhatsOn
     let label: String
 
-    @Environment(\.pose) private var pose
+    @Environment(\.kitWide) private var wide
     @State private var current = 0
 
     var body: some View {
         if whatsOn.channels.indices.contains(current) {
+            let layout = wide
+                ? AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.s40))
+                : AnyLayout(VStackLayout(spacing: Spacing.s16))
             ToyPanel {
-                if pose == .wide {
-                    HStack(alignment: .top, spacing: Spacing.s40) {
-                        WhatsOnScreen(channel: whatsOn.channels[current])
-                            .frame(width: 440, height: 300)
-                        // Its rows' own heights: the board's three fill the
-                        // screen's; a longer day's list runs on below it.
-                        remote
-                    }
-                } else {
-                    VStack(spacing: Spacing.s16) {
-                        WhatsOnScreen(channel: whatsOn.channels[current])
-                            .frame(height: 300)
-                        remote
-                    }
+                layout {
+                    WhatsOnScreen(channel: whatsOn.channels[current])
+                        .frame(maxWidth: wide ? 440 : .infinity)
+                        .frame(height: 300)
+                    remote
                 }
             }
             .accessibilityElement(children: .contain)
@@ -43,8 +37,10 @@ struct WhatsOnCard: View {
             HStack(spacing: Spacing.s8) {
                 ToyLabel(icon: .tv16, title: label)
                 Spacer(minLength: 0)
-                arrow(up: true, title: whatsOn.up ?? ToyWords.channelUp, step: -1)
-                arrow(up: false, title: whatsOn.down ?? ToyWords.channelDown, step: 1)
+                if whatsOn.channels.count > 1 {
+                    arrow(up: true, title: whatsOn.up ?? ToyWords.channelUp, step: -1)
+                    arrow(up: false, title: whatsOn.down ?? ToyWords.channelDown, step: 1)
+                }
             }
             .frame(minHeight: 44)
             VStack(spacing: Spacing.s8) {

@@ -1,5 +1,5 @@
-/// The tab bar: Home · Discover · You. It never changes per screen. Search is
-/// being designed (owner, 6 Dec) and isn't in the app yet.
+/// The tab bar: Home · Discover · You, plus the detached Search circle (`role: .search`)
+/// that toggles the Search overlay without leaving the current tab (`Search-redesign.dc.html`).
 enum AppTab: Hashable {
-    case home, discover, you
+    case home, discover, you, search
 }

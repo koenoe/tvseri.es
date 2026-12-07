@@ -24,12 +24,8 @@ struct SheetClose: ToolbarContent {
                 Image(systemName: "xmark")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.primary)
-                    .frame(width: 30, height: 30)
-                    .glassEffect(.regular.interactive(), in: .circle)
-                    .frame(width: 44, height: 44)
-                    .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.glassCircle(30))
             .accessibilityLabel(Text(.close))
         }
         .sharedBackgroundVisibility(.hidden)

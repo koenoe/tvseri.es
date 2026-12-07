@@ -12,14 +12,17 @@ extension View {
     /// A kit type token: the face, its size for this width scaled by Dynamic
     /// Type, the web's line height and tracking, and Bold Text honoured.
     /// `weight` replaces the token's own where the web does (labels at 500).
-    func kitFont(_ token: KitFont, weight: Font.Weight? = nil) -> some View {
-        modifier(KitText(token: token, weight: weight))
+    /// `lineHeight` replaces the token's line box where the web sets its own
+    /// (`text-caption/none`, `leading-5`), scaling with it.
+    func kitFont(_ token: KitFont, weight: Font.Weight? = nil, lineHeight: CGFloat? = nil) -> some View {
+        modifier(KitText(token: token, weight: weight, lineHeight: lineHeight))
     }
 }
 
 private struct KitText: ViewModifier {
     let token: KitFont
     let weight: Font.Weight?
+    let lineHeight: CGFloat?
 
     @Environment(\.kitWide) private var wide
     @Environment(\.legibilityWeight) private var legibility
@@ -35,7 +38,7 @@ private struct KitText: ViewModifier {
         // Jakarta's display face is taller than its 48 line: as in CSS, the
         // box is the line height and the glyphs overhang it (a negative
         // half-leading; line spacing can't go below 0).
-        let leading = (spec.lineHeight - naturalLineHeight(spec)) * scale
+        let leading = ((lineHeight ?? spec.lineHeight) - naturalLineHeight(spec)) * scale
         content
             .font(font(spec))
             .tracking(spec.tracking * spec.size * scale)

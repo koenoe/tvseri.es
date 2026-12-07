@@ -40,12 +40,8 @@ struct EpisodeSteps: ToolbarContent {
             Image(systemName: systemImage)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.primary)
-                .frame(width: Self.circleSize, height: Self.circleSize)
-                .glassEffect(.regular.interactive(), in: .circle)
-                .frame(width: Self.targetSize, height: Self.targetSize)
-                .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.glassCircle(Self.circleSize))
         .disabled(target == nil)
         // DESIGN.md: disabled drops to 30%.
         .opacity(target == nil ? 0.3 : 1)

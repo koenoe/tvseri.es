@@ -14,9 +14,7 @@ struct RetryLine: View {
             Button(action: retry) {
                 Text(.tryAgain).kitFont(.bodySm, weight: .medium)
             }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-            .tint(.white)
+            .buttonStyle(.borderedCapsule(leadingIcon: false))
         }
     }
 }

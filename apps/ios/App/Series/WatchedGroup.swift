@@ -106,9 +106,7 @@ private struct StackRow<Row: View>: View {
                     Text(open ? .stackHide : .stackShow)
                         .kitFont(.caption, weight: .medium)
                 }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
-                .tint(.white)
+                .buttonStyle(.borderedCapsule(.xs, leadingIcon: false))
             }
             .padding(Spacing.s8)
             .background(.white.opacity(0.05), in: .rect(cornerRadius: 12))

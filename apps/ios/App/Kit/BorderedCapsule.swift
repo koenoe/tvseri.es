@@ -9,6 +9,9 @@ import SwiftUI
 struct BorderedCapsule: ButtonStyle {
     enum Size {
         case lg, md, sm
+        /// 32 with a `caption` label (Guide · Buttons xs: the Seen-before
+        /// answers, the EyePill's size).
+        case xs
     }
 
     var size: Size = .sm
@@ -21,7 +24,7 @@ struct BorderedCapsule: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .kitFont(.bodySm, weight: .medium)
+            .kitFont(size == .xs ? .caption : .bodySm, weight: .medium)
             .lineLimit(1)
             .foregroundStyle(.white)
             .padding(.leading, leadingIcon ? iconPadding : padding)
@@ -40,6 +43,7 @@ struct BorderedCapsule: ButtonStyle {
         case .lg: 44
         case .md: 40
         case .sm: 36
+        case .xs: 32
         }
     }
 
@@ -48,7 +52,7 @@ struct BorderedCapsule: ButtonStyle {
         switch size {
         case .lg: Spacing.s20
         case .md: Spacing.s16
-        case .sm: 14
+        case .sm, .xs: 14
         }
     }
 
@@ -58,6 +62,7 @@ struct BorderedCapsule: ButtonStyle {
         case .lg: Spacing.s16
         case .md: 14
         case .sm: Spacing.s12
+        case .xs: 10
         }
     }
 }

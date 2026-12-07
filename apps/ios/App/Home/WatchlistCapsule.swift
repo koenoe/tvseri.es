@@ -24,9 +24,7 @@ struct WatchlistCapsule: View {
         } label: {
             Self.face
         }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.capsule)
-        .tint(.white)
+        .buttonStyle(.borderedCapsule())
         .disabled(model.isSigningIn)
         .opacity(signedIn ? 0 : 1)
         .allowsHitTesting(!signedIn)
@@ -43,8 +41,7 @@ struct WatchlistCapsule: View {
     struct Room: View {
         var body: some View {
             Button {} label: { WatchlistCapsule.face }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
+                .buttonStyle(.borderedCapsule())
                 .hidden()
                 .anchorPreference(key: WatchlistRoomKey.self, value: .bounds) { $0 }
         }

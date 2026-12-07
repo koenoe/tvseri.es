@@ -39,9 +39,7 @@ struct PickResult: View {
                     Button(action: roll) {
                         CapsuleLabel(title: .rollAgain, glyph: .variantDice16)
                     }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-                    .tint(.white)
+                    .buttonStyle(.borderedCapsule())
                 }
             }
             .padding(.top, Spacing.s16)

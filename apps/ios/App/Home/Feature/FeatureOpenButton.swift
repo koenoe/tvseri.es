@@ -12,17 +12,14 @@ struct FeatureOpenButton: View {
 
     var body: some View {
         NavigationLink(value: SeriesRoute(id: show.id, source: source, color: show.color)) {
-            Label {
-                Text(verbatim: words ?? "Open \(show.title)")
-                    .kitFont(.bodySm, weight: .medium)
-            } icon: {
+            // The icon 8 before the words (`k-btn` gap).
+            HStack(spacing: Spacing.s8) {
                 GlyphIcon(glyph: .arrowRight16)
                     .accessibilityHidden(true)
+                Text(verbatim: words ?? "Open \(show.title)")
             }
             .lineLimit(1)
         }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.capsule)
-        .tint(.white)
+        .buttonStyle(.borderedCapsule())
     }
 }

@@ -11,13 +11,12 @@ extension Pose {
     /// the dots at the row's end, as web desktop.
     var spotlightCentred: Bool { self != .wide }
 
-    /// The stage: 470 closed, 500 held tall, 560 open wide.
+    /// The stage: the web's phone stage (`SPOTLIGHT_STAGE`, 576) closed and
+    /// held tall (owner, 7 Dec: production over the boards' 470 and 500);
+    /// open wide the board's 560 (the web's desktop 788 is taller than the
+    /// screen).
     var spotlightHeight: CGFloat {
-        switch self {
-        case .closed: 470
-        case .tall: 500
-        case .wide: 560
-        }
+        spotlightCentred ? 576 : 560
     }
 
     /// The words' block above the stage's foot: the web's `bottom-[30px]`
@@ -60,12 +59,9 @@ extension Pose {
         spotlightCentred ? nil : 560
     }
 
-    /// Title art's box: 156 × 70, 214 × 96, 232 × 104.
+    /// Title art's cap: the web's phone `LOGO_BOX` (260 × 70) closed and
+    /// held tall (owner, 7 Dec); open wide the board's 232 × 104.
     var spotlightLogo: CGSize {
-        switch self {
-        case .closed: CGSize(width: 156, height: 70)
-        case .tall: CGSize(width: 214, height: 96)
-        case .wide: CGSize(width: 232, height: 104)
-        }
+        spotlightCentred ? CGSize(width: 260, height: 70) : CGSize(width: 232, height: 104)
     }
 }

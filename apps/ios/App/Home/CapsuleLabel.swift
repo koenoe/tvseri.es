@@ -9,11 +9,12 @@ struct CapsuleLabel: View {
     let glyph: Glyph
 
     var body: some View {
-        Label {
+        // The icon 8 before the words (`k-btn` gap), not Label's own spacing.
+        HStack(spacing: Spacing.s8) {
+            GlyphIcon(glyph: glyph, textStyle: .callout)
+                .accessibilityHidden(true)
             Text(title)
                 .kitFont(.bodySm, weight: .medium)
-        } icon: {
-            GlyphIcon(glyph: glyph, textStyle: .callout)
         }
         .lineLimit(1)
     }

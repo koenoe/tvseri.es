@@ -16,19 +16,15 @@ import UIKit
 struct HomeSnapshotTests {
     private nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
 
-    /// The shared poses (`SnapshotWindow`), with each one's Spotlight height.
-    private static let poses: [(pose: SnapshotWindow.Pose, spotlight: CGFloat)] = [
-        (SnapshotWindow.closed, 470),
-        (SnapshotWindow.tall, 500),
-        (SnapshotWindow.wide, 560),
-    ]
+    /// The shared poses (`SnapshotWindow`).
+    private static let poses = [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide]
 
     @Test(.enabled(if: folder != nil))
     func theWholePage() async throws {
         let folder = URL(filePath: try #require(Self.folder))
         try FileManager.default.createDirectory(at: folder.appending(path: "logs"), withIntermediateDirectories: true)
         await SnapshotArtwork.home()
-        for (pose, _) in Self.poses {
+        for pose in Self.poses {
             for mode in [DemoServices.Mode.signedOut, .loading] {
                 let name = "home-full-\(pose.name)\(mode == .loading ? "-loading" : "")"
                 try Data().write(to: folder.appending(path: "logs/started-\(name)"), options: .atomic)
@@ -58,7 +54,7 @@ struct HomeSnapshotTests {
         // The longest hook the demo has, beside the dots held tall and wide.
         let longest = try #require(slides.max { $0.line.count < $1.line.count })
         variants += [("written", written), ("nohook", noHook), ("longhook", longHook), ("longest", longest)]
-        for (pose, _) in Self.poses {
+        for pose in Self.poses {
             // The whole screen: a shorter window wider than tall reads as wide.
             let window = pose
             for variant in variants {

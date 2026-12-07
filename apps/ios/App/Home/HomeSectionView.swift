@@ -1,8 +1,8 @@
 import Core
 import SwiftUI
 
-/// A Home section under its header (the boards' `k-shead`: title2, the
-/// rule, 44 tall, `headGap` to the content): each kind drawn as its board
+/// A Home section under its header (the web's `RowHeader`: title2 alone,
+/// no rule, `headGap` to the content): each kind drawn as its board
 /// draws it, or the web's failed line with Try again. The header and cards
 /// keep the page margin; rows run edge to edge (`EdgeRow`). Pick one, the
 /// feature and the toy have no header: their cards head themselves, as the
@@ -23,7 +23,7 @@ struct HomeSectionView: View {
                 .accessibilityLabel(section.title)
         } else {
             VStack(alignment: .leading, spacing: Spacing.headGap) {
-                SectionHeader(verbatim: section.title, subtitle: section.subtitle, subtitleGlyph: subtitleGlyph)
+                SectionHeader(verbatim: section.title, subtitle: section.subtitle, subtitleGlyph: subtitleGlyph, style: .row)
                     .padding(.horizontal, Spacing.page)
                 if section.failed {
                     RetryLine(message: .homeSectionUnavailable(section.title), retry: retry)

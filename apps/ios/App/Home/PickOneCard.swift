@@ -49,13 +49,19 @@ struct PickOneCard: View {
 
     /// The board's 375 × 236 deck; closed and tall scaled down to the card's
     /// inner width when it's narrower (the web draws its fan smaller on a
-    /// phone, `DECK_BOX`).
+    /// phone, `DECK_BOX`). Held in an overlay, so the fixed-width deck never
+    /// widens the card it's measured from (it pushed the page 44 pt left
+    /// closed).
     private var deck: some View {
         let inner = width - Spacing.cardPad * 2
         let scale = pose == .wide || width == 0 ? 1 : min(1, inner / PickDeck.size.width)
-        return PickDeck(items: items, pick: pick, phase: phase, seed: seed)
-            .scaleEffect(scale)
-            .frame(width: PickDeck.size.width * scale, height: PickDeck.size.height * scale)
+        return Color.clear
+            .frame(width: pose == .wide ? PickDeck.size.width : nil, height: PickDeck.size.height * scale)
+            .frame(maxWidth: pose == .wide ? nil : .infinity)
+            .overlay {
+                PickDeck(items: items, pick: pick, phase: phase, seed: seed)
+                    .scaleEffect(scale)
+            }
     }
 
     /// One roll at a time: a press mid-roll is ignored, so the cards never jump.

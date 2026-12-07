@@ -41,6 +41,8 @@ From Guide · Typography. Inter (variable, opsz + wght) for everything we write,
 | Numbers that stack (counts, dates, codes, %) | any token + `.monospacedDigit()` (Inter `tnum`) | tabular digits, so a rolling count doesn't jitter |
 | Sheet List rows | `body` (title) + `meta` white/60 (subtitle) | native rows; headers and footers stay system |
 
+**Panels open wide, for now sheets (P0, 6 Dec):** an `.inspector(isPresented:)` on the series page (a page pushed with the zoom) broke the stack whenever the page presented a sheet, even closed where the inspector never shows: Read more popped the page and left Home taking no taps. Proven on the runner (ReadMoreTests: red with the inspector, green with it removed, unchanged with the other suspect fixed). The inspector comes back hosted outside the zoom-pushed page (the tab's root), behind ReadMoreTests.
+
 - Line height: the web's, per token. Single lines sit in a frame of that height; wrapped text gets `.lineSpacing(lineHeight − font.lineHeight)` from one kit modifier.
 - Tracking only where the web sets it (display, overline, numeralXL); Inter's opsz axis does the rest.
 - Weights: 400, 500 (labels), 600 (titles), 700 (numerals); Jakarta 800 for display only. Never light. Minimum size 11 pt (overline).
@@ -167,12 +169,12 @@ Never clear glass, a glass card, a glass panel, glass on glass or tinted glass. 
 
 ## Icons
 
-SF Symbols (owner, 6 Dec, as the Guide boards draw them): beside text they take the text's weight and scale with Dynamic Type (`Label`, or `Image(systemName:)` in the text's font); outline by default, `.fill` for an on state. Icon-only buttons keep a title for VoiceOver. The web's line icons (`Glyph`, generated into the asset catalog by `apps/web/scripts/generate-icons.mjs`) stay only where no SF Symbol says the same thing.
+SF Symbols beside text and in the toolbars (owner, 6 Dec, as the Guide boards draw them); the tab bar keeps the boards' line glyphs (below). Beside text they take the text's weight and scale with Dynamic Type (`Label`, or `Image(systemName:)` in the text's font); outline by default, `.fill` for an on state. Icon-only buttons keep a title for VoiceOver. The web's line icons (`Glyph`, generated into the asset catalog by `apps/web/scripts/generate-icons.mjs`) stay only where no SF Symbol says the same thing.
 
 | Web icon | iOS | Where |
 | --- | --- | --- |
 | calendar | `calendar` | Meta items: the year, a date, Premieres (13 pt) |
-| season | `square.stack` | Meta items: seasons, episode count (13 pt) |
+| season | `square.stack.3d.up` | Meta items: seasons, episode count (13 pt) |
 | tag | `tag` | Meta items: genres (13 pt) |
 | star | `star.fill` | The IMDb rating (14 pt, `star` colour) |
 | clock | `clock` | Season facts: a time |
@@ -182,7 +184,7 @@ SF Symbols (owner, 6 Dec, as the Guide boards draw them): beside text they take 
 | plus | `plus` | Watchlist |
 | more | `ellipsis` | ⋯, the Remote |
 | share | `square.and.arrow.up` | Share |
-| home · compass · user-round | `house` · `safari` · `person.crop.circle` | Tabs |
+| home · compass · user-round | the web's line glyphs (`Glyph`, 22 pt, template) | Tabs: the boards' own icons, the one exception to SF Symbols (owner, 6 Dec); outline in both states, the system's white-on-lighter pill marks the selected tab; icons only in the side bar, icon + label in the floating bar held tall |
 | settings | `gearshape` | Settings |
 | library | `books.vertical` | Library |
 | trending | `chart.line.uptrend.xyaxis` | The Spotlight's rank pill |
@@ -324,8 +326,8 @@ From Guide · Chrome.
 | Remote | every pose for now: `.sheet` with one detent at the keys' measured height (`.presentationDetents([.height(h)])`; no larger detent, a swipe up never grows it; owner 6 Dec), grabber; open wide later `.popover` from the bar's ⋯ (owner, 6 Dec), opening to its left, a tap outside closes it; white (`remote` surface), no series ink | series title inline, Close; the popover has none | the web's keys (custom) in the rk steps; never a Settings-style List |
 | Watch history | `.fullScreenCover` (a long, multi-part task), `editor` surface, solid | title "Tulsa King · 21 of 47", Close, Mark all watched `.primaryAction` | `Picker(.segmented)` modes with the hint line under it (`caption` white/60); `List` sections per season with native headers ("Season 3 · 9 of 10"); the chip grid (`.adaptive(minimum: 44)`, spacing 8 / 14) |
 | Episode | `.sheet` at `.large`, grabber, zooming from its tile; the `editor` Episode background | ‹ and › as separate 30 pt glass circles 8 pt apart, Close | `ScrollView`: facts, credits; the record's actions as kit buttons |
-| Cast & crew | Overlays · Panels: `.sheet` `[.medium, .large]`, grabber, `panel` surface; open wide the page's `.inspector(isPresented:)` from the fold to the edge | "All cast & crew" (open wide with the web's subtitle "Tulsa King · 394 people"), Close | under a hairline, sticky overlines (16 above, 4 below), rows face 44 (56 open wide) + `tileTitle` name + role `caption` (`meta` open wide) white/60, 8 above and below, 12 between (16 open wide), 20 in (28 / 24 open wide); 20 cast and 6 a crew section, then the web's 48 pt "Show all N" bar |
-| Synopsis | Overlays · Panels: `.sheet` as tall as its text (the web's phoneHeight "fit": `.height(measured)`, the system stopping it at large); open wide the same inspector, Read more swapping its content | "Synopsis" (open wide the series' name under it), Close | paragraphs in `body` white/80, 16 apart; 16 / 20 / 28 in (24 / 24 / 28 open wide) |
+| Cast & crew | Overlays · Panels: `.sheet` `[.medium, .large]`, grabber, `panel` surface; open wide the Panels board's inspector from the fold to the edge, **for now a sheet in every pose** (see below) | "All cast & crew" (open wide with the web's subtitle "Tulsa King · 394 people"), Close | under a hairline, sticky overlines (16 above, 4 below), rows face 44 (56 open wide) + `tileTitle` name + role `caption` (`meta` open wide) white/60, 8 above and below, 12 between (16 open wide), 20 in (28 / 24 open wide); 20 cast and 6 a crew section, then the web's 48 pt "Show all N" bar |
+| Synopsis | Overlays · Panels: `.sheet` as tall as its text (the web's phoneHeight "fit": `.height(measured)`, the system stopping it at large); open wide the same inspector, Read more swapping its content; **for now a sheet in every pose** | "Synopsis" (open wide the series' name under it), Close | paragraphs in `body` white/80, 16 apart; 16 / 20 / 28 in (24 / 24 / 28 open wide) |
 | I'm up to… | `.sheet` `[.large]`, grabber | Cancel, "Mark 6 episodes · just now" `.confirmationAction` | `Picker(.segmented)` seasons (≤ 5, else `Menu`); Section "When" as `Picker(.inline)`; the chip grid |
 | Settings | `.sheet`, `panel` surface, `List` `.insetGrouped`; Sign out at the foot | title, Close | native rows |
 | Sign-in prompt (parked) | `.sheet` `[.medium]`, grabber | title "Sign in", Cancel `.cancellationAction` | Sign in with Apple, then Google and email code as kit capsules (Apple sign-in is an owner decision) |
@@ -353,6 +355,7 @@ From Guide · Chrome.
 
 - **Closed:** the web's phone layout, made native.
 - **Open tall:** the same layout, 4 columns; the tab bar floats at the bottom.
+- **Spotlight:** centred in portrait (closed and held tall), as the web at those widths; left-aligned open wide (owner, 6 Dec; the closed and tall Home boards need redrawing).
 - **Open wide:** full width: wide heroes and rows running under the vertical bar, two panes meeting at the fold band.
 - **Series hero:** the art owns the first screen; the hero block hangs from its foot (32 pt above it closed and open wide, 24 above the tab bar open tall). Order: title art, meta line, progress line, Your circle line, description, ★ rating beside the eye, heart, bookmark and ⋯ circles; Created by and the faces start the next screen, 24 under the foot. The description spans the content width closed and held tall (three lines, Read more under them); open wide it takes the web's width rule (`HERO_DESCRIPTION`: 973 of the 1216 page, four fifths of the page's content width, crossing the fold) on one line in `body` with Read more 12 beside it, while the logo, meta line, rating and circles keep the left display.
 - Side-by-side columns share one height: `HStack(alignment: .top)`, children `.frame(maxHeight: .infinity, alignment: .top)`, the stack `.fixedSize(horizontal: false, vertical: true)`. Buttons share a bottom edge; never a button under only one of two columns.
@@ -363,7 +366,7 @@ From Guide · Chrome.
 - **Zoom push, one rule for every entrance:** tiles, posters, cards and the Spotlight's whole slide zoom into the series page (`seriesZoomSource(_:)` → `.matchedTransitionSource(id:in:)` + `.navigationTransition(.zoom(sourceID:in:))`); Back or drag down shrinks it back into the same source. The source ID is the `SeriesRoute` (series + row, the slide's index for the Spotlight), unique on screen. From the full-bleed Spotlight the source is already the hero's band, so the art stays in place and only grows to the hero's height: hero continuity through the native zoom. The Spotlight holds its slide (no auto-advance) from the tap until Home shows again, so the zoom back lands on the slide it left. The episode sheet zooms from its tile.
 - **Ground:** the series page's ground is the opening tile's API colour from the zoom's first frame (`SeriesRoute.color`), then the series' own; the hero's words and controls fade in over it (placeholder → page, 0.3 s ease-out). Push and pop crossfade one ground into the other; nothing flashes the app's ground in between.
 - **Mark watched:** the EyePill's state change with `.sensoryFeedback(.success)`; toggles get `.selection`.
-- **Elastic hero:** the art stretches on overscroll (`visualEffect`).
+- **Elastic stretch on every full-bleed hero** (series hero, Home's Spotlight): pulled down past the top, the art stays pinned and scales from its top edge, then springs back with the scroll view; one modifier, `elasticHero()` (Kit/ElasticHero.swift).
 - **Remote popover (open wide):** the system's popover motion from the bar's ⋯.
 - **Spotlight:** auto-advance with the page control's timer; pauses on touch, with Reduce Motion and with VoiceOver.
 - Context menu previews keep the tile's radius as they lift.

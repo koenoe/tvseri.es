@@ -36,6 +36,7 @@ private struct SeriesContent: View {
 
     @Environment(\.seriesGroundHint) private var groundHint
     @State private var sheet: SeriesSheet?
+    @State private var synopsisColumn: SynopsisColumn?
     @Namespace private var episodes
     @Environment(\.pose) private var pose
     #if DEBUG
@@ -68,6 +69,9 @@ private struct SeriesContent: View {
             // opens that sheet once the series is in (UI tests, snapshots).
             .task(id: page.series?.id) {
                 if page.series != nil, let start = launchOptions.openSheet, sheet == nil {
+                    // After the hero's first layout, as a tap would be: the
+                    // synopsis sheet presents at the page's measure.
+                    try? await Task.sleep(for: .milliseconds(500))
                     sheet = start
                 }
             }
@@ -77,7 +81,7 @@ private struct SeriesContent: View {
     @ViewBuilder private var content: some View {
         Group {
             if let series = page.series {
-                SeriesBody(page: page, series: series, episodes: episodes, sheet: $sheet)
+                SeriesBody(page: page, series: series, episodes: episodes, sheet: $sheet, synopsisColumn: $synopsisColumn)
                     .transition(.opacity)
             } else if let failure = page.failure {
                 SeriesFailure(failure: failure) {
@@ -86,7 +90,7 @@ private struct SeriesContent: View {
             } else {
                 // The real page on a placeholder answer (no seasons, so it
                 // asks for nothing): the loaded page's boxes from frame one.
-                SeriesBody(page: page, series: .placeholder(ground: groundHint), episodes: episodes, sheet: .constant(nil), loading: true)
+                SeriesBody(page: page, series: .placeholder(ground: groundHint), episodes: episodes, sheet: .constant(nil), synopsisColumn: .constant(nil), loading: true)
                     .placeholderState()
                     .transition(.opacity)
             }
@@ -120,7 +124,7 @@ private struct SeriesContent: View {
             case .credits:
                 CreditsSheet(series: series) { self.sheet = nil }
             case .storyline:
-                SynopsisSheet(series: series) { self.sheet = nil }
+                SynopsisSheet(series: series, column: synopsisColumn) { self.sheet = nil }
             case .remote:
                 RemoteSheet(series: series)
             }

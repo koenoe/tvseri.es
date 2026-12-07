@@ -12,6 +12,8 @@ struct SeriesBody: View {
     let series: Series
     let episodes: Namespace.ID
     @Binding var sheet: SeriesSheet?
+    /// The synopsis sheet's column, measured by the hero.
+    @Binding var synopsisColumn: SynopsisColumn?
     /// The loading page: the season block's ghosts hold the wall's place.
     var loading = false
 
@@ -23,7 +25,7 @@ struct SeriesBody: View {
         let ink = Color(ink: series.art.backdropColor)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                SeriesHero(series: series, firstScreen: firstScreen) { sheet = .storyline }
+                SeriesHero(series: series, firstScreen: firstScreen, synopsisColumn: $synopsisColumn) { sheet = .storyline }
                 // The boards' next screen: Created by, the faces 12 under it,
                 // then 20 more (12 + 20 + 12) to the season block.
                 VStack(alignment: .leading, spacing: Spacing.s12) {

@@ -9,6 +9,7 @@ import SwiftUI
 struct SeriesHero: View {
     let series: Series
     let firstScreen: CGFloat
+    @Binding var synopsisColumn: SynopsisColumn?
     let onReadMore: () -> Void
 
     @Environment(\.pose) private var pose
@@ -17,7 +18,7 @@ struct SeriesHero: View {
         VStack(alignment: .leading, spacing: 0) {
             // Keeps the title off the status bar at the largest text sizes.
             Spacer(minLength: Spacing.s64 + Spacing.s8)
-            HeroBlock(series: series, onReadMore: onReadMore)
+            HeroBlock(series: series, synopsisColumn: $synopsisColumn, onReadMore: onReadMore)
         }
         .padding(.horizontal, Spacing.page)
         .padding(.bottom, pose == .tall ? Spacing.s24 : Spacing.s32)
@@ -51,6 +52,7 @@ struct SeriesHero: View {
 /// content width); closed and held tall everything spans the column.
 private struct HeroBlock: View {
     let series: Series
+    @Binding var synopsisColumn: SynopsisColumn?
     let onReadMore: () -> Void
 
     @Environment(\.pose) private var pose
@@ -86,6 +88,13 @@ private struct HeroBlock: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
+        .background(alignment: .topLeading) {
+            // The synopsis sheet's text, measured in this column before
+            // Read more is tapped.
+            if !series.description.isEmpty {
+                SynopsisProbe(text: series.description, measured: $synopsisColumn)
+            }
+        }
     }
 
     /// The rating left and the circles right; without a rating (none, or its

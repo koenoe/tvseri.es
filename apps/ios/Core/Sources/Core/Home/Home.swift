@@ -92,7 +92,7 @@ public struct Home: Decodable, Sendable, Equatable {
         // A kind this build doesn't know, a feature or toy of one, or a
         // section whose shape it can't read is skipped: the page leaves out
         // what it can't draw, and one section never takes Home down.
-        sections = try container.decode([Lossy<Section>].self, forKey: .sections).compactMap(\.value).filter { section in
+        sections = try container.decode(Lossy<Section>.self, forKey: .sections).elements.filter { section in
             switch section.kind {
             case .unknown: false
             case .feature: section.feature.map { $0.kind != .unknown } ?? false
@@ -105,14 +105,4 @@ public struct Home: Decodable, Sendable, Equatable {
 
 extension Screen where Value == Home {
     public static let home = Screen(key: "home", path: "/api/app/home", access: .public)
-}
-
-/// One element of a list that decodes to nil when its shape doesn't fit,
-/// so the rest of the list still decodes.
-private struct Lossy<Value: Decodable>: Decodable {
-    let value: Value?
-
-    init(from decoder: any Decoder) throws {
-        value = try? Value(from: decoder)
-    }
 }

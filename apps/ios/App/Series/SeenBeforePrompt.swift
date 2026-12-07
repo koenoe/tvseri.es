@@ -17,7 +17,7 @@ struct SeenBeforePrompt: View {
     var me: SeriesMe? = nil
     var onStarting: (() -> Void)? = nil
     var onUpTo: (() -> Void)? = nil
-    var onFinished: ((ScopeMarkWhen) -> Void)? = nil
+    var onFinished: (() -> Void)? = nil
     var onNotNow: (() -> Void)? = nil
     var onOpenCircle: (() -> Void)? = nil
 
@@ -26,9 +26,6 @@ struct SeenBeforePrompt: View {
     @Environment(\.kitWide) private var kitWide
     @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage("promptDismissed") private var dismissed = ""
-    @State private var askingFinishWhen = false
-    @State private var pickingFinishDate = false
-    @State private var finishDate = Date.now
 
     var body: some View {
         if shouldShow {
@@ -40,8 +37,8 @@ struct SeenBeforePrompt: View {
                 }
                 if let me, !me.knownCircle.isEmpty, let onOpenCircle {
                     Rectangle()
-                        .fill(.white.opacity(0.1))
-                        .frame(height: 0.5)
+                        .fill(.white.opacity(0.08))
+                        .frame(height: 1)
                         .padding(.horizontal, useWideRow ? Spacing.s20 : Spacing.cardPad)
                     CircleRow(me: me, variant: .card, onOpenCircle: onOpenCircle)
                         .padding(.horizontal, useWideRow ? Spacing.s20 : Spacing.cardPad)
@@ -54,42 +51,6 @@ struct SeenBeforePrompt: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel(prompt.label)
             .transition(.opacity)
-            .confirmationDialog(
-                "When did you finish \(title)?",
-                isPresented: $askingFinishWhen,
-                titleVisibility: .visible
-            ) {
-                Button("Just now") { onFinished?(.now) }
-                Button("I don't remember") { onFinished?(.unknown) }
-                Button("Pick a date…") { pickingFinishDate = true }
-                Button("Cancel", role: .cancel) {}
-            }
-            .sheet(isPresented: $pickingFinishDate) {
-                NavigationStack {
-                    DatePicker(
-                        "Watched date",
-                        selection: $finishDate,
-                        in: ...Date.now,
-                        displayedComponents: [.date]
-                    )
-                    .datePickerStyle(.graphical)
-                    .padding()
-                    .navigationTitle("When did you finish?")
-                    .toolbarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("Cancel") { pickingFinishDate = false }
-                        }
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Save") {
-                                pickingFinishDate = false
-                                onFinished?(.date(Int64(finishDate.timeIntervalSince1970 * 1000)))
-                            }
-                        }
-                    }
-                }
-                .presentationDetents([.medium])
-            }
         }
     }
 
@@ -164,7 +125,7 @@ struct SeenBeforePrompt: View {
         }
         answer(prompt.finished, wide: wide) {
             if model.phase == .signedIn {
-                askingFinishWhen = true
+                onFinished?()
             } else {
                 Task { await model.signIn(with: webAuthenticationSession) }
             }

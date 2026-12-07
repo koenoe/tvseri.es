@@ -14,10 +14,9 @@ struct SeriesBody: View {
     let onOpenSheet: (SeriesSheet) -> Void
     var onMarkEpisode: ((EpisodeTile) -> Void)? = nil
     var onPromptStarting: (() -> Void)? = nil
-    var onPromptFinished: ((ScopeMarkWhen) -> Void)? = nil
+    var onPromptFinished: (() -> Void)? = nil
     var onPromptNotNow: (() -> Void)? = nil
-    var onMarkWholeSeries: ((ScopeMarkWhen) -> Void)? = nil
-    var onUnmarkWholeSeries: (() -> Void)? = nil
+    var onToggleWholeSeries: (() -> Void)? = nil
     var onToggleFavourite: (() -> Void)? = nil
     var onToggleWatchlist: (() -> Void)? = nil
     /// The synopsis sheet's column, measured by the hero.
@@ -46,8 +45,7 @@ struct SeriesBody: View {
                     onPromptStarting: onPromptStarting,
                     onPromptFinished: onPromptFinished,
                     onPromptNotNow: onPromptNotNow,
-                    onMarkWholeSeries: onMarkWholeSeries,
-                    onUnmarkWholeSeries: onUnmarkWholeSeries,
+                    onToggleWholeSeries: onToggleWholeSeries,
                     onToggleFavourite: onToggleFavourite,
                     onToggleWatchlist: onToggleWatchlist
                 )

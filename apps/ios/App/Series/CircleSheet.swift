@@ -76,70 +76,66 @@ struct CirclePanelBody: View {
     }
 }
 
+/// Matches web's `PersonRow.tsx` + `CircleSheetRow.tsx` + `LevelLine.tsx` + `RowDetail.tsx`:
+/// `bg-white/[.035]` `rounded-16` card with no avatar disc — line 1 username +
+/// shared count, line 2 `TasteLevelMeter` + level word in its web hex colour,
+/// line 3 state glyph + state label.
 private struct CirclePersonCard: View {
     let person: SeriesMe.CirclePerson
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 12)
-        HStack(spacing: Spacing.s12) {
-            ZStack {
-                Circle()
-                    .fill(.white.opacity(0.1))
-                Text(person.username.prefix(1).uppercased())
-                    .kitFont(.bodySm, weight: .semibold)
-                    .foregroundStyle(.white.opacity(0.85))
-            }
-            .frame(width: 40, height: 40)
-            .overlay { Circle().strokeBorder(.white.opacity(0.12), lineWidth: 1) }
-
-            VStack(alignment: .leading, spacing: Spacing.s2) {
-                HStack(spacing: Spacing.s8) {
-                    Text(person.username)
-                        .kitFont(.tileTitle)
-                        .foregroundStyle(.white)
+        let shape = RoundedRectangle(cornerRadius: 16)
+        VStack(alignment: .leading, spacing: Spacing.s6) {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.s8) {
+                Text(person.username)
+                    .kitFont(.title3, weight: .semibold)
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                if person.sharedCount > 0 {
+                    Text(verbatim: "\(person.sharedCount) shared series")
+                        .kitFont(.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(.white.opacity(0.6))
                         .lineLimit(1)
-                    if let level = person.level, level != .unknown {
-                        TasteLevelMeter(level: level)
-                    }
                 }
-                HStack(spacing: Spacing.s8) {
-                    if let level = person.level, level != .unknown {
-                        Text(level.label)
-                            .kitFont(.caption)
-                            .foregroundStyle(.white.opacity(0.6))
-                    }
-                    if person.sharedCount > 0 {
-                        Text(verbatim: "\(person.sharedCount) shared")
-                            .kitFont(.caption)
-                            .foregroundStyle(.white.opacity(0.5))
-                    }
-                }
-                HStack(spacing: Spacing.s6) {
-                    GlyphIcon(systemName: stateIcon, size: 12, textStyle: .caption, weight: .semibold)
-                        .foregroundStyle(stateTint)
-                        .accessibilityHidden(true)
-                    Text(person.sheetState)
-                        .kitFont(.caption, weight: .medium)
-                        .foregroundStyle(.white.opacity(0.75))
-                }
-                .padding(.top, Spacing.s2)
             }
-            Spacer(minLength: 0)
+
+            HStack(spacing: Spacing.s8) {
+                if let level = person.level, level != .unknown {
+                    TasteLevelMeter(level: level)
+                    Text(level.label)
+                        .kitFont(.caption, weight: .semibold)
+                        .foregroundStyle(TasteLevelMeter.color(for: level))
+                } else {
+                    Text("No level yet")
+                        .kitFont(.caption, weight: .semibold)
+                        .foregroundStyle(.white.opacity(0.8))
+                }
+            }
+
+            HStack(spacing: Spacing.s6) {
+                GlyphIcon(systemName: stateIcon, size: 13, textStyle: .caption, weight: .medium)
+                    .foregroundStyle(stateTint)
+                    .accessibilityHidden(true)
+                Text(person.sheetState)
+                    .kitFont(.caption)
+                    .foregroundStyle(.white.opacity(0.6))
+            }
         }
-        .padding(.horizontal, Spacing.s12)
-        .padding(.vertical, Spacing.s12)
-        .background(.white.opacity(0.06), in: shape)
-        .overlay { shape.strokeBorder(.white.opacity(0.08), lineWidth: 0.5) }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Spacing.s16)
+        .padding(.vertical, Spacing.s12 + Spacing.s2)
+        .background(.white.opacity(0.035), in: shape)
         .accessibilityElement(children: .combine)
     }
 
     private var stateIcon: String {
         switch person.state {
-        case .favourite: "heart.fill"
+        case .favourite: "heart"
         case .stopped: "stop.circle"
-        case .watching: "play.circle.fill"
-        case .upToDate, .finished: "checkmark.circle.fill"
-        case .wants: "bookmark.fill"
+        case .watching: "circle.dotted.and.circle"
+        case .upToDate, .finished: "checkmark"
+        case .wants: "plus"
         case .unknown: "circle"
         }
     }
@@ -147,8 +143,7 @@ private struct CirclePersonCard: View {
     private var stateTint: Color {
         switch person.state {
         case .watching: .cyan
-        case .favourite: .pinkLight
-        default: .white.opacity(0.6)
+        default: .white.opacity(0.8)
         }
     }
 }

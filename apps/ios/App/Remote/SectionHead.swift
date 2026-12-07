@@ -6,13 +6,17 @@ import SwiftUI
 /// header.
 struct SectionHead: View {
     let title: Text
-    let glyph: Glyph
+    var glyph: Glyph? = nil
+    var systemName: String? = nil
     var note: Text?
-
 
     var body: some View {
         HStack(spacing: Spacing.iconGap) {
-            GlyphIcon(glyph: glyph)
+            if let systemName {
+                GlyphIcon(systemName: systemName, size: 13)
+            } else if let glyph {
+                GlyphIcon(glyph: glyph)
+            }
             title
                 .textCase(.uppercase)
                 .kitFont(.overline)

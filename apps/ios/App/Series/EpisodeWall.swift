@@ -57,7 +57,12 @@ struct EpisodeWall: View {
                 .gridSpan(.row)
             }
             if let watched = season.watched, !watched.items.isEmpty {
-                WatchedGroup(watched: watched, episodes: episodes, onEpisode: onEpisode)
+                WatchedGroup(
+                    watched: watched,
+                    episodes: episodes,
+                    onEpisode: onEpisode,
+                    onMarkEpisode: onMarkEpisode
+                )
                     .padding(.top, Spacing.s4)
                     .gridSpan(.row)
             }
@@ -110,13 +115,15 @@ private struct WallTile<Content: View>: View {
     }
 }
 
-/// The web's EyePill over a still (Guide · Buttons, EyePill): Focus's
-/// primary "Mark S04E01 watched" (cyan edge on a cyan tint, 36 tall, 44 open
-/// wide) and a tile's "Mark watched" (white/20 edge, 32 tall), each on the
-/// standard material. Signed out a press asks to sign in; signed in it marks
-/// the episode watched live with haptics.
+/// The web's EyePill over a still or on a watched compact row (`EyePill.tsx`):
+/// - `primary` (unwatched Focus): cyan edge on cyan tint, 36 tall (44 open wide),
+///   "Mark S04E01 watched".
+/// - `tile` (unwatched tile): white/20 edge, dark tint, 32 tall, "Mark watched".
+/// - `watched` (on any variant): `white/75` edge, dark tint, filled `eye.fill`,
+///   watched day / "Watched" (or 36 pt icon-only circle in `.compact`).
+/// - `skipped`: `white/20` edge, `white/60`, "Skipped".
 struct EyePill: View {
-    enum Variant { case primary, tile }
+    enum Variant { case primary, tile, compact }
 
     let variant: Variant
     let episode: EpisodeTile
@@ -128,8 +135,14 @@ struct EyePill: View {
     @State private var markedTick = 0
 
     var body: some View {
-        let reach = max(0, (44 - spec.height) / 2)
         let signedIn = model.phase == .signedIn
+        let isWatched = signedIn && (episode.mark == .watched || episode.mark == .undated)
+        let isSkipped = signedIn && episode.mark == .skipped
+        let isPrimary = variant == .primary && !isWatched && !isSkipped
+        let iconOnly = variant == .compact && isWatched
+        let height: CGFloat = iconOnly ? 36 : spec(isPrimary: isPrimary).height
+        let reach = max(0, (44 - height) / 2)
+
         Button {
             if signedIn {
                 markedTick += 1
@@ -138,21 +151,36 @@ struct EyePill: View {
                 Task { await model.signIn(with: webAuthenticationSession) }
             }
         } label: {
-            HStack(spacing: spec.gap) {
-                GlyphIcon(systemName: "eye", size: 16)
-                    .accessibilityHidden(true)
-                Text(label)
-                    .kitFont(spec.font, weight: .medium)
-                    .monospacedDigit()
-                    .lineLimit(1)
+            Group {
+                if iconOnly {
+                    GlyphIcon(systemName: "eye.fill", size: 16)
+                        .foregroundStyle(.white)
+                        .frame(width: 36, height: 36)
+                        .background(Color(.sRGB, red: 15 / 255, green: 20 / 255, blue: 20 / 255, opacity: 0.62), in: .circle)
+                        .overlay { Circle().strokeBorder(.white.opacity(0.75), lineWidth: 2) }
+                } else {
+                    let s = spec(isPrimary: isPrimary)
+                    HStack(spacing: s.gap) {
+                        GlyphIcon(systemName: isWatched ? "eye.fill" : "eye", size: 16)
+                            .accessibilityHidden(true)
+                        Text(label(isPrimary: isPrimary, isWatched: isWatched, isSkipped: isSkipped))
+                            .kitFont(s.font, weight: .medium)
+                            .monospacedDigit()
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(isPrimary || isWatched ? .white : isSkipped ? .white.opacity(0.6) : .white.opacity(0.8))
+                    .padding(.leading, s.leading)
+                    .padding(.trailing, s.trailing)
+                    .frame(height: s.height)
+                    .background {
+                        if variant != .compact {
+                            Capsule().fill(.ultraThinMaterial)
+                        }
+                    }
+                    .background(tint(isPrimary: isPrimary, isWatched: isWatched), in: .capsule)
+                    .overlay { Capsule().strokeBorder(edge(isPrimary: isPrimary, isWatched: isWatched), lineWidth: 2) }
+                }
             }
-            .foregroundStyle(variant == .primary ? .white : .white.opacity(0.8))
-            .padding(.leading, spec.leading)
-            .padding(.trailing, spec.trailing)
-            .frame(height: spec.height)
-            .background(.ultraThinMaterial, in: .capsule)
-            .background(tint, in: .capsule)
-            .overlay { Capsule().strokeBorder(edge, lineWidth: 2) }
             .padding(.vertical, reach)
             .contentShape(.rect)
             .padding(.vertical, -reach)
@@ -160,31 +188,44 @@ struct EyePill: View {
         .buttonStyle(PressScale())
         .sensoryFeedback(.success, trigger: markedTick)
         .disabled(model.isSigningIn)
-        .accessibilityLabel(Text(verbatim: "\(label), \(episode.code) \(episode.title)"))
+        .accessibilityLabel(Text(verbatim: "\(label(isPrimary: isPrimary, isWatched: isWatched, isSkipped: isSkipped)), \(episode.code) \(episode.title)"))
+        .accessibilityAddTraits(isWatched ? [.isToggle, .isSelected] : .isToggle)
     }
 
-    private var label: String {
-        variant == .primary ? "Mark \(episode.code) watched" : "Mark watched"
-    }
-
-    /// The kit's k-eye sizes: primary 36, 12 and 16 in, 13 pt (44, 16 and 20
-    /// in, 14 pt open wide); tile 32, 10 and 14 in, 12 pt.
-    private var spec: (height: CGFloat, leading: CGFloat, trailing: CGFloat, gap: CGFloat, font: KitFont) {
-        switch variant {
-        case .primary where pose == .wide: (44, Spacing.s16, Spacing.s20, Spacing.s8 + Spacing.s2, .bodySm)
-        case .primary: (36, Spacing.s12, Spacing.s16, Spacing.s8, .meta)
-        case .tile: (32, Spacing.s8 + Spacing.s2, Spacing.s12 + Spacing.s2, Spacing.s8, .caption)
+    private func label(isPrimary: Bool, isWatched: Bool, isSkipped: Bool) -> String {
+        if isWatched {
+            if let at = episode.record?.at {
+                return RelativeDate.when(Date(timeIntervalSince1970: at / 1000), now: .now, capital: true)
+            }
+            return "Watched"
         }
+        if isSkipped { return "Skipped" }
+        return isPrimary ? "Mark \(episode.code) watched" : "Mark watched"
     }
 
-    private var tint: Color {
-        variant == .primary
-            ? Color(.sRGB, red: 0, green: 180 / 255, blue: 190 / 255, opacity: 0.38)
-            : Color(.sRGB, red: 15 / 255, green: 20 / 255, blue: 20 / 255, opacity: 0.5)
+    private func spec(isPrimary: Bool) -> (height: CGFloat, leading: CGFloat, trailing: CGFloat, gap: CGFloat, font: KitFont) {
+        if isPrimary {
+            return pose == .wide
+                ? (44, Spacing.s16, Spacing.s20, Spacing.s8 + Spacing.s2, .bodySm)
+                : (36, Spacing.s12, Spacing.s16, Spacing.s8, .meta)
+        }
+        return (32, Spacing.s8 + Spacing.s2, Spacing.s12 + Spacing.s2, Spacing.s8, .caption)
     }
 
-    private var edge: Color {
-        variant == .primary ? .cyan : .white.opacity(0.2)
+    private func tint(isPrimary: Bool, isWatched: Bool) -> Color {
+        if isPrimary {
+            return Color(.sRGB, red: 0, green: 180 / 255, blue: 190 / 255, opacity: 0.38)
+        }
+        if isWatched {
+            return Color(.sRGB, red: 15 / 255, green: 20 / 255, blue: 20 / 255, opacity: 0.62)
+        }
+        return Color(.sRGB, red: 15 / 255, green: 20 / 255, blue: 20 / 255, opacity: 0.5)
+    }
+
+    private func edge(isPrimary: Bool, isWatched: Bool) -> Color {
+        if isPrimary { return .cyan }
+        if isWatched { return .white.opacity(0.75) }
+        return .white.opacity(0.2)
     }
 }
 

@@ -2,11 +2,14 @@ import AuthenticationServices
 import Core
 import SwiftUI
 
-/// The hero's progress line (`ProgressBar` in web):
-/// - Signed out: aired track + series size facts (`Series.Progress`), tapping
-///   asks to sign in.
-/// - Signed in: segmented watched/skipped/open/unaired runs + percentage +
-///   live facts (`SeriesMe.Progress`), tapping opens Watch History.
+/// The hero's progress line (`ProgressBar` + `ShowProgressTrack` + `ProgressCaption`
+/// in web):
+/// - Signed out: aired track (`white/30` on `white/12`) + series size facts,
+///   tapping asks to sign in.
+/// - Signed in: white watched fill, dashed `white/75` skipped (3 pt on, 2 pt
+///   off), `white/30` open aired, `white/12` unaired ground, `white/70` airing
+///   tick; bold `white/80` percentage + `white/60` facts with subtle 11 pt
+///   icons; tapping opens Watch History.
 struct ProgressLine: View {
     let signedOut: Series.Progress?
     var signedIn: SeriesMe.Progress? = nil
@@ -14,7 +17,6 @@ struct ProgressLine: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
-    @Environment(\.pose) private var pose
 
     /// Signed-out initializer kept for previews and snapshots.
     init(progress: Series.Progress) {
@@ -36,15 +38,7 @@ struct ProgressLine: View {
             } label: {
                 ProgressLineLayout {
                     MemberProgressTrack(progress: signedIn)
-                    HStack(spacing: Spacing.s4) {
-                        Text(memberFactsText(signedIn))
-                            .kitFont(.meta)
-                            .monospacedDigit()
-                            .lineLimit(1)
-                        GlyphIcon(systemName: "chevron.right", size: 11, textStyle: .footnote, weight: .semibold)
-                            .accessibilityHidden(true)
-                    }
-                    .foregroundStyle(.white.opacity(0.65))
+                    MemberProgressCaption(progress: signedIn, showChevron: true)
                 }
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(.rect)
@@ -79,22 +73,73 @@ struct ProgressLine: View {
             .accessibilityLabel(progress.label)
         }
     }
+}
 
-    private func memberFactsText(_ progress: SeriesMe.Progress) -> String {
+/// Percentage + facts caption (`ProgressCaption.tsx`): `"76%"` in `white/80`
+/// medium + `" · 312 watched · 68 skipped · 46h left"` in `white/60` with
+/// 11 pt 65% glyphs wherever `fact.icon` is set.
+struct MemberProgressCaption: View {
+    let progress: SeriesMe.Progress
+    var showChevron = false
+
+    @Environment(\.pose) private var pose
+
+    var body: some View {
         let narrow = pose == .closed
-        let texts = progress.facts.map { fact in
-            if narrow, let short = fact.short, !short.isEmpty {
-                return short
+        HStack(spacing: 0) {
+            if !progress.percent.isEmpty {
+                Text(progress.percent)
+                    .kitFont(.caption, weight: .medium)
+                    .monospacedDigit()
+                    .foregroundStyle(.white.opacity(0.8))
             }
-            return fact.text
+            ForEach(Array(progress.facts.enumerated()), id: \.offset) { index, fact in
+                if index > 0 || !progress.percent.isEmpty {
+                    Text(verbatim: " · ")
+                        .kitFont(.caption, weight: .medium)
+                        .foregroundStyle(.white.opacity(0.6))
+                }
+                HStack(spacing: Spacing.s4) {
+                    if fact.icon, let glyph = icon(for: fact.kind) {
+                        GlyphIcon(glyph: glyph, size: 11)
+                            .opacity(0.65)
+                            .accessibilityHidden(true)
+                    }
+                    let word = (narrow ? fact.short : nil) ?? fact.text
+                    Text(word)
+                        .kitFont(.caption, weight: .medium)
+                        .monospacedDigit()
+                }
+                .foregroundStyle(.white.opacity(0.6))
+            }
+            if showChevron {
+                GlyphIcon(systemName: "chevron.right", size: 11, textStyle: .footnote, weight: .semibold)
+                    .foregroundStyle(.white.opacity(0.55))
+                    .padding(.leading, Spacing.s4)
+                    .accessibilityHidden(true)
+            }
         }
-        return texts.joined(separator: " · ")
+        .lineLimit(1)
+    }
+
+    private func icon(for kind: SeriesMe.FactKind) -> Glyph? {
+        switch kind {
+        case .left: .clock13
+        case .next: .calendar13
+        case .skipped: .skipped13
+        case .waiting: .binge13
+        case .watched: .eye13
+        default: nil
+        }
     }
 }
 
-/// Signed-in segmented progress track (`ShowProgressTrack`): watched segments
-/// in cyan, skipped in muted white/35, open aired in white/20, unaired in
-/// white/10, with the airing tick when a season is airing.
+/// Signed-in progress bar matching web `ShowProgressTrack.tsx` + `skippedLook.ts`:
+/// - `watched`: solid **pure white** (`Color.white`)
+/// - `skipped`: dashed `white/75` (3 pt on, 2 pt off)
+/// - `open` (aired unwatched): `white/30`
+/// - `unaired`: ground itself (`white/12`)
+/// - airing tick: `2 pt` `white/70` reaching `4 pt` above & below
 struct MemberProgressTrack: View {
     let progress: SeriesMe.Progress
 
@@ -114,16 +159,15 @@ struct MemberProgressTrack: View {
                 HStack(spacing: 0) {
                     ForEach(Array(progress.runs.enumerated()), id: \.offset) { _, run in
                         let fraction = CGFloat(max(0, run.count)) / CGFloat(total)
-                        Rectangle()
-                            .fill(color(for: run.state))
-                            .frame(width: max(0, width * fraction), height: ProgressTrack.height)
+                        let segWidth = max(0, width * fraction)
+                        runSegment(state: run.state, width: segWidth)
                     }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 2))
 
                 if progress.airing {
                     RoundedRectangle(cornerRadius: 1)
-                        .fill(.white.opacity(0.75))
+                        .fill(.white.opacity(0.7))
                         .frame(width: 2, height: ProgressTrack.height + ProgressTrack.tickReach * 2)
                         .offset(x: snapped(width * airedShare) - 1)
                 }
@@ -134,17 +178,45 @@ struct MemberProgressTrack: View {
         .accessibilityHidden(true)
     }
 
-    private func color(for state: SeriesMe.RunState) -> Color {
+    @ViewBuilder
+    private func runSegment(state: SeriesMe.RunState, width: CGFloat) -> some View {
         switch state {
-        case .watched: .cyan
-        case .skipped: .white.opacity(0.45)
-        case .open: .white.opacity(0.24)
-        case .unaired, .unknown: .white.opacity(0.08)
+        case .watched:
+            Rectangle()
+                .fill(.white)
+                .frame(width: width, height: ProgressTrack.height)
+        case .open:
+            Rectangle()
+                .fill(.white.opacity(0.3))
+                .frame(width: width, height: ProgressTrack.height)
+        case .skipped:
+            SkippedDashBar()
+                .frame(width: width, height: ProgressTrack.height)
+        case .unaired, .unknown:
+            Color.clear
+                .frame(width: width, height: ProgressTrack.height)
         }
     }
 
     private func snapped(_ value: CGFloat) -> CGFloat {
         (value * displayScale).rounded() / displayScale
+    }
+}
+
+/// Web's `SKIPPED_LOOK`: repeating 3 pt `white/75`, 2 pt transparent.
+private struct SkippedDashBar: View {
+    var body: some View {
+        Canvas { context, size in
+            var x: CGFloat = 0
+            while x < size.width {
+                let w = min(3, size.width - x)
+                context.fill(
+                    Path(CGRect(x: x, y: 0, width: w, height: size.height)),
+                    with: .color(.white.opacity(0.75))
+                )
+                x += 5
+            }
+        }
     }
 }
 

@@ -87,7 +87,7 @@ struct RemoteKeys: View {
                     title: LocalizedStringResource(
                         stringLiteral: me.lists.favourite ? "Remove from favourites" : "Add to favourites"
                     ),
-                    glyph: .heart20,
+                    glyph: me.lists.favourite ? .heartFilled24 : .heart20,
                     state: favState,
                     isToggle: true
                 ) {
@@ -107,7 +107,7 @@ struct RemoteKeys: View {
                     title: LocalizedStringResource(
                         stringLiteral: me.lists.watchlist ? "Remove from watchlist" : "Add to watchlist"
                     ),
-                    glyph: .bookmark20,
+                    glyph: me.lists.watchlist ? .bookmarkFilled24 : .bookmark20,
                     state: watchState,
                     isToggle: true
                 ) {
@@ -131,7 +131,8 @@ struct RemoteKeys: View {
             if let wait = remote.wait {
                 SectionHead(
                     title: Text(verbatim: "Season \(wait.seasonNumber)"),
-                    glyph: .binge13
+                    glyph: .season13,
+                    note: Text("Airing weekly")
                 )
                 KeyRow {
                     let waitState: RemoteKeyState = pendingAction == .wait
@@ -156,7 +157,7 @@ struct RemoteKeys: View {
                 }
             }
 
-            SectionHead(title: Text("This series"), glyph: .tv16)
+            SectionHead(title: Text("This series"), systemName: "stop.circle")
 
             KeyRow {
                 let snooze = remote.snooze
@@ -173,7 +174,7 @@ struct RemoteKeys: View {
 
                 KeyButton(
                     title: LocalizedStringResource(stringLiteral: snooze.label),
-                    glyph: .clock13,
+                    systemName: snooze.latched ? "play.fill" : "pause.circle",
                     meta: snoozeMeta,
                     state: snoozeState
                 ) {
@@ -193,7 +194,7 @@ struct RemoteKeys: View {
                     : stop.disabled ? .off : stop.latched ? .on : .ready
                 KeyButton(
                     title: LocalizedStringResource(stringLiteral: stop.label),
-                    glyph: .skipped13,
+                    systemName: stop.latched ? "play.fill" : "stop.circle",
                     meta: pendingAction == .stop ? "Saving…" : stop.meta,
                     state: stopState
                 ) {

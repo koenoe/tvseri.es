@@ -25,12 +25,12 @@ struct CircleRow: View {
             let maxNamed = kitWide ? 2 : 1
             let naming = me.namedCircle(maxNamed: maxNamed)
             Button(action: onOpenCircle) {
-                HStack(spacing: Spacing.s8) {
+                HStack(spacing: Spacing.s8 + Spacing.s2) {
                     GlyphIcon(systemName: "person.2", size: 13, textStyle: .footnote, weight: .medium)
                         .foregroundStyle(.white.opacity(0.6))
                         .accessibilityHidden(true)
 
-                    HStack(spacing: Spacing.s6) {
+                    HStack(spacing: 7) {
                         ForEach(Array(naming.named.enumerated()), id: \.element.id) { index, person in
                             if index > 0 {
                                 Text(verbatim: "·")
@@ -38,7 +38,7 @@ struct CircleRow: View {
                                     .foregroundStyle(.white.opacity(0.4))
                                     .accessibilityHidden(true)
                             }
-                            CircleNamedPerson(person: person)
+                            CircleNamedPerson(person: person, stateOpacity: variant == .card ? 0.7 : 0.8)
                         }
                     }
                     .layoutPriority(1)
@@ -59,9 +59,8 @@ struct CircleRow: View {
                             Text(verbatim: "+\(naming.rest) in your circle")
                                 .kitFont(.caption, weight: .medium)
                                 .foregroundStyle(.white.opacity(0.8))
-                                .padding(.horizontal, Spacing.s8 + Spacing.s2)
-                                .padding(.vertical, Spacing.s4)
-                                .background(.white.opacity(0.08), in: .capsule)
+                                .padding(.horizontal, Spacing.s12)
+                                .frame(height: 30)
                                 .overlay {
                                     Capsule()
                                         .strokeBorder(.white.opacity(0.16), lineWidth: 1)
@@ -69,14 +68,9 @@ struct CircleRow: View {
                                 }
                                 .fixedSize()
                         }
-                    } else if variant == .card {
-                        Spacer(minLength: 0)
-                        GlyphIcon(systemName: "chevron.right", size: 11, textStyle: .footnote, weight: .semibold)
-                            .foregroundStyle(.white.opacity(0.5))
-                            .accessibilityHidden(true)
                     }
                 }
-                .frame(maxWidth: .infinity, minHeight: variant == .card ? 32 : 36, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: variant == .card ? 32 : 44, alignment: .leading)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
@@ -101,9 +95,10 @@ struct CircleRow: View {
 /// non-truncating state verb ("likes it", "stopped after S1").
 private struct CircleNamedPerson: View {
     let person: SeriesMe.CirclePerson
+    let stateOpacity: Double
 
     var body: some View {
-        HStack(spacing: Spacing.s4) {
+        HStack(spacing: 7) {
             if let level = person.level, level != .unknown {
                 TasteLevelMeter(level: level, compact: true)
             }
@@ -113,41 +108,48 @@ private struct CircleNamedPerson: View {
                 .lineLimit(1)
             Text(person.lineState)
                 .kitFont(.meta)
-                .foregroundStyle(.white.opacity(0.65))
+                .foregroundStyle(.white.opacity(stateOpacity))
                 .lineLimit(1)
                 .fixedSize()
         }
     }
 }
 
-/// The 6-step taste match meter (`LevelMeter.tsx`): compact 6 rising bars on
-/// the inline chip, full bars in the Circle sheet.
+/// The 6-step taste match meter (`LevelMeter.tsx` + `levels.ts`):
+/// exact web hex palette (`#8fdc5a` Super down to `#e8857a` Very low) and
+/// exact rising bar heights (`chip` on inline row, `row` in Circle sheet).
 struct TasteLevelMeter: View {
     let level: SeriesMe.TasteLevel
     var compact = false
 
+    private static let chipHeights: [CGFloat] = [5, 6, 7, 8, 9, 10]
+    private static let rowHeights: [CGFloat] = [7, 8, 9, 11, 12, 13]
+
     var body: some View {
         let filled = level.filledDots
-        let barWidth: CGFloat = compact ? 2 : 2.5
+        let barWidth: CGFloat = compact ? 3 : 4
         let gap: CGFloat = compact ? 1.5 : 2
-        let baseHeight: CGFloat = compact ? 4 : 5
-        let stepHeight: CGFloat = compact ? 1.2 : 1.5
+        let heights = compact ? Self.chipHeights : Self.rowHeights
         HStack(alignment: .bottom, spacing: gap) {
             ForEach(0..<6, id: \.self) { index in
                 let active = index < filled
-                RoundedRectangle(cornerRadius: 1)
-                    .fill(active ? barColor : .white.opacity(0.2))
-                    .frame(width: barWidth, height: baseHeight + CGFloat(index) * stepHeight)
+                RoundedRectangle(cornerRadius: 1.5)
+                    .fill(active ? Self.color(for: level) : .white.opacity(0.14))
+                    .frame(width: barWidth, height: heights[index])
             }
         }
         .accessibilityHidden(true)
     }
 
-    private var barColor: Color {
+    static func color(for level: SeriesMe.TasteLevel) -> Color {
         switch level {
-        case .super, .veryHigh: .cyan
-        case .high, .medium: .white.opacity(0.85)
-        case .low, .veryLow, .unknown: .white.opacity(0.55)
+        case .super: Color(.sRGB, red: 143 / 255, green: 220 / 255, blue: 90 / 255)
+        case .veryHigh: Color(.sRGB, red: 180 / 255, green: 218 / 255, blue: 85 / 255)
+        case .high: Color(.sRGB, red: 223 / 255, green: 208 / 255, blue: 90 / 255)
+        case .medium: Color(.sRGB, red: 242 / 255, green: 185 / 255, blue: 95 / 255)
+        case .low: Color(.sRGB, red: 255 / 255, green: 143 / 255, blue: 74 / 255)
+        case .veryLow: Color(.sRGB, red: 232 / 255, green: 133 / 255, blue: 122 / 255)
+        case .unknown: .white.opacity(0.75)
         }
     }
 }

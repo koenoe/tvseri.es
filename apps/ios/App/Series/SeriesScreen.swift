@@ -177,22 +177,15 @@ private struct SeriesContent: View {
                     series: series,
                     episodes: episodes,
                     onOpenSheet: open,
-                    onMarkEpisode: markEpisodeTile,
+                    onMarkEpisode: toggleEpisodeTile,
                     onPromptStarting: {
-                        runMark(.prefs(.init(firstTracking: "starting")), message: "Starting from the beginning")
+                        runMark(.prefs(.init(firstTracking: "starting")), message: nil)
                     },
-                    onPromptFinished: { when in
-                        runMark(.markScope(seasonNumber: nil, when: when), message: "Marked all episodes watched")
-                    },
+                    onPromptFinished: finishWholeSeriesUnknown,
                     onPromptNotNow: {
                         runMark(.prefs(.init(firstTracking: "dismissed")), message: nil)
                     },
-                    onMarkWholeSeries: { when in
-                        runMark(.markScope(seasonNumber: nil, when: when), message: "Marked all episodes watched")
-                    },
-                    onUnmarkWholeSeries: {
-                        runMark(.unmarkScope(seasonNumber: nil), message: "Unmarked all episodes")
-                    },
+                    onToggleWholeSeries: toggleWholeSeries,
                     onToggleFavourite: toggleFavourite,
                     onToggleWatchlist: toggleWatchlist,
                     synopsisColumn: $synopsisColumn
@@ -328,15 +321,60 @@ private struct SeriesContent: View {
         }
     }
 
-    private func markEpisodeTile(_ episode: EpisodeTile) {
+    private func toggleEpisodeTile(_ episode: EpisodeTile) {
+        let wasWatched = episode.mark == .watched || episode.mark == .undated
         Task {
             do {
-                _ = try await page.apply(.markEpisodes([.init(ref: episode.ref, when: .now)]))
-                toast.show("Marked \(episode.code) watched", undoLabel: "Undo") {
-                    _ = try? await page.apply(.unmarkEpisodes([episode.ref]))
+                if wasWatched {
+                    _ = try await page.apply(.unmarkEpisodes([episode.ref]))
+                    toast.show("Unmarked \(episode.code)", undoLabel: "Undo") {
+                        _ = try? await page.apply(.markEpisodes([.init(ref: episode.ref, when: .now)]))
+                    }
+                } else {
+                    _ = try await page.apply(.markEpisodes([.init(ref: episode.ref, when: .now)]))
+                    toast.show("Marked \(episode.code) watched", undoLabel: "Undo") {
+                        _ = try? await page.apply(.unmarkEpisodes([episode.ref]))
+                    }
                 }
             } catch {
-                toast.show("Couldn't mark \(episode.code)")
+                toast.show("Couldn't update \(episode.code)")
+            }
+        }
+    }
+
+    private func toggleWholeSeries() {
+        let wasFinished = page.me?.allWatched == true
+        Task {
+            do {
+                if wasFinished {
+                    _ = try await page.apply(.unmarkScope(seasonNumber: nil))
+                    toast.show("Unmarked the whole series", undoLabel: "Undo") {
+                        _ = try? await page.apply(.markScope(seasonNumber: nil, when: .now))
+                    }
+                } else {
+                    _ = try await page.apply(.markScope(seasonNumber: nil, when: .now))
+                    toast.show("Marked the whole series watched", undoLabel: "Undo") {
+                        _ = try? await page.apply(.unmarkScope(seasonNumber: nil))
+                    }
+                }
+            } catch {
+                toast.show("Couldn't save — try again")
+            }
+        }
+    }
+
+    /// Matches web `answerFirstTracking(seriesId, 'finished')`: marks every aired
+    /// episode `"I don't remember"` (`.unknown`) and dismisses the prompt card.
+    private func finishWholeSeriesUnknown() {
+        Task {
+            do {
+                _ = try await page.apply(.prefs(.init(firstTracking: "finished")))
+                _ = try await page.apply(.markScope(seasonNumber: nil, when: .unknown))
+                toast.show("Marked the whole series watched", undoLabel: "Undo") {
+                    _ = try? await page.apply(.unmarkScope(seasonNumber: nil))
+                }
+            } catch {
+                toast.show("Couldn't save — try again")
             }
         }
     }

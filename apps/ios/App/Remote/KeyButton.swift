@@ -7,7 +7,8 @@ import SwiftUI
 /// reason. The words come with the key; `state` sets the look.
 struct KeyButton: View {
     let title: LocalizedStringResource
-    let glyph: Glyph
+    var glyph: Glyph? = nil
+    var systemName: String? = nil
     /// The line under the label: the place a stop keeps, the reason it's
     /// off, the day it's back. The server's words.
     var meta: String?
@@ -25,7 +26,11 @@ struct KeyButton: View {
         let hasMeta = meta != nil
         Button(action: press) {
             VStack(spacing: Spacing.s4) {
-                KeyIcon(glyph: glyph, state: state)
+                if let systemName {
+                    KeyIcon(systemName: systemName, state: state)
+                } else if let glyph {
+                    KeyIcon(glyph: glyph, state: state)
+                }
                 // Exact web KeyButton: 12/16 Inter 500 in full dark ink
                 // (`var(--rk-text)`), while the icon carries `rk-w80` at rest.
                 Text(title)

@@ -46,11 +46,19 @@ struct EpisodeRecordRow: View {
                         .controlSize(.small)
                         .tint(.white)
                 } else {
-                    GlyphIcon(glyph: .eye20)
-                        .foregroundStyle(watched ? .cyan : .white.opacity(0.8))
+                    GlyphIcon(systemName: watched ? "eye.fill" : "eye", fitting: Glyph.eye20.drawn(at: 20))
+                        .foregroundStyle(watched ? .white : .white.opacity(0.6))
                 }
             }
             .buttonStyle(.glassCircle(44))
+            .overlay {
+                if watched {
+                    Circle()
+                        .strokeBorder(.white, lineWidth: 1.5)
+                        .frame(width: 44, height: 44)
+                        .allowsHitTesting(false)
+                }
+            }
             .disabled(busy || episode.mark == .unaired)
             .sensoryFeedback(.success, trigger: watched)
             .accessibilityLabel(Text(.episodeMarkWatched(episode.code)))

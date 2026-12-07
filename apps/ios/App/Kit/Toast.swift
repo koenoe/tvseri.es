@@ -77,7 +77,8 @@ struct ToastOverlay: View {
                         } label: {
                             Text(item.undoLabel ?? "Undo")
                                 .kitFont(.bodySm, weight: .semibold)
-                                .foregroundStyle(.cyan)
+                                .underline()
+                                .foregroundStyle(.white)
                                 .padding(.vertical, Spacing.s4)
                                 .padding(.horizontal, Spacing.s8)
                                 .contentShape(.rect)

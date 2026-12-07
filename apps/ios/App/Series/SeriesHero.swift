@@ -19,10 +19,9 @@ struct SeriesHero: View {
     var onOpenHistory: (() -> Void)? = nil
     var onOpenUpTo: (() -> Void)? = nil
     var onPromptStarting: (() -> Void)? = nil
-    var onPromptFinished: ((ScopeMarkWhen) -> Void)? = nil
+    var onPromptFinished: (() -> Void)? = nil
     var onPromptNotNow: (() -> Void)? = nil
-    var onMarkWholeSeries: ((ScopeMarkWhen) -> Void)? = nil
-    var onUnmarkWholeSeries: (() -> Void)? = nil
+    var onToggleWholeSeries: (() -> Void)? = nil
     var onToggleFavourite: (() -> Void)? = nil
     var onToggleWatchlist: (() -> Void)? = nil
 
@@ -44,8 +43,7 @@ struct SeriesHero: View {
                 onPromptStarting: onPromptStarting,
                 onPromptFinished: onPromptFinished,
                 onPromptNotNow: onPromptNotNow,
-                onMarkWholeSeries: onMarkWholeSeries,
-                onUnmarkWholeSeries: onUnmarkWholeSeries,
+                onToggleWholeSeries: onToggleWholeSeries,
                 onToggleFavourite: onToggleFavourite,
                 onToggleWatchlist: onToggleWatchlist
             )
@@ -102,10 +100,9 @@ private struct HeroBlock: View {
     let onOpenHistory: (() -> Void)?
     let onOpenUpTo: (() -> Void)?
     let onPromptStarting: (() -> Void)?
-    let onPromptFinished: ((ScopeMarkWhen) -> Void)?
+    let onPromptFinished: (() -> Void)?
     let onPromptNotNow: (() -> Void)?
-    let onMarkWholeSeries: ((ScopeMarkWhen) -> Void)?
-    let onUnmarkWholeSeries: (() -> Void)?
+    let onToggleWholeSeries: (() -> Void)?
     let onToggleFavourite: (() -> Void)?
     let onToggleWatchlist: (() -> Void)?
 
@@ -189,8 +186,7 @@ private struct HeroBlock: View {
             HeroCircles(
                 seriesTitle: series.title,
                 me: me,
-                onMarkWholeSeries: onMarkWholeSeries,
-                onUnmarkWholeSeries: onUnmarkWholeSeries,
+                onToggleWholeSeries: onToggleWholeSeries,
                 onToggleFavourite: onToggleFavourite,
                 onToggleWatchlist: onToggleWatchlist
             )

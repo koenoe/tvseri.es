@@ -61,13 +61,8 @@ struct SeenBeforePrompt: View {
             Task { await model.signIn(with: webAuthenticationSession) }
         } label: {
             Text(title)
-                .kitFont(.caption, weight: .medium)
-                .foregroundStyle(.white)
-                .lineLimit(1)
-                .padding(.horizontal, Spacing.s12 + Spacing.s2)
-                .frame(height: 32)
         }
-        .buttonStyle(XSCapsule())
+        .buttonStyle(.borderedCapsule(.xs, leadingIcon: false))
         .disabled(model.isSigningIn)
     }
 
@@ -82,18 +77,3 @@ struct SeenBeforePrompt: View {
     }
 }
 
-/// The kit's bordered capsule at xs (Guide · Buttons: 32 tall, white/8 fill,
-/// a white/16 hairline; pressed white/14 and 0.96), drawn by hand because the
-/// system's bordered style keeps its own taller minimum.
-private struct XSCapsule: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .background(.white.opacity(configuration.isPressed ? 0.14 : 0.08), in: .capsule)
-            .overlay { Capsule().strokeBorder(.white.opacity(0.16), lineWidth: 1) }
-            .contentShape(.capsule)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
-            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
-    }
-}

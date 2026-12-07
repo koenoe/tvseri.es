@@ -3,15 +3,20 @@ import Core
 import SwiftUI
 
 /// "Seen The Bear before?" (the web's `FirstTrackingPrompt` and
-/// `PromptCard`; Show · states, First-tracking prompt): a white/10 card,
-/// r16, 16 in, 12 apart: the question in `bodySm` semibold with Not now at
-/// white/60 beside it, then the three answers as extra-small bordered
-/// capsules, 8 apart. Signed out every answer asks to sign in (the web's
-/// `promptSignIn`); Not now hides it for this series on this device, as the
-/// web remembers a visitor's dismissal (`rememberPromptAnswer`). The words
-/// are the server's.
+/// `PromptCard`, the phone layout in every pose): a frosted card in the
+/// content layer (`PanelGlass`, the web's `PANEL_GLASS`), r16, the web's
+/// drop shadow and a 1 pt white/10 ring outside the glass, 16 in (14 on
+/// top). The question in `bodySm` semibold, the series' name giving way
+/// before "Seen" or "before?" do, with Not now at white/60 beside it; 10
+/// below, the three answers as filled capsules in equal columns, 6 apart,
+/// across the card (stacked when a label no longer fits its column). Signed
+/// out every answer asks to sign in (the web's `promptSignIn`); Not now
+/// hides it for this series on this device, as the web remembers a
+/// visitor's dismissal (`rememberPromptAnswer`). The words are the
+/// server's.
 struct SeenBeforePrompt: View {
     let seriesID: Int
+    let title: String
     let prompt: Series.Prompt
 
     @Environment(AppModel.self) private var model
@@ -20,50 +25,70 @@ struct SeenBeforePrompt: View {
 
     var body: some View {
         if model.phase != .signedIn, !isDismissed {
-            VStack(alignment: .leading, spacing: Spacing.s12) {
+            VStack(alignment: .leading, spacing: Self.rowGap) {
                 HStack(spacing: Spacing.s12) {
-                    Text(prompt.question)
-                        .kitFont(.bodySm, weight: .semibold)
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
+                    PromptQuestion(question: prompt.question, title: title)
                     Spacer(minLength: 0)
-                    Button {
-                        withAnimation(.snappy) { dismiss() }
-                    } label: {
-                        Text(prompt.notNow)
-                            .kitFont(.bodySm, weight: .medium)
-                            .foregroundStyle(.white.opacity(0.6))
-                            .frame(minHeight: 32)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .fixedSize()
+                    notNow
                 }
-                FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s8) {
-                    answer(prompt.starting)
-                    answer(prompt.upTo)
-                    answer(prompt.finished)
+                ViewThatFits(in: .horizontal) {
+                    EqualColumns(spacing: Self.answerGap) { answers }
+                    VStack(spacing: Spacing.s8) { answers }
                 }
             }
-            .padding(Spacing.cardPad)
+            .padding(.top, Self.topInset)
+            .padding([.horizontal, .bottom], Spacing.cardPad)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.white.opacity(0.1), in: .rect(cornerRadius: 16))
+            .background { PromptCardEdge(shape: Self.shape) }
+            .panelGlass(in: Self.shape)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(prompt.label)
             .transition(.opacity)
         }
     }
 
-    /// An answer: 32 tall, 14 in, `caption` medium, bordered; signed out it
-    /// asks to sign in.
+    // The web's own steps inside the card (`CARD_BOX`, `QUESTION_ROW`,
+    // `ANSWERS`): 14 on top, the answers 10 under the question, 6 apart.
+    private static let topInset: CGFloat = 14
+    private static let rowGap: CGFloat = 10
+    private static let answerGap = Spacing.s6
+    private static let shape = RoundedRectangle(cornerRadius: 16)
+
+    @ViewBuilder private var answers: some View {
+        answer(prompt.starting)
+        answer(prompt.upTo)
+        answer(prompt.finished)
+    }
+
     private func answer(_ title: String) -> some View {
         Button {
             Task { await model.signIn(with: webAuthenticationSession) }
         } label: {
             Text(title)
         }
-        .buttonStyle(.borderedCapsule(.xs, leadingIcon: false))
+        .buttonStyle(.filledCapsule)
         .disabled(model.isSigningIn)
+    }
+
+    /// The web's 32 pt box beside the 24 pt question, its words on the
+    /// card's 16 pt inset (the box reaches 10 past it) and the row kept at
+    /// the question's height; a 44 pt target.
+    private var notNow: some View {
+        Button {
+            withAnimation(.snappy) { dismiss() }
+        } label: {
+            Text(prompt.notNow)
+                .kitFont(.bodySm, weight: .medium)
+                .foregroundStyle(.white.opacity(0.6))
+                .padding(.horizontal, 10)
+                .frame(minHeight: 32)
+                .padding(.vertical, 6)
+                .contentShape(.rect)
+                .padding(.vertical, -10)
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .padding(.trailing, -10)
     }
 
     /// The dismissed series, as one comma-separated list of ids.
@@ -76,4 +101,3 @@ struct SeenBeforePrompt: View {
         dismissed = dismissed.isEmpty ? "\(seriesID)" : "\(dismissed),\(seriesID)"
     }
 }
-

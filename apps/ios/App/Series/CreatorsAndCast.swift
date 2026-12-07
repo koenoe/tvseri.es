@@ -99,7 +99,7 @@ private struct CastStack: View {
                     .minimumScaleFactor(0.6)
                     .padding(.horizontal, Spacing.s4)
                     .frame(width: size, height: size)
-                    .background(.regularMaterial, in: .circle)
+                    .panelGlass(in: .circle)
                     .overlay(Circle().strokeBorder(.white, lineWidth: 2))
             }
         }

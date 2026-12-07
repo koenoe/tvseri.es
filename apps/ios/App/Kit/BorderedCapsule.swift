@@ -9,8 +9,8 @@ import SwiftUI
 struct BorderedCapsule: ButtonStyle {
     enum Size {
         case lg, md, sm
-        /// 32 with a `caption` label (Guide · Buttons xs: the Seen-before
-        /// answers, the EyePill's size).
+        /// 32 with a `caption` label (Guide · Buttons xs, the EyePill's
+        /// size): the watched group's Show / Hide.
         case xs
     }
 

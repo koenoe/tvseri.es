@@ -2,7 +2,8 @@ import Core
 import SwiftUI
 
 /// The sheet's ‹ › (`StepButton.tsx`, moved from the web's record stub into
-/// the bar): two 30 pt glass circles 8 pt apart, never merged into one
+/// the bar, trailing, as Close takes the leading corner): two 30 pt glass
+/// circles 8 pt apart, never merged into one
 /// capsule (DESIGN.md, Sheets), each a 44 pt target. The server names the
 /// neighbours, so a step crosses into the next or previous season; each is
 /// dimmed and inert only at the series' first and last episode. ← and → on a
@@ -19,7 +20,7 @@ struct EpisodeSteps: ToolbarContent {
     var body: some ToolbarContent {
         // One item holding both circles: two items would sit at the bar's own
         // spacing, not the board's 8 pt.
-        ToolbarItem(placement: .topBarLeading) {
+        ToolbarItem(placement: .topBarTrailing) {
             // Zero: the two never blend into one shape.
             GlassEffectContainer(spacing: 0) {
                 // The targets overlap so the circles sit 8 apart.
@@ -40,12 +41,8 @@ struct EpisodeSteps: ToolbarContent {
             Image(systemName: systemImage)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.primary)
-                .frame(width: Self.circleSize, height: Self.circleSize)
-                .glassEffect(.regular.interactive(), in: .circle)
-                .frame(width: Self.targetSize, height: Self.targetSize)
-                .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.glassCircle(Self.circleSize))
         .disabled(target == nil)
         // DESIGN.md: disabled drops to 30%.
         .opacity(target == nil ? 0.3 : 1)

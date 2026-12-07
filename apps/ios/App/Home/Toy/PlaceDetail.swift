@@ -81,12 +81,8 @@ struct PlaceDetail: View {
             GlyphIcon(glyph: icon)
                 .accessibilityHidden(true)
                 .foregroundStyle(.white.opacity(0.8))
-                .frame(width: Spacing.s32, height: Spacing.s32)
-                .glassEffect(.regular.interactive(), in: .circle)
-                .frame(width: 44, height: 44)
-                .contentShape(.circle)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.glassCircle(Spacing.s32))
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.3)
         .accessibilityLabel(Text(title))

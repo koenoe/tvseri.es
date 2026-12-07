@@ -22,10 +22,8 @@ struct EpisodeRecordRow: View {
             Button(action: signIn) {
                 GlyphIcon(glyph: .eye20)
                     .foregroundStyle(.white.opacity(0.8))
-                    .frame(width: 44, height: 44)
-                    .glassEffect(.regular.interactive(), in: .circle)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.glassCircle(44))
             .accessibilityLabel(Text(.episodeMarkWatched(episode.code)))
             VStack(alignment: .leading, spacing: 0) {
                 Text(.episodeNotWatchedYet)

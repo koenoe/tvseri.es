@@ -73,7 +73,7 @@ private struct HeroBlock: View {
                     ProgressLine(progress: progress)
                 }
                 if let prompt = series.prompt {
-                    SeenBeforePrompt(seriesID: series.id, prompt: prompt)
+                    SeenBeforePrompt(seriesID: series.id, title: series.title, prompt: prompt)
                 }
             }
             .frame(maxWidth: blockWidth, alignment: .leading)

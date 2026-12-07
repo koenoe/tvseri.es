@@ -33,6 +33,16 @@ enum SnapshotArtwork {
         await load([(series.art.backdrop, .hero), (series.art.backdrop, .ambient), (series.art.logo, .logo)])
     }
 
+    /// A recorded page's first screen (`DemoRecordedSeries`): the hero, its
+    /// title art, the service's tile and the cast's faces.
+    static func recorded(_ answer: String) async {
+        guard let series = try? JSONDecoder().decode(Series.self, from: Data(answer.utf8)) else { return }
+        var pictures: [(String, DecodeSlot)] = [(series.art.backdrop, .hero), (series.art.backdrop, .ambient), (series.art.logo, .logo)]
+        pictures += (series.cast?.faces ?? []).map { ($0.image, .face) }
+        if let provider = series.provider { pictures.append((provider.logo, .icon)) }
+        await load(pictures.filter { !$0.0.isEmpty })
+    }
+
     /// Tulsa King (the boards' series) as the series snapshots draw it: the
     /// hero, the cast, season 1's wall, the recommendations, the credits'
     /// first faces and S04E01's sheet.

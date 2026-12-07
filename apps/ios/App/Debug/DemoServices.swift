@@ -82,7 +82,9 @@ private struct DemoTransport: HTTPTransport {
     }
 
     /// The series page's answers: production's Tulsa King for 153312 (the
-    /// boards' series), The Bear for every other id. A member's (`…/me`)
+    /// boards' series), Stick, Nocturne and South Park as recorded
+    /// (`DemoRecordedSeries`, their pages only), The Bear for every other
+    /// id and for those three's seasons. A member's (`…/me`)
     /// seasons 1 and 3 of The Bear carry marks.
     private static func series(_ path: String) -> String {
         var parts = path.split(separator: "/").map(String.init) // api app series :id …
@@ -91,8 +93,9 @@ private struct DemoTransport: HTTPTransport {
         if parts.dropFirst(3).first == "153312" {
             return tulsaKing(Array(parts.dropFirst(4)))
         }
+        let id = Int(parts[3]) ?? 0
         switch parts.dropFirst(4).first {
-        case nil: return DemoSeriesData.series(for: Int(parts[3]) ?? 0)
+        case nil: return DemoRecordedSeries.answer(for: id) ?? DemoSeriesData.series(for: id)
         case "credits": return DemoSeriesData.credits
         case "seasons" where parts.contains("episodes"):
             return DemoSeriesData.episode

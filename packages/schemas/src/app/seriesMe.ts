@@ -1,5 +1,6 @@
 import * as v from 'valibot';
 
+import { SERIES_CIRCLE_STATE_ORDER, TASTE_LEVELS } from '../circle-people';
 import { AppSeasonToneSchema } from './parts';
 
 /** One fact of the progress line ("6 of 10 watched", "next Fri Nov 13") */
@@ -38,19 +39,81 @@ const AppSeasonStateSchema = v.strictObject({
   tone: AppSeasonToneSchema,
 });
 
+/** One followed person on this series, closest taste match first */
+const AppSeriesCirclePersonSchema = v.strictObject({
+  id: v.string(),
+  level: v.nullable(v.picklist(TASTE_LEVELS)),
+  sharedCount: v.number(),
+  state: v.picklist(SERIES_CIRCLE_STATE_ORDER),
+  stopped: v.nullable(
+    v.strictObject({ after: v.boolean(), season: v.number() }),
+  ),
+  username: v.string(),
+});
+
+/** One toggle/action key in the Remote's Season / This series sections */
+const AppRemoteKeySchema = v.strictObject({
+  disabled: v.boolean(),
+  label: v.string(),
+  latched: v.boolean(),
+  meta: v.string(),
+});
+
+/** The Remote's live state for this viewer on this series */
+const AppSeriesRemoteSchema = v.strictObject({
+  next: v.strictObject({
+    disabled: v.boolean(),
+    episode: v.nullable(
+      v.strictObject({ episodeNumber: v.number(), seasonNumber: v.number() }),
+    ),
+    label: v.string(),
+    meta: v.string(),
+    still: v.nullable(v.string()),
+  }),
+  snooze: v.strictObject({
+    disabled: v.boolean(),
+    label: v.string(),
+    latched: v.boolean(),
+    /** Static reason when disabled; empty when active/available (client formats day from `snoozedUntil` or +14d) */
+    meta: v.string(),
+    /** Epoch ms when snooze ends while snoozed; null otherwise */
+    snoozedUntil: v.nullable(v.number()),
+  }),
+  stop: AppRemoteKeySchema,
+  /** Present only while a season is airing a binge-waitable run */
+  wait: v.nullable(
+    v.strictObject({
+      disabled: v.boolean(),
+      finaleDate: v.nullable(v.string()),
+      label: v.string(),
+      latched: v.boolean(),
+      meta: v.string(),
+      seasonNumber: v.number(),
+    }),
+  ),
+});
+
 /**
  * `GET /api/app/series/:id/me`: the viewer's parts of the series page,
- * composed by the web's own rules: the progress line, the lists, Next up
- * and the season the wall opens on.
+ * composed by the web's own rules: the progress line, the lists, Next up,
+ * Your circle, Remote key states and the season the wall opens on.
  */
 export const AppSeriesMeSchema = v.strictObject({
+  /** Total aired regular episodes */
+  airedCount: v.number(),
+  /** Every aired regular episode is watched (and at least one aired) */
+  allWatched: v.boolean(),
   /**
    * The series page's "Seen … before?" card (`/series/:id`'s `prompt`)
    * asks this viewer: nothing tracked (no regular episode watched or
    * skipped) and never answered. Any mark or answer turns it off for good
    */
   askFirstTracking: v.boolean(),
+  /** People the viewer follows who have this series, closest taste match first */
+  circle: v.array(AppSeriesCirclePersonSchema),
   lists: v.strictObject({ favourite: v.boolean(), watchlist: v.boolean() }),
+  /** "Never ask about earlier episodes" preference for this series */
+  neverAskBefore: v.boolean(),
   /** The next episode to watch; null when everything aired is watched or skipped */
   nextUp: v.nullable(
     v.strictObject({ episodeNumber: v.number(), seasonNumber: v.number() }),
@@ -69,9 +132,14 @@ export const AppSeriesMeSchema = v.strictObject({
     /** Done (watched + skipped), 0–100 */
     share: v.number(),
   }),
+  remote: AppSeriesRemoteSchema,
   /** The season the wall opens on: Next up's, else the first */
   season: v.number(),
   seasons: v.array(AppSeasonStateSchema),
+  /** Any regular episode watched or skipped */
+  started: v.boolean(),
+  /** Total watched regular episodes */
+  watchedCount: v.number(),
 });
 
 export type AppSeriesMe = v.InferOutput<typeof AppSeriesMeSchema>;

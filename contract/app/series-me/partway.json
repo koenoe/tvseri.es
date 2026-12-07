@@ -1,9 +1,46 @@
 {
+  "airedCount": 47,
+  "allWatched": false,
   "askFirstTracking": false,
+  "circle": [
+    {
+      "id": "01STUBJUNO0000000000000000",
+      "level": "super",
+      "sharedCount": 34,
+      "state": "favourite",
+      "stopped": null,
+      "username": "juno"
+    },
+    {
+      "id": "01STUBTAMSIN00000000000000",
+      "level": "very-high",
+      "sharedCount": 27,
+      "state": "watching",
+      "stopped": null,
+      "username": "tamsin"
+    },
+    {
+      "id": "01STUBOSKAR000000000000000",
+      "level": "high",
+      "sharedCount": 19,
+      "state": "finished",
+      "stopped": null,
+      "username": "oskar"
+    },
+    {
+      "id": "01STUBBEA00000000000000000",
+      "level": "medium",
+      "sharedCount": 12,
+      "state": "wants",
+      "stopped": null,
+      "username": "bea"
+    }
+  ],
   "lists": {
     "favourite": true,
     "watchlist": false
   },
+  "neverAskBefore": false,
   "nextUp": {
     "episodeNumber": 5,
     "seasonNumber": 3
@@ -53,6 +90,32 @@
     ],
     "share": 46
   },
+  "remote": {
+    "next": {
+      "disabled": false,
+      "episode": {
+        "episodeNumber": 5,
+        "seasonNumber": 3
+      },
+      "label": "Watched next episode",
+      "meta": "S03E05 · Children",
+      "still": "https://assets.test/img/ep_s2e5.jpg"
+    },
+    "snooze": {
+      "disabled": false,
+      "label": "Snooze",
+      "latched": false,
+      "meta": "",
+      "snoozedUntil": null
+    },
+    "stop": {
+      "disabled": false,
+      "label": "Stopped watching",
+      "latched": false,
+      "meta": "Keeps your place at S03E04"
+    },
+    "wait": null
+  },
   "season": 3,
   "seasons": [
     {
@@ -85,5 +148,7 @@
       "state": "Not started",
       "tone": "default"
     }
-  ]
+  ],
+  "started": true,
+  "watchedCount": 21
 }

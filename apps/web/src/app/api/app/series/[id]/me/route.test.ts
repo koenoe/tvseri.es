@@ -44,6 +44,29 @@ describe('GET /api/app/series/:id/me', () => {
     expect(body.askFirstTracking).toBe(false);
     expect(body.nextUp).toEqual({ episodeNumber: 5, seasonNumber: 3 });
     expect(body.season).toBe(3);
+    expect(body.watchedCount).toBe(21);
+    expect(body.airedCount).toBe(47);
+    expect(body.started).toBe(true);
+    expect(body.allWatched).toBe(false);
+    expect(
+      body.circle.map((person: { username: string }) => person.username),
+    ).toEqual(['juno', 'tamsin', 'oskar', 'bea']);
+    expect(body.remote.next).toMatchObject({
+      disabled: false,
+      episode: { episodeNumber: 5, seasonNumber: 3 },
+      label: 'Watched next episode',
+    });
+    expect(body.remote.stop).toMatchObject({
+      disabled: false,
+      label: 'Stopped watching',
+      latched: false,
+    });
+    expect(body.remote.snooze).toMatchObject({
+      disabled: false,
+      label: 'Snooze',
+      latched: false,
+      snoozedUntil: null,
+    });
     expect(body.progress.percent).toBe('46%');
     expect(
       body.progress.facts.map((fact: { text: string }) => fact.text),

@@ -1,9 +1,13 @@
 {
+  "airedCount": 41,
+  "allWatched": false,
   "askFirstTracking": true,
+  "circle": [],
   "lists": {
     "favourite": false,
     "watchlist": false
   },
+  "neverAskBefore": false,
   "nextUp": {
     "episodeNumber": 1,
     "seasonNumber": 1
@@ -39,6 +43,39 @@
     ],
     "share": 0
   },
+  "remote": {
+    "next": {
+      "disabled": false,
+      "episode": {
+        "episodeNumber": 1,
+        "seasonNumber": 1
+      },
+      "label": "Watched next episode",
+      "meta": "S01E01 · System",
+      "still": "https://assets.test/img/ep_s1e1.jpg"
+    },
+    "snooze": {
+      "disabled": true,
+      "label": "Snooze",
+      "latched": false,
+      "meta": "Nothing watched yet",
+      "snoozedUntil": null
+    },
+    "stop": {
+      "disabled": true,
+      "label": "Stopped watching",
+      "latched": false,
+      "meta": "Nothing watched yet"
+    },
+    "wait": {
+      "disabled": false,
+      "finaleDate": null,
+      "label": "Wait to binge",
+      "latched": false,
+      "meta": "All out: no date yet · back when the last one airs",
+      "seasonNumber": 5
+    }
+  },
   "season": 1,
   "seasons": [
     {
@@ -71,5 +108,7 @@
       "state": "E04 Fri",
       "tone": "pink"
     }
-  ]
+  ],
+  "started": false,
+  "watchedCount": 0
 }

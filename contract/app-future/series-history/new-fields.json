@@ -1,0 +1,28 @@
+{
+  "airedCount": 10,
+  "neverAskBefore": false,
+  "rewatchCount": 2,
+  "seasons": [
+    {
+      "airedCount": 10,
+      "episodes": [
+        {
+          "airDate": "2024-06-26",
+          "airDateText": "Jun 26, 2024",
+          "code": "S01E01",
+          "dateUnknown": false,
+          "episodeNumber": 1,
+          "mark": "watched",
+          "source": "site",
+          "title": "System",
+          "watchedAt": 1720000000000
+        }
+      ],
+      "name": "Season 1",
+      "seasonNumber": 1,
+      "skippedCount": 0,
+      "watchedCount": 1
+    }
+  ],
+  "watchedCount": 1
+}

@@ -313,7 +313,7 @@ The web's G1 "Ambient" shade (`components/background/heroShade.ts`) for the Spot
 | Header tint (half-bright colour) | 50% at 0, 30% at 56/band · H, 0 at 130/band · H | same |
 | Left side tint (the web desktop's) | 0.78 at 0, 0.6 at 22%, 0.3 at 44%, 0 at 66% of the width | 0.55 at 0, 0.3 at 28%, 0 at 55% |
 
-The side tint's strength follows the box's shape: 0 when it's as tall as wide or taller, 1 from 4:3 landscape, linear between (`HeroShadeRecipe.sideStrength`), so it grows as the Duo unfolds with no step. The ambient is TMDB's 300 px backdrop.
+The side tint's strength follows the window's shape: 0 when it's as tall as wide or taller (closed, open tall: the web's phone recipe, as production draws it at those widths), 1 from 4:3 landscape, linear between (`HeroShadeRecipe.sideStrength`), so it grows as the Duo turns wide with no step. The window, not the hero box: the Spotlight's box is wider than tall even held tall, and a full side tint there washed the art (owner, 7 Dec). The ambient is TMDB's 300 px backdrop.
 
 ### Sheets
 

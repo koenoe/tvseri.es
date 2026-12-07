@@ -4,10 +4,13 @@ import CoreGraphics
 /// (`components/background/heroShade.ts`, RECIPE) switches from a phone to a
 /// desktop recipe at 768, a width the Duo crosses live as it unfolds, so the
 /// app keeps the phone's mask and glow everywhere, scaled to the hero box,
-/// and adds the desktop's left side tint at a strength that follows the box's
-/// shape: none on a portrait box, full from 4:3 landscape. Every length is a
-/// fraction of the hero's height, so a pose change rescales the shade rather
-/// than swapping it.
+/// and adds the desktop's left side tint at a strength that follows the
+/// window's shape: none held upright (closed, open tall: the web's phone
+/// recipe, as production draws it at those widths), full from 4:3 landscape.
+/// The window, not the hero box: the Spotlight's box is wider than tall even
+/// held tall, where the full tint washed the art (owner, 7 Dec). Every length
+/// is a fraction of the hero's height, so a pose change rescales the shade
+/// rather than swapping it.
 nonisolated struct HeroShadeRecipe: Equatable {
     /// `[alpha, at]` stops, `at` from 0 to 1 along the gradient.
     typealias Stops = [Stop]
@@ -32,12 +35,12 @@ nonisolated struct HeroShadeRecipe: Equatable {
     let blur: CGFloat
     /// The desktop's left tint, at full strength; `sideStrength` scales it.
     let side: Stops
-    /// 0 on a portrait box, rising to 1 at 4:3 landscape.
+    /// 0 in a portrait window, rising to 1 at 4:3 landscape.
     let sideStrength: Double
 
-    /// The recipe for a hero box of `size`.
-    init(_ kind: HeroShade.Kind, size: CGSize) {
-        let height = max(size.height, 1)
+    /// The recipe for a hero `height` tall in a window of `window`.
+    init(_ kind: HeroShade.Kind, height heroHeight: CGFloat, window: CGSize) {
+        let height = max(heroHeight, 1)
         // The web phone's values are pixels on its phone band (show 520,
         // spotlight 470): turned into fractions of that band, then of this box.
         let band: CGFloat
@@ -59,11 +62,11 @@ nonisolated struct HeroShadeRecipe: Equatable {
         fadeBelow = height * 80 / band
         // The phone's 44 px blur on its band, relative to the box.
         blur = height * 44 / band
-        sideStrength = Self.sideStrength(size)
+        sideStrength = Self.sideStrength(window)
     }
 
-    /// 0 for a box as tall as it is wide or taller, 1 from 4:3 landscape,
-    /// linear between, so the tint grows as the Duo unfolds with no step.
+    /// 0 for a window as tall as it is wide or taller, 1 from 4:3 landscape,
+    /// linear between, so the tint grows as the Duo turns wide with no step.
     static func sideStrength(_ size: CGSize) -> Double {
         guard size.height > 0 else { return 0 }
         let aspect = Double(size.width / size.height)

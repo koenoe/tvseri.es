@@ -1,0 +1,208 @@
+{
+  "art": {
+    "backdrop": "https://assets.test/img/ds_wire_bd.jpg",
+    "backdropColor": "#1d2733",
+    "logo": "",
+    "poster": "https://assets.test/img/ds_wire_p.jpg"
+  },
+  "cast": {
+    "faces": [
+      {
+        "id": 910001,
+        "image": "https://assets.test/img/ep_p_curtis.jpg",
+        "name": "Marguerite Voss",
+        "role": "Judge Halloran"
+      },
+      {
+        "id": 910002,
+        "image": "https://assets.test/img/ep_p_odenkirk.jpg",
+        "name": "Desmond Ayers",
+        "role": "Frank Mercer"
+      },
+      {
+        "id": 910003,
+        "image": "https://assets.test/img/ep_p_paulson.jpg",
+        "name": "Ines Calloway",
+        "role": "Dr. Ruth Okafor"
+      },
+      {
+        "id": 910004,
+        "image": "https://assets.test/img/ep_p_platt.jpg",
+        "name": "Walter Pruitt",
+        "role": "Gus Delaney"
+      },
+      {
+        "id": 910005,
+        "image": "https://assets.test/img/ep_p_colman.jpg",
+        "name": "Philippa Moore",
+        "role": "Aunt Hester"
+      }
+    ],
+    "label": "All cast and crew, 8 people",
+    "more": "+3"
+  },
+  "contentRating": {
+    "label": "Rated TV-MA",
+    "value": "TV-MA"
+  },
+  "creators": [
+    {
+      "id": 999248,
+      "name": "Priya Natarajan"
+    }
+  ],
+  "description": "A made-up returning series for the Next season checks.",
+  "facts": [
+    "2021",
+    "3 seasons",
+    "Drama"
+  ],
+  "id": 930001,
+  "imdb": {
+    "rating": {
+      "value": "8.1",
+      "votes": "321.4K"
+    },
+    "url": "https://www.imdb.com/title/tt930001/"
+  },
+  "information": [
+    {
+      "label": "Original title",
+      "value": "Salt Flats"
+    },
+    {
+      "label": "Status",
+      "value": "Returning"
+    },
+    {
+      "label": "Next season",
+      "value": "S04 · probably 2027"
+    },
+    {
+      "label": "Type",
+      "value": "Scripted"
+    },
+    {
+      "label": "Aired",
+      "value": "Jul 11, 2021 – present"
+    },
+    {
+      "label": "Country of origin",
+      "value": "United States"
+    },
+    {
+      "label": "Spoken languages",
+      "value": "English"
+    },
+    {
+      "label": "Episodes",
+      "value": "3 seasons · 21 episodes · 22–45 min"
+    },
+    {
+      "label": "Network",
+      "value": "Hulu"
+    }
+  ],
+  "keywords": [
+    "family",
+    "small town",
+    "ensemble cast"
+  ],
+  "meta": [
+    {
+      "kind": "date",
+      "text": "2021"
+    },
+    {
+      "kind": "seasons",
+      "text": "3 seasons"
+    },
+    {
+      "kind": "genres",
+      "text": "Drama"
+    }
+  ],
+  "network": {
+    "id": 453,
+    "logo": "https://assets.test/img/ep_logo_hulu.png",
+    "name": "Hulu",
+    "silhouette": true
+  },
+  "nextSeason": {
+    "confidence": "low",
+    "reason": "Low confidence · seasons 16–28 months apart"
+  },
+  "progress": {
+    "aired": 100,
+    "airing": false,
+    "facts": [
+      "21 episodes",
+      "11h 36m in all"
+    ],
+    "label": "Watch history: 21 episodes · 11h 36m in all"
+  },
+  "prompt": {
+    "finished": "Finished it all",
+    "label": "Where are you in this series?",
+    "notNow": "Not now",
+    "starting": "Just starting",
+    "upTo": "I’m up to…",
+    "question": "Seen Salt Flats before?"
+  },
+  "provider": {
+    "label": "Hulu",
+    "logo": "https://assets.test/img/ep_logo_hulu.png",
+    "name": "Hulu"
+  },
+  "recommendations": [
+    {
+      "id": 76331,
+      "poster": "https://assets.test/img/ep_rec_succession.jpg",
+      "title": "Succession"
+    },
+    {
+      "id": 34307,
+      "poster": "https://assets.test/img/ep_rec_shameless.jpg",
+      "title": "Shameless"
+    },
+    {
+      "id": 2024,
+      "poster": "https://assets.test/img/ep_rec_sixfeet.jpg",
+      "title": "Six Feet Under"
+    },
+    {
+      "id": 94709,
+      "poster": "https://assets.test/img/ep_rec_afterlife.jpg",
+      "title": "After Life"
+    }
+  ],
+  "seasons": [
+    {
+      "label": "Season 1, 6 episodes",
+      "name": "Season 1",
+      "number": 1,
+      "state": "",
+      "sub": "2021 · 6 episodes",
+      "tone": "default"
+    },
+    {
+      "label": "Season 2, 7 episodes",
+      "name": "Season 2",
+      "number": 2,
+      "state": "",
+      "sub": "2021 · 7 episodes",
+      "tone": "default"
+    },
+    {
+      "label": "Season 3, 8 episodes",
+      "name": "Season 3",
+      "number": 3,
+      "state": "",
+      "sub": "2021 · 8 episodes",
+      "tone": "default"
+    }
+  ],
+  "slug": "salt-flats",
+  "title": "Salt Flats",
+  "website": "https://www.hulu.com/series/salt-flats"
+}

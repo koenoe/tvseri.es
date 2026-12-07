@@ -133,6 +133,7 @@
     "name": "Hulu",
     "silhouette": true
   },
+  "nextSeason": null,
   "progress": {
     "aired": 0,
     "airing": true,
@@ -181,5 +182,6 @@
     }
   ],
   "slug": "before-the-premiere",
-  "title": "Before the Premiere"
+  "title": "Before the Premiere",
+  "website": "https://www.hulu.com/series/before-the-premiere"
 }

@@ -13,9 +13,10 @@ import {
 import { seedFactsOf } from '@/lib/marking/seasonInfo';
 import { seedToBase } from '@/lib/marking/state';
 import type { SeriesBase } from '@/lib/marking/types';
+import externalHref from '@/lib/routing/externalHref';
 import { peopleCount } from '@/lib/series/castAndCrew';
 import { panelRows } from '@/lib/series/episodes/panelRows';
-import { informationItems } from '@/lib/series/infoFacts';
+import { informationItems, nextSeasonFact } from '@/lib/series/infoFacts';
 import {
   loadCast,
   loadKeywords,
@@ -214,6 +215,9 @@ export async function toAppSeries(
     keywords: isUnavailable(keywords) ? [] : keywords.map(({ name }) => name),
     meta,
     network: networkOf(series),
+    nextSeason: series.nextSeason
+      ? (nextSeasonFact(series.nextSeason).detail ?? null)
+      : null,
     progress: progressOf(series, view, facts),
     prompt: promptOf(series),
     provider: providerOf(ratingAndWhere),
@@ -223,5 +227,6 @@ export async function toAppSeries(
     seasons: seasonsOf(series, view),
     slug: series.slug,
     title: series.title,
+    website: externalHref(series.website),
   };
 }

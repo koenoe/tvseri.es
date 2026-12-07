@@ -80,6 +80,8 @@ describe('GET /api/app/series/:id', () => {
       label: 'Episodes',
       value: expect.stringMatching(/^5 seasons · 47 episodes/),
     });
+    expect(body.website).toBe('https://www.hulu.com/series/the-bear');
+    expect(body.nextSeason).toBeNull();
     // the page's reads, no others (the viewer's are /me's)
     expect(new Set(apiPaths())).toEqual(
       new Set([
@@ -247,6 +249,22 @@ describe('GET /api/app/series/:id', () => {
       expect(season.state).toMatch(/^(E\d+( \w{3})?|\d{4})$/);
     }
     await expectContract('series', 'airing', body);
+  });
+
+  it('answers Information’s next-season confidence meter and reason when unconfirmed, and null once dated', async () => {
+    const estimated = await (await get('930001')).json();
+    expect(estimated.nextSeason).toEqual({
+      confidence: 'low',
+      reason: expect.stringMatching(/^Low confidence · /),
+    });
+    await expectContract('series', 'next-season', estimated);
+    const noEstimate = await (await get('930002')).json();
+    expect(noEstimate.nextSeason).toEqual({
+      confidence: null,
+      reason: expect.stringMatching(/\S/),
+    });
+    const dated = await (await get('930003')).json();
+    expect(dated.nextSeason).toBeNull();
   });
 
   it.each(['abc', '0', '01', '12345678901'])(

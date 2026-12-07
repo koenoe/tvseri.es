@@ -14,13 +14,14 @@ struct SpotlightSlide: View {
     let hookWidth: CGFloat?
 
     @Environment(\.pose) private var pose
+    @Environment(\.spotlightScreenHeight) private var screen
 
     var body: some View {
         let route = SeriesRoute(id: tile.id, source: "spotlight-\(index)", color: tile.color)
         let alignment: Alignment = pose.spotlightCentred ? .bottom : .bottomLeading
         NavigationLink(value: route) {
             ZStack(alignment: alignment) {
-                HeroShade(kind: .spotlight, backdrop: tile.backdrop, color: tile.color, height: pose.spotlightHeight)
+                HeroShade(kind: .spotlight, backdrop: tile.backdrop, color: tile.color, height: pose.spotlightHeight(screen: screen))
                     // The series hero's stretch on a pull down; the words stay put.
                     .elasticHero()
                 SpotlightWords(tile: tile, hookWidth: hookWidth)

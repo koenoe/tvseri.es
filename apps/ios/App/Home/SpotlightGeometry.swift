@@ -11,12 +11,12 @@ extension Pose {
     /// the dots at the row's end, as web desktop.
     var spotlightCentred: Bool { self != .wide }
 
-    /// The stage: the web's phone stage (`SPOTLIGHT_STAGE`, 576) closed and
-    /// held tall (owner, 7 Dec: production over the boards' 470 and 500);
-    /// open wide the board's 560 (the web's desktop 788 is taller than the
-    /// screen).
-    var spotlightHeight: CGFloat {
-        spotlightCentred ? 576 : 560
+    /// The stage (`SPOTLIGHT_STAGE`): the web's phone 576 closed and held
+    /// tall; open wide the screen's height between 400 and 788
+    /// (`clamp(400px, 100svh, 788px)`), so the words and dots stay on the
+    /// first screen, as Safari in landscape (owner, 7 Dec).
+    func spotlightHeight(screen: CGFloat) -> CGFloat {
+        spotlightCentred ? 576 : min(max(400, screen), 788)
     }
 
     /// The words' block above the stage's foot: the web's `bottom-[30px]`
@@ -53,15 +53,21 @@ extension Pose {
         spotlightCentred ? Spacing.s12 : Spacing.metaGap
     }
 
-    /// The words' column open wide (the board's 560); portrait runs between
-    /// the page margins (the web's `inset-x-gutter`).
+    /// The words' column open wide (`md:max-w-[720px]`); portrait runs
+    /// between the page margins (the web's `inset-x-gutter`).
     var spotlightWordsWidth: CGFloat? {
-        spotlightCentred ? nil : 560
+        spotlightCentred ? nil : 720
     }
 
-    /// Title art's cap: the web's phone `LOGO_BOX` (260 × 70) closed and
-    /// held tall (owner, 7 Dec); open wide the board's 232 × 104.
+    /// Title art's cap: the web's `LOGO_BOX`, 260 × 70 on a phone (closed,
+    /// held tall), 460 × 150 open wide (owner, 7 Dec).
     var spotlightLogo: CGSize {
-        spotlightCentred ? CGSize(width: 260, height: 70) : CGSize(width: 232, height: 104)
+        spotlightCentred ? CGSize(width: 260, height: 70) : CGSize(width: 460, height: 150)
     }
+}
+
+extension EnvironmentValues {
+    /// The screen's height, which the Spotlight's stage follows open wide
+    /// (the web's `100svh`); set by the page that hosts it.
+    @Entry var spotlightScreenHeight: CGFloat = 0
 }

@@ -81,7 +81,10 @@ struct HomeSnapshotTests {
     /// view's offset from outside doesn't stick under SwiftUI).
     private func renderWholePage(_ view: some View, in pose: SnapshotWindow.Pose, loading: Bool) async throws -> (UIImage, [String: CGRect]) {
         let shift = PageShift()
-        let window = try SnapshotWindow.show(Shifted(shift: shift, height: Self.pageHeight, content: view), in: pose)
+        // The page is laid out taller than the screen: the Spotlight's stage
+        // still follows the screen's height.
+        let hosted = view.environment(\.spotlightScreenHeight, pose.size.height)
+        let window = try SnapshotWindow.show(Shifted(shift: shift, height: Self.pageHeight, content: hosted), in: pose)
         defer { window.isHidden = true }
         try await Task.sleep(for: .milliseconds(1200))
         // The page drawn: the loaded one's frames, or the placeholder's
@@ -149,6 +152,7 @@ private struct SpotlightDeck: View {
 
     @State private var position = 0.0
     @State private var insets = EdgeInsets()
+    @State private var screen: CGFloat = 0
 
     var body: some View {
         NavigationStack {
@@ -156,8 +160,10 @@ private struct SpotlightDeck: View {
                 SpotlightCarousel(items: items, position: $position, insets: insets)
             }
             .ignoresSafeArea(.container, edges: .top)
-            // The bar's room, as HomeScreen reads it.
+            // The bar's room and the screen's height, as HomeScreen reads them.
             .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: { screen = $0 }
+            .environment(\.spotlightScreenHeight, screen)
             .background(Color(ink: items[0].color).ignoresSafeArea())
         }
         .environment(DemoServices.model(.signedOut))

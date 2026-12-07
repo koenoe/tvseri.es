@@ -11,6 +11,11 @@ struct HomeScreen: View {
     /// The Spotlight's position in slides, fractional mid-swipe: the ground follows it.
     @State private var spotlight = 0.0
     @State private var insets = EdgeInsets()
+    /// The screen's height, for the Spotlight's stage open wide: measured
+    /// here, unless a host already knows it (a snapshot that lays the page
+    /// out taller than the screen).
+    @State private var screenHeight: CGFloat = 0
+    @Environment(\.spotlightScreenHeight) private var hostScreenHeight
     @Environment(\.pose) private var pose
 
     var body: some View {
@@ -76,6 +81,8 @@ struct HomeScreen: View {
         .ignoresSafeArea(.container, edges: .top)
         .scrollIndicators(.hidden)
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: { screenHeight = $0 }
+        .environment(\.spotlightScreenHeight, hostScreenHeight > 0 ? hostScreenHeight : screenHeight)
         .background {
             // Driven by the scroll offset itself, so it moves with the
             // finger and settles with the deck's own spring.

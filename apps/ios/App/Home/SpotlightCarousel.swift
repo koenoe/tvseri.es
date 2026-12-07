@@ -19,6 +19,7 @@ struct SpotlightCarousel: View {
     let insets: EdgeInsets
 
     @Environment(\.pose) private var pose
+    @Environment(\.spotlightScreenHeight) private var screen
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
@@ -78,7 +79,7 @@ struct SpotlightCarousel: View {
         } action: { _, offset in
             position = min(max(offset, 0), Double(max(items.count - 1, 0)))
         }
-        .frame(height: pose.spotlightHeight)
+        .frame(height: pose.spotlightHeight(screen: screen))
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         // Edge to edge: the art runs under the vertical bar, whose glass
         // floats over it; the words and dots keep the inset (`insets`).

@@ -5,9 +5,9 @@ import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import MomentLabel from '@/components/ui/title/MomentLabel';
 import { titleArt } from '@/components/ui/title/titleArtSpec';
 import cn from '@/lib/cn';
+import { COUNTDOWN_TITLE } from '@/lib/home/homeCopy';
 import { MomentFrame } from '../feature/Moment';
 import { PAGE_COLUMN } from '../frame';
-import { COUNTDOWN_TITLE } from './Countdown';
 import {
   COUNTDOWN_BODY,
   COUNTDOWN_CARD,

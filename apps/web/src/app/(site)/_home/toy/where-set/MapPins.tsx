@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-
+import { MAP_LABEL } from '@/lib/home/whereSetCopy';
 import { MAP_BOX } from './layout';
 import Pin, { PinLabel } from './Pin';
 import type { MapPlace } from './types';
@@ -25,11 +25,7 @@ export default function MapPins({
   places: ReadonlyArray<MapPlace>;
 }>) {
   return (
-    <div
-      aria-label="Map of where series are set"
-      className={MAP_BOX}
-      role="group"
-    >
+    <div aria-label={MAP_LABEL} className={MAP_BOX} role="group">
       {map}
       {places.map((place, index) => {
         const on = index === current;

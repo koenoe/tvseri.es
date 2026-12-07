@@ -4,12 +4,11 @@ import ServiceIcon, {
   type ServiceIconLayout,
 } from '@/components/ui/service/ServiceIcon';
 import cn from '@/lib/cn';
-import { loadWatchProviders } from '@/lib/series/loaders';
+import { ratedLabel } from '@/lib/format/rating';
+import { loadRatingAndWhere } from '@/lib/series/pageLoaders';
 
-import { loadContentRating } from '@/lib/series/pageLoaders';
 import { orFallback } from '../../_data/orFallback';
 import { getViewerRegion } from '../../_data/region';
-import { pickWhere } from './pickWhere';
 
 /**
  * Desktop: 40px after the facts (24px here plus the meta row's 16px gap).
@@ -21,13 +20,9 @@ export default async function RatingAndProvider({
   seriesId,
 }: Readonly<{ seriesId: number }>) {
   const found = await orFallback(
-    getViewerRegion().then(async ({ region, services }) => {
-      const [rating, stream] = await Promise.all([
-        loadContentRating(seriesId, region),
-        loadWatchProviders(seriesId, region),
-      ]);
-      return { rating, where: pickWhere({ stream }, services) };
-    }),
+    getViewerRegion().then(({ region, services }) =>
+      loadRatingAndWhere(seriesId, region, services),
+    ),
     null,
     'age rating and where to watch',
   );
@@ -37,7 +32,7 @@ export default async function RatingAndProvider({
   const { rating, where } = found;
   const layout =
     where?.kind === 'rent' || where?.kind === 'buy' ? DIMMED : OWNED;
-  const ratedTitle = `Rated ${rating}`;
+  const ratedTitle = rating ? ratedLabel(rating) : undefined;
   return (
     <span className={RATING_PROVIDER} data-slot="rating-provider">
       {rating ? (

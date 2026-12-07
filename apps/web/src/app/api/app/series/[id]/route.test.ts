@@ -18,8 +18,20 @@ vi.mock('next/cache', () => ({
 
 const { GET } = await import('./route');
 
-const get = (id: string, ifNoneMatch?: string, viewer?: string | null) =>
-  GET(appRequest(`/series/${id}`, { ifNoneMatch, viewer }), paramsOf({ id }));
+const get = (
+  id: string,
+  ifNoneMatch?: string,
+  viewer?: string | null,
+  query = '',
+) =>
+  GET(
+    appRequest(`/series/${id}${query}`, { ifNoneMatch, viewer }),
+    paramsOf({ id }),
+  );
+
+/** The series in a region the app names (`?region=`) */
+const inRegion = (id: string, region: string) =>
+  get(id, undefined, undefined, `?region=${region}`);
 
 beforeEach(async () => {
   await useStubApi();
@@ -40,24 +52,49 @@ describe('GET /api/app/series/:id', () => {
     expect(body.id).toBe(136315);
     expect(body.title).toBe('The Bear');
     expect(body.facts.slice(1, 2)).toEqual(['5 seasons']);
+    // each fact with its kind, for its icon (`HeroMeta`)
+    expect(body.meta).toEqual(
+      body.facts.map((text: string, index: number) => ({
+        kind: ['date', 'seasons', 'genres'][index],
+        text,
+      })),
+    );
     expect(body.seasons.map((season: { name: string }) => season.name)).toEqual(
       ['Season 1', 'Season 2', 'Season 3', 'Season 4', 'Season 5'],
     );
     expect(body.seasons[0].sub).toMatch(/· 8 episodes$/);
+    // the menu's state for everyone: none about a viewer, so a done season reads plain
+    expect(body.seasons[0]).toMatchObject({
+      label: 'Season 1, 8 episodes',
+      state: '',
+      tone: 'default',
+    });
+    // the Information block's logo, drawn white (a silhouette)
+    expect(body.network).toEqual({
+      id: expect.any(Number),
+      logo: expect.stringMatching(/^https:\/\//),
+      name: 'Hulu',
+      silhouette: true,
+    });
     expect(body.information).toContainEqual({
       label: 'Episodes',
       value: expect.stringMatching(/^5 seasons · 47 episodes/),
     });
+    expect(body.website).toBe('https://www.hulu.com/series/the-bear');
+    expect(body.nextSeason).toBeNull();
     // the page's reads, no others (the viewer's are /me's)
     expect(new Set(apiPaths())).toEqual(
       new Set([
         '/config',
         '/series/136315',
+        '/series/136315/binge',
+        '/series/136315/content-rating',
         '/series/136315/credits',
         '/series/136315/keywords',
         '/series/136315/rating',
         '/series/136315/recommendations',
         '/series/136315/runtimes',
+        '/series/136315/watch-providers',
       ]),
     );
     await expectContract('series', 'the-bear', body);
@@ -74,6 +111,106 @@ describe('GET /api/app/series/:id', () => {
     expect(res.headers.get('vary')).toBe('x-client-platform, x-client-version');
     expect(await res.json()).toEqual(signedIn);
     expect(apiPaths().filter((path) => /\/(me|user)\//.test(path))).toEqual([]);
+  });
+
+  it('answers the age rating and the service it streams on in the region the app names', async () => {
+    const body = await (await inRegion('136315', 'GB')).json();
+    expect(body.contentRating).toEqual({ label: 'Rated 15', value: '15' });
+    expect(body.provider).toEqual({
+      label: 'Disney+',
+      logo: expect.stringMatching(/^https:\/\/.+ep_prov_disney\.png$/),
+      name: 'Disney+',
+    });
+    await expectContract('series', 'the-bear-gb', body);
+  });
+
+  it('answers the web’s default region (US) without one, never the request’s geo country', async () => {
+    // `appRequest` sends `x-vercel-ip-country: GB`: a CDN answer can't vary by it
+    const body = await (await get('136315')).json();
+    expect(body.contentRating).toEqual({
+      label: 'Rated TV-MA',
+      value: 'TV-MA',
+    });
+    expect(body.provider).toMatchObject({ label: 'Hulu', name: 'Hulu' });
+  });
+
+  it('reads a region in any case, and a malformed one as the default rather than failing the page', async () => {
+    const lower = await (await inRegion('136315', 'gb')).json();
+    expect(lower.contentRating).toEqual({ label: 'Rated 15', value: '15' });
+    for (const region of ['GBR', '419', '%20', '']) {
+      const res = await inRegion('136315', region);
+      expect(res.status).toBe(200);
+      expect((await res.json()).contentRating?.value).toBe('TV-MA');
+    }
+  });
+
+  it('answers no rating and no service where the series has neither', async () => {
+    const body = await (await inRegion('136315', 'XX')).json();
+    expect(body.contentRating).toBeNull();
+    expect(body.provider).toBeNull();
+  });
+
+  it('still answers the page when the rating and the service can’t be read', async () => {
+    const stub = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation((input, init) =>
+      /\/(content-rating|watch-providers)/.test(String(input))
+        ? Promise.resolve(Response.json({}, { status: 503 }))
+        : (stub?.(input, init) ?? Promise.reject(new Error('no stub'))),
+    );
+    const res = await inRegion('136315', 'GB');
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.title).toBe('The Bear');
+    expect(body.contentRating).toBeNull();
+    expect(body.provider).toBeNull();
+  });
+
+  it('answers the series’ size in the progress line’s place with the empty bar, as the web draws it signed out', async () => {
+    const body = await (await get('136315')).json();
+    expect(body.progress).toEqual({
+      aired: 100,
+      airing: false,
+      facts: ['47 episodes', '26h 51m in all'],
+      label: 'Watch history: 47 episodes · 26h 51m in all',
+    });
+  });
+
+  it('answers an airing season’s tick on the bar, its aired episodes in the size line', async () => {
+    const body = await (await get('900001')).json();
+    expect(body.progress).toEqual({
+      aired: expect.closeTo(87.23, 2),
+      airing: true,
+      facts: ['41 episodes', '23h 30m in all'],
+      label: 'Watch history: 41 episodes · 23h 30m in all',
+    });
+  });
+
+  it('answers every episode and the premiere before anything airs', async () => {
+    const body = await (await get('900005')).json();
+    expect(body.progress).toEqual({
+      aired: 0,
+      airing: true,
+      facts: ['6 episodes', 'S01 Sun Nov 15'],
+      label: 'Watch history: 6 episodes · S01 Sun Nov 15',
+    });
+    await expectContract('series', 'unreleased', body);
+  });
+
+  it('answers the "Seen … before?" card’s words for a series that has aired', async () => {
+    const body = await (await get('136315')).json();
+    expect(body.prompt).toEqual({
+      finished: 'Finished it all',
+      label: 'Where are you in this series?',
+      notNow: 'Not now',
+      question: 'Seen The Bear before?',
+      starting: 'Just starting',
+      upTo: 'I’m up to…',
+    });
+  });
+
+  it('answers no "Seen … before?" card before the premiere: nobody has seen it', async () => {
+    const body = await (await get('900005')).json();
+    expect(body.prompt).toBeNull();
   });
 
   it('is 401 for a token it can’t accept, so the app refreshes it', async () => {
@@ -95,6 +232,39 @@ describe('GET /api/app/series/:id', () => {
     expect(body.seasons.map((season: { name: string }) => season.name)).toEqual(
       ['Season 1', 'Season 2', 'Specials'],
     );
+  });
+
+  it('answers a network logo that can’t be drawn white as no silhouette (the web’s light chip)', async () => {
+    const body = await (await get('900006')).json();
+    expect(body.network).toMatchObject({ name: 'ABC', silhouette: false });
+  });
+
+  it('answers an airing season’s next episode and an announced season’s year in the menu, as the web does signed out', async () => {
+    const body = await (await get('900001')).json();
+    const pink = body.seasons.filter(
+      (season: { tone: string }) => season.tone === 'pink',
+    );
+    expect(pink.length).toBeGreaterThan(0);
+    for (const season of pink) {
+      expect(season.state).toMatch(/^(E\d+( \w{3})?|\d{4})$/);
+    }
+    await expectContract('series', 'airing', body);
+  });
+
+  it('answers Information’s next-season confidence meter and reason when unconfirmed, and null once dated', async () => {
+    const estimated = await (await get('930001')).json();
+    expect(estimated.nextSeason).toEqual({
+      confidence: 'low',
+      reason: expect.stringMatching(/^Low confidence · /),
+    });
+    await expectContract('series', 'next-season', estimated);
+    const noEstimate = await (await get('930002')).json();
+    expect(noEstimate.nextSeason).toEqual({
+      confidence: null,
+      reason: expect.stringMatching(/\S/),
+    });
+    const dated = await (await get('930003')).json();
+    expect(dated.nextSeason).toBeNull();
   });
 
   it.each(['abc', '0', '01', '12345678901'])(

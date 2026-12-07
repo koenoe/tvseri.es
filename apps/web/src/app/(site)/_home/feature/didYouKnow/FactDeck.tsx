@@ -98,7 +98,7 @@ export default function FactDeck({
               labels={labels}
               onIntent={NOTHING_TO_WARM}
               onSelect={show}
-              tipAlign="start-until-lg"
+              tipAlign="end"
               titles={titles}
             />
           </div>

@@ -48,6 +48,30 @@ test('a slide opens its show from the logo, by click or Enter, and from the artw
   await expect(page).not.toHaveURL(/\/$/);
 });
 
+// Safari on an iPhone Duo held open wide (about 951 × 600 under its bars):
+// the stage was 788px at every desktop width, so only the rank showed at the
+// screen's foot and the logo, the lines and the dots were below it
+test.describe('on a short, wide screen', () => {
+  test.use({ viewport: { height: 600, width: 951 } });
+
+  test('the slide text and the dots are on the first screen', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const hook = slide(page, 1).locator('p').last();
+    const dots = spotlight(page).getByRole('slider', {
+      name: 'Trending series',
+    });
+    await expect(hook).toBeVisible();
+    const fold = await page.evaluate(() => window.innerHeight);
+    for (const part of [slide(page, 1), hook, dots]) {
+      const box = await part.boundingBox();
+      expect(box).not.toBeNull();
+      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(fold);
+    }
+  });
+});
+
 // The logo had no box until its file loaded: the lines above it (the text
 // stands on the stage's foot) jumped when it arrived
 test('the logo holds its box until it loads', async ({ page }) => {

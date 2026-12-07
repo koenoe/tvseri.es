@@ -5,7 +5,7 @@ import {
   chevronRightGlyph,
 } from '@/components/ui/icon/glyphs';
 import ArrowButton from '@/components/ui/row/ArrowButton';
-
+import { nextSetIn, previousSetIn } from '@/lib/home/whereSetCopy';
 import { DETAIL_ARROWS, DETAIL_BACKING } from './layout';
 
 /**
@@ -43,8 +43,8 @@ export default function ShowArrows({
   const goOn = () => onSelect(next);
   const warmBack = () => onWarm(previous);
   const warmOn = () => onWarm(next);
-  const backLabel = `Previous series set in ${place}`;
-  const onLabel = `Next series set in ${place}`;
+  const backLabel = previousSetIn(place);
+  const onLabel = nextSetIn(place);
   return (
     <div className={DETAIL_ARROWS}>
       <ArrowButton

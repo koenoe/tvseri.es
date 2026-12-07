@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ladderRowCount, landingLabel, planBinge } from './plan';
+import { ladderRowCount, landingLabel, planBinge } from './bingePlan';
 
 // The board's tonight: Thu 3 Dec 2026
 const TONIGHT = '2026-12-03';

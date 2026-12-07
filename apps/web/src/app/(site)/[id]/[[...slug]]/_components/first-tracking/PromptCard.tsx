@@ -3,6 +3,10 @@ import type { ReactNode } from 'react';
 import { PANEL_GLASS } from '@/components/ui/glass/glass';
 import { GHOST_FILL, GHOST_LOOK } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
+import {
+  firstTrackingQuestion,
+  FIRST_TRACKING_WORDS as WORDS,
+} from '@/lib/marking/firstTracking';
 import { CIRCLE_BOXES } from '../circle/circleBoxes';
 import YourCircleGhost from '../circle/YourCircleGhost';
 import PromptAnswer from './PromptAnswer';
@@ -66,13 +70,9 @@ export default function PromptCard({
   seriesTitle: string;
   circle?: ReactNode;
 }>) {
-  const question = `Seen ${seriesTitle} before?`;
+  const question = firstTrackingQuestion(seriesTitle);
   return (
-    <div
-      aria-label="Where are you in this series?"
-      className={CARD}
-      role="group"
-    >
+    <div aria-label={WORDS.label} className={CARD} role="group">
       <div className={QUESTION_ROW}>
         {/* a long title is cut, never the question's end or the answers: the
           card keeps its width and "Not now" stays inside it */}
@@ -83,17 +83,17 @@ export default function PromptCard({
         </b>
         <span className={ANSWERS}>
           <PromptAnswer action="starting" className={answerStyles}>
-            Just starting
+            {WORDS.starting}
           </PromptAnswer>
           <PromptAnswer action="upTo" className={answerStyles}>
-            I’m up to…
+            {WORDS.upTo}
           </PromptAnswer>
           <PromptAnswer action="finished" className={answerStyles}>
-            Finished it all
+            {WORDS.finished}
           </PromptAnswer>
         </span>
         <PromptAnswer action="notNow" className={notNowStyles}>
-          Not now
+          {WORDS.notNow}
         </PromptAnswer>
       </div>
       {circle}

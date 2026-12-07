@@ -1,16 +1,27 @@
 {
+  "airedCount": 47,
+  "allWatched": false,
   "askFirstTracking": false,
-  "circle": {
-    "text": "juno and 3 more watch it"
-  },
+  "circle": [
+    {
+      "id": "u-juno",
+      "level": "super",
+      "sharedCount": 14,
+      "state": "favourite",
+      "stopped": null,
+      "username": "juno"
+    }
+  ],
   "lists": {
     "favourite": true,
     "watchlist": false
   },
+  "neverAskBefore": false,
   "nextUp": {
     "episodeNumber": 5,
     "seasonNumber": 3
   },
+  "notes": "future field ignored by client",
   "progress": {
     "aired": 100,
     "airing": false,
@@ -62,6 +73,32 @@
     ],
     "share": 46
   },
+  "remote": {
+    "next": {
+      "disabled": false,
+      "episode": {
+        "episodeNumber": 5,
+        "seasonNumber": 3
+      },
+      "label": "Watched next episode",
+      "meta": "S03E05 · Children",
+      "still": null
+    },
+    "snooze": {
+      "disabled": false,
+      "label": "Snooze",
+      "latched": false,
+      "meta": "",
+      "snoozedUntil": null
+    },
+    "stop": {
+      "disabled": false,
+      "label": "Stopped watching",
+      "latched": false,
+      "meta": "Keeps your place at S03E04"
+    },
+    "wait": null
+  },
   "season": 3,
   "seasons": [
     {
@@ -94,5 +131,7 @@
       "state": "Not started",
       "tone": "default"
     }
-  ]
+  ],
+  "started": true,
+  "watchedCount": 21
 }

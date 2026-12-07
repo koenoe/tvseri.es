@@ -43,7 +43,7 @@ export default function EpisodeModal({
 
   return (
     <LargeDialog
-      className="max-lg:bg-[color-mix(in_srgb,var(--color-page)_70%,black)]"
+      className="max-[56rem]:bg-[color-mix(in_srgb,var(--color-page)_70%,black)]"
       motion={motion}
       onOpenChange={close}
       open={isOpen}

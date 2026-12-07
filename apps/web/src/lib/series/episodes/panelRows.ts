@@ -130,6 +130,7 @@ function stateOf(
   season: ShowSeason,
   view: SeriesBase,
   nextToAir: ShowSummary['nextEpisodeToAir'],
+  personal: boolean,
 ): Pick<PanelRow, 'aria' | 'state'> {
   const name = seasonName(season.seasonNumber);
   const count = Math.max(season.episodeCount, season.airedEpisodeCount);
@@ -158,8 +159,12 @@ function stateOf(
       nextToAir?.seasonNumber === season.seasonNumber ? nextToAir : null;
     const number = next?.episodeNumber ?? firstEpisodeOf(season) + aired;
     const day = next ? airWeekday(next.airDate) : '';
+    // signed out the airing day stays, the viewer's count goes
+    const count = personal
+      ? `, ${watched} of ${aired} aired watched${skips}`
+      : '';
     return {
-      aria: `${name}, airing, ${watched} of ${aired} aired watched${skips}, next episode ${number}${day ? ` on ${day}` : ''}`,
+      aria: `${name}, airing${count}, next episode ${number}${day ? ` on ${day}` : ''}`,
       state: {
         text: `${shortCode(number)}${day ? ` ${day}` : ''}`,
         tone: 'pink',
@@ -237,7 +242,7 @@ export function panelRows(
         : season.seasonNumber === 0 || !year
           ? plural(count, 'episode')
           : `${year} · ${plural(count, 'episode')}`;
-    const state = stateOf(season, view, show.nextEpisodeToAir);
+    const state = stateOf(season, view, show.nextEpisodeToAir, personal);
     return {
       ...(personal ? state : neutralState(state, season, count)),
       name,

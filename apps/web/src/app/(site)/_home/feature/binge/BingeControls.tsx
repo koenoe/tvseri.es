@@ -1,22 +1,20 @@
 import type { MouseEvent, ReactNode } from 'react';
-
 import { FILL_BEFORE } from '@/components/motion/fillBefore';
 import ChoiceButton from '@/components/ui/button/ChoiceButton';
 import cn from '@/lib/cn';
-
 import {
-  BINGE_CONTROLS,
   EACH_NIGHT_LABEL,
   EACH_NIGHT_NOTE,
   NIGHTS_LABEL,
-} from './layout';
+} from '@/lib/home/bingeCopy';
 import {
   NIGHTS_OPTIONS,
   type NightsMode,
   PER_NIGHT_OPTIONS,
   type PerNight,
   perNightLabel,
-} from './plan';
+} from '@/lib/home/bingePlan';
+import { BINGE_CONTROLS } from './layout';
 
 /**
  * Under 390px (and again under 360) a step smaller with less padding, so Nights

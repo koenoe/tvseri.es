@@ -9,6 +9,7 @@ import {
   AppMeSchema,
   AppSearchSchema,
   AppSeasonSchema,
+  AppSeriesHistorySchema,
   AppSeriesMeSchema,
   AppSeriesSchema,
 } from '@tvseri.es/schemas';
@@ -30,6 +31,7 @@ export const APP_CONTRACT = {
   search: AppSearchSchema,
   season: AppSeasonSchema,
   series: AppSeriesSchema,
+  'series-history': AppSeriesHistorySchema,
   'series-me': AppSeriesMeSchema,
 } as const;
 

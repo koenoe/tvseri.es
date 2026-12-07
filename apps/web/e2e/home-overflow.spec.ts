@@ -191,6 +191,56 @@ test.describe('home overflow at 1440px', () => {
   });
 });
 
+// Below lg Did you know's "Open {series}" and its dots share the foot: the
+// button bottom left, the dots bottom right in the card's 16px padding,
+// centred on each other. On the narrowest phone the longest title truncates
+// in the button, which stops before the dots' 44px row.
+test.describe('home overflow at 320px', () => {
+  test.use({ viewport: { height: 844, width: 320 } });
+  test.beforeEach(async ({ page }) => {
+    await phoneScrollbars(page, 320);
+  });
+
+  test(`${LONG_TITLE_DAY.day} long titles: Did you know's foot`, async ({
+    page,
+  }) => {
+    await page.goto(`/dev/home?day=${LONG_TITLE_DAY.day}`);
+    await expect(heading(page, LONG_TITLE_DAY.feature)).toBeVisible();
+    await arrived(page);
+    const problems = await findOverflow(page);
+    expect(problems, formatProblems(problems)).toEqual([]);
+    const foot = await page
+      .getByRole('region', { name: LONG_TITLE_DAY.feature })
+      .first()
+      .evaluate((deck) => {
+        const card = deck.getBoundingClientRect();
+        const shown = deck.querySelector('[data-shown="true"]');
+        const open = [...(shown?.querySelectorAll('a') ?? [])].find((link) =>
+          link.textContent?.startsWith('Open '),
+        );
+        const row = deck.querySelector('[data-page-dots]');
+        const dots = row?.firstElementChild;
+        if (!open || !row || !dots) {
+          return null;
+        }
+        const button = open.getBoundingClientRect();
+        const target = row.getBoundingClientRect();
+        const drawn = dots.getBoundingClientRect();
+        const middle = (box: DOMRect) => box.top + box.height / 2;
+        return {
+          // the button ends before the dots' target begins
+          clear: Math.round(target.left - button.right),
+          dotsRightInset: Math.round(card.right - drawn.right),
+          misaligned: Math.round(Math.abs(middle(button) - middle(drawn))),
+        };
+      });
+    expect(foot).not.toBeNull();
+    expect(foot?.misaligned).toBeLessThanOrEqual(1);
+    expect(foot?.dotsRightInset).toBe(16);
+    expect(foot?.clear).toBeGreaterThanOrEqual(0);
+  });
+});
+
 // Did you know's text ran under its pager at 800 with the longest real
 // titles
 test.describe('home overflow at 800px', () => {

@@ -58,7 +58,8 @@ export const LANE_TITLE_TEXT = 'In progress';
 
 export const LANE_ROW_PHONE_HIDDEN = 'max-md:hidden';
 
-const LANE_POSTER_BOX = 'aspect-[2/3] w-12 shrink-0 rounded-6';
+/** A block: it sits inside the row's poster link */
+const LANE_POSTER_BOX = 'block aspect-[2/3] w-12 shrink-0 rounded-6';
 
 export const LANE_POSTER = cn(
   LANE_POSTER_BOX,
@@ -82,7 +83,7 @@ export const IN_PROGRESS_ROW: LaneRowLayout = {
   meta: 'mt-1 gap-2.5',
   row: LANE_ROW,
   text: 'flex min-w-0 flex-1 flex-col gap-1.5',
-  title: 'truncate text-body-sm font-semibold text-white',
+  title: 'truncate text-body-sm font-semibold text-white hover:underline',
   titleLine: 'flex items-baseline justify-between gap-2.5',
 };
 

@@ -4,8 +4,8 @@ import { type ReactNode, useState } from 'react';
 import CrossFade from '@/components/motion/CrossFade';
 import Button from '@/components/ui/button/Button';
 import { shuffleGlyph } from '@/components/ui/icon/glyphs';
+import { ANOTHER_PATH_LABEL } from '@/lib/home/connectedByCopy';
 import {
-  ANOTHER_PATH_LABEL,
   PATH_CHAIN,
   PATH_CHAIN_SLOT,
   PATH_HEAD,

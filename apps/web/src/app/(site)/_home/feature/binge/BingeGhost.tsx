@@ -11,6 +11,24 @@ import {
 } from '@/components/ui/icon/glyphs';
 import MomentLabel from '@/components/ui/title/MomentLabel';
 import cn from '@/lib/cn';
+import {
+  ANOTHER_LABEL,
+  DEFAULT_MODE,
+  DEFAULT_PER_NIGHT,
+  DONE_LABEL,
+  EACH_NIGHT_LABEL,
+  EACH_NIGHT_NOTE,
+  ladderNote,
+  NIGHTS_LABEL,
+  TONIGHT_LABEL,
+} from '@/lib/home/bingeCopy';
+import {
+  isGrouped,
+  ladderRowCount,
+  NIGHTS_OPTIONS,
+  PER_NIGHT_OPTIONS,
+  perNightLabel,
+} from '@/lib/home/bingePlan';
 import { FEATURE_TITLE } from '@/lib/home/homeCopy';
 import { PAGE_COLUMN } from '../../frame';
 import { MomentFrame } from '../Moment';
@@ -22,7 +40,6 @@ import {
 } from './BingeControls';
 import { LadderWell } from './BingeLadder';
 import {
-  ANOTHER_LABEL,
   BINGE_ANOTHER,
   BINGE_ANOTHER_LABEL,
   BINGE_CARD,
@@ -39,11 +56,6 @@ import {
   BINGE_SHOW_FACTS,
   BINGE_SHOW_TITLE,
   BINGE_WELL_TITLE,
-  DEFAULT_MODE,
-  DEFAULT_PER_NIGHT,
-  DONE_LABEL,
-  EACH_NIGHT_LABEL,
-  EACH_NIGHT_NOTE,
   LADDER_AXIS,
   LADDER_BAR_HEIGHT,
   LADDER_COLUMNS,
@@ -51,17 +63,7 @@ import {
   LADDER_HALF_ROW,
   LADDER_LABEL,
   LADDER_ROW,
-  NIGHTS_LABEL,
-  WELL_NOTE,
-  WELL_NOTE_GROUPED,
 } from './layout';
-import {
-  isGrouped,
-  ladderRowCount,
-  NIGHTS_OPTIONS,
-  PER_NIGHT_OPTIONS,
-  perNightLabel,
-} from './plan';
 
 const CARD = cn(BINGE_CARD, PULSE);
 
@@ -114,13 +116,13 @@ function Ladder({ seasons }: Readonly<{ seasons: number }>) {
   const row = cn(LADDER_COLUMNS[kind], LADDER_ROW[kind]);
   const halfRow = cn(LADDER_COLUMNS[kind], LADDER_HALF_ROW);
   const title = <TextLine className={BINGE_WELL_TITLE} width="w-36" />;
-  const note = grouped ? WELL_NOTE_GROUPED : WELL_NOTE;
+  const note = ladderNote(grouped);
   return (
     <LadderWell note={note} title={title}>
       <div className={axis}>
         <span />
         <span className="text-[11px]/5 font-semibold text-white/80">
-          Tonight
+          {TONIGHT_LABEL}
         </span>
         <span />
       </div>

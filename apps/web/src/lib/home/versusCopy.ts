@@ -1,4 +1,4 @@
-import type { Side } from './rows';
+import type { Side } from './versusRows';
 
 /**
  * The card's heading line: signed in, the deck has only

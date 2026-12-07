@@ -2,11 +2,9 @@ import type { ConnectedPerson, TvSeries } from '@tvseri.es/schemas';
 import Image from 'next/image';
 import TileLink from '@/components/ui/tile/TileLink';
 import { PERSON_PREFETCH } from '@/components/ui/tile/tilePrefetch';
-
+import { personLabel, roleLine } from '@/lib/home/connectedByCopy';
 import personPath from '@/lib/routing/personPath';
 import showPath from '@/lib/routing/showPath';
-
-import { roleLine } from './copy';
 
 /** Shared with the placeholder */
 export const NODE =
@@ -68,7 +66,7 @@ export function ShowNode({ series }: Readonly<{ series: TvSeries }>) {
 
 export function PersonNode({ person }: Readonly<{ person: ConnectedPerson }>) {
   const roles = roleLine(person.characters);
-  const label = roles ? `${person.name}, ${roles}` : person.name;
+  const label = personLabel(person.name, roles);
   const href = personPath(person.id, person.slug);
   const rolesTitle = roles || undefined;
   return (

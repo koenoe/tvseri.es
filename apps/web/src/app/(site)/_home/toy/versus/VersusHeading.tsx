@@ -2,7 +2,7 @@ import { swapGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { SIGNED_IN_ONLY, SIGNED_OUT_ONLY } from '@/components/ui/viewer/reveal';
 
-import { VERSUS_LINE } from './copy';
+import { VERSUS_LINE } from '@/lib/home/versusCopy';
 import { VERSUS_HEAD, VERSUS_HEAD_ICON } from './layout';
 
 const signedIn = { [SIGNED_IN_ONLY]: '' };

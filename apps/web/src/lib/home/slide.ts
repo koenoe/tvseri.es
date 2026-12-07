@@ -25,7 +25,10 @@ export type Slide = Readonly<{
   year: string;
 }>;
 
-const logoRatioOf = (series: TvSeries): number | null => {
+/** The logo's width / height when the API knows it and there is a logo */
+export const logoRatioOf = (
+  series: Pick<TvSeries, 'titleTreatmentAspectRatio' | 'titleTreatmentImage'>,
+): number | null => {
   const ratio = series.titleTreatmentAspectRatio;
   return series.titleTreatmentImage &&
     typeof ratio === 'number' &&

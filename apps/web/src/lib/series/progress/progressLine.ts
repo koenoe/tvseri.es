@@ -408,3 +408,30 @@ export function sizeLine(
     allOut,
   ].filter((fact) => fact !== null);
 }
+
+const NOTHING_WATCHED = { skipped: [], watched: {} } as const;
+
+/**
+ * Signed out, the same control in the same place: the empty bar (the aired
+ * share, an airing season's tick), the series' size in the line's place
+ * (`sizeLine`), and the button's label saying it too: "Watch history: 47
+ * episodes · 26h 51m in all".
+ */
+export function visitorLine(
+  series: Pick<SeriesBase, 'seasons'>,
+  options: Pick<Options, 'binge' | 'next' | 'runtimes'>,
+): Readonly<{
+  label: string;
+  line: ProgressLine;
+  size: ReadonlyArray<string>;
+}> {
+  const size = sizeLine(series, options);
+  return {
+    label: ['Watch history', size.join(' · ')].filter(Boolean).join(': '),
+    line: progressLine(
+      { ...series, ...NOTHING_WATCHED },
+      { ...options, stopped: null, waiting: null },
+    ),
+    size,
+  };
+}

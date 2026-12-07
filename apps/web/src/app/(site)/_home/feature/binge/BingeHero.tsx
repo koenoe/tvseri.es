@@ -2,12 +2,11 @@
 
 import { AnimatePresence } from 'motion/react';
 import { Fragment, useState } from 'react';
-
 import FoldPresence from '@/components/motion/FoldPresence';
-
 import PageSlide, { PAGE_HEAD } from '@/components/motion/PageSlide';
 import cn from '@/lib/cn';
-
+import { DONE_LABEL } from '@/lib/home/bingeCopy';
+import type { BingePlan } from '@/lib/home/bingePlan';
 import {
   BINGE_HERO,
   BINGE_HERO_DATE,
@@ -16,9 +15,7 @@ import {
   BINGE_HERO_FAR,
   BINGE_HERO_KICKER,
   BINGE_HERO_ROLL,
-  DONE_LABEL,
 } from './layout';
-import type { BingePlan } from './plan';
 
 const PENDING_DATE = cn(BINGE_HERO_DATE, 'invisible');
 

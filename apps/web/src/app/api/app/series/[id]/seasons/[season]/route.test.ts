@@ -32,7 +32,7 @@ beforeEach(async () => {
   authClient.verify.mockImplementation(verifyStubToken);
 });
 
-type Tile = Readonly<{ mark: string; record: unknown }>;
+type Tile = Readonly<{ description: string; mark: string; record: unknown }>;
 
 describe('GET /api/app/series/:id/seasons/:season', () => {
   it('answers for everyone as the page’s shell does: no marks, no records, the season’s own facts', async () => {
@@ -50,6 +50,11 @@ describe('GET /api/app/series/:id/seasons/:season', () => {
       ...body.open,
     ].filter(Boolean);
     expect(tiles.every((tile) => tile.record === null)).toBe(true);
+    // the wall's two-line overview on every tile
+    expect(tiles.every((tile) => typeof tile.description === 'string')).toBe(
+      true,
+    );
+    expect(tiles.some((tile) => tile.description !== '')).toBe(true);
     expect(
       body.line.every(({ mark }: Tile) => mark === 'open' || mark === 'next'),
     ).toBe(true);
@@ -80,8 +85,8 @@ describe('GET /api/app/series/:id/seasons/:season', () => {
     const body = JSON.parse(text);
     expect(body.open.length + (body.focus ? 1 : 0)).toBe(200);
     expect(body.fold).toMatchObject({ narrow: 1, wide: 6 });
-    // a tile is its words and two URLs: no overview, no layout hints
-    expect(text.length).toBeLessThan(200 * 400);
+    // a tile is its words, its two-line overview and two URLs: no layout hints
+    expect(text.length).toBeLessThan(200 * 600);
   });
 
   it.each([

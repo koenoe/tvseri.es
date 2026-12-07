@@ -41,26 +41,32 @@ export async function useStubApi(): Promise<void> {
 }
 
 type Call = Readonly<{
+  /** Optional JSON request body for POST/DELETE tests */
+  body?: string;
   /** The viewer (default `alex`); null signed out, no Authorization header */
   viewer?: string | null;
   ifNoneMatch?: string;
+  method?: string;
 }>;
 
-/** The app's GET of `/api/app<path>`: a viewer's token (or none), build 1, a phone in the UK */
+/** The app's request to `/api/app<path>`: a viewer's token (or none), build 1, a phone in the UK */
 export const appRequest = (
   path: string,
-  { ifNoneMatch, viewer = VIEWERS.alex.id }: Call = {},
+  { body, ifNoneMatch, method = 'GET', viewer = VIEWERS.alex.id }: Call = {},
 ): NextRequest =>
   new NextRequest(`https://www.tvseri.es/api/app${path}`, {
+    body,
     headers: {
       ...(viewer === null
         ? {}
         : { authorization: `Bearer ${stubToken(viewer)}` }),
+      ...(body ? { 'content-type': 'application/json' } : {}),
       'x-client-platform': 'ios',
       'x-client-version': '1',
       'x-vercel-ip-country': 'GB',
       ...(ifNoneMatch ? { 'if-none-match': ifNoneMatch } : {}),
     },
+    method,
   });
 
 /** A route's context as Next passes it: its params, as a promise */

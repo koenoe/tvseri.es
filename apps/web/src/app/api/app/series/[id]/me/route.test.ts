@@ -40,8 +40,33 @@ describe('GET /api/app/series/:id/me', () => {
     expect(res.headers.get('cache-control')).toBe('private, no-cache');
     const body = await res.json();
     expect(body.lists).toEqual({ favourite: true, watchlist: false });
+    // tracked (and answered): "Seen The Bear before?" never asks
+    expect(body.askFirstTracking).toBe(false);
     expect(body.nextUp).toEqual({ episodeNumber: 5, seasonNumber: 3 });
     expect(body.season).toBe(3);
+    expect(body.watchedCount).toBe(21);
+    expect(body.airedCount).toBe(47);
+    expect(body.started).toBe(true);
+    expect(body.allWatched).toBe(false);
+    expect(
+      body.circle.map((person: { username: string }) => person.username),
+    ).toEqual(['juno', 'tamsin', 'oskar', 'bea']);
+    expect(body.remote.next).toMatchObject({
+      disabled: false,
+      episode: { episodeNumber: 5, seasonNumber: 3 },
+      label: 'Watched next episode',
+    });
+    expect(body.remote.stop).toMatchObject({
+      disabled: false,
+      label: 'Stopped watching',
+      latched: false,
+    });
+    expect(body.remote.snooze).toMatchObject({
+      disabled: false,
+      label: 'Snooze',
+      latched: false,
+      snoozedUntil: null,
+    });
     expect(body.progress.percent).toBe('46%');
     expect(
       body.progress.facts.map((fact: { text: string }) => fact.text),
@@ -62,6 +87,8 @@ describe('GET /api/app/series/:id/me', () => {
     expect(body.season).toBe(1);
     expect(body.progress.percent).toBe('0%');
     expect(body.progress.facts[0].text).toBe('0 of 47 watched');
+    // nothing tracked, never answered: the page asks "Seen The Bear before?"
+    expect(body.askFirstTracking).toBe(true);
     await expectContract('series-me', 'new', body);
   });
 

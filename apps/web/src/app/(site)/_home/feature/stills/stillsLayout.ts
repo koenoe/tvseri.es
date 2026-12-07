@@ -1,3 +1,5 @@
+import { STILLS_MAX } from '@/lib/home/stillsCopy';
+
 /**
  * How the episode stills are laid out, per count (the API sends 6 to 12:
  * every qualifying episode of a short season, the twelve best of a long
@@ -14,7 +16,6 @@
  * for seven).
  */
 export const STILLS_MIN = 6;
-export const STILLS_MAX = 12;
 
 /** The most common count: the placeholder's when the day's isn't known */
 export const STILLS_TYPICAL = 8;

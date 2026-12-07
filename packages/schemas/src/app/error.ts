@@ -18,6 +18,7 @@ export const AppErrorSchema = v.strictObject({
   error: v.picklist([
     'AccountGone',
     'Failed',
+    'InvalidRequest',
     'NotFound',
     'Unauthorized',
     'Unavailable',

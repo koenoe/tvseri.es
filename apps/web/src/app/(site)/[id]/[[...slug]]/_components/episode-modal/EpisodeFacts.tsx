@@ -58,18 +58,18 @@ const FACT_GHOST = cn(
   PULSE,
 );
 const TITLE_GHOST = cn(
-  'block h-[96px] w-[420px] max-w-full rounded-12 max-lg:h-8 max-lg:w-[220px]',
+  'block h-12 w-[320px] max-w-full rounded-12 lg:h-[96px] lg:w-[420px] max-[56rem]:h-8 max-[56rem]:w-[220px]',
   GHOST_FILL,
   PULSE,
 );
 
 /**
- * The show's logo above the facts, 220 × 36 on its left (desktop only). Not
- * over a picture, so not a title-art variant (`TitleArt`): the bare logo.
+ * The show's logo above the facts, 220 × 36 on its left (side-by-side only).
+ * Not over a picture, so not a title-art variant (`TitleArt`): the bare logo.
  */
 const EPISODE_LOGO: TitleLogoLook = {
   height: 36,
-  logo: 'h-9 w-[220px] object-contain object-left opacity-90 max-lg:hidden',
+  logo: 'h-7 w-[180px] object-contain object-left opacity-90 lg:h-9 lg:w-[220px] max-[56rem]:hidden',
   sizes: '220px',
   width: 220,
 };
@@ -101,7 +101,8 @@ function EpisodeFacts({
   const titleClasses = cn(
     titleSize(title),
     'm-0 text-balance font-bold leading-[0.92] tracking-[-0.045em]',
-    'max-lg:font-semibold max-lg:text-[24px] max-lg:leading-8 max-lg:tracking-normal',
+    'max-lg:min-[56rem]:text-[48px] max-lg:min-[56rem]:leading-[0.96] max-lg:min-[56rem]:tracking-[-0.03em]',
+    'max-[56rem]:font-semibold max-[56rem]:text-[24px] max-[56rem]:leading-8 max-[56rem]:tracking-normal',
   );
 
   return (
@@ -109,7 +110,7 @@ function EpisodeFacts({
       {logo ? (
         <TitleTreatmentLogo look={EPISODE_LOGO} src={logo} title={showTitle} />
       ) : null}
-      <MetaRow className="max-lg:gap-3">
+      <MetaRow className="max-[56rem]:gap-3">
         <MetaItem icon={seasonGlyph}>{season}</MetaItem>
         <MetaItem icon={tagGlyph}>{position}</MetaItem>
       </MetaRow>
@@ -127,8 +128,8 @@ function EpisodeFacts({
           {title}
         </h2>
       )}
-      <MetaRow className="max-lg:gap-3">
-        <MetaItem className="max-lg:hidden" icon={calendarGlyph}>
+      <MetaRow className="max-[56rem]:gap-3">
+        <MetaItem className="max-[56rem]:hidden" icon={calendarGlyph}>
           {loading ? <FactBar /> : formatAirDate(airDate)}
         </MetaItem>
         <MetaItem icon={clockGlyph}>
@@ -144,7 +145,7 @@ function EpisodeFacts({
 }
 
 // contrast-exempt: the greyed-out star, decorative
-const UNRATED_STAR = 'text-white/40 max-lg:size-3';
+const UNRATED_STAR = 'text-white/40 max-[56rem]:size-3';
 
 /**
  * Without one (IMDb has none, or the ratings read failed) the show page's
@@ -163,7 +164,7 @@ function Rating({ rating }: Readonly<{ rating: string | null }>) {
     <span className="inline-flex shrink-0 items-center gap-1.5 text-white/80">
       <Icon
         active
-        className="text-[#fde047] max-lg:size-3"
+        className="text-[#fde047] max-[56rem]:size-3"
         glyph={starGlyph}
         size={13}
       />

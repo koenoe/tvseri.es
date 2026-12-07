@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { promptDecision, shouldAskFirstTracking } from './shouldAsk';
+import { promptDecision, shouldAskFirstTracking } from './firstTracking';
 
 const prefs = { firstTrackingAnsweredAt: null, neverAskBefore: false };
 const fresh = { prefs, skipped: [], watched: {} };

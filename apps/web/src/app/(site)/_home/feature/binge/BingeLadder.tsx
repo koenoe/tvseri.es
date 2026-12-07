@@ -1,12 +1,11 @@
 'use client';
 
-import { plural } from '@tvseri.es/utils';
 import { AnimatePresence } from 'motion/react';
 import type { CSSProperties, ReactNode } from 'react';
-
 import FoldPresence from '@/components/motion/FoldPresence';
 import cn from '@/lib/cn';
-
+import { ladderNote, ladderTitle, TONIGHT_LABEL } from '@/lib/home/bingeCopy';
+import type { AxisTick, BingePlan, LadderRow } from '@/lib/home/bingePlan';
 import {
   BINGE_WELL,
   BINGE_WELL_HEAD,
@@ -20,10 +19,7 @@ import {
   LADDER_LABEL,
   LADDER_LINES,
   LADDER_ROW,
-  WELL_NOTE,
-  WELL_NOTE_GROUPED,
 } from './layout';
-import type { AxisTick, BingePlan, LadderRow } from './plan';
 
 /** The panel and its head: shared with the placeholder */
 export function LadderWell({
@@ -43,12 +39,6 @@ export function LadderWell({
 }
 
 /** "9 seasons, 186 episodes" */
-const wellTitle = (seasons: ReadonlyArray<number>) =>
-  `${plural(seasons.length, 'season')}, ${plural(
-    seasons.reduce((sum, count) => sum + count, 0),
-    'episode',
-  )}`;
-
 const percent = (share: number) => `${(share * 100).toFixed(2)}%`;
 
 /** A tick or line the narrower axis below xl leaves out */
@@ -149,15 +139,15 @@ export default function BingeLadder({
   const listLabel = plan.grouped
     ? 'When each group of seasons is done'
     : 'When each season is done';
-  const note = plan.grouped ? WELL_NOTE_GROUPED : WELL_NOTE;
+  const note = ladderNote(plan.grouped);
   return (
-    <LadderWell note={note} title={wellTitle(seasons)}>
+    <LadderWell note={note} title={ladderTitle(seasons)}>
       <div className="relative [--bar:8px] lg:[--bar:10px]">
         <div aria-hidden className={axis}>
           <span />
           <span className="relative">
             <span className="absolute top-0 left-0 text-[11px]/5 font-semibold text-white/80">
-              Tonight
+              {TONIGHT_LABEL}
             </span>
             {plan.ticks.map((tick) => {
               const at = { left: percent(tick.at) };

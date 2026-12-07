@@ -24,6 +24,7 @@ export const toTile = ({ episode, mark, record }: MarkedEpisode) => ({
   airDate: airDateOf(episode.airDate),
   airDateText: formatAirDate(episode.airDate ?? ''),
   code: episodeCode(episode),
+  description: episode.description ?? '',
   episodeNumber: episode.episodeNumber,
   mark,
   record: recordWords(mark, record),

@@ -7,10 +7,11 @@ import ButtonLink from '@/components/ui/button/ButtonLink';
 import { arrowRightGlyph } from '@/components/ui/icon/glyphs';
 import { pictureShade } from '@/components/ui/picture/pictureShade';
 import cn from '@/lib/cn';
+import type { FactCopy } from '@/lib/home/didYouKnowFacts';
+import { openLabel } from '@/lib/home/homeCopy';
 import showPath from '@/lib/routing/showPath';
 import { PICTURE_BLEED } from '../../pictureCard';
 import ShowMeta from '../ShowMeta';
-import type { FactCopy } from './facts';
 import { factFade } from './fade';
 import {
   FACT_BODY,
@@ -55,7 +56,7 @@ export default function FactSlide({
 }: Readonly<{ copy: FactCopy; fact: DidYouKnowFact }>) {
   const { series } = fact;
   const sentence = cn(FACT_SENTENCE, FACT_SENTENCE_ROOM);
-  const open = `Open ${series.title}`;
+  const open = openLabel(series.title);
   const href = showPath(series.id, series.slug);
   const shade = pictureShade(series.backdropColor);
   const fade = { '--fact-fade': factFade(copy.value) } as CSSProperties;

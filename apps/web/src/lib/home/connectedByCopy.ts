@@ -1,3 +1,6 @@
+/** Steps to the next of the day's chains */
+export const ANOTHER_PATH_LABEL = 'Another path';
+
 /** "Malcolm in the Middle to Better Call Saul, in 2 steps": every path is two */
 export const pathTitle = (from: string, to: string) =>
   `${from} to ${to}, in 2 steps`;
@@ -20,3 +23,7 @@ export const roleLine = (characters: ReadonlyArray<string>): string => {
     ? `${first}, in both`
     : `${first} · ${second}`;
 };
+
+/** A person's link name: "Bryan Cranston, Hal · Walter White", or the name alone */
+export const personLabel = (name: string, roles: string) =>
+  roles ? `${name}, ${roles}` : name;

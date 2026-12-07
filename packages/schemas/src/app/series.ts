@@ -1,5 +1,6 @@
 import * as v from 'valibot';
 
+import { ReturnEstimateSchema } from '../return-estimate';
 import { AppFactSchema, AppPersonSchema, AppSeasonToneSchema } from './parts';
 
 /**
@@ -103,6 +104,19 @@ export const AppSeriesSchema = v.strictObject({
     }),
   ),
   /**
+   * The Information block's Next season confidence meter and reason line
+   * (`NextSeason`): null when the series has no outlook or TMDB already
+   * dates the premiere
+   */
+  nextSeason: v.nullable(
+    v.strictObject({
+      /** null when there is no estimate (empty meter) */
+      confidence: v.nullable(ReturnEstimateSchema.entries.confidence),
+      /** "Low confidence · seasons 16–28 months apart" */
+      reason: v.string(),
+    }),
+  ),
+  /**
    * The hero's progress line signed out (a viewer's is `/series/:id/me`'s
    * `progress`): the empty bar and the series' size in the line's place.
    * One button: a press asks to sign in
@@ -165,6 +179,8 @@ export const AppSeriesSchema = v.strictObject({
   seasons: v.array(AppSeasonOptionSchema),
   slug: v.string(),
   title: v.string(),
+  /** Official site URL for Information's Links row (http(s) only); null without one */
+  website: v.nullable(v.string()),
 });
 
 export type AppSeries = v.InferOutput<typeof AppSeriesSchema>;

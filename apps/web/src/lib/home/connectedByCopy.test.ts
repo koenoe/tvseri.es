@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { pathTitle, roleLine } from './copy';
+import { pathTitle, personLabel, roleLine } from './connectedByCopy';
 
 describe('pathTitle', () => {
   it('names the two ends and the two steps', () => {
@@ -26,5 +26,14 @@ describe('roleLine', () => {
     expect(roleLine(['Hal', ''])).toBe('Hal');
     expect(roleLine(['', 'Walter White'])).toBe('Walter White');
     expect(roleLine([])).toBe('');
+  });
+});
+
+describe('personLabel', () => {
+  it('names the person, then their roles when they have any', () => {
+    expect(personLabel('Bryan Cranston', 'Hal · Walter White')).toBe(
+      'Bryan Cranston, Hal · Walter White',
+    );
+    expect(personLabel('Bryan Cranston', '')).toBe('Bryan Cranston');
   });
 });

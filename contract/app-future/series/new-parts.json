@@ -75,6 +75,7 @@
     "name": "Hulu",
     "silhouette": true
   },
+  "nextSeason": null,
   "progress": {
     "aired": 100,
     "airing": false,
@@ -150,6 +151,7 @@
   ],
   "slug": "the-bear",
   "title": "The Bear",
+  "website": "https://www.hulu.com/series/the-bear",
   "whereToWatch": {
     "logo": "https://assets.test/img/disney.png",
     "service": "Disney+"

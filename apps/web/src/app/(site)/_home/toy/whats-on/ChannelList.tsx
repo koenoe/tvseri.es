@@ -1,7 +1,7 @@
 'use client';
 
 import type { KeyboardEvent, ReactNode, Ref } from 'react';
-
+import { CHANNELS_LABEL } from '@/lib/home/whatsOn';
 import ChannelButton from './ChannelButton';
 import { CHANNELS } from './layout';
 
@@ -57,7 +57,7 @@ export default function ChannelList({
 
   return (
     <div
-      aria-label="Channels"
+      aria-label={CHANNELS_LABEL}
       className={CHANNELS}
       onKeyDown={onKeyDown}
       ref={ref}

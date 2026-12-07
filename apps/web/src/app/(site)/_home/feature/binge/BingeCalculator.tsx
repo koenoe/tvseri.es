@@ -1,8 +1,6 @@
 'use client';
 
-import { formatDuration, plural } from '@tvseri.es/utils';
 import { useId, useMemo, useState } from 'react';
-
 import ButtonLink from '@/components/ui/button/ButtonLink';
 import {
   arrowRightGlyph,
@@ -10,28 +8,26 @@ import {
 } from '@/components/ui/icon/glyphs';
 import MomentLabel from '@/components/ui/title/MomentLabel';
 import type { BingeChoice } from '@/lib/home/bingeChoices';
-import { FEATURE_TITLE } from '@/lib/home/homeCopy';
+import {
+  bingeLine,
+  DEFAULT_MODE,
+  DEFAULT_PER_NIGHT,
+} from '@/lib/home/bingeCopy';
+import {
+  landingLabel,
+  type NightsMode,
+  PER_NIGHT_OPTIONS,
+  type PerNight,
+  planBinge,
+} from '@/lib/home/bingePlan';
+import { FEATURE_TITLE, openLabel } from '@/lib/home/homeCopy';
 import showPath from '@/lib/routing/showPath';
 import { useLocalDay } from '@/lib/viewer/useLocalDay';
 import BingeControls from './BingeControls';
 import BingeHead from './BingeHead';
 import BingeHero from './BingeHero';
 import BingeLadder from './BingeLadder';
-import {
-  BINGE_CARD,
-  BINGE_INTRO,
-  BINGE_OPEN,
-  DEFAULT_MODE,
-  DEFAULT_PER_NIGHT,
-} from './layout';
-import {
-  landingLabel,
-  NIGHTS_OPTIONS,
-  type NightsMode,
-  PER_NIGHT_OPTIONS,
-  type PerNight,
-  planBinge,
-} from './plan';
+import { BINGE_CARD, BINGE_INTRO, BINGE_OPEN } from './layout';
 
 /**
  * Any day stands in until the viewer's is known: with Every night (the only
@@ -85,14 +81,9 @@ export default function BingeCalculator({
   const nextIndex = (selected + 1) % choices.length;
   const next = choices.length > 1 ? (choices[nextIndex] ?? null) : null;
   const showNext = () => setSelected(nextIndex);
-  const words = NIGHTS_OPTIONS.find((option) => option.mode === mode)?.words;
-  const facts = [
-    `${formatDuration(perNight * choice.runtime)} a night`,
-    words ?? '',
-    plural(plan.nights, 'night'),
-  ];
+  const facts = bingeLine({ mode, perNight, plan, runtime: choice.runtime });
   const href = showPath(choice.id, choice.slug);
-  const open = `Open ${choice.title}`;
+  const open = openLabel(choice.title);
   return (
     <section aria-labelledby={labelId} className={BINGE_CARD}>
       <div className={BINGE_INTRO}>

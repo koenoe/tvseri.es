@@ -12,14 +12,28 @@ import { describe, expect, it } from 'vitest';
  */
 const MODULES = {
   'components/remote/keys': () => import('@/components/remote/keys'),
+  'lib/home/archiveLine': () => import('@/lib/home/archiveLine'),
+  'lib/home/bingeChoices': () => import('@/lib/home/bingeChoices'),
+  'lib/home/bingeCopy': () => import('@/lib/home/bingeCopy'),
+  'lib/home/bingePlan': () => import('@/lib/home/bingePlan'),
+  'lib/home/connectedByCopy': () => import('@/lib/home/connectedByCopy'),
+  'lib/home/didYouKnowFacts': () => import('@/lib/home/didYouKnowFacts'),
   'lib/home/genres': () => import('@/lib/home/genres'),
   'lib/home/homeCopy': () => import('@/lib/home/homeCopy'),
   'lib/home/pickWhy': () => import('@/lib/home/pickWhy'),
   'lib/home/premiereFormat': () => import('@/lib/home/premiereFormat'),
   'lib/home/releaseLine': () => import('@/lib/home/releaseLine'),
+  'lib/home/showFacts': () => import('@/lib/home/showFacts'),
   'lib/home/slide': () => import('@/lib/home/slide'),
+  'lib/home/stillsCopy': () => import('@/lib/home/stillsCopy'),
+  'lib/home/versusCopy': () => import('@/lib/home/versusCopy'),
+  'lib/home/versusRows': () => import('@/lib/home/versusRows'),
+  'lib/home/viewerPaths': () => import('@/lib/home/viewerPaths'),
+  'lib/home/whatsOn': () => import('@/lib/home/whatsOn'),
+  'lib/home/whereSetCopy': () => import('@/lib/home/whereSetCopy'),
   'lib/marking/controlState': () => import('@/lib/marking/controlState'),
   'lib/marking/copy': () => import('@/lib/marking/copy'),
+  'lib/marking/firstTracking': () => import('@/lib/marking/firstTracking'),
   'lib/marking/history/chips': () => import('@/lib/marking/history/chips'),
   'lib/marking/history/status': () => import('@/lib/marking/history/status'),
   'lib/marking/recordStubText': () => import('@/lib/marking/recordStubText'),
@@ -40,6 +54,8 @@ const MODULES = {
   'lib/series/progress/progressMap': () =>
     import('@/lib/series/progress/progressMap'),
   'lib/series/showSummary': () => import('@/lib/series/showSummary'),
+  'lib/watchProviders/pickWhere': () =>
+    import('@/lib/watchProviders/pickWhere'),
 } as const;
 
 const SRC = path.resolve(import.meta.dirname, '..');

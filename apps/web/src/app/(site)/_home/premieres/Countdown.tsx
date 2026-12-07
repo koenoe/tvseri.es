@@ -8,6 +8,7 @@ import {
 import { arrowRightGlyph, calendarGlyph } from '@/components/ui/icon/glyphs';
 import TileLink from '@/components/ui/tile/TileLink';
 import MomentLabel from '@/components/ui/title/MomentLabel';
+import { COUNTDOWN_TITLE, openLabel } from '@/lib/home/homeCopy';
 import { countdownChip } from '@/lib/home/premiereFormat';
 import showPath from '@/lib/routing/showPath';
 import { MomentFrame } from '../feature/Moment';
@@ -18,9 +19,6 @@ import { COUNTDOWN_LABEL } from './countdownLayout';
 
 /** "Open": ButtonLink's look on the show's own link (`TileLink`) */
 const OPEN_BUTTON = buttonStyles({ size: 'sm' });
-
-/** The Countdown's name: the card's label and its placeholder's */
-export const COUNTDOWN_TITLE = 'Next big premiere';
 
 /**
  * Takes the feature slot when the nearest big premiere is 3 days away or less
@@ -55,7 +53,7 @@ export default function Countdown({
       href={firstHref}
     >
       <ButtonContent icon={arrowRightGlyph} iconSize={BUTTON_ICON_SIZE.sm}>
-        {`Open ${first.series.title}`}
+        {openLabel(first.series.title)}
       </ButtonContent>
     </TileLink>
   ) : null;

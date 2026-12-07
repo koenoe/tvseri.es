@@ -22,18 +22,21 @@ vi.mock('../../_data/region', () => ({
   getViewerRegion: async () => ({ region: 'GB', services: [] }),
 }));
 vi.mock('@/lib/series/pageLoaders', () => ({
-  loadContentRating: vi.fn(async () => '15'),
-}));
-vi.mock('@/lib/series/loaders', () => ({
-  loadWatchProviders: vi.fn(async () => [
-    { id: 337, logo: 'https://example.com/disney.png', name: 'Disney+' },
-  ]),
+  loadRatingAndWhere: vi.fn(async () => ({
+    rating: '15',
+    where: {
+      kind: 'stream',
+      logo: 'https://example.com/disney.png',
+      name: 'Disney+',
+      text: 'Disney+',
+    },
+  })),
 }));
 
 describe('RatingAndProvider', () => {
   it('draws the age rating and the provider logo at every width, with no "where to watch" line', async () => {
     const { container } = render(await RatingAndProvider({ seriesId: 1 }));
-    expect(screen.getByText('15')).toBeTruthy();
+    expect(screen.getByTitle('Rated 15').textContent).toBe('Rated 15');
     expect(screen.getByAltText(/Disney\+/)).toBeTruthy();
     expect(container.firstElementChild?.className).not.toContain('hidden');
     expect(container.textContent).not.toContain('JustWatch');

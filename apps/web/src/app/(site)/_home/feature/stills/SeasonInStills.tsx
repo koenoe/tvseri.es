@@ -7,7 +7,12 @@ import {
   variantFilmStripGlyph,
 } from '@/components/ui/icon/glyphs';
 import MomentLabel from '@/components/ui/title/MomentLabel';
-import { FEATURE_TITLE } from '@/lib/home/homeCopy';
+import { FEATURE_TITLE, openLabel } from '@/lib/home/homeCopy';
+import {
+  seasonFacts,
+  seasonInStills,
+  seasonStills,
+} from '@/lib/home/stillsCopy';
 import showPath from '@/lib/routing/showPath';
 import { PAGE_COLUMN } from '../../frame';
 import { MomentFrame } from '../Moment';
@@ -26,8 +31,6 @@ import {
 } from './layout';
 import SeasonPicture from './SeasonPicture';
 import StillTile from './StillTile';
-import { seasonFacts, stillLabel } from './stillsCopy';
-import { STILLS_MAX } from './stillsLayout';
 
 type Stills = Extract<Feature, Readonly<{ kind: 'stills' }>>;
 
@@ -45,17 +48,16 @@ export default function SeasonInStills({
   const base = showPath(series.id, series.slug);
   const seasonHref = `${base}?season=${season.seasonNumber}`;
   const facts = seasonFacts(season);
-  const open = `Open ${series.title}`;
-  const stills = feature.stills.slice(0, STILLS_MAX);
+  const open = openLabel(series.title);
+  const stills = seasonStills({
+    seasonNumber: season.seasonNumber,
+    seriesTitle: series.title,
+    stills: feature.stills,
+  });
   const grid = stillsGridStyles(stills.length);
   const tiles = stills.map((still, index) => ({
     href: `${seasonHref}&episode=${still.episodeNumber}`,
-    label: stillLabel({
-      episodeNumber: still.episodeNumber,
-      seasonNumber: season.seasonNumber,
-      seriesTitle: series.title,
-      title: still.title,
-    }),
+    label: still.label,
     number: still.episodeNumber,
     src: still.image,
     style: grid.tiles[index],
@@ -73,7 +75,7 @@ export default function SeasonInStills({
             <Link className={STILLS_HEADLINE_LINK} href={base}>
               {series.title}
             </Link>
-            , season {season.seasonNumber} in stills{' '}
+            , {seasonInStills(season.seasonNumber)}{' '}
             {facts ? (
               <em className={FACTS}>
                 <span className={STILLS_FACTS_DOT}>· </span>

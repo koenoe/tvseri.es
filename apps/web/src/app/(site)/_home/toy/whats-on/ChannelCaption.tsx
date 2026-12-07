@@ -5,6 +5,8 @@ import ButtonLink from '@/components/ui/button/ButtonLink';
 import { arrowRightGlyph } from '@/components/ui/icon/glyphs';
 import NetworkWordmark from '@/components/ui/network/NetworkWordmark';
 import TitleArt, { TitleArtFoot } from '@/components/ui/title/TitleArt';
+import { openLabel } from '@/lib/home/homeCopy';
+import { channelScreen } from '@/lib/home/whatsOn';
 import showPath from '@/lib/routing/showPath';
 import {
   ACTION_PAIR,
@@ -39,7 +41,7 @@ export default function ChannelCaption({
   return (
     <>
       <span className={CAPTION_TOP}>
-        <b className={CAPTION_CHANNEL}>CH {number}</b>
+        <b className={CAPTION_CHANNEL}>{channelScreen(number)}</b>
         <span className={CAPTION_SERVICE}>
           {network.wordmark ? (
             <NetworkWordmark
@@ -80,7 +82,7 @@ export default function ChannelCaption({
             size="sm"
             variant="primary"
           >
-            {`Open ${series.title}`}
+            {openLabel(series.title)}
           </ButtonLink>
           {networkHref ? (
             <ButtonLink

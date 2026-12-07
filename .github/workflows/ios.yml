@@ -43,16 +43,17 @@ jobs:
       # changes), or a push against the commit before it. A base it can't
       # find (a new branch) counts as a change. Until the app's first commit
       # lands there is nothing to build: a contract change on a branch
-      # without apps/ios is the one gap tolerated
+      # without the app is the one gap tolerated. The app is apps/ios/Core,
+      # not the folder: main carries apps/ios/DESIGN.md before the app
       - name: Did the app, its contract or this workflow change?
         id: diff
         env:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
         run: |
-          if [ ! -d apps/ios ]; then
+          if [ ! -d apps/ios/Core ]; then
             echo "ios=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::apps/ios isn't on this branch yet: nothing to build"
+            echo "::notice::the app (apps/ios/Core) isn't on this branch yet: nothing to build"
             exit 0
           fi
           if [ "$EVENT" = pull_request ]; then

@@ -6,6 +6,7 @@ import type {
   Rating,
   SeriesDetails,
   TvSeries,
+  WatchProvider,
 } from '@tvseri.es/schemas';
 import { cacheLife, cacheTag } from 'next/cache';
 
@@ -27,8 +28,10 @@ import {
   loadSeasonEpisodes,
   loadSeries,
   loadSeriesCredits,
+  loadWatchProviders,
 } from '@/lib/series/loaders';
 import type { ShowSeasonEpisodes } from '@/lib/series/seasonEpisodes';
+import { pickWhere, type Where } from '@/lib/watchProviders/pickWhere';
 
 /**
  * The show page's own cached reads, trimmed to what the page draws inside
@@ -192,7 +195,7 @@ export async function loadRating(
  * `GET /series/:id/content-rating?region=` ("15", "TV-MA"), per region. Read
  * in the viewer's region hole (request time), so a failure isn't cached.
  */
-export async function loadContentRating(
+async function loadContentRating(
   id: number,
   region: string,
 ): Promise<string | null> {
@@ -205,4 +208,21 @@ export async function loadContentRating(
     query: { region },
   });
   return rating || null;
+}
+
+/**
+ * The meta row's age rating and its one place to watch (`pickWhere`: the
+ * viewer's own service first, else the first that streams it) in a region,
+ * both read at once. Throws when either read fails.
+ */
+export async function loadRatingAndWhere(
+  id: number,
+  region: string,
+  services: ReadonlyArray<Pick<WatchProvider, 'id' | 'name'>>,
+): Promise<Readonly<{ rating: string | null; where: Where | null }>> {
+  const [rating, stream] = await Promise.all([
+    loadContentRating(id, region),
+    loadWatchProviders(id, region),
+  ]);
+  return { rating, where: pickWhere({ stream }, services) };
 }

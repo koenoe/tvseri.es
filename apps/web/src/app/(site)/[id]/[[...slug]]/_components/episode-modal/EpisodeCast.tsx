@@ -29,7 +29,7 @@ const GHOST = {
 } as const;
 
 const ghost = (count: number, size: string, look: keyof typeof GHOST) => {
-  const faceClasses = `${size} ${GHOST[look]} -mr-4 rounded-full max-lg:mr-0 max-lg:-ml-3 max-lg:size-[60px]`;
+  const faceClasses = `${size} ${GHOST[look]} -mr-4 rounded-full max-lg:size-[60px] max-[56rem]:mr-0 max-[56rem]:-ml-3`;
   return Array.from({ length: count }, (_, index) => (
     <span className={faceClasses} key={index} />
   ));
@@ -50,7 +50,7 @@ function FacesSkeleton({
       <span className="h-5 text-meta text-white/80">
         {look === 'failed' ? didNotLoad('The credits') : null}
       </span>
-      <div className="flex pr-4 pb-[46px] max-lg:pb-0 max-lg:pl-3">
+      <div className="flex pr-4 pb-6 lg:pb-[46px] max-[56rem]:pb-0 max-[56rem]:pl-3">
         {ghost(6, 'size-[88px]', look)}
       </div>
       <span className="h-5 max-lg:hidden" />

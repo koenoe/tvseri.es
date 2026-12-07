@@ -6,10 +6,10 @@ import { pictureShade } from '@/components/ui/picture/pictureShade';
 import { TitleArtShade } from '@/components/ui/title/TitleArt';
 import { titleArt } from '@/components/ui/title/titleArtSpec';
 import { TOY_TITLE } from '@/lib/home/homeCopy';
+import { channelLabel, channelNumber } from '@/lib/home/whatsOn';
 import landingPath from '@/lib/routing/landingPath';
 import ChannelCaption from './ChannelCaption';
 import ChannelMark from './ChannelMark';
-import { channelNumber } from './layout';
 import WhatsOnRemote from './WhatsOnRemote';
 
 const { backdrop: FEATURE_BACKDROP } = titleArt({ variant: 'feature' });
@@ -59,7 +59,7 @@ export default function WhatsOn({
     );
   });
   const rows = channels.map((channel, index) => ({
-    label: `Channel ${channelNumber(index)}, ${channel.network.name}: ${channel.series.title}`,
+    label: channelLabel(index, channel.network.name, channel.series.title),
     mark: <ChannelMark network={channel.network} />,
     network: channel.network.name,
     number: channelNumber(index),

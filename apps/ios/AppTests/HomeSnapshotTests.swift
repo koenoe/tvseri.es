@@ -127,9 +127,15 @@ private struct Shifted<Content: View>: View {
     let content: Content
 
     var body: some View {
-        content
-            .frame(height: height, alignment: .top)
-            .offset(y: -shift.y)
+        // An overlay on the window-sized clear view: the page hangs from
+        // the window's top (a taller root would be centred in it), and the
+        // window layout still measures the window, so the pose is right.
+        Color.clear
+            .overlay(alignment: .top) {
+                content
+                    .frame(height: height, alignment: .top)
+                    .offset(y: -shift.y)
+            }
     }
 }
 

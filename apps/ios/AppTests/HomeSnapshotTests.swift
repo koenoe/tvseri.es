@@ -34,7 +34,7 @@ struct HomeSnapshotTests {
                 try Data().write(to: folder.appending(path: "logs/started-\(name)"), options: .atomic)
                 SnapshotFrames.frames = [:]
                 let root = HomeRoot().environment(DemoServices.model(mode))
-                let (image, frames) = try await renderWholePage(root, in: pose)
+                let (image, frames) = try await renderWholePage(root, in: pose, loading: mode == .loading)
                 try #require(image.pngData()).write(to: folder.appending(path: "\(name)-sim.png"))
                 let points = frames.mapValues { [$0.minX, $0.minY, $0.width, $0.height] }
                 try JSONEncoder().encode(points).write(to: folder.appending(path: "\(name)-frames.json"))
@@ -83,12 +83,19 @@ struct HomeSnapshotTests {
     /// once and the frames are the page's own coordinates; the window shows
     /// one screen of it, shifted up a screen at a time (setting the scroll
     /// view's offset from outside doesn't stick under SwiftUI).
-    private func renderWholePage(_ view: some View, in pose: SnapshotWindow.Pose) async throws -> (UIImage, [String: CGRect]) {
+    private func renderWholePage(_ view: some View, in pose: SnapshotWindow.Pose, loading: Bool) async throws -> (UIImage, [String: CGRect]) {
         let shift = PageShift()
         let window = try SnapshotWindow.show(Shifted(shift: shift, height: Self.pageHeight, content: view), in: pose)
         defer { window.isHidden = true }
         try await Task.sleep(for: .milliseconds(1200))
-        let frames = SnapshotFrames.frames
+        // The page drawn: the loaded one's frames, or the placeholder's
+        // (a loaded page shows its placeholder first).
+        let prefix = "placeholder-"
+        let frames = Dictionary(uniqueKeysWithValues: SnapshotFrames.frames.compactMap { key, rect -> (String, CGRect)? in
+            let isPlaceholder = key.hasPrefix(prefix)
+            guard isPlaceholder == loading else { return nil }
+            return (isPlaceholder ? String(key.dropFirst(prefix.count)) : key, rect)
+        })
         let height = pose.size.height
         let bottom = (frames.values.map(\.maxY).max() ?? height) + 64
         let total = min(Self.pageHeight, max(height, bottom))

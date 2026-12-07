@@ -38,7 +38,7 @@ struct HomeScreen: View {
             } else {
                 // The real page on a placeholder answer: the first frame has
                 // the loaded page's boxes, so nothing moves when it lands.
-                page(.placeholder)
+                page(.placeholder, placeholder: true)
                     .placeholderState()
                     .transition(.opacity)
             }
@@ -47,22 +47,25 @@ struct HomeScreen: View {
         .animation(.easeOut(duration: 0.3), value: home == nil)
     }
 
-    private func page(_ home: Home) -> some View {
-        ScrollView {
+    /// `placeholder` only names the snapshot frames (the loading page's
+    /// are kept apart from the loaded one's).
+    private func page(_ home: Home, placeholder: Bool = false) -> some View {
+        let frame = placeholder ? "placeholder-" : ""
+        return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(home.drawnSections.enumerated()), id: \.offset) { index, section in
                     if section.kind == .spotlight {
                         // Signed out no personal rows follow (Home · states):
                         // sign-in lives on You and the tracking keys.
                         SpotlightCarousel(items: section.items, position: $spotlight, insets: insets)
-                            .recordsSnapshotFrame(section.kind.rawValue)
+                            .recordsSnapshotFrame(frame + section.kind.rawValue)
                     } else {
                         // Each section keeps its own horizontal margins: the
                         // header on the page margin, rows edge to edge.
                         HomeSectionView(section: section) {
                             Task { await load() }
                         }
-                        .recordsSnapshotFrame(section.kind.rawValue)
+                        .recordsSnapshotFrame(frame + section.kind.rawValue)
                         .padding(.top, gap(before: index, in: home))
                     }
                 }

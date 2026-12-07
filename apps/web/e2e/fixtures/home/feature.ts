@@ -67,7 +67,8 @@ const BINGE_SHOWS: ReadonlyArray<BingeShow> = [
   bingeShow({
     id: 60574,
     poster: 'ds_peaky_p.jpg',
-    runtime: 58,
+    // a mean, as the API sends it: not always whole minutes
+    runtime: 57.83,
     seasons: [6, 6, 6, 6, 6, 6],
     title: 'Peaky Blinders',
     year: '2013',

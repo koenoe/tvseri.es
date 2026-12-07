@@ -2375,7 +2375,7 @@
               }
             },
             {
-              "facts": "36 episodes · 34h 48m",
+              "facts": "36 episodes · 34h 42m",
               "open": "Open Peaky Blinders",
               "plans": [
                 {
@@ -2581,7 +2581,7 @@
                   },
                   "landing": "Nov 22",
                   "line": [
-                    "2h 54m a night",
+                    "2h 53m a night",
                     "every night",
                     "12 nights"
                   ],
@@ -2649,7 +2649,7 @@
                   },
                   "landing": "Nov 19",
                   "line": [
-                    "3h 52m a night",
+                    "3h 51m a night",
                     "every night",
                     "9 nights"
                   ],
@@ -2865,7 +2865,7 @@
                   },
                   "landing": "Nov 26",
                   "line": [
-                    "2h 54m a night",
+                    "2h 53m a night",
                     "weeknights",
                     "12 nights"
                   ],
@@ -2933,7 +2933,7 @@
                   },
                   "landing": "Nov 23",
                   "line": [
-                    "3h 52m a night",
+                    "3h 51m a night",
                     "weeknights",
                     "9 nights"
                   ],
@@ -3175,7 +3175,7 @@
                   },
                   "landing": "Dec 20",
                   "line": [
-                    "2h 54m a night",
+                    "2h 53m a night",
                     "weekends",
                     "12 nights"
                   ],
@@ -3249,7 +3249,7 @@
                   },
                   "landing": "Dec 12",
                   "line": [
-                    "3h 52m a night",
+                    "3h 51m a night",
                     "weekends",
                     "9 nights"
                   ],
@@ -3257,7 +3257,7 @@
                   "perNight": 4
                 }
               ],
-              "runtime": 58,
+              "runtime": 57.83,
               "seasons": [
                 6,
                 6,

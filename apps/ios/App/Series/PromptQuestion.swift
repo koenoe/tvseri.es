@@ -4,14 +4,19 @@ import SwiftUI
 /// series name is cut, never "Seen" or "before?", so the card keeps its
 /// width and Not now stays inside it. The server's question is split around
 /// the series' name; without the name in it, the whole question is cut at
-/// its end.
+/// its end. `wraps`: the whole question over as many lines as it needs
+/// (the largest text sizes).
 struct PromptQuestion: View {
     let question: String
     let title: String
+    var wraps = false
 
     var body: some View {
         Group {
-            if let parts {
+            if wraps {
+                Text(question)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if let parts {
                 HStack(spacing: 0) {
                     Text(parts.head).fixedSize()
                     Text(parts.name).truncationMode(.tail)
@@ -23,7 +28,7 @@ struct PromptQuestion: View {
         }
         .kitFont(.bodySm, weight: .semibold)
         .foregroundStyle(.white)
-        .lineLimit(1)
+        .lineLimit(wraps ? nil : 1)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(question)
         .accessibilityAddTraits(.isHeader)

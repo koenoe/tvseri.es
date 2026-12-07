@@ -4,7 +4,9 @@ import SwiftUI
 /// The whole description, from Read more (the web's `TextSheet`; Overlays ·
 /// Panels): titled Synopsis (with the series' name under it open wide),
 /// Close only, its paragraphs in `body` white/80, 16 apart, 16 under the
-/// bar's rule and 32 above the foot (the web's `PanelSheet`). The text runs
+/// bar's rule (the web's `PanelSheet`); the web's 32 pt foot is the sheet's
+/// own bottom inset (the home indicator's 34), which the system adds below
+/// a detent's height. The text runs
 /// in the page's own column, from the page margin to where the page's text
 /// ends, never wider than the system's readable width (`SynopsisColumn`),
 /// and the sheet is as tall as that text from its first frame, up to
@@ -32,7 +34,6 @@ struct SynopsisSheet: View {
                     .padding(.leading, leading)
                     .padding(.trailing, Spacing.s20)
                     .padding(.top, Self.top)
-                    .padding(.bottom, Self.foot)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -52,9 +53,8 @@ struct SynopsisSheet: View {
         .presentationDragIndicator(.visible)
     }
 
-    /// The web's `PanelSheet`: 16 under the header's rule, 32 at the foot.
+    /// The web's `PanelSheet`: 16 under the header's rule.
     static let top = Spacing.s16
-    static let foot = Spacing.s32
     /// The grabber and the inline bar above the text (the board's k-navbar
     /// at 56 under the grabber's 10).
     static let barHeight: CGFloat = 66
@@ -62,7 +62,7 @@ struct SynopsisSheet: View {
     /// The page's measure when it has one, so the first frame is the last;
     /// else the sheet's own (one more height once it's laid out).
     private var height: CGFloat {
-        if let column { return column.height + Self.top + Self.foot + Self.barHeight }
+        if let column { return column.height + Self.top + Self.barHeight }
         return measured > 0 ? measured + Self.barHeight : 0
     }
 

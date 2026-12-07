@@ -21,15 +21,25 @@ struct SeenBeforePrompt: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage("promptDismissed") private var dismissed = ""
 
     var body: some View {
         if model.phase != .signedIn, !isDismissed {
             VStack(alignment: .leading, spacing: Self.rowGap) {
-                HStack(spacing: Spacing.s12) {
-                    PromptQuestion(question: prompt.question, title: title)
-                    Spacer(minLength: 0)
-                    notNow
+                if typeSize.isAccessibilitySize {
+                    // At the largest sizes the question wraps whole and Not
+                    // now goes under it: one line would leave no name.
+                    VStack(alignment: .leading, spacing: Spacing.s4) {
+                        PromptQuestion(question: prompt.question, title: title, wraps: true)
+                        notNow.padding(.leading, -10)
+                    }
+                } else {
+                    HStack(spacing: Spacing.s12) {
+                        PromptQuestion(question: prompt.question, title: title)
+                        Spacer(minLength: 0)
+                        notNow.padding(.trailing, -10)
+                    }
                 }
                 ViewThatFits(in: .horizontal) {
                     EqualColumns(spacing: Self.answerGap) { answers }
@@ -70,9 +80,9 @@ struct SeenBeforePrompt: View {
         .disabled(model.isSigningIn)
     }
 
-    /// The web's 32 pt box beside the 24 pt question, its words on the
-    /// card's 16 pt inset (the box reaches 10 past it) and the row kept at
-    /// the question's height; a 44 pt target.
+    /// The web's 32 pt box beside the 24 pt question, the row kept at the
+    /// question's height, its words on the card's inset (the place lets the
+    /// box reach 10 past it); a 44 pt target.
     private var notNow: some View {
         Button {
             withAnimation(.snappy) { dismiss() }
@@ -88,7 +98,6 @@ struct SeenBeforePrompt: View {
         }
         .buttonStyle(.plain)
         .fixedSize()
-        .padding(.trailing, -10)
     }
 
     /// The dismissed series, as one comma-separated list of ids.

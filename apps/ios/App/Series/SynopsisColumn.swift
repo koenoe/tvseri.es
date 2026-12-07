@@ -7,7 +7,7 @@ import UIKit
 /// the synopsis' height at that width. The sheet presents at that height
 /// from its first frame (no fitted detent sizes an iPhone sheet: the
 /// iOS 27 SDK's `presentationSizing` acts only on form and page sheets).
-struct SynopsisColumn: Equatable {
+nonisolated struct SynopsisColumn: Equatable, Sendable {
     var minX: CGFloat
     var width: CGFloat
     var height: CGFloat

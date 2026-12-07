@@ -2,7 +2,7 @@
 
 import { memo, type PointerEvent, useCallback, useRef, useState } from 'react';
 import cn from '@/lib/cn';
-import { REDUCED_MOTION, WIDE_LG } from '@/lib/media/breakpoints';
+import { EPISODE_WIDE, REDUCED_MOTION } from '@/lib/media/breakpoints';
 import { matchesNow } from '@/lib/media/useMediaQuery';
 import type { RollBlock } from '@/lib/series/episodeCredits';
 import CreditBlocks from './CreditBlocks';
@@ -11,20 +11,20 @@ import CreditBlocks from './CreditBlocks';
 const PX_PER_SECOND = 30;
 
 /**
- * Below `lg` (phones and tablets, where the modal stacks) it is its own
- * scroller (no scroll chaining into the modal's).
+ * Below `56rem` (phones and portrait tablets, where the modal stacks) it is its
+ * own scroller (no scroll chaining into the modal's).
  */
 const ROLL_CLASSES =
-  'absolute top-16 right-12 bottom-16 w-[min(420px,calc(100%-820px))] min-w-[300px] overflow-hidden max-lg:static max-lg:mt-2 max-lg:min-h-[240px] max-lg:w-auto max-lg:min-w-0 max-lg:flex-1 max-lg:basis-0 max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:px-5 max-lg:[mask-image:linear-gradient(180deg,transparent_0,#000_32px,#000_calc(100%-32px),transparent_100%)] lg:[mask-image:linear-gradient(180deg,transparent_0%,#000_14%,#000_86%,transparent_100%)]';
+  'absolute top-12 right-8 bottom-12 w-[min(320px,calc(100%-520px))] min-w-[280px] overflow-hidden lg:top-16 lg:right-12 lg:bottom-16 lg:w-[min(420px,calc(100%-820px))] lg:min-w-[300px] max-[56rem]:static max-[56rem]:mt-2 max-[56rem]:min-h-[240px] max-[56rem]:w-auto max-[56rem]:min-w-0 max-[56rem]:flex-1 max-[56rem]:basis-0 max-[56rem]:overflow-y-auto max-[56rem]:overscroll-contain max-[56rem]:px-5 max-[56rem]:[mask-image:linear-gradient(180deg,transparent_0,#000_32px,#000_calc(100%-32px),transparent_100%)] min-[56rem]:[mask-image:linear-gradient(180deg,transparent_0%,#000_14%,#000_86%,transparent_100%)]';
 
 /** The phone's box once still: the list ends clear of the bottom fade */
-const STILL_LIST = 'max-lg:pb-8';
+const STILL_LIST = 'max-[56rem]:pb-8';
 
 /**
- * The desktop box when it never rolls (reduced motion): scrolled by hand
+ * The side-by-side box when it never rolls (reduced motion): scrolled by hand
  * instead of clipped, without chaining into the modal
  */
-const STILL_BOX = 'lg:overflow-y-auto lg:overscroll-contain';
+const STILL_BOX = 'min-[56rem]:overflow-y-auto min-[56rem]:overscroll-contain';
 
 /**
  * With reduced motion the list never rolls, at any width, so it is still
@@ -60,7 +60,7 @@ function CreditsRoll({
     }
     // One read at mount: half the doubled list is one pass.
     const pass = node.scrollHeight / 2;
-    if (!matchesNow(WIDE_LG)) {
+    if (!matchesNow(EPISODE_WIDE)) {
       const box = node.parentElement;
       if (!box || pass <= box.clientHeight) {
         setStill(true);
@@ -83,7 +83,7 @@ function CreditsRoll({
     );
     animation.current.finished.then(() => {
       settle();
-      if (!matchesNow(WIDE_LG)) {
+      if (!matchesNow(EPISODE_WIDE)) {
         setStill(true);
       }
     }, settle);
@@ -99,7 +99,7 @@ function CreditsRoll({
     const running = animation.current;
     const node = list.current;
     const box = node?.parentElement;
-    if (!running || !node || !box || matchesNow(WIDE_LG)) {
+    if (!running || !node || !box || matchesNow(EPISODE_WIDE)) {
       return;
     }
     const offset = -new DOMMatrixReadOnly(getComputedStyle(node).transform).m42;

@@ -25,19 +25,19 @@ type Props = Readonly<{
 }>;
 
 const LABEL =
-  'text-[11px] font-semibold uppercase leading-[normal] tracking-[0.16em] text-white/60 max-lg:leading-5 max-lg:tracking-[0.08em]';
+  'text-[11px] font-semibold uppercase leading-[normal] tracking-[0.16em] text-white/60 max-[56rem]:leading-5 max-[56rem]:tracking-[0.08em]';
 
 const PHOTO =
-  'block rounded-full border-2 border-white object-cover shadow-tile-deep transition-transform duration-180 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:scale-115 group-focus-visible:scale-115 group-focus-visible:outline-2 group-focus-visible:outline-white group-focus-visible:outline-offset-2 group-data-revealed:scale-115 max-lg:size-(--phone-face) max-lg:shadow-none';
+  'block rounded-full border-2 border-white object-cover shadow-tile-deep transition-transform duration-180 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:scale-115 group-focus-visible:scale-115 group-focus-visible:outline-2 group-focus-visible:outline-white group-focus-visible:outline-offset-2 group-data-revealed:scale-115 max-lg:min-[56rem]:size-[60px] max-[56rem]:size-(--phone-face) max-[56rem]:shadow-none';
 
 /**
- * Below `lg` no space is held under the faces, so a tapped face's name can
+ * Below `56rem` no space is held under the faces, so a tapped face's name can
  * land on the watch row: a tighter, darker shadow there keeps it readable
  */
 const EPISODE_CAPTION: Omit<FaceLook, 'photo' | 'sizes'> = {
   caption:
-    'pointer-events-none absolute top-[calc(100%+14px)] left-1/2 flex -translate-x-1/2 -translate-y-[15px] flex-col items-center gap-1 whitespace-nowrap text-center opacity-0 transition-[opacity,translate] duration-180 ease-[cubic-bezier(0.2,0.8,0.2,1)] [text-shadow:0_1px_8px_rgb(0_0_0/0.8)] group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 group-data-revealed:translate-y-0 group-data-revealed:opacity-100 max-lg:group-first:left-0 max-lg:group-first:translate-x-0 max-lg:group-first:items-start max-lg:group-last:right-0 max-lg:group-last:left-auto max-lg:group-last:translate-x-0 max-lg:group-last:items-end max-lg:[text-shadow:0_1px_2px_rgb(0_0_0/0.9),0_0_14px_rgb(0_0_0/0.95)]',
-  link: 'group relative z-0 -mr-4 flex flex-col items-center outline-none hover:z-10 focus-visible:z-10 data-revealed:z-10 max-lg:mr-0 max-lg:-ml-3',
+    'pointer-events-none absolute top-[calc(100%+14px)] left-1/2 flex -translate-x-1/2 -translate-y-[15px] flex-col items-center gap-1 whitespace-nowrap text-center opacity-0 transition-[opacity,translate] duration-180 ease-[cubic-bezier(0.2,0.8,0.2,1)] [text-shadow:0_1px_8px_rgb(0_0_0/0.8)] group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 group-data-revealed:translate-y-0 group-data-revealed:opacity-100 max-[56rem]:group-first:left-0 max-[56rem]:group-first:translate-x-0 max-[56rem]:group-first:items-start max-[56rem]:group-last:right-0 max-[56rem]:group-last:left-auto max-[56rem]:group-last:translate-x-0 max-[56rem]:group-last:items-end max-[56rem]:[text-shadow:0_1px_2px_rgb(0_0_0/0.9),0_0_14px_rgb(0_0_0/0.95)]',
+  link: 'group relative z-0 -mr-3 flex flex-col items-center outline-none hover:z-10 focus-visible:z-10 data-revealed:z-10 lg:-mr-4 max-[56rem]:mr-0 max-[56rem]:-ml-3',
   name: 'font-semibold text-[14px] leading-[18px]',
   role: 'text-[12px] text-white/65 leading-4',
   size: 88,
@@ -117,8 +117,8 @@ function EpisodeFaces({ className, label, people, size }: Props) {
   }
 
   const rowClasses = cn(
-    'flex pr-4 max-lg:pb-0 max-lg:pl-3',
-    size === 'large' ? 'pb-[46px]' : 'pb-10',
+    'flex pr-4 max-[56rem]:pb-0 max-[56rem]:pl-3',
+    size === 'large' ? 'pb-6 lg:pb-[46px]' : 'pb-10',
   );
   const look = size === 'large' ? GUEST_FACE : STARRING_FACE;
   // Phones: up to 60px, smaller so every face fits the width.
@@ -126,7 +126,7 @@ function EpisodeFaces({ className, label, people, size }: Props) {
     '--phone-face': `min(60px, calc((100vw - 40px + ${12 * (people.length - 1)}px) / ${people.length}))`,
   } as CSSProperties;
   const columnClasses = cn(
-    'mt-1.5 flex flex-col gap-3 max-lg:mt-2 max-lg:gap-2.5',
+    'mt-1.5 flex flex-col gap-2.5 lg:gap-3 max-[56rem]:mt-2',
     className,
   );
 

@@ -29,7 +29,7 @@ const PHONE_FADE: CSSProperties = {
 };
 
 const STILL_LAYER = cn(
-  'absolute inset-0 overflow-hidden max-lg:relative max-lg:h-[300px] max-lg:shrink-0',
+  'absolute inset-0 overflow-hidden max-[56rem]:relative max-[56rem]:h-[300px] max-[56rem]:shrink-0',
   PICTURE_SURFACE_LG,
 );
 
@@ -67,7 +67,8 @@ function useStepDirection(episode: EpisodeRef) {
   return seen;
 }
 
-const WORDS = 'flex w-full flex-col items-start gap-4 max-lg:gap-2.5';
+const WORDS =
+  'flex w-full flex-col items-start gap-3 lg:gap-4 max-[56rem]:gap-2.5';
 
 const FADE_IN = {
   animate: { opacity: 1 },
@@ -83,14 +84,15 @@ type Props = Readonly<{
 }>;
 
 /**
- * Below `lg` the side-by-side face doesn't fit (the roll keeps 300px, so the
- * title column would shrink to ~190px and its 104px title rise out of the
- * panel's top, out of scroll reach), so tablets take the stacked face too,
- * inside the centred panel, scrolling; the stub stays under the faces there
- * (the fixed bar is the phone sheet's: the same element, placed by CSS, so
- * crossing 640px never remounts it). Side by side, the column sits at the
- * bottom with `mt-auto`, not `bottom: 0`: in a short window it grows down from
- * the top and scrolls, instead of rising out of the panel.
+ * Below `56rem` (896px) the side-by-side face doesn't fit (the roll keeps
+ * 280px, so the title column and RecordStub would squeeze), so portrait
+ * tablets and phones take the stacked face, inside the centred panel,
+ * scrolling; the stub stays under the faces there (the fixed bar is the phone
+ * sheet's: the same element, placed by CSS, so crossing 640px never remounts
+ * it). From `56rem` (landscape foldables/tablets at ~900–1023px and desktop)
+ * it goes side by side, with the column sitting at the bottom with `mt-auto`,
+ * not `bottom: 0`: in a short window it grows down from the top and scrolls,
+ * instead of rising out of the panel.
  */
 export default function EpisodeView({
   contentRef,
@@ -120,10 +122,10 @@ export default function EpisodeView({
 
   return (
     <div
-      className="relative flex min-h-full flex-col max-lg:pb-8 max-sm:pb-[120px]"
+      className="relative flex min-h-full flex-col max-[56rem]:pb-8 max-sm:pb-[120px]"
       ref={contentRef}
     >
-      {/* the still and its dim: one layer from lg, where the panel's
+      {/* the still and its dim: one layer from 56rem, where the panel's
           rounded corners clip it (`PICTURE_SURFACE_LG`) */}
       <div className={STILL_LAYER}>
         <AnimatePresence>
@@ -144,20 +146,20 @@ export default function EpisodeView({
         </AnimatePresence>
         <span
           aria-hidden="true"
-          className="absolute inset-0 max-lg:hidden"
+          className="absolute inset-0 max-[56rem]:hidden"
           style={DIM_STYLE}
         />
         <span
           aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-[180px] lg:hidden"
+          className="absolute inset-x-0 bottom-0 h-[180px] min-[56rem]:hidden"
           style={PHONE_FADE}
         />
       </div>
       <m.div
-        className="relative flex flex-1 flex-col pt-16 max-lg:static max-lg:pt-0"
+        className="relative flex flex-1 flex-col pt-12 lg:pt-16 max-[56rem]:static max-[56rem]:pt-0"
         {...FADE_IN}
       >
-        <div className="relative mt-auto mb-11 ml-16 flex w-[min(740px,calc(100%-560px))] flex-col items-start gap-4 max-lg:mb-0 max-lg:ml-0 max-lg:-mt-[100px] max-lg:w-auto max-lg:gap-2.5 max-lg:px-5">
+        <div className="relative mt-auto mb-8 ml-10 flex w-[min(480px,calc(100%-392px))] flex-col items-start gap-3 lg:mb-11 lg:ml-16 lg:w-[min(740px,calc(100%-560px))] lg:gap-4 max-[56rem]:mb-0 max-[56rem]:ml-0 max-[56rem]:-mt-[100px] max-[56rem]:w-auto max-[56rem]:gap-2.5 max-[56rem]:px-5">
           {/* a step slides the episode's words the way you went, as the
               calendar's months do; the stub with the arrows stays put */}
           <PageSlide className={WORDS} direction={direction} pageKey={code}>

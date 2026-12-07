@@ -2,7 +2,7 @@
 
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { REDUCED_MOTION, WIDE_LG } from '@/lib/media/breakpoints';
+import { EPISODE_WIDE, REDUCED_MOTION } from '@/lib/media/breakpoints';
 import type { RollBlock } from '@/lib/series/episodeCredits';
 import CreditsRoll from './CreditsRoll';
 
@@ -55,7 +55,7 @@ afterEach(() => {
 });
 
 describe('CreditsRoll', () => {
-  it('below lg with reduced motion, is still from its first render and never rolls', () => {
+  it('below 56rem with reduced motion, is still from its first render and never rolls', () => {
     media(REDUCED_MOTION);
     const animate = stubAnimate();
     render(<CreditsRoll blocks={BLOCKS} />);
@@ -65,31 +65,31 @@ describe('CreditsRoll', () => {
     expect(animate).not.toHaveBeenCalled();
   });
 
-  it('below lg with reduced motion, its box scrolls by hand', () => {
+  it('below 56rem with reduced motion, its box scrolls by hand', () => {
     media(REDUCED_MOTION);
     stubAnimate();
     render(<CreditsRoll blocks={BLOCKS} />);
     expect(
       screen
         .getByRole('region', { name: 'Credits' })
-        .classList.contains('max-lg:overflow-y-auto'),
+        .classList.contains('max-[56rem]:overflow-y-auto'),
     ).toBe(true);
   });
 
-  it('from lg with reduced motion, never rolls and its box scrolls by hand', () => {
-    media(WIDE_LG, REDUCED_MOTION);
+  it('from 56rem with reduced motion, never rolls and its box scrolls by hand', () => {
+    media(EPISODE_WIDE, REDUCED_MOTION);
     const animate = stubAnimate();
     render(<CreditsRoll blocks={BLOCKS} />);
     expect(screen.getAllByTestId('list')).toHaveLength(1);
     expect(copies.rendered).toBe(0);
     expect(animate).not.toHaveBeenCalled();
     expect(screen.getByRole('region', { name: 'Credits' }).className).toContain(
-      'lg:overflow-y-auto',
+      'min-[56rem]:overflow-y-auto',
     );
   });
 
-  it('from lg, rolls the doubled list without reduced motion', () => {
-    media(WIDE_LG);
+  it('from 56rem, rolls the doubled list without reduced motion', () => {
+    media(EPISODE_WIDE);
     const animate = stubAnimate();
     render(<CreditsRoll blocks={BLOCKS} />);
     expect(screen.getByTestId('copy')).toBeTruthy();

@@ -82,6 +82,43 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
         public var title: String
     }
 
+    public struct ContentRating: Decodable, Sendable, Equatable {
+        /// Spoken: "Rated 15".
+        public var label: String
+        /// "15", "TV-MA": drawn in its outlined box.
+        public var value: String
+    }
+
+    public struct Provider: Decodable, Sendable, Equatable {
+        /// The tile's spoken name: "Disney+".
+        public var label: String
+        /// TMDB's square logo.
+        public var logo: String
+        public var name: String
+    }
+
+    public struct Progress: Decodable, Sendable, Equatable {
+        /// The aired share, 0–100 (100 unless a season airs).
+        public var aired: Double
+        /// A season airs: a tick at `aired`, the rest not aired.
+        public var airing: Bool
+        /// "47 episodes", "26h 51m in all": plain words joined by " · ".
+        public var facts: [String]
+        /// "Watch history: 47 episodes · 26h 51m in all".
+        public var label: String
+    }
+
+    public struct Prompt: Decodable, Sendable, Equatable {
+        public var finished: String
+        /// The card's spoken group name.
+        public var label: String
+        public var notNow: String
+        /// "Seen The Bear before?"
+        public var question: String
+        public var starting: String
+        public var upTo: String
+    }
+
     /// A fact of the hero's meta line, typed so the app picks its icon by
     /// kind (the web's `HeroMeta`), not by position.
     public struct MetaFact: Decodable, Sendable, Equatable {
@@ -143,6 +180,16 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
     /// The Information block, in the web's order.
     public var information: [Fact]
     public var keywords: [String]
+    /// The age rating in the request's region ("15", "TV-MA"); nil without
+    /// one, and in answers cached before it shipped.
+    public var contentRating: ContentRating?
+    /// The service it streams on in that region; nil where none does.
+    public var provider: Provider?
+    /// The hero's progress line signed out: the empty bar and the series'
+    /// size; nil in answers cached before it shipped.
+    public var progress: Progress?
+    /// "Seen The Bear before?" and its answers; nil before the premiere.
+    public var prompt: Prompt?
     /// nil without a network, and in answers cached before the field shipped.
     public var network: Network?
     public var recommendations: [Recommendation]
@@ -164,7 +211,9 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
 }
 
 extension Screen where Value == Series {
-    public static func series(_ id: Int) -> Screen {
-        Screen(key: "series-\(id)", path: "/api/app/series/\(id)", access: .public)
+    /// The series for everyone, its content rating and streaming service in
+    /// `region` (the device's, ISO 3166 alpha-2; the server falls back to US).
+    public static func series(_ id: Int, region: String) -> Screen {
+        Screen(key: "series-\(id)-\(region)", path: "/api/app/series/\(id)", access: .public, query: ["region": region])
     }
 }

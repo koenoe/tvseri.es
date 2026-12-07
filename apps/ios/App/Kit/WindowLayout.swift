@@ -15,6 +15,8 @@ nonisolated struct WindowLayout: Equatable {
     /// page margin: up to the fold band's leading edge. `nil` when the panes
     /// stack (closed, held tall).
     var leadingPane: CGFloat?
+    /// The window's own size, bars and keyboard included.
+    var size = CGSize(width: 466, height: 678)
 
     init() {}
 
@@ -26,6 +28,7 @@ nonisolated struct WindowLayout: Equatable {
     ///     the device reports one (`reservedRegions(kind: .division)`).
     init(size: CGSize, insets: EdgeInsets, foldBand: CGFloat?) {
         let window = CGSize(width: size.width + insets.leading + insets.trailing, height: size.height + insets.top + insets.bottom)
+        self.size = window
         pose = Pose(window)
         wide = window.width >= 768
         if pose == .wide {
@@ -41,6 +44,9 @@ extension EnvironmentValues {
     /// Open wide, the leading pane's width for content at the page margin
     /// (`WindowLayout.leadingPane`); `nil` when panes stack.
     @Entry var leadingPane: CGFloat?
+    /// The window's size (`WindowLayout.size`): shapes, not layout, read it
+    /// (the hero shade's side tint).
+    @Entry var windowSize = CGSize(width: 466, height: 678)
 }
 
 extension View {
@@ -59,6 +65,7 @@ private struct WindowLayoutReader: ViewModifier {
             .environment(\.pose, layout.pose)
             .environment(\.kitWide, layout.wide)
             .environment(\.leadingPane, layout.leadingPane)
+            .environment(\.windowSize, layout.size)
             // The root's own size: the window, which nothing inside can change.
             .onGeometryChange(for: WindowLayout.self) { proxy in
                 let band = proxy.reservedRegions(kind: .division, options: .includeInactive)

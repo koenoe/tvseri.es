@@ -20,7 +20,7 @@ final class EpisodeCreditsTests: XCTestCase {
     @MainActor
     func testAFingerScrollsTheCreditsToTheLastPersonClosed() {
         XCUIDevice.shared.orientation = .portrait
-        scrollToTheLastPerson()
+        scrollToTheLastPerson(pose: "closed")
     }
 
     /// The wide pose (the closed display on its side lays out wide): the
@@ -28,11 +28,11 @@ final class EpisodeCreditsTests: XCTestCase {
     @MainActor
     func testAFingerScrollsTheCreditsToTheLastPersonWide() {
         XCUIDevice.shared.orientation = .landscapeLeft
-        scrollToTheLastPerson()
+        scrollToTheLastPerson(pose: "wide")
     }
 
     @MainActor
-    private func scrollToTheLastPerson() {
+    private func scrollToTheLastPerson(pose: String) {
         let app = XCUIApplication()
         app.launchArguments = ["-TVSDemo", "signedOut", "-TVSOpenSeries", "153312", "-TVSOpenEpisode", "4:1"]
         app.launch()
@@ -49,22 +49,39 @@ final class EpisodeCreditsTests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.5)
         XCTAssertEqual(first.frame.minY, stopped.minY, accuracy: 1, "the credits moved without a finger")
 
-        // Then drags reach the last person and leave the list there.
-        for _ in 0..<12 where !(last.exists && credits.frame.contains(last.frame)) {
+        // Then drags reach the last person and leave the list there. Each
+        // drag's screen goes to the snapshot folder, and the first face's
+        // travel into the failure, so a stuck list shows why.
+        var travel: [Int] = [Int(first.frame.minY)]
+        shoot(pose, 0)
+        for step in 1...40 where !(last.exists && credits.frame.contains(last.frame)) {
             drag(credits)
+            travel.append(Int(first.frame.minY))
+            if step % 5 == 0 { shoot(pose, step) }
         }
-        XCTAssertTrue(last.exists && credits.frame.contains(last.frame), "drags never brought the last person into the credits box")
+        XCTAssertTrue(
+            last.exists && credits.frame.contains(last.frame),
+            "drags never brought the last person into the credits box; box \(credits.frame), first person's y per drag \(travel), last \(last.exists ? "\(last.frame)" : "missing")"
+        )
         let resting = settledFrame(of: last)
         Thread.sleep(forTimeInterval: 1.5)
         XCTAssertEqual(last.frame.minY, resting.minY, accuracy: 1, "the credits moved after the last drag")
+    }
+
+    /// The screen after a drag, into the runner's snapshot folder.
+    @MainActor
+    private func shoot(_ pose: String, _ step: Int) {
+        guard let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { return }
+        let url = URL(filePath: folder).appending(path: "credits-\(pose)-\(step).png")
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: url)
     }
 
     /// A slow drag up over the middle of the box, held at the end so it
     /// doesn't fling.
     @MainActor
     private func drag(_ element: XCUIElement) {
-        let from = element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
-        let to = element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        let from = element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
+        let to = element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
         from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
     }
 

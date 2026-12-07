@@ -23,7 +23,7 @@ struct SeriesPageTests {
     @Test func signedOutItLoadsTheSeriesThenItsFirstSeason() async throws {
         let h = Harness()
         try await answerContract(h)
-        let page = SeriesPage(id: 136315, model: h.model())
+        let page = SeriesPage(id: 136315, region: "GB", model: h.model())
 
         await page.load()
 
@@ -32,13 +32,16 @@ struct SeriesPageTests {
         #expect(page.season?.name == "Season 2") // the fixture's season answer
         let paths = await h.server.requests.compactMap { $0.url?.path() }
         #expect(paths == ["/api/app/series/136315", "/api/app/series/136315/seasons/1"])
+        // The device's region rides on the series request (rating, provider).
+        let query = await h.server.requests.first?.url?.query()
+        #expect(query == "region=GB")
     }
 
     @Test func aMembersWallCarriesTheirMarksFromTheirOwnSeason() async throws {
         let h = Harness()
         try await h.signIn()
         try await answerContract(h)
-        let page = SeriesPage(id: 136315, model: h.model())
+        let page = SeriesPage(id: 136315, region: "GB", model: h.model())
 
         await page.load()
 
@@ -51,7 +54,7 @@ struct SeriesPageTests {
     @Test func choosingASeasonLoadsItOnce() async throws {
         let h = Harness()
         try await answerContract(h)
-        let page = SeriesPage(id: 136315, model: h.model())
+        let page = SeriesPage(id: 136315, region: "GB", model: h.model())
         await page.load()
 
         await page.select(season: 2)
@@ -66,7 +69,7 @@ struct SeriesPageTests {
     @Test func aMissingSeriesSaysSo() async throws {
         let h = Harness()
         try await answerContract(h)
-        let page = SeriesPage(id: 1, model: h.model())
+        let page = SeriesPage(id: 1, region: "GB", model: h.model())
 
         await page.load()
 
@@ -77,7 +80,7 @@ struct SeriesPageTests {
     @Test func aFailedReadWithNothingKeptOffersTryAgain() async throws {
         let h = Harness()
         await h.server.failAPI(with: URLError(.notConnectedToInternet))
-        let page = SeriesPage(id: 136315, model: h.model())
+        let page = SeriesPage(id: 136315, region: "GB", model: h.model())
 
         await page.load()
 

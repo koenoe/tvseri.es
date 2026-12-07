@@ -53,7 +53,9 @@ struct SeriesContractTests {
         #expect(series.cast?.more == "+20")
         #expect(series.creators.map(\.name) == ["Christopher Storer"])
         #expect(series.imdb?.rating == Series.IMDb.Rating(value: "8.5", votes: "330K"))
-        #expect(series.seasons.first == Series.SeasonOption(name: "Season 1", number: 1, sub: "2022 · 8 episodes"))
+        #expect(series.seasons.first?.name == "Season 1")
+        #expect(series.seasons.first?.number == 1)
+        #expect(series.seasons.first?.sub == "2022 · 8 episodes")
         #expect(series.information.first == Series.Fact(label: "Original title", value: "The Bear"))
     }
 

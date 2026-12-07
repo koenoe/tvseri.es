@@ -7,6 +7,18 @@ import * as v from 'valibot';
  * server adds is an unknown value the app skips (`isAdditive`).
  */
 
+/**
+ * One fact of a meta line with its kind, for its icon: `date` the calendar
+ * ("2025", "Wed Nov 11", "Dec 2"), `seasons` the seasons icon ("5
+ * seasons", and a release or premiere's "Full season", "Season 4"),
+ * `genres` the tag ("Comedy", "Comedy, Drama"). A picklist: a kind a later
+ * server adds is one the app draws without an icon
+ */
+export const AppFactSchema = v.strictObject({
+  kind: v.picklist(['date', 'genres', 'seasons']),
+  text: v.string(),
+});
+
 /** A person as a list draws them: face, name, the role or character */
 export const AppPersonSchema = v.strictObject({
   id: v.number(),
@@ -40,6 +52,12 @@ export const AppRecordSchema = v.strictObject({
   text: v.string(),
 });
 
+/**
+ * A season's state in the season menu, as its colour: `done` the eye
+ * (watched), `pink` the airing day or the announced year, `default` the rest
+ */
+export const AppSeasonToneSchema = v.picklist(['default', 'done', 'pink']);
+
 /** An episode as a tile or row of the wall draws it */
 export const AppEpisodeTileSchema = v.strictObject({
   /** `YYYY-MM-DD` or '': an upcoming tile's countdown is the app's (`formatCountdown`) */
@@ -48,6 +66,8 @@ export const AppEpisodeTileSchema = v.strictObject({
   airDateText: v.string(),
   /** "S03E05" */
   code: v.string(),
+  /** The overview, two lines on a tile; '' without one */
+  description: v.string(),
   episodeNumber: v.number(),
   mark: AppEpisodeMarkSchema,
   /** The viewer's record (watched, skipped); null for the rest */

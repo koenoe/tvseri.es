@@ -1,0 +1,185 @@
+{
+  "art": {
+    "backdrop": "https://assets.test/img/ds_wire_bd.jpg",
+    "backdropColor": "#1d2733",
+    "logo": "",
+    "poster": "https://assets.test/img/ds_wire_p.jpg"
+  },
+  "cast": {
+    "faces": [
+      {
+        "id": 910001,
+        "image": "https://assets.test/img/ep_p_curtis.jpg",
+        "name": "Marguerite Voss",
+        "role": "Judge Halloran"
+      },
+      {
+        "id": 910002,
+        "image": "https://assets.test/img/ep_p_odenkirk.jpg",
+        "name": "Desmond Ayers",
+        "role": "Frank Mercer"
+      },
+      {
+        "id": 910003,
+        "image": "https://assets.test/img/ep_p_paulson.jpg",
+        "name": "Ines Calloway",
+        "role": "Dr. Ruth Okafor"
+      },
+      {
+        "id": 910004,
+        "image": "https://assets.test/img/ep_p_platt.jpg",
+        "name": "Walter Pruitt",
+        "role": "Gus Delaney"
+      },
+      {
+        "id": 910005,
+        "image": "https://assets.test/img/ep_p_colman.jpg",
+        "name": "Philippa Moore",
+        "role": "Aunt Hester"
+      }
+    ],
+    "label": "All cast and crew, 14 people",
+    "more": "+9"
+  },
+  "contentRating": {
+    "label": "Rated TV-MA",
+    "value": "TV-MA"
+  },
+  "creators": [
+    {
+      "id": 999248,
+      "name": "Priya Natarajan"
+    }
+  ],
+  "description": "A made-up drama about the families who run a ferry crossing and the café beside it. When the last boat of the season is cancelled, old secrets surface and a stranger arrives. As the winter storms close the harbour, the town has to decide who it trusts, and what it is willing to lose to keep the lights on.",
+  "facts": [
+    "2026",
+    "1 season",
+    "Drama"
+  ],
+  "id": 900005,
+  "imdb": {
+    "rating": {
+      "value": "8.1",
+      "votes": "52K"
+    },
+    "url": "https://www.imdb.com/title/tt9000005/"
+  },
+  "information": [
+    {
+      "label": "Original title",
+      "value": "Before the Premiere"
+    },
+    {
+      "label": "Status",
+      "value": "Returning"
+    },
+    {
+      "label": "Type",
+      "value": "Scripted"
+    },
+    {
+      "label": "Aired",
+      "value": "Nov 15, 2026 – present"
+    },
+    {
+      "label": "Country of origin",
+      "value": "United States"
+    },
+    {
+      "label": "Spoken languages",
+      "value": "English"
+    },
+    {
+      "label": "Episodes",
+      "value": "1 season · 6 episodes · 22–42 min"
+    },
+    {
+      "label": "Network",
+      "value": "Hulu"
+    }
+  ],
+  "keywords": [
+    "harbour town",
+    "family business",
+    "small town",
+    "ensemble cast",
+    "workplace",
+    "restaurant",
+    "rivalry",
+    "secrets",
+    "coming of age",
+    "night shift",
+    "ferry",
+    "inheritance"
+  ],
+  "meta": [
+    {
+      "kind": "date",
+      "text": "2026"
+    },
+    {
+      "kind": "seasons",
+      "text": "1 season"
+    },
+    {
+      "kind": "genres",
+      "text": "Drama"
+    }
+  ],
+  "network": {
+    "id": 453,
+    "logo": "https://assets.test/img/ep_logo_hulu.png",
+    "name": "Hulu",
+    "silhouette": true
+  },
+  "progress": {
+    "aired": 0,
+    "airing": true,
+    "facts": [
+      "6 episodes",
+      "S01 Sun Nov 15"
+    ],
+    "label": "Watch history: 6 episodes · S01 Sun Nov 15"
+  },
+  "prompt": null,
+  "provider": {
+    "label": "Hulu",
+    "logo": "https://assets.test/img/ep_logo_hulu.png",
+    "name": "Hulu"
+  },
+  "recommendations": [
+    {
+      "id": 76331,
+      "poster": "https://assets.test/img/ep_rec_succession.jpg",
+      "title": "Succession"
+    },
+    {
+      "id": 34307,
+      "poster": "https://assets.test/img/ep_rec_shameless.jpg",
+      "title": "Shameless"
+    },
+    {
+      "id": 2024,
+      "poster": "https://assets.test/img/ep_rec_sixfeet.jpg",
+      "title": "Six Feet Under"
+    },
+    {
+      "id": 94709,
+      "poster": "https://assets.test/img/ep_rec_afterlife.jpg",
+      "title": "After Life"
+    }
+  ],
+  "seasons": [
+    {
+      "label": "Season 1, coming 2026",
+      "name": "Season 1",
+      "number": 1,
+      "state": "2026",
+      "sub": "Announced",
+      "tone": "pink"
+    }
+  ],
+  "slug": "before-the-premiere",
+  "title": "Before the Premiere"
+}

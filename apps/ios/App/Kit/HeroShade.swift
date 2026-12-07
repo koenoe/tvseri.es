@@ -22,17 +22,11 @@ struct HeroShade: View {
     /// The hero's height; the ambient runs `reach` further.
     let height: CGFloat
 
+    @Environment(\.windowSize) private var window
+
     var body: some View {
-        // The box's width only sets the side tint's strength: read where it
-        // can't feed back into layout (a GeometryReader in an overlay).
-        Color.clear
-            .frame(height: height)
+        layers(HeroShadeRecipe(kind, height: height, window: window))
             .frame(maxWidth: .infinity)
-            .overlay(alignment: .top) {
-                GeometryReader { proxy in
-                    layers(HeroShadeRecipe(kind, size: CGSize(width: proxy.size.width, height: height)))
-                }
-            }
             .accessibilityHidden(true)
     }
 

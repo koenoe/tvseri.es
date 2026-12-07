@@ -24,6 +24,10 @@
     "label": "All cast and crew, 25 people",
     "more": "+20"
   },
+  "contentRating": {
+    "label": "Rated TV-MA",
+    "value": "TV-MA"
+  },
   "creators": [
     {
       "id": 298401,
@@ -51,6 +55,45 @@
     }
   ],
   "keywords": ["chicago, illinois", "restaurant", "group therapy"],
+  "meta": [
+    {
+      "kind": "date",
+      "text": "2022"
+    },
+    {
+      "kind": "seasons",
+      "text": "5 seasons"
+    },
+    {
+      "kind": "genres",
+      "text": "Drama, Comedy"
+    }
+  ],
+  "network": {
+    "id": 453,
+    "logo": "https://assets.test/img/ep_logo_hulu.png",
+    "name": "Hulu",
+    "silhouette": true
+  },
+  "progress": {
+    "aired": 100,
+    "airing": false,
+    "facts": ["47 episodes", "26h 51m in all"],
+    "label": "Watch history: 47 episodes · 26h 51m in all"
+  },
+  "prompt": {
+    "finished": "Finished it all",
+    "label": "Where are you in this series?",
+    "notNow": "Not now",
+    "question": "Seen The Bear before?",
+    "starting": "Just starting",
+    "upTo": "I’m up to…"
+  },
+  "provider": {
+    "label": "Hulu",
+    "logo": "https://assets.test/img/ep_logo_hulu.png",
+    "name": "Hulu"
+  },
   "recommendations": [
     {
       "id": 76331,
@@ -65,29 +108,44 @@
   ],
   "seasons": [
     {
+      "label": "Season 1, 8 episodes",
       "name": "Season 1",
       "number": 1,
-      "sub": "2022 · 8 episodes"
+      "state": "",
+      "sub": "2022 · 8 episodes",
+      "tone": "default"
     },
     {
+      "label": "Season 2, 10 episodes",
       "name": "Season 2",
       "number": 2,
-      "sub": "2023 · 10 episodes"
+      "state": "",
+      "sub": "2023 · 10 episodes",
+      "tone": "default"
     },
     {
+      "label": "Season 3, 10 episodes",
       "name": "Season 3",
       "number": 3,
-      "sub": "2024 · 10 episodes"
+      "state": "",
+      "sub": "2024 · 10 episodes",
+      "tone": "default"
     },
     {
+      "label": "Season 4, 10 episodes",
       "name": "Season 4",
       "number": 4,
-      "sub": "2025 · 10 episodes"
+      "state": "",
+      "sub": "2025 · 10 episodes",
+      "tone": "default"
     },
     {
+      "label": "Season 5, 9 episodes",
       "name": "Season 5",
       "number": 5,
-      "sub": "2026 · 9 episodes"
+      "state": "",
+      "sub": "2026 · 9 episodes",
+      "tone": "default"
     }
   ],
   "slug": "the-bear",

@@ -37,6 +37,7 @@ enum SnapshotArtwork {
         pictures += (series.cast?.faces ?? []).map { ($0.image, .face) }
         pictures += series.recommendations.map { ($0.poster, .poster) }
         if let network = series.network { pictures.append((network.logo, .logo)) }
+        if let provider = series.provider { pictures.append((provider.logo, .icon)) }
         for json in [DemoTulsaKingData.season1, DemoTulsaKingData.season4] {
             guard let season = try? decoder.decode(Season.self, from: Data(json.utf8)) else { continue }
             if let focus = season.focus { pictures.append((focus.episode.still, .card)) }

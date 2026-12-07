@@ -35,6 +35,7 @@
       "airDate": "2026-12-24",
       "airDateText": "Dec 24, 2026",
       "code": "S00E03",
+      "description": "Invented summary of episode 3: the crew gets ready for an unusually busy service while an old argument comes back to the table, and nobody can agree on what to cook for the night.",
       "episodeNumber": 3,
       "mark": "unaired",
       "record": null,
@@ -52,6 +53,7 @@
           "airDate": "2022-12-24",
           "airDateText": "Dec 24, 2022",
           "code": "S00E01",
+          "description": "Invented summary of episode 1: the crew gets ready for an unusually busy service while an old argument comes back to the table, and nobody can agree on what to cook for the night.",
           "episodeNumber": 1,
           "mark": "watched",
           "record": {
@@ -71,6 +73,7 @@
           "airDate": "2023-12-24",
           "airDateText": "Dec 24, 2023",
           "code": "S00E02",
+          "description": "Invented summary of episode 2: the crew gets ready for an unusually busy service while an old argument comes back to the table, and nobody can agree on what to cook for the night.",
           "episodeNumber": 2,
           "mark": "watched",
           "record": {

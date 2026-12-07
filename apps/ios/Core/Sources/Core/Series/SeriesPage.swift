@@ -15,6 +15,8 @@ public final class SeriesPage {
     }
 
     public let id: Int
+    /// The device's region, for the content rating and streaming service.
+    public let region: String
     public private(set) var series: Series?
     public private(set) var failure: Failure?
     public private(set) var selectedSeason: Int?
@@ -26,10 +28,11 @@ public final class SeriesPage {
     /// Seasons answered by the server on this visit.
     @ObservationIgnored private var fresh: Set<Int> = []
 
-    public init(id: Int, model: AppModel) {
+    public init(id: Int, region: String, model: AppModel) {
         self.id = id
+        self.region = region
         self.model = model
-        series = model.stored(.series(id))
+        series = model.stored(.series(id, region: region))
         if let series, let first = series.firstSeason {
             selectedSeason = first
             seasons[first] = model.stored(Self.season(first, of: id, model: model))
@@ -49,7 +52,7 @@ public final class SeriesPage {
     /// Loads the series, then the season the wall opens on.
     public func load() async {
         do {
-            series = try await model.load(.series(id))
+            series = try await model.load(.series(id, region: region))
             failure = nil
         } catch {
             if series == nil || error == .api(.notFound) {

@@ -1,4 +1,5 @@
 import Core
+import Foundation
 import SwiftUI
 
 /// A series page, pushed with a zoom out of the tile that opened it. It
@@ -21,7 +22,7 @@ struct SeriesScreen: View {
             }
         }
         .task(id: id) {
-            let page = page ?? SeriesPage(id: id, model: model)
+            let page = page ?? SeriesPage(id: id, region: Locale.current.region?.identifier ?? "US", model: model)
             self.page = page
             await page.load()
         }

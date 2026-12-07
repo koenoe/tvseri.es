@@ -50,7 +50,10 @@ struct PosterTile: View {
         NavigationLink(value: route) {
             Picture(poster, .poster, radius: pose.posterRadius, title: title)
                 .frame(width: pose.posterWidth)
-                .shadow(color: .black.opacity(0.7), radius: 12, y: 10)
+                // The web's soft tile shadow (`tile.css`: 0 10 15 −3 and
+                // 0 4 6 −4, black/10), not the deep one a few pages set.
+                .shadow(color: .black.opacity(0.1), radius: 7.5, y: 10)
+                .shadow(color: .black.opacity(0.1), radius: 3, y: 4)
         }
         .buttonStyle(TileButton())
         .seriesZoomSource(route)

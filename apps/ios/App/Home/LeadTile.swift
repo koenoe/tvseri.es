@@ -30,8 +30,8 @@ struct LeadTile: View {
         }
     }
 
-    /// `LeadMeta`: tag + the first genre, calendar + the premiere words; the
-    /// words alone in pink, as the board draws them.
+    /// `LeadMeta`: tag + the first genre, calendar + the premiere words in
+    /// light pink, icon and all, as production draws them.
     private var facts: [MetaItem] {
         var items: [MetaItem] = []
         let genre = tile.meta.map { $0.first { $0.kind == .genres }?.text } ?? tile.facts.first
@@ -39,7 +39,8 @@ struct LeadTile: View {
             items.append(MetaItem(text: genre, glyph: .tag13))
         }
         if !tile.label.isEmpty {
-            items.append(MetaItem(text: tile.label, glyph: .calendar13, wordsColor: .pinkLight))
+            // The whole item in light pink, icon too (MetaItem `tone="pink"`).
+            items.append(MetaItem(text: tile.label, glyph: .calendar13, color: .pinkLight))
         }
         return items
     }

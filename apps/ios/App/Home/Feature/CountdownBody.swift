@@ -73,7 +73,7 @@ struct CountdownBody: View {
     private var facts: [MetaItem] {
         var items: [MetaItem] = []
         if let day = premiere.facts.first {
-            items.append(MetaItem(text: day, glyph: .calendar13, wordsColor: .pinkLight))
+            items.append(MetaItem(text: day, glyph: .calendar13, color: .pinkLight))
         }
         if premiere.facts.count > 1 {
             items.append(MetaItem(text: premiere.facts[1], glyph: .season13))

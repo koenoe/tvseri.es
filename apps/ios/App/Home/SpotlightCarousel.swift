@@ -91,8 +91,9 @@ struct SpotlightCarousel: View {
             if let pageControl {
                 pageControl
                     .onGeometryChange(for: CGSize.self) { $0.size } action: { pagesSize = $0 }
-                    .padding(.leading, pose.spotlightCentred ? Spacing.page + insets.leading : 0)
-                    .padding(.trailing, pose.spotlightCentred ? Spacing.page + insets.trailing : Self.wideDotsInset + insets.trailing)
+                    // The overlay keeps the safe area (the bar's side) itself.
+                    .padding(.leading, pose.spotlightCentred ? Spacing.page : 0)
+                    .padding(.trailing, pose.spotlightCentred ? Spacing.page : Self.wideDotsInset)
                     .padding(.bottom, Self.dotsCentre(pose) - pagesSize.height / 2)
             }
         }

@@ -86,14 +86,20 @@ describe('GET /api/app/series/:id/seasons/:season/me', () => {
     expect(body.watched.heading).toBe('9 watched · 1 skipped');
     const [first, skipped, last] = body.watched.items;
     expect(first.stack.title).toBe('E01–E04 · watched');
-    expect(skipped.episode.record).toEqual({ at: null, text: 'Skipped' });
+    expect(skipped.episode.record).toEqual({
+      at: null,
+      source: null,
+      text: 'Skipped',
+    });
     expect(last.stack.title).toBe('E06–E10 · watched');
     expect(first.stack.episodes[2].record).toEqual({
       at: null,
+      source: null,
       text: 'Watched · don’t remember when',
     });
     expect(first.stack.episodes[0].record).toEqual({
       at: expect.any(Number),
+      source: null,
       text: 'Watched {when}',
     });
     expect(body.focus).toBeNull();

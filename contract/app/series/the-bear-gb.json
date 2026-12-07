@@ -156,6 +156,7 @@
     "question": "Seen The Bear before?"
   },
   "provider": {
+    "kind": "stream",
     "label": "Disney+",
     "logo": "https://assets.test/img/ep_prov_disney.png",
     "name": "Disney+"

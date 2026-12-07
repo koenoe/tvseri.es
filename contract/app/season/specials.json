@@ -58,7 +58,8 @@
           "mark": "watched",
           "record": {
             "at": 1671915600000,
-            "text": "Watched {when}"
+            "text": "Watched {when}",
+            "source": null
           },
           "runtime": "1h 2m",
           "seasonNumber": 0,
@@ -78,7 +79,8 @@
           "mark": "watched",
           "record": {
             "at": 1703536200000,
-            "text": "Watched {when}"
+            "text": "Watched {when}",
+            "source": null
           },
           "runtime": "1h 15m",
           "seasonNumber": 0,

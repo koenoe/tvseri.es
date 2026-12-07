@@ -172,7 +172,12 @@ function contentRatingOf(
 function providerOf(found: RatingAndWhere | null): AppSeries['provider'] {
   const where = found?.where;
   return where
-    ? { label: where.text, logo: where.logo, name: where.name }
+    ? {
+        kind: where.kind,
+        label: where.text,
+        logo: where.logo,
+        name: where.name,
+      }
     : null;
 }
 

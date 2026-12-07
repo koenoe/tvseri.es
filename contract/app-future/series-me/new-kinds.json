@@ -73,6 +73,7 @@
     ],
     "share": 46
   },
+  "provider": null,
   "remote": {
     "next": {
       "disabled": false,
@@ -80,6 +81,7 @@
         "episodeNumber": 5,
         "seasonNumber": 3
       },
+      "estimate": null,
       "label": "Watched next episode",
       "meta": "S03E05 · Children",
       "still": null

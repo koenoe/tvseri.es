@@ -74,6 +74,7 @@
   },
   "record": {
     "at": null,
+    "source": null,
     "text": "Not watched yet"
   },
   "runtime": "35m",

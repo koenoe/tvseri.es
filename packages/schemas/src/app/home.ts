@@ -6,7 +6,7 @@ import { AppFactSchema } from './parts';
  * A series as a Home row draws it. One shape for every row: a row reads
  * the fields it draws and the rest are empty ('' or []).
  */
-const AppHomeTileSchema = v.strictObject({
+export const AppHomeTileSchema = v.strictObject({
   /**
    * `YYYY-MM-DD`: the day a tile counts down to (a premiere's "Tonight",
    * "3 days"), which the app words by `countdownOf`

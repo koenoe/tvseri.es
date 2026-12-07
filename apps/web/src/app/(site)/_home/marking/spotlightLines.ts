@@ -1,24 +1,14 @@
 'use client';
 
-import type { SpotlightLine, SpotlightLines } from '@tvseri.es/schemas';
+import type { SpotlightLines } from '@tvseri.es/schemas';
 import { useCallback, useSyncExternalStore } from 'react';
 import * as v from 'valibot';
 
 import { readAs } from '@/lib/api/readAs';
+import { spotlightLineText } from '@/lib/home/spotlightLineText';
 import { useIsSignedIn } from '@/lib/marking/hooks';
 
-export function spotlightLineText(line: SpotlightLine): string {
-  switch (line.kind) {
-    case 'favorite':
-      return `Like ${line.title}, which you favourited`;
-    case 'finished':
-      return `Like ${line.title}, which you finished`;
-    case 'up-to-date':
-      return `Like ${line.title}, which you are up to date with`;
-    case 'top-rated':
-      return `Top rated in ${line.genre} that you haven’t seen`;
-  }
-}
+export { spotlightLineText };
 
 /**
  * `/api/me/spotlight-lines`. A line of a kind this page doesn't know yet

@@ -90,6 +90,12 @@
     ],
     "share": 46
   },
+  "provider": {
+    "kind": "yours",
+    "label": "On your Disney+",
+    "logo": "https://assets.test/img/ep_prov_disney.png",
+    "name": "Disney+"
+  },
   "remote": {
     "next": {
       "disabled": false,
@@ -97,6 +103,7 @@
         "episodeNumber": 5,
         "seasonNumber": 3
       },
+      "estimate": null,
       "label": "Watched next episode",
       "meta": "S03E05 · Children",
       "still": "https://assets.test/img/ep_s2e5.jpg"

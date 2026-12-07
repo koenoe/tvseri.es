@@ -1,7 +1,12 @@
 import * as v from 'valibot';
 
 import { ReturnEstimateSchema } from '../return-estimate';
-import { AppFactSchema, AppPersonSchema, AppSeasonToneSchema } from './parts';
+import {
+  AppFactSchema,
+  AppPersonSchema,
+  AppProviderSchema,
+  AppSeasonToneSchema,
+} from './parts';
 
 /**
  * A season in the season menu, the same for everyone: the state says
@@ -162,16 +167,7 @@ export const AppSeriesSchema = v.strictObject({
    * logo tile after the age rating (28pt, rounded 4), not a link; null
    * where nothing streams it (or it didn't load)
    */
-  provider: v.nullable(
-    v.strictObject({
-      /** The tile's spoken name and tooltip: "Disney+" */
-      label: v.string(),
-      /** TMDB's square logo URL */
-      logo: v.string(),
-      /** The service, plans folded: "Netflix", not "Netflix Standard with Ads" */
-      name: v.string(),
-    }),
-  ),
+  provider: v.nullable(AppProviderSchema),
   recommendations: v.array(
     v.strictObject({ id: v.number(), poster: v.string(), title: v.string() }),
   ),

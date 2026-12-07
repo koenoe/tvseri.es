@@ -43,6 +43,12 @@
     ],
     "share": 0
   },
+  "provider": {
+    "kind": "yours",
+    "label": "On your Disney+",
+    "logo": "https://assets.test/img/ep_prov_disney.png",
+    "name": "Disney+"
+  },
   "remote": {
     "next": {
       "disabled": false,
@@ -50,6 +56,7 @@
         "episodeNumber": 1,
         "seasonNumber": 1
       },
+      "estimate": null,
       "label": "Watched next episode",
       "meta": "S01E01 · System",
       "still": "https://assets.test/img/ep_s1e1.jpg"

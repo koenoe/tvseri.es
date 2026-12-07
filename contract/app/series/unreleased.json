@@ -145,6 +145,7 @@
   },
   "prompt": null,
   "provider": {
+    "kind": "stream",
     "label": "Hulu",
     "logo": "https://assets.test/img/ep_logo_hulu.png",
     "name": "Hulu"

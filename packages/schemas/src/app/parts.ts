@@ -39,6 +39,30 @@ export const AppEpisodeMarkSchema = v.picklist([
   'watched',
 ]);
 
+/** Where a watch from elsewhere came from (Plex, Netflix sync, Imported CSV) */
+const AppRecordSourceSchema = v.strictObject({
+  /** "Netflix sync", "Plex", "Imported CSV" */
+  label: v.string(),
+  /** TMDB square logo URL; null for CSV */
+  logo: v.nullable(v.string()),
+  /** "Netflix", "Plex", "Imported CSV" */
+  name: v.string(),
+});
+
+/**
+ * The service a series streams, rents or buys on, in a region (`pickWhere`).
+ * `yours`: one of the viewer's own services; `rent` / `buy`: dimmed.
+ */
+export const AppProviderSchema = v.strictObject({
+  kind: v.picklist(['buy', 'rent', 'stream', 'yours']),
+  /** The tile's spoken name and tooltip: "Disney+", "On your Paramount+" */
+  label: v.string(),
+  /** TMDB's square logo URL */
+  logo: v.string(),
+  /** The service, plans folded: "Netflix", not "Netflix Standard with Ads" */
+  name: v.string(),
+});
+
 /**
  * What the viewer did with an episode, in words. A dated watch says when
  * with `{when}`, the relative day the app words itself from `at` by the
@@ -49,6 +73,8 @@ export const AppEpisodeMarkSchema = v.picklist([
 export const AppRecordSchema = v.strictObject({
   /** Epoch ms of the watch, for `{when}`; null when the words are whole */
   at: v.nullable(v.number()),
+  /** Watch source when marked elsewhere (Plex, Netflix sync, CSV); null when marked here */
+  source: v.nullable(AppRecordSourceSchema),
   text: v.string(),
 });
 

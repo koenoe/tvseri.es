@@ -15,6 +15,7 @@ import type { ViewerContext } from '@/auth/viewerContext';
 import { bigKey, stopKey, waitKey } from '@/components/remote/keys';
 import type { RemoteEpisode } from '@/components/remote/types';
 import { isUnavailable } from '@/lib/cache/unavailable';
+import { estimateNote } from '@/lib/format/returnEstimate';
 import { shouldAskFirstTracking } from '@/lib/marking/firstTracking';
 import { nextEpisode, progressOf } from '@/lib/marking/progress';
 import { placeToStop, stoppedPlace } from '@/lib/marking/stop';
@@ -26,7 +27,7 @@ import {
   runtimesBySeason,
 } from '@/lib/series/episodes/panelRows';
 import { loadAiringBinge, loadRuntimes } from '@/lib/series/loaders';
-import { loadWallEpisodes } from '@/lib/series/pageLoaders';
+import { loadRatingAndWhere, loadWallEpisodes } from '@/lib/series/pageLoaders';
 import {
   NO_RUNTIMES,
   nextAirOf,
@@ -112,11 +113,18 @@ function remoteOf(
   const hasAired = counts.aired.length > 0;
   const finished = view.over && hasAired && nextUp === null;
   const nextToAir = nextAirOf(series);
+  const nextSeason =
+    series.nextSeason &&
+    'estimate' in series.nextSeason &&
+    series.nextSeason.estimate
+      ? estimateNote(series.nextSeason.season, series.nextSeason.estimate)
+      : undefined;
   const nextModel = bigKey({
     episodes,
     finished,
     hasAired,
     nextEpisode: nextUp,
+    nextSeason,
     nextToAir,
   });
 
@@ -181,6 +189,13 @@ function remoteOf(
             seasonNumber: nextModel.episode.seasonNumber,
           }
         : null,
+      estimate: nextModel.estimate
+        ? {
+            confidence: nextModel.estimate.confidence,
+            spoken: nextModel.estimate.spoken,
+            text: nextModel.estimate.text,
+          }
+        : null,
       label: nextModel.label,
       meta: nextModel.meta,
       still: nextModel.still,
@@ -209,6 +224,7 @@ function toAppSeriesMe(
   facts: Facts,
   circle: SeriesCircle | null = null,
   episodes: ReadonlyArray<RemoteEpisode> = [],
+  provider: AppSeriesMe['provider'] = null,
   now = Date.now(),
 ): AppSeriesMe {
   const show = toShowSummary(series, facts.binge);
@@ -224,7 +240,9 @@ function toAppSeriesMe(
   return {
     airedCount: counts.aired.length,
     allWatched:
-      counts.aired.length > 0 && counts.watched >= counts.aired.length,
+      counts.aired.length > 0 &&
+      counts.watched > 0 &&
+      counts.watched + counts.skipped >= counts.aired.length,
     askFirstTracking: shouldAskFirstTracking(view, true),
     circle: circlePeopleOf(circle),
     lists: {
@@ -237,6 +255,7 @@ function toAppSeriesMe(
       seasonNumber: nextUp.seasonNumber,
     },
     progress: lineOf(series, view, facts),
+    provider,
     remote: remoteOf(series, view, facts, nextUp, episodes, now),
     season: defaultSeasonNumber(show.seasons, nextUp) ?? 1,
     seasons: rows.map((row) => ({
@@ -250,28 +269,44 @@ function toAppSeriesMe(
   };
 }
 
-/** Loads the viewer's parts, circle, facts and next episode still for one series */
+/** Loads the viewer's parts, circle, facts, personalised provider and next episode still */
 export async function answerSeriesMe(
   viewer: ViewerContext,
   series: SeriesDetails,
+  fallbackRegion = 'US',
 ): Promise<AppSeriesMe> {
-  const [view, facts, circle] = await Promise.all([
+  const [view, facts, circle, user] = await Promise.all([
     viewerViewOf(viewer, series),
     seriesFactsOf(series),
     circleFor(viewer, series.id),
+    viewer.user().catch(() => null),
   ]);
+  const region = user?.country || fallbackRegion;
+  const services = user?.watchProviders ?? [];
   const nextUp = nextEpisode(view);
+  const [season, whereResult] = await Promise.all([
+    nextUp
+      ? loadWallEpisodes(series.id, nextUp.seasonNumber)
+      : Promise.resolve(null),
+    loadRatingAndWhere(series.id, region, services).catch(() => null),
+  ]);
   let episodes: ReadonlyArray<RemoteEpisode> = [];
-  if (nextUp) {
-    const season = await loadWallEpisodes(series.id, nextUp.seasonNumber);
-    if (season) {
-      episodes = season.episodes.map((episode) => ({
-        episodeNumber: episode.episodeNumber,
-        seasonNumber: nextUp.seasonNumber,
-        still: episode.stillImage || null,
-        title: episode.title || `Episode ${episode.episodeNumber}`,
-      }));
-    }
+  if (nextUp && season) {
+    episodes = season.episodes.map((episode) => ({
+      episodeNumber: episode.episodeNumber,
+      seasonNumber: nextUp.seasonNumber,
+      still: episode.stillImage || null,
+      title: episode.title || `Episode ${episode.episodeNumber}`,
+    }));
   }
-  return toAppSeriesMe(series, view, facts, circle, episodes);
+  const where = whereResult?.where;
+  const provider: AppSeriesMe['provider'] = where
+    ? {
+        kind: where.kind,
+        label: where.text,
+        logo: where.logo,
+        name: where.name,
+      }
+    : null;
+  return toAppSeriesMe(series, view, facts, circle, episodes, provider);
 }

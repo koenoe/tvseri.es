@@ -117,6 +117,7 @@ describe('GET /api/app/series/:id', () => {
     const body = await (await inRegion('136315', 'GB')).json();
     expect(body.contentRating).toEqual({ label: 'Rated 15', value: '15' });
     expect(body.provider).toEqual({
+      kind: 'stream',
       label: 'Disney+',
       logo: expect.stringMatching(/^https:\/\/.+ep_prov_disney\.png$/),
       name: 'Disney+',

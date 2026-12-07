@@ -9,8 +9,7 @@ import SwiftUI
 /// 44 pt button which, signed out, asks to sign in (the web's
 /// `promptSignIn`). The facts come from the server.
 struct ProgressLine: View {
-    /// "47 episodes", "26h 51m in all", as the server words them.
-    let facts: [String]
+    let progress: Series.Progress
 
     @Environment(AppModel.self) private var model
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
@@ -20,11 +19,23 @@ struct ProgressLine: View {
             Task { await model.signIn(with: webAuthenticationSession) }
         } label: {
             VStack(alignment: .leading, spacing: Spacing.s8) {
+                // Nothing watched: the empty track; a season airing marks
+                // where the aired part ends.
                 Capsule()
                     .fill(.white.opacity(0.12))
                     .frame(height: 4)
+                    .overlay(alignment: .leading) {
+                        if progress.airing {
+                            GeometryReader { proxy in
+                                Capsule()
+                                    .fill(.white.opacity(0.4))
+                                    .frame(width: 2, height: 8)
+                                    .offset(x: proxy.size.width * min(1, max(0, progress.aired / 100)) - 1, y: -2)
+                            }
+                        }
+                    }
                 HStack(spacing: Spacing.s4) {
-                    Text(facts.joined(separator: " · "))
+                    Text(progress.facts.joined(separator: " · "))
                         .kitFont(.meta)
                         .monospacedDigit()
                         .lineLimit(1)
@@ -38,6 +49,6 @@ struct ProgressLine: View {
         }
         .buttonStyle(.plain)
         .disabled(model.isSigningIn)
-        .accessibilityLabel(Text(verbatim: (["Watch history"] + [facts.joined(separator: " · ")]).filter { !$0.isEmpty }.joined(separator: ": ")))
+        .accessibilityLabel(progress.label)
     }
 }

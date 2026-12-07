@@ -78,6 +78,7 @@
               "airDate": "2023-06-22",
               "airDateText": "Jun 22, 2023",
               "code": "S02E01",
+              "description": "Invented summary of episode 1: the crew gets ready for an unusually busy service while an old argument comes back to the table, and nobody can agree on what to cook for the night.",
               "episodeNumber": 1,
               "mark": "watched",
               "record": {
@@ -93,6 +94,7 @@
               "airDate": "2023-06-22",
               "airDateText": "Jun 22, 2023",
               "code": "S02E02",
+              "description": "Invented summary of episode 2: the crew gets ready for an unusually busy service while an old argument comes back to the table, and nobody can agree on what to cook for the night.",
               "episodeNumber": 2,
               "mark": "watched",
               "record": {
@@ -108,6 +110,7 @@
               "airDate": "2023-06-22",
               "airDateText": "Jun 22, 2023",
               "code": "S02E03",
+              "description": "Invented summary of episode 3: the crew gets ready for an unusually busy service while an old argument comes back to the table, and nobody can agree on what to cook for the night.",
               "episodeNumber": 3,
               "mark": "unknown",
               "record": {
@@ -123,6 +126,7 @@
               "airDate": "2023-06-22",
               "airDateText": "Jun 22, 2023",
               "code": "S02E04",
+              "description": "Invented summary of episode 4: the crew gets ready for an unusually busy service while an old argument comes back to the table, and nobody can agree on what to cook for the night.",
               "episodeNumber": 4,
               "mark": "watched",
               "record": {
@@ -144,6 +148,7 @@
           "airDate": "2023-06-22",
           "airDateText": "Jun 22, 2023",
           "code": "S02E05",
+          "description": "Invented summary of episode 5: the crew gets ready for an unusually busy service while an old argument comes back to the table, and nobody can agree on what to cook for the night.",
           "episodeNumber": 5,
           "mark": "skipped",
           "record": {
@@ -167,6 +172,7 @@
               "airDate": "2023-06-22",
               "airDateText": "Jun 22, 2023",
               "code": "S02E06",
+              "description": "Invented summary of episode 6: the crew gets ready for an unusually busy service while an old argument comes back to the table, and nobody can agree on what to cook for the night.",
               "episodeNumber": 6,
               "mark": "watched",
               "record": {
@@ -182,6 +188,7 @@
               "airDate": "2023-06-22",
               "airDateText": "Jun 22, 2023",
               "code": "S02E07",
+              "description": "Invented summary of episode 7: the crew gets ready for an unusually busy service while an old argument comes back to the table, and nobody can agree on what to cook for the night.",
               "episodeNumber": 7,
               "mark": "watched",
               "record": {
@@ -197,6 +204,7 @@
               "airDate": "2023-06-22",
               "airDateText": "Jun 22, 2023",
               "code": "S02E08",
+              "description": "Invented summary of episode 8: the crew gets ready for an unusually busy service while an old argument comes back to the table, and nobody can agree on what to cook for the night.",
               "episodeNumber": 8,
               "mark": "watched",
               "record": {
@@ -212,6 +220,7 @@
               "airDate": "2023-06-22",
               "airDateText": "Jun 22, 2023",
               "code": "S02E09",
+              "description": "Invented summary of episode 9: the crew gets ready for an unusually busy service while an old argument comes back to the table, and nobody can agree on what to cook for the night.",
               "episodeNumber": 9,
               "mark": "watched",
               "record": {
@@ -227,6 +236,7 @@
               "airDate": "2023-06-22",
               "airDateText": "Jun 22, 2023",
               "code": "S02E10",
+              "description": "Invented summary of episode 10: the crew gets ready for an unusually busy service while an old argument comes back to the table, and nobody can agree on what to cook for the night.",
               "episodeNumber": 10,
               "mark": "watched",
               "record": {

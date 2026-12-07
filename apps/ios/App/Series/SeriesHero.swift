@@ -57,6 +57,7 @@ private struct HeroBlock: View {
 
     @Environment(\.pose) private var pose
     @Environment(\.leadingPane) private var leadingPane
+    @Environment(\.kitWide) private var kitWide
     @Environment(AppModel.self) private var model
     @State private var contentWidth: CGFloat = 0
 
@@ -97,13 +98,15 @@ private struct HeroBlock: View {
         }
     }
 
-    /// The rating left and the circles right; without a rating (none, or its
-    /// read failed) the circles start at the left edge (`HERO_RATING_CELL`).
+    /// The web's `HERO_ACTIONS_ROW`: closed and held tall the rating left
+    /// and the circles right; open wide (the web's md) the circles 48 after
+    /// the rating. Without a rating (none, or its read failed) the circles
+    /// start at the left edge (`HERO_RATING_CELL`).
     private var ratingAndCircles: some View {
-        HStack(spacing: Spacing.s16) {
+        HStack(spacing: kitWide ? Spacing.s48 : Spacing.s16) {
             if let rating = series.imdb?.rating {
                 IMDbRating(rating: rating)
-                Spacer(minLength: 0)
+                if !kitWide { Spacer(minLength: 0) }
             }
             HeroCircles()
         }

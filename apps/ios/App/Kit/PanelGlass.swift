@@ -4,18 +4,16 @@ import SwiftUI
 /// panel of the series page's content layer, the Seen-before card and the
 /// cast's "+N" circle, so the page's glass reads as one material. Not Liquid
 /// Glass (that stays on the floating layer): the standard ultra-thin
-/// material under the web's white/9. Reduce Transparency draws it solid,
-/// DESIGN.md's glass fallback (#2a2f30).
+/// material under the web's white/9, which scored closest to the web's own
+/// formula (blur 14, then 9% white) over bright and dark art, against the
+/// plain and the light material (7 Dec snapshots). Reduce Transparency
+/// draws it solid, DESIGN.md's glass fallback (#2a2f30).
 struct PanelGlass: ViewModifier {
     enum Look: Hashable {
         /// The material and its tint; solid with Reduce Transparency.
         case automatic
         /// Always solid: Reduce Transparency's look, for its snapshot.
         case solid
-        #if DEBUG
-        /// The snapshots' candidates and the bare art they're scored on.
-        case plainMaterial, lightMaterial, none
-        #endif
     }
 
     let shape: AnyShape
@@ -34,15 +32,6 @@ struct PanelGlass: ViewModifier {
                 .overlay(shape.fill(.white.opacity(0.09)))
         case .solid:
             shape.fill(Self.solid)
-        #if DEBUG
-        case .plainMaterial:
-            shape.fill(.ultraThinMaterial)
-        case .lightMaterial:
-            shape.fill(.ultraThinMaterial)
-                .environment(\.colorScheme, .light)
-        case .none:
-            EmptyView()
-        #endif
         }
     }
 

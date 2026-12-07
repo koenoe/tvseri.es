@@ -8,10 +8,9 @@ extension WindowSuites {
     /// The hero's first screen for the web-vs-app pairs (the Seen-before
     /// card, the progress line, the rating and circles) on production's
     /// recorded answers: Stick and South Park on bright art, Nocturne on
-    /// dark, per Duo pose (`hero-<series>-<pose>.png`). Then the card's
-    /// material candidates held tall over both kinds of art, with the bare
-    /// art they're scored on and Reduce Transparency's solid look
-    /// (`prompt-look-<look>-<series>.png`). Writes to `SNAPSHOT_DIR`;
+    /// dark, per Duo pose (`hero-<series>-<pose>.png`). Then the card held
+    /// tall under Reduce Transparency's solid look
+    /// (`prompt-solid-<series>.png`). Writes to `SNAPSHOT_DIR`;
     /// skipped without it.
     @MainActor
     struct HeroPairSnapshotTests {
@@ -37,17 +36,12 @@ extension WindowSuites {
         }
 
         @Test(.enabled(if: folder != nil))
-        func theCardsMaterialCandidates() async throws {
+        func theCardUnderReduceTransparency() async throws {
             let folder = try Self.output()
-            let looks: [(name: String, look: PanelGlass.Look)] = [
-                ("chosen", .automatic), ("plain", .plainMaterial), ("light", .lightMaterial), ("bare", .none), ("solid", .solid),
-            ]
             for series in Self.series where series.name != "stick" {
                 await SnapshotArtwork.recorded(series.answer)
-                for look in looks {
-                    let image = try await Self.render(series.id, in: SnapshotWindow.tall, look: look.look)
-                    try #require(image.pngData()).write(to: folder.appending(path: "prompt-look-\(look.name)-\(series.name).png"))
-                }
+                let image = try await Self.render(series.id, in: SnapshotWindow.tall, look: .solid)
+                try #require(image.pngData()).write(to: folder.appending(path: "prompt-solid-\(series.name).png"))
             }
         }
 

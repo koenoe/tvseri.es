@@ -58,10 +58,10 @@ private struct Pixels {
     private let bytes: [UInt8]
 
     init(_ image: CGImage) throws {
-        width = image.width
-        height = image.height
-        var bytes = [UInt8](repeating: 0, count: width * height * 4)
-        let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
+        let width = image.width
+        let height = image.height
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
             guard let context = CGContext(
                 data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
                 space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
@@ -70,7 +70,9 @@ private struct Pixels {
             return true
         }
         try #require(drawn)
-        self.bytes = bytes
+        self.width = width
+        self.height = height
+        bytes = pixels
     }
 
     /// The red level of every lit pixel (above the black ground) in the

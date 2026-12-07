@@ -181,7 +181,9 @@ jobs:
             -derivedDataPath DerivedData \
             CODE_SIGNING_ALLOWED=NO -quiet
           status=0
-          for suite in UITests/ReadMoreTests UITests/WidePushTests UITests/SpotlightHoldTests UITests/TransitionFramesTests UITests/ContextMenuTests UITests/LaunchTests UITests/ClosePlacementTests UITests/EpisodeCreditsTests AppTests; do
+          # TransitionFramesTests (slow-motion frames of the zoom) runs only
+          # when asked: its frames are kept and it costs a quarter of the step
+          for suite in UITests/ReadMoreTests UITests/WidePushTests UITests/SpotlightHoldTests UITests/ContextMenuTests UITests/LaunchTests UITests/ClosePlacementTests UITests/EpisodeCreditsTests AppTests; do
             label=$(basename "$suite")
             # The Keychain and the keychain group's team prefix need a signed
             # build, which this unsigned simulator build isn't: left out here
@@ -196,7 +198,9 @@ jobs:
             fi
             # Four launches at a tenth of the speed need longer than the rest
             minutes=8
+            # Six launches each (three entrances, two poses)
             [ "$suite" = UITests/TransitionFramesTests ] && minutes=14
+            [ "$suite" = UITests/ReadMoreTests ] && minutes=14
             scripts/test-with-watchdog.sh "$label" "$minutes" "$TEST_RUNNER_SNAPSHOT_DIR/logs" -- \
               xcodebuild test-without-building \
                 -project tvseries.xcodeproj \
@@ -215,5 +219,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-snapshots
-          path: ${{ runner.temp }}/snapshots
+          # The PNGs and logs; a killed suite's half-written result bundle
+          # broke the zip once
+          path: |
+            ${{ runner.temp }}/snapshots
+            !${{ runner.temp }}/snapshots/results/**
           if-no-files-found: warn

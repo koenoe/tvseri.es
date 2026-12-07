@@ -34,11 +34,15 @@ struct TitleArt: View {
     var lines: Int?
     /// The logo's decoded size in pixels, so a place can follow its ratio.
     var onLoad: ((CGSize) -> Void)?
+    /// The written title centred in its box (the web's phone Spotlight,
+    /// `justify-center`); bottom-left otherwise.
+    var centred = false
 
     /// The logo that failed, so a new one gets its own try.
     @State private var failedLogo: String?
 
-    init(logo: String, title: String, variant: Variant, box: CGSize, lines: Int? = nil, onLoad: ((CGSize) -> Void)? = nil) {
+    init(logo: String, title: String, variant: Variant, box: CGSize, lines: Int? = nil, centred: Bool = false, onLoad: ((CGSize) -> Void)? = nil) {
+        self.centred = centred
         self.logo = logo
         self.title = title
         self.variant = variant
@@ -54,14 +58,14 @@ struct TitleArt: View {
                     .kitFont(variant.token)
                     .foregroundStyle(.white)
                     .lineLimit(lines)
-                    .multilineTextAlignment(.leading)
+                    .multilineTextAlignment(centred ? .center : .leading)
                     // The display face shrinks into its box before it cuts.
                     .minimumScaleFactor(variant == .hero ? 0.4 : 1)
             } else {
                 Picture(logo, .logo, onLoad: onLoad) { failedLogo = logo }
             }
         }
-        .frame(width: box.width, height: box.height, alignment: .bottomLeading)
+        .frame(width: box.width, height: box.height, alignment: centred ? .bottom : .bottomLeading)
         // The web's drop-shadow(0 2px 12px black/45) under tile and card logos.
         .shadow(color: .black.opacity(variant == .hero ? 0 : 0.45), radius: 6, y: 2)
         .accessibilityElement()

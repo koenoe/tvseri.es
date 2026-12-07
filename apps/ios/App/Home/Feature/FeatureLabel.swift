@@ -11,7 +11,8 @@ struct FeatureLabel: View {
     var body: some View {
         HStack(spacing: Spacing.iconGap) {
             if let glyph {
-                GlyphIcon(glyph: glyph, textStyle: .footnote)
+                // The board's 14 pt label icon, scaling with the subheadline style.
+                GlyphIcon(glyph: glyph, textStyle: .subheadline)
                     .accessibilityHidden(true)
             }
             Text(verbatim: title)
@@ -25,14 +26,15 @@ struct FeatureLabel: View {
 }
 
 extension Home.Feature.Kind {
-    /// The web's label icons (`MomentLabel` glyphs): archive's clock, the
-    /// countdown's calendar. Did you know's info and the stills' film strip
-    /// have no `Glyph` yet, so they draw none until the set gains them.
+    /// The web's label icons (`MomentLabel` glyphs).
     var labelGlyph: Glyph? {
         switch self {
         case .archive: .clock13
         case .countdown: .calendar13
-        case .didYouKnow, .stills, .binge, .unknown: nil
+        case .didYouKnow: .info14
+        case .stills: .variantFilmStrip14
+        case .binge: .variantHourglass14
+        case .unknown: nil
         }
     }
 }

@@ -1,3 +1,4 @@
+import Artwork
 import Core
 import SwiftUI
 
@@ -54,13 +55,26 @@ private struct HeroBlock: View {
 
     @Environment(\.pose) private var pose
     @Environment(\.leadingPane) private var leadingPane
+    @Environment(AppModel.self) private var model
     @State private var contentWidth: CGFloat = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s12) {
             Group {
                 TitleTreatment(series: series)
-                HeroFacts(series: series)
+                // The facts left, the age rating and the service right
+                // (the board's meta row, `justify-between`).
+                HStack(spacing: Spacing.s16) {
+                    HeroFacts(series: series)
+                    Spacer(minLength: 0)
+                    RatingAndProvider(rating: series.contentRating, provider: series.provider)
+                }
+                if model.phase != .signedIn, let progress = series.progress, !progress.facts.isEmpty {
+                    ProgressLine(progress: progress)
+                }
+                if let prompt = series.prompt {
+                    SeenBeforePrompt(seriesID: series.id, prompt: prompt)
+                }
             }
             .frame(maxWidth: blockWidth, alignment: .leading)
             if !series.description.isEmpty {
@@ -131,5 +145,41 @@ private struct HeroFacts: View {
         case .genres: .tag13
         case .unknown: nil
         }
+    }
+}
+
+/// The age rating and the streaming service after the meta line (the web's
+/// `RatingAndProvider`; Guide · Components, Code chips): the rating in its
+/// outlined 24 pt box (r6, 1 pt white/20, `caption` white/60, tabular), the
+/// service's logo tile 24 pt (r6), 8 apart. Either is left out without
+/// one; not links.
+private struct RatingAndProvider: View {
+    let rating: Series.ContentRating?
+    let provider: Series.Provider?
+
+    var body: some View {
+        HStack(spacing: Spacing.s8) {
+            if let rating {
+                Text(rating.value)
+                    .kitFont(.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(.white.opacity(0.6))
+                    .lineLimit(1)
+                    .padding(.horizontal, Spacing.s4)
+                    .frame(minWidth: 24, minHeight: 24)
+                    .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(.white.opacity(0.2), lineWidth: 1) }
+                    .accessibilityLabel(rating.label)
+            }
+            if let provider {
+                LogoMark(url: provider.logo, slot: .icon) {
+                    Color.white.opacity(0.1)
+                }
+                .frame(width: 24, height: 24)
+                .clipShape(.rect(cornerRadius: 6))
+                .accessibilityElement()
+                .accessibilityLabel(provider.label)
+            }
+        }
+        .fixedSize()
     }
 }

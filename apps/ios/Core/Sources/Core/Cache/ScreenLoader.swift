@@ -37,7 +37,7 @@ public final class ScreenLoader: Sendable {
 
     private func get<Value>(_ screen: Screen<Value>, ifNoneMatch: String?) async throws(LoadError) -> APIResponse {
         do {
-            return try await client.get(screen.path, ifNoneMatch: ifNoneMatch, access: screen.access)
+            return try await client.get(screen.path, query: screen.query, ifNoneMatch: ifNoneMatch, access: screen.access)
         } catch {
             // Gone on the server: what was kept for it is gone too.
             if error == .notFound { store.remove(screen.key) }

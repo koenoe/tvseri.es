@@ -13,11 +13,7 @@ import UIKit
 struct HomeToySnapshotTests {
     private nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
 
-    private static let poses: [(name: String, width: CGFloat)] = [
-        ("closed", 466),
-        ("tall", 669),
-        ("wide", 951),
-    ]
+    private static let poses = [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide]
 
     @Test(.enabled(if: folder != nil))
     func everyToyInEveryPose() async throws {
@@ -32,27 +28,17 @@ struct HomeToySnapshotTests {
                     }
                 }
                 .environment(DemoServices.model(.signedOut))
-                let image = try await render(root, size: CGSize(width: pose.width, height: 700))
+                let image = try await render(root, in: SnapshotWindow.Pose(name: pose.name, size: CGSize(width: pose.size.width, height: 700), bar: pose.bar))
                 try #require(image.pngData()).write(to: folder.appending(path: "toy-\(kind.name)-\(pose.name)-sim.png"))
             }
         }
     }
 
-    /// As HomeSnapshotTests: the window drawn directly, at the screen's scale.
-    private func render(_ view: some View, size: CGSize) async throws -> UIImage {
-        let controller = UIHostingController(rootView: view.windowLayout().tint(.white))
-        controller.view.backgroundColor = UIColor(named: "Ground")
-        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let window = UIWindow(windowScene: scene)
-        window.frame = CGRect(origin: .zero, size: size)
-        window.rootViewController = controller
-        window.makeKeyAndVisible()
+    /// The shared pose window (`SnapshotWindow`), drawn once settled.
+    private func render(_ view: some View, in pose: SnapshotWindow.Pose) async throws -> UIImage {
+        let window = try SnapshotWindow.show(view, in: pose)
         defer { window.isHidden = true }
         try await Task.sleep(for: .milliseconds(1200))
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = window.screen.scale
-        return UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
-            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
-        }
+        return SnapshotWindow.draw(window)
     }
 }

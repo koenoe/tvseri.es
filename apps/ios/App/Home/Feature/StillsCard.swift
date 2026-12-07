@@ -25,7 +25,7 @@ struct StillsCard: View {
                     HStack(alignment: .bottom, spacing: Spacing.s16) {
                         heading(stacked: false)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        FeatureOpenButton(show: stills.show, source: Self.source)
+                        FeatureOpenButton(show: stills.show, source: Self.source, words: stills.open)
                     }
                     HStack(alignment: .top, spacing: Spacing.s16) {
                         SeasonPicture(stills: stills)
@@ -41,7 +41,7 @@ struct StillsCard: View {
                         .padding(.top, Spacing.s24)
                     StillsGrid(stills: stills.stills, show: stills.show, height: nil)
                         .padding(.top, Spacing.s8)
-                    FeatureOpenButton(show: stills.show, source: Self.source)
+                    FeatureOpenButton(show: stills.show, source: Self.source, words: stills.open)
                         .padding(.top, Spacing.s24)
                 }
             }

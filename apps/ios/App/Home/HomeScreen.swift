@@ -92,12 +92,11 @@ struct HomeScreen: View {
         return Color(ink: slides[index].color).mix(with: Color(ink: slides[next].color), by: min(max(mix, 0), 1))
     }
 
-    /// 16 under the Spotlight's foot in every pose (Home closed 470 → 486,
-    /// tall 500 → 516, states' signed-out frame 300 → 316), the section gap
-    /// otherwise.
+    /// Under the Spotlight the web's gap to the first header (28 on a
+    /// phone, 40 open wide: `spotlightToSection`), the section gap otherwise.
     private func gap(before index: Int, in home: Home) -> CGFloat {
         let afterSpotlight = index > 0 && home.drawnSections[index - 1].kind == .spotlight
-        return afterSpotlight ? Spacing.s16 : pose.sectionGap
+        return afterSpotlight ? pose.spotlightToSection : pose.sectionGap
     }
 
     private func load() async {
@@ -111,64 +110,7 @@ struct HomeScreen: View {
     }
 }
 
-extension Home {
-    /// The sections this build draws, so a section that draws nothing adds
-    /// no gap: a feature or toy whose part is empty (the web draws those as
-    /// nothing), and a Binge feature, which waits for the server to word its
-    /// plan (the web's `planBinge`).
-    var drawnSections: [Section] {
-        sections.filter { section in
-            switch section.kind {
-            case .feature: section.failed || (section.feature?.isDrawn ?? false)
-            case .toy: section.failed || (section.toy?.isDrawn ?? false)
-            default: true
-            }
-        }
-    }
-}
-
-extension Home.Feature {
-    var isDrawn: Bool {
-        switch kind {
-        case .archive: archive != nil
-        case .countdown: !(countdown?.items.isEmpty ?? true)
-        case .didYouKnow: !(didYouKnow?.facts.isEmpty ?? true)
-        case .stills: !(stills?.stills.isEmpty ?? true)
-        case .binge, .unknown: false
-        }
-    }
-}
-
-extension Home.Toy {
-    var isDrawn: Bool {
-        switch kind {
-        case .connectedBy: !(connectedBy?.paths.isEmpty ?? true)
-        case .versus: !(versus?.pairs.isEmpty ?? true)
-        case .whatsOn: !(whatsOn?.channels.isEmpty ?? true)
-        case .whereSet: !(whereSet?.places.isEmpty ?? true)
-        case .unknown: false
-        }
-    }
-}
-
-extension View {
-    /// Debug builds: where a Home section lands in the window, by its kind,
-    /// for the snapshot tests' crops (`HomeSnapshotTests`).
-    @ViewBuilder func recordsSnapshotFrame(_ name: String) -> some View {
-        #if DEBUG
-        onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { SnapshotFrames.frames[name] = $0 }
-        #else
-        self
-        #endif
-    }
-}
-
 #if DEBUG
-/// The frames `recordsSnapshotFrame` saw last.
-enum SnapshotFrames {
-    static var frames: [String: CGRect] = [:]
-}
-
 /// Debug's start (`LaunchOptions.openSeries`) pushes a series, for
 /// screenshots and snapshots.
 private struct OpenSeriesAtLaunch: ViewModifier {

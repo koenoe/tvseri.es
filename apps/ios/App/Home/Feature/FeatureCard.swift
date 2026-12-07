@@ -3,9 +3,8 @@ import SwiftUI
 
 /// Today's feature (Home · every other section, 9; the web's `Feature`):
 /// the day's card, no section header (each card heads itself with its label,
-/// as the web's `MomentLabel`), on the page margin. A Binge day draws
-/// nothing until the server words its plan; a kind or a part the app can't
-/// draw draws nothing, as the web leaves an empty one out.
+/// as the web's `MomentLabel`), on the page margin. A kind or a part the
+/// app can't draw draws nothing, as the web leaves an empty one out.
 struct FeatureCard: View {
     let feature: Home.Feature
 
@@ -25,9 +24,16 @@ struct FeatureCard: View {
             }
         case .countdown:
             if let items = feature.countdown?.items, !items.isEmpty {
-                CountdownCard(label: feature.label, items: items)
+                CountdownCard(label: feature.label, items: items, links: feature.countdown?.links)
             }
-        case .binge, .unknown:
+        case .binge:
+            // Drawn once the server words its plans (choices with `plans`
+            // and the card's `words`); an older answer draws nothing.
+            if let binge = feature.binge, let words = binge.words,
+               !binge.choices.isEmpty, binge.choices.first?.plans?.isEmpty == false {
+                BingeCard(label: feature.label, binge: binge, words: words)
+            }
+        case .unknown:
             EmptyView()
         }
     }

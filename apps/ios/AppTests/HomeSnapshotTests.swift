@@ -16,10 +16,11 @@ import UIKit
 struct HomeSnapshotTests {
     private nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
 
-    private static let poses: [(name: String, size: CGSize, spotlight: CGFloat)] = [
-        ("closed", CGSize(width: 466, height: 678), 470),
-        ("tall", CGSize(width: 669, height: 951), 500),
-        ("wide", CGSize(width: 951, height: 669), 560),
+    /// The shared poses (`SnapshotWindow`), with each one's Spotlight height.
+    private static let poses: [(pose: SnapshotWindow.Pose, spotlight: CGFloat)] = [
+        (SnapshotWindow.closed, 470),
+        (SnapshotWindow.tall, 500),
+        (SnapshotWindow.wide, 560),
     ]
 
     @Test(.enabled(if: folder != nil))
@@ -27,13 +28,13 @@ struct HomeSnapshotTests {
         let folder = URL(filePath: try #require(Self.folder))
         try FileManager.default.createDirectory(at: folder.appending(path: "logs"), withIntermediateDirectories: true)
         await SnapshotArtwork.home()
-        for pose in Self.poses {
+        for (pose, _) in Self.poses {
             for mode in [DemoServices.Mode.signedOut, .loading] {
                 let name = "home-full-\(pose.name)\(mode == .loading ? "-loading" : "")"
                 try Data().write(to: folder.appending(path: "logs/started-\(name)"), options: .atomic)
                 SnapshotFrames.frames = [:]
                 let root = HomeRoot().environment(DemoServices.model(mode))
-                let (image, frames) = try await renderWholePage(root, size: pose.size)
+                let (image, frames) = try await renderWholePage(root, in: pose)
                 try #require(image.pngData()).write(to: folder.appending(path: "\(name)-sim.png"))
                 let points = frames.mapValues { [$0.minX, $0.minY, $0.width, $0.height] }
                 try JSONEncoder().encode(points).write(to: folder.appending(path: "\(name)-frames.json"))
@@ -57,45 +58,51 @@ struct HomeSnapshotTests {
         // The longest hook the demo has, beside the dots held tall and wide.
         let longest = try #require(slides.max { $0.line.count < $1.line.count })
         variants += [("written", written), ("nohook", noHook), ("longhook", longHook), ("longest", longest)]
-        for pose in Self.poses {
+        for (pose, spotlight) in Self.poses {
+            let window = SnapshotWindow.Pose(name: pose.name, size: CGSize(width: pose.size.width, height: spotlight + Spacing.s48), bar: pose.bar)
             for variant in variants {
                 let name = "spotlight-\(variant.name)-\(pose.name)"
                 // A second slide, so the page control draws.
                 let deck = SpotlightDeck(items: [variant.tile, slides[1]])
-                let image = try await render(deck, size: CGSize(width: pose.size.width, height: pose.spotlight))
+                let image = try await render(deck, in: window)
                 try #require(image.pngData()).write(to: folder.appending(path: "\(name)-sim.png"))
             }
         }
     }
 
-    private func render(_ view: some View, size: CGSize) async throws -> UIImage {
-        let window = try show(view, size: size)
+    private func render(_ view: some View, in pose: SnapshotWindow.Pose) async throws -> UIImage {
+        let window = try SnapshotWindow.show(view, in: pose)
         defer { window.isHidden = true }
         try await Task.sleep(for: .milliseconds(1200))
-        return draw(window)
+        return SnapshotWindow.draw(window)
     }
 
-    /// The page a screen at a time: the frames as laid out at the top (the
-    /// page's own coordinates), then each screen drawn and stacked.
-    private func renderWholePage(_ view: some View, size: CGSize) async throws -> (UIImage, [String: CGRect]) {
-        let window = try show(view, size: size)
+    /// The page a screen at a time. Home's scroll view is given a viewport
+    /// as tall as the page (`pageHeight`), so the whole page lays out at
+    /// once and the frames are the page's own coordinates; the window shows
+    /// one screen of it, shifted up a screen at a time (setting the scroll
+    /// view's offset from outside doesn't stick under SwiftUI).
+    private func renderWholePage(_ view: some View, in pose: SnapshotWindow.Pose) async throws -> (UIImage, [String: CGRect]) {
+        let shift = PageShift()
+        let window = try SnapshotWindow.show(Shifted(shift: shift, height: Self.pageHeight, content: view), in: pose)
         defer { window.isHidden = true }
         try await Task.sleep(for: .milliseconds(1200))
         let frames = SnapshotFrames.frames
-        let scroll = try #require(Self.pageScroll(in: window))
-        let total = max(size.height, scroll.contentSize.height)
+        let height = pose.size.height
+        let bottom = (frames.values.map(\.maxY).max() ?? height) + 64
+        let total = min(Self.pageHeight, max(height, bottom))
         var slices: [(y: CGFloat, image: UIImage)] = []
         var y: CGFloat = 0
         while y < total {
-            let offset = min(y, total - size.height)
-            scroll.setContentOffset(CGPoint(x: 0, y: offset - scroll.adjustedContentInset.top), animated: false)
+            let offset = min(y, total - height)
+            shift.y = offset
             try await Task.sleep(for: .milliseconds(700))
-            slices.append((offset, draw(window)))
-            y += size.height
+            slices.append((offset, SnapshotWindow.draw(window)))
+            y += height
         }
         let format = UIGraphicsImageRendererFormat()
         format.scale = window.screen.scale
-        let page = UIGraphicsImageRenderer(size: CGSize(width: size.width, height: total), format: format).image { _ in
+        let page = UIGraphicsImageRenderer(size: CGSize(width: pose.size.width, height: total), format: format).image { _ in
             for slice in slices {
                 slice.image.draw(at: CGPoint(x: 0, y: slice.y))
             }
@@ -103,39 +110,26 @@ struct HomeSnapshotTests {
         return (page, frames)
     }
 
-    private func show(_ view: some View, size: CGSize) throws -> UIWindow {
-        let root = view
-            .windowLayout()
-            .tint(.white)
-        let controller = UIHostingController(rootView: root)
-        controller.view.backgroundColor = UIColor(named: "Ground")
-        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let window = UIWindow(windowScene: scene)
-        window.frame = CGRect(origin: .zero, size: size)
-        window.rootViewController = controller
-        window.makeKeyAndVisible()
-        return window
-    }
+    /// Taller than any Home page in any pose.
+    private static let pageHeight: CGFloat = 5000
+}
 
-    /// The window as drawn, as PoseSnapshotTests takes it (no strategy that
-    /// re-hosts the controller and waits on a callback).
-    private func draw(_ window: UIWindow) -> UIImage {
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = window.screen.scale
-        return UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
-            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
-        }
-    }
+/// How far the page is shifted up in the window.
+@MainActor @Observable
+private final class PageShift {
+    var y: CGFloat = 0
+}
 
-    /// Home's vertical scroll view: the one whose content runs past it.
-    private static func pageScroll(in view: UIView) -> UIScrollView? {
-        if let scroll = view as? UIScrollView, scroll.contentSize.height > scroll.bounds.height + 1 {
-            return scroll
-        }
-        for subview in view.subviews {
-            if let found = pageScroll(in: subview) { return found }
-        }
-        return nil
+/// The page at its full height, shifted up by `shift.y`.
+private struct Shifted<Content: View>: View {
+    let shift: PageShift
+    let height: CGFloat
+    let content: Content
+
+    var body: some View {
+        content
+            .frame(height: height, alignment: .top)
+            .offset(y: -shift.y)
     }
 }
 
@@ -144,13 +138,16 @@ private struct SpotlightDeck: View {
     let items: [Home.Tile]
 
     @State private var position = 0.0
+    @State private var insets = EdgeInsets()
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                SpotlightCarousel(items: items, position: $position, insets: EdgeInsets())
+                SpotlightCarousel(items: items, position: $position, insets: insets)
             }
             .ignoresSafeArea(.container, edges: .top)
+            // The bar's room, as HomeScreen reads it.
+            .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets = $0 }
             .background(Color(ink: items[0].color).ignoresSafeArea())
         }
         .environment(DemoServices.model(.signedOut))

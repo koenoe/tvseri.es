@@ -15,9 +15,10 @@ import UIKit
 struct HomeFeatureSnapshotTests {
     private nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
 
-    private static let poses: [(name: String, width: CGFloat)] = [("closed", 466), ("tall", 669), ("wide", 951)]
+    private static let poses = [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide]
     private static let kinds: [(name: String, kind: Home.Feature.Kind)] = [
         ("archive", .archive), ("did-you-know", .didYouKnow), ("stills", .stills), ("countdown", .countdown),
+        ("binge", .binge),
     ]
 
     @Test(.enabled(if: folder != nil))
@@ -36,7 +37,9 @@ struct HomeFeatureSnapshotTests {
                     .background(Color(.ground).ignoresSafeArea())
                 }
                 .environment(DemoServices.model(.signedOut))
-                let image = try await render(card, size: CGSize(width: pose.width, height: 700))
+                // The binge stacks taller on a phone; the screen is 951 tall.
+                let height: CGFloat = name == "binge" ? 950 : 700
+                let image = try await render(card, in: SnapshotWindow.Pose(name: pose.name, size: CGSize(width: pose.size.width, height: height), bar: pose.bar))
                 try #require(image.pngData()).write(to: folder.appending(path: "feature-\(name)-\(pose.name)-sim.png"))
             }
         }
@@ -51,6 +54,7 @@ struct HomeFeatureSnapshotTests {
             for show in shows {
                 pictures += [(show.backdrop, DecodeSlot.card), (show.backdrop, .hero), (show.logo, .logo)]
             }
+            pictures += (feature.binge?.choices ?? []).map { ($0.show.poster, DecodeSlot.poster) }
             if let stills = feature.stills {
                 pictures.append((stills.season.poster, .poster))
                 pictures += stills.stills.map { ($0.image, DecodeSlot.still) }
@@ -61,21 +65,11 @@ struct HomeFeatureSnapshotTests {
         await ArtworkCache.load(Array(addresses), timeout: .seconds(20))
     }
 
-    private func render(_ view: some View, size: CGSize) async throws -> UIImage {
-        let controller = UIHostingController(rootView: view.windowLayout().tint(.white))
-        controller.view.backgroundColor = UIColor(named: "Ground")
-        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let window = UIWindow(windowScene: scene)
-        window.frame = CGRect(origin: .zero, size: size)
-        window.rootViewController = controller
-        window.makeKeyAndVisible()
+    /// The shared pose window (`SnapshotWindow`), drawn once settled.
+    private func render(_ view: some View, in pose: SnapshotWindow.Pose) async throws -> UIImage {
+        let window = try SnapshotWindow.show(view, in: pose)
         defer { window.isHidden = true }
         try await Task.sleep(for: .milliseconds(1200))
-        // The window as drawn, as PoseSnapshotTests takes it.
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = window.screen.scale
-        return UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
-            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
-        }
+        return SnapshotWindow.draw(window)
     }
 }

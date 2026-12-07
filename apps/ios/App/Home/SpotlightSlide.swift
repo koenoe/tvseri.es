@@ -2,31 +2,32 @@ import Core
 import SwiftUI
 
 /// One slide: the backdrop under the web's hero shade (spotlight), its glow
-/// running on into the page, and the words bottom-left: the rank, title
-/// art, the meta line, the hook.
+/// running on into the page, and the words at the foot: centred between the
+/// page margins in portrait, a 560 column on the left open wide (the web's
+/// `SLIDE_BODY`).
 struct SpotlightSlide: View {
     let tile: Home.Tile
     /// The slide's place in the deck: its zoom source is unique per slide.
     let index: Int
     let insets: EdgeInsets
-    /// Closed, the page control sits 12 under the words (the board's stack):
-    /// they keep its height; 0 open.
-    let pagesRoom: CGFloat
-    /// Open, how wide the hook may run before the dots beside it.
+    /// Open wide, how wide the hook may run before the dots beside it.
     let hookWidth: CGFloat?
 
     @Environment(\.pose) private var pose
 
     var body: some View {
         let route = SeriesRoute(id: tile.id, source: "spotlight-\(index)", color: tile.color)
+        let alignment: Alignment = pose.spotlightCentred ? .bottom : .bottomLeading
         NavigationLink(value: route) {
-            ZStack(alignment: .bottomLeading) {
+            ZStack(alignment: alignment) {
                 HeroShade(kind: .spotlight, backdrop: tile.backdrop, color: tile.color, height: pose.spotlightHeight)
+                    // The series hero's stretch on a pull down; the words stay put.
+                    .elasticHero()
                 SpotlightWords(tile: tile, hookWidth: hookWidth)
-                    .frame(maxWidth: pose.spotlightWordsWidth, alignment: .leading)
+                    .frame(maxWidth: pose.spotlightWordsWidth ?? .infinity, alignment: pose.spotlightCentred ? .center : .leading)
                     .padding(.leading, Spacing.page + insets.leading)
                     .padding(.trailing, Spacing.page + insets.trailing)
-                    .padding(.bottom, pose.spotlightFoot + (pagesRoom > 0 ? pagesRoom + Spacing.s12 : 0))
+                    .padding(.bottom, pose.spotlightFoot)
             }
             .contentShape(.rect)
         }

@@ -7,13 +7,13 @@ import SwiftUI
 struct FeatureOpenButton: View {
     let show: Home.Tile
     let source: String
+    /// The answer's "Open The Wire"; the web's words without it.
+    var words: String?
 
     var body: some View {
         NavigationLink(value: SeriesRoute(id: show.id, source: source, color: show.color)) {
-            // The web's words until the server sends them with the show
-            // (asked, as the toys' `open`).
             Label {
-                Text(verbatim: "Open \(show.title)")
+                Text(verbatim: words ?? "Open \(show.title)")
                     .kitFont(.bodySm, weight: .medium)
             } icon: {
                 GlyphIcon(glyph: .arrowRight16)

@@ -43,32 +43,46 @@ struct ProgressLine: View {
 /// nothing watched): the 4 pt track at white/12, r2, the aired share filled
 /// at white/30 (`TrackAired`), and while a season airs a 2 pt white/70 tick
 /// at the aired share, reaching 4 above and below the track (`TrackTick`).
+/// Each part sets its own height: the fill once shared a ZStack with the
+/// 12 pt tick and took the stack's 12, a thick bar with the track showing
+/// through its middle (owner's Duo, 7 Dec). Edges land on whole pixels.
 /// Decorative: the button's label says it all.
-private struct ProgressTrack: View {
+struct ProgressTrack: View {
     let aired: Double
     let airing: Bool
+
+    static let height: CGFloat = 4
+    /// How far the tick reaches past the track, above and below.
+    static let tickReach: CGFloat = 4
+
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         let share = min(1, max(0, aired / 100))
         RoundedRectangle(cornerRadius: 2)
             .fill(.white.opacity(0.12))
-            .frame(height: 4)
+            .frame(height: Self.height)
             .overlay(alignment: .leading) {
                 GeometryReader { proxy in
-                    ZStack(alignment: .leading) {
-                        RoundedRectangle(cornerRadius: 2)
-                            .fill(.white.opacity(0.3))
-                            .frame(width: proxy.size.width * share)
-                        if airing {
-                            RoundedRectangle(cornerRadius: 1)
-                                .fill(.white.opacity(0.7))
-                                .frame(width: 2, height: 12)
-                                .offset(x: proxy.size.width * share - 1)
-                        }
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(.white.opacity(0.3))
+                        .frame(width: snapped(proxy.size.width * share), height: Self.height)
+                }
+            }
+            .overlay(alignment: .leading) {
+                if airing {
+                    GeometryReader { proxy in
+                        RoundedRectangle(cornerRadius: 1)
+                            .fill(.white.opacity(0.7))
+                            .frame(width: 2, height: Self.height + Self.tickReach * 2)
+                            .offset(x: snapped(proxy.size.width * share) - 1, y: -Self.tickReach)
                     }
-                    .frame(height: proxy.size.height)
                 }
             }
             .accessibilityHidden(true)
+    }
+
+    private func snapped(_ value: CGFloat) -> CGFloat {
+        (value * displayScale).rounded() / displayScale
     }
 }

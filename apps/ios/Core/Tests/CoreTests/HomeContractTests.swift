@@ -104,4 +104,20 @@ struct HomeContractTests {
         }
         #expect(binge.choices.first?.plans?.contains { $0.perNight == words.defaults.perNight && $0.nights == words.defaults.nights } == true)
     }
+
+    /// Production sent a Binge runtime of 66.2 minutes on 7 Dec, and an Int
+    /// field took all of Home down: a section the build can't read is now
+    /// skipped, and the runtime reads as a Double.
+    @Test func aSectionItCantReadIsSkippedNotFatal() throws {
+        let tile = #"{"airDate":"","backdrop":"","color":"","facts":[],"id":1,"label":"","line":"","logo":"","poster":"","title":"A"}"#
+        let json = #"""
+        {"day":"2026-12-07","sections":[
+        {"failed":false,"items":[\#(tile)],"kind":"top-picks","subtitle":"","title":"Top Picks"},
+        {"failed":false,"items":[{"id":"not a number"}],"kind":"hidden-gems","subtitle":"","title":"Hidden gems"}
+        ]}
+        """#
+        let home = try JSONDecoder().decode(Home.self, from: Data(json.utf8))
+
+        #expect(home.sections.map(\.kind) == [.topPicks])
+    }
 }

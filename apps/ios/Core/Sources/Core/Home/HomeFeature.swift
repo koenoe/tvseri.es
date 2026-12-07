@@ -32,8 +32,8 @@ extension Home {
             public struct Choice: Decodable, Sendable, Equatable {
                 /// "186 episodes · 76h 39m".
                 public var facts: String
-                /// Minutes per episode.
-                public var runtime: Int
+                /// Minutes per episode, on average (production sends 66.2).
+                public var runtime: Double
                 /// Episodes per season.
                 public var seasons: [Int]
                 public var show: Tile

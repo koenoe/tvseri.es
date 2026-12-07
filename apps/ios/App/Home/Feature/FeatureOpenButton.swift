@@ -9,6 +9,9 @@ struct FeatureOpenButton: View {
     let source: String
     /// The answer's "Open The Wire"; the web's words without it.
     var words: String?
+    /// Across its card at lg (the web's phone Binge, `max-lg:h-11 w-full`);
+    /// its own width at sm otherwise.
+    var fill = false
 
     var body: some View {
         NavigationLink(value: SeriesRoute(id: show.id, source: source, color: show.color)) {
@@ -19,7 +22,8 @@ struct FeatureOpenButton: View {
                 Text(verbatim: words ?? "Open \(show.title)")
             }
             .lineLimit(1)
+            .frame(maxWidth: fill ? .infinity : nil)
         }
-        .buttonStyle(.borderedCapsule())
+        .buttonStyle(.borderedCapsule(fill ? .lg : .sm))
     }
 }

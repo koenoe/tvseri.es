@@ -83,9 +83,8 @@ struct BingeCard: View {
                 .padding(.top, Spacing.s24)
             controls(plans)
                 .padding(.top, Spacing.s32)
-            // The web stretches it across a phone card; the shared
-            // FeatureOpenButton keeps its own width.
-            FeatureOpenButton(show: choice.show, source: Self.source, words: choice.open)
+            // Across the card at 44, as the web's phone Binge.
+            FeatureOpenButton(show: choice.show, source: Self.source, words: choice.open, fill: true)
                 .padding(.top, Spacing.s24)
         }
         .padding(.horizontal, Spacing.s20)

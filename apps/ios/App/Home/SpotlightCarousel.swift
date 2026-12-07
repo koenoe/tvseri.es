@@ -101,12 +101,18 @@ struct SpotlightCarousel: View {
     }
 
     /// Holds the deck from a tap; a tap that pushed nothing (one that only
-    /// stopped a swipe) lets go again a moment later.
+    /// stopped a swipe) lets go again once nothing has covered Home for 3 s.
+    /// A push can take over 1.5 s to cover Home on a loaded device (the
+    /// runner's SpotlightHoldTests caught the deck moving under the page),
+    /// so it checks each second rather than once.
     private func hold() {
         holding = true
         Task {
-            try? await Task.sleep(for: .seconds(1.5))
-            if !covered { holding = false }
+            for _ in 0..<3 {
+                try? await Task.sleep(for: .seconds(1))
+                if covered { return }
+            }
+            holding = false
         }
     }
 

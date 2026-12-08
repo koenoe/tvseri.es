@@ -23,6 +23,8 @@ export const AppHomeTileSchema = v.strictObject({
   color: v.string(),
   /** The meta line: "2026–", "1 season", "Comedy"; "Fri Dec 4", "Full season" */
   facts: v.array(v.string()),
+  /** Whether the series has aired yet; false hides the Seen-before prompt ghost on navigation */
+  hasAired: v.boolean(),
   id: v.number(),
   /** "#1 trending this week", "Season 9 premiere", "Series premiere · Dec 1"; '' for none */
   label: v.string(),

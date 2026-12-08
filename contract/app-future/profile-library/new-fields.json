@@ -1,0 +1,252 @@
+{
+  "before": 0,
+  "bulkAction": {
+    "kind": "stop",
+    "label": "Stopped watching",
+    "shortLabel": "Stopped"
+  },
+  "counts": {
+    "all": 86,
+    "favourites": 24,
+    "finished": 32,
+    "stopped": 2,
+    "upToDate": 26,
+    "watching": 7,
+    "watchlist": 41
+  },
+  "defaultShelf": "watching",
+  "description": "Every series you’re in the middle of, last watched first.",
+  "earlierLabel": null,
+  "empty": null,
+  "episodesCount": 5341,
+  "filter": null,
+  "finishedCount": 218,
+  "fromLetter": null,
+  "futureField": true,
+  "futureShelfNote": "new",
+  "isOwner": true,
+  "items": [
+    {
+      "addedAt": 1794427200000,
+      "airing": false,
+      "code": "S01E08",
+      "hasAired": true,
+      "heart": false,
+      "historySeason": 1,
+      "id": 990003,
+      "initial": "d",
+      "line": {
+        "aired": 100,
+        "watched": 38.9
+      },
+      "meta": [
+        {
+          "bare": false,
+          "kind": "plain",
+          "narrowText": null,
+          "text": "11 to go"
+        }
+      ],
+      "poster": "https://assets.test/img/ds_penguin_p.jpg",
+      "slug": "dexter-resurrection",
+      "snoozedUntil": null,
+      "title": "Dexter: Resurrection",
+      "undated": false,
+      "visitorRelation": null
+    },
+    {
+      "addedAt": 1793649600000,
+      "airing": false,
+      "code": "S03E06",
+      "hasAired": true,
+      "heart": false,
+      "historySeason": 3,
+      "id": 990005,
+      "initial": "g",
+      "line": {
+        "aired": 100,
+        "watched": 67.6
+      },
+      "meta": [
+        {
+          "bare": false,
+          "kind": "plain",
+          "narrowText": null,
+          "text": "11 to go"
+        }
+      ],
+      "poster": "https://assets.test/img/ds_outlander_p.jpg",
+      "slug": "the-gilded-age",
+      "snoozedUntil": null,
+      "title": "The Gilded Age",
+      "undated": false,
+      "visitorRelation": null
+    },
+    {
+      "addedAt": 1792872000000,
+      "airing": false,
+      "code": "S01E04",
+      "hasAired": true,
+      "heart": false,
+      "historySeason": 1,
+      "id": 990001,
+      "initial": "b",
+      "line": {
+        "aired": 100,
+        "watched": 25
+      },
+      "meta": [
+        {
+          "bare": false,
+          "kind": "plain",
+          "narrowText": null,
+          "text": "9 to go"
+        }
+      ],
+      "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
+      "slug": "black-doves",
+      "snoozedUntil": null,
+      "title": "Black Doves",
+      "undated": false,
+      "visitorRelation": null
+    },
+    {
+      "addedAt": 1792094400000,
+      "airing": true,
+      "code": "S01E03",
+      "hasAired": true,
+      "heart": true,
+      "historySeason": 1,
+      "id": 990014,
+      "initial": "s",
+      "line": {
+        "aired": 70,
+        "watched": 20
+      },
+      "meta": [
+        {
+          "bare": false,
+          "kind": "plain",
+          "narrowText": null,
+          "text": "5 new · airing"
+        }
+      ],
+      "poster": "https://assets.test/img/ds_formankind_p.jpg",
+      "slug": "shogun",
+      "snoozedUntil": null,
+      "title": "Shōgun",
+      "undated": false,
+      "visitorRelation": null
+    },
+    {
+      "addedAt": 1789761600000,
+      "airing": true,
+      "code": "S01E08",
+      "hasAired": true,
+      "heart": false,
+      "historySeason": 1,
+      "id": 990012,
+      "initial": "r",
+      "line": {
+        "aired": 93.8,
+        "watched": 43.8
+      },
+      "meta": [
+        {
+          "bare": false,
+          "kind": "plain",
+          "narrowText": null,
+          "text": "8 new · airing"
+        }
+      ],
+      "poster": "https://assets.test/img/ds_loki_p.jpg",
+      "slug": "the-rings-of-power",
+      "snoozedUntil": null,
+      "title": "The Rings of Power",
+      "undated": false,
+      "visitorRelation": null
+    },
+    {
+      "addedAt": 1788984000000,
+      "airing": false,
+      "code": "S01E03",
+      "hasAired": true,
+      "heart": false,
+      "historySeason": 1,
+      "id": 990007,
+      "initial": "l",
+      "line": {
+        "aired": 100,
+        "watched": 12.5
+      },
+      "meta": [
+        {
+          "bare": false,
+          "kind": "plain",
+          "narrowText": null,
+          "text": "14 to go"
+        }
+      ],
+      "poster": "https://assets.test/img/ds_silo_p.jpg",
+      "slug": "the-last-of-us",
+      "snoozedUntil": null,
+      "title": "The Last of Us",
+      "undated": false,
+      "visitorRelation": null
+    },
+    {
+      "addedAt": 1788206400000,
+      "airing": true,
+      "code": "S03E04",
+      "hasAired": true,
+      "heart": true,
+      "historySeason": 3,
+      "id": 990018,
+      "initial": "w",
+      "line": {
+        "aired": 96,
+        "watched": 84
+      },
+      "meta": [
+        {
+          "bare": false,
+          "kind": "plain",
+          "narrowText": null,
+          "text": "3 new · airing"
+        }
+      ],
+      "poster": "https://assets.test/img/ds_sopranos_p.jpg",
+      "slug": "the-white-lotus",
+      "snoozedUntil": null,
+      "title": "The White Lotus",
+      "undated": false,
+      "visitorRelation": null
+    }
+  ],
+  "letters": ["b", "d", "g", "l", "r", "s", "w"],
+  "nextCursor": null,
+  "prevCursor": null,
+  "q": "",
+  "shelf": "watching",
+  "sort": "last",
+  "sorts": [
+    {
+      "id": "last",
+      "label": "Last watched"
+    },
+    {
+      "id": "left",
+      "label": "Most left"
+    },
+    {
+      "id": "az",
+      "label": "A–Z"
+    }
+  ],
+  "title": "Watching",
+  "total": 7,
+  "username": "alex",
+  "visitorFilters": null,
+  "watchingFilters": null,
+  "withFilter": null
+}

@@ -14,6 +14,7 @@
             "1 season",
             "Sci-Fi & Fantasy"
           ],
+          "hasAired": true,
           "id": 225171,
           "label": "#1 trending this week",
           "line": "Vince Gilligan’s first show since Better Call Saul",
@@ -45,6 +46,7 @@
             "1 season",
             "Crime"
           ],
+          "hasAired": true,
           "id": 250307,
           "label": "#2 trending this week",
           "line": "Everyone in this town is hiding something.",
@@ -76,6 +78,7 @@
             "1 season",
             "Crime"
           ],
+          "hasAired": true,
           "id": 233660,
           "label": "#3 trending this week",
           "line": "A brilliant but troubled detective is put in charge of a new cold-case unit in the…",
@@ -107,6 +110,7 @@
             "2 seasons",
             "Drama"
           ],
+          "hasAired": true,
           "id": 250308,
           "label": "#4 trending this week",
           "line": "Follow the staff of a Pittsburgh trauma centre through a single fifteen-hour shift, hour…",
@@ -138,6 +142,7 @@
             "1 season",
             "Crime"
           ],
+          "hasAired": true,
           "id": 247718,
           "label": "#5 trending this week",
           "line": "With Tom Hardy, Helen Mirren and Pierce Brosnan",
@@ -169,6 +174,7 @@
             "5 seasons",
             "Sci-Fi & Fantasy"
           ],
+          "hasAired": true,
           "id": 66732,
           "label": "#6 trending this week",
           "line": "Ended: 5 seasons, 42 episodes",
@@ -200,6 +206,7 @@
             "4 seasons",
             "Comedy"
           ],
+          "hasAired": true,
           "id": 73107,
           "label": "#7 trending this week",
           "line": "From Bill Hader and Alec Berg",
@@ -231,6 +238,7 @@
             "7 seasons",
             "Sci-Fi & Fantasy"
           ],
+          "hasAired": true,
           "id": 42009,
           "label": "#8 trending this week",
           "line": "Every episode is a whole story.",
@@ -262,6 +270,7 @@
             "3 seasons",
             "Drama"
           ],
+          "hasAired": true,
           "id": 111803,
           "label": "#9 trending this week",
           "line": "Season 4 premieres Nov 17",
@@ -293,6 +302,7 @@
             "2 seasons",
             "Crime"
           ],
+          "hasAired": true,
           "id": 259909,
           "label": "#10 trending this week",
           "line": "",
@@ -330,6 +340,7 @@
           "backdrop": "",
           "color": "",
           "facts": [],
+          "hasAired": true,
           "id": 95396,
           "label": "",
           "line": "",
@@ -344,6 +355,7 @@
           "backdrop": "",
           "color": "",
           "facts": [],
+          "hasAired": true,
           "id": 249042,
           "label": "",
           "line": "",
@@ -358,6 +370,7 @@
           "backdrop": "",
           "color": "",
           "facts": [],
+          "hasAired": true,
           "id": 125988,
           "label": "",
           "line": "",
@@ -372,6 +385,7 @@
           "backdrop": "",
           "color": "",
           "facts": [],
+          "hasAired": true,
           "id": 245703,
           "label": "",
           "line": "",
@@ -386,6 +400,7 @@
           "backdrop": "",
           "color": "",
           "facts": [],
+          "hasAired": true,
           "id": 194764,
           "label": "",
           "line": "",
@@ -400,6 +415,7 @@
           "backdrop": "",
           "color": "",
           "facts": [],
+          "hasAired": true,
           "id": 202555,
           "label": "",
           "line": "",
@@ -414,6 +430,7 @@
           "backdrop": "",
           "color": "",
           "facts": [],
+          "hasAired": true,
           "id": 87917,
           "label": "",
           "line": "",
@@ -428,6 +445,7 @@
           "backdrop": "",
           "color": "",
           "facts": [],
+          "hasAired": true,
           "id": 113988,
           "label": "",
           "line": "",
@@ -442,6 +460,7 @@
           "backdrop": "",
           "color": "",
           "facts": [],
+          "hasAired": true,
           "id": 95480,
           "label": "",
           "line": "",
@@ -456,6 +475,7 @@
           "backdrop": "",
           "color": "",
           "facts": [],
+          "hasAired": true,
           "id": 133956,
           "label": "",
           "line": "",
@@ -470,6 +490,7 @@
           "backdrop": "",
           "color": "",
           "facts": [],
+          "hasAired": true,
           "id": 56570,
           "label": "",
           "line": "",
@@ -484,6 +505,7 @@
           "backdrop": "",
           "color": "",
           "facts": [],
+          "hasAired": true,
           "id": 84958,
           "label": "",
           "line": "",
@@ -512,6 +534,7 @@
             "4 seasons",
             "Crime"
           ],
+          "hasAired": true,
           "id": 100029,
           "label": "",
           "line": "Ended: 4 seasons, 13 episodes",
@@ -543,6 +566,7 @@
             "8 seasons",
             "Sci-Fi & Fantasy"
           ],
+          "hasAired": true,
           "id": 100033,
           "label": "",
           "line": "Ended: 8 seasons, 73 episodes",
@@ -574,6 +598,7 @@
             "5 seasons",
             "Crime"
           ],
+          "hasAired": true,
           "id": 1396,
           "label": "",
           "line": "Ended: 5 seasons, 62 episodes",
@@ -605,6 +630,7 @@
             "2 seasons",
             "Animation"
           ],
+          "hasAired": true,
           "id": 100099,
           "label": "",
           "line": "2 seasons, 38 episodes",
@@ -636,6 +662,7 @@
             "6 seasons",
             "Crime"
           ],
+          "hasAired": true,
           "id": 100001,
           "label": "",
           "line": "Ended: 6 seasons, 63 episodes",
@@ -667,6 +694,7 @@
             "1 season",
             "Animation"
           ],
+          "hasAired": true,
           "id": 100005,
           "label": "",
           "line": "Complete: 74 episodes",
@@ -698,6 +726,7 @@
             "1 season",
             "Comedy"
           ],
+          "hasAired": true,
           "id": 100071,
           "label": "",
           "line": "Complete: 20 episodes",
@@ -735,6 +764,7 @@
           "backdrop": "",
           "color": "",
           "facts": [],
+          "hasAired": true,
           "id": 241554,
           "label": "",
           "line": "",
@@ -749,6 +779,7 @@
           "backdrop": "",
           "color": "",
           "facts": [],
+          "hasAired": true,
           "id": 60866,
           "label": "",
           "line": "",
@@ -763,6 +794,7 @@
           "backdrop": "",
           "color": "",
           "facts": [],
+          "hasAired": true,
           "id": 99966,
           "label": "",
           "line": "",
@@ -777,6 +809,7 @@
           "backdrop": "",
           "color": "",
           "facts": [],
+          "hasAired": true,
           "id": 64305,
           "label": "",
           "line": "",
@@ -791,6 +824,7 @@
           "backdrop": "",
           "color": "",
           "facts": [],
+          "hasAired": true,
           "id": 210016,
           "label": "",
           "line": "",
@@ -805,6 +839,7 @@
           "backdrop": "",
           "color": "",
           "facts": [],
+          "hasAired": true,
           "id": 87919,
           "label": "",
           "line": "",
@@ -819,6 +854,7 @@
           "backdrop": "",
           "color": "",
           "facts": [],
+          "hasAired": true,
           "id": 1416,
           "label": "",
           "line": "",
@@ -833,6 +869,7 @@
           "backdrop": "",
           "color": "",
           "facts": [],
+          "hasAired": true,
           "id": 61859,
           "label": "",
           "line": "",
@@ -847,6 +884,7 @@
           "backdrop": "",
           "color": "",
           "facts": [],
+          "hasAired": true,
           "id": 65495,
           "label": "",
           "line": "",
@@ -861,6 +899,7 @@
           "backdrop": "",
           "color": "",
           "facts": [],
+          "hasAired": true,
           "id": 69851,
           "label": "",
           "line": "",
@@ -891,6 +930,7 @@
                 "Dec 2",
                 "Season 5"
               ],
+              "hasAired": true,
               "id": 135753,
               "label": "",
               "line": "",
@@ -938,6 +978,7 @@
           "facts": [
             "Comedy"
           ],
+          "hasAired": true,
           "id": 940001,
           "label": "Series premiere · Nov 9",
           "line": "",
@@ -959,6 +1000,7 @@
           "facts": [
             "Crime"
           ],
+          "hasAired": true,
           "id": 940002,
           "label": "Season 3 premiere · Nov 6",
           "line": "",
@@ -980,6 +1022,7 @@
           "facts": [
             "Drama"
           ],
+          "hasAired": true,
           "id": 940003,
           "label": "Season 8 premiere · Nov 8",
           "line": "",
@@ -1001,6 +1044,7 @@
           "facts": [
             "Drama"
           ],
+          "hasAired": true,
           "id": 940004,
           "label": "Season 2 premiere · Nov 10",
           "line": "",
@@ -1022,6 +1066,7 @@
           "facts": [
             "Drama"
           ],
+          "hasAired": true,
           "id": 940005,
           "label": "Season 5 premiere · Nov 4",
           "line": "",
@@ -1054,6 +1099,7 @@
             "Wed Nov 11",
             "Full season"
           ],
+          "hasAired": true,
           "id": 80240,
           "label": "Season 7 premiere",
           "line": "",
@@ -1080,6 +1126,7 @@
             "Thu Nov 12",
             "Full season"
           ],
+          "hasAired": true,
           "id": 219109,
           "label": "Season 2 premiere",
           "line": "",
@@ -1105,6 +1152,7 @@
           "facts": [
             "Sat Nov 21"
           ],
+          "hasAired": true,
           "id": 276880,
           "label": "Season 2 premiere",
           "line": "",
@@ -1127,6 +1175,7 @@
             "Tue Dec 15",
             "Weekly"
           ],
+          "hasAired": true,
           "id": 245941,
           "label": "Season 2 premiere",
           "line": "",

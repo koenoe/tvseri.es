@@ -15,6 +15,7 @@ export type SearchLayout = 'desktop' | 'phone';
  * A member has no TMDB id: their cell carries none.
  */
 export type SearchCell = Readonly<{
+  hasAired?: boolean;
   href: string;
   image: string;
   /** Unique across blocks: `show-1396`, `person-17419`, `member-juno` */
@@ -64,6 +65,7 @@ export function personRole(department: string | undefined): string {
 }
 
 const showCell = (show: SearchShow): SearchCell => ({
+  ...(show.hasAired !== undefined ? { hasAired: show.hasAired } : {}),
   href: showPath(show.id, show.slug),
   id: show.id,
   image: show.posterImage,

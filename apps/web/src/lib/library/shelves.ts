@@ -1,9 +1,7 @@
-import {
-  type BulkLibraryOp,
-  type LibraryShelf,
-  type LibrarySort,
-  librarySortsOf,
-  type WatchingFilter,
+import type {
+  BulkLibraryOp,
+  LibraryShelf,
+  WatchingFilter,
 } from '@tvseri.es/schemas';
 
 import {
@@ -20,6 +18,14 @@ import {
   trashGlyph,
 } from '@/components/ui/icon/glyphs';
 import type { Glyph, ToggleGlyph } from '@/components/ui/icon/types';
+
+import {
+  SHELVES_COPY,
+  seenOnlyLine,
+  sortLabel,
+  sortsOf,
+  visitorDescription,
+} from './shelfCopy';
 
 type Action = Readonly<{
   glyph: Glyph | ToggleGlyph;
@@ -48,136 +54,52 @@ export type ShelfMeta = Readonly<{
   action: Action | null;
 }>;
 
+const SHELF_GLYPH: Readonly<Record<LibraryShelf, Glyph | ToggleGlyph>> = {
+  all: showGlyph,
+  favourites: heartGlyph,
+  finished: completeGlyph,
+  stopped: stopGlyph,
+  'up-to-date': checkGlyph,
+  watching: progressGlyph,
+  watchlist: bookmarkGlyph,
+};
+
+const ACTION_GLYPH: Readonly<Record<BulkLibraryOp, Glyph | ToggleGlyph>> = {
+  'favourites-add': heartGlyph,
+  'favourites-remove': trashGlyph,
+  resume: playGlyph,
+  stop: stopGlyph,
+  unstop: playGlyph,
+  'watchlist-add': bookmarkGlyph,
+  'watchlist-remove': trashGlyph,
+};
+
+function shelfMeta(shelf: LibraryShelf): ShelfMeta {
+  const copy = SHELVES_COPY[shelf];
+  return {
+    ...copy,
+    action: copy.action
+      ? { ...copy.action, glyph: ACTION_GLYPH[copy.action.op] }
+      : null,
+    glyph: SHELF_GLYPH[shelf],
+  };
+}
+
 /**
  * The eight shelves (the nav's order is `LIBRARY_SHELVES`). The line is
  * static in the shell, so there is no count in All's line.
  */
 export const SHELVES: Readonly<Record<LibraryShelf, ShelfMeta>> = {
-  all: {
-    action: null,
-    chip: 'All',
-    description:
-      'Everything you’ve touched, each series once, across the shelves.',
-    glyph: showGlyph,
-    label: 'All series',
-    visitorNoun: 'series, each one once',
-  },
-  favourites: {
-    action: {
-      glyph: trashGlyph,
-      label: 'Remove from favourites',
-      op: 'favourites-remove',
-      short: 'Remove',
-    },
-    chip: 'Favourites',
-    description: 'Your favourite series. The first five lead your overview.',
-    glyph: heartGlyph,
-    label: 'Favourites',
-    visitorNoun: 'favourites',
-  },
-  finished: {
-    action: {
-      glyph: heartGlyph,
-      label: 'Add to favourites',
-      op: 'favourites-add',
-      short: 'Favourite',
-    },
-    chip: 'Finished',
-    description:
-      'Every series watched to its last aired episode. Returning ones also wait in Coming up.',
-    glyph: completeGlyph,
-    label: 'Finished',
-    visitorNoun: 'finished series',
-  },
-  stopped: {
-    action: {
-      glyph: playGlyph,
-      label: 'Watching again',
-      op: 'resume',
-      short: 'Watching again',
-    },
-    chip: 'Stopped',
-    description: 'Series you stopped watching, and where.',
-    glyph: stopGlyph,
-    label: 'Stopped',
-    visitorLine: 'stopped series, and where each one stopped.',
-    visitorNoun: 'stopped series',
-  },
-  'up-to-date': {
-    action: {
-      glyph: heartGlyph,
-      label: 'Add to favourites',
-      op: 'favourites-add',
-      short: 'Favourite',
-    },
-    chip: 'Up to date',
-    description:
-      'Series you’ve caught up on that are still running. They wait in Coming up too.',
-    glyph: checkGlyph,
-    label: 'Up to date',
-    visitorNoun: 'up-to-date series',
-  },
-  watching: {
-    action: {
-      glyph: stopGlyph,
-      label: 'Stopped watching',
-      op: 'stop',
-      short: 'Stopped',
-    },
-    chip: 'Watching',
-    description: 'Every series you’re in the middle of, last watched first.',
-    glyph: progressGlyph,
-    label: 'Watching',
-    visitorNoun: 'series in progress',
-  },
-  watchlist: {
-    action: {
-      glyph: trashGlyph,
-      label: 'Remove from watchlist',
-      op: 'watchlist-remove',
-      short: 'Remove',
-    },
-    chip: 'Watchlist',
-    description:
-      'Saved and not started. A series leaves when you start it. Oldest first is the pruning view.',
-    glyph: bookmarkGlyph,
-    label: 'Watchlist',
-    visitorNoun: 'watchlist',
-  },
+  all: shelfMeta('all'),
+  favourites: shelfMeta('favourites'),
+  finished: shelfMeta('finished'),
+  stopped: shelfMeta('stopped'),
+  'up-to-date': shelfMeta('up-to-date'),
+  watching: shelfMeta('watching'),
+  watchlist: shelfMeta('watchlist'),
 };
 
-const SORT_LABEL: Readonly<Record<LibrarySort, string>> = {
-  active: 'Recently active',
-  az: 'A–Z',
-  back: 'Back soonest',
-  binge: 'Binge day',
-  last: 'Last watched',
-  left: 'Most left',
-  newest: 'Newest added',
-  oldest: 'Oldest added',
-  recent: 'Recently added',
-};
-
-/** `recent` on the shelves whose date isn't when a series was added */
-const RECENT_LABEL: Readonly<Partial<Record<LibraryShelf, string>>> = {
-  finished: 'Recently finished',
-  stopped: 'Recently stopped',
-  'up-to-date': 'Recently caught up',
-};
-
-/** "Recently finished" / "Recently caught up" / "Recently added"…: `recent` per shelf */
-export function sortLabel(shelf: LibraryShelf, sort: LibrarySort): string {
-  if (sort === 'recent') {
-    return RECENT_LABEL[shelf] ?? SORT_LABEL.recent;
-  }
-  return SORT_LABEL[sort];
-}
-
-/** The shelf's sorts, or its filter's, the default first */
-export const sortsOf = (
-  shelf: LibraryShelf,
-  filter: WatchingFilter | null = null,
-): ReadonlyArray<LibrarySort> => librarySortsOf(shelf, filter);
+export { seenOnlyLine, sortLabel, sortsOf, visitorDescription };
 
 /** Watching's Status rows (`WatchingStatus`): All, then each filter */
 export const WATCHING_STATUS: Readonly<
@@ -190,22 +112,3 @@ export const WATCHING_STATUS: Readonly<
   snoozed: { glyph: clockGlyph, label: 'Snoozed' },
   waiting: { glyph: bingeGlyph, label: 'Waiting to binge' },
 };
-
-/**
- * A visitor's line: "rowan’s favourites. The green ones
- * are new to you: + saves one to your watchlist."
- */
-export const visitorDescription = (shelf: LibraryShelf, username: string) =>
-  `${username}’s ${
-    SHELVES[shelf].visitorLine ??
-    `${SHELVES[shelf].visitorNoun}. The green ones are new to you: + saves one to your watchlist.`
-  }`;
-
-const NUMBER_WORDS = ['', 'one', 'two', 'three', 'four', 'five'];
-
-/** "Series you’ve watched to the end. You marked these two as seen in Get started." */
-export function seenOnlyLine(count: number): string {
-  const these =
-    count === 1 ? 'this one' : `these ${NUMBER_WORDS[count] ?? count}`;
-  return `Series you’ve watched to the end. You marked ${these} as seen in Get started.`;
-}

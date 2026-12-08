@@ -2,6 +2,7 @@ import type { MemberMatch } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 
 const SearchShowSchema = v.object({
+  hasAired: v.optional(v.boolean()),
   id: v.number(),
   posterImage: v.string(),
   releaseYear: v.string(),

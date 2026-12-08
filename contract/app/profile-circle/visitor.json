@@ -1,0 +1,56 @@
+{
+  "capped": false,
+  "followerCount": 1,
+  "followingCount": 2,
+  "isOwner": false,
+  "kind": "visitor",
+  "ownerFollowers": [],
+  "ownerFollowing": [],
+  "username": "juno",
+  "visitorFollowers": {
+    "items": [
+      {
+        "id": "01STUBALEX0000000000000000",
+        "isFollower": false,
+        "isFollowing": false,
+        "isMe": true,
+        "username": "alex",
+        "watching": {
+          "seriesId": 990003,
+          "slug": "dexter-resurrection",
+          "title": "Dexter: Resurrection"
+        }
+      },
+      {
+        "id": "01STUBIVO00000000000000000",
+        "isFollower": false,
+        "isFollowing": true,
+        "isMe": false,
+        "username": "ivo",
+        "watching": {
+          "seriesId": 990019,
+          "slug": "witch-hat-atelier",
+          "title": "Witch Hat Atelier"
+        }
+      }
+    ],
+    "nextCursor": null
+  },
+  "visitorFollowing": {
+    "items": [
+      {
+        "id": "01STUBALEX0000000000000000",
+        "isFollower": false,
+        "isFollowing": false,
+        "isMe": true,
+        "username": "alex",
+        "watching": {
+          "seriesId": 990003,
+          "slug": "dexter-resurrection",
+          "title": "Dexter: Resurrection"
+        }
+      }
+    ],
+    "nextCursor": null
+  }
+}

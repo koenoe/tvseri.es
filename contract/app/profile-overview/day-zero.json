@@ -1,0 +1,312 @@
+{
+  "favourites": {
+    "items": [],
+    "suggestions": [],
+    "totalCount": 0
+  },
+  "identity": {
+    "createdAt": "2026-11-12T11:00:00.000Z",
+    "episodesCount": 0,
+    "finishedCount": 0,
+    "followersCount": 0,
+    "following": null,
+    "followingCount": 0,
+    "followsYou": false,
+    "id": "01STUBNINA0000000000000000",
+    "isDayZero": true,
+    "isOwner": true,
+    "username": "nina",
+    "watchesOn": [],
+    "watchesOnExtra": 0
+  },
+  "owner": {
+    "almostDone": {
+      "closestText": null,
+      "items": []
+    },
+    "catchingUp": {
+      "items": []
+    },
+    "circle": {
+      "followingCount": 0,
+      "picks": []
+    },
+    "comingUp": {
+      "later": [],
+      "nothingAhead": true,
+      "tickets": []
+    },
+    "getStarted": {
+      "doneCount": 0,
+      "regionServices": [
+        {
+          "id": 8,
+          "logo": "https://assets.test/img/st_prov_netflix.png",
+          "name": "Netflix",
+          "selected": false
+        },
+        {
+          "id": 38,
+          "logo": "https://assets.test/img/st_prov_iplayer.png",
+          "name": "BBC iPlayer",
+          "selected": false
+        },
+        {
+          "id": 350,
+          "logo": "https://assets.test/img/st_prov_appletv.png",
+          "name": "Apple TV",
+          "selected": false
+        },
+        {
+          "id": 9,
+          "logo": "https://assets.test/img/st_prov_prime.png",
+          "name": "Prime Video",
+          "selected": false
+        },
+        {
+          "id": 337,
+          "logo": "https://assets.test/img/pp_prov_disney.png",
+          "name": "Disney+",
+          "selected": false
+        },
+        {
+          "id": 41,
+          "logo": "https://assets.test/img/st_prov_itvx.png",
+          "name": "ITVX",
+          "selected": false
+        }
+      ],
+      "seenSuggestions": [],
+      "steps": [
+        {
+          "body": "Netflix, Prime Video, Apple TV… so home shows what you can actually watch.",
+          "done": false,
+          "kind": "services",
+          "title": "Your services"
+        },
+        {
+          "body": "Mark a few; they get the Watched label and shape the rows below.",
+          "done": false,
+          "kind": "alreadySeen",
+          "title": "Series you’ve seen"
+        },
+        {
+          "body": "Connect Netflix, Prime Video, Disney+, HBO Max, Paramount+, Apple TV+, iPlayer or Plex, or import a CSV.",
+          "done": false,
+          "kind": "history",
+          "title": "Your history"
+        }
+      ]
+    },
+    "outNow": {
+      "items": [],
+      "nextComingUpText": null
+    },
+    "paused": {
+      "items": []
+    },
+    "pickOne": {
+      "badge": "Popular this week",
+      "cards": [
+        {
+          "backdropColor": "#252728",
+          "metaLine": "2 seasons · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": false,
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_pitt.jpg",
+          "seriesId": 250308,
+          "slug": "the-pitt",
+          "title": "The Pitt"
+        },
+        {
+          "backdropColor": "#1d2822",
+          "metaLine": "1 season · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": false,
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_mobland.jpg",
+          "seriesId": 247718,
+          "slug": "mobland",
+          "title": "MobLand"
+        },
+        {
+          "backdropColor": "#280908",
+          "metaLine": "5 seasons · Ended",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": false,
+          "poster": "https://image.tmdb.org/t/p/original/er_stranger.jpg",
+          "seriesId": 66732,
+          "slug": "stranger-things",
+          "title": "Stranger Things"
+        },
+        {
+          "backdropColor": "#280103",
+          "metaLine": "4 seasons · Ended",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": false,
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_barry.jpg",
+          "seriesId": 73107,
+          "slug": "barry",
+          "title": "Barry"
+        },
+        {
+          "backdropColor": "#132827",
+          "metaLine": "7 seasons · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": false,
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_blackmirror.jpg",
+          "seriesId": 42009,
+          "slug": "black-mirror",
+          "title": "Black Mirror"
+        },
+        {
+          "backdropColor": "#24281a",
+          "metaLine": "3 seasons · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": false,
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_whitelotus.jpg",
+          "seriesId": 111803,
+          "slug": "the-white-lotus",
+          "title": "The White Lotus"
+        },
+        {
+          "backdropColor": "#0f2327",
+          "metaLine": "2 seasons · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": false,
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_dexres.jpg",
+          "seriesId": 259909,
+          "slug": "dexter-resurrection",
+          "title": "Dexter: Resurrection"
+        }
+      ],
+      "source": "trending",
+      "watchlistCount": 0
+    },
+    "seasonLedger": {
+      "active": null,
+      "shows": []
+    },
+    "upNext": {
+      "borrowedPicks": [
+        {
+          "backdrop": "https://stub.test/img/backdrop/Pluribus.svg",
+          "backdropColor": "#2a6f3c",
+          "code": "S01E01",
+          "episodeCount": 9,
+          "episodeTitle": "Pluribus",
+          "facts": [
+            "1 season",
+            "Popular this week"
+          ],
+          "logo": "https://stub.test/img/logo/Pluribus.svg",
+          "logoRatio": null,
+          "poster": "https://stub.test/img/poster/Pluribus.svg",
+          "seriesId": 225171,
+          "slug": "pluribus",
+          "sourceLabel": "Popular this week",
+          "title": "Pluribus"
+        },
+        {
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_task.jpg",
+          "backdropColor": "#282616",
+          "code": "S01E01",
+          "episodeCount": 0,
+          "episodeTitle": "Task",
+          "facts": [
+            "1 season",
+            "Popular this week"
+          ],
+          "logo": "https://image.tmdb.org/t/p/w500/st_logo_task.png",
+          "logoRatio": 4,
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_task.jpg",
+          "seriesId": 250307,
+          "slug": "task",
+          "sourceLabel": "Popular this week",
+          "title": "Task"
+        },
+        {
+          "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/st_bd_deptq.jpg",
+          "backdropColor": "#28210e",
+          "code": "S01E01",
+          "episodeCount": 0,
+          "episodeTitle": "Dept. Q",
+          "facts": [
+            "1 season",
+            "Popular this week"
+          ],
+          "logo": "https://image.tmdb.org/t/p/w500/st_logo_deptq.png",
+          "logoRatio": null,
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_deptq_p.jpg",
+          "seriesId": 233660,
+          "slug": "dept-q",
+          "sourceLabel": "Popular this week",
+          "title": "Dept. Q"
+        }
+      ],
+      "items": []
+    }
+  },
+  "recentlyWatched": [],
+  "visitor": null,
+  "yearSoFar": {
+    "currentWeekIndex": 45,
+    "hasEpisodes": false,
+    "sentence": null,
+    "weeks": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "year": 2026
+  }
+}

@@ -1,0 +1,215 @@
+import type { CircleMatch, CirclePerson, CirclePick } from '@tvseri.es/schemas';
+import { formatGrouped, plural } from '@tvseri.es/utils';
+import { joinAnd } from '@/lib/text/fitNames';
+
+/**
+ * The circle's words: the Circle page's rows and the overview's From your
+ * circle card. Pure, so the rows stay plain server markup.
+ */
+
+/** How many shows the one-line reason names: the row has room for two */
+const NAMED = 2;
+
+/** "four more": small counts in words */
+const WORDS = [
+  'zero',
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+];
+
+const inWords = (count: number) => WORDS[count] ?? String(count);
+
+type Shared = CircleMatch['sharedShows'][number];
+
+/** The verb each relation reads with; finished and watching both watch */
+const VERB: Readonly<Record<Shared['relation'], string>> = {
+  'both-favourite': 'like',
+  'both-finished': 'watch',
+  'both-stopped': 'stopped',
+  'both-watching': 'watch',
+};
+
+/**
+ * "like The Pitt and watch Severance", "stopped Lost and watch Barry": the
+ * verbs in the shows' own order (strongest first, from the API)
+ */
+function bothDo(shows: ReadonlyArray<Shared>): string {
+  const groups = new Map<string, string[]>();
+  for (const show of shows) {
+    const verb = VERB[show.relation];
+    groups.set(verb, [...(groups.get(verb) ?? []), show.title]);
+  }
+  return [...groups]
+    .map(([verb, titles]) => `${verb} ${joinAnd(titles)}`)
+    .join(' and ');
+}
+
+/**
+ * The reason beside the level (the proof, one line): what you both like
+ * or watch for a real match, "You share MobLand and four more" for a low
+ * one, "Different taste: …" for a very low one, and the count so far
+ * without a level. Shows come strongest first from the API.
+ */
+export function proofLine({
+  level,
+  sharedCount,
+  sharedShows,
+}: CircleMatch): string {
+  if (!level) {
+    return sharedCount === 0
+      ? 'Nothing shared yet'
+      : `Not enough shared yet: ${plural(sharedCount, 'series')}`;
+  }
+  const named = sharedShows.slice(0, NAMED);
+  const [first] = named;
+  if (!first) {
+    return `You share ${plural(sharedCount, 'series')}`;
+  }
+  if (level === 'very-low') {
+    return `Different taste: you share ${joinAnd(named.map((show) => show.title))}`;
+  }
+  if (level === 'low') {
+    const rest = sharedCount - 1;
+    return rest > 0
+      ? `You share ${first.title} and ${inWords(rest)} more`
+      : `You share ${first.title}`;
+  }
+  return `You both ${bothDo(named)}`;
+}
+
+type Counts = Readonly<{ followers: number; following: number }>;
+
+/**
+ * The header count in two parts: the following count ("8") and the words
+ * after it (" following · 6 followers"), so your own Circle can draw that
+ * count rolling (`OwnerCounts`) in the same format
+ */
+export function circleCountParts({ followers, following }: Counts) {
+  return {
+    following: formatGrouped(following),
+    rest: ` following · ${plural(followers, 'follower')}`,
+  } as const;
+}
+
+/** The header count: "8 following · 6 followers" */
+export function circleCounts(counts: Counts): string {
+  const { following, rest } = circleCountParts(counts);
+  return `${following}${rest}`;
+}
+
+type Relation = Readonly<{
+  isFollower: boolean;
+  isMe: boolean;
+}>;
+
+/**
+ * A visitor's row tags, from the viewer's side: It’s you, or Follows you.
+ * No "You follow": the row's Following button already says it.
+ */
+export function relationTags({
+  isFollower,
+  isMe,
+}: Relation): ReadonlyArray<string> {
+  if (isMe) {
+    return ['It’s you'];
+  }
+  return isFollower ? ['Follows you'] : [];
+}
+
+/** Under "You don’t follow anyone yet": how, and who already follows you */
+export function followNobodyLine(followers: number): string {
+  const how = 'Follow someone from their profile';
+  if (followers === 0) {
+    return `${how}.`;
+  }
+  return followers === 1
+    ? `${how}; the person below already follows you.`
+    : `${how}; the ${inWords(followers)} people below already follow you.`;
+}
+
+export const CIRCLE_COPY = {
+  /** At most 100 rows (`capped`) */
+  capped: 'Showing your 100 most recent follows',
+  following: 'You follow',
+  followNobody: 'You don’t follow anyone yet',
+  followsYou: 'Follows you',
+  matchKeyText:
+    'Series you both favourited count 3, both finished 2, any other shared series 1. Under 5 shared series there is no level yet.',
+  matchKeyTitle: 'How a match is made',
+  /** No "New to you ›" on the rows, so the line doesn't name it */
+  ownerDescription:
+    'The people you follow, closest taste first. A row opens their profile.',
+} as const;
+
+/** Someone else's Circle: "rowan’s circle", "rowan follows", "Follows rowan" */
+export const visitorCopy = (username: string) =>
+  ({
+    description: `Who ${username} follows, and who follows them. Your own match with each person is on their profile.`,
+    followers: `Follows ${username}`,
+    followersEmpty: `Nobody follows ${username} yet`,
+    following: `${username} follows`,
+    followingEmpty: `${username} doesn’t follow anyone yet`,
+    title: `${username}’s circle`,
+  }) as const;
+
+/** The two top levels are "your closest matches" */
+const isClose = (person: CirclePerson) =>
+  person.level === 'super' || person.level === 'very-high';
+
+type ReasonPick = Pick<CirclePick, 'doorGenre' | 'kind' | 'people'>;
+
+/**
+ * The card's line under the meta (From your circle): why this show.
+ * "A favourite of your closest match.", "Both your closest matches finished
+ * it.", "ivo’s door to anime." Names stand in where the people are not
+ * close matches, so the line never claims more than the match says.
+ */
+export function pickReason({ doorGenre, kind, people }: ReasonPick): string {
+  const [first, second] = people;
+  if (!first) {
+    return kind === 'favourite'
+      ? 'A favourite in your circle.'
+      : 'Finished by people in your circle.';
+  }
+  if (doorGenre) {
+    return `${first.username}’s door to ${doorGenre.toLowerCase()}.`;
+  }
+  if (!second) {
+    if (kind === 'favourite') {
+      return isClose(first)
+        ? 'A favourite of your closest match.'
+        : `A favourite of ${first.username}.`;
+    }
+    return isClose(first)
+      ? 'Your closest match finished it.'
+      : `${first.username} finished it.`;
+  }
+  const both = isClose(first) && isClose(second);
+  if (kind === 'favourite') {
+    return both
+      ? 'A favourite of both your closest matches.'
+      : `A favourite of ${first.username} and ${second.username}.`;
+  }
+  return both
+    ? 'Both your closest matches finished it.'
+    : `${first.username} and ${second.username} finished it.`;
+}
+
+/** "3 seasons, 26 episodes" (the pick's second fact) */
+export function seasonsAndEpisodes(
+  seasons: number,
+  episodes: number,
+): string | null {
+  const parts = [
+    seasons > 0 ? plural(seasons, 'season') : null,
+    episodes > 0 ? plural(episodes, 'episode') : null,
+  ].filter((part): part is string => part !== null);
+  return parts.length > 0 ? parts.join(', ') : null;
+}

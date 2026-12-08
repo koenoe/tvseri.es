@@ -3,7 +3,6 @@ import 'server-only';
 import {
   type AppHomeMe,
   type BecauseYouWatched,
-  type ComingUpItem,
   type GetStartedStatus,
   GetStartedStatusSchema,
   type MoreGenre,
@@ -14,9 +13,7 @@ import { formatRuntime, isIfYouLikedDay, plural } from '@tvseri.es/utils';
 
 import { isAccountGone } from '@/auth/me';
 import type { ViewerContext } from '@/auth/viewerContext';
-import { ticketText } from '@/components/ticket/ticketText';
 import { loadUpNextArt } from '@/components/up-next/loadUpNextArt';
-import { airedPercent } from '@/components/up-next/upNextCopy';
 import { ApiError, apiFetch } from '@/lib/api/client';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { getOwnPaths } from '@/lib/home/connectedByData';
@@ -38,7 +35,6 @@ import {
   reasonLine,
   watchlistShareLine,
 } from '@/lib/home/personalFormat';
-import { ticketDate } from '@/lib/home/premiereFormat';
 import { planHome } from '@/lib/home/rows';
 import { showSeasons, showYears } from '@/lib/home/showFacts';
 import { spotlightLineText } from '@/lib/home/spotlightLineText';
@@ -48,7 +44,6 @@ import { startOf } from '@/lib/home/viewerPaths';
 import { fetchLibraryIds } from '@/lib/marking/server/api';
 import { isGetStartedDone } from '@/lib/profile/getStartedDone';
 import { isNewAccount } from '@/lib/profile/isNewAccount';
-import { bingeRowFact } from '@/lib/profile/upNextWait';
 import { loadSeriesOrNull } from '@/lib/series/loaders';
 import {
   getShowSummaries,
@@ -59,6 +54,7 @@ import {
 import { connectedByOf } from './homeMoments';
 import { pickTile } from './homeSections';
 import { factsOf, tile } from './homeTile';
+import { continueItemOf, thisWeekItemOf } from './itemMappers';
 
 const CONTINUE_LIMIT = 8;
 
@@ -88,40 +84,6 @@ function getStartedOf(
       done: status.steps[kind],
       kind,
     })),
-  };
-}
-
-function thisWeekItemOf(item: ComingUpItem): AppHomeMe['thisWeek'][number] {
-  const text = ticketText(item);
-  const metaParts: Array<readonly ['date' | 'seasons' | 'genres', string]> = [
-    ['date', ticketDate(item.date)],
-  ];
-  if (text.note) {
-    metaParts.push(['seasons', text.note]);
-  }
-  const label = text.label ?? '';
-  return {
-    airDate: item.date,
-    backdrop: '',
-    code: text.badge,
-    color: '',
-    episode: item.episode,
-    ...factsOf(...metaParts),
-    isFinale: text.kind === 'finale',
-    kind: text.kind,
-    label,
-    logo: '',
-    logoRatio: null,
-    note: text.note,
-    onWatchlist: item.onWatchlist,
-    poster: item.posterImage,
-    provider: item.provider
-      ? { logo: item.provider.logoImage, name: item.provider.name }
-      : null,
-    season: item.season,
-    seriesId: item.seriesId,
-    title: item.title,
-    waiting: item.waiting !== undefined,
   };
 }
 
@@ -205,52 +167,13 @@ export async function answerHomeMe(
         ? loadSeriesOrNull(headId).catch(() => null)
         : Promise.resolve(null),
     ]);
-    const items = upNextItems.map((item, index) => {
-      const art = index === 0 ? firstArt : index === 1 ? secondArt : null;
-      const done = item.seasonDone ?? item.seasonWatched;
-      return {
-        airDate: item.airDate ?? '',
-        airedCount: done,
-        airedPercent: airedPercent(item),
-        allOutOn: item.allOutOn ?? null,
-        backdrop: art?.backdropImage ?? '',
-        backdropColor: index === 0 ? (firstSeries?.backdropColor ?? '') : '',
-        code: item.code,
-        dripFact: bingeRowFact(item),
-        episode: item.episode,
-        episodeTitle: item.episodeTitle ?? '',
-        hasMoreAiredSeasons:
-          (item.allOutSeasons ?? []).some((s) => s > item.season) ||
-          (item.nextToAir !== null && item.nextToAir.season > item.season),
-        isLatest: item.isLatest,
-        lastWatchedAt: item.lastWatchedAt,
-        lastWatchedCode: item.lastWatchedCode,
-        logo: art?.titleTreatmentImage ?? '',
-        logoRatio: null,
-        nextAirDate: item.nextToAir?.airDate ?? '',
-        nextSeasonTba: item.nextSeasonTba,
-        nextToAir: item.nextToAir
-          ? {
-              airDate: item.nextToAir.airDate,
-              episode: item.nextToAir.episode,
-              season: item.nextToAir.season,
-            }
-          : null,
-        poster: item.posterImage,
-        runtime: item.runtime ?? 0,
-        season: item.season,
-        seasonDone: done,
-        seasonFinale: item.seasonFinale,
-        seriesId: item.seriesId,
-        slug: item.slug,
-        still: '',
-        timeLeftMinutes: item.timeLeftMinutes,
-        title: item.title,
-        totalCount: item.seasonTotal,
-        toWatch: item.toWatch,
-        watchedCount: item.seasonWatched,
-      };
-    });
+    const items = upNextItems.map((item, index) =>
+      continueItemOf(
+        item,
+        index === 0 ? firstArt : index === 1 ? secondArt : null,
+        index === 0 ? (firstSeries?.backdropColor ?? '') : '',
+      ),
+    );
     continueWatching = { count: upNextAll.length, items };
   }
 
@@ -425,6 +348,14 @@ export async function answerHomeMe(
     ...inProgressIds,
     ...(library?.stopped ?? []),
   ]);
+  const startedIds = [
+    ...new Set([
+      ...watchedIds,
+      ...inProgressIds,
+      ...(library?.started ?? []),
+      ...(library?.stopped ?? []),
+    ]),
+  ].sort((a, b) => a - b);
 
   return {
     becauseYouWatched,
@@ -438,6 +369,7 @@ export async function answerHomeMe(
     moreGenre,
     pickOne,
     spotlightLines,
+    startedIds,
     thisWeek,
     versusLine: VERSUS_LINE.signedIn,
     watchedIds,

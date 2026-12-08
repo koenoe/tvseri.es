@@ -19,6 +19,7 @@ const NO_QUERY: AppSearch = {
 };
 
 const toSeries = (cell: SearchCell): AppSearch['series'][number] => ({
+  hasAired: cell.hasAired ?? true,
   id: cell.id ?? 0,
   poster: cell.image,
   title: cell.name,

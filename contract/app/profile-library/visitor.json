@@ -1,0 +1,326 @@
+{
+  "before": 0,
+  "bulkAction": null,
+  "counts": {
+    "all": 21,
+    "favourites": 9,
+    "finished": 9,
+    "stopped": 0,
+    "upToDate": 0,
+    "watching": 6,
+    "watchlist": 5
+  },
+  "defaultShelf": "favourites",
+  "description": "juno’s favourites. The green ones are new to you: + saves one to your watchlist.",
+  "earlierLabel": null,
+  "empty": null,
+  "episodesCount": 9024,
+  "filter": null,
+  "finishedCount": 155,
+  "fromLetter": null,
+  "isOwner": false,
+  "items": [
+    {
+      "addedAt": 1794427200000,
+      "airing": false,
+      "code": null,
+      "hasAired": true,
+      "heart": false,
+      "historySeason": 1,
+      "id": 990011,
+      "initial": "p",
+      "line": null,
+      "meta": [
+        {
+          "bare": false,
+          "kind": "finished",
+          "narrowText": null,
+          "text": "Finished Nov 11"
+        }
+      ],
+      "poster": "https://assets.test/img/ds_rookie_p.jpg",
+      "slug": "the-pitt",
+      "snoozedUntil": null,
+      "title": "The Pitt",
+      "undated": false,
+      "visitorRelation": {
+        "canAddWatchlist": false,
+        "kind": "both-love",
+        "label": "You both like this",
+        "onWatchlist": false
+      }
+    },
+    {
+      "addedAt": 1793649600000,
+      "airing": false,
+      "code": null,
+      "hasAired": true,
+      "heart": false,
+      "historySeason": 1,
+      "id": 990002,
+      "initial": "d",
+      "line": null,
+      "meta": [
+        {
+          "bare": false,
+          "kind": "runtime",
+          "narrowText": null,
+          "text": "21h 40m"
+        }
+      ],
+      "poster": "https://assets.test/img/ds_dark_p.jpg",
+      "slug": "dark",
+      "snoozedUntil": null,
+      "title": "Dark",
+      "undated": false,
+      "visitorRelation": {
+        "canAddWatchlist": false,
+        "kind": "both-love",
+        "label": "You both like this",
+        "onWatchlist": false
+      }
+    },
+    {
+      "addedAt": 1792872000000,
+      "airing": false,
+      "code": null,
+      "hasAired": true,
+      "heart": false,
+      "historySeason": 1,
+      "id": 990004,
+      "initial": "f",
+      "line": null,
+      "meta": [
+        {
+          "bare": false,
+          "kind": "finished",
+          "narrowText": null,
+          "text": "Finished Oct 6"
+        }
+      ],
+      "poster": "https://assets.test/img/ds_edgerunners_p.jpg",
+      "slug": "frieren",
+      "snoozedUntil": null,
+      "title": "Frieren",
+      "undated": false,
+      "visitorRelation": {
+        "canAddWatchlist": false,
+        "kind": "watchlist",
+        "label": "On your watchlist",
+        "onWatchlist": true
+      }
+    },
+    {
+      "addedAt": 1792094400000,
+      "airing": false,
+      "code": null,
+      "hasAired": true,
+      "heart": false,
+      "historySeason": 1,
+      "id": 990014,
+      "initial": "s",
+      "line": null,
+      "meta": [
+        {
+          "bare": false,
+          "kind": "finished",
+          "narrowText": null,
+          "text": "Finished Oct 15"
+        }
+      ],
+      "poster": "https://assets.test/img/ds_formankind_p.jpg",
+      "slug": "shogun",
+      "snoozedUntil": null,
+      "title": "Shōgun",
+      "undated": false,
+      "visitorRelation": {
+        "canAddWatchlist": false,
+        "kind": "both-love",
+        "label": "You both like this",
+        "onWatchlist": false
+      }
+    },
+    {
+      "addedAt": 1791316800000,
+      "airing": false,
+      "code": null,
+      "hasAired": true,
+      "heart": false,
+      "historySeason": 1,
+      "id": 990013,
+      "initial": "s",
+      "line": null,
+      "meta": [
+        {
+          "bare": false,
+          "kind": "finished",
+          "narrowText": null,
+          "text": "Finished Nov 2"
+        }
+      ],
+      "poster": "https://assets.test/img/ds_severance_p.jpg",
+      "slug": "severance",
+      "snoozedUntil": null,
+      "title": "Severance",
+      "undated": false,
+      "visitorRelation": {
+        "canAddWatchlist": false,
+        "kind": "both-love",
+        "label": "You both like this",
+        "onWatchlist": false
+      }
+    },
+    {
+      "addedAt": 1790798400000,
+      "airing": false,
+      "code": null,
+      "hasAired": true,
+      "heart": false,
+      "historySeason": 1,
+      "id": 991041,
+      "initial": "f",
+      "line": null,
+      "meta": [
+        {
+          "bare": false,
+          "kind": "finished",
+          "narrowText": null,
+          "text": "Finished Oct 1"
+        }
+      ],
+      "poster": "https://assets.test/img/ds_dark_p.jpg",
+      "slug": "foundation-and-earth",
+      "snoozedUntil": null,
+      "title": "Foundation and Earth",
+      "undated": false,
+      "visitorRelation": {
+        "canAddWatchlist": true,
+        "kind": "new",
+        "label": "New to you",
+        "onWatchlist": false
+      }
+    },
+    {
+      "addedAt": 1790366400000,
+      "airing": false,
+      "code": null,
+      "hasAired": true,
+      "heart": false,
+      "historySeason": 1,
+      "id": 991042,
+      "initial": "a",
+      "line": null,
+      "meta": [
+        {
+          "bare": false,
+          "kind": "finished",
+          "narrowText": null,
+          "text": "Finished Sep 26"
+        }
+      ],
+      "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
+      "slug": "alice-in-borderland-the-long-game",
+      "snoozedUntil": null,
+      "title": "Alice in Borderland: The Long Game",
+      "undated": false,
+      "visitorRelation": {
+        "canAddWatchlist": true,
+        "kind": "new",
+        "label": "New to you",
+        "onWatchlist": false
+      }
+    },
+    {
+      "addedAt": 1789934400000,
+      "airing": false,
+      "code": null,
+      "hasAired": true,
+      "heart": false,
+      "historySeason": 1,
+      "id": 991043,
+      "initial": "a",
+      "line": null,
+      "meta": [
+        {
+          "bare": false,
+          "kind": "finished",
+          "narrowText": null,
+          "text": "Finished Sep 21"
+        }
+      ],
+      "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
+      "slug": "the-afterparty",
+      "snoozedUntil": null,
+      "title": "The Afterparty",
+      "undated": false,
+      "visitorRelation": {
+        "canAddWatchlist": true,
+        "kind": "new",
+        "label": "New to you",
+        "onWatchlist": false
+      }
+    },
+    {
+      "addedAt": 1789070400000,
+      "airing": false,
+      "code": null,
+      "hasAired": true,
+      "heart": false,
+      "historySeason": 1,
+      "id": 991045,
+      "initial": "m",
+      "line": null,
+      "meta": [
+        {
+          "bare": false,
+          "kind": "watching",
+          "narrowText": null,
+          "text": "Watching S01"
+        }
+      ],
+      "poster": "https://assets.test/img/ds_dark_p.jpg",
+      "slug": "mom-dad-and-the-other-dad",
+      "snoozedUntil": null,
+      "title": "Mom, Dad and the Other Dad",
+      "undated": false,
+      "visitorRelation": {
+        "canAddWatchlist": true,
+        "kind": "new",
+        "label": "New to you",
+        "onWatchlist": false
+      }
+    }
+  ],
+  "letters": [
+    "a",
+    "d",
+    "f",
+    "m",
+    "p",
+    "s"
+  ],
+  "nextCursor": null,
+  "prevCursor": null,
+  "q": "",
+  "shelf": "favourites",
+  "sort": "recent",
+  "sorts": [
+    {
+      "id": "recent",
+      "label": "Recently added"
+    },
+    {
+      "id": "az",
+      "label": "A–Z"
+    }
+  ],
+  "title": "Favourites",
+  "total": 9,
+  "username": "juno",
+  "visitorFilters": {
+    "newCount": 4,
+    "sharedCount": 4
+  },
+  "watchingFilters": null,
+  "withFilter": null
+}

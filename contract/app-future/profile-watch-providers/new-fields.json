@@ -1,0 +1,14 @@
+{
+  "futureField": true,
+  "watchesOn": [
+    {
+      "logo": "https://assets.test/img/st_prov_netflix.png",
+      "name": "Netflix"
+    },
+    {
+      "logo": "https://assets.test/img/pp_prov_disney.png",
+      "name": "Disney+"
+    }
+  ],
+  "watchesOnExtra": 0
+}

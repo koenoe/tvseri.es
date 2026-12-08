@@ -1,0 +1,113 @@
+import * as v from 'valibot';
+
+import { AppFactSchema } from './parts';
+
+export const AppProfileProviderIconSchema = v.strictObject({
+  logo: v.string(),
+  name: v.string(),
+});
+
+export const AppProfileIdentitySchema = v.strictObject({
+  createdAt: v.string(),
+  episodesCount: v.number(),
+  finishedCount: v.number(),
+  followersCount: v.number(),
+  following: v.nullable(v.boolean()),
+  followingCount: v.number(),
+  followsYou: v.boolean(),
+  id: v.string(),
+  isDayZero: v.boolean(),
+  isOwner: v.boolean(),
+  username: v.string(),
+  watchesOn: v.array(AppProfileProviderIconSchema),
+  watchesOnExtra: v.number(),
+});
+
+export const AppProfileRelationKindSchema = v.picklist([
+  'both-love',
+  'both-stopped',
+  'new',
+  'seen',
+  'watching',
+  'watchlist',
+]);
+
+const AppContinueNextToAirSchema = v.strictObject({
+  airDate: v.string(),
+  episode: v.number(),
+  season: v.number(),
+});
+
+export const AppContinueItemSchema = v.strictObject({
+  /** `YYYY-MM-DD` of this next episode's air date, '' if unknown */
+  airDate: v.string(),
+  airedCount: v.number(),
+  /** Where airing stops in the season, 0-100 (100 when all aired) */
+  airedPercent: v.number(),
+  /** `YYYY-MM-DD` when a waited weekly season drops in full; null otherwise */
+  allOutOn: v.nullable(v.string()),
+  backdrop: v.string(),
+  backdropColor: v.string(),
+  /** "S03E05" */
+  code: v.string(),
+  /** "7 of 10 out · all out Dec 18" for an airing weekly season; null otherwise */
+  dripFact: v.nullable(v.string()),
+  episode: v.number(),
+  episodeTitle: v.string(),
+  hasMoreAiredSeasons: v.boolean(),
+  isLatest: v.boolean(),
+  /** Epoch ms of the most recent watched episode; null if none */
+  lastWatchedAt: v.nullable(v.number()),
+  /** "S02E01" of the most recent watched episode; null if none */
+  lastWatchedCode: v.nullable(v.string()),
+  logo: v.string(),
+  logoRatio: v.nullable(v.number()),
+  /** `YYYY-MM-DD` of next airing episode if known, '' otherwise */
+  nextAirDate: v.string(),
+  nextSeasonTba: v.boolean(),
+  nextToAir: v.nullable(AppContinueNextToAirSchema),
+  poster: v.string(),
+  runtime: v.number(),
+  season: v.number(),
+  /** Done in the season (watched or skipped) */
+  seasonDone: v.number(),
+  seasonFinale: v.boolean(),
+  seriesId: v.number(),
+  slug: v.string(),
+  still: v.string(),
+  timeLeftMinutes: v.nullable(v.number()),
+  title: v.string(),
+  totalCount: v.number(),
+  /** Episodes left to watch in the current season */
+  toWatch: v.number(),
+  watchedCount: v.number(),
+});
+
+const AppThisWeekProviderSchema = v.strictObject({
+  logo: v.string(),
+  name: v.string(),
+});
+
+export const AppThisWeekItemSchema = v.strictObject({
+  airDate: v.string(),
+  backdrop: v.string(),
+  /** Episode code badge ("S03E05") on episodes/finales; null on premieres */
+  code: v.nullable(v.string()),
+  color: v.string(),
+  episode: v.number(),
+  facts: v.array(v.string()),
+  isFinale: v.boolean(),
+  kind: v.picklist(['episode', 'finale', 'premiere']),
+  label: v.string(),
+  logo: v.string(),
+  logoRatio: v.nullable(v.number()),
+  meta: v.array(AppFactSchema),
+  note: v.nullable(v.string()),
+  onWatchlist: v.boolean(),
+  poster: v.string(),
+  provider: v.nullable(AppThisWeekProviderSchema),
+  season: v.number(),
+  seriesId: v.number(),
+  title: v.string(),
+  waiting: v.boolean(),
+});

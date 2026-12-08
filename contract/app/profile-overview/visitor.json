@@ -1,0 +1,538 @@
+{
+  "favourites": {
+    "items": [
+      {
+        "backdrop": "https://assets.test/img/ds_mare_bd.jpg",
+        "backdropColor": "#1c2223",
+        "facts": [
+          "2 seasons",
+          "Returning",
+          "25h"
+        ],
+        "inFavourites": true,
+        "logo": "",
+        "logoRatio": null,
+        "relation": {
+          "kind": "both-love",
+          "label": "You both like this"
+        },
+        "seriesId": 990011,
+        "slug": "the-pitt",
+        "title": "The Pitt"
+      },
+      {
+        "backdrop": "https://assets.test/img/ds_dark_bd.jpg",
+        "backdropColor": "#1c2223",
+        "facts": [
+          "3 seasons",
+          "Ended",
+          "21h 40m"
+        ],
+        "inFavourites": true,
+        "logo": "https://assets.test/img/ds_dark_logo.png",
+        "logoRatio": null,
+        "relation": {
+          "kind": "both-love",
+          "label": "You both like this"
+        },
+        "seriesId": 990002,
+        "slug": "dark",
+        "title": "Dark"
+      },
+      {
+        "backdrop": "https://assets.test/img/ds_edgerunners_bd.jpg",
+        "backdropColor": "#1c2223",
+        "facts": [
+          "1 season",
+          "Returning",
+          "23h 20m"
+        ],
+        "inFavourites": true,
+        "logo": "",
+        "logoRatio": null,
+        "relation": {
+          "kind": "watchlist",
+          "label": "On your watchlist"
+        },
+        "seriesId": 990004,
+        "slug": "frieren",
+        "title": "Frieren"
+      },
+      {
+        "backdrop": "https://assets.test/img/ds_boys_bd.jpg",
+        "backdropColor": "#1c2223",
+        "facts": [
+          "1 season",
+          "Returning",
+          "9h 40m"
+        ],
+        "inFavourites": true,
+        "logo": "",
+        "logoRatio": null,
+        "relation": {
+          "kind": "both-love",
+          "label": "You both like this"
+        },
+        "seriesId": 990014,
+        "slug": "shogun",
+        "title": "Shōgun"
+      },
+      {
+        "backdrop": "https://assets.test/img/ds_office_bd.jpg",
+        "backdropColor": "#1c2223",
+        "facts": [
+          "2 seasons",
+          "Returning",
+          "15h 50m"
+        ],
+        "inFavourites": true,
+        "logo": "",
+        "logoRatio": null,
+        "relation": {
+          "kind": "both-love",
+          "label": "You both like this"
+        },
+        "seriesId": 990013,
+        "slug": "severance",
+        "title": "Severance"
+      }
+    ],
+    "suggestions": [],
+    "totalCount": 5
+  },
+  "identity": {
+    "createdAt": "2024-12-14T10:00:00.000Z",
+    "episodesCount": 9024,
+    "finishedCount": 155,
+    "followersCount": 1,
+    "following": true,
+    "followingCount": 2,
+    "followsYou": true,
+    "id": "01STUBJUNO0000000000000000",
+    "isDayZero": false,
+    "isOwner": false,
+    "username": "juno",
+    "watchesOn": [
+      {
+        "logo": "https://assets.test/img/pp_prov_netflix.png",
+        "name": "Netflix"
+      },
+      {
+        "logo": "https://assets.test/img/pp_prov_disney.png",
+        "name": "Disney Plus"
+      },
+      {
+        "logo": "https://assets.test/img/pp_prov_appletv.png",
+        "name": "Apple TV+"
+      },
+      {
+        "logo": "https://assets.test/img/pp_prov_paramount.png",
+        "name": "Paramount Plus"
+      }
+    ],
+    "watchesOnExtra": 0
+  },
+  "owner": null,
+  "recentlyWatched": [
+    {
+      "backdropColor": "",
+      "codeRange": "S02E24–S03E01",
+      "episodes": [
+        {
+          "code": "S03E01",
+          "episode": 1,
+          "runtime": 0,
+          "season": 3,
+          "watchedAt": 1794474000000
+        },
+        {
+          "code": "S02E25",
+          "episode": 25,
+          "runtime": 0,
+          "season": 2,
+          "watchedAt": 1794470400000
+        },
+        {
+          "code": "S02E24",
+          "episode": 24,
+          "runtime": 0,
+          "season": 2,
+          "watchedAt": 1794466800000
+        }
+      ],
+      "isNewToYou": false,
+      "latestWatchedAt": 1794474000000,
+      "poster": "https://assets.test/img/ds_monster_p.jpg",
+      "seriesId": 990006,
+      "slug": "haikyu",
+      "title": "Haikyu!!"
+    },
+    {
+      "backdropColor": "",
+      "codeRange": "S04E10",
+      "episodes": [
+        {
+          "code": "S04E10",
+          "episode": 10,
+          "runtime": 0,
+          "season": 4,
+          "watchedAt": 1794434400000
+        }
+      ],
+      "isNewToYou": false,
+      "latestWatchedAt": 1794434400000,
+      "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
+      "seriesId": 990001,
+      "slug": "black-doves",
+      "title": "Black Doves"
+    },
+    {
+      "backdropColor": "",
+      "codeRange": "S02E22–E23",
+      "episodes": [
+        {
+          "code": "S02E23",
+          "episode": 23,
+          "runtime": 0,
+          "season": 2,
+          "watchedAt": 1794430800000
+        },
+        {
+          "code": "S02E22",
+          "episode": 22,
+          "runtime": 0,
+          "season": 2,
+          "watchedAt": 1794427200000
+        }
+      ],
+      "isNewToYou": false,
+      "latestWatchedAt": 1794430800000,
+      "poster": "https://assets.test/img/ds_pluribus_p.jpg",
+      "seriesId": 990019,
+      "slug": "witch-hat-atelier",
+      "title": "Witch Hat Atelier"
+    },
+    {
+      "backdropColor": "",
+      "codeRange": "S02E04",
+      "episodes": [
+        {
+          "code": "S02E04",
+          "episode": 4,
+          "runtime": 0,
+          "season": 2,
+          "watchedAt": 1794081600000
+        }
+      ],
+      "isNewToYou": false,
+      "latestWatchedAt": 1794081600000,
+      "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
+      "seriesId": 990020,
+      "slug": "x-men-97",
+      "title": "X-Men '97"
+    },
+    {
+      "backdropColor": "",
+      "codeRange": "S02E15",
+      "episodes": [
+        {
+          "code": "S02E15",
+          "episode": 15,
+          "runtime": 0,
+          "season": 2,
+          "watchedAt": 1792872000000
+        }
+      ],
+      "isNewToYou": false,
+      "latestWatchedAt": 1792872000000,
+      "poster": "https://assets.test/img/ds_penguin_p.jpg",
+      "seriesId": 990003,
+      "slug": "dexter-resurrection",
+      "title": "Dexter: Resurrection"
+    }
+  ],
+  "visitor": {
+    "alsoWatching": {
+      "items": [
+        {
+          "backdropColor": "",
+          "canAddWatchlist": true,
+          "isNewToYou": false,
+          "lastWatchedAt": 1794081600000,
+          "lastWatchedCode": "S01E07",
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_pluribus_p.jpg",
+          "seriesId": 990019,
+          "slug": "witch-hat-atelier",
+          "title": "Witch Hat Atelier"
+        },
+        {
+          "backdropColor": "",
+          "canAddWatchlist": true,
+          "isNewToYou": false,
+          "lastWatchedAt": 1794081600000,
+          "lastWatchedCode": "S02E03",
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
+          "seriesId": 990020,
+          "slug": "x-men-97",
+          "title": "X-Men '97"
+        }
+      ]
+    },
+    "bothWatch": {
+      "items": [
+        {
+          "backdropColor": "",
+          "factsLine": "2025 · 2 seasons · Drama",
+          "nextLabel": "S03 · Sun Jan 10",
+          "nextTone": "pink",
+          "poster": "https://assets.test/img/ds_rookie_p.jpg",
+          "relationLine": "You both like it",
+          "seriesId": 990011,
+          "slug": "the-pitt",
+          "title": "The Pitt"
+        },
+        {
+          "backdropColor": "",
+          "factsLine": "2022 · 2 seasons · Drama",
+          "nextLabel": "S03 · Mon Jan 18",
+          "nextTone": "pink",
+          "poster": "https://assets.test/img/ds_severance_p.jpg",
+          "relationLine": "You’re both up to date",
+          "seriesId": 990013,
+          "slug": "severance",
+          "title": "Severance"
+        },
+        {
+          "backdropColor": "",
+          "factsLine": "2025 · 2 seasons · Crime",
+          "nextLabel": "S02E03 · Wed Nov 18",
+          "nextTone": "default",
+          "poster": "https://assets.test/img/ds_penguin_p.jpg",
+          "relationLine": "You’re both watching",
+          "seriesId": 990003,
+          "slug": "dexter-resurrection",
+          "title": "Dexter: Resurrection"
+        },
+        {
+          "backdropColor": "",
+          "factsLine": "2024 · 2 seasons · Crime",
+          "nextLabel": "S02 out now",
+          "nextTone": "cyan",
+          "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
+          "relationLine": "You’re both watching",
+          "seriesId": 990001,
+          "slug": "black-doves",
+          "title": "Black Doves"
+        }
+      ],
+      "sharedCount": 34
+    },
+    "match": {
+      "lead": "Your compatibility",
+      "level": "super",
+      "levelWord": "Super.",
+      "newToYou": [
+        {
+          "backdropColor": "",
+          "onWatchlist": false,
+          "poster": "https://assets.test/img/ds_dark_p.jpg",
+          "seriesId": 990002,
+          "slug": "dark",
+          "title": "Dark"
+        },
+        {
+          "backdropColor": "",
+          "onWatchlist": false,
+          "poster": "https://assets.test/img/ds_formankind_p.jpg",
+          "seriesId": 990014,
+          "slug": "shogun",
+          "title": "Shōgun"
+        },
+        {
+          "backdropColor": "",
+          "onWatchlist": false,
+          "poster": "https://assets.test/img/ds_nightmanager_p.jpg",
+          "seriesId": 990008,
+          "slug": "mcmafia",
+          "title": "McMafia"
+        }
+      ],
+      "notEnough": false,
+      "proofParts": [
+        {
+          "kind": "text",
+          "seriesId": null,
+          "text": "You both watch "
+        },
+        {
+          "kind": "series",
+          "seriesId": 990011,
+          "text": "The Pitt"
+        },
+        {
+          "kind": "text",
+          "seriesId": null,
+          "text": ", "
+        },
+        {
+          "kind": "series",
+          "seriesId": 990013,
+          "text": "Severance"
+        },
+        {
+          "kind": "text",
+          "seriesId": null,
+          "text": " and "
+        },
+        {
+          "kind": "series",
+          "seriesId": 990003,
+          "text": "Dexter: Resurrection"
+        },
+        {
+          "kind": "text",
+          "seriesId": null,
+          "text": "."
+        }
+      ],
+      "sharedCount": 34
+    },
+    "tasteSplit": {
+      "items": [
+        {
+          "genreName": "Animation",
+          "genreSlug": "animation",
+          "ownerLabel": "juno",
+          "theirCount": 41,
+          "theirFraction": 1,
+          "yourCount": 0,
+          "yourFraction": 0
+        },
+        {
+          "genreName": "Crime",
+          "genreSlug": "crime",
+          "ownerLabel": "juno",
+          "theirCount": 2,
+          "theirFraction": 0.08695652173913043,
+          "yourCount": 23,
+          "yourFraction": 1
+        }
+      ]
+    },
+    "watchingNow": {
+      "backdrop": "https://assets.test/img/ds_onepiece_bd.jpg",
+      "backdropColor": "#1c2223",
+      "code": "S03E02",
+      "episodeTitle": "Guess Monster",
+      "facts": [
+        "4 seasons",
+        "Ended",
+        "34h"
+      ],
+      "isNewToYou": false,
+      "logo": "",
+      "logoRatio": null,
+      "onWatchlist": true,
+      "poster": "https://assets.test/img/ds_monster_p.jpg",
+      "seriesId": 990006,
+      "slug": "haikyu",
+      "title": "Haikyu!!"
+    },
+    "watchlist": {
+      "count": 5,
+      "posters": [
+        {
+          "backdropColor": "",
+          "poster": "https://assets.test/img/ds_task_p.jpg",
+          "seriesId": 990017,
+          "slug": "wednesday",
+          "title": "Wednesday"
+        },
+        {
+          "backdropColor": "",
+          "poster": "https://assets.test/img/ds_silo_p.jpg",
+          "seriesId": 990007,
+          "slug": "the-last-of-us",
+          "title": "The Last of Us"
+        },
+        {
+          "backdropColor": "",
+          "poster": "https://assets.test/img/ds_outlander_p.jpg",
+          "seriesId": 990005,
+          "slug": "the-gilded-age",
+          "title": "The Gilded Age"
+        },
+        {
+          "backdropColor": "",
+          "poster": "https://assets.test/img/ds_breakingbad_p.jpg",
+          "seriesId": 990016,
+          "slug": "tyson",
+          "title": "TYSON"
+        },
+        {
+          "backdropColor": "",
+          "poster": "https://assets.test/img/ds_deptq_p.jpg",
+          "seriesId": 990009,
+          "slug": "midsomer-murders",
+          "title": "Midsomer Murders"
+        }
+      ]
+    }
+  },
+  "yearSoFar": {
+    "currentWeekIndex": 45,
+    "hasEpisodes": true,
+    "sentence": "1,287 episodes of 0 series so far, 3w 1d 9h of TV. Mostly Animation and Action, mostly on Netflix.",
+    "weeks": [
+      18,
+      36,
+      54,
+      27,
+      0,
+      45,
+      72,
+      18,
+      9,
+      27,
+      54,
+      81,
+      36,
+      18,
+      0,
+      9,
+      27,
+      45,
+      18,
+      36,
+      63,
+      27,
+      9,
+      0,
+      18,
+      27,
+      45,
+      54,
+      18,
+      9,
+      36,
+      27,
+      18,
+      54,
+      72,
+      27,
+      18,
+      9,
+      36,
+      18,
+      27,
+      45,
+      18,
+      36,
+      27,
+      54
+    ],
+    "year": 2026
+  }
+}

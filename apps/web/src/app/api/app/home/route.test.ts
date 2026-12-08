@@ -162,6 +162,7 @@ describe('GET /api/app/home', () => {
         'https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_pluribus_bd.jpg',
       color: '#212628',
       facts: ['2025', '1 season', 'Sci-Fi & Fantasy'],
+      hasAired: true,
       id: 225171,
       label: '#1 trending this week',
       line: 'Vince Gilligan’s first show since Better Call Saul',

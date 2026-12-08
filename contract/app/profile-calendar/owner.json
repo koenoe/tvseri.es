@@ -1,0 +1,527 @@
+{
+  "days": [
+    {
+      "allHeld": false,
+      "date": "2026-11-12",
+      "daysToGo": 0,
+      "episodeCount": 2,
+      "hasFinale": false,
+      "hasPremiere": false,
+      "summary": "2 series",
+      "tickets": [
+        {
+          "code": "S26E02",
+          "dateText": "Thu Nov 12",
+          "episode": 2,
+          "episodesCount": 1,
+          "held": false,
+          "kind": "episode",
+          "label": "",
+          "note": "Weekly",
+          "onWatchlist": false,
+          "release": "weekly",
+          "season": 26,
+          "seriesId": 990009
+        },
+        {
+          "code": "S02E08",
+          "dateText": "Thu Nov 12",
+          "episode": 8,
+          "episodesCount": 1,
+          "held": true,
+          "kind": "episode",
+          "label": "",
+          "note": "Weekly until Mar 14",
+          "onWatchlist": false,
+          "release": "weekly",
+          "season": 2,
+          "seriesId": 990008
+        }
+      ]
+    },
+    {
+      "allHeld": false,
+      "date": "2026-11-14",
+      "daysToGo": 2,
+      "episodeCount": 1,
+      "hasFinale": false,
+      "hasPremiere": true,
+      "summary": "1 series · 1 premiere",
+      "tickets": [
+        {
+          "code": null,
+          "dateText": "Sat Nov 14",
+          "episode": 1,
+          "episodesCount": 1,
+          "held": false,
+          "kind": "premiere",
+          "label": "Season 3 premiere",
+          "note": "Weekly",
+          "onWatchlist": true,
+          "release": "weekly",
+          "season": 3,
+          "seriesId": 990012
+        }
+      ]
+    },
+    {
+      "allHeld": false,
+      "date": "2026-11-18",
+      "daysToGo": 6,
+      "episodeCount": 7,
+      "hasFinale": false,
+      "hasPremiere": true,
+      "summary": "2 series · 7 episodes · 1 premiere",
+      "tickets": [
+        {
+          "code": null,
+          "dateText": "Wed Nov 18",
+          "episode": 1,
+          "episodesCount": 6,
+          "held": false,
+          "kind": "premiere",
+          "label": "Season 6 premiere",
+          "note": "Full season · all 6",
+          "onWatchlist": false,
+          "release": "full-season",
+          "season": 6,
+          "seriesId": 990015
+        },
+        {
+          "code": "S02E03",
+          "dateText": "Wed Nov 18",
+          "episode": 3,
+          "episodesCount": 1,
+          "held": false,
+          "kind": "episode",
+          "label": "",
+          "note": "Weekly until Dec 9",
+          "onWatchlist": false,
+          "release": "weekly",
+          "season": 2,
+          "seriesId": 990003
+        }
+      ]
+    },
+    {
+      "allHeld": true,
+      "date": "2026-11-19",
+      "daysToGo": 7,
+      "episodeCount": 1,
+      "hasFinale": false,
+      "hasPremiere": false,
+      "summary": "1 series",
+      "tickets": [
+        {
+          "code": "S02E09",
+          "dateText": "Thu Nov 19",
+          "episode": 9,
+          "episodesCount": 1,
+          "held": true,
+          "kind": "episode",
+          "label": "",
+          "note": "Weekly until Mar 14",
+          "onWatchlist": false,
+          "release": "weekly",
+          "season": 2,
+          "seriesId": 990008
+        }
+      ]
+    },
+    {
+      "allHeld": true,
+      "date": "2026-11-26",
+      "daysToGo": 14,
+      "episodeCount": 1,
+      "hasFinale": false,
+      "hasPremiere": false,
+      "summary": "1 series · 1 finale",
+      "tickets": [
+        {
+          "code": "S02E10",
+          "dateText": "Thu Nov 26",
+          "episode": 10,
+          "episodesCount": 1,
+          "held": true,
+          "kind": "finale",
+          "label": "Season finale",
+          "note": null,
+          "onWatchlist": false,
+          "release": "weekly",
+          "season": 2,
+          "seriesId": 990008
+        }
+      ]
+    },
+    {
+      "allHeld": false,
+      "date": "2026-12-02",
+      "daysToGo": 20,
+      "episodeCount": 1,
+      "hasFinale": true,
+      "hasPremiere": false,
+      "summary": "1 series · 1 finale · all of The Gilded Age S4 out",
+      "tickets": [
+        {
+          "code": "S04E05",
+          "dateText": "Wed Dec 2",
+          "episode": 5,
+          "episodesCount": 1,
+          "held": false,
+          "kind": "finale",
+          "label": "All 5 out",
+          "note": "Season finale",
+          "onWatchlist": false,
+          "release": "full-season",
+          "season": 4,
+          "seriesId": 990005
+        }
+      ]
+    },
+    {
+      "allHeld": false,
+      "date": "2027-01-10",
+      "daysToGo": 59,
+      "episodeCount": 1,
+      "hasFinale": false,
+      "hasPremiere": true,
+      "summary": "1 series · 1 premiere",
+      "tickets": [
+        {
+          "code": null,
+          "dateText": "Sun Jan 10",
+          "episode": 1,
+          "episodesCount": 1,
+          "held": false,
+          "kind": "premiere",
+          "label": "Season 3 premiere",
+          "note": "Weekly",
+          "onWatchlist": false,
+          "release": "weekly",
+          "season": 3,
+          "seriesId": 990011
+        }
+      ]
+    },
+    {
+      "allHeld": false,
+      "date": "2027-01-18",
+      "daysToGo": 67,
+      "episodeCount": 1,
+      "hasFinale": false,
+      "hasPremiere": true,
+      "summary": "1 series · 1 premiere",
+      "tickets": [
+        {
+          "code": null,
+          "dateText": "Mon Jan 18",
+          "episode": 1,
+          "episodesCount": 1,
+          "held": false,
+          "kind": "premiere",
+          "label": "Season 3 premiere",
+          "note": "Weekly",
+          "onWatchlist": false,
+          "release": "weekly",
+          "season": 3,
+          "seriesId": 990013
+        }
+      ]
+    }
+  ],
+  "from": "2026-11-01",
+  "isOwner": true,
+  "months": [
+    {
+      "hasHeld": true,
+      "key": "2026-11",
+      "label": "November",
+      "shows": 5,
+      "summary": "12 episodes still to come this month · 5 series · 2 premieres",
+      "year": 2026
+    },
+    {
+      "hasHeld": false,
+      "key": "2026-12",
+      "label": "December",
+      "shows": 1,
+      "summary": "1 episode this month · 1 series",
+      "year": 2026
+    },
+    {
+      "hasHeld": false,
+      "key": "2027-01",
+      "label": "January",
+      "shows": 2,
+      "summary": "2 episodes this month · 2 series · 2 premieres",
+      "year": 2027
+    },
+    {
+      "hasHeld": false,
+      "key": "2027-02",
+      "label": "February",
+      "shows": 0,
+      "summary": "Nothing dated this month",
+      "year": 2027
+    },
+    {
+      "hasHeld": false,
+      "key": "2027-03",
+      "label": "March",
+      "shows": 0,
+      "summary": "Nothing dated this month",
+      "year": 2027
+    },
+    {
+      "hasHeld": false,
+      "key": "2027-04",
+      "label": "April",
+      "shows": 0,
+      "summary": "Nothing dated this month",
+      "year": 2027
+    },
+    {
+      "hasHeld": false,
+      "key": "2027-05",
+      "label": "May",
+      "shows": 0,
+      "summary": "Nothing dated this month",
+      "year": 2027
+    },
+    {
+      "hasHeld": false,
+      "key": "2027-06",
+      "label": "June",
+      "shows": 0,
+      "summary": "Nothing dated this month",
+      "year": 2027
+    },
+    {
+      "hasHeld": false,
+      "key": "2027-07",
+      "label": "July",
+      "shows": 0,
+      "summary": "Nothing dated this month",
+      "year": 2027
+    },
+    {
+      "hasHeld": false,
+      "key": "2027-08",
+      "label": "August",
+      "shows": 0,
+      "summary": "Nothing dated this month",
+      "year": 2027
+    },
+    {
+      "hasHeld": false,
+      "key": "2027-09",
+      "label": "September",
+      "shows": 0,
+      "summary": "Nothing dated this month",
+      "year": 2027
+    },
+    {
+      "hasHeld": false,
+      "key": "2027-10",
+      "label": "October",
+      "shows": 0,
+      "summary": "Nothing dated this month",
+      "year": 2027
+    }
+  ],
+  "noDateYet": {
+    "listed": [
+      {
+        "confidence": "medium",
+        "estimateCode": "S02",
+        "estimateWords": "probably mid-2027",
+        "lastAiredText": "Last aired Jun 2025",
+        "poster": "",
+        "seriesId": 930006,
+        "slug": "cold-harbour",
+        "title": "Cold Harbour"
+      },
+      {
+        "confidence": null,
+        "estimateCode": "S03",
+        "estimateWords": "S03 · 8 episodes listed",
+        "lastAiredText": "Last aired Sep 2025",
+        "poster": "https://assets.test/img/ds_task_p.jpg",
+        "seriesId": 990017,
+        "slug": "wednesday",
+        "title": "Wednesday"
+      }
+    ],
+    "renewed": [
+      {
+        "confidence": "low",
+        "estimateCode": "S04",
+        "estimateWords": "probably 2027",
+        "lastAiredText": "Last aired Apr 2025",
+        "poster": "",
+        "seriesId": 930001,
+        "slug": "salt-flats",
+        "title": "Salt Flats"
+      },
+      {
+        "confidence": "low",
+        "estimateCode": "S03",
+        "estimateWords": "later than usual",
+        "lastAiredText": "Last aired Dec 2025",
+        "poster": "",
+        "seriesId": 930004,
+        "slug": "long-acre",
+        "title": "Long Acre"
+      },
+      {
+        "confidence": "high",
+        "estimateCode": "S21",
+        "estimateWords": "probably Jan 2027",
+        "lastAiredText": "Last aired Apr 2026",
+        "poster": "",
+        "seriesId": 930005,
+        "slug": "last-orders",
+        "title": "Last Orders"
+      },
+      {
+        "confidence": "medium",
+        "estimateCode": "S04",
+        "estimateWords": "probably mid-2027",
+        "lastAiredText": "Last aired Apr 2026",
+        "poster": "",
+        "seriesId": 930007,
+        "slug": "small-hours",
+        "title": "Small Hours"
+      },
+      {
+        "confidence": "low",
+        "estimateCode": "S06",
+        "estimateWords": "probably 2027–28",
+        "lastAiredText": "Last aired May 2026",
+        "poster": "",
+        "seriesId": 930008,
+        "slug": "far-shore",
+        "title": "Far Shore"
+      },
+      {
+        "confidence": null,
+        "estimateCode": "S03",
+        "estimateWords": "Rest of S03 to come",
+        "lastAiredText": "Last aired Jun 2026",
+        "poster": "",
+        "seriesId": 930009,
+        "slug": "split-ends",
+        "title": "Split Ends"
+      },
+      {
+        "confidence": null,
+        "estimateCode": "S05",
+        "estimateWords": "Renewed for S05",
+        "lastAiredText": "Last aired Oct 2026",
+        "poster": "",
+        "seriesId": 930002,
+        "slug": "greenfield-rovers",
+        "title": "Greenfield Rovers"
+      }
+    ],
+    "total": 9
+  },
+  "shows": [
+    {
+      "backdropColor": "",
+      "movedFrom": null,
+      "onWatchlist": false,
+      "poster": "https://assets.test/img/ds_nightmanager_p.jpg",
+      "provider": null,
+      "seriesId": 990008,
+      "slug": "mcmafia",
+      "title": "McMafia"
+    },
+    {
+      "backdropColor": "",
+      "movedFrom": null,
+      "onWatchlist": false,
+      "poster": "https://assets.test/img/ds_deptq_p.jpg",
+      "provider": null,
+      "seriesId": 990009,
+      "slug": "midsomer-murders",
+      "title": "Midsomer Murders"
+    },
+    {
+      "backdropColor": "",
+      "movedFrom": null,
+      "onWatchlist": true,
+      "poster": "https://assets.test/img/ds_loki_p.jpg",
+      "provider": {
+        "logo": "https://assets.test/img/ds_loki_p.jpg",
+        "name": "Prime Video"
+      },
+      "seriesId": 990012,
+      "slug": "the-rings-of-power",
+      "title": "The Rings of Power"
+    },
+    {
+      "backdropColor": "",
+      "movedFrom": null,
+      "onWatchlist": false,
+      "poster": "https://assets.test/img/ds_wire_p.jpg",
+      "provider": {
+        "logo": "https://assets.test/img/ds_wire_p.jpg",
+        "name": "Prime Video"
+      },
+      "seriesId": 990015,
+      "slug": "the-chosen",
+      "title": "The Chosen"
+    },
+    {
+      "backdropColor": "",
+      "movedFrom": null,
+      "onWatchlist": false,
+      "poster": "https://assets.test/img/ds_penguin_p.jpg",
+      "provider": {
+        "logo": "https://assets.test/img/ds_penguin_p.jpg",
+        "name": "Paramount Plus"
+      },
+      "seriesId": 990003,
+      "slug": "dexter-resurrection",
+      "title": "Dexter: Resurrection"
+    },
+    {
+      "backdropColor": "",
+      "movedFrom": null,
+      "onWatchlist": false,
+      "poster": "https://assets.test/img/ds_outlander_p.jpg",
+      "provider": {
+        "logo": "https://assets.test/img/ds_outlander_p.jpg",
+        "name": "Sky Go"
+      },
+      "seriesId": 990005,
+      "slug": "the-gilded-age",
+      "title": "The Gilded Age"
+    },
+    {
+      "backdropColor": "",
+      "movedFrom": null,
+      "onWatchlist": false,
+      "poster": "https://assets.test/img/ds_rookie_p.jpg",
+      "provider": null,
+      "seriesId": 990011,
+      "slug": "the-pitt",
+      "title": "The Pitt"
+    },
+    {
+      "backdropColor": "",
+      "movedFrom": null,
+      "onWatchlist": false,
+      "poster": "https://assets.test/img/ds_severance_p.jpg",
+      "provider": null,
+      "seriesId": 990013,
+      "slug": "severance",
+      "title": "Severance"
+    }
+  ],
+  "summary": "5 series this month · 9 no date yet",
+  "to": "2027-10-31",
+  "today": "2026-11-12",
+  "username": "alex"
+}

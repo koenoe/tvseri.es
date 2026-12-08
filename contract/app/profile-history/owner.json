@@ -1,0 +1,2930 @@
+{
+  "cameFrom": {
+    "active": null,
+    "activeCount": null,
+    "activeLabel": null,
+    "sources": [
+      {
+        "count": 39,
+        "id": "netflix-sync",
+        "label": "Netflix sync",
+        "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
+        "name": "Netflix"
+      },
+      {
+        "count": 2,
+        "id": "plex",
+        "label": "Plex",
+        "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
+        "name": "Plex"
+      },
+      {
+        "count": 1,
+        "id": "csv",
+        "label": "Imported CSV",
+        "logo": null,
+        "name": "Imported CSV"
+      },
+      {
+        "count": 12,
+        "id": "here",
+        "label": "Marked here",
+        "logo": null,
+        "name": "Marked here"
+      }
+    ],
+    "totalCount": 129,
+    "unknownLine": "75 older marks have no source to show."
+  },
+  "episodesCount": 129,
+  "filterZero": null,
+  "isOwner": true,
+  "jump": {
+    "thisWeek": {
+      "count": 1,
+      "latestLabel": "Wed 11"
+    },
+    "years": [
+      {
+        "count": 88,
+        "months": [
+          {
+            "count": 7,
+            "key": "2026-11",
+            "label": "November 2026",
+            "runtimeText": "",
+            "shortLabel": "Nov"
+          },
+          {
+            "count": 8,
+            "key": "2026-10",
+            "label": "October 2026",
+            "runtimeText": "",
+            "shortLabel": "Oct"
+          },
+          {
+            "count": 9,
+            "key": "2026-09",
+            "label": "September 2026",
+            "runtimeText": "",
+            "shortLabel": "Sep"
+          },
+          {
+            "count": 13,
+            "key": "2026-08",
+            "label": "August 2026",
+            "runtimeText": "",
+            "shortLabel": "Aug"
+          },
+          {
+            "count": 9,
+            "key": "2026-07",
+            "label": "July 2026",
+            "runtimeText": "",
+            "shortLabel": "Jul"
+          },
+          {
+            "count": 9,
+            "key": "2026-06",
+            "label": "June 2026",
+            "runtimeText": "",
+            "shortLabel": "Jun"
+          },
+          {
+            "count": 9,
+            "key": "2026-05",
+            "label": "May 2026",
+            "runtimeText": "",
+            "shortLabel": "May"
+          },
+          {
+            "count": 9,
+            "key": "2026-04",
+            "label": "April 2026",
+            "runtimeText": "",
+            "shortLabel": "Apr"
+          },
+          {
+            "count": 10,
+            "key": "2026-03",
+            "label": "March 2026",
+            "runtimeText": "",
+            "shortLabel": "Mar"
+          },
+          {
+            "count": 5,
+            "key": "2026-02",
+            "label": "February 2026",
+            "runtimeText": "",
+            "shortLabel": "Feb"
+          }
+        ],
+        "year": 2026
+      },
+      {
+        "count": 10,
+        "months": [
+          {
+            "count": 2,
+            "key": "2025-10",
+            "label": "October 2025",
+            "runtimeText": "",
+            "shortLabel": "Oct"
+          },
+          {
+            "count": 1,
+            "key": "2025-09",
+            "label": "September 2025",
+            "runtimeText": "",
+            "shortLabel": "Sep"
+          },
+          {
+            "count": 2,
+            "key": "2025-08",
+            "label": "August 2025",
+            "runtimeText": "",
+            "shortLabel": "Aug"
+          },
+          {
+            "count": 1,
+            "key": "2025-07",
+            "label": "July 2025",
+            "runtimeText": "",
+            "shortLabel": "Jul"
+          },
+          {
+            "count": 2,
+            "key": "2025-06",
+            "label": "June 2025",
+            "runtimeText": "",
+            "shortLabel": "Jun"
+          },
+          {
+            "count": 2,
+            "key": "2025-05",
+            "label": "May 2025",
+            "runtimeText": "",
+            "shortLabel": "May"
+          }
+        ],
+        "year": 2025
+      },
+      {
+        "count": 7,
+        "months": [
+          {
+            "count": 1,
+            "key": "2024-09",
+            "label": "September 2024",
+            "runtimeText": "",
+            "shortLabel": "Sep"
+          },
+          {
+            "count": 1,
+            "key": "2024-07",
+            "label": "July 2024",
+            "runtimeText": "",
+            "shortLabel": "Jul"
+          },
+          {
+            "count": 1,
+            "key": "2024-06",
+            "label": "June 2024",
+            "runtimeText": "",
+            "shortLabel": "Jun"
+          },
+          {
+            "count": 1,
+            "key": "2024-05",
+            "label": "May 2024",
+            "runtimeText": "",
+            "shortLabel": "May"
+          },
+          {
+            "count": 1,
+            "key": "2024-03",
+            "label": "March 2024",
+            "runtimeText": "",
+            "shortLabel": "Mar"
+          },
+          {
+            "count": 1,
+            "key": "2024-02",
+            "label": "February 2024",
+            "runtimeText": "",
+            "shortLabel": "Feb"
+          },
+          {
+            "count": 1,
+            "key": "2024-01",
+            "label": "January 2024",
+            "runtimeText": "",
+            "shortLabel": "Jan"
+          }
+        ],
+        "year": 2024
+      },
+      {
+        "count": 1,
+        "months": [
+          {
+            "count": 1,
+            "key": "2023-11",
+            "label": "November 2023",
+            "runtimeText": "",
+            "shortLabel": "Nov"
+          }
+        ],
+        "year": 2023
+      }
+    ]
+  },
+  "months": [
+    {
+      "days": [
+        {
+          "day": 11,
+          "key": "2026-11-11",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S02E01",
+                  "episode": 1,
+                  "key": "2:1:1794434400000",
+                  "runtimeText": "58m",
+                  "season": 2,
+                  "source": null,
+                  "title": "A Beating Heart"
+                }
+              ],
+              "episodeTitle": "A Beating Heart",
+              "isNewToYou": false,
+              "key": "2026-11-11:990003",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_penguin_p.jpg",
+              "range": "S02E01",
+              "runtimeText": "58m",
+              "season": 2,
+              "seriesId": 990003,
+              "slug": "dexter-resurrection",
+              "source": {
+                "label": "Netflix sync",
+                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
+                "name": "Netflix"
+              },
+              "title": "Dexter: Resurrection"
+            }
+          ],
+          "weekday": "Wed"
+        },
+        {
+          "day": 7,
+          "key": "2026-11-07",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": "3 episodes",
+              "episodes": [
+                {
+                  "code": "S02E03",
+                  "episode": 3,
+                  "key": "2:3:1794085200000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 3"
+                },
+                {
+                  "code": "S02E04",
+                  "episode": 4,
+                  "key": "2:4:1794088800000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 4"
+                },
+                {
+                  "code": "S02E05",
+                  "episode": 5,
+                  "key": "2:5:1794092400000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 5"
+                }
+              ],
+              "episodeTitle": null,
+              "isNewToYou": false,
+              "key": "2026-11-07:990001",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
+              "range": "S02E03–E05",
+              "runtimeText": "2h 30m",
+              "season": 2,
+              "seriesId": 990001,
+              "slug": "black-doves",
+              "source": {
+                "label": "Netflix sync",
+                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
+                "name": "Netflix"
+              },
+              "title": "Black Doves"
+            }
+          ],
+          "weekday": "Sat"
+        },
+        {
+          "day": 5,
+          "key": "2026-11-05",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S04E01",
+                  "episode": 1,
+                  "key": "4:1:1793908800000",
+                  "runtimeText": "1h 2m",
+                  "season": 4,
+                  "source": null,
+                  "title": "Episode 1"
+                }
+              ],
+              "episodeTitle": "Episode 1",
+              "isNewToYou": false,
+              "key": "2026-11-05:990005",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_outlander_p.jpg",
+              "range": "S04E01",
+              "runtimeText": "1h 2m",
+              "season": 4,
+              "seriesId": 990005,
+              "slug": "the-gilded-age",
+              "source": null,
+              "title": "The Gilded Age"
+            }
+          ],
+          "weekday": "Thu"
+        },
+        {
+          "day": 2,
+          "key": "2026-11-02",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": "2 episodes",
+              "episodes": [
+                {
+                  "code": "S02E07",
+                  "episode": 7,
+                  "key": "2:7:1793653200000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": {
+                    "label": "Plex",
+                    "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
+                    "name": "Plex"
+                  },
+                  "title": "Episode 7"
+                },
+                {
+                  "code": "S02E08",
+                  "episode": 8,
+                  "key": "2:8:1793656800000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": {
+                    "label": "Marked here",
+                    "logo": null,
+                    "name": "Marked here"
+                  },
+                  "title": "Episode 8"
+                }
+              ],
+              "episodeTitle": null,
+              "isNewToYou": false,
+              "key": "2026-11-02:990017",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_task_p.jpg",
+              "range": "S02E07–E08",
+              "runtimeText": "1h 40m",
+              "season": 2,
+              "seriesId": 990017,
+              "slug": "wednesday",
+              "source": null,
+              "title": "Wednesday"
+            }
+          ],
+          "weekday": "Mon"
+        }
+      ],
+      "key": "2026-11",
+      "summary": "7 episodes",
+      "title": "November 2026"
+    },
+    {
+      "days": [
+        {
+          "day": 24,
+          "key": "2026-10-24",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S02E10",
+                  "episode": 10,
+                  "key": "2:10:1792872000000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 10"
+                }
+              ],
+              "episodeTitle": "Episode 10",
+              "isNewToYou": false,
+              "key": "2026-10-24:990013",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_severance_p.jpg",
+              "range": "S02E10",
+              "runtimeText": "50m",
+              "season": 2,
+              "seriesId": 990013,
+              "slug": "severance",
+              "source": null,
+              "title": "Severance"
+            }
+          ],
+          "weekday": "Sat"
+        },
+        {
+          "day": 21,
+          "key": "2026-10-21",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S25E06",
+                  "episode": 6,
+                  "key": "25:6:1792612800000",
+                  "runtimeText": "1h 30m",
+                  "season": 25,
+                  "source": null,
+                  "title": "Episode 6"
+                }
+              ],
+              "episodeTitle": "Episode 6",
+              "isNewToYou": false,
+              "key": "2026-10-21:990009",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_deptq_p.jpg",
+              "range": "S25E06",
+              "runtimeText": "1h 30m",
+              "season": 25,
+              "seriesId": 990009,
+              "slug": "midsomer-murders",
+              "source": {
+                "label": "Imported CSV",
+                "logo": null,
+                "name": "Imported CSV"
+              },
+              "title": "Midsomer Murders"
+            }
+          ],
+          "weekday": "Wed"
+        },
+        {
+          "day": 15,
+          "key": "2026-10-15",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S02E08",
+                  "episode": 8,
+                  "key": "2:8:1792094400000",
+                  "runtimeText": "1h 6m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 8"
+                }
+              ],
+              "episodeTitle": "Episode 8",
+              "isNewToYou": false,
+              "key": "2026-10-15:990012",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_loki_p.jpg",
+              "range": "S02E08",
+              "runtimeText": "1h 6m",
+              "season": 2,
+              "seriesId": 990012,
+              "slug": "the-rings-of-power",
+              "source": {
+                "label": "Plex",
+                "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
+                "name": "Plex"
+              },
+              "title": "The Rings of Power"
+            }
+          ],
+          "weekday": "Thu"
+        },
+        {
+          "day": 13,
+          "key": "2026-10-13",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": "2 episodes",
+              "episodes": [
+                {
+                  "code": "S01E01",
+                  "episode": 1,
+                  "key": "1:1:1791914400000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 1"
+                },
+                {
+                  "code": "S01E02",
+                  "episode": 2,
+                  "key": "1:2:1791918000000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 2"
+                }
+              ],
+              "episodeTitle": null,
+              "isNewToYou": false,
+              "key": "2026-10-13:991001",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_dark_p.jpg",
+              "range": "S01E01–E02",
+              "runtimeText": "1h 40m",
+              "season": 1,
+              "seriesId": 991001,
+              "slug": "the-extraordinarily-long-winter-of-the-lighthouse-keepers-of-northern-scotland",
+              "source": null,
+              "title": "The Extraordinarily Long Winter of the Lighthouse Keepers of Northern Scotland"
+            }
+          ],
+          "weekday": "Tue"
+        },
+        {
+          "day": 4,
+          "key": "2026-10-04",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": "3 episodes",
+              "episodes": [
+                {
+                  "code": "S02E01",
+                  "episode": 1,
+                  "key": "2:1:1791136800000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 1"
+                },
+                {
+                  "code": "S02E02",
+                  "episode": 2,
+                  "key": "2:2:1791140400000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 2"
+                },
+                {
+                  "code": "S02E03",
+                  "episode": 3,
+                  "key": "2:3:1791144000000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 3"
+                }
+              ],
+              "episodeTitle": null,
+              "isNewToYou": false,
+              "key": "2026-10-04:991002",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
+              "range": "S02E01–E03",
+              "runtimeText": "2h 30m",
+              "season": 2,
+              "seriesId": 991002,
+              "slug": "marlowe",
+              "source": {
+                "label": "Netflix sync",
+                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
+                "name": "Netflix"
+              },
+              "title": "Marlowe"
+            }
+          ],
+          "weekday": "Sun"
+        }
+      ],
+      "key": "2026-10",
+      "summary": "8 episodes",
+      "title": "October 2026"
+    },
+    {
+      "days": [
+        {
+          "day": 25,
+          "key": "2026-09-25",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": "4 episodes",
+              "episodes": [
+                {
+                  "code": "S01E01",
+                  "episode": 1,
+                  "key": "1:1:1790359200000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 1"
+                },
+                {
+                  "code": "S01E02",
+                  "episode": 2,
+                  "key": "1:2:1790362800000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 2"
+                },
+                {
+                  "code": "S01E03",
+                  "episode": 3,
+                  "key": "1:3:1790366400000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 3"
+                },
+                {
+                  "code": "S01E04",
+                  "episode": 4,
+                  "key": "1:4:1790370000000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 4"
+                }
+              ],
+              "episodeTitle": null,
+              "isNewToYou": false,
+              "key": "2026-09-25:991003",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
+              "range": "S01E01–E04",
+              "runtimeText": "3h 20m",
+              "season": 1,
+              "seriesId": 991003,
+              "slug": "detectorists-the-complete-collection-of-small-finds",
+              "source": null,
+              "title": "Detectorists: The Complete Collection of Small Finds"
+            }
+          ],
+          "weekday": "Fri"
+        },
+        {
+          "day": 16,
+          "key": "2026-09-16",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": "2 episodes",
+              "episodes": [
+                {
+                  "code": "S02E01",
+                  "episode": 1,
+                  "key": "2:1:1789581600000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 1"
+                },
+                {
+                  "code": "S02E02",
+                  "episode": 2,
+                  "key": "2:2:1789585200000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 2"
+                }
+              ],
+              "episodeTitle": null,
+              "isNewToYou": false,
+              "key": "2026-09-16:991004",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_edgerunners_p.jpg",
+              "range": "S02E01–E02",
+              "runtimeText": "1h 40m",
+              "season": 2,
+              "seriesId": 991004,
+              "slug": "slow-horses-of-the-eastern-front",
+              "source": {
+                "label": "Netflix sync",
+                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
+                "name": "Netflix"
+              },
+              "title": "Slow Horses of the Eastern Front"
+            }
+          ],
+          "weekday": "Wed"
+        },
+        {
+          "day": 7,
+          "key": "2026-09-07",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": "3 episodes",
+              "episodes": [
+                {
+                  "code": "S01E01",
+                  "episode": 1,
+                  "key": "1:1:1788804000000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 1"
+                },
+                {
+                  "code": "S01E02",
+                  "episode": 2,
+                  "key": "1:2:1788807600000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 2"
+                },
+                {
+                  "code": "S01E03",
+                  "episode": 3,
+                  "key": "1:3:1788811200000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 3"
+                }
+              ],
+              "episodeTitle": null,
+              "isNewToYou": false,
+              "key": "2026-09-07:991005",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_dark_p.jpg",
+              "range": "S01E01–E03",
+              "runtimeText": "2h 30m",
+              "season": 1,
+              "seriesId": 991005,
+              "slug": "a-very-polite-murder-in-the-cotswolds",
+              "source": null,
+              "title": "A Very Polite Murder in the Cotswolds"
+            }
+          ],
+          "weekday": "Mon"
+        }
+      ],
+      "key": "2026-09",
+      "summary": "9 episodes",
+      "title": "September 2026"
+    },
+    {
+      "days": [
+        {
+          "day": 29,
+          "key": "2026-08-29",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": "4 episodes",
+              "episodes": [
+                {
+                  "code": "S02E01",
+                  "episode": 1,
+                  "key": "2:1:1788026400000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 1"
+                },
+                {
+                  "code": "S02E02",
+                  "episode": 2,
+                  "key": "2:2:1788030000000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 2"
+                },
+                {
+                  "code": "S02E03",
+                  "episode": 3,
+                  "key": "2:3:1788033600000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 3"
+                },
+                {
+                  "code": "S02E04",
+                  "episode": 4,
+                  "key": "2:4:1788037200000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 4"
+                }
+              ],
+              "episodeTitle": null,
+              "isNewToYou": false,
+              "key": "2026-08-29:991006",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
+              "range": "S02E01–E04",
+              "runtimeText": "3h 20m",
+              "season": 2,
+              "seriesId": 991006,
+              "slug": "rick-and-the-fourth-dimension",
+              "source": {
+                "label": "Netflix sync",
+                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
+                "name": "Netflix"
+              },
+              "title": "Rick and the Fourth Dimension"
+            }
+          ],
+          "weekday": "Sat"
+        },
+        {
+          "day": 20,
+          "key": "2026-08-20",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": "2 episodes",
+              "episodes": [
+                {
+                  "code": "S01E01",
+                  "episode": 1,
+                  "key": "1:1:1787248800000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 1"
+                },
+                {
+                  "code": "S01E02",
+                  "episode": 2,
+                  "key": "1:2:1787252400000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 2"
+                }
+              ],
+              "episodeTitle": null,
+              "isNewToYou": false,
+              "key": "2026-08-20:991007",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
+              "range": "S01E01–E02",
+              "runtimeText": "1h 40m",
+              "season": 1,
+              "seriesId": 991007,
+              "slug": "quiet-on-the-set",
+              "source": null,
+              "title": "Quiet on the Set"
+            }
+          ],
+          "weekday": "Thu"
+        },
+        {
+          "day": 11,
+          "key": "2026-08-11",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": "3 episodes",
+              "episodes": [
+                {
+                  "code": "S02E01",
+                  "episode": 1,
+                  "key": "2:1:1786471200000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 1"
+                },
+                {
+                  "code": "S02E02",
+                  "episode": 2,
+                  "key": "2:2:1786474800000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 2"
+                },
+                {
+                  "code": "S02E03",
+                  "episode": 3,
+                  "key": "2:3:1786478400000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 3"
+                }
+              ],
+              "episodeTitle": null,
+              "isNewToYou": false,
+              "key": "2026-08-11:991008",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_edgerunners_p.jpg",
+              "range": "S02E01–E03",
+              "runtimeText": "2h 30m",
+              "season": 2,
+              "seriesId": 991008,
+              "slug": "letters-from-a-distant-harbour",
+              "source": {
+                "label": "Netflix sync",
+                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
+                "name": "Netflix"
+              },
+              "title": "Letters From a Distant Harbour"
+            }
+          ],
+          "weekday": "Tue"
+        },
+        {
+          "day": 2,
+          "key": "2026-08-02",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": "4 episodes",
+              "episodes": [
+                {
+                  "code": "S01E01",
+                  "episode": 1,
+                  "key": "1:1:1785693600000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 1"
+                },
+                {
+                  "code": "S01E02",
+                  "episode": 2,
+                  "key": "1:2:1785697200000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 2"
+                },
+                {
+                  "code": "S01E03",
+                  "episode": 3,
+                  "key": "1:3:1785700800000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 3"
+                },
+                {
+                  "code": "S01E04",
+                  "episode": 4,
+                  "key": "1:4:1785704400000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 4"
+                }
+              ],
+              "episodeTitle": null,
+              "isNewToYou": false,
+              "key": "2026-08-02:991009",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_dark_p.jpg",
+              "range": "S01E01–E04",
+              "runtimeText": "3h 20m",
+              "season": 1,
+              "seriesId": 991009,
+              "slug": "bad-sisters-worse-brothers",
+              "source": null,
+              "title": "Bad Sisters, Worse Brothers"
+            }
+          ],
+          "weekday": "Sun"
+        }
+      ],
+      "key": "2026-08",
+      "summary": "13 episodes",
+      "title": "August 2026"
+    },
+    {
+      "days": [
+        {
+          "day": 24,
+          "key": "2026-07-24",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": "2 episodes",
+              "episodes": [
+                {
+                  "code": "S02E01",
+                  "episode": 1,
+                  "key": "2:1:1784916000000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 1"
+                },
+                {
+                  "code": "S02E02",
+                  "episode": 2,
+                  "key": "2:2:1784919600000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 2"
+                }
+              ],
+              "episodeTitle": null,
+              "isNewToYou": false,
+              "key": "2026-07-24:991010",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
+              "range": "S02E01–E02",
+              "runtimeText": "1h 40m",
+              "season": 2,
+              "seriesId": 991010,
+              "slug": "the-fall-and-rise-of-reginald-perrin-jr",
+              "source": {
+                "label": "Netflix sync",
+                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
+                "name": "Netflix"
+              },
+              "title": "The Fall and Rise of Reginald Perrin Jr."
+            }
+          ],
+          "weekday": "Fri"
+        },
+        {
+          "day": 15,
+          "key": "2026-07-15",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": "3 episodes",
+              "episodes": [
+                {
+                  "code": "S01E01",
+                  "episode": 1,
+                  "key": "1:1:1784138400000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 1"
+                },
+                {
+                  "code": "S01E02",
+                  "episode": 2,
+                  "key": "1:2:1784142000000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 2"
+                },
+                {
+                  "code": "S01E03",
+                  "episode": 3,
+                  "key": "1:3:1784145600000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 3"
+                }
+              ],
+              "episodeTitle": null,
+              "isNewToYou": false,
+              "key": "2026-07-15:991011",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
+              "range": "S01E01–E03",
+              "runtimeText": "2h 30m",
+              "season": 1,
+              "seriesId": 991011,
+              "slug": "station-eleven-hundred",
+              "source": null,
+              "title": "Station Eleven Hundred"
+            }
+          ],
+          "weekday": "Wed"
+        },
+        {
+          "day": 6,
+          "key": "2026-07-06",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": "4 episodes",
+              "episodes": [
+                {
+                  "code": "S02E01",
+                  "episode": 1,
+                  "key": "2:1:1783360800000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 1"
+                },
+                {
+                  "code": "S02E02",
+                  "episode": 2,
+                  "key": "2:2:1783364400000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 2"
+                },
+                {
+                  "code": "S02E03",
+                  "episode": 3,
+                  "key": "2:3:1783368000000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 3"
+                },
+                {
+                  "code": "S02E04",
+                  "episode": 4,
+                  "key": "2:4:1783371600000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 4"
+                }
+              ],
+              "episodeTitle": null,
+              "isNewToYou": false,
+              "key": "2026-07-06:991012",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_edgerunners_p.jpg",
+              "range": "S02E01–E04",
+              "runtimeText": "3h 20m",
+              "season": 2,
+              "seriesId": 991012,
+              "slug": "taskmaster-the-untitled-goose-special",
+              "source": {
+                "label": "Netflix sync",
+                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
+                "name": "Netflix"
+              },
+              "title": "Taskmaster: The Untitled Goose Special"
+            }
+          ],
+          "weekday": "Mon"
+        }
+      ],
+      "key": "2026-07",
+      "summary": "9 episodes",
+      "title": "July 2026"
+    },
+    {
+      "days": [
+        {
+          "day": 27,
+          "key": "2026-06-27",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": "2 episodes",
+              "episodes": [
+                {
+                  "code": "S01E01",
+                  "episode": 1,
+                  "key": "1:1:1782583200000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 1"
+                },
+                {
+                  "code": "S01E02",
+                  "episode": 2,
+                  "key": "1:2:1782586800000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 2"
+                }
+              ],
+              "episodeTitle": null,
+              "isNewToYou": false,
+              "key": "2026-06-27:991013",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_dark_p.jpg",
+              "range": "S01E01–E02",
+              "runtimeText": "1h 40m",
+              "season": 1,
+              "seriesId": 991013,
+              "slug": "heartstopper-in-winter",
+              "source": null,
+              "title": "Heartstopper in Winter"
+            }
+          ],
+          "weekday": "Sat"
+        },
+        {
+          "day": 18,
+          "key": "2026-06-18",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": "3 episodes",
+              "episodes": [
+                {
+                  "code": "S02E01",
+                  "episode": 1,
+                  "key": "2:1:1781805600000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 1"
+                },
+                {
+                  "code": "S02E02",
+                  "episode": 2,
+                  "key": "2:2:1781809200000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 2"
+                },
+                {
+                  "code": "S02E03",
+                  "episode": 3,
+                  "key": "2:3:1781812800000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 3"
+                }
+              ],
+              "episodeTitle": null,
+              "isNewToYou": false,
+              "key": "2026-06-18:991014",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
+              "range": "S02E01–E03",
+              "runtimeText": "2h 30m",
+              "season": 2,
+              "seriesId": 991014,
+              "slug": "sort-of",
+              "source": {
+                "label": "Netflix sync",
+                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
+                "name": "Netflix"
+              },
+              "title": "Sort Of"
+            }
+          ],
+          "weekday": "Thu"
+        },
+        {
+          "day": 9,
+          "key": "2026-06-09",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": "4 episodes",
+              "episodes": [
+                {
+                  "code": "S01E01",
+                  "episode": 1,
+                  "key": "1:1:1781028000000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 1"
+                },
+                {
+                  "code": "S01E02",
+                  "episode": 2,
+                  "key": "1:2:1781031600000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 2"
+                },
+                {
+                  "code": "S01E03",
+                  "episode": 3,
+                  "key": "1:3:1781035200000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 3"
+                },
+                {
+                  "code": "S01E04",
+                  "episode": 4,
+                  "key": "1:4:1781038800000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 4"
+                }
+              ],
+              "episodeTitle": null,
+              "isNewToYou": false,
+              "key": "2026-06-09:991015",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
+              "range": "S01E01–E04",
+              "runtimeText": "3h 20m",
+              "season": 1,
+              "seriesId": 991015,
+              "slug": "mythic-quest-raven-s-banquet-and-other-misadventures",
+              "source": null,
+              "title": "Mythic Quest: Raven’s Banquet and Other Misadventures"
+            }
+          ],
+          "weekday": "Tue"
+        }
+      ],
+      "key": "2026-06",
+      "summary": "9 episodes",
+      "title": "June 2026"
+    },
+    {
+      "days": [
+        {
+          "day": 31,
+          "key": "2026-05-31",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": "2 episodes",
+              "episodes": [
+                {
+                  "code": "S02E01",
+                  "episode": 1,
+                  "key": "2:1:1780250400000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 1"
+                },
+                {
+                  "code": "S02E02",
+                  "episode": 2,
+                  "key": "2:2:1780254000000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 2"
+                }
+              ],
+              "episodeTitle": null,
+              "isNewToYou": false,
+              "key": "2026-05-31:991016",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_edgerunners_p.jpg",
+              "range": "S02E01–E02",
+              "runtimeText": "1h 40m",
+              "season": 2,
+              "seriesId": 991016,
+              "slug": "reservation-dogs-and-the-missing-bike",
+              "source": {
+                "label": "Netflix sync",
+                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
+                "name": "Netflix"
+              },
+              "title": "Reservation Dogs and the Missing Bike"
+            }
+          ],
+          "weekday": "Sun"
+        },
+        {
+          "day": 22,
+          "key": "2026-05-22",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": "3 episodes",
+              "episodes": [
+                {
+                  "code": "S01E01",
+                  "episode": 1,
+                  "key": "1:1:1779472800000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 1"
+                },
+                {
+                  "code": "S01E02",
+                  "episode": 2,
+                  "key": "1:2:1779476400000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 2"
+                },
+                {
+                  "code": "S01E03",
+                  "episode": 3,
+                  "key": "1:3:1779480000000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 3"
+                }
+              ],
+              "episodeTitle": null,
+              "isNewToYou": false,
+              "key": "2026-05-22:991017",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_dark_p.jpg",
+              "range": "S01E01–E03",
+              "runtimeText": "2h 30m",
+              "season": 1,
+              "seriesId": 991017,
+              "slug": "hacks",
+              "source": null,
+              "title": "Hacks"
+            }
+          ],
+          "weekday": "Fri"
+        },
+        {
+          "day": 13,
+          "key": "2026-05-13",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": "4 episodes",
+              "episodes": [
+                {
+                  "code": "S02E01",
+                  "episode": 1,
+                  "key": "2:1:1778695200000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 1"
+                },
+                {
+                  "code": "S02E02",
+                  "episode": 2,
+                  "key": "2:2:1778698800000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 2"
+                },
+                {
+                  "code": "S02E03",
+                  "episode": 3,
+                  "key": "2:3:1778702400000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 3"
+                },
+                {
+                  "code": "S02E04",
+                  "episode": 4,
+                  "key": "2:4:1778706000000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 4"
+                }
+              ],
+              "episodeTitle": null,
+              "isNewToYou": false,
+              "key": "2026-05-13:991018",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
+              "range": "S02E01–E04",
+              "runtimeText": "3h 20m",
+              "season": 2,
+              "seriesId": 991018,
+              "slug": "the-curious-case-of-the-vanishing-night-bus-driver",
+              "source": {
+                "label": "Netflix sync",
+                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
+                "name": "Netflix"
+              },
+              "title": "The Curious Case of the Vanishing Night Bus Driver"
+            }
+          ],
+          "weekday": "Wed"
+        }
+      ],
+      "key": "2026-05",
+      "summary": "9 episodes",
+      "title": "May 2026"
+    },
+    {
+      "days": [
+        {
+          "day": 26,
+          "key": "2026-04-26",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S01E01",
+                  "episode": 1,
+                  "key": "1:1:1777233600000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 1"
+                }
+              ],
+              "episodeTitle": "Episode 1",
+              "isNewToYou": false,
+              "key": "2026-04-26:990011",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_rookie_p.jpg",
+              "range": "S01E01",
+              "runtimeText": "50m",
+              "season": 1,
+              "seriesId": 990011,
+              "slug": "the-pitt",
+              "source": null,
+              "title": "The Pitt"
+            }
+          ],
+          "weekday": "Sun"
+        },
+        {
+          "day": 23,
+          "key": "2026-04-23",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S01E02",
+                  "episode": 2,
+                  "key": "1:2:1776974400000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 2"
+                }
+              ],
+              "episodeTitle": "Episode 2",
+              "isNewToYou": false,
+              "key": "2026-04-23:990011",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_rookie_p.jpg",
+              "range": "S01E02",
+              "runtimeText": "50m",
+              "season": 1,
+              "seriesId": 990011,
+              "slug": "the-pitt",
+              "source": null,
+              "title": "The Pitt"
+            }
+          ],
+          "weekday": "Thu"
+        },
+        {
+          "day": 20,
+          "key": "2026-04-20",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S01E03",
+                  "episode": 3,
+                  "key": "1:3:1776715200000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 3"
+                }
+              ],
+              "episodeTitle": "Episode 3",
+              "isNewToYou": false,
+              "key": "2026-04-20:990011",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_rookie_p.jpg",
+              "range": "S01E03",
+              "runtimeText": "50m",
+              "season": 1,
+              "seriesId": 990011,
+              "slug": "the-pitt",
+              "source": null,
+              "title": "The Pitt"
+            }
+          ],
+          "weekday": "Mon"
+        },
+        {
+          "day": 17,
+          "key": "2026-04-17",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S01E04",
+                  "episode": 4,
+                  "key": "1:4:1776456000000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 4"
+                }
+              ],
+              "episodeTitle": "Episode 4",
+              "isNewToYou": false,
+              "key": "2026-04-17:990011",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_rookie_p.jpg",
+              "range": "S01E04",
+              "runtimeText": "50m",
+              "season": 1,
+              "seriesId": 990011,
+              "slug": "the-pitt",
+              "source": null,
+              "title": "The Pitt"
+            }
+          ],
+          "weekday": "Fri"
+        },
+        {
+          "day": 14,
+          "key": "2026-04-14",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S01E05",
+                  "episode": 5,
+                  "key": "1:5:1776196800000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 5"
+                }
+              ],
+              "episodeTitle": "Episode 5",
+              "isNewToYou": false,
+              "key": "2026-04-14:990011",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_rookie_p.jpg",
+              "range": "S01E05",
+              "runtimeText": "50m",
+              "season": 1,
+              "seriesId": 990011,
+              "slug": "the-pitt",
+              "source": null,
+              "title": "The Pitt"
+            }
+          ],
+          "weekday": "Tue"
+        },
+        {
+          "day": 11,
+          "key": "2026-04-11",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S01E06",
+                  "episode": 6,
+                  "key": "1:6:1775937600000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 6"
+                }
+              ],
+              "episodeTitle": "Episode 6",
+              "isNewToYou": false,
+              "key": "2026-04-11:990011",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_rookie_p.jpg",
+              "range": "S01E06",
+              "runtimeText": "50m",
+              "season": 1,
+              "seriesId": 990011,
+              "slug": "the-pitt",
+              "source": null,
+              "title": "The Pitt"
+            }
+          ],
+          "weekday": "Sat"
+        },
+        {
+          "day": 8,
+          "key": "2026-04-08",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S01E07",
+                  "episode": 7,
+                  "key": "1:7:1775678400000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 7"
+                }
+              ],
+              "episodeTitle": "Episode 7",
+              "isNewToYou": false,
+              "key": "2026-04-08:990011",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_rookie_p.jpg",
+              "range": "S01E07",
+              "runtimeText": "50m",
+              "season": 1,
+              "seriesId": 990011,
+              "slug": "the-pitt",
+              "source": null,
+              "title": "The Pitt"
+            }
+          ],
+          "weekday": "Wed"
+        },
+        {
+          "day": 5,
+          "key": "2026-04-05",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S01E08",
+                  "episode": 8,
+                  "key": "1:8:1775419200000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 8"
+                }
+              ],
+              "episodeTitle": "Episode 8",
+              "isNewToYou": false,
+              "key": "2026-04-05:990011",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_rookie_p.jpg",
+              "range": "S01E08",
+              "runtimeText": "50m",
+              "season": 1,
+              "seriesId": 990011,
+              "slug": "the-pitt",
+              "source": null,
+              "title": "The Pitt"
+            }
+          ],
+          "weekday": "Sun"
+        },
+        {
+          "day": 2,
+          "key": "2026-04-02",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S01E09",
+                  "episode": 9,
+                  "key": "1:9:1775160000000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 9"
+                }
+              ],
+              "episodeTitle": "Episode 9",
+              "isNewToYou": false,
+              "key": "2026-04-02:990011",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_rookie_p.jpg",
+              "range": "S01E09",
+              "runtimeText": "50m",
+              "season": 1,
+              "seriesId": 990011,
+              "slug": "the-pitt",
+              "source": null,
+              "title": "The Pitt"
+            }
+          ],
+          "weekday": "Thu"
+        }
+      ],
+      "key": "2026-04",
+      "summary": "9 episodes",
+      "title": "April 2026"
+    },
+    {
+      "days": [
+        {
+          "day": 30,
+          "key": "2026-03-30",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S01E10",
+                  "episode": 10,
+                  "key": "1:10:1774900800000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 10"
+                }
+              ],
+              "episodeTitle": "Episode 10",
+              "isNewToYou": false,
+              "key": "2026-03-30:990011",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_rookie_p.jpg",
+              "range": "S01E10",
+              "runtimeText": "50m",
+              "season": 1,
+              "seriesId": 990011,
+              "slug": "the-pitt",
+              "source": null,
+              "title": "The Pitt"
+            }
+          ],
+          "weekday": "Mon"
+        },
+        {
+          "day": 27,
+          "key": "2026-03-27",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S01E11",
+                  "episode": 11,
+                  "key": "1:11:1774641600000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 11"
+                }
+              ],
+              "episodeTitle": "Episode 11",
+              "isNewToYou": false,
+              "key": "2026-03-27:990011",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_rookie_p.jpg",
+              "range": "S01E11",
+              "runtimeText": "50m",
+              "season": 1,
+              "seriesId": 990011,
+              "slug": "the-pitt",
+              "source": null,
+              "title": "The Pitt"
+            }
+          ],
+          "weekday": "Fri"
+        },
+        {
+          "day": 24,
+          "key": "2026-03-24",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S01E12",
+                  "episode": 12,
+                  "key": "1:12:1774382400000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 12"
+                }
+              ],
+              "episodeTitle": "Episode 12",
+              "isNewToYou": false,
+              "key": "2026-03-24:990011",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_rookie_p.jpg",
+              "range": "S01E12",
+              "runtimeText": "50m",
+              "season": 1,
+              "seriesId": 990011,
+              "slug": "the-pitt",
+              "source": null,
+              "title": "The Pitt"
+            }
+          ],
+          "weekday": "Tue"
+        },
+        {
+          "day": 21,
+          "key": "2026-03-21",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S01E13",
+                  "episode": 13,
+                  "key": "1:13:1774123200000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 13"
+                }
+              ],
+              "episodeTitle": "Episode 13",
+              "isNewToYou": false,
+              "key": "2026-03-21:990011",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_rookie_p.jpg",
+              "range": "S01E13",
+              "runtimeText": "50m",
+              "season": 1,
+              "seriesId": 990011,
+              "slug": "the-pitt",
+              "source": null,
+              "title": "The Pitt"
+            }
+          ],
+          "weekday": "Sat"
+        },
+        {
+          "day": 18,
+          "key": "2026-03-18",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S01E14",
+                  "episode": 14,
+                  "key": "1:14:1773864000000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 14"
+                }
+              ],
+              "episodeTitle": "Episode 14",
+              "isNewToYou": false,
+              "key": "2026-03-18:990011",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_rookie_p.jpg",
+              "range": "S01E14",
+              "runtimeText": "50m",
+              "season": 1,
+              "seriesId": 990011,
+              "slug": "the-pitt",
+              "source": null,
+              "title": "The Pitt"
+            }
+          ],
+          "weekday": "Wed"
+        },
+        {
+          "day": 15,
+          "key": "2026-03-15",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S01E15",
+                  "episode": 15,
+                  "key": "1:15:1773604800000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 15"
+                }
+              ],
+              "episodeTitle": "Episode 15",
+              "isNewToYou": false,
+              "key": "2026-03-15:990011",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_rookie_p.jpg",
+              "range": "S01E15",
+              "runtimeText": "50m",
+              "season": 1,
+              "seriesId": 990011,
+              "slug": "the-pitt",
+              "source": null,
+              "title": "The Pitt"
+            }
+          ],
+          "weekday": "Sun"
+        },
+        {
+          "day": 12,
+          "key": "2026-03-12",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S02E01",
+                  "episode": 1,
+                  "key": "2:1:1773345600000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 1"
+                }
+              ],
+              "episodeTitle": "Episode 1",
+              "isNewToYou": false,
+              "key": "2026-03-12:990011",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_rookie_p.jpg",
+              "range": "S02E01",
+              "runtimeText": "50m",
+              "season": 2,
+              "seriesId": 990011,
+              "slug": "the-pitt",
+              "source": null,
+              "title": "The Pitt"
+            }
+          ],
+          "weekday": "Thu"
+        },
+        {
+          "day": 9,
+          "key": "2026-03-09",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S02E02",
+                  "episode": 2,
+                  "key": "2:2:1773086400000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 2"
+                }
+              ],
+              "episodeTitle": "Episode 2",
+              "isNewToYou": false,
+              "key": "2026-03-09:990011",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_rookie_p.jpg",
+              "range": "S02E02",
+              "runtimeText": "50m",
+              "season": 2,
+              "seriesId": 990011,
+              "slug": "the-pitt",
+              "source": null,
+              "title": "The Pitt"
+            }
+          ],
+          "weekday": "Mon"
+        },
+        {
+          "day": 6,
+          "key": "2026-03-06",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S02E03",
+                  "episode": 3,
+                  "key": "2:3:1772827200000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 3"
+                }
+              ],
+              "episodeTitle": "Episode 3",
+              "isNewToYou": false,
+              "key": "2026-03-06:990011",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_rookie_p.jpg",
+              "range": "S02E03",
+              "runtimeText": "50m",
+              "season": 2,
+              "seriesId": 990011,
+              "slug": "the-pitt",
+              "source": null,
+              "title": "The Pitt"
+            }
+          ],
+          "weekday": "Fri"
+        },
+        {
+          "day": 3,
+          "key": "2026-03-03",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S02E04",
+                  "episode": 4,
+                  "key": "2:4:1772568000000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 4"
+                }
+              ],
+              "episodeTitle": "Episode 4",
+              "isNewToYou": false,
+              "key": "2026-03-03:990011",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_rookie_p.jpg",
+              "range": "S02E04",
+              "runtimeText": "50m",
+              "season": 2,
+              "seriesId": 990011,
+              "slug": "the-pitt",
+              "source": null,
+              "title": "The Pitt"
+            }
+          ],
+          "weekday": "Tue"
+        }
+      ],
+      "key": "2026-03",
+      "summary": "10 episodes",
+      "title": "March 2026"
+    },
+    {
+      "days": [
+        {
+          "day": 28,
+          "key": "2026-02-28",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S02E05",
+                  "episode": 5,
+                  "key": "2:5:1772308800000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 5"
+                }
+              ],
+              "episodeTitle": "Episode 5",
+              "isNewToYou": false,
+              "key": "2026-02-28:990011",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_rookie_p.jpg",
+              "range": "S02E05",
+              "runtimeText": "50m",
+              "season": 2,
+              "seriesId": 990011,
+              "slug": "the-pitt",
+              "source": null,
+              "title": "The Pitt"
+            }
+          ],
+          "weekday": "Sat"
+        },
+        {
+          "day": 25,
+          "key": "2026-02-25",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S02E06",
+                  "episode": 6,
+                  "key": "2:6:1772049600000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 6"
+                }
+              ],
+              "episodeTitle": "Episode 6",
+              "isNewToYou": false,
+              "key": "2026-02-25:990011",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_rookie_p.jpg",
+              "range": "S02E06",
+              "runtimeText": "50m",
+              "season": 2,
+              "seriesId": 990011,
+              "slug": "the-pitt",
+              "source": null,
+              "title": "The Pitt"
+            }
+          ],
+          "weekday": "Wed"
+        },
+        {
+          "day": 22,
+          "key": "2026-02-22",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S02E07",
+                  "episode": 7,
+                  "key": "2:7:1771790400000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 7"
+                }
+              ],
+              "episodeTitle": "Episode 7",
+              "isNewToYou": false,
+              "key": "2026-02-22:990011",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_rookie_p.jpg",
+              "range": "S02E07",
+              "runtimeText": "50m",
+              "season": 2,
+              "seriesId": 990011,
+              "slug": "the-pitt",
+              "source": null,
+              "title": "The Pitt"
+            }
+          ],
+          "weekday": "Sun"
+        },
+        {
+          "day": 19,
+          "key": "2026-02-19",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S02E08",
+                  "episode": 8,
+                  "key": "2:8:1771531200000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 8"
+                }
+              ],
+              "episodeTitle": "Episode 8",
+              "isNewToYou": false,
+              "key": "2026-02-19:990011",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_rookie_p.jpg",
+              "range": "S02E08",
+              "runtimeText": "50m",
+              "season": 2,
+              "seriesId": 990011,
+              "slug": "the-pitt",
+              "source": null,
+              "title": "The Pitt"
+            }
+          ],
+          "weekday": "Thu"
+        },
+        {
+          "day": 16,
+          "key": "2026-02-16",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S02E09",
+                  "episode": 9,
+                  "key": "2:9:1771272000000",
+                  "runtimeText": "50m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 9"
+                }
+              ],
+              "episodeTitle": "Episode 9",
+              "isNewToYou": false,
+              "key": "2026-02-16:990011",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_rookie_p.jpg",
+              "range": "S02E09",
+              "runtimeText": "50m",
+              "season": 2,
+              "seriesId": 990011,
+              "slug": "the-pitt",
+              "source": null,
+              "title": "The Pitt"
+            }
+          ],
+          "weekday": "Mon"
+        }
+      ],
+      "key": "2026-02",
+      "summary": "5 episodes",
+      "title": "February 2026"
+    },
+    {
+      "days": [
+        {
+          "day": 28,
+          "key": "2025-10-28",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S01E01",
+                  "episode": 1,
+                  "key": "1:1:1761681600000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 1"
+                }
+              ],
+              "episodeTitle": "Episode 1",
+              "isNewToYou": false,
+              "key": "2025-10-28:990013",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_severance_p.jpg",
+              "range": "S01E01",
+              "runtimeText": "50m",
+              "season": 1,
+              "seriesId": 990013,
+              "slug": "severance",
+              "source": null,
+              "title": "Severance"
+            }
+          ],
+          "weekday": "Tue"
+        },
+        {
+          "day": 8,
+          "key": "2025-10-08",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S01E02",
+                  "episode": 2,
+                  "key": "1:2:1759953600000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 2"
+                }
+              ],
+              "episodeTitle": "Episode 2",
+              "isNewToYou": false,
+              "key": "2025-10-08:990013",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_severance_p.jpg",
+              "range": "S01E02",
+              "runtimeText": "50m",
+              "season": 1,
+              "seriesId": 990013,
+              "slug": "severance",
+              "source": null,
+              "title": "Severance"
+            }
+          ],
+          "weekday": "Wed"
+        }
+      ],
+      "key": "2025-10",
+      "summary": "2 episodes",
+      "title": "October 2025"
+    },
+    {
+      "days": [
+        {
+          "day": 18,
+          "key": "2025-09-18",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S01E03",
+                  "episode": 3,
+                  "key": "1:3:1758225600000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 3"
+                }
+              ],
+              "episodeTitle": "Episode 3",
+              "isNewToYou": false,
+              "key": "2025-09-18:990013",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_severance_p.jpg",
+              "range": "S01E03",
+              "runtimeText": "50m",
+              "season": 1,
+              "seriesId": 990013,
+              "slug": "severance",
+              "source": null,
+              "title": "Severance"
+            }
+          ],
+          "weekday": "Thu"
+        }
+      ],
+      "key": "2025-09",
+      "summary": "1 episode",
+      "title": "September 2025"
+    },
+    {
+      "days": [
+        {
+          "day": 29,
+          "key": "2025-08-29",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S01E04",
+                  "episode": 4,
+                  "key": "1:4:1756497600000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 4"
+                }
+              ],
+              "episodeTitle": "Episode 4",
+              "isNewToYou": false,
+              "key": "2025-08-29:990013",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_severance_p.jpg",
+              "range": "S01E04",
+              "runtimeText": "50m",
+              "season": 1,
+              "seriesId": 990013,
+              "slug": "severance",
+              "source": null,
+              "title": "Severance"
+            }
+          ],
+          "weekday": "Fri"
+        },
+        {
+          "day": 9,
+          "key": "2025-08-09",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S01E05",
+                  "episode": 5,
+                  "key": "1:5:1754769600000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 5"
+                }
+              ],
+              "episodeTitle": "Episode 5",
+              "isNewToYou": false,
+              "key": "2025-08-09:990013",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_severance_p.jpg",
+              "range": "S01E05",
+              "runtimeText": "50m",
+              "season": 1,
+              "seriesId": 990013,
+              "slug": "severance",
+              "source": null,
+              "title": "Severance"
+            }
+          ],
+          "weekday": "Sat"
+        }
+      ],
+      "key": "2025-08",
+      "summary": "2 episodes",
+      "title": "August 2025"
+    },
+    {
+      "days": [
+        {
+          "day": 20,
+          "key": "2025-07-20",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S01E06",
+                  "episode": 6,
+                  "key": "1:6:1753041600000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 6"
+                }
+              ],
+              "episodeTitle": "Episode 6",
+              "isNewToYou": false,
+              "key": "2025-07-20:990013",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_severance_p.jpg",
+              "range": "S01E06",
+              "runtimeText": "50m",
+              "season": 1,
+              "seriesId": 990013,
+              "slug": "severance",
+              "source": null,
+              "title": "Severance"
+            }
+          ],
+          "weekday": "Sun"
+        }
+      ],
+      "key": "2025-07",
+      "summary": "1 episode",
+      "title": "July 2025"
+    },
+    {
+      "days": [
+        {
+          "day": 30,
+          "key": "2025-06-30",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S01E07",
+                  "episode": 7,
+                  "key": "1:7:1751313600000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 7"
+                }
+              ],
+              "episodeTitle": "Episode 7",
+              "isNewToYou": false,
+              "key": "2025-06-30:990013",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_severance_p.jpg",
+              "range": "S01E07",
+              "runtimeText": "50m",
+              "season": 1,
+              "seriesId": 990013,
+              "slug": "severance",
+              "source": null,
+              "title": "Severance"
+            }
+          ],
+          "weekday": "Mon"
+        },
+        {
+          "day": 10,
+          "key": "2025-06-10",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S01E08",
+                  "episode": 8,
+                  "key": "1:8:1749585600000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 8"
+                }
+              ],
+              "episodeTitle": "Episode 8",
+              "isNewToYou": false,
+              "key": "2025-06-10:990013",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_severance_p.jpg",
+              "range": "S01E08",
+              "runtimeText": "50m",
+              "season": 1,
+              "seriesId": 990013,
+              "slug": "severance",
+              "source": null,
+              "title": "Severance"
+            }
+          ],
+          "weekday": "Tue"
+        }
+      ],
+      "key": "2025-06",
+      "summary": "2 episodes",
+      "title": "June 2025"
+    },
+    {
+      "days": [
+        {
+          "day": 21,
+          "key": "2025-05-21",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S01E09",
+                  "episode": 9,
+                  "key": "1:9:1747857600000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 9"
+                }
+              ],
+              "episodeTitle": "Episode 9",
+              "isNewToYou": false,
+              "key": "2025-05-21:990013",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_severance_p.jpg",
+              "range": "S01E09",
+              "runtimeText": "50m",
+              "season": 1,
+              "seriesId": 990013,
+              "slug": "severance",
+              "source": null,
+              "title": "Severance"
+            }
+          ],
+          "weekday": "Wed"
+        },
+        {
+          "day": 1,
+          "key": "2025-05-01",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S01E10",
+                  "episode": 10,
+                  "key": "1:10:1746129600000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 10"
+                }
+              ],
+              "episodeTitle": "Episode 10",
+              "isNewToYou": false,
+              "key": "2025-05-01:990013",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_severance_p.jpg",
+              "range": "S01E10",
+              "runtimeText": "50m",
+              "season": 1,
+              "seriesId": 990013,
+              "slug": "severance",
+              "source": null,
+              "title": "Severance"
+            }
+          ],
+          "weekday": "Thu"
+        }
+      ],
+      "key": "2025-05",
+      "summary": "2 episodes",
+      "title": "May 2025"
+    },
+    {
+      "days": [
+        {
+          "day": 3,
+          "key": "2024-09-03",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S01E01",
+                  "episode": 1,
+                  "key": "1:1:1725393600000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 1"
+                }
+              ],
+              "episodeTitle": "Episode 1",
+              "isNewToYou": false,
+              "key": "2024-09-03:990002",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_dark_p.jpg",
+              "range": "S01E01",
+              "runtimeText": "50m",
+              "season": 1,
+              "seriesId": 990002,
+              "slug": "dark",
+              "source": {
+                "label": "Netflix sync",
+                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
+                "name": "Netflix"
+              },
+              "title": "Dark"
+            }
+          ],
+          "weekday": "Tue"
+        }
+      ],
+      "key": "2024-09",
+      "summary": "1 episode",
+      "title": "September 2024"
+    },
+    {
+      "days": [
+        {
+          "day": 25,
+          "key": "2024-07-25",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S01E02",
+                  "episode": 2,
+                  "key": "1:2:1721937600000",
+                  "runtimeText": "50m",
+                  "season": 1,
+                  "source": null,
+                  "title": "Episode 2"
+                }
+              ],
+              "episodeTitle": "Episode 2",
+              "isNewToYou": false,
+              "key": "2024-07-25:990002",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_dark_p.jpg",
+              "range": "S01E02",
+              "runtimeText": "50m",
+              "season": 1,
+              "seriesId": 990002,
+              "slug": "dark",
+              "source": {
+                "label": "Netflix sync",
+                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
+                "name": "Netflix"
+              },
+              "title": "Dark"
+            }
+          ],
+          "weekday": "Thu"
+        }
+      ],
+      "key": "2024-07",
+      "summary": "1 episode",
+      "title": "July 2024"
+    }
+  ],
+  "newerMonth": null,
+  "nextCursor": "100",
+  "timeZone": "UTC",
+  "undatedCount": 23,
+  "undatedLine": null,
+  "username": "alex"
+}

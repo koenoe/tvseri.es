@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "createdAt": "2026-11-12T08:00:00.000Z",
+      "expected": "today",
+      "now": 1794484800000
+    },
+    {
+      "createdAt": "2026-11-12T00:05:00.000Z",
+      "expected": "today",
+      "now": 1794441660000
+    },
+    {
+      "createdAt": "2026-11-11T23:50:00.000Z",
+      "expected": "Nov 2026",
+      "now": 1794441660000
+    },
+    {
+      "createdAt": "2024-11-03T10:00:00.000Z",
+      "expected": "Nov 2024",
+      "now": 1794484800000
+    },
+    {
+      "createdAt": "2025-02-01T00:00:00.000Z",
+      "expected": "Feb 2025",
+      "now": 1794484800000
+    },
+    {
+      "createdAt": "not-a-date",
+      "expected": null,
+      "now": 1794484800000
+    }
+  ],
+  "description": "\"today\" on the UTC day of joining, else \"Nov 2024\"; null for an unreadable date. createdAt is ISO string; now is epoch ms.",
+  "rule": "memberSince"
+}

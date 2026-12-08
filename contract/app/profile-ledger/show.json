@@ -1,0 +1,337 @@
+{
+  "holes": [
+    {
+      "airDate": "2005-02-13",
+      "airDateText": "Aired Feb 2005",
+      "code": "S08E05",
+      "episode": 5,
+      "season": 8,
+      "title": "Bantling Boy"
+    },
+    {
+      "airDate": "2011-03-02",
+      "airDateText": "Aired Mar 2011",
+      "code": "S14E03",
+      "episode": 3,
+      "season": 14,
+      "title": "The Sleeper Under the Hill"
+    },
+    {
+      "airDate": "2024-02-18",
+      "airDateText": "Aired Feb 2024",
+      "code": "S23E04",
+      "episode": 4,
+      "season": 23,
+      "title": "Claws Out"
+    }
+  ],
+  "openCount": 3,
+  "poster": "https://assets.test/img/ds_deptq_p.jpg",
+  "seasonCount": 26,
+  "seasons": [
+    {
+      "episodeCount": 6,
+      "runs": [
+        {
+          "from": 1,
+          "kind": "watched",
+          "to": 6
+        }
+      ],
+      "season": 1
+    },
+    {
+      "episodeCount": 6,
+      "runs": [
+        {
+          "from": 1,
+          "kind": "watched",
+          "to": 6
+        }
+      ],
+      "season": 2
+    },
+    {
+      "episodeCount": 6,
+      "runs": [
+        {
+          "from": 1,
+          "kind": "watched",
+          "to": 6
+        }
+      ],
+      "season": 3
+    },
+    {
+      "episodeCount": 6,
+      "runs": [
+        {
+          "from": 1,
+          "kind": "watched",
+          "to": 6
+        }
+      ],
+      "season": 4
+    },
+    {
+      "episodeCount": 6,
+      "runs": [
+        {
+          "from": 1,
+          "kind": "watched",
+          "to": 6
+        }
+      ],
+      "season": 5
+    },
+    {
+      "episodeCount": 6,
+      "runs": [
+        {
+          "from": 1,
+          "kind": "watched",
+          "to": 6
+        }
+      ],
+      "season": 6
+    },
+    {
+      "episodeCount": 6,
+      "runs": [
+        {
+          "from": 1,
+          "kind": "watched",
+          "to": 6
+        }
+      ],
+      "season": 7
+    },
+    {
+      "episodeCount": 6,
+      "runs": [
+        {
+          "from": 1,
+          "kind": "watched",
+          "to": 4
+        },
+        {
+          "from": 6,
+          "kind": "watched",
+          "to": 6
+        }
+      ],
+      "season": 8
+    },
+    {
+      "episodeCount": 6,
+      "runs": [
+        {
+          "from": 1,
+          "kind": "watched",
+          "to": 6
+        }
+      ],
+      "season": 9
+    },
+    {
+      "episodeCount": 6,
+      "runs": [
+        {
+          "from": 1,
+          "kind": "watched",
+          "to": 6
+        }
+      ],
+      "season": 10
+    },
+    {
+      "episodeCount": 6,
+      "runs": [
+        {
+          "from": 1,
+          "kind": "watched",
+          "to": 6
+        }
+      ],
+      "season": 11
+    },
+    {
+      "episodeCount": 6,
+      "runs": [
+        {
+          "from": 1,
+          "kind": "watched",
+          "to": 6
+        }
+      ],
+      "season": 12
+    },
+    {
+      "episodeCount": 6,
+      "runs": [
+        {
+          "from": 1,
+          "kind": "watched",
+          "to": 6
+        }
+      ],
+      "season": 13
+    },
+    {
+      "episodeCount": 6,
+      "runs": [
+        {
+          "from": 1,
+          "kind": "watched",
+          "to": 2
+        },
+        {
+          "from": 4,
+          "kind": "watched",
+          "to": 6
+        }
+      ],
+      "season": 14
+    },
+    {
+      "episodeCount": 6,
+      "runs": [
+        {
+          "from": 1,
+          "kind": "watched",
+          "to": 6
+        }
+      ],
+      "season": 15
+    },
+    {
+      "episodeCount": 6,
+      "runs": [
+        {
+          "from": 1,
+          "kind": "watched",
+          "to": 6
+        }
+      ],
+      "season": 16
+    },
+    {
+      "episodeCount": 6,
+      "runs": [
+        {
+          "from": 1,
+          "kind": "watched",
+          "to": 6
+        }
+      ],
+      "season": 17
+    },
+    {
+      "episodeCount": 6,
+      "runs": [
+        {
+          "from": 1,
+          "kind": "watched",
+          "to": 6
+        }
+      ],
+      "season": 18
+    },
+    {
+      "episodeCount": 6,
+      "runs": [
+        {
+          "from": 1,
+          "kind": "watched",
+          "to": 6
+        }
+      ],
+      "season": 19
+    },
+    {
+      "episodeCount": 6,
+      "runs": [
+        {
+          "from": 1,
+          "kind": "watched",
+          "to": 6
+        }
+      ],
+      "season": 20
+    },
+    {
+      "episodeCount": 6,
+      "runs": [
+        {
+          "from": 1,
+          "kind": "watched",
+          "to": 6
+        }
+      ],
+      "season": 21
+    },
+    {
+      "episodeCount": 6,
+      "runs": [
+        {
+          "from": 1,
+          "kind": "watched",
+          "to": 6
+        }
+      ],
+      "season": 22
+    },
+    {
+      "episodeCount": 6,
+      "runs": [
+        {
+          "from": 1,
+          "kind": "watched",
+          "to": 3
+        },
+        {
+          "from": 5,
+          "kind": "watched",
+          "to": 6
+        }
+      ],
+      "season": 23
+    },
+    {
+      "episodeCount": 2,
+      "runs": [
+        {
+          "from": 1,
+          "kind": "watched",
+          "to": 2
+        }
+      ],
+      "season": 24
+    },
+    {
+      "episodeCount": 1,
+      "runs": [
+        {
+          "from": 1,
+          "kind": "watched",
+          "to": 1
+        }
+      ],
+      "season": 25
+    },
+    {
+      "episodeCount": 1,
+      "runs": [
+        {
+          "from": 1,
+          "kind": "watched",
+          "to": 1
+        }
+      ],
+      "season": 26
+    }
+  ],
+  "seriesId": 990009,
+  "slug": "midsomer-murders",
+  "title": "Midsomer Murders"
+}

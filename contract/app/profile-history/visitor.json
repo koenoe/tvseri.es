@@ -1,0 +1,289 @@
+{
+  "cameFrom": {
+    "active": null,
+    "activeCount": null,
+    "activeLabel": null,
+    "sources": [
+      {
+        "count": 1,
+        "id": "netflix-sync",
+        "label": "Netflix sync",
+        "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
+        "name": "Netflix"
+      },
+      {
+        "count": 4,
+        "id": "plex",
+        "label": "Plex",
+        "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
+        "name": "Plex"
+      },
+      {
+        "count": 1,
+        "id": "here",
+        "label": "Marked here",
+        "logo": null,
+        "name": "Marked here"
+      }
+    ],
+    "totalCount": 8,
+    "unknownLine": "2 older marks have no source to show."
+  },
+  "episodesCount": 8,
+  "filterZero": null,
+  "isOwner": false,
+  "jump": {
+    "thisWeek": null,
+    "years": [
+      {
+        "count": 8,
+        "months": [
+          {
+            "count": 7,
+            "key": "2026-11",
+            "label": "November 2026",
+            "runtimeText": "",
+            "shortLabel": "Nov"
+          },
+          {
+            "count": 1,
+            "key": "2026-10",
+            "label": "October 2026",
+            "runtimeText": "",
+            "shortLabel": "Oct"
+          }
+        ],
+        "year": 2026
+      }
+    ]
+  },
+  "months": [
+    {
+      "days": [
+        {
+          "day": 12,
+          "key": "2026-11-12",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": "3 episodes",
+              "episodes": [
+                {
+                  "code": "S02E24",
+                  "episode": 24,
+                  "key": "2:24:1794466800000",
+                  "runtimeText": "24m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 24"
+                },
+                {
+                  "code": "S02E25",
+                  "episode": 25,
+                  "key": "2:25:1794470400000",
+                  "runtimeText": "24m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 25"
+                },
+                {
+                  "code": "S03E01",
+                  "episode": 1,
+                  "key": "3:1:1794474000000",
+                  "runtimeText": "24m",
+                  "season": 3,
+                  "source": null,
+                  "title": "Episode 1"
+                }
+              ],
+              "episodeTitle": null,
+              "isNewToYou": false,
+              "key": "2026-11-12:990006",
+              "onWatchlist": true,
+              "poster": "https://assets.test/img/ds_monster_p.jpg",
+              "range": "S02E24–S03E01",
+              "runtimeText": "1h 12m",
+              "season": 3,
+              "seriesId": 990006,
+              "slug": "haikyu",
+              "source": {
+                "label": "Plex",
+                "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
+                "name": "Plex"
+              },
+              "title": "Haikyu!!"
+            }
+          ],
+          "weekday": "Thu"
+        },
+        {
+          "day": 11,
+          "key": "2026-11-11",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S04E10",
+                  "episode": 10,
+                  "key": "4:10:1794434400000",
+                  "runtimeText": "50m",
+                  "season": 4,
+                  "source": null,
+                  "title": "Episode 10"
+                }
+              ],
+              "episodeTitle": "Episode 10",
+              "isNewToYou": false,
+              "key": "2026-11-11:990001",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
+              "range": "S04E10",
+              "runtimeText": "50m",
+              "season": 4,
+              "seriesId": 990001,
+              "slug": "black-doves",
+              "source": {
+                "label": "Plex",
+                "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
+                "name": "Plex"
+              },
+              "title": "Black Doves"
+            },
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": "2 episodes",
+              "episodes": [
+                {
+                  "code": "S02E22",
+                  "episode": 22,
+                  "key": "2:22:1794427200000",
+                  "runtimeText": "24m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 22"
+                },
+                {
+                  "code": "S02E23",
+                  "episode": 23,
+                  "key": "2:23:1794430800000",
+                  "runtimeText": "24m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 23"
+                }
+              ],
+              "episodeTitle": null,
+              "isNewToYou": false,
+              "key": "2026-11-11:990019",
+              "onWatchlist": true,
+              "poster": "https://assets.test/img/ds_pluribus_p.jpg",
+              "range": "S02E22–E23",
+              "runtimeText": "48m",
+              "season": 2,
+              "seriesId": 990019,
+              "slug": "witch-hat-atelier",
+              "source": null,
+              "title": "Witch Hat Atelier"
+            }
+          ],
+          "weekday": "Wed"
+        },
+        {
+          "day": 7,
+          "key": "2026-11-07",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S02E04",
+                  "episode": 4,
+                  "key": "2:4:1794081600000",
+                  "runtimeText": "35m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 4"
+                }
+              ],
+              "episodeTitle": "Episode 4",
+              "isNewToYou": false,
+              "key": "2026-11-07:990020",
+              "onWatchlist": true,
+              "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
+              "range": "S02E04",
+              "runtimeText": "35m",
+              "season": 2,
+              "seriesId": 990020,
+              "slug": "x-men-97",
+              "source": {
+                "label": "Netflix sync",
+                "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
+                "name": "Netflix"
+              },
+              "title": "X-Men '97"
+            }
+          ],
+          "weekday": "Sat"
+        }
+      ],
+      "key": "2026-11",
+      "summary": "7 episodes",
+      "title": "November 2026"
+    },
+    {
+      "days": [
+        {
+          "day": 24,
+          "key": "2026-10-24",
+          "rows": [
+            {
+              "backdropColor": "",
+              "bulk": false,
+              "countText": null,
+              "episodes": [
+                {
+                  "code": "S02E15",
+                  "episode": 15,
+                  "key": "2:15:1792872000000",
+                  "runtimeText": "58m",
+                  "season": 2,
+                  "source": null,
+                  "title": "Episode 15"
+                }
+              ],
+              "episodeTitle": "Episode 15",
+              "isNewToYou": false,
+              "key": "2026-10-24:990003",
+              "onWatchlist": false,
+              "poster": "https://assets.test/img/ds_penguin_p.jpg",
+              "range": "S02E15",
+              "runtimeText": "58m",
+              "season": 2,
+              "seriesId": 990003,
+              "slug": "dexter-resurrection",
+              "source": null,
+              "title": "Dexter: Resurrection"
+            }
+          ],
+          "weekday": "Sat"
+        }
+      ],
+      "key": "2026-10",
+      "summary": "1 episode",
+      "title": "October 2026"
+    }
+  ],
+  "newerMonth": null,
+  "nextCursor": null,
+  "timeZone": "UTC",
+  "undatedCount": 0,
+  "undatedLine": null,
+  "username": "juno"
+}

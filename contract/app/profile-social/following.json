@@ -1,0 +1,17 @@
+{
+  "items": [
+    {
+      "id": "01STUBALEX0000000000000000",
+      "isFollower": false,
+      "isFollowing": false,
+      "isMe": true,
+      "username": "alex",
+      "watching": {
+        "seriesId": 990003,
+        "slug": "dexter-resurrection",
+        "title": "Dexter: Resurrection"
+      }
+    }
+  ],
+  "nextCursor": null
+}

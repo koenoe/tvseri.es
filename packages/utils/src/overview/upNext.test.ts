@@ -155,4 +155,25 @@ describe('Up next', () => {
       buildUpNext([older, state(), hidden]).map((item) => item.seriesId),
     ).toEqual([1, 2]);
   });
+
+  it('carries lastWatchedSource when the last regular watch has one, and omits it otherwise', () => {
+    const [synced] = buildUpNext([
+      state({
+        watched: [
+          ...watched(range(1, 1, 8), NOW - 2 * DAY),
+          ...watched(range(2, 1, 4), NOW - 2 * DAY),
+          {
+            episodeNumber: 5,
+            seasonNumber: 2,
+            source: 'prime-sync',
+            watchedAt: NOW - DAY,
+          },
+        ],
+      }),
+    ]);
+    expect(synced?.lastWatchedSource).toBe('prime-sync');
+
+    const [plain] = buildUpNext([state()]);
+    expect('lastWatchedSource' in (plain ?? {})).toBe(false);
+  });
 });

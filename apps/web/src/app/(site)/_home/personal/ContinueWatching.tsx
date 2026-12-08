@@ -1,6 +1,7 @@
 'use client';
 
 import type { UpNextItem } from '@tvseri.es/schemas';
+import type { ReactNode } from 'react';
 import CrossFade from '@/components/motion/CrossFade';
 import ButtonLink from '@/components/ui/button/ButtonLink';
 import { userGlyph } from '@/components/ui/icon/glyphs';
@@ -17,6 +18,7 @@ import {
   PROFILE_BUTTON_HEAD,
   PROFILE_BUTTON_PHONE,
   PROFILE_LABEL,
+  STANDALONE_SYNC_SLOT,
 } from './continueLayout';
 import HomeHint from './HomeHint';
 import InProgressLane from './InProgressLane';
@@ -41,6 +43,7 @@ type Props = Readonly<{
   count: number;
   /** the clock for "yesterday" and "Next Sun Nov 15" (the server's, or the preview's) */
   now: number;
+  syncNote?: ReactNode;
   username: string;
 }>;
 
@@ -66,6 +69,7 @@ export default function ContinueWatching({
   items: serverItems,
   now,
   second = null,
+  syncNote = null,
   username,
 }: Props) {
   const live = useLiveUpNext(serverItems);
@@ -74,7 +78,16 @@ export default function ContinueWatching({
   const { finishing, shown: head } = useFinishHold(live[0]);
   if (!head) {
     // caught up: the next visit's slot holds nothing (`HomeHint`)
-    return <HomeHint slot="none" />;
+    return (
+      <>
+        {syncNote ? (
+          <div className={STANDALONE_SYNC_SLOT} data-slot="continue-sync-only">
+            {syncNote}
+          </div>
+        ) : null}
+        <HomeHint slot="none" />
+      </>
+    );
   }
   const items = finishing
     ? [head, ...live.filter((item) => item.seriesId !== head.seriesId)]
@@ -107,6 +120,8 @@ export default function ContinueWatching({
         <h2 className={CONTINUE_TITLE} id="continue-watching-title">
           {HOME_TITLE['continue-watching']}
         </h2>
+        <span className="min-w-0 flex-1" />
+        {syncNote}
         <ButtonLink
           className={PROFILE_BUTTON_HEAD}
           href={profileHref}
@@ -124,7 +139,9 @@ export default function ContinueWatching({
         >
           <UpNextTile finishing={finishing} item={head} now={now} show={art} />
         </CrossFade>
-        {hasLane ? <InProgressLane count={count} items={items} /> : null}
+        {hasLane ? (
+          <InProgressLane count={count} items={items} now={now} />
+        ) : null}
         <ButtonLink
           className={PROFILE_BUTTON_PHONE}
           href={profileHref}

@@ -63,6 +63,72 @@ describe('the Connected apps summary', () => {
         netflix({ lastSyncedAt: 1, status: 'signed-out' }),
       ),
     ).toBe('Netflix signed out · +1 more');
+    expect(
+      text(plex(), {
+        bbc: {
+          connected: true,
+          lastSyncedAt: 1,
+          status: 'ok',
+          sync: {
+            error: 'failed',
+            films: 0,
+            finishedAt: 1,
+            notThisShow: 0,
+            requestedAt: 1,
+            skipped: 0,
+            stalled: false,
+            state: 'failed',
+            unresolved: 0,
+            unresolvedOverflow: 0,
+            written: 0,
+          },
+        } as ConnectionStatus,
+      }),
+    ).toBe('BBC iPlayer sync stopped');
+    expect(
+      text(plex(), {
+        netflix: {
+          connected: true,
+          lastSyncedAt: 1,
+          status: 'ok',
+          sync: {
+            error: 'profile-changed',
+            films: 0,
+            finishedAt: 1,
+            notThisShow: 0,
+            requestedAt: 1,
+            skipped: 0,
+            stalled: false,
+            state: 'failed',
+            unresolved: 0,
+            unresolvedOverflow: 0,
+            written: 0,
+          },
+        } as ConnectionStatus,
+      }),
+    ).toBe('Netflix needs you');
+    expect(
+      text(plex(), {
+        disney: {
+          connected: true,
+          lastSyncedAt: 1,
+          status: 'ok',
+          sync: {
+            error: 'expired',
+            films: 0,
+            finishedAt: 1,
+            notThisShow: 0,
+            requestedAt: 1,
+            skipped: 0,
+            stalled: false,
+            state: 'failed',
+            unresolved: 0,
+            unresolvedOverflow: 0,
+            written: 0,
+          },
+        } as ConnectionStatus,
+      }),
+    ).toBe('Disney+, Plex connected');
   });
 
   it('invites when nothing is connected or nothing answered', () => {

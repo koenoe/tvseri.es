@@ -418,4 +418,65 @@ describe('an expired access token', () => {
     });
     expect(asked.filter((url) => url.startsWith(SESSION))).toHaveLength(1);
   });
+
+  it('logs the status and ckns_atkn state (never cookies) when a 403 renewal returns 200 without a new token', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    serve(
+      () => new Response('{}'),
+      [() => new Response(null, { status: 403 })],
+    );
+    expect(await readActivityPage(jar(), 0)).toEqual({
+      ok: false,
+      reason: 'read-failed',
+    });
+    expect(warn).toHaveBeenCalledWith(
+      '[BBC IPLAYER SYNC] /my/plays returned 403 and session renewal returned 200 (ckns_atkn unchanged)',
+    );
+    expect(warn.mock.calls.flat().join(' ')).not.toContain('access-token');
+    expect(warn.mock.calls.flat().join(' ')).not.toContain('long-lived');
+
+    warn.mockClear();
+    const withoutAtkn = cookieJar(
+      jar()
+        .cookies()
+        .filter((cookie) => cookie.name !== 'ckns_atkn'),
+      BBC_SITE,
+    );
+    serve(
+      () => new Response('{}'),
+      [() => new Response(null, { status: 403 })],
+    );
+    expect(await readActivityPage(withoutAtkn, 0)).toEqual({
+      ok: false,
+      reason: 'read-failed',
+    });
+    expect(warn).toHaveBeenCalledWith(
+      '[BBC IPLAYER SYNC] /my/plays returned 403 and session renewal returned 200 (ckns_atkn missing)',
+    );
+  });
+
+  it('logs unhandled 4xx status and error key on /my/plays and session renewal', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    serve(RENEWED, [
+      () =>
+        new Response(JSON.stringify({ key: 'someErrorKey' }), { status: 400 }),
+    ]);
+    expect(await readActivityPage(jar(), 0)).toEqual({
+      ok: false,
+      reason: 'read-failed',
+    });
+    expect(warn).toHaveBeenCalledWith(
+      '[BBC IPLAYER SYNC] /my/plays returned 400 (someErrorKey)',
+    );
+
+    warn.mockClear();
+    serve(() => new Response(null, { status: 400 }), [REFUSED]);
+    expect(await readActivityPage(jar(), 0)).toEqual({
+      ok: false,
+      reason: 'read-failed',
+    });
+    expect(warn).toHaveBeenCalledWith(
+      '[BBC IPLAYER SYNC] session renewal returned 400',
+    );
+  });
 });

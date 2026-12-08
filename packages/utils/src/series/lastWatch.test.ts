@@ -69,4 +69,19 @@ describe('lastWatchOf: the newest dated watch of a regular episode', () => {
     expect(lastWatchOf([watch(0, 1, NOW)])).toBeNull();
     expect(lastWatchOf([])).toBeNull();
   });
+
+  it('carries the newest dated regular episode’s watch source when present', () => {
+    expect(
+      lastWatchOf([
+        watch(1, 1, NOW - 2 * DAY),
+        { ...watch(1, 2, NOW - DAY), source: 'netflix-sync' },
+        { ...watch(0, 1, NOW), source: 'here' },
+      ]),
+    ).toEqual({
+      episodeNumber: 2,
+      seasonNumber: 1,
+      source: 'netflix-sync',
+      watchedAt: NOW - DAY,
+    });
+  });
 });

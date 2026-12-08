@@ -3,16 +3,18 @@ import {
   type ConnectionService,
   type ConnectionStatus,
 } from '@tvseri.es/schemas';
+import { syncStopped } from '@/lib/connections/syncState';
 import { serviceStateFrom } from '../../_lib/serviceState';
 import type { AppBrand } from '../../_lib/services';
 
-type Facts = Pick<ConnectionStatus, 'connected' | 'lastSyncedAt' | 'status'>;
+type Facts = Pick<ConnectionStatus, 'connected' | 'lastSyncedAt' | 'status'> &
+  Partial<Pick<ConnectionStatus, 'sync'>>;
 
 /**
  * The card that opens on its own: the first service (in the page's order)
- * the service signed out or whose first sync is still to start. Otherwise
- * none: every card starts closed, so the placeholders (headers only) match
- * and the page never moves as it streams in.
+ * the service signed out, whose sync stopped, or whose first sync is still to
+ * start. Otherwise none: every card starts closed, so the placeholders
+ * (headers only) match and the page never moves as it streams in.
  */
 export function appNeedingYou(
   statuses: Readonly<Partial<Record<ConnectionService, Facts | null>>>,
@@ -21,7 +23,12 @@ export function appNeedingYou(
     const status = statuses[service] ?? null;
     // A linked state never asks the extension: any answer will do
     const state = serviceStateFrom(status, false, 'present');
-    return status?.connected && (state === 'signed-out' || state === 'wait');
+    return (
+      status?.connected &&
+      (state === 'signed-out' ||
+        state === 'wait' ||
+        syncStopped(status.sync ?? null))
+    );
   });
   return needs ?? '';
 }

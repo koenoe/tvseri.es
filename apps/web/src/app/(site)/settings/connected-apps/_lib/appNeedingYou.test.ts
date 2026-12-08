@@ -35,6 +35,30 @@ describe('appNeedingYou', () => {
     ).toBe('prime');
   });
 
+  it('opens a service whose sync stopped', () => {
+    expect(
+      appNeedingYou({
+        bbc: {
+          ...SYNCED,
+          sync: {
+            error: 'failed',
+            films: 0,
+            finishedAt: 1,
+            notThisShow: 0,
+            requestedAt: 1,
+            skipped: 0,
+            stalled: false,
+            state: 'failed',
+            unresolved: 0,
+            unresolvedOverflow: 0,
+            written: 0,
+          },
+        },
+        netflix: SYNCED,
+      }),
+    ).toBe('bbc');
+  });
+
   it('leaves out a status the API didn’t answer', () => {
     expect(appNeedingYou({ netflix: null })).toBe('');
   });

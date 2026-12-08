@@ -434,4 +434,25 @@ describe('liveUpNext', () => {
       toWatch: 1,
     });
   });
+
+  it('keeps lastWatchedSource on the same watch and drops it once marked locally', () => {
+    const syncedItem: UpNextItem = {
+      ...item,
+      lastWatchedSource: 'netflix-sync',
+    };
+    expect(liveUpNext(syncedItem, view())).toBe(syncedItem);
+
+    const markedLocally = view({
+      watched: {
+        ...view().watched,
+        S02E02: { runtime: 0, watchedAt: NOW },
+      },
+    });
+    const moved = liveUpNext(syncedItem, markedLocally);
+    expect(moved).toMatchObject({
+      code: 'S02E03',
+      lastWatchedCode: 'S02E02',
+    });
+    expect(moved?.lastWatchedSource).toBeUndefined();
+  });
 });

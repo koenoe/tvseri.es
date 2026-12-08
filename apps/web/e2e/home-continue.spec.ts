@@ -1,5 +1,10 @@
 import { watchRequests } from './helpers/network';
-import { setLibraryHint, signInAs, stubFault } from './helpers/session';
+import {
+  setLibraryHint,
+  signInAs,
+  stubApiAs,
+  stubFault,
+} from './helpers/session';
 import { expect, type Page, test } from './helpers/test';
 
 /**
@@ -101,6 +106,164 @@ test.describe('at 1440', () => {
     await page.goto('/');
     await expect(failed(page)).toBeVisible();
     await expect(placeholder(page)).toHaveCount(0);
+  });
+
+  test('sync note links a stopped service to Connected apps', async ({
+    page,
+  }) => {
+    const now = Date.now();
+    await stubFault('kit', {
+      body: {
+        connections: [
+          {
+            lastSyncedAt: now - 86_400_000,
+            profileName: null,
+            service: 'bbc',
+            status: 'ok',
+            sync: {
+              error: 'failed',
+              films: 0,
+              finishedAt: now - 3_600_000,
+              nightly: true,
+              notThisShow: 0,
+              requestedAt: now - 3_601_000,
+              skipped: 0,
+              stalled: false,
+              state: 'failed',
+              unresolved: 0,
+              unresolvedOverflow: 0,
+              written: 0,
+            },
+            unresolvedCount: 0,
+          },
+        ],
+      },
+      mode: 'answer',
+      path: '/me/connections',
+    });
+
+    await page.goto('/');
+    const note = row(page).locator('[data-slot="sync-note"]');
+    await expect(note).toBeVisible();
+    await expect(note).toContainText('BBC iPlayer sync stopped');
+    await expect(note).toHaveAttribute(
+      'href',
+      '/settings/connected-apps?app=bbc',
+    );
+    await note.click();
+    await expect(page).toHaveURL(/\/settings\/connected-apps\?app=bbc$/);
+  });
+
+  test('sync note summarises last night and the tile names a synced watch source', async ({
+    page,
+  }) => {
+    const now = Date.now();
+    const overviewResponse = await stubApiAs(
+      'kit',
+      '/me/overview?view=up-next',
+    );
+    expect(overviewResponse.ok).toBe(true);
+    const overview = (await overviewResponse.json()) as {
+      upNext: Array<Record<string, unknown>>;
+    } & Record<string, unknown>;
+    const [first, second, ...rest] = overview.upNext;
+    expect(first).toBeTruthy();
+    if (!first) throw new Error('expected upNext item');
+    const { allOutOn: _, ...firstWithoutAllOut } = first;
+    await stubFault('kit', {
+      body: {
+        ...overview,
+        upNext: [
+          {
+            ...firstWithoutAllOut,
+            lastWatchedAt: now - 86_400_000,
+            lastWatchedCode: 'S01E05',
+            lastWatchedSource: 'netflix-sync',
+          },
+          ...(second
+            ? [
+                {
+                  ...second,
+                  lastWatchedAt: now - 86_400_000,
+                  lastWatchedCode: 'S02E01',
+                  lastWatchedSource: 'prime-sync',
+                },
+              ]
+            : []),
+          ...rest,
+        ],
+      },
+      includes: '/me/overview',
+      mode: 'answer',
+    });
+    await stubFault('kit', {
+      body: {
+        connections: [
+          {
+            lastSyncedAt: now - 3_600_000,
+            profileName: null,
+            service: 'netflix',
+            status: 'ok',
+            sync: {
+              error: null,
+              films: 0,
+              finishedAt: now - 3_600_000,
+              nightly: true,
+              notThisShow: 0,
+              requestedAt: now - 3_601_000,
+              skipped: 0,
+              stalled: false,
+              state: 'ok',
+              unresolved: 1,
+              unresolvedOverflow: 0,
+              written: 6,
+            },
+            unresolvedCount: 1,
+          },
+          {
+            lastSyncedAt: now - 3_600_000,
+            profileName: null,
+            service: 'prime',
+            status: 'ok',
+            sync: {
+              error: null,
+              films: 0,
+              finishedAt: now - 3_600_000,
+              nightly: true,
+              notThisShow: 0,
+              requestedAt: now - 3_601_000,
+              skipped: 0,
+              stalled: false,
+              state: 'ok',
+              unresolved: 0,
+              unresolvedOverflow: 0,
+              written: 2,
+            },
+            unresolvedCount: 0,
+          },
+        ],
+      },
+      mode: 'answer',
+      path: '/me/connections',
+    });
+
+    await page.goto('/');
+    const continueRow = row(page);
+    const note = continueRow.locator('[data-slot="sync-note"]');
+    await expect(note).toBeVisible();
+    await expect(note).toContainText('8 episodes');
+    await expect(note).toContainText('Netflix and Prime Video');
+    await expect(note).toContainText('1 to review');
+    await expect(note).toHaveAttribute(
+      'href',
+      '/settings/connected-apps?app=netflix',
+    );
+    await expect(continueRow).toContainText('S01E05 · Netflix, last night');
+    if (second) {
+      await expect(continueRow).toContainText(
+        'S02E01 · Prime Video, last night',
+      );
+    }
   });
 });
 

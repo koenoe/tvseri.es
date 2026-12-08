@@ -224,6 +224,10 @@ export const routes: readonly StubRoute[] = [
     path: '/webhook/type/:type/status',
   },
   {
+    handle: me(() => ok({ connections: [] })),
+    path: '/me/connections',
+  },
+  {
     // Every service card's status: never linked in the e2e world
     handle: (request) =>
       isConnectionService(request.params.service)

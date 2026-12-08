@@ -1,19 +1,24 @@
 import { cookieViewer } from '@/auth/viewerContext';
 import { resolveRegion } from '@/lib/geo';
+import { planSyncNote } from '@/lib/home/syncNote';
 
 import {
   getContinueWatching,
   getGetStarted,
+  getHomeConnections,
   readThisWeek,
   viewerSession,
   withSummaries,
 } from './data/personal';
 import { getViewerRows } from './data/viewer';
+import { PAGE_COLUMN } from './frame';
 import BecauseYouWatchedRow from './personal/BecauseYouWatchedRow';
 import ContinueWatching from './personal/ContinueWatching';
+import { STANDALONE_SYNC_NOTE } from './personal/continueLayout';
 import GetStarted from './personal/GetStarted';
 import HomeHint from './personal/HomeHint';
 import MoreGenreRow from './personal/MoreGenreRow';
+import SyncNoteLink from './personal/SyncNoteLink';
 import ThisWeekRow from './personal/ThisWeekRow';
 
 /**
@@ -37,6 +42,7 @@ export async function ContinueOrGetStarted() {
     return null;
   }
   const continueWatching = getContinueWatching(ctx.accessToken);
+  const connections = getHomeConnections(ctx.accessToken);
   // Get started may win the slot; its failure is then nobody's
   continueWatching.catch(() => undefined);
   const viewer = await viewerSession(ctx);
@@ -52,11 +58,29 @@ export async function ContinueOrGetStarted() {
       </>
     );
   }
-  const data = await continueWatching;
-  if (!data) {
-    return <HomeHint slot="none" />;
-  }
+  const [data, summary] = await Promise.all([continueWatching, connections]);
   const now = Date.now();
+  const syncNote = summary
+    ? planSyncNote({
+        connections: summary,
+        now,
+        providers: viewer.user.watchProviders,
+        username: viewer.user.username,
+      })
+    : null;
+  if (!data) {
+    return (
+      <>
+        {syncNote ? (
+          <div className={PAGE_COLUMN} data-slot="continue-sync-only">
+            <SyncNoteLink className={STANDALONE_SYNC_NOTE} note={syncNote} />
+          </div>
+        ) : null}
+        <HomeHint slot="none" />
+      </>
+    );
+  }
+  const syncNoteNode = syncNote ? <SyncNoteLink note={syncNote} /> : null;
   return (
     <ContinueWatching
       count={data.count}
@@ -64,6 +88,7 @@ export async function ContinueOrGetStarted() {
       items={data.items}
       now={now}
       second={data.second}
+      syncNote={syncNoteNode}
       username={viewer.user.username}
     />
   );

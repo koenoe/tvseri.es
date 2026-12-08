@@ -5,6 +5,7 @@ import {
   type SeriesPrefs,
   type SeriesRuntimes,
   type WaitSeason,
+  type WatchSource,
 } from '@tvseri.es/schemas';
 import { type AllOut, hasAiredAt } from '../series/aired';
 import {
@@ -24,6 +25,7 @@ export type WatchedEpisode = Readonly<{
   episodeNumber: number;
   watchedAt: number;
   dateUnknown?: boolean;
+  source?: WatchSource;
 }>;
 
 export type ShowInput = Readonly<{
@@ -65,6 +67,7 @@ export type ShowState = Readonly<{
   /** The last watch's episode and date (`lastWatchOf`, the one rule) */
   lastWatched: EpisodeRef | null;
   lastWatchedAt: number | null;
+  lastWatchedSource: WatchSource | null;
   paused: SeriesPrefs['paused'];
   pausedAt: number | null;
   /** Snoozed at the time it was read (`isSnoozed`): set aside, not asked about */
@@ -144,6 +147,7 @@ export const analyzeShow = (input: ShowInput, now: number): ShowState => {
       season: lastWatch.seasonNumber,
     },
     lastWatchedAt: lastWatch?.watchedAt ?? null,
+    lastWatchedSource: lastWatch?.source ?? null,
     latest: latestDated
       ? {
           airDate: latestDated.airDate,

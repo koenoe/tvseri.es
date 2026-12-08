@@ -1,29 +1,14 @@
 import type { ConnectionStatus, ConnectionSyncError } from '@tvseri.es/schemas';
 import { formatGrouped } from '@tvseri.es/utils';
 
+import { isSyncing, syncStopped } from '@/lib/connections/syncState';
 import type { ConnectedService } from './services/types';
 
 /** Pure, so the copy is tested without rendering the card. */
 
 type Sync = ConnectionStatus['sync'];
 
-/**
- * A sync is waiting for its job or reading the service: the card keeps
- * refreshing. A run the API calls stalled (quiet past its stale limit) is
- * over: the card stops asking and Sync now may start the next.
- */
-export const isSyncing = (sync: Sync): boolean =>
-  (sync?.state === 'queued' || sync?.state === 'running') && !sync.stalled;
-
-/**
- * The last run stopped before it finished (failed, or stalled): the card's
- * Sync stopped pill and its status line read this one check. A manual-sync
- * service's token running out isn't one: the next Sync now carries on
- */
-export const syncStopped = (sync: Sync): boolean =>
-  sync !== null &&
-  !isSyncing(sync) &&
-  (sync.stalled || (sync.state === 'failed' && sync.error !== 'expired'));
+export { isSyncing, syncStopped };
 
 /**
  * The wait before the next status poll, `elapsed` ms after the sync was

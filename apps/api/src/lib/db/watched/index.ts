@@ -378,6 +378,7 @@ export type CalendarInput = Readonly<{
   watchedAt: number;
   runtime?: number;
   dateUnknown?: boolean;
+  source?: WatchSource;
 }>;
 
 type SummaryRow = Readonly<{
@@ -449,6 +450,7 @@ const toCalendarInput = (row: SummaryRow): CalendarInput | undefined =>
         episodeNumber: row.episodeNumber,
         runtime: row.runtime,
         seasonNumber: row.seasonNumber,
+        ...(row.source && { source: row.source }),
         watchedAt: row.watchedAt,
       }
     : undefined;

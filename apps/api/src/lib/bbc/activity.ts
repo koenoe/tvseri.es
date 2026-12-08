@@ -128,6 +128,18 @@ type Refused = Readonly<{ ok: false; refused: Answer }>;
 const accessToken = (jar: CookieJar) =>
   jar.cookies().find((cookie) => cookie.name === ACCESS_TOKEN)?.value;
 
+const ERROR_KEY = /^[A-Za-z0-9._-]{1,64}$/;
+
+/** Safe error code from a JSON body (never logs cookies, headers or raw bodies) */
+const errorKeyOf = (text: string): string | null => {
+  const parsed = parseJson(text);
+  if (typeof parsed !== 'object' || parsed === null || !('key' in parsed)) {
+    return null;
+  }
+  const { key } = parsed as { key?: unknown };
+  return typeof key === 'string' && ERROR_KEY.test(key) ? key : null;
+};
+
 /**
  * A new access token into the jar. A refusal, a redirect (to sign-in) or an
  * answer without a token means the BBC sign-in itself is gone; the session
@@ -156,9 +168,31 @@ const renewAccessToken = async (
     if (answer.status < 300 && after !== undefined && after !== before) {
       return { ok: true };
     }
-    return answer.status < 300 && refusedWith === 403
-      ? readFailure('read-failed')
-      : readFailure('signed-out');
+    if (answer.status < 300 && refusedWith === 403) {
+      const tokenState =
+        after === undefined
+          ? 'missing'
+          : after === before
+            ? 'unchanged'
+            : 'changed';
+      console.warn(
+        `[${LABEL}] /my/plays returned 403 and session renewal returned ${answer.status} (ckns_atkn ${tokenState})`,
+      );
+      return readFailure('read-failed');
+    }
+    return readFailure('signed-out');
+  }
+  if (
+    answer.status >= 400 &&
+    answer.status < 500 &&
+    answer.status !== 401 &&
+    answer.status !== 403 &&
+    answer.status !== 429
+  ) {
+    const key = errorKeyOf(answer.text);
+    console.warn(
+      `[${LABEL}] session renewal returned ${answer.status}${key ? ` (${key})` : ''}`,
+    );
   }
   return failureOf(answer, { label: LABEL });
 };
@@ -204,6 +238,12 @@ const readOnce = async (
     return { ok: false, refused: answer };
   }
   if (status < 200 || status >= 300) {
+    if (status >= 400 && status < 500 && status !== 429) {
+      const key = errorKeyOf(text);
+      console.warn(
+        `[${LABEL}] /my/plays returned ${status}${key ? ` (${key})` : ''}`,
+      );
+    }
     return failureOf(answer, { label: LABEL });
   }
   const parsed = v.safeParse(PageSchema, parseJson(text));

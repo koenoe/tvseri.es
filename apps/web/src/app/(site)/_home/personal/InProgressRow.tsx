@@ -7,6 +7,10 @@ import LaneRow from '@/components/lane-row/LaneRow';
 import RowRemote from '@/components/remote/RowRemote';
 import { bingeGlyph, clockGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
+import {
+  lastWatchedSyncLabel,
+  RECENT_SYNC_TILE_MS,
+} from '@/components/up-next/upNextCopy';
 import cn from '@/lib/cn';
 import { bingeRowFact, upNextWait } from '@/lib/profile/upNextWait';
 import showPath from '@/lib/routing/showPath';
@@ -30,7 +34,8 @@ const REMOTE = cn(CONTINUE_REMOTE, LANE_REMOTE);
 function InProgressRow({
   className,
   item,
-}: Readonly<{ className?: string; item: UpNextItem }>) {
+  now,
+}: Readonly<{ className?: string; item: UpNextItem; now?: number }>) {
   const segments = Array.from(
     { length: Math.max(item.seasonTotal, 0) },
     (_, n) => n < item.seasonWatched,
@@ -57,9 +62,22 @@ function InProgressRow({
   ) : (
     <span className={LANE_POSTER_EMPTY} />
   );
+  const recentSync =
+    now !== undefined &&
+    item.lastWatchedAt !== null &&
+    now - item.lastWatchedAt < RECENT_SYNC_TILE_MS
+      ? lastWatchedSyncLabel(item, now)
+      : null;
   // An airing weekly season says its drip ("7 of 10 out · all out Dec 18")
   const drip = bingeRowFact(item);
-  const facts = drip ? (
+  const facts = recentSync ? (
+    <span className="group/meta-item meta-item shrink">
+      <span className="meta-sep">, </span>
+      <span className="truncate" title={recentSync}>
+        {recentSync}
+      </span>
+    </span>
+  ) : drip ? (
     <MetaItem icon={bingeGlyph} iconSize={12} shrink title={drip}>
       {drip}
     </MetaItem>

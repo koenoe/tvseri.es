@@ -12,6 +12,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./app/config": "./src/app/config.ts",
     "./duration": "./src/duration.ts"
   },
   "main": "./src/index.ts",

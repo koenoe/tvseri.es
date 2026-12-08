@@ -21,16 +21,24 @@ const STATS_CDN_SECONDS = 86400;
  */
 export const CACHE_LIFE = {
   /**
-   * The native apps' config record (`GET /config`; the web's `/api/app/*`
-   * read it for the build gate): a minute fresh at the CDN and in the web's
-   * cache, so a raised minimum build reaches the apps within minutes, and
-   * five more served stale while it refreshes. No browser reads it; the
-   * 5-minute `maxAge` is Next's floor for a `use cache` entry's `stale`.
+   * The web's `use cache` profile for `readAppConfig()` (read by `/api/app/*`'s
+   * build gate): 5 minutes fresh, 5 more served stale while revalidating
+   * against CloudFront (`configOrigin`).
    */
   config: {
     maxAge: 300,
-    sMaxAge: 60,
+    sMaxAge: 300,
     staleWhileRevalidate: 300,
+  },
+  /**
+   * `GET /config` at CloudFront (API only): kept at the edge for 1 year and
+   * purged on edit via `pnpm app-config edit`, never kept by browsers, 24 h
+   * SWR/stale-if-error so upstream wobbles never drop the edge copy.
+   */
+  configOrigin: {
+    maxAge: 0,
+    sMaxAge: 31536000,
+    staleWhileRevalidate: 86400,
   },
   /** 1 year: dominant colours, fingerprints, content that never changes. */
   immutable: {

@@ -57,9 +57,9 @@ const WRITE_ROUTING = `
  *
  * Every request needs the API key, except:
  * - OPTIONS;
- * - the dashboard's admin calls: a Bearer token on the dashboard's routes,
- *   each with its own methods (GET/HEAD on the metrics, PUT on the config
- *   record), which verify the token themselves (requireAuthAdmin);
+ * - the dashboard's admin calls: a Bearer token on the dashboard's read-only
+ *   metrics routes (`GET`/`HEAD`), which verify the token themselves
+ *   (`requireAuthAdmin`);
  * - scrobble webhooks: POST on the webhook route with a `token` that's in the
  *   KeyValueStore for that provider. Media servers can't send the API key.
  *

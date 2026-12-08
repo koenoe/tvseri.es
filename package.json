@@ -29,6 +29,7 @@
     "agents:status": "node tools/agents/agents.ts status",
     "agents:stop": "node tools/agents/agents.ts stop",
     "agents:sync": "node tools/agents/agents.ts sync",
+    "app-config": "node apps/api/scripts/appConfig.ts",
     "check-types": "turbo run check-types //#check-types:infra",
     "check-types:infra": "tsc -p tsconfig.infra.json",
     "dev": "sst dev",

@@ -1,10 +1,11 @@
 import Core
 import SwiftUI
 
-/// Home, as the web's: the Spotlight owning the top, then the signed-out
-/// Sign-in card or signed-in personal rows (Get started / Continue watching,
-/// This week for you, Because you watched, More {genre}, If you liked X),
-/// interwoven with the shared editorial sections in the web's order.
+/// Home, as the web's: the Spotlight owning the top, then when signed in
+/// the personal rows (Get started / Continue watching, This week for you,
+/// Because you watched, More {genre}, If you liked X) interwoven with the
+/// shared editorial sections in the web's order (signed out starts directly
+/// with Top picks).
 struct HomeScreen: View {
     var onOpenYou: (YouSection) -> Void = { _ in }
 
@@ -363,7 +364,7 @@ struct HomeScreen: View {
     }
 
     private func hasTopPersonal(signedIn: Bool, me: HomeMe?) -> Bool {
-        if !signedIn { return true }
+        guard signedIn else { return false }
         return me?.getStarted != nil || me?.continueWatching != nil || !(me?.thisWeek.isEmpty ?? true)
     }
 
@@ -453,9 +454,8 @@ struct HomeScreen: View {
             .recordsSnapshotFrame(frame + section.kind.rawValue)
         }
 
-        // Slot directly below Spotlight:
-        // Signed out -> Sign-in card (`Signed-out-home.dc.html`), rendered on frame 0 too
-        // Signed in  -> Get started / Continue watching + This week for you (ghosted from hint while loading)
+        // Slot directly below Spotlight (signed in only; signed out starts
+        // directly with Top picks, matching web `Personal.tsx`).
         if signedIn {
             let hasTopHeroCard = me?.getStarted != nil || me?.continueWatching != nil
             if model.homeViewer.personalFailed && me == nil && !personalLoading {
@@ -498,10 +498,6 @@ struct HomeScreen: View {
                 .padding(.top, hasTopHeroCard ? pose.sectionGap : pose.spotlightToSection)
                 .zIndex(1)
             }
-        } else {
-            SignedOutHomeCard()
-                .padding(.top, pose.spotlightToSection)
-                .zIndex(1)
         }
     }
 

@@ -14,9 +14,11 @@ struct ToyOpenButton: View {
     var words: String?
 
     var body: some View {
-        NavigationLink(value: SeriesRoute(id: id, source: source, color: color)) {
+        let route = SeriesRoute(id: id, source: source, color: color)
+        NavigationLink(value: route) {
             CapsuleLabel(verbatim: words ?? ToyWords.open(title), glyph: .arrowRight16)
         }
         .buttonStyle(.primaryCapsule(.sm, leadingIcon: true, fullWidth: false))
+        .seriesZoomSource(route)
     }
 }

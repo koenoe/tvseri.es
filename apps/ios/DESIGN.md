@@ -399,7 +399,7 @@ From Guide · Chrome.
 - **You:** signed-in only; the member's profile with the web's tabs inside (Overview, Calendar, Library, History, Circle, Stats). A gear in its bar opens Settings. Signing out returns cleanly to Home signed out. **Discover** is a placeholder until it's built.
 - **Page names:** tab roots draw their name in the content as `display`; `.navigationTitle` stays for VoiceOver with `.toolbar(removing: .title)`.
 - **Series page:** a push, never a sheet. System Back (and edge swipe) as its own glass circle on the leading side; top trailing one capsule [Share · ⋯] beside the status cluster (`ShareLink`, then ⋯, which opens the Remote, as Apple TV, Music and Podcasts detail pages); the art runs under it. In the side bar: Back at the top, then that capsule. The hero keeps eye, heart and watchlist beside the ★ rating. Person page: Back · Share.
-- **Signed out, like the web:** no welcome screen or login wall. Home, series and person pages work for everyone; Home shows the "Sign in to see your series" card in Continue watching's slot (`Signed-out-home.dc.html`). A mark, Watchlist or Favourite asks to sign in when tapped.
+- **Signed out, like the web:** no welcome screen or login wall. Home, series and person pages work for everyone; signed-out Home starts directly with Spotlight then Top picks (`Personal.tsx`). A mark, Watchlist or Favourite asks to sign in when tapped.
 
 ## Different from the web, and why
 

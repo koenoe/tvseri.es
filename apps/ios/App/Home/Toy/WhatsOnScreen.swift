@@ -2,27 +2,35 @@ import Artwork
 import Core
 import SwiftUI
 
-/// The TV (the board's 440 × 300 r16 `k-backdrop`): the channel's backdrop
-/// under the board's shade (black/45 down to clear at 30%, clear at 45%, the
-/// screen's dark at 92% at the foot); "CH 01" in title3 and the network's
-/// wordmark (or its name in bodySm 500) 20 in and 16 down; at the foot, 20
-/// in, the series' title art, its facts and Open, 12 apart. The web's "All
-/// on {network}" needs a network page the app doesn't have yet.
+/// The TV screen (`WhatsOn` + `ChannelCaption`, `whats-on/layout.ts`):
+/// channel backdrop shaded into its series' `backdropColor` (and darker top
+/// band under `CH 01` + network wordmark); tapping the title treatment opens
+/// the series alongside `Open {Show}`.
 struct WhatsOnScreen: View {
     let channel: Home.Toy.WhatsOn.Channel
 
     @Environment(\.pose) private var pose
+    @Environment(\.kitWide) private var kitWide
 
     var body: some View {
+        let ink = Color(ink: channel.show.color)
         Picture(channel.show.backdrop, .hero, slot: .card)
             .background(Color(red: 12 / 255, green: 14 / 255, blue: 15 / 255))
             .overlay {
-                LinearGradient(stops: [
-                    .init(color: .black.opacity(0.45), location: 0),
-                    .init(color: .black.opacity(0), location: 0.3),
-                    .init(color: .black.opacity(0), location: 0.45),
-                    .init(color: Color(red: 12 / 255, green: 15 / 255, blue: 16 / 255).opacity(0.92), location: 1),
-                ], startPoint: .top, endPoint: .bottom)
+                ZStack {
+                    LinearGradient(stops: [
+                        .init(color: .black.opacity(0.45), location: 0),
+                        .init(color: .black.opacity(0), location: 0.3),
+                        .init(color: .black.opacity(0), location: 0.45),
+                        .init(color: ink.opacity(0.94), location: 1),
+                    ], startPoint: .top, endPoint: .bottom)
+                    if pose == .wide {
+                        LinearGradient(stops: [
+                            .init(color: ink.opacity(0.55), location: 0),
+                            .init(color: ink.opacity(0), location: 0.55),
+                        ], startPoint: .leading, endPoint: .trailing)
+                    }
+                }
             }
             .overlay(alignment: .top) { top }
             .overlay(alignment: .bottomLeading) { foot }
@@ -37,38 +45,53 @@ struct WhatsOnScreen: View {
     private var top: some View {
         HStack(alignment: .top) {
             Text(verbatim: channel.screen ?? ToyWords.channel(channel.number))
-                .kitFont(.title3)
+                .kitFont(.title2)
                 .monospacedDigit()
             Spacer(minLength: Spacing.s16)
-            if channel.network.wordmark.isEmpty {
-                Text(verbatim: channel.network.name)
-                    .kitFont(.bodySm, weight: .medium)
-            } else {
-                LogoMark(network: channel.network.wordmark, name: channel.network.name)
-                    .frame(maxWidth: 112, maxHeight: 15, alignment: .trailing)
-                    // The web's `<NetworkWordmark>` (`brightness-0 invert`): dark
-                    // TMDB wordmarks read white over the TV backdrop.
-                    .colorMultiply(.black)
-                    .colorInvert()
+            Group {
+                if channel.network.wordmark.isEmpty {
+                    Text(verbatim: channel.network.name)
+                        .kitFont(.bodySm, weight: .semibold)
+                } else {
+                    LogoMark(network: channel.network.wordmark, name: channel.network.name)
+                        .frame(maxWidth: 112, maxHeight: 15, alignment: .trailing)
+                        // Dark TMDB wordmarks read white over the TV backdrop (`brightness-0 invert`).
+                        .colorMultiply(.black)
+                        .colorInvert()
+                }
             }
+            .padding(.top, 3)
         }
         .foregroundStyle(.white)
         .shadow(color: .black.opacity(0.6), radius: 4, y: 1)
-        .padding(.horizontal, Spacing.s20)
-        .padding(.top, Spacing.s16)
+        .padding(.horizontal, kitWide ? Spacing.s32 : Spacing.s20)
+        .padding(.top, kitWide ? 28 : Spacing.s16)
     }
 
     private var foot: some View {
-        VStack(alignment: .leading, spacing: Spacing.s12) {
-            TitleArt(
-                logo: channel.show.logo,
-                title: channel.show.title,
-                variant: .card,
-                box: pose == .wide ? CGSize(width: 240, height: 58) : CGSize(width: 200, height: 48)
-            )
+        let route = SeriesRoute(id: channel.show.id, source: "whats-on", color: channel.show.color)
+        return VStack(alignment: .leading, spacing: Spacing.s12) {
+            NavigationLink(value: route) {
+                TitleArt(
+                    logo: channel.show.logo,
+                    title: channel.show.title,
+                    variant: .card,
+                    box: pose == .wide ? CGSize(width: 240, height: 58) : CGSize(width: 200, height: 48)
+                )
+            }
+            .buttonStyle(.plain)
+            .seriesZoomSource(route)
+            .accessibilityHidden(true)
+
             ShowFacts(tile: channel.show)
-            ToyOpenButton(id: channel.show.id, title: channel.show.title, color: channel.show.color, source: "whats-on", words: channel.open)
+            ToyOpenButton(
+                id: channel.show.id,
+                title: channel.show.title,
+                color: channel.show.color,
+                source: "whats-on",
+                words: channel.open
+            )
         }
-        .padding(pose == .wide ? Spacing.s24 : Spacing.s20)
+        .padding(kitWide ? Spacing.s32 : Spacing.s20)
     }
 }

@@ -260,26 +260,26 @@ const AppVersusSideSchema = v.strictObject({
   title: v.string(),
 });
 
+export const AppConnectedBySchema = v.strictObject({
+  /** "Another path" */
+  another: v.string(),
+  paths: v.array(
+    v.strictObject({
+      /** Series, person, series, person, series */
+      nodes: v.array(AppConnectedNodeSchema),
+      /** "Malcolm in the Middle to Better Call Saul, in 2 steps" */
+      title: v.string(),
+    }),
+  ),
+});
+
 /**
  * Today's toy, one a day: its kind and that kind's part (the rest null),
  * in the words the web draws it with (signed out: the "If you liked" day
  * is a member's)
  */
 const AppHomeToySchema = v.strictObject({
-  connectedBy: v.nullable(
-    v.strictObject({
-      /** "Another path" */
-      another: v.string(),
-      paths: v.array(
-        v.strictObject({
-          /** Series, person, series, person, series */
-          nodes: v.array(AppConnectedNodeSchema),
-          /** "Malcolm in the Middle to Better Call Saul, in 2 steps" */
-          title: v.string(),
-        }),
-      ),
-    }),
-  ),
+  connectedBy: v.nullable(AppConnectedBySchema),
   kind: v.picklist(['connected-by', 'versus', 'whats-on', 'where-set']),
   /** The card's label: "Connected by", "Where are they set?" */
   label: v.string(),

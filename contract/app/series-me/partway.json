@@ -128,30 +128,228 @@
     {
       "label": "Season 1, all 8 watched",
       "number": 1,
+      "segments": [
+        {
+          "flex": 28,
+          "kind": "w"
+        },
+        {
+          "flex": 32,
+          "kind": "w"
+        },
+        {
+          "flex": 30,
+          "kind": "w"
+        },
+        {
+          "flex": 31,
+          "kind": "w"
+        },
+        {
+          "flex": 26,
+          "kind": "w"
+        },
+        {
+          "flex": 31,
+          "kind": "w"
+        },
+        {
+          "flex": 21,
+          "kind": "w"
+        },
+        {
+          "flex": 48,
+          "kind": "w"
+        }
+      ],
       "state": "Watched",
       "tone": "done"
     },
     {
       "label": "Season 2, done: 9 watched, 1 skipped",
       "number": 2,
+      "segments": [
+        {
+          "flex": 30,
+          "kind": "w"
+        },
+        {
+          "flex": 31,
+          "kind": "w"
+        },
+        {
+          "flex": 27,
+          "kind": "nd"
+        },
+        {
+          "flex": 30,
+          "kind": "w"
+        },
+        {
+          "flex": 34,
+          "kind": "sk"
+        },
+        {
+          "flex": 67,
+          "kind": "w"
+        },
+        {
+          "flex": 36,
+          "kind": "w"
+        },
+        {
+          "flex": 33,
+          "kind": "w"
+        },
+        {
+          "flex": 40,
+          "kind": "w"
+        },
+        {
+          "flex": 41,
+          "kind": "w"
+        }
+      ],
       "state": "Watched",
       "tone": "done"
     },
     {
       "label": "Season 3, 4 of 10 watched",
       "number": 3,
+      "segments": [
+        {
+          "flex": 37,
+          "kind": "w"
+        },
+        {
+          "flex": 28,
+          "kind": "w"
+        },
+        {
+          "flex": 30,
+          "kind": "nd"
+        },
+        {
+          "flex": 34,
+          "kind": "w"
+        },
+        {
+          "flex": 35,
+          "kind": "nx"
+        },
+        {
+          "flex": 34,
+          "kind": ""
+        },
+        {
+          "flex": 29,
+          "kind": ""
+        },
+        {
+          "flex": 40,
+          "kind": ""
+        },
+        {
+          "flex": 44,
+          "kind": ""
+        },
+        {
+          "flex": 44,
+          "kind": ""
+        }
+      ],
       "state": "4 of 10",
       "tone": "default"
     },
     {
       "label": "Season 4, 10 episodes, not started",
       "number": 4,
+      "segments": [
+        {
+          "flex": 34,
+          "kind": ""
+        },
+        {
+          "flex": 34,
+          "kind": ""
+        },
+        {
+          "flex": 34,
+          "kind": ""
+        },
+        {
+          "flex": 34,
+          "kind": ""
+        },
+        {
+          "flex": 34,
+          "kind": ""
+        },
+        {
+          "flex": 34,
+          "kind": ""
+        },
+        {
+          "flex": 34,
+          "kind": ""
+        },
+        {
+          "flex": 34,
+          "kind": ""
+        },
+        {
+          "flex": 34,
+          "kind": ""
+        },
+        {
+          "flex": 34,
+          "kind": ""
+        }
+      ],
       "state": "Not started",
       "tone": "default"
     },
     {
       "label": "Season 5, 9 episodes, not started",
       "number": 5,
+      "segments": [
+        {
+          "flex": 33,
+          "kind": ""
+        },
+        {
+          "flex": 34,
+          "kind": ""
+        },
+        {
+          "flex": 32,
+          "kind": ""
+        },
+        {
+          "flex": 35,
+          "kind": ""
+        },
+        {
+          "flex": 33,
+          "kind": ""
+        },
+        {
+          "flex": 34,
+          "kind": ""
+        },
+        {
+          "flex": 33,
+          "kind": ""
+        },
+        {
+          "flex": 32,
+          "kind": ""
+        },
+        {
+          "flex": 34,
+          "kind": ""
+        }
+      ],
       "state": "Not started",
       "tone": "default"
     }

@@ -169,12 +169,25 @@ export const AppSeriesSchema = v.strictObject({
    */
   provider: v.nullable(AppProviderSchema),
   recommendations: v.array(
-    v.strictObject({ id: v.number(), poster: v.string(), title: v.string() }),
+    v.strictObject({
+      color: v.string(),
+      id: v.number(),
+      poster: v.string(),
+      title: v.string(),
+    }),
   ),
   /** Specials last */
   seasons: v.array(AppSeasonOptionSchema),
   slug: v.string(),
   title: v.string(),
+  /** The airing weekly season a visitor can sign in to wait out (`SeasonSection`); null otherwise */
+  wait: v.nullable(
+    v.strictObject({
+      /** "All 10 out Fri Dec 18" or "All out: no date yet · back when the last one airs" */
+      offer: v.string(),
+      season: v.number(),
+    }),
+  ),
   /** Official site URL for Information's Links row (http(s) only); null without one */
   website: v.nullable(v.string()),
 });

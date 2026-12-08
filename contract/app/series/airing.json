@@ -163,41 +163,49 @@
   },
   "recommendations": [
     {
+      "color": "",
       "id": 76331,
       "poster": "https://assets.test/img/ep_rec_succession.jpg",
       "title": "Succession"
     },
     {
+      "color": "",
       "id": 34307,
       "poster": "https://assets.test/img/ep_rec_shameless.jpg",
       "title": "Shameless"
     },
     {
+      "color": "",
       "id": 2024,
       "poster": "https://assets.test/img/ep_rec_sixfeet.jpg",
       "title": "Six Feet Under"
     },
     {
+      "color": "",
       "id": 94709,
       "poster": "https://assets.test/img/ep_rec_afterlife.jpg",
       "title": "After Life"
     },
     {
+      "color": "",
       "id": 196322,
       "poster": "https://assets.test/img/ds_shrinking_p.jpg",
       "title": "Shrinking"
     },
     {
+      "color": "",
       "id": 241259,
       "poster": "https://assets.test/img/ds_babyreindeer_p.jpg",
       "title": "Baby Reindeer"
     },
     {
+      "color": "",
       "id": 154523,
       "poster": "https://assets.test/img/ds_badsisters_p.jpg",
       "title": "Bad Sisters"
     },
     {
+      "color": "",
       "id": 250000,
       "poster": "https://assets.test/img/ds_eric_p.jpg",
       "title": "Eric"
@@ -247,5 +255,9 @@
   ],
   "slug": "the-bear",
   "title": "The Bear",
+  "wait": {
+    "offer": "All out: no date yet · back when the last one airs",
+    "season": 5
+  },
   "website": "https://www.hulu.com/series/the-bear"
 }

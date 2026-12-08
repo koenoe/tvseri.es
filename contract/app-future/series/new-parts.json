@@ -98,11 +98,13 @@
   },
   "recommendations": [
     {
+      "color": "#1c2223",
       "id": 76331,
       "poster": "https://assets.test/img/ep_rec_succession.jpg",
       "title": "Succession"
     },
     {
+      "color": "#262f2b",
       "id": 34307,
       "poster": "https://assets.test/img/ep_rec_shameless.jpg",
       "title": "Shameless"
@@ -152,6 +154,7 @@
   ],
   "slug": "the-bear",
   "title": "The Bear",
+  "wait": null,
   "website": "https://www.hulu.com/series/the-bear",
   "whereToWatch": {
     "logo": "https://assets.test/img/disney.png",

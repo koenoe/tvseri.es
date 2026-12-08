@@ -29,9 +29,9 @@ export const GET = appRoute(async (viewer, req): Promise<AppSearchMe> => {
           notFound: 'null',
           query: { username: parsedHandle.output },
           schema: MemberMatchSchema,
-        }).catch(() => null)
+        })
       : Promise.resolve(null),
-    fetchLibraryIds(viewer.accessToken).catch(() => null),
+    fetchLibraryIds(viewer.accessToken),
   ]);
 
   return {

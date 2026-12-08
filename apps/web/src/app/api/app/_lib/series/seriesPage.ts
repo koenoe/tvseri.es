@@ -14,6 +14,7 @@ import { seedFactsOf } from '@/lib/marking/seasonInfo';
 import { seedToBase } from '@/lib/marking/state';
 import type { SeriesBase } from '@/lib/marking/types';
 import externalHref from '@/lib/routing/externalHref';
+import { waitOffer } from '@/lib/series/bingeCopy';
 import { peopleCount } from '@/lib/series/castAndCrew';
 import { panelRows } from '@/lib/series/episodes/panelRows';
 import { informationItems, nextSeasonFact } from '@/lib/series/infoFacts';
@@ -45,14 +46,24 @@ function metaOf(series: SeriesDetails): AppSeries['meta'] {
   return facts.flatMap(([kind, text]) => (text ? [{ kind, text }] : []));
 }
 
+const STACK_SIZE = 5;
+
 /** The phone's face stack and its "+N" (`CastStack`) */
 function castOf(cast: ShowCast): AppSeries['cast'] {
   if (cast.castCount === 0) {
     return null;
   }
-  const rest = cast.peopleCount - cast.stack.length;
+  let chosen = cast.stack;
+  if (chosen.length < Math.min(STACK_SIZE, cast.faces.length)) {
+    const have = new Set(chosen.map((person) => person.id));
+    chosen = [
+      ...chosen,
+      ...cast.faces.filter((person) => !have.has(person.id)),
+    ].slice(0, STACK_SIZE);
+  }
+  const rest = cast.peopleCount - chosen.length;
   return {
-    faces: cast.stack.map(({ id, image, name, role }) => ({
+    faces: chosen.map(({ id, image, name, role }) => ({
       id,
       image,
       name,
@@ -228,10 +239,18 @@ export async function toAppSeries(
     provider: providerOf(ratingAndWhere),
     recommendations: isUnavailable(recommendations)
       ? []
-      : recommendations.map(({ id, poster, title }) => ({ id, poster, title })),
+      : recommendations.map(({ color, id, poster, title }) => ({
+          color,
+          id,
+          poster,
+          title,
+        })),
     seasons: seasonsOf(series, view),
     slug: series.slug,
     title: series.title,
+    wait: facts.binge
+      ? { offer: waitOffer(facts.binge), season: facts.binge.season }
+      : null,
     website: externalHref(series.website),
   };
 }

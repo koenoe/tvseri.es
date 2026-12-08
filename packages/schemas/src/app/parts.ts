@@ -15,7 +15,14 @@ import * as v from 'valibot';
  * server adds is one the app draws without an icon
  */
 export const AppFactSchema = v.strictObject({
-  kind: v.picklist(['date', 'genres', 'seasons']),
+  kind: v.picklist([
+    'date',
+    'genres',
+    'keyword',
+    'network',
+    'recommendation',
+    'seasons',
+  ]),
   text: v.string(),
 });
 
@@ -40,7 +47,7 @@ export const AppEpisodeMarkSchema = v.picklist([
 ]);
 
 /** Where a watch from elsewhere came from (Plex, Netflix sync, Imported CSV) */
-const AppRecordSourceSchema = v.strictObject({
+export const AppRecordSourceSchema = v.strictObject({
   /** "Netflix sync", "Plex", "Imported CSV" */
   label: v.string(),
   /** TMDB square logo URL; null for CSV */

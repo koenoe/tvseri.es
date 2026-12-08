@@ -10,13 +10,18 @@ import {
   type Overview,
   type SpotlightLines,
 } from '@tvseri.es/schemas';
-import { formatDuration, isIfYouLikedDay, plural } from '@tvseri.es/utils';
+import { formatRuntime, isIfYouLikedDay, plural } from '@tvseri.es/utils';
 
+import { isAccountGone } from '@/auth/me';
 import type { ViewerContext } from '@/auth/viewerContext';
 import { ticketText } from '@/components/ticket/ticketText';
 import { loadUpNextArt } from '@/components/up-next/loadUpNextArt';
-import { apiFetch } from '@/lib/api/client';
+import { airedPercent } from '@/components/up-next/upNextCopy';
+import { ApiError, apiFetch } from '@/lib/api/client';
+import { isUnavailable } from '@/lib/cache/unavailable';
+import { getOwnPaths } from '@/lib/home/connectedByData';
 import { apiDate } from '@/lib/home/day';
+import { STEP_COPY, STEP_ORDER } from '@/lib/home/getStartedCopy';
 import {
   becauseYouWatchedTitle,
   HOME_TITLE,
@@ -26,7 +31,7 @@ import {
   reasonLine as likedReasonLine,
   subline as likedSubline,
 } from '@/lib/home/ifYouLikedCopy';
-import { getHomeDay } from '@/lib/home/loaders';
+import { getHomeDay, homeSources } from '@/lib/home/loaders';
 import {
   becauseSubtitle,
   moreGenreLength,
@@ -34,37 +39,39 @@ import {
   watchlistShareLine,
 } from '@/lib/home/personalFormat';
 import { ticketDate } from '@/lib/home/premiereFormat';
+import { planHome } from '@/lib/home/rows';
+import { showSeasons, showYears } from '@/lib/home/showFacts';
 import { spotlightLineText } from '@/lib/home/spotlightLineText';
 import { thisWeekOf } from '@/lib/home/thisWeek';
+import { VERSUS_LINE } from '@/lib/home/versusCopy';
+import { startOf } from '@/lib/home/viewerPaths';
 import { fetchLibraryIds } from '@/lib/marking/server/api';
 import { isGetStartedDone } from '@/lib/profile/getStartedDone';
 import { isNewAccount } from '@/lib/profile/isNewAccount';
+import { bingeRowFact } from '@/lib/profile/upNextWait';
 import { loadSeriesOrNull } from '@/lib/series/loaders';
-import { HISTORY_APPS_IN_PROSE } from '@/lib/watchSource/inProse';
+import {
+  getShowSummaries,
+  type ShowSummary,
+  summaryIds,
+} from '@/lib/series/summaries';
 
+import { connectedByOf } from './homeMoments';
 import { factsOf, tile } from './homeTile';
 
 const CONTINUE_LIMIT = 8;
 
-const STEP_COPY = {
-  alreadySeen: {
-    body: 'Mark a few; they get the Watched label and shape the rows below.',
-    number: 2,
-    title: 'Series you’ve seen',
-  },
-  history: {
-    body: `Connect ${HISTORY_APPS_IN_PROSE}, or import a CSV.`,
-    number: 3,
-    title: 'Your history',
-  },
-  services: {
-    body: 'Netflix, Prime Video, Apple TV… so home shows what you can actually watch.',
-    number: 1,
-    title: 'Your services',
-  },
-} as const;
-
-const STEP_ORDER = ['services', 'alreadySeen', 'history'] as const;
+function optional<T>(read: Promise<T>): Promise<T | null> {
+  return read.catch((error: unknown) => {
+    if (
+      isAccountGone(error) ||
+      (error instanceof ApiError && error.status === 401)
+    ) {
+      throw error;
+    }
+    return null;
+  });
+}
 
 function getStartedOf(
   status: GetStartedStatus | null,
@@ -91,21 +98,29 @@ function thisWeekItemOf(item: ComingUpItem): AppHomeMe['thisWeek'][number] {
   if (text.note) {
     metaParts.push(['seasons', text.note]);
   }
-  const label = text.label ?? text.badge ?? '';
+  const label = text.label ?? '';
   return {
     airDate: item.date,
     backdrop: '',
+    code: text.badge,
     color: '',
     episode: item.episode,
     ...factsOf(...metaParts),
     isFinale: text.kind === 'finale',
+    kind: text.kind,
     label,
     logo: '',
     logoRatio: null,
+    note: text.note,
+    onWatchlist: item.onWatchlist,
     poster: item.posterImage,
+    provider: item.provider
+      ? { logo: item.provider.logoImage, name: item.provider.name }
+      : null,
     season: item.season,
     seriesId: item.seriesId,
     title: item.title,
+    waiting: item.waiting !== undefined,
   };
 }
 
@@ -119,7 +134,7 @@ export async function answerHomeMe(
   fallbackRegion: string,
 ): Promise<AppHomeMe> {
   const day = await getHomeDay();
-  const user = await viewer.user().catch(() => null);
+  const user = await viewer.user();
   const region = user?.country || fallbackRegion;
   const checkGetStarted =
     user !== null && isNewAccount(user.createdAt, Date.now());
@@ -134,32 +149,44 @@ export async function answerHomeMe(
     spotlightRaw,
   ] = await Promise.all([
     checkGetStarted
-      ? apiFetch('/me/get-started', {
-          accessToken: viewer.accessToken,
-          schema: GetStartedStatusSchema,
-        }).catch(() => null)
+      ? optional(
+          apiFetch('/me/get-started', {
+            accessToken: viewer.accessToken,
+            schema: GetStartedStatusSchema,
+          }),
+        )
       : Promise.resolve(null),
-    apiFetch<Overview>('/me/overview', {
-      accessToken: viewer.accessToken,
-      query: { region },
-    }).catch(() => null),
-    apiFetch<BecauseYouWatched>('/me/home/because-you-watched', {
-      accessToken: viewer.accessToken,
-      query: { date: apiDate(day) },
-    }).catch(() => null),
-    apiFetch<MoreGenre>('/me/home/more-genre', {
-      accessToken: viewer.accessToken,
-    }).catch(() => null),
+    optional(
+      apiFetch<Overview>('/me/overview', {
+        accessToken: viewer.accessToken,
+        query: { region },
+      }),
+    ),
+    optional(
+      apiFetch<BecauseYouWatched>('/me/home/because-you-watched', {
+        accessToken: viewer.accessToken,
+        query: { date: apiDate(day) },
+      }),
+    ),
+    optional(
+      apiFetch<MoreGenre>('/me/home/more-genre', {
+        accessToken: viewer.accessToken,
+      }),
+    ),
     isIfYouLikedDay(day)
-      ? apiFetch<BecauseYouWatched>('/me/home/if-you-liked', {
-          accessToken: viewer.accessToken,
-          query: { date: apiDate(day) },
-        }).catch(() => null)
+      ? optional(
+          apiFetch<BecauseYouWatched>('/me/home/if-you-liked', {
+            accessToken: viewer.accessToken,
+            query: { date: apiDate(day) },
+          }),
+        )
       : Promise.resolve(null),
-    fetchLibraryIds(viewer.accessToken).catch(() => null),
-    apiFetch<SpotlightLines>('/me/home/spotlight-lines', {
-      accessToken: viewer.accessToken,
-    }).catch(() => null),
+    fetchLibraryIds(viewer.accessToken),
+    optional(
+      apiFetch<SpotlightLines>('/me/home/spotlight-lines', {
+        accessToken: viewer.accessToken,
+      }),
+    ),
   ]);
 
   const getStarted = getStartedOf(getStartedRaw);
@@ -179,25 +206,47 @@ export async function answerHomeMe(
     ]);
     const items = upNextItems.map((item, index) => {
       const art = index === 0 ? firstArt : index === 1 ? secondArt : null;
+      const done = item.seasonDone ?? item.seasonWatched;
       return {
-        airedCount: item.seasonDone ?? item.seasonWatched,
+        airDate: item.airDate ?? '',
+        airedCount: done,
+        airedPercent: airedPercent(item),
+        allOutOn: item.allOutOn ?? null,
         backdrop: art?.backdropImage ?? '',
         backdropColor: index === 0 ? (firstSeries?.backdropColor ?? '') : '',
         code: item.code,
+        dripFact: bingeRowFact(item),
         episode: item.episode,
         episodeTitle: item.episodeTitle ?? '',
+        hasMoreAiredSeasons:
+          (item.allOutSeasons ?? []).some((s) => s > item.season) ||
+          (item.nextToAir !== null && item.nextToAir.season > item.season),
+        isLatest: item.isLatest,
         lastWatchedAt: item.lastWatchedAt,
+        lastWatchedCode: item.lastWatchedCode,
         logo: art?.titleTreatmentImage ?? '',
         logoRatio: null,
         nextAirDate: item.nextToAir?.airDate ?? '',
+        nextSeasonTba: item.nextSeasonTba,
+        nextToAir: item.nextToAir
+          ? {
+              airDate: item.nextToAir.airDate,
+              episode: item.nextToAir.episode,
+              season: item.nextToAir.season,
+            }
+          : null,
         poster: item.posterImage,
         runtime: item.runtime ?? 0,
         season: item.season,
+        seasonDone: done,
+        seasonFinale: item.seasonFinale,
         seriesId: item.seriesId,
         slug: item.slug,
         still: '',
+        timeLeftMinutes: item.timeLeftMinutes,
         title: item.title,
         totalCount: item.seasonTotal,
+        toWatch: item.toWatch,
         watchedCount: item.seasonWatched,
       };
     });
@@ -206,74 +255,147 @@ export async function answerHomeMe(
 
   const thisWeek = thisWeekOf(overviewRaw?.comingUp ?? []).map(thisWeekItemOf);
 
+  const shared = homeSources(day);
+  const ownPaths = optional(
+    shared.toy.then((toy) =>
+      !isUnavailable(toy) && toy?.kind === 'connected-by'
+        ? getOwnPaths(
+            library,
+            day,
+            toy.paths[0] ? startOf(toy.paths[0])?.id : undefined,
+          )
+        : [],
+    ),
+  ).then((paths) => paths ?? []);
+
+  const plan = planHome(shared, {
+    becauseYouWatched: Promise.resolve(
+      becauseRaw ?? { items: [], source: null },
+    ),
+    continueWatching: Promise.resolve(
+      !getStarted ? upNextItems.map((item) => item.seriesId) : [],
+    ),
+    ifYouLiked: isIfYouLikedDay(day) ? Promise.resolve(ifYouLikedRaw) : null,
+    library: Promise.resolve(library),
+    moreGenre: Promise.resolve(
+      moreGenreRaw ?? {
+        genre: null,
+        items: [],
+        share: { matching: 0, sampled: 0 },
+      },
+    ),
+    ownPaths,
+    thisWeek: Promise.resolve(thisWeek.map((item) => item.seriesId)),
+  });
+
+  const [plannedBecause, plannedToySlot, plannedMoreGenre] = await Promise.all([
+    plan.becauseYouWatched.catch(() => null),
+    plan.toy.catch(() => null),
+    plan.moreGenre.catch(() => null),
+  ]);
+
+  const plannedLiked =
+    !isUnavailable(plannedToySlot) && plannedToySlot?.kind === 'if-you-liked'
+      ? plannedToySlot.data
+      : null;
+
+  const connectedBy: AppHomeMe['connectedBy'] =
+    !isUnavailable(plannedToySlot) &&
+    plannedToySlot?.kind === 'toy' &&
+    plannedToySlot.toy.kind === 'connected-by'
+      ? connectedByOf(plannedToySlot.toy.paths)
+      : null;
+
   const becauseYouWatched: AppHomeMe['becauseYouWatched'] =
-    becauseRaw?.source && becauseRaw.items.length > 0
+    plannedBecause?.source && plannedBecause.items.length > 0
       ? {
-          items: becauseRaw.items.map(({ reason, series }) =>
-            tile(series, {
-              line: reasonLine(reason, becauseRaw.source?.title ?? ''),
-            }),
-          ),
-          sourceTitle: becauseRaw.source.title,
-          subtitle: becauseSubtitle(becauseRaw.source.from),
-          title: becauseYouWatchedTitle(becauseRaw.source.title),
+          items: plannedBecause.items.slice(0, 20).map(({ reason, series }) => {
+            const text = reasonLine(reason, plannedBecause.source?.title ?? '');
+            return tile(series, {
+              ...factsOf([reason.kind, text]),
+              line: text,
+            });
+          }),
+          sourceTitle: plannedBecause.source.title,
+          subtitle: becauseSubtitle(plannedBecause.source.from),
+          title: becauseYouWatchedTitle(plannedBecause.source.title),
         }
       : null;
 
+  let moreGenreSummaries: Readonly<Record<number, ShowSummary>> = {};
+  const moreGenreSlice = plannedMoreGenre?.items.slice(0, 20) ?? [];
+  if (plannedMoreGenre?.genre && moreGenreSlice.length > 0) {
+    const rawSummaries = await optional(
+      getShowSummaries(summaryIds(moreGenreSlice.map((show) => show.id))),
+    );
+    if (rawSummaries && !isUnavailable(rawSummaries)) {
+      moreGenreSummaries = rawSummaries;
+    }
+  }
+
   const moreGenre: AppHomeMe['moreGenre'] =
-    moreGenreRaw?.genre && moreGenreRaw.items.length > 0
+    plannedMoreGenre?.genre && moreGenreSlice.length > 0
       ? {
-          genreName: moreGenreRaw.genre.name,
-          items: moreGenreRaw.items.map((series) => {
-            const length = moreGenreLength(series);
+          genreName: plannedMoreGenre.genre.name,
+          items: moreGenreSlice.map((series) => {
+            const length = moreGenreLength(
+              series,
+              moreGenreSummaries[series.id],
+            );
             const parts: Array<
               readonly ['date' | 'seasons' | 'genres', string]
             > = [];
-            if (length.year) {
-              parts.push(['date', String(length.year)]);
-            }
             if (length.episodes > 0) {
               parts.push(['seasons', plural(length.episodes, 'episode')]);
             }
-            const lengthLine =
-              length.minutes && length.minutes > 0
-                ? formatDuration(length.minutes)
-                : '';
+            if (length.year) {
+              parts.push(['date', String(length.year)]);
+            }
+            const lengthLine = formatRuntime(length.minutes) ?? '';
             return tile(series, {
               ...factsOf(...parts),
               line: lengthLine,
             });
           }),
           subtitle: watchlistShareLine(
-            moreGenreRaw.share,
-            moreGenreRaw.genre.name,
+            plannedMoreGenre.share,
+            plannedMoreGenre.genre.name,
           ),
-          title: moreGenreTitle(moreGenreRaw.genre.name),
+          title: moreGenreTitle(plannedMoreGenre.genre.name),
         }
       : null;
 
-  const likedItems = ifYouLikedRaw?.items.slice(0, 4) ?? [];
+  const likedItems = plannedLiked?.items.slice(0, 4) ?? [];
   const ifYouLiked: AppHomeMe['ifYouLiked'] =
-    ifYouLikedRaw?.source && likedItems.length > 0
+    plannedLiked?.source && likedItems.length > 0
       ? {
-          items: likedItems.map((item) => ({
-            id: item.series.id,
-            poster: item.series.posterImage,
-            reason: likedReasonLine(item)?.text ?? '',
-            title: item.series.title,
-            year: item.series.releaseYear,
-          })),
+          items: likedItems.map((item) => {
+            const line = likedReasonLine(item);
+            return {
+              id: item.series.id,
+              poster: item.series.posterImage,
+              reason: line?.text ?? '',
+              reasonKind: line?.kind ?? null,
+              title: item.series.title,
+              year: item.series.releaseYear,
+            };
+          }),
           source: {
             from:
-              ifYouLikedRaw.source.from === 'favorite'
+              plannedLiked.source.from === 'favorite'
                 ? 'In your favourites'
                 : 'You finished it',
-            id: ifYouLikedRaw.source.series.id,
-            poster: ifYouLikedRaw.source.series.posterImage,
-            title: ifYouLikedRaw.source.title,
+            fromKind: plannedLiked.source.from,
+            id: plannedLiked.source.series.id,
+            meta: factsOf(
+              ['date', showYears(plannedLiked.source.series)],
+              ['seasons', showSeasons(plannedLiked.source.series)],
+            ).meta,
+            poster: plannedLiked.source.series.posterImage,
+            title: plannedLiked.source.title,
           },
           subline: likedSubline(likedItems),
-          title: `${HOME_TITLE['if-you-liked']} ${ifYouLikedRaw.source.title}`,
+          title: `${HOME_TITLE['if-you-liked']} ${plannedLiked.source.title}`,
         }
       : null;
 
@@ -288,24 +410,27 @@ export async function answerHomeMe(
 
   const watchedIds = [...(library?.watched ?? [])];
   const watchlistIds = [...(library?.watchlist ?? [])];
+  const inProgressIds = [...(library?.inProgress ?? [])];
   const hiddenSet = new Set<number>([
     ...watchedIds,
     ...watchlistIds,
-    ...(library?.inProgress ?? []),
+    ...inProgressIds,
     ...(library?.stopped ?? []),
   ]);
 
   return {
     becauseYouWatched,
+    connectedBy,
     continueWatching,
     day,
     getStarted,
     hiddenIds: [...hiddenSet],
     ifYouLiked,
+    inProgressIds,
     moreGenre,
     spotlightLines,
     thisWeek,
-    versusLine: 'Both new to you. Which first?',
+    versusLine: VERSUS_LINE.signedIn,
     watchedIds,
     watchlistIds,
   };

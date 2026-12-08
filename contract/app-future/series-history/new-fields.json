@@ -13,7 +13,8 @@
           "dateUnknown": false,
           "episodeNumber": 1,
           "mark": "watched",
-          "source": "site",
+          "runtime": 32,
+          "source": null,
           "title": "System",
           "watchedAt": 1720000000000
         }

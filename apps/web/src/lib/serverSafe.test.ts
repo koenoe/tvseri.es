@@ -19,6 +19,7 @@ const MODULES = {
   'lib/home/connectedByCopy': () => import('@/lib/home/connectedByCopy'),
   'lib/home/didYouKnowFacts': () => import('@/lib/home/didYouKnowFacts'),
   'lib/home/genres': () => import('@/lib/home/genres'),
+  'lib/home/getStartedCopy': () => import('@/lib/home/getStartedCopy'),
   'lib/home/homeCopy': () => import('@/lib/home/homeCopy'),
   'lib/home/ifYouLikedCopy': () => import('@/lib/home/ifYouLikedCopy'),
   'lib/home/personalFormat': () => import('@/lib/home/personalFormat'),

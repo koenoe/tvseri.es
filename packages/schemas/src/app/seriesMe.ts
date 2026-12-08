@@ -30,11 +30,19 @@ const AppLineRunSchema = v.strictObject({
   state: v.picklist(['open', 'skipped', 'unaired', 'watched']),
 });
 
+/** One proportional segment of a season's mini progress bar in the Season panel */
+const AppSeasonSegmentSchema = v.strictObject({
+  flex: v.number(),
+  kind: v.picklist(['w', 'nd', 'nx', 'na', 'sk', '']),
+});
+
 /** A season in the season menu with the viewer's state ("4 of 10", Watched) */
 const AppSeasonStateSchema = v.strictObject({
   /** Spoken: "Season 2, all 10 watched" */
   label: v.string(),
   number: v.number(),
+  /** Per-episode / merged progress segments matching web `SeasonRow` */
+  segments: v.array(AppSeasonSegmentSchema),
   /** "Watched", "4 of 10", "E04 Fri", "2027"; '' for none */
   state: v.string(),
   tone: AppSeasonToneSchema,

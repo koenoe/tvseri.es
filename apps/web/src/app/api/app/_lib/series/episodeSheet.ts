@@ -26,7 +26,7 @@ import { seasonName } from '@/lib/series/episodes/panelRows';
 import type { ShowEpisode } from '@/lib/series/seasonEpisodes';
 import type { ShowSeason } from '@/lib/series/showSummary';
 
-import { appRecordOf, runtimeWords } from './tiles';
+import { airDateOf, appRecordOf, runtimeWords } from './tiles';
 
 /** The roll's blocks (`toRollBlocks`), each person as text: a name, a character */
 function creditsOf(
@@ -102,6 +102,7 @@ export function toAppEpisode({
     : [];
   const mark = marked?.mark ?? 'unaired';
   return {
+    airDate: airDateOf(episode?.airDate),
     airDateText: formatAirDate(episode?.airDate ?? ''),
     code: episodeCode(ref),
     credits: creditsOf(details, regulars),

@@ -23,8 +23,18 @@ export const runtimeWords = (minutes: number): string =>
  * An air date as the app reads it, its calendar day: `YYYY-MM-DD` (the API
  * sends a midnight UTC instant), '' when it has none
  */
-const airDateOf = (airDate: string | undefined): string =>
+export const airDateOf = (airDate: string | undefined): string =>
   airDate && airDay(airDate) ? airDate.slice(0, 10) : '';
+
+/** External watch source details for elsewhere marks (null when marked here) */
+export const recordSourceOf = (source: WatchRecord['source'] | undefined) =>
+  isElsewhere(source)
+    ? {
+        label: sourceLabel(source),
+        logo: sourceLogo(source),
+        name: sourceName(source),
+      }
+    : null;
 
 /** One episode's viewer record with its external watch source when marked elsewhere */
 export function appRecordOf(
@@ -36,12 +46,8 @@ export function appRecordOf(
     return null;
   }
   const source =
-    (mark === 'watched' || mark === 'unknown') && isElsewhere(record?.source)
-      ? {
-          label: sourceLabel(record.source),
-          logo: sourceLogo(record.source),
-          name: sourceName(record.source),
-        }
+    mark === 'watched' || mark === 'unknown'
+      ? recordSourceOf(record?.source)
       : null;
   return { ...words, source };
 }

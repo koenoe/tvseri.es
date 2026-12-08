@@ -39,4 +39,41 @@ describe('GET /api/app/search/me', () => {
     );
     expect(res.status).toBe(401);
   });
+
+  it('passes AccountGone through instead of returning empty watchedIds', async () => {
+    const stub = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const url = new URL(String(input));
+      if (url.pathname === '/me/library-ids') {
+        return Response.json(
+          { message: 'AccountGone', status: 401 },
+          { status: 401 },
+        );
+      }
+      return (
+        stub?.(input, init) ??
+        Promise.reject(new Error('unexpected unmocked fetch'))
+      );
+    });
+    const res = await GET(appRequest('/search/me?q=%40juno'), undefined);
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: 'AccountGone' });
+  });
+
+  it('fails with 502 when library-ids fails instead of returning empty watchedIds', async () => {
+    const stub = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const url = new URL(String(input));
+      if (url.pathname === '/me/library-ids') {
+        return Response.json({ message: 'Outage' }, { status: 500 });
+      }
+      return (
+        stub?.(input, init) ??
+        Promise.reject(new Error('unexpected unmocked fetch'))
+      );
+    });
+    const res = await GET(appRequest('/search/me?q=bear'), undefined);
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: 'Failed' });
+  });
 });

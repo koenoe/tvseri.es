@@ -12,7 +12,8 @@
           "dateUnknown": false,
           "episodeNumber": 1,
           "mark": "watched",
-          "source": "here",
+          "runtime": 28,
+          "source": null,
           "title": "System",
           "watchedAt": 1731443460000
         },
@@ -23,7 +24,8 @@
           "dateUnknown": false,
           "episodeNumber": 2,
           "mark": "watched",
-          "source": "here",
+          "runtime": 32,
+          "source": null,
           "title": "Hands",
           "watchedAt": 1731443460000
         },
@@ -34,7 +36,8 @@
           "dateUnknown": false,
           "episodeNumber": 3,
           "mark": "watched",
-          "source": "here",
+          "runtime": 30,
+          "source": null,
           "title": "Brigade",
           "watchedAt": 1731443460000
         },
@@ -45,7 +48,8 @@
           "dateUnknown": false,
           "episodeNumber": 4,
           "mark": "watched",
-          "source": "here",
+          "runtime": 31,
+          "source": null,
           "title": "Dogs",
           "watchedAt": 1731443460000
         },
@@ -56,7 +60,8 @@
           "dateUnknown": false,
           "episodeNumber": 5,
           "mark": "watched",
-          "source": "here",
+          "runtime": 26,
+          "source": null,
           "title": "Sheridan",
           "watchedAt": 1731443460000
         },
@@ -67,7 +72,8 @@
           "dateUnknown": false,
           "episodeNumber": 6,
           "mark": "watched",
-          "source": "here",
+          "runtime": 31,
+          "source": null,
           "title": "Ceres",
           "watchedAt": 1731443460000
         },
@@ -78,7 +84,8 @@
           "dateUnknown": false,
           "episodeNumber": 7,
           "mark": "watched",
-          "source": "here",
+          "runtime": 21,
+          "source": null,
           "title": "Review",
           "watchedAt": 1731443460000
         },
@@ -89,7 +96,8 @@
           "dateUnknown": false,
           "episodeNumber": 8,
           "mark": "watched",
-          "source": "here",
+          "runtime": 48,
+          "source": null,
           "title": "Braciole",
           "watchedAt": 1731443460000
         }
@@ -109,7 +117,8 @@
           "dateUnknown": false,
           "episodeNumber": 1,
           "mark": "watched",
-          "source": "here",
+          "runtime": 30,
+          "source": null,
           "title": "Beef",
           "watchedAt": 1689801120000
         },
@@ -120,7 +129,8 @@
           "dateUnknown": false,
           "episodeNumber": 2,
           "mark": "watched",
-          "source": "here",
+          "runtime": 31,
+          "source": null,
           "title": "Pasta",
           "watchedAt": 1689803100000
         },
@@ -131,7 +141,8 @@
           "dateUnknown": true,
           "episodeNumber": 3,
           "mark": "unknown",
-          "source": "here",
+          "runtime": 27,
+          "source": null,
           "title": "Sundae",
           "watchedAt": null
         },
@@ -142,7 +153,8 @@
           "dateUnknown": false,
           "episodeNumber": 4,
           "mark": "watched",
-          "source": "here",
+          "runtime": 30,
+          "source": null,
           "title": "Honeydew",
           "watchedAt": 1689886680000
         },
@@ -153,6 +165,7 @@
           "dateUnknown": false,
           "episodeNumber": 5,
           "mark": "skipped",
+          "runtime": 34,
           "source": null,
           "title": "Pop",
           "watchedAt": null
@@ -164,7 +177,12 @@
           "dateUnknown": false,
           "episodeNumber": 6,
           "mark": "watched",
-          "source": "netflix-sync",
+          "runtime": 67,
+          "source": {
+            "label": "Netflix sync",
+            "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
+            "name": "Netflix"
+          },
           "title": "Fishes",
           "watchedAt": 1689891000000
         },
@@ -175,7 +193,12 @@
           "dateUnknown": false,
           "episodeNumber": 7,
           "mark": "watched",
-          "source": "plex",
+          "runtime": 36,
+          "source": {
+            "label": "Plex",
+            "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
+            "name": "Plex"
+          },
           "title": "Forks",
           "watchedAt": 1735333380000
         },
@@ -186,7 +209,12 @@
           "dateUnknown": false,
           "episodeNumber": 8,
           "mark": "watched",
-          "source": "plex",
+          "runtime": 33,
+          "source": {
+            "label": "Plex",
+            "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
+            "name": "Plex"
+          },
           "title": "Bolognese",
           "watchedAt": 1735335660000
         },
@@ -197,7 +225,12 @@
           "dateUnknown": false,
           "episodeNumber": 9,
           "mark": "watched",
-          "source": "plex",
+          "runtime": 40,
+          "source": {
+            "label": "Plex",
+            "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
+            "name": "Plex"
+          },
           "title": "Omelette",
           "watchedAt": 1735419120000
         },
@@ -208,7 +241,12 @@
           "dateUnknown": false,
           "episodeNumber": 10,
           "mark": "watched",
-          "source": "plex",
+          "runtime": 41,
+          "source": {
+            "label": "Plex",
+            "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
+            "name": "Plex"
+          },
           "title": "The Bear",
           "watchedAt": 1735421700000
         }
@@ -228,7 +266,12 @@
           "dateUnknown": false,
           "episodeNumber": 1,
           "mark": "watched",
-          "source": "plex",
+          "runtime": 37,
+          "source": {
+            "label": "Plex",
+            "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
+            "name": "Plex"
+          },
           "title": "Tomorrow",
           "watchedAt": 1751489880000
         },
@@ -239,7 +282,12 @@
           "dateUnknown": false,
           "episodeNumber": 2,
           "mark": "watched",
-          "source": "plex",
+          "runtime": 28,
+          "source": {
+            "label": "Plex",
+            "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
+            "name": "Plex"
+          },
           "title": "Next",
           "watchedAt": 1751492460000
         },
@@ -250,7 +298,12 @@
           "dateUnknown": true,
           "episodeNumber": 3,
           "mark": "unknown",
-          "source": "plex",
+          "runtime": 30,
+          "source": {
+            "label": "Plex",
+            "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
+            "name": "Plex"
+          },
           "title": "Doors",
           "watchedAt": null
         },
@@ -261,7 +314,12 @@
           "dateUnknown": false,
           "episodeNumber": 4,
           "mark": "watched",
-          "source": "plex",
+          "runtime": 34,
+          "source": {
+            "label": "Plex",
+            "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
+            "name": "Plex"
+          },
           "title": "Violet",
           "watchedAt": 1751752920000
         },
@@ -272,6 +330,7 @@
           "dateUnknown": false,
           "episodeNumber": 5,
           "mark": "next",
+          "runtime": 35,
           "source": null,
           "title": "Children",
           "watchedAt": null
@@ -283,6 +342,7 @@
           "dateUnknown": false,
           "episodeNumber": 6,
           "mark": "open",
+          "runtime": 34,
           "source": null,
           "title": "Napkins",
           "watchedAt": null
@@ -294,6 +354,7 @@
           "dateUnknown": false,
           "episodeNumber": 7,
           "mark": "open",
+          "runtime": 29,
           "source": null,
           "title": "Legacy",
           "watchedAt": null
@@ -305,6 +366,7 @@
           "dateUnknown": false,
           "episodeNumber": 8,
           "mark": "open",
+          "runtime": 40,
           "source": null,
           "title": "Ice Chips",
           "watchedAt": null
@@ -316,6 +378,7 @@
           "dateUnknown": false,
           "episodeNumber": 9,
           "mark": "open",
+          "runtime": 44,
           "source": null,
           "title": "Apologies",
           "watchedAt": null
@@ -327,6 +390,7 @@
           "dateUnknown": false,
           "episodeNumber": 10,
           "mark": "open",
+          "runtime": 44,
           "source": null,
           "title": "Forever",
           "watchedAt": null
@@ -347,6 +411,7 @@
           "dateUnknown": false,
           "episodeNumber": 1,
           "mark": "open",
+          "runtime": 34,
           "source": null,
           "title": "Episode 1",
           "watchedAt": null
@@ -358,6 +423,7 @@
           "dateUnknown": false,
           "episodeNumber": 2,
           "mark": "open",
+          "runtime": 34,
           "source": null,
           "title": "Episode 2",
           "watchedAt": null
@@ -369,6 +435,7 @@
           "dateUnknown": false,
           "episodeNumber": 3,
           "mark": "open",
+          "runtime": 34,
           "source": null,
           "title": "Episode 3",
           "watchedAt": null
@@ -380,6 +447,7 @@
           "dateUnknown": false,
           "episodeNumber": 4,
           "mark": "open",
+          "runtime": 34,
           "source": null,
           "title": "Episode 4",
           "watchedAt": null
@@ -391,6 +459,7 @@
           "dateUnknown": false,
           "episodeNumber": 5,
           "mark": "open",
+          "runtime": 34,
           "source": null,
           "title": "Episode 5",
           "watchedAt": null
@@ -402,6 +471,7 @@
           "dateUnknown": false,
           "episodeNumber": 6,
           "mark": "open",
+          "runtime": 34,
           "source": null,
           "title": "Episode 6",
           "watchedAt": null
@@ -413,6 +483,7 @@
           "dateUnknown": false,
           "episodeNumber": 7,
           "mark": "open",
+          "runtime": 34,
           "source": null,
           "title": "Episode 7",
           "watchedAt": null
@@ -424,6 +495,7 @@
           "dateUnknown": false,
           "episodeNumber": 8,
           "mark": "open",
+          "runtime": 34,
           "source": null,
           "title": "Episode 8",
           "watchedAt": null
@@ -435,6 +507,7 @@
           "dateUnknown": false,
           "episodeNumber": 9,
           "mark": "open",
+          "runtime": 34,
           "source": null,
           "title": "Episode 9",
           "watchedAt": null
@@ -446,6 +519,7 @@
           "dateUnknown": false,
           "episodeNumber": 10,
           "mark": "open",
+          "runtime": 34,
           "source": null,
           "title": "Episode 10",
           "watchedAt": null
@@ -466,6 +540,7 @@
           "dateUnknown": false,
           "episodeNumber": 1,
           "mark": "open",
+          "runtime": 33,
           "source": null,
           "title": "Episode 1",
           "watchedAt": null
@@ -477,6 +552,7 @@
           "dateUnknown": false,
           "episodeNumber": 2,
           "mark": "open",
+          "runtime": 34,
           "source": null,
           "title": "Episode 2",
           "watchedAt": null
@@ -488,6 +564,7 @@
           "dateUnknown": false,
           "episodeNumber": 3,
           "mark": "open",
+          "runtime": 32,
           "source": null,
           "title": "Episode 3",
           "watchedAt": null
@@ -499,6 +576,7 @@
           "dateUnknown": false,
           "episodeNumber": 4,
           "mark": "open",
+          "runtime": 35,
           "source": null,
           "title": "Episode 4",
           "watchedAt": null
@@ -510,6 +588,7 @@
           "dateUnknown": false,
           "episodeNumber": 5,
           "mark": "open",
+          "runtime": 33,
           "source": null,
           "title": "Episode 5",
           "watchedAt": null
@@ -521,6 +600,7 @@
           "dateUnknown": false,
           "episodeNumber": 6,
           "mark": "open",
+          "runtime": 34,
           "source": null,
           "title": "Episode 6",
           "watchedAt": null
@@ -532,6 +612,7 @@
           "dateUnknown": false,
           "episodeNumber": 7,
           "mark": "open",
+          "runtime": 33,
           "source": null,
           "title": "Episode 7",
           "watchedAt": null
@@ -543,6 +624,7 @@
           "dateUnknown": false,
           "episodeNumber": 8,
           "mark": "open",
+          "runtime": 32,
           "source": null,
           "title": "Episode 8",
           "watchedAt": null
@@ -554,6 +636,7 @@
           "dateUnknown": false,
           "episodeNumber": 9,
           "mark": "open",
+          "runtime": 34,
           "source": null,
           "title": "Episode 9",
           "watchedAt": null

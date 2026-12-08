@@ -152,21 +152,25 @@
   },
   "recommendations": [
     {
+      "color": "",
       "id": 76331,
       "poster": "https://assets.test/img/ep_rec_succession.jpg",
       "title": "Succession"
     },
     {
+      "color": "",
       "id": 34307,
       "poster": "https://assets.test/img/ep_rec_shameless.jpg",
       "title": "Shameless"
     },
     {
+      "color": "",
       "id": 2024,
       "poster": "https://assets.test/img/ep_rec_sixfeet.jpg",
       "title": "Six Feet Under"
     },
     {
+      "color": "",
       "id": 94709,
       "poster": "https://assets.test/img/ep_rec_afterlife.jpg",
       "title": "After Life"
@@ -184,5 +188,9 @@
   ],
   "slug": "before-the-premiere",
   "title": "Before the Premiere",
+  "wait": {
+    "offer": "All out: no date yet · back when the last one airs",
+    "season": 1
+  },
   "website": "https://www.hulu.com/series/before-the-premiere"
 }

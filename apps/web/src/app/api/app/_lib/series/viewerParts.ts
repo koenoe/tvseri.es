@@ -11,9 +11,11 @@ import type {
 } from '@tvseri.es/schemas';
 import { isSnoozed, isStopped } from '@tvseri.es/utils';
 
+import { isAccountGone } from '@/auth/me';
 import type { ViewerContext } from '@/auth/viewerContext';
 import { bigKey, stopKey, waitKey } from '@/components/remote/keys';
 import type { RemoteEpisode } from '@/components/remote/types';
+import { ApiError } from '@/lib/api/client';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { estimateNote } from '@/lib/format/returnEstimate';
 import { shouldAskFirstTracking } from '@/lib/marking/firstTracking';
@@ -261,6 +263,7 @@ function toAppSeriesMe(
     seasons: rows.map((row) => ({
       label: row.aria,
       number: row.seasonNumber,
+      segments: row.segments.map(({ flex, kind }) => ({ flex, kind })),
       state: row.state.text,
       tone: row.state.tone,
     })),
@@ -279,7 +282,15 @@ export async function answerSeriesMe(
     viewerViewOf(viewer, series),
     seriesFactsOf(series),
     circleFor(viewer, series.id),
-    viewer.user().catch(() => null),
+    viewer.user().catch((error: unknown) => {
+      if (
+        isAccountGone(error) ||
+        (error instanceof ApiError && error.status === 401)
+      ) {
+        throw error;
+      }
+      return null;
+    }),
   ]);
   const region = user?.country || fallbackRegion;
   const services = user?.watchProviders ?? [];

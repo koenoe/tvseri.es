@@ -1,3 +1,8 @@
+import {
+  ERROR_SCENES,
+  type ErrorStillSpec,
+  type NotFoundStillSpec,
+} from '@tvseri.es/constants';
 import type { StaticImageData } from 'next/image';
 
 import cheers from './stills/cheers.webp';
@@ -24,37 +29,44 @@ export type ErrorStill = Readonly<{
   quote?: string;
 }>;
 
+type ErrorStillId =
+  | 'friends'
+  | 'itcrowd'
+  | 'lost'
+  | 'severance'
+  | 'stranger'
+  | 'xfiles';
+
+const STILL_IMAGES: Readonly<Record<ErrorStillId, StaticImageData>> = {
+  friends,
+  itcrowd,
+  lost,
+  severance,
+  stranger,
+  xfiles,
+};
+
+function withImage<Spec extends ErrorStillSpec>(
+  spec: Spec & Readonly<{ id: ErrorStillId }>,
+): Omit<Spec, 'quote'> & ErrorStill {
+  const { quote, ...rest } = spec;
+  return {
+    ...rest,
+    image: STILL_IMAGES[spec.id],
+    ...(quote ? { quote } : {}),
+  };
+}
+
+const [lostSpec, xfilesSpec, strangerSpec] = ERROR_SCENES.notFound.stills;
+
 /** One of these per 404, picked once per cache period. */
 export const NOT_FOUND_STILLS = [
-  {
-    credit: 'Lost · Jack, S03E22',
-    ground: '#121813',
-    headline: 'This page is lost.',
-    id: 'lost',
-    image: lost,
-    phonePosition: '52% 30%',
-    position: 'center 30%',
-    quote: '“We have to go back.”',
-  },
-  {
-    credit: 'The X-Files · the opening titles',
-    ground: '#161d14',
-    headline: 'The truth is out there. This page isn’t.',
-    id: 'xfiles',
-    image: xfiles,
-    phonePosition: '50% 40%',
-    position: 'center 40%',
-  },
-  {
-    credit: 'Stranger Things · S01E03 · Holly, Jolly',
-    ground: '#141315',
-    headline: 'This page went missing. We asked the lights.',
-    id: 'stranger',
-    image: stranger,
-    phonePosition: '50% 40%',
-    position: 'center 40%',
-  },
-] as const satisfies ReadonlyArray<ErrorStill & Readonly<{ headline: string }>>;
+  withImage(lostSpec),
+  withImage(xfilesSpec),
+  withImage(strangerSpec),
+] as const satisfies ReadonlyArray<
+  ErrorStill & Readonly<Pick<NotFoundStillSpec, 'headline'>>
+>;
 
 export type NotFoundStill = (typeof NOT_FOUND_STILLS)[number];
 
@@ -69,42 +81,29 @@ export const SIGN_IN_STILL: ErrorStill = {
 };
 
 /** 401 on someone's profile. */
-export const PROFILE_STILL: ErrorStill = {
-  credit: 'Severance · S01E01 · Good News About Hell',
-  ground: '#0f2129',
-  id: 'severance',
-  image: severance,
-  phonePosition: '50% 50%',
-  position: 'center 50%',
-};
+export const PROFILE_STILL: ErrorStill = withImage(
+  ERROR_SCENES.forbidden.still,
+);
 
 /** 403 (admins only): the same Severance still, no quote. */
 export const FORBIDDEN_STILL: ErrorStill = PROFILE_STILL;
 
 /** 500: “Have you tried turning it off and on again?” */
-export const SERVER_ERROR_STILL: ErrorStill = {
-  credit: 'The IT Crowd · Roy, S01E01',
-  ground: '#1a1912',
-  id: 'itcrowd',
-  image: itcrowd,
-  phonePosition: '58% 50%',
-  position: 'center 50%',
-};
+export const SERVER_ERROR_STILL: ErrorStill = withImage(
+  ERROR_SCENES.serverError.still,
+);
 
-export const DATA_DOWN_STILL: ErrorStill = {
-  credit: 'Friends · Ross, season 3',
-  ground: '#16110c',
-  id: 'friends',
-  image: friends,
-  phonePosition: '50% 60%',
-  position: 'center 60%',
-  quote: '“We were on a break!”',
-};
+export const DATA_DOWN_STILL: ErrorStill = withImage(
+  ERROR_SCENES.dataDown.still,
+);
 
 /**
  * Offline: no still (it couldn't load), a CSS test card in its own
  * ground.
  */
-export const TEST_CARD = { ground: '#141819', id: 'test-card' } as const;
+export const TEST_CARD = {
+  ground: ERROR_SCENES.offline.ground,
+  id: ERROR_SCENES.offline.id,
+} as const;
 
 export type ErrorBackdrop = ErrorStill | typeof TEST_CARD;

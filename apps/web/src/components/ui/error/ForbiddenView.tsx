@@ -1,3 +1,4 @@
+import { ERROR_SCENES } from '@tvseri.es/constants';
 import type { ReactNode } from 'react';
 
 import ErrorState from './ErrorState';
@@ -12,12 +13,12 @@ export default function ForbiddenView({
   return (
     <ErrorState
       actions={actions}
-      body="It’s for admins only. Everything else is open to you."
-      code="S04E03"
+      body={ERROR_SCENES.forbidden.body}
+      code={ERROR_SCENES.forbidden.code}
       header={header}
-      kicker="Not for you"
+      kicker={ERROR_SCENES.forbidden.kicker}
       still={FORBIDDEN_STILL}
-      title="This one isn’t yours to open."
+      title={ERROR_SCENES.forbidden.title}
     />
   );
 }

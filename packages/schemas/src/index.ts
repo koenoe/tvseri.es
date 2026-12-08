@@ -12,6 +12,7 @@ export * from './app/profileLedger';
 export * from './app/profileLibrary';
 export * from './app/profileOverview';
 export * from './app/profileStats';
+export * from './app/scenes';
 export * from './app/search';
 export * from './app/season';
 export * from './app/series';

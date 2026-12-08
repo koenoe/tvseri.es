@@ -46,6 +46,11 @@ export { NETWORKS } from './networks';
 export { CATCHING_UP_MIN } from './overview';
 export { PAGE_COLOR_VERSION } from './pageColor';
 export {
+  ERROR_SCENES,
+  type ErrorStillSpec,
+  type NotFoundStillSpec,
+} from './scenes';
+export {
   APPLE_TV_WATCH_PROVIDER,
   BBC_IPLAYER_WATCH_PROVIDER,
   DISNEY_PLUS_WATCH_PROVIDER,

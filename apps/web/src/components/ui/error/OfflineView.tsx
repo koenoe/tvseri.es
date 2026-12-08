@@ -1,3 +1,4 @@
+import { ERROR_SCENES } from '@tvseri.es/constants';
 import type { ReactNode } from 'react';
 
 import ErrorState from './ErrorState';
@@ -14,12 +15,12 @@ export default function OfflineView({
   return (
     <ErrorState
       actions={retry}
-      body="No connection right now. Pages you opened before may still work, and this one retries when you’re back."
-      code="Off air"
+      body={ERROR_SCENES.offline.body}
+      code={ERROR_SCENES.offline.code}
       header={header}
-      kicker="You’re offline"
+      kicker={ERROR_SCENES.offline.kicker}
       still={TEST_CARD}
-      title="You’re off air."
+      title={ERROR_SCENES.offline.title}
     />
   );
 }

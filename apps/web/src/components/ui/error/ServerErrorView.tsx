@@ -1,3 +1,4 @@
+import { ERROR_SCENES } from '@tvseri.es/constants';
 import type { ReactNode } from 'react';
 
 import ErrorState from './ErrorState';
@@ -28,13 +29,13 @@ export default function ServerErrorView({
   return (
     <ErrorState
       actions={actions}
-      body="Something broke on our side, not yours. Try again; if it keeps happening, we’re on it."
-      code="S05E00"
+      body={ERROR_SCENES.serverError.body}
+      code={ERROR_SCENES.serverError.code}
       footnote={footnote}
       header={header}
-      kicker="Something broke"
+      kicker={ERROR_SCENES.serverError.kicker}
       still={SERVER_ERROR_STILL}
-      title="“Have you tried turning it off and on again?”"
+      title={ERROR_SCENES.serverError.title}
     />
   );
 }

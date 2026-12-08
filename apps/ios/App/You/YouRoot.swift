@@ -6,14 +6,21 @@ import SwiftUI
 /// the top of the vertical bar), as the Menu board approves.
 struct YouRoot: View {
     @Binding var sheet: ShellSheet?
+    private let externalSection: Binding<YouSection>?
     private let externalPath: Binding<NavigationPath>?
+    @State private var localSection = YouSection.overview
     @State private var localPath = NavigationPath()
 
     @Environment(AppModel.self) private var model
     @Environment(\.legibilityWeight) private var legibility
 
-    init(sheet: Binding<ShellSheet?>, path: Binding<NavigationPath>? = nil) {
+    init(
+        sheet: Binding<ShellSheet?>,
+        section: Binding<YouSection>? = nil,
+        path: Binding<NavigationPath>? = nil
+    ) {
         self._sheet = sheet
+        self.externalSection = section
         self.externalPath = path
     }
 
@@ -38,7 +45,7 @@ struct YouRoot: View {
 
     @ViewBuilder private var content: some View {
         if model.phase == .signedIn {
-            YouScreen()
+            YouScreen(section: externalSection ?? $localSection)
         } else {
             SignedOutScreen(line: .signedOutProfile)
         }

@@ -19,12 +19,18 @@ struct DidYouKnowCard: View {
 
     var body: some View {
         let room = facts.count > 1 && pose != .wide ? dotsHeight + Spacing.s12 : 0
-        ZStack(alignment: .topLeading) {
-            ForEach(Array(facts.enumerated()), id: \.offset) { index, fact in
-                FactSlide(label: label, fact: fact, dotsRoom: room)
-                    .opacity(index == shown ? 1 : 0)
-                    .allowsHitTesting(index == shown)
-                    .accessibilityHidden(index != shown)
+        VStack(alignment: .leading, spacing: Spacing.s8) {
+            FeatureLabel(title: label, glyph: Home.Feature.Kind.didYouKnow.labelGlyph)
+                .padding(.horizontal, Spacing.s24)
+                .padding(.top, Spacing.s20)
+
+            ZStack(alignment: .topLeading) {
+                ForEach(Array(facts.enumerated()), id: \.offset) { index, fact in
+                    FactSlide(fact: fact, dotsRoom: room)
+                        .opacity(index == shown ? 1 : 0)
+                        .allowsHitTesting(index == shown)
+                        .accessibilityHidden(index != shown)
+                }
             }
         }
         // Every fact as tall as the tallest (DESIGN.md, side-by-side
@@ -37,7 +43,8 @@ struct DidYouKnowCard: View {
         .background(.black.opacity(0.22))
         .clipShape(.rect(cornerRadius: 16))
         .animation(.easeInOut(duration: 0.5), value: shown)
-        .gesture(swipe)
+        .sensoryFeedback(.selection, trigger: shown)
+        .simultaneousGesture(swipe)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: label))
         .padding(.horizontal, Spacing.page)
@@ -45,13 +52,25 @@ struct DidYouKnowCard: View {
 
     private static let wideHeight: CGFloat = 340
 
-    /// The shown fact's backdrop at the board's 35%.
+    /// The shown fact's backdrop with directional gradient fade so text reads
+    /// crisply on the leading side while the still emerges on the right.
     private var pictures: some View {
         ZStack {
             ForEach(Array(facts.enumerated()), id: \.offset) { index, fact in
                 Picture(fact.show.backdrop, .hero, slot: .card)
                     .opacity(index == shown ? 0.35 : 0)
             }
+        }
+        .mask {
+            LinearGradient(
+                stops: [
+                    .init(color: .black.opacity(0.18), location: 0),
+                    .init(color: .black.opacity(0.55), location: 0.55),
+                    .init(color: .black, location: 1),
+                ],
+                startPoint: pose == .wide ? .leading : .bottom,
+                endPoint: pose == .wide ? .trailing : .top
+            )
         }
     }
 

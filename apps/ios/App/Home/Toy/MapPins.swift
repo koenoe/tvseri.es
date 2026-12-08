@@ -25,29 +25,51 @@ struct MapPins: View {
                     }
                 }
                 .accessibilityHidden(true)
-                ForEach(Array(places.enumerated()), id: \.offset) { index, place in
-                    if let point = WorldMap.project(lat: place.lat, lng: place.lng) {
-                        pin(place, on: index == current, at: CGPoint(x: point.x * scale, y: point.y * scale), width: proxy.size.width) {
-                            pick(index)
-                        }
+                let projected: [(index: Int, place: Home.Toy.WhereSet.Place, point: CGPoint)] = places.enumerated().compactMap { index, place in
+                    guard let point = WorldMap.project(lat: place.lat, lng: place.lng) else { return nil }
+                    return (index, place, CGPoint(x: point.x * scale, y: point.y * scale))
+                }
+                ForEach(projected, id: \.index) { item in
+                    let minNeighborDistance = projected
+                        .filter { $0.index != item.index }
+                        .map { hypot($0.point.x - item.point.x, $0.point.y - item.point.y) }
+                        .min() ?? 44
+                    let hitDiameter = max(24, min(44, minNeighborDistance))
+                    pin(
+                        item.place,
+                        on: item.index == current,
+                        at: item.point,
+                        size: proxy.size,
+                        hitDiameter: hitDiameter
+                    ) {
+                        pick(item.index)
                     }
                 }
             }
         }
+        .clipped()
         .aspectRatio(WorldMap.width / WorldMap.height, contentMode: .fit)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: label ?? ToyWords.map))
     }
 
-    private func pin(_ place: Home.Toy.WhereSet.Place, on: Bool, at point: CGPoint, width: CGFloat, action: @escaping () -> Void) -> some View {
-        let leftward = point.x > width * 0.7
+    private func pin(
+        _ place: Home.Toy.WhereSet.Place,
+        on: Bool,
+        at point: CGPoint,
+        size: CGSize,
+        hitDiameter: CGFloat,
+        action: @escaping () -> Void
+    ) -> some View {
+        let leftward = point.x > size.width * 0.68
+        let downward = point.y < size.height * 0.28
         return ZStack {
             Button(action: action) {
                 ZStack {
                     Circle().fill(.white).frame(width: 10, height: 10).scaleEffect(on ? 1.3 : 1)
                     Circle().strokeBorder(.white.opacity(on ? 1 : 0), lineWidth: 2).frame(width: 24, height: 24)
                 }
-                .frame(width: 44, height: 44)
+                .frame(width: hitDiameter, height: hitDiameter)
                 .contentShape(.circle)
             }
             .buttonStyle(.plain)
@@ -59,8 +81,9 @@ struct MapPins: View {
                 .fixedSize()
                 .shadow(color: .black.opacity(0.8), radius: 3, y: 1)
                 .opacity(on ? 1 : 0)
-                .offset(x: leftward ? -Spacing.s16 : Spacing.s16, y: -Spacing.s12)
+                .offset(x: leftward ? -Spacing.s16 : Spacing.s16, y: downward ? Spacing.s16 : -Spacing.s12)
                 .frame(width: 0, alignment: leftward ? .trailing : .leading)
+                .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
         .animation(.easeOut(duration: 0.2), value: on)

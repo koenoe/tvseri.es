@@ -46,6 +46,11 @@ struct RemoteSheet: View {
         .presentationDetents([.height(height)])
         .presentationDragIndicator(.visible)
         .duoSheetPlacement()
+        .overlay {
+            if let toast {
+                ToastOverlay(center: toast)
+            }
+        }
     }
 }
 
@@ -91,10 +96,13 @@ struct RemotePopoverOverlay: View {
 
         GeometryReader { proxy in
             let container = proxy.frame(in: .global)
-            let topOffset = resolvedTop(in: container)
-            let anchorY = resolvedAnchorY(topOffset: topOffset, containerMinY: container.minY)
-            let pullX = resolvedPullX(in: container)
-            let pullY = resolvedPullY(topOffset: topOffset, anchorY: anchorY, containerMinY: container.minY)
+            let maxCardHeight = max(220, proxy.size.height - Spacing.s12 - Spacing.s16)
+            let cardWidth = min(RemoteMetrics.popoverWidth, max(240, proxy.size.width - Spacing.s24))
+            let effectiveHeight = min(cardHeight, maxCardHeight)
+            let topOffset = resolvedTop(in: container, cardHeight: effectiveHeight)
+            let anchorY = resolvedAnchorY(topOffset: topOffset, cardHeight: effectiveHeight, containerMinY: container.minY)
+            let pullX = resolvedPullX(in: container, cardWidth: cardWidth)
+            let pullY = resolvedPullY(topOffset: topOffset, cardHeight: effectiveHeight, anchorY: anchorY, containerMinY: container.minY)
             let morph = RemoteMorphTransition(
                 anchor: UnitPoint(x: 1, y: anchorY),
                 pullX: pullX,
@@ -114,7 +122,7 @@ struct RemotePopoverOverlay: View {
 
                 ZStack(alignment: .topTrailing) {
                     if isPresented {
-                        RemoteContent(
+                        let content = RemoteContent(
                             series: series,
                             page: page,
                             toast: toast,
@@ -122,7 +130,20 @@ struct RemotePopoverOverlay: View {
                             onClose: onClose
                         )
                         .padding(Spacing.s8)
-                        .frame(width: RemoteMetrics.popoverWidth)
+
+                        // Never overflow the viewport in open landscape: hug content
+                        // when it fits, cap at `maxCardHeight` and scroll inside if taller.
+                        CappedHeightLayout(maxHeight: maxCardHeight) {
+                            ViewThatFits(in: .vertical) {
+                                content
+                                ScrollView {
+                                    content
+                                }
+                                .scrollIndicators(.hidden)
+                                .scrollBounceBehavior(.basedOnSize)
+                            }
+                        }
+                        .frame(width: cardWidth)
                         .background(.white, in: shape)
                         .overlay {
                             shape.strokeBorder(Color.rkLine, lineWidth: 1)
@@ -148,7 +169,7 @@ struct RemotePopoverOverlay: View {
         .allowsHitTesting(isPresented)
     }
 
-    private func resolvedTop(in container: CGRect) -> CGFloat {
+    private func resolvedTop(in container: CGRect, cardHeight: CGFloat) -> CGFloat {
         let buttonMidY = anchorFrame.isEmpty
             ? container.height * 0.46
             : anchorFrame.midY - container.minY
@@ -157,7 +178,7 @@ struct RemotePopoverOverlay: View {
         return min(max(Spacing.s12, ideal), maxTop)
     }
 
-    private func resolvedAnchorY(topOffset: CGFloat, containerMinY: CGFloat) -> CGFloat {
+    private func resolvedAnchorY(topOffset: CGFloat, cardHeight: CGFloat, containerMinY: CGFloat) -> CGFloat {
         guard cardHeight > 0 else { return 0.5 }
         let buttonY = anchorFrame.isEmpty
             ? topOffset + cardHeight / 2
@@ -166,15 +187,15 @@ struct RemotePopoverOverlay: View {
         return min(max(fraction, 0.08), 0.92)
     }
 
-    private func resolvedPullX(in container: CGRect) -> CGFloat {
+    private func resolvedPullX(in container: CGRect, cardWidth: CGFloat) -> CGFloat {
         guard !anchorFrame.isEmpty else { return 48 }
         let cardMaxX = container.maxX - Spacing.s12
-        let collapsedHalfWidth = (RemoteMetrics.popoverWidth * RemoteMorphTransition.scaleX) / 2
+        let collapsedHalfWidth = (cardWidth * RemoteMorphTransition.scaleX) / 2
         let raw = anchorFrame.midX - (cardMaxX - collapsedHalfWidth)
         return min(max(raw, 24), 84)
     }
 
-    private func resolvedPullY(topOffset: CGFloat, anchorY: CGFloat, containerMinY: CGFloat) -> CGFloat {
+    private func resolvedPullY(topOffset: CGFloat, cardHeight: CGFloat, anchorY: CGFloat, containerMinY: CGFloat) -> CGFloat {
         guard !anchorFrame.isEmpty, cardHeight > 0 else { return 0 }
         let buttonY = anchorFrame.midY - containerMinY
         let anchorPointY = topOffset + cardHeight * anchorY

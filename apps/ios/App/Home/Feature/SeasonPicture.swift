@@ -10,6 +10,8 @@ import SwiftUI
 struct SeasonPicture: View {
     let stills: Home.Feature.Stills
 
+    @Environment(\.pose) private var pose
+
     var body: some View {
         let show = stills.show
         let route = SeriesRoute(id: show.id, source: StillsCard.source, color: show.color, season: stills.season.number)
@@ -29,7 +31,6 @@ struct SeasonPicture: View {
         }
         .buttonStyle(TileButton())
         .seriesZoomSource(route)
-        .seriesContextMenu(in: .rect(cornerRadius: 12))
         .accessibilityLabel(Text(verbatim: show.title))
     }
 
@@ -40,13 +41,16 @@ struct SeasonPicture: View {
                     .frame(width: 56)
             }
             VStack(alignment: .leading, spacing: Spacing.s4) {
-                Text(verbatim: stills.show.title)
-                    .kitFont(.title3)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
+                TitleArt(
+                    logo: stills.show.logo,
+                    title: stills.show.title,
+                    variant: .tile,
+                    box: pose == .wide ? CGSize(width: 220, height: 52) : CGSize(width: 180, height: 44),
+                    lines: 1
+                )
                 MetaRow(items: stills.show.metaItems)
             }
         }
-        .padding(Spacing.s16)
+        .padding(pose == .wide ? Spacing.s20 : Spacing.s16)
     }
 }

@@ -58,20 +58,24 @@ private struct GhostPulse: ViewModifier {
     private static let pulse = Animation.easeInOut(duration: 1.2).repeatForever(autoreverses: true)
 }
 
+/// Visual look of a ghost block (`GHOST_LOOK`, `components/ui/row/RowGhosts.tsx`):
+/// loading white/5; retrying a dashed white/14 edge on white/6; failed the dashed edge alone.
+enum GhostLook {
+    case loading, retrying, failed
+
+    /// Loading and retrying pulse; a failed block stays still.
+    var pulses: Bool { self != .failed }
+}
+
 /// A ghost shape in one of the web's looks (`GHOST_LOOK`,
 /// `components/ui/row/RowGhosts.tsx`): loading white/5; retrying a dashed
 /// white/14 edge on white/6; failed the dashed edge alone. It doesn't pulse
 /// itself: the block around it does (`ghostPulse(look.pulses)`).
 struct Ghost<S: InsettableShape>: View {
-    enum Look {
-        case loading, retrying, failed
-
-        /// Loading and retrying pulse; a failed block stays still.
-        var pulses: Bool { self != .failed }
-    }
+    typealias Look = GhostLook
 
     let shape: S
-    var look: Look = .loading
+    var look: GhostLook = .loading
     /// The fill on the white remote surface (`rkLine`) instead of white/5.
     var fill: Color?
 

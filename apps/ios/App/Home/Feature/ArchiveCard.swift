@@ -32,7 +32,6 @@ struct ArchiveCard: View {
         }
         .buttonStyle(TileButton())
         .seriesZoomSource(route)
-        .seriesContextMenu(in: .rect(cornerRadius: 16))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(verbatim: "\(label): \(show.title)"))
         .padding(.horizontal, Spacing.page)
@@ -66,9 +65,9 @@ struct ArchiveCard: View {
             Picture(archive.show.backdrop, .hero, slot: .card)
             LinearGradient(
                 stops: [
-                    .init(color: deep, location: 0.08),
-                    .init(color: deep.opacity(0.6), location: 0.45),
-                    .init(color: deep.opacity(0), location: 0.75),
+                    .init(color: deep, location: 0.12),
+                    .init(color: deep.opacity(0.75), location: 0.55),
+                    .init(color: deep.opacity(0), location: 0.82),
                 ],
                 startPoint: .bottom,
                 endPoint: .top

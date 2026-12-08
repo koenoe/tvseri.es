@@ -15,7 +15,7 @@ struct PickResult: View {
     var body: some View {
         VStack(alignment: stacked ? .center : .leading, spacing: Spacing.s8) {
             VStack(alignment: stacked ? .center : .leading, spacing: Spacing.s8) {
-                NavigationLink(value: SeriesRoute(id: tile.id, source: PickDeck.source, color: tile.color)) {
+                NavigationLink(value: SeriesRoute(id: tile.id, source: PickDeck.source, color: tile.color, backdrop: tile.backdrop)) {
                     Text(verbatim: tile.title)
                         .kitFont(.title1)
                         .foregroundStyle(.white)
@@ -34,8 +34,8 @@ struct PickResult: View {
             .id(tile.id)
             .transition(.opacity)
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: Spacing.s8) {
-                    WatchlistCapsule(title: tile.title)
+                HStack(spacing: Spacing.s12) {
+                    WatchlistCapsule(seriesID: tile.id, title: tile.title)
                         .fixedSize()
                     if let roll {
                         Button(action: roll) {
@@ -46,7 +46,7 @@ struct PickResult: View {
                     }
                 }
                 VStack(alignment: stacked ? .center : .leading, spacing: Spacing.s8) {
-                    WatchlistCapsule(title: tile.title)
+                    WatchlistCapsule(seriesID: tile.id, title: tile.title)
                     if let roll {
                         Button(action: roll) {
                             CapsuleLabel(title: .rollAgain, glyph: .variantDice16)

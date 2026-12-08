@@ -1,0 +1,299 @@
+import Foundation
+
+/// `GET /api/app/home/me`: the signed-in viewer's personal Home overlay.
+public struct HomeMe: Decodable, Sendable, Equatable {
+    public struct GetStarted: Decodable, Sendable, Equatable {
+        public struct Step: Decodable, Sendable, Equatable, Identifiable {
+            public enum Kind: String, OpenEnum {
+                case services, alreadySeen, history, unknown
+            }
+
+            public var id: Int { number }
+            public var body: String
+            public var done: Bool
+            public var kind: Kind
+            public var number: Int
+            public var title: String
+        }
+
+        public var count: String
+        public var doneCount: Int
+        public var steps: [Step]
+    }
+
+    public struct ContinueItem: Decodable, Sendable, Equatable, Identifiable {
+        public struct NextToAir: Decodable, Sendable, Equatable {
+            public var airDate: String
+            public var episode: Int
+            public var season: Int
+        }
+
+        public var id: Int { seriesId }
+        public var airDate: String
+        public var airedCount: Int
+        public var airedPercent: Double
+        public var allOutOn: String?
+        public var backdrop: String
+        public var backdropColor: String
+        public var code: String
+        public var dripFact: String?
+        public var episode: Int
+        public var episodeTitle: String
+        public var hasMoreAiredSeasons: Bool
+        public var isLatest: Bool
+        public var lastWatchedAt: Double?
+        public var lastWatchedCode: String?
+        public var logo: String
+        public var logoRatio: Double?
+        public var nextAirDate: String
+        public var nextSeasonTba: Bool
+        public var nextToAir: NextToAir?
+        public var poster: String
+        public var runtime: Int
+        public var season: Int
+        public var seasonDone: Int
+        public var seasonFinale: Bool
+        public var seriesId: Int
+        public var slug: String
+        public var still: String
+        public var timeLeftMinutes: Int?
+        public var title: String
+        public var totalCount: Int
+        public var toWatch: Int
+        public var watchedCount: Int
+
+        private enum CodingKeys: String, CodingKey {
+            case airDate, airedCount, airedPercent, allOutOn, backdrop, backdropColor
+            case code, dripFact, episode, episodeTitle, hasMoreAiredSeasons, isLatest, lastWatchedAt
+            case lastWatchedCode, logo, logoRatio, nextAirDate, nextSeasonTba
+            case nextToAir, poster, runtime, season, seasonDone, seasonFinale
+            case seriesId, slug, still, timeLeftMinutes, title, totalCount
+            case toWatch, watchedCount
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            airDate = try c.decodeIfPresent(String.self, forKey: .airDate) ?? ""
+            airedCount = try c.decode(Int.self, forKey: .airedCount)
+            airedPercent = try c.decodeIfPresent(Double.self, forKey: .airedPercent) ?? 100
+            allOutOn = try c.decodeIfPresent(String.self, forKey: .allOutOn)
+            backdrop = try c.decode(String.self, forKey: .backdrop)
+            backdropColor = try c.decode(String.self, forKey: .backdropColor)
+            code = try c.decode(String.self, forKey: .code)
+            dripFact = try c.decodeIfPresent(String.self, forKey: .dripFact)
+            episode = try c.decode(Int.self, forKey: .episode)
+            episodeTitle = try c.decode(String.self, forKey: .episodeTitle)
+            hasMoreAiredSeasons = try c.decodeIfPresent(Bool.self, forKey: .hasMoreAiredSeasons) ?? false
+            isLatest = try c.decodeIfPresent(Bool.self, forKey: .isLatest) ?? false
+            lastWatchedAt = try c.decodeIfPresent(Double.self, forKey: .lastWatchedAt)
+            lastWatchedCode = try c.decodeIfPresent(String.self, forKey: .lastWatchedCode)
+            logo = try c.decode(String.self, forKey: .logo)
+            logoRatio = try c.decodeIfPresent(Double.self, forKey: .logoRatio)
+            nextAirDate = try c.decode(String.self, forKey: .nextAirDate)
+            nextSeasonTba = try c.decodeIfPresent(Bool.self, forKey: .nextSeasonTba) ?? false
+            nextToAir = try c.decodeIfPresent(NextToAir.self, forKey: .nextToAir)
+            poster = try c.decode(String.self, forKey: .poster)
+            runtime = try c.decode(Int.self, forKey: .runtime)
+            season = try c.decode(Int.self, forKey: .season)
+            watchedCount = try c.decode(Int.self, forKey: .watchedCount)
+            totalCount = try c.decode(Int.self, forKey: .totalCount)
+            seasonDone = try c.decodeIfPresent(Int.self, forKey: .seasonDone) ?? airedCount
+            seasonFinale = try c.decodeIfPresent(Bool.self, forKey: .seasonFinale) ?? false
+            seriesId = try c.decode(Int.self, forKey: .seriesId)
+            slug = try c.decode(String.self, forKey: .slug)
+            still = try c.decode(String.self, forKey: .still)
+            toWatch = try c.decodeIfPresent(Int.self, forKey: .toWatch) ?? max(0, totalCount - seasonDone)
+            timeLeftMinutes = try c.decodeIfPresent(Int.self, forKey: .timeLeftMinutes)
+            title = try c.decode(String.self, forKey: .title)
+        }
+    }
+
+    public struct ContinueWatching: Decodable, Sendable, Equatable {
+        public var count: Int
+        public var items: [ContinueItem]
+    }
+
+    public struct ThisWeekItem: Decodable, Sendable, Equatable, Identifiable {
+        public enum Kind: String, OpenEnum {
+            case episode, finale, premiere, unknown
+        }
+
+        public struct Provider: Decodable, Sendable, Equatable {
+            public var logo: String
+            public var name: String
+        }
+
+        public var id: String { "\(seriesId)-\(season)-\(episode)" }
+        public var airDate: String
+        public var backdrop: String
+        public var code: String?
+        public var color: String
+        public var episode: Int
+        public var facts: [String]
+        public var isFinale: Bool
+        public var kind: Kind
+        public var label: String
+        public var logo: String
+        public var logoRatio: Double?
+        public var meta: [Series.MetaFact]
+        public var note: String?
+        public var onWatchlist: Bool
+        public var poster: String
+        public var provider: Provider?
+        public var season: Int
+        public var seriesId: Int
+        public var title: String
+        public var waiting: Bool
+
+        private enum CodingKeys: String, CodingKey {
+            case airDate, backdrop, code, color, episode, facts, isFinale, kind
+            case label, logo, logoRatio, meta, note, onWatchlist, poster
+            case provider, season, seriesId, title, waiting
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            airDate = try c.decode(String.self, forKey: .airDate)
+            backdrop = try c.decode(String.self, forKey: .backdrop)
+            code = try c.decodeIfPresent(String.self, forKey: .code)
+            color = try c.decode(String.self, forKey: .color)
+            episode = try c.decode(Int.self, forKey: .episode)
+            facts = try c.decode([String].self, forKey: .facts)
+            isFinale = try c.decode(Bool.self, forKey: .isFinale)
+            kind = try c.decodeIfPresent(Kind.self, forKey: .kind) ?? (isFinale ? .finale : .premiere)
+            label = try c.decode(String.self, forKey: .label)
+            logo = try c.decode(String.self, forKey: .logo)
+            logoRatio = try c.decodeIfPresent(Double.self, forKey: .logoRatio)
+            meta = try c.decode([Series.MetaFact].self, forKey: .meta)
+            note = try c.decodeIfPresent(String.self, forKey: .note)
+            onWatchlist = try c.decodeIfPresent(Bool.self, forKey: .onWatchlist) ?? false
+            poster = try c.decode(String.self, forKey: .poster)
+            provider = try c.decodeIfPresent(Provider.self, forKey: .provider)
+            season = try c.decode(Int.self, forKey: .season)
+            seriesId = try c.decode(Int.self, forKey: .seriesId)
+            title = try c.decode(String.self, forKey: .title)
+            waiting = try c.decodeIfPresent(Bool.self, forKey: .waiting) ?? false
+        }
+    }
+
+    public struct BecauseYouWatched: Decodable, Sendable, Equatable {
+        public var items: [Home.Tile]
+        public var sourceTitle: String
+        public var subtitle: String
+        public var title: String
+    }
+
+    public struct MoreGenre: Decodable, Sendable, Equatable {
+        public var genreName: String
+        public var items: [Home.Tile]
+        public var subtitle: String
+        public var title: String
+    }
+
+    public struct IfYouLiked: Decodable, Sendable, Equatable {
+        public struct Source: Decodable, Sendable, Equatable {
+            public enum FromKind: String, OpenEnum {
+                case favorite, watched, unknown
+            }
+
+            public var from: String
+            public var fromKind: FromKind
+            public var id: Int
+            public var meta: [Series.MetaFact]
+            public var poster: String
+            public var title: String
+
+            private enum CodingKeys: String, CodingKey {
+                case from, fromKind, id, meta, poster, title
+            }
+
+            public init(from decoder: any Decoder) throws {
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                from = try c.decode(String.self, forKey: .from)
+                fromKind = try c.decodeIfPresent(FromKind.self, forKey: .fromKind)
+                    ?? (from.localizedCaseInsensitiveContains("finish") ? .watched : .favorite)
+                id = try c.decode(Int.self, forKey: .id)
+                meta = try c.decodeIfPresent([Series.MetaFact].self, forKey: .meta) ?? []
+                poster = try c.decode(String.self, forKey: .poster)
+                title = try c.decode(String.self, forKey: .title)
+            }
+        }
+
+        public struct Pick: Decodable, Sendable, Equatable, Identifiable {
+            public enum ReasonKind: String, OpenEnum {
+                case genre, network, theme, unknown
+            }
+
+            public var id: Int
+            public var poster: String
+            public var reason: String
+            public var reasonKind: ReasonKind?
+            public var title: String
+            public var year: String
+        }
+
+        public var items: [Pick]
+        public var source: Source
+        public var subline: String
+        public var title: String
+    }
+
+    public var becauseYouWatched: BecauseYouWatched?
+    public var connectedBy: Home.Toy.ConnectedBy?
+    public var continueWatching: ContinueWatching?
+    public var day: String
+    public var getStarted: GetStarted?
+    public var hiddenIds: [Int]
+    public var ifYouLiked: IfYouLiked?
+    public var inProgressIds: [Int]
+    public var moreGenre: MoreGenre?
+    public var pickOne: [Home.Tile]?
+    public var spotlightLines: [String: String]
+    public var thisWeek: [ThisWeekItem]
+    public var versusLine: String?
+    public var watchedIds: [Int]
+    public var watchlistIds: [Int]
+
+    private enum CodingKeys: String, CodingKey {
+        case becauseYouWatched, connectedBy, continueWatching, day, getStarted, hiddenIds
+        case ifYouLiked, inProgressIds, moreGenre, pickOne, spotlightLines, thisWeek
+        case versusLine, watchedIds, watchlistIds
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        becauseYouWatched = try c.decodeIfPresent(BecauseYouWatched.self, forKey: .becauseYouWatched)
+        connectedBy = try c.decodeIfPresent(Home.Toy.ConnectedBy.self, forKey: .connectedBy)
+        continueWatching = try c.decodeIfPresent(ContinueWatching.self, forKey: .continueWatching)
+        day = try c.decode(String.self, forKey: .day)
+        getStarted = try c.decodeIfPresent(GetStarted.self, forKey: .getStarted)
+        hiddenIds = try c.decode([Int].self, forKey: .hiddenIds)
+        ifYouLiked = try c.decodeIfPresent(IfYouLiked.self, forKey: .ifYouLiked)
+        inProgressIds = try c.decodeIfPresent([Int].self, forKey: .inProgressIds) ?? []
+        moreGenre = try c.decodeIfPresent(MoreGenre.self, forKey: .moreGenre)
+        pickOne = try c.decodeIfPresent([Home.Tile].self, forKey: .pickOne)
+        spotlightLines = try c.decode([String: String].self, forKey: .spotlightLines)
+        thisWeek = try c.decode([ThisWeekItem].self, forKey: .thisWeek)
+        versusLine = try c.decodeIfPresent(String.self, forKey: .versusLine)
+        watchedIds = try c.decode([Int].self, forKey: .watchedIds)
+        watchlistIds = try c.decode([Int].self, forKey: .watchlistIds)
+    }
+
+    public var watchedSet: Set<Int> { Set(watchedIds) }
+    public var watchlistSet: Set<Int> { Set(watchlistIds) }
+    public var hiddenSet: Set<Int> { Set(hiddenIds) }
+    public var inProgressSet: Set<Int> { Set(inProgressIds) }
+}
+
+extension Screen where Value == HomeMe {
+    public static func homeMe(
+        region: String = Locale.current.region?.identifier ?? "US"
+    ) -> Screen {
+        let code = region.isEmpty ? "US" : region.uppercased()
+        return Screen(
+            key: "home-me-\(code)",
+            path: "/api/app/home/me",
+            query: ["region": code]
+        )
+    }
+}

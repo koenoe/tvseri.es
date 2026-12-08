@@ -14,6 +14,10 @@ struct RowGrid: Layout {
     var split: CGFloat?
     var columnGap: CGFloat
     var rowGap: CGFloat
+    /// When `true` (default), every cell in a row takes the row's tallest height
+    /// (CSS `align-items: stretch`). Set `false` (`align-items: start`) so cells
+    /// hug their own height when one expands inline (e.g. Watch history's date panel).
+    var equalHeight: Bool = true
 
     enum Span: Equatable {
         case cell, row, tall
@@ -83,9 +87,11 @@ struct RowGrid: Layout {
         func flush() {
             guard !row.isEmpty else { return }
             y += gap()
-            let rowHeight = row.enumerated().map { height($0.element, width: frames[$0.offset].width) }.max() ?? 0
+            let heights = row.enumerated().map { height($0.element, width: frames[$0.offset].width) }
+            let rowHeight = heights.max() ?? 0
             for (column, index) in row.enumerated() {
-                placements.append(Placement(index: index, frame: CGRect(x: frames[column].x, y: y, width: frames[column].width, height: rowHeight)))
+                let cellHeight = equalHeight ? rowHeight : heights[column]
+                placements.append(Placement(index: index, frame: CGRect(x: frames[column].x, y: y, width: frames[column].width, height: cellHeight)))
             }
             y += rowHeight
             row = []

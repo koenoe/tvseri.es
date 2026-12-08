@@ -9,7 +9,9 @@ import Foundation
 /// back unchanged. Every ladder stops below `original`.
 ///
 /// Pure: `Picture` asks with its slot's fixed width × the display scale, never
-/// a live frame, so a pose change asks for the same file.
+/// a live frame, so a pose change asks for the same file. Sized endpoints on
+/// TMDB also rasterize `.svg` title treatments and network marks when requested
+/// as `.png`, so Kingfisher / `UIImage` can decode them natively.
 nonisolated enum TMDBImage {
     private nonisolated struct Size: Sendable {
         let segment: String
@@ -56,7 +58,10 @@ nonisolated enum TMDBImage {
         guard let ladder = ladders[segment] ?? (isPlain(segment) ? plain : nil),
               let size = ladder.first(where: { $0.width >= pixels }) ?? ladder.last
         else { return url }
-        return prefix + size.segment + String(path)
+        let rasterPath = path.lowercased().hasSuffix(".svg")
+            ? String(path.dropLast(4)) + ".png"
+            : String(path)
+        return prefix + size.segment + rasterPath
     }
 
     private static func isPlain(_ segment: String) -> Bool {

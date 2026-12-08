@@ -23,6 +23,8 @@ public final class SeriesPage {
     public private(set) var series: Series?
     /// The signed-in member's state for this series; nil signed out or before first load.
     public private(set) var me: SeriesMe?
+    /// True when signed in and `/me` failed to load with no cached snapshot.
+    public private(set) var meFailed = false
     /// Full watch history across regular seasons, loaded on demand for Watch History / "I'm up to…".
     public private(set) var history: SeriesHistory?
     /// True while a marking write is in flight.
@@ -38,6 +40,14 @@ public final class SeriesPage {
     @ObservationIgnored private let model: AppModel
     /// Seasons answered by the server on this visit.
     @ObservationIgnored private var fresh: Set<Int> = []
+    /// True once the member explicitly picks a season from the menu; until then
+    /// the page tracks `me.season` (the active UP NEXT season).
+    @ObservationIgnored private var userPickedSeason = false
+    /// True while `apply(_:)` is dispatching through `AppModel` so `syncExternalMutation`
+    /// ignores its own echoed mutation.
+    @ObservationIgnored private var isApplyingOwnMutation = false
+    /// Optimistic snapshot for an external mutation in flight.
+    @ObservationIgnored private var externalSnapshots: [UUID: (me: SeriesMe?, seasons: [Int: Season], history: SeriesHistory?)] = [:]
 
     public init(id: Int, region: String, model: AppModel) {
         self.id = id
@@ -45,7 +55,7 @@ public final class SeriesPage {
         self.model = model
         series = model.stored(.series(id, region: region))
         if model.phase == .signedIn {
-            me = model.stored(.seriesMe(id))
+            me = model.liveSeriesMe[id] ?? model.stored(.seriesMe(id, region: region))
         }
         if let series {
             let initial = me?.season ?? series.firstSeason
@@ -71,14 +81,15 @@ public final class SeriesPage {
         let signedIn = model.phase == .signedIn
         if !signedIn {
             me = nil
+            meFailed = false
             history = nil
         }
 
         async let seriesTask: Result<Series, LoadError> = loadSeriesResult()
-        async let meTask: SeriesMe? = loadMeIfSignedIn(signedIn)
+        async let meTask: Result<SeriesMe, LoadError>? = loadMeIfSignedIn(signedIn)
 
         let seriesResult = await seriesTask
-        let loadedMe = await meTask
+        let meResult = await meTask
 
         switch seriesResult {
         case let .success(loaded):
@@ -92,12 +103,21 @@ public final class SeriesPage {
             }
         }
 
-        if signedIn, let loadedMe {
-            me = loadedMe
+        if let meResult {
+            switch meResult {
+            case let .success(loadedMe):
+                me = loadedMe
+                meFailed = false
+                model.recordSeriesMe(loadedMe, for: id)
+            case .failure:
+                meFailed = (me == nil)
+            }
         }
 
         guard let series else { return }
-        let number = selectedSeason ?? me?.season ?? series.firstSeason
+        let number = userPickedSeason
+            ? (selectedSeason ?? me?.season ?? series.firstSeason)
+            : (me?.season ?? selectedSeason ?? series.firstSeason)
         guard let number else { return }
         await select(season: number, revalidate: true)
     }
@@ -107,15 +127,20 @@ public final class SeriesPage {
         fresh.removeAll()
         history = nil
         if model.phase == .signedIn {
-            me = model.stored(.seriesMe(id))
-            if let loaded = try? await model.load(.seriesMe(id)) {
+            me = model.stored(.seriesMe(id, region: region))
+            meFailed = false
+            do {
+                let loaded = try await model.load(.seriesMe(id, region: region))
                 me = loaded
                 if selectedSeason == nil {
                     selectedSeason = loaded.season
                 }
+            } catch {
+                meFailed = (me == nil)
             }
         } else {
             me = nil
+            meFailed = false
         }
         if let number = selectedSeason ?? series?.firstSeason {
             await select(season: number, revalidate: true)
@@ -124,25 +149,161 @@ public final class SeriesPage {
 
     /// Shows a season, loading it the first time.
     public func select(season number: Int) async {
+        userPickedSeason = true
         await select(season: number, revalidate: false)
     }
 
-    /// Sends a marking/list/pref mutation and reconciles `me` and the active season live.
+    /// Sends a marking/list/pref mutation optimistically so chips, hero circles,
+    /// eye pills, and progress update on frame 0, then reconciles with the
+    /// server response (or rolls back cleanly on failure).
     @discardableResult
     public func apply(_ command: SeriesMarkCommand) async throws(LoadError) -> SeriesMe {
+        let priorMe = me
+        let priorSeasons = seasons
+        let priorHistory = history
+        let previousRecommended = priorMe?.season
+
+        let nextEp = me?.remote.next.episode
+        if var currentMe = me {
+            SeriesMutations.apply(command, to: &currentMe)
+            me = currentMe
+        }
+        for (seasonNum, var season) in seasons {
+            let ownsNext = ownsNextUp(seasonNum: seasonNum, priorMe: priorMe)
+            SeriesMutations.apply(command, to: &season, nextEpisode: nextEp, ownsNextUp: ownsNext)
+            seasons[seasonNum] = season
+        }
+        if var currentHistory = history {
+            SeriesMutations.apply(command, to: &currentHistory, nextEpisode: nextEp)
+            history = currentHistory
+        }
+
         marking = true
-        defer { marking = false }
-        let updated = try await model.markSeries(id, region: region, command: command)
-        me = updated
-        fresh.removeAll()
-        revision += 1
-        if let number = selectedSeason ?? series?.firstSeason {
-            await select(season: number, revalidate: true)
+        isApplyingOwnMutation = true
+        defer {
+            marking = false
+            isApplyingOwnMutation = false
         }
-        if history != nil {
-            history = try? await model.load(.seriesHistory(id))
+
+        do {
+            let updated = try await model.applyMutation(id, region: region, command: command)
+            me = updated
+            model.recordSeriesMe(updated, for: id)
+            fresh.removeAll()
+            revision += 1
+
+            // Follow the server's new UP NEXT season when the user hadn't manually
+            // browsed away, or when they were on the previous UP NEXT season and
+            // their edit moved UP NEXT to a different season (web parity).
+            let shouldFollowUpdatedSeason = !userPickedSeason
+                || selectedSeason == nil
+                || selectedSeason == previousRecommended
+            let targetSeason: Int? = if shouldFollowUpdatedSeason {
+                updated.season
+            } else {
+                selectedSeason ?? updated.season
+            }
+
+            // Evict cached non-target seasons so switching to another season later
+            // never renders stale pre-edit tiles or season line pills.
+            if let targetSeason {
+                seasons = seasons.filter { $0.key == targetSeason }
+                if targetSeason == updated.season {
+                    userPickedSeason = false
+                }
+                await select(season: targetSeason, revalidate: true)
+            } else if let first = series?.firstSeason {
+                seasons = seasons.filter { $0.key == first }
+                await select(season: first, revalidate: true)
+            }
+            if history != nil {
+                history = try? await model.load(.seriesHistory(id))
+            }
+            return updated
+        } catch {
+            me = priorMe
+            seasons = priorSeasons
+            history = priorHistory
+            throw error
         }
-        return updated
+    }
+
+    /// Keeps this `SeriesPage` in instant lockstep when the same series is
+    /// mutated from another surface (Home Continue Watching Remote, context
+    /// menu, Watchlist capsule, etc.).
+    public func syncExternalMutation(_ mutation: AppModel.SeriesMutation) {
+        guard mutation.seriesID == id, !isApplyingOwnMutation else { return }
+        switch mutation.stage {
+        case .optimistic:
+            externalSnapshots[mutation.id] = (me, seasons, history)
+            let priorMeSnapshot = me
+            let nextEp = me?.remote.next.episode
+            if var currentMe = me {
+                SeriesMutations.apply(mutation.command, to: &currentMe)
+                me = currentMe
+            }
+            for (seasonNum, var season) in seasons {
+                let ownsNext = ownsNextUp(seasonNum: seasonNum, priorMe: priorMeSnapshot)
+                SeriesMutations.apply(mutation.command, to: &season, nextEpisode: nextEp, ownsNextUp: ownsNext)
+                seasons[seasonNum] = season
+            }
+            if var currentHistory = history {
+                SeriesMutations.apply(mutation.command, to: &currentHistory, nextEpisode: nextEp)
+                history = currentHistory
+            }
+        case let .committed(updated):
+            externalSnapshots.removeValue(forKey: mutation.id)
+            let previousRecommended = me?.season
+            me = updated
+            fresh.removeAll()
+            revision += 1
+            let shouldFollow = !userPickedSeason || selectedSeason == nil || selectedSeason == previousRecommended
+            let targetSeason = shouldFollow ? updated.season : (selectedSeason ?? updated.season)
+            seasons = seasons.filter { $0.key == targetSeason }
+            Task {
+                await select(season: targetSeason, revalidate: true)
+                if history != nil {
+                    history = try? await model.load(.seriesHistory(id))
+                }
+            }
+        case .reverted:
+            if let prior = externalSnapshots.removeValue(forKey: mutation.id) {
+                me = prior.me
+                seasons = prior.seasons
+                history = prior.history
+            }
+        }
+    }
+
+    /// Immediate frame-0 `Episode` with cross-season `previous`/`next` refs when
+    /// adjacent seasons are cached or listed in `series.seasons`.
+    public func seededEpisode(for target: Episode.Ref) -> Episode? {
+        guard let currentSeason = seasons[target.seasonNumber] else { return nil }
+        let regularOrder = (series?.seasons.map(\.number) ?? Array(seasons.keys.sorted())).filter { $0 > 0 }
+        var prevOverride: Episode.Ref?
+        var nextOverride: Episode.Ref?
+        if target.seasonNumber > 0, let idx = regularOrder.firstIndex(of: target.seasonNumber) {
+            if idx > 0 {
+                let prevSeasonNum = regularOrder[idx - 1]
+                if let lastEp = seasons[prevSeasonNum]?.line.last?.episodeNumber {
+                    prevOverride = Episode.Ref(seasonNumber: prevSeasonNum, episodeNumber: lastEp)
+                }
+            }
+            if idx + 1 < regularOrder.count {
+                let nextSeasonNum = regularOrder[idx + 1]
+                let firstEp = seasons[nextSeasonNum]?.line.first?.episodeNumber ?? 1
+                nextOverride = Episode.Ref(seasonNumber: nextSeasonNum, episodeNumber: firstEp)
+            }
+        }
+        return currentSeason.seededEpisode(for: target, previousOverride: prevOverride, nextOverride: nextOverride)
+    }
+
+    private func ownsNextUp(seasonNum: Int, priorMe: SeriesMe?) -> Bool {
+        guard seasonNum > 0 else { return false }
+        if let activeSeason = priorMe?.nextUp?.seasonNumber ?? priorMe?.season {
+            return seasonNum <= activeSeason
+        }
+        return true
     }
 
     /// Loads (or refreshes) the full watch history across all regular seasons.
@@ -161,9 +322,25 @@ public final class SeriesPage {
         catch { return .failure(error) }
     }
 
-    private func loadMeIfSignedIn(_ signedIn: Bool) async -> SeriesMe? {
+    /// Retries loading `/me` after a failure.
+    public func retryMe() async {
+        guard model.phase == .signedIn else { return }
+        meFailed = false
+        do {
+            let loaded = try await model.load(.seriesMe(id, region: region))
+            me = loaded
+            if let number = selectedSeason ?? series?.firstSeason {
+                await select(season: number, revalidate: true)
+            }
+        } catch {
+            meFailed = (me == nil)
+        }
+    }
+
+    private func loadMeIfSignedIn(_ signedIn: Bool) async -> Result<SeriesMe, LoadError>? {
         guard signedIn else { return nil }
-        return try? await model.load(.seriesMe(id))
+        do { return .success(try await model.load(.seriesMe(id, region: region))) }
+        catch { return .failure(error) }
     }
 
     private func select(season number: Int, revalidate: Bool) async {

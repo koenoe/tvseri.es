@@ -6,9 +6,9 @@ import SectionHead, {
   type SectionHeadLayout,
 } from '@/components/ui/section/SectionHead';
 import cn from '@/lib/cn';
+import { STEP_COPY, STEP_ORDER } from '@/lib/home/getStartedCopy';
 import { HOME_TITLE } from '@/lib/home/homeCopy';
 import profilePath from '@/lib/routing/profilePath';
-import { HISTORY_APPS_IN_PROSE } from '@/lib/watchSource/inProse';
 import { PAGE_COLUMN } from '../frame';
 import GetStartedStep, { type Step } from './GetStartedStep';
 
@@ -18,26 +18,7 @@ type Props = Readonly<{
   username?: string;
 }>;
 
-/** The three steps' copy: static, so the placeholder draws it too */
-export const STEP_COPY = {
-  alreadySeen: {
-    body: 'Mark a few; they get the Watched label and shape the rows below.',
-    number: 2,
-    title: 'Series you’ve seen',
-  },
-  history: {
-    body: `Connect ${HISTORY_APPS_IN_PROSE}, or import a CSV.`,
-    number: 3,
-    title: 'Your history',
-  },
-  services: {
-    body: 'Netflix, Prime Video, Apple TV… so home shows what you can actually watch.',
-    number: 1,
-    title: 'Your services',
-  },
-} as const;
-
-export const STEP_ORDER = ['services', 'alreadySeen', 'history'] as const;
+export { STEP_COPY, STEP_ORDER };
 
 const steps = (
   status: GetStartedStatus,

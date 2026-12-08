@@ -1,10 +1,11 @@
 import CoreGraphics
 
-/// Where each poster of Pick one's fan sits (the web's `deck.ts`, drawn at
-/// the board's scale). At rest: the pick in front, the others fanned half to
-/// each side, 46 apart, turned 4°, 9°, 14°, at 0.9 and dimmed to 0.55,
-/// 12 lower (the board's fan). Shuffling: a loose pile around the middle,
-/// different every roll (`seed`).
+/// Where each poster of Pick one's fan sits (the web's `pick/deck.ts`):
+/// - **rest**: the pick in front (`scale = 1`, `brightness = 1`), the others
+///   fanned half to each side, shrinking (`1 - away * 0.1`), curving inward
+///   (`offset * 118 - sign * away² * 8`), tilted `offset * 5°`, and dimmed
+///   progressively (`0.6`, `0.525`, `0.45`), centred vertically (`y = 0`).
+/// - **shuffle**: a loose pile around the centre, different every roll (`seed`).
 nonisolated struct PickDeckPose: Equatable {
     var x: CGFloat
     var y: CGFloat
@@ -24,30 +25,31 @@ nonisolated struct PickDeckPose: Equatable {
         return offset
     }
 
-    static func rest(pick: Int, card: Int, count: Int) -> PickDeckPose {
+    static func rest(pick: Int, card: Int, count: Int, fanSpread: CGFloat = 1) -> PickDeckPose {
         let offset = Self.offset(pick: pick, card: card, count: count)
         let away = abs(offset)
-        let turns: [Double] = [0, 4, 9, 14]
-        let turn = turns[min(away, turns.count - 1)]
+        let sign: CGFloat = offset == 0 ? 0 : (offset > 0 ? 1 : -1)
+        let baseX = CGFloat(offset) * 118 - sign * CGFloat(away * away) * 8
+        let scale: CGFloat = away == 0 ? 1 : max(0.6, 1 - CGFloat(away) * 0.1)
+        let brightness: Double = away == 0 ? 1 : max(0.45, 0.6 - Double(away - 1) * 0.075)
         return PickDeckPose(
-            x: CGFloat(offset) * 46,
-            y: away == 0 ? 0 : 12,
-            rotation: offset < 0 ? -turn : turn,
-            scale: away == 0 ? 1 : 0.9,
-            shade: away == 0 ? 0 : 0.45,
+            x: baseX * fanSpread,
+            y: 0,
+            rotation: Double(offset) * 5,
+            scale: scale,
+            shade: 1 - brightness,
             zIndex: Double(10 - away)
         )
     }
 
-    /// `shufflePose`, scaled to the board's 132 pt posters (the web's are 180).
+    /// Web's `shufflePose`: loose pile around the centre (`180 × 270` card coordinates).
     static func shuffle(card: Int, seed: Int) -> PickDeckPose {
-        let scale = 132.0 / 180.0
         let jitter = ((card * 37 + seed * 13) % 9) - 4
         let y = (((card * 17 + seed) % 7) - 3) * 4
         let brightness = 0.55 + Double((card * 5 + seed) % 4) * 0.08
         return PickDeckPose(
-            x: CGFloat(jitter * 9) * scale,
-            y: CGFloat(y) * scale,
+            x: CGFloat(jitter * 9),
+            y: CGFloat(y),
             rotation: Double(jitter * 3),
             scale: 0.86,
             shade: 1 - brightness,

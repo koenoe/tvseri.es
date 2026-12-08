@@ -1,18 +1,29 @@
 import Observation
 import SwiftUI
 
-/// One floating toast message (DESIGN.md, Different from the web: Liquid Glass
-/// capsule, 6 s auto-dismiss, swipe away, optional Undo action).
+/// One floating toast message (`DESIGN.md`: Liquid Glass capsule, 6 s
+/// auto-dismiss, swipe away, optional Undo and secondary action like
+/// "Mark the N before too").
 struct ToastItem: Identifiable, Equatable {
     let id = UUID()
     let message: String
     let undoLabel: String?
     let undo: (@MainActor () async -> Void)?
+    let extraLabel: String?
+    let extra: (@MainActor () async -> Void)?
 
-    init(message: String, undoLabel: String? = nil, undo: (@MainActor () async -> Void)? = nil) {
+    init(
+        message: String,
+        undoLabel: String? = nil,
+        undo: (@MainActor () async -> Void)? = nil,
+        extraLabel: String? = nil,
+        extra: (@MainActor () async -> Void)? = nil
+    ) {
         self.message = message
         self.undoLabel = undoLabel
         self.undo = undo
+        self.extraLabel = extraLabel
+        self.extra = extra
     }
 
     static func == (lhs: ToastItem, rhs: ToastItem) -> Bool {
@@ -27,17 +38,35 @@ final class ToastCenter {
     private(set) var current: ToastItem?
     @ObservationIgnored private var dismissTask: Task<Void, Never>?
 
-    func show(_ message: String, undoLabel: String? = nil, undo: (@MainActor () async -> Void)? = nil) {
+    func show(
+        _ message: String,
+        undoLabel: String? = nil,
+        undo: (@MainActor () async -> Void)? = nil,
+        extraLabel: String? = nil,
+        extra: (@MainActor () async -> Void)? = nil
+    ) {
         dismissTask?.cancel()
-        let item = ToastItem(message: message, undoLabel: undoLabel, undo: undo)
+        let item = ToastItem(
+            message: message,
+            undoLabel: undoLabel,
+            undo: undo,
+            extraLabel: extraLabel,
+            extra: extra
+        )
         withAnimation(.snappy(duration: 0.25)) {
             current = item
         }
-        dismissTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(6))
-            guard !Task.isCancelled else { return }
-            self?.dismiss(id: item.id)
-        }
+        scheduleDismiss(for: item.id)
+    }
+
+    func pause() {
+        dismissTask?.cancel()
+        dismissTask = nil
+    }
+
+    func resume(id: UUID) {
+        guard current?.id == id, dismissTask == nil else { return }
+        scheduleDismiss(for: id)
     }
 
     func dismiss(id: UUID? = nil) {
@@ -48,76 +77,152 @@ final class ToastCenter {
             current = nil
         }
     }
+
+    private func scheduleDismiss(for id: UUID) {
+        dismissTask?.cancel()
+        dismissTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(6))
+            guard !Task.isCancelled else { return }
+            self?.dismiss(id: id)
+        }
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var toastCenter: ToastCenter? = nil
 }
 
 /// Floating Liquid Glass toast capsule placed clear of the Duo's vertical bar,
 /// fold, and Held Tall tab bar. Swiping down dismisses immediately.
 struct ToastOverlay: View {
     let center: ToastCenter
+    var bottomClearance: CGFloat = 0
 
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
     @Environment(\.leadingPane) private var leadingPane
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @State private var dragY: CGFloat = 0
 
     var body: some View {
         VStack {
             Spacer(minLength: 0)
             if let item = center.current {
-                HStack(spacing: Spacing.s12) {
-                    Text(item.message)
-                        .kitFont(.bodySm, weight: .medium)
-                        .foregroundStyle(.white)
-                        .lineLimit(2)
-                    if let undo = item.undo {
-                        Button {
-                            center.dismiss(id: item.id)
-                            Task { await undo() }
-                        } label: {
-                            Text(item.undoLabel ?? "Undo")
-                                .kitFont(.bodySm, weight: .semibold)
-                                .underline()
-                                .foregroundStyle(.white)
-                                .padding(.vertical, Spacing.s4)
-                                .padding(.horizontal, Spacing.s8)
-                                .contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
+                let hasTwoActions = item.undo != nil && item.extra != nil
+                let shape = hasTwoActions ? AnyShape(RoundedRectangle(cornerRadius: 20)) : AnyShape(Capsule())
+                toastSurface(toastBody(item, hasTwoActions: hasTwoActions)
+                    .padding(.horizontal, Spacing.s16)
+                    .padding(.vertical, Spacing.s12), shape: shape)
+                    .shadow(color: .black.opacity(0.32), radius: 16, y: 8)
+                    .offset(y: max(0, dragY))
+                    .gesture(
+                        DragGesture(minimumDistance: 8)
+                            .onChanged { value in
+                                center.pause()
+                                if value.translation.height > 0 {
+                                    dragY = value.translation.height
+                                }
+                            }
+                            .onEnded { value in
+                                if value.translation.height > 32 {
+                                    dragY = 0
+                                    center.dismiss(id: item.id)
+                                } else {
+                                    withAnimation(.snappy(duration: 0.2)) { dragY = 0 }
+                                    if !voiceOverEnabled {
+                                        center.resume(id: item.id)
+                                    }
+                                }
+                            }
+                    )
+                    .padding(.leading, kitWide ? (leadingPane ?? 0) + Spacing.foldGap : 0)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.horizontal, Spacing.page)
+                    .padding(.bottom, (pose == .tall ? Spacing.s24 : Spacing.s16) + bottomClearance)
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                    .accessibilityAction(named: Text("Dismiss")) {
+                        center.dismiss(id: item.id)
                     }
-                }
-                .padding(.horizontal, Spacing.s16)
-                .padding(.vertical, Spacing.s12)
-                .glassEffect(.regular, in: .capsule)
-                .shadow(color: .black.opacity(0.32), radius: 16, y: 8)
-                .offset(y: max(0, dragY))
-                .gesture(
-                    DragGesture(minimumDistance: 8)
-                        .onChanged { value in
-                            if value.translation.height > 0 {
-                                dragY = value.translation.height
-                            }
+                    .onAppear {
+                        if voiceOverEnabled { center.pause() }
+                    }
+                    .onChange(of: item.id) { _, _ in
+                        if voiceOverEnabled { center.pause() }
+                    }
+                    .onChange(of: voiceOverEnabled) { _, enabled in
+                        if enabled {
+                            center.pause()
+                        } else {
+                            center.resume(id: item.id)
                         }
-                        .onEnded { value in
-                            if value.translation.height > 32 {
-                                dragY = 0
-                                center.dismiss(id: item.id)
-                            } else {
-                                withAnimation(.snappy(duration: 0.2)) { dragY = 0 }
-                            }
-                        }
-                )
-                .frame(maxWidth: kitWide ? leadingPane : nil)
-                .frame(maxWidth: .infinity, alignment: kitWide ? .leading : .center)
-                .padding(.horizontal, Spacing.page)
-                .padding(.bottom, pose == .tall ? Spacing.s24 : Spacing.s16)
-                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-                .accessibilityAction(named: Text("Dismiss")) {
-                    center.dismiss(id: item.id)
-                }
+                    }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .allowsHitTesting(center.current != nil)
+        .sensoryFeedback(.error, trigger: center.current?.id) { _, _ in
+            center.current?.message.hasPrefix("Couldn't") == true
+        }
+    }
+
+    @ViewBuilder
+    private func toastSurface(_ content: some View, shape: AnyShape) -> some View {
+        if reduceTransparency {
+            content
+                .background(PanelGlass.solid, in: shape)
+                .overlay { shape.stroke(.white.opacity(0.15), lineWidth: 1) }
+        } else {
+            content.glassEffect(.regular, in: shape)
+        }
+    }
+
+    @ViewBuilder
+    private func toastBody(_ item: ToastItem, hasTwoActions: Bool) -> some View {
+        if hasTwoActions {
+            VStack(alignment: .leading, spacing: Spacing.s6) {
+                Text(item.message)
+                    .kitFont(.bodySm, weight: .medium)
+                    .foregroundStyle(.white)
+                    .lineLimit(2)
+                HStack(spacing: Spacing.s12) {
+                    if let extra = item.extra, let extraLabel = item.extraLabel {
+                        actionButton(extraLabel, itemID: item.id, action: extra)
+                    }
+                    if let undo = item.undo {
+                        actionButton(item.undoLabel ?? "Undo", itemID: item.id, action: undo)
+                    }
+                }
+            }
+        } else {
+            HStack(spacing: Spacing.s12) {
+                Text(item.message)
+                    .kitFont(.bodySm, weight: .medium)
+                    .foregroundStyle(.white)
+                    .lineLimit(2)
+                if let extra = item.extra, let extraLabel = item.extraLabel {
+                    actionButton(extraLabel, itemID: item.id, action: extra)
+                }
+                if let undo = item.undo {
+                    actionButton(item.undoLabel ?? "Undo", itemID: item.id, action: undo)
+                }
+            }
+        }
+    }
+
+    private func actionButton(_ label: String, itemID: UUID, action: @escaping @MainActor () async -> Void) -> some View {
+        Button {
+            center.dismiss(id: itemID)
+            Task { await action() }
+        } label: {
+            Text(label)
+                .kitFont(.bodySm, weight: .semibold)
+                .foregroundStyle(.white)
+                .padding(.horizontal, Spacing.s8)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 }

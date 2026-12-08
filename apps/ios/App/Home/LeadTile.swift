@@ -10,20 +10,29 @@ struct LeadTile: View {
     let tile: Home.Tile
     let size: CGSize
 
+    @Environment(AppModel.self) private var model: AppModel?
+
     var body: some View {
         let route = SeriesRoute(id: tile.id, source: NewThisWeekRow.source, color: tile.color)
+        let watched = model?.phase == .signedIn && (model?.homeViewer.watchedIds.contains(tile.id) == true)
         // The web's caption stack gap (`gap-2.5`, 10, off the scale).
         VStack(alignment: .leading, spacing: 10) {
             NavigationLink(value: route) {
                 TileArt(backdrop: tile.backdrop, logo: tile.logo, title: tile.title, style: .lead(width: size.width))
                     .frame(width: size.width, height: size.height)
+                    .overlay(alignment: .topLeading) {
+                        if watched {
+                            WatchedBadge()
+                                .padding(Spacing.s12)
+                        }
+                    }
                     .clipShape(.rect(cornerRadius: 12))
                     // The picture rim (`k-backdrop::after`): 1 pt white/10.
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(0.1), lineWidth: 1))
             }
             .buttonStyle(TileButton())
             .seriesZoomSource(route)
-            .seriesContextMenu(in: .rect(cornerRadius: 12))
+            .seriesContextMenu(for: route.id, in: .rect(cornerRadius: 12))
             .accessibilityLabel(tile.title)
             MetaRow(items: facts)
                 .frame(width: size.width, alignment: .leading)

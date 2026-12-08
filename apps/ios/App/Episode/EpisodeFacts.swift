@@ -13,9 +13,12 @@ struct EpisodeFacts: View {
     /// Open wide the record row ends the column; closed it floats at the
     /// sheet's foot instead.
     let record: Bool
+    var startWithDatePicker = false
+    var loadingExtras = false
     var busy = false
     var onToggleWatch: (() -> Void)? = nil
     var onSetDate: ((MarkWhen) -> Void)? = nil
+    var onToggleSkip: (() -> Void)? = nil
     var onSeeHistory: (() -> Void)? = nil
 
     var body: some View {
@@ -45,16 +48,21 @@ struct EpisodeFacts: View {
                     if !episode.runtime.isEmpty {
                         MetaItem(text: episode.runtime, glyph: .clock13)
                     }
-                    EpisodeRating(rating: episode.rating)
+                    EpisodeRating(rating: loadingExtras ? Episode.Rating(rated: false, text: "8.4 IMDb") : episode.rating)
+                        .modifier(ConditionalPlaceholder(active: loadingExtras))
                 }
             }
-            EpisodeFaces(credits: episode.credits)
+            EpisodeFaces(credits: loadingExtras ? Episode.placeholder.credits : episode.credits)
+                .modifier(ConditionalPlaceholder(active: loadingExtras))
             if record {
                 EpisodeRecordRow(
                     episode: episode,
                     fill: .white.opacity(0.08),
+                    groundColor: Color(ink: series.art.backdropColor).mix(with: .white, by: 0.03, in: .device),
+                    startWithDatePicker: startWithDatePicker,
                     onToggleWatch: onToggleWatch,
                     onSetDate: onSetDate,
+                    onToggleSkip: onToggleSkip,
                     onSeeHistory: onSeeHistory,
                     busy: busy
                 )

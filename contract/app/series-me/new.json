@@ -39,6 +39,12 @@
     ],
     "share": 0
   },
+  "provider": {
+    "kind": "stream",
+    "label": "Disney+",
+    "logo": "https://assets.test/img/ep_prov_disney.png",
+    "name": "Disney+"
+  },
   "remote": {
     "next": {
       "disabled": false,
@@ -46,6 +52,7 @@
         "episodeNumber": 1,
         "seasonNumber": 1
       },
+      "estimate": null,
       "label": "Watched next episode",
       "meta": "S01E01 · System",
       "still": "https://assets.test/img/ep_s1e1.jpg"
@@ -70,30 +77,228 @@
     {
       "label": "Season 1, 8 episodes, not started",
       "number": 1,
+      "segments": [
+        {
+          "flex": 28,
+          "kind": "nx"
+        },
+        {
+          "flex": 32,
+          "kind": ""
+        },
+        {
+          "flex": 30,
+          "kind": ""
+        },
+        {
+          "flex": 31,
+          "kind": ""
+        },
+        {
+          "flex": 26,
+          "kind": ""
+        },
+        {
+          "flex": 31,
+          "kind": ""
+        },
+        {
+          "flex": 21,
+          "kind": ""
+        },
+        {
+          "flex": 48,
+          "kind": ""
+        }
+      ],
       "state": "Not started",
       "tone": "default"
     },
     {
       "label": "Season 2, 10 episodes, not started",
       "number": 2,
+      "segments": [
+        {
+          "flex": 30,
+          "kind": ""
+        },
+        {
+          "flex": 31,
+          "kind": ""
+        },
+        {
+          "flex": 27,
+          "kind": ""
+        },
+        {
+          "flex": 30,
+          "kind": ""
+        },
+        {
+          "flex": 34,
+          "kind": ""
+        },
+        {
+          "flex": 67,
+          "kind": ""
+        },
+        {
+          "flex": 36,
+          "kind": ""
+        },
+        {
+          "flex": 33,
+          "kind": ""
+        },
+        {
+          "flex": 40,
+          "kind": ""
+        },
+        {
+          "flex": 41,
+          "kind": ""
+        }
+      ],
       "state": "Not started",
       "tone": "default"
     },
     {
       "label": "Season 3, 10 episodes, not started",
       "number": 3,
+      "segments": [
+        {
+          "flex": 37,
+          "kind": ""
+        },
+        {
+          "flex": 28,
+          "kind": ""
+        },
+        {
+          "flex": 30,
+          "kind": ""
+        },
+        {
+          "flex": 34,
+          "kind": ""
+        },
+        {
+          "flex": 35,
+          "kind": ""
+        },
+        {
+          "flex": 34,
+          "kind": ""
+        },
+        {
+          "flex": 29,
+          "kind": ""
+        },
+        {
+          "flex": 40,
+          "kind": ""
+        },
+        {
+          "flex": 44,
+          "kind": ""
+        },
+        {
+          "flex": 44,
+          "kind": ""
+        }
+      ],
       "state": "Not started",
       "tone": "default"
     },
     {
       "label": "Season 4, 10 episodes, not started",
       "number": 4,
+      "segments": [
+        {
+          "flex": 34,
+          "kind": ""
+        },
+        {
+          "flex": 34,
+          "kind": ""
+        },
+        {
+          "flex": 34,
+          "kind": ""
+        },
+        {
+          "flex": 34,
+          "kind": ""
+        },
+        {
+          "flex": 34,
+          "kind": ""
+        },
+        {
+          "flex": 34,
+          "kind": ""
+        },
+        {
+          "flex": 34,
+          "kind": ""
+        },
+        {
+          "flex": 34,
+          "kind": ""
+        },
+        {
+          "flex": 34,
+          "kind": ""
+        },
+        {
+          "flex": 34,
+          "kind": ""
+        }
+      ],
       "state": "Not started",
       "tone": "default"
     },
     {
       "label": "Season 5, 9 episodes, not started",
       "number": 5,
+      "segments": [
+        {
+          "flex": 33,
+          "kind": ""
+        },
+        {
+          "flex": 34,
+          "kind": ""
+        },
+        {
+          "flex": 32,
+          "kind": ""
+        },
+        {
+          "flex": 35,
+          "kind": ""
+        },
+        {
+          "flex": 33,
+          "kind": ""
+        },
+        {
+          "flex": 34,
+          "kind": ""
+        },
+        {
+          "flex": 33,
+          "kind": ""
+        },
+        {
+          "flex": 32,
+          "kind": ""
+        },
+        {
+          "flex": 34,
+          "kind": ""
+        }
+      ],
       "state": "Not started",
       "tone": "default"
     }

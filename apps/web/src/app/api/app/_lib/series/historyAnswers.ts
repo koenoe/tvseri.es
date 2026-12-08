@@ -14,6 +14,7 @@ import { markEpisodes } from '@/lib/series/episodes/marks';
 import { seasonName } from '@/lib/series/episodes/panelRows';
 import { loadWallEpisodes } from '@/lib/series/pageLoaders';
 import { historySeasons, toShowSummary } from '@/lib/series/showSummary';
+import { recordSourceOf } from './tiles';
 import { viewerViewOf } from './viewerView';
 
 /**
@@ -71,7 +72,11 @@ export async function answerSeriesHistory(
         dateUnknown: record?.dateUnknown === true,
         episodeNumber: episode.episodeNumber,
         mark,
-        source: record?.source ?? null,
+        runtime: episode.runtime,
+        source:
+          mark === 'watched' || mark === 'unknown'
+            ? recordSourceOf(record?.source)
+            : null,
         title: episode.title || `Episode ${episode.episodeNumber}`,
         watchedAt: record && !record.dateUnknown ? record.watchedAt : null,
       };

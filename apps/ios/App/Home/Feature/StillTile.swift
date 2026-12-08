@@ -36,7 +36,6 @@ struct StillTile: View {
         }
         .buttonStyle(TileButton())
         .seriesZoomSource(route)
-        .seriesContextMenu(in: .rect(cornerRadius: 12))
         .accessibilityLabel(Text(verbatim: still.label))
     }
 }

@@ -13,6 +13,8 @@ struct BingeLadder: View {
     let ladder: Home.Feature.Binge.Ladder
     let tonight: String
 
+    @Environment(\.kitWide) private var wide
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
@@ -62,11 +64,13 @@ struct BingeLadder: View {
                     .kitFont(.caption, weight: .medium)
                     .foregroundStyle(.white)
                 ForEach(Array(ladder.ticks.enumerated()), id: \.offset) { _, tick in
-                    Text(verbatim: tick.label)
-                        .kitFont(.caption)
-                        .foregroundStyle(.white.opacity(0.6))
-                        .fixedSize()
-                        .positioned(at: tick.at)
+                    if wide || tick.narrow {
+                        Text(verbatim: tick.label)
+                            .kitFont(.caption)
+                            .foregroundStyle(.white.opacity(0.6))
+                            .fixedSize()
+                            .positioned(at: tick.at)
+                    }
                 }
             }
         }

@@ -1,20 +1,30 @@
 import Core
 import SwiftUI
 
-/// Pick one's fanned posters (the board's 375 × 236 deck, the web's
-/// `PickDeck`): 132 pt posters, the pick in front with a 2 pt white ring and
-/// a deep shadow, the rest fanned and dimmed behind it (`PickDeckPose`).
-/// Only the pick opens its series, zooming out of its poster, and never
-/// mid-roll; the deck is hidden from VoiceOver (the result names the pick and
-/// its title opens it).
+/// Pick one's fanned posters (the web's `PickDeck` + `pick/layout.ts`):
+/// `180 × 270` (`rounded-12`) posters in a `336 pt` tall coordinate space,
+/// the pick in front with a `2 pt` white ring and deep shadow, the rest fanned
+/// symmetrically behind it (`PickDeckPose`). Only the pick opens its series,
+/// zooming out of its poster, and never mid-roll.
 struct PickDeck: View {
     let items: [Home.Tile]
     let pick: Int
     let phase: PickPhase
     let seed: Int
+    var fanSpread: CGFloat = 1
 
-    static let size = CGSize(width: 375, height: 236)
-    private static let poster: CGFloat = 132
+    /// Unscaled height matching web's `DECK_BOX = h-[336px]`.
+    static let baseHeight: CGFloat = 336
+    /// Unscaled poster width matching web's `DECK_CARD = w-[180px] h-[270px]`.
+    static let posterWidth: CGFloat = 180
+    static let source = "pick-one"
+
+    /// Total unscaled horizontal width of a 7-card fan for `fanSpread`.
+    static func unscaledWidth(for fanSpread: CGFloat) -> CGFloat {
+        // Outer card at offset ±3: center x = (354 - 72) * fanSpread = 282 * fanSpread,
+        // plus ~95 pt half-width of rotated 0.7× poster on each side.
+        2 * (282 * fanSpread + 95)
+    }
 
     var body: some View {
         ZStack {
@@ -22,7 +32,7 @@ struct PickDeck: View {
                 card(tile, index: index)
             }
         }
-        .frame(width: Self.size.width, height: Self.size.height)
+        .frame(width: Self.unscaledWidth(for: fanSpread), height: Self.baseHeight)
         .accessibilityHidden(true)
     }
 
@@ -30,37 +40,33 @@ struct PickDeck: View {
         let front = phase != .shuffle && index == pick
         let pose = phase == .shuffle
             ? PickDeckPose.shuffle(card: index, seed: seed)
-            : PickDeckPose.rest(pick: pick, card: index, count: items.count)
+            : PickDeckPose.rest(pick: pick, card: index, count: items.count, fanSpread: fanSpread)
         let route = SeriesRoute(id: tile.id, source: Self.source, color: tile.color, backdrop: tile.backdrop)
         return NavigationLink(value: route) {
-            Picture(tile.poster, .poster, radius: 10, title: tile.title)
-                .frame(width: Self.poster)
+            Picture(tile.poster, .poster, radius: 12, title: tile.title)
+                .frame(width: Self.posterWidth)
                 .overlay {
-                    // brightness() as a black shade: the same pixels up to 1.
-                    RoundedRectangle(cornerRadius: 10).fill(.black.opacity(pose.shade))
+                    RoundedRectangle(cornerRadius: 12).fill(.black.opacity(pose.shade))
                 }
                 .overlay {
                     if front {
-                        // Drawn strictly inside the poster's bounds (no negative
-                        // padding) so UIKit's `.matchedTransitionSource` zoom
-                        // clip never squares or offsets the white ring on pop.
-                        RoundedRectangle(cornerRadius: 10).strokeBorder(.white, lineWidth: 2)
+                        // Drawn strictly inside the poster's bounds so UIKit's
+                        // `.matchedTransitionSource` zoom clip stays rounded.
+                        RoundedRectangle(cornerRadius: 12).strokeBorder(.white, lineWidth: 2)
+                    } else {
+                        RoundedRectangle(cornerRadius: 12).strokeBorder(.black.opacity(0.4), lineWidth: 1)
                     }
                 }
-                .shadow(color: .black.opacity(front ? 0.5 : 0.7), radius: front ? 15 : 12, y: front ? 12 : 10)
+                .shadow(color: .black.opacity(front ? 0.8 : 0.65), radius: front ? 24 : 18, y: front ? 16 : 12)
         }
         .buttonStyle(TileButton())
         .seriesZoomSource(route)
         .allowsHitTesting(front && phase == .rest)
         .scaleEffect(pose.scale)
         .rotationEffect(.degrees(pose.rotation))
-        // The board's front poster sits 8 from the deck's top, the rest 20.
-        .offset(x: pose.x, y: pose.y + Self.frontTop - (Self.size.height - Self.poster * 1.5) / 2)
+        .offset(x: pose.x, y: pose.y)
         .zIndex(pose.zIndex)
     }
-
-    static let source = "pick-one"
-    private static let frontTop: CGFloat = 8
 }
 
 /// A roll: gathered into a pile, then a spring back to rest round the new

@@ -11,6 +11,8 @@ import SwiftUI
 struct WhatsOnScreen: View {
     let channel: Home.Toy.WhatsOn.Channel
 
+    @Environment(\.pose) private var pose
+
     var body: some View {
         Picture(channel.show.backdrop, .hero, slot: .card)
             .background(Color(red: 12 / 255, green: 14 / 255, blue: 15 / 255))
@@ -58,10 +60,15 @@ struct WhatsOnScreen: View {
 
     private var foot: some View {
         VStack(alignment: .leading, spacing: Spacing.s12) {
-            TitleArt(logo: channel.show.logo, title: channel.show.title, variant: .card, box: CGSize(width: 200, height: 50))
+            TitleArt(
+                logo: channel.show.logo,
+                title: channel.show.title,
+                variant: .card,
+                box: pose == .wide ? CGSize(width: 240, height: 58) : CGSize(width: 200, height: 48)
+            )
             ShowFacts(tile: channel.show)
             ToyOpenButton(id: channel.show.id, title: channel.show.title, color: channel.show.color, source: "whats-on", words: channel.open)
         }
-        .padding(Spacing.s20)
+        .padding(pose == .wide ? Spacing.s24 : Spacing.s20)
     }
 }

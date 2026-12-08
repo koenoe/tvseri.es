@@ -35,6 +35,7 @@ struct ConnectedByCard: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(label)
+            .sensoryFeedback(.selection, trigger: current)
         }
     }
 

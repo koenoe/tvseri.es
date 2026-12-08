@@ -1,14 +1,13 @@
 import Core
 import SwiftUI
 
-/// Versus (Home · every other section, "10 · Toy · Versus"; the web's
-/// `VersusDeck`): two similar series face to face. Tapping a poster picks
-/// it (the other dims, the hint gives way to Open and Watchlist); tapping it
-/// again clears, tapping the other switches. Another pair steps through the
-/// day's deck. Open wide the board: the line and Another pair on top, the
-/// posters either side of the rows. Closed and held tall the web's phone
-/// card: the line, the posters face to face, the rows, the result, Another
-/// pair under them.
+/// Versus (the web's `VersusDeck` + `versus/layout.ts`): two similar series
+/// face to face. Tapping a poster picks it (the other dims, the hint gives way
+/// to Open and Watchlist); tapping it again clears, tapping the other switches.
+/// Open wide (`isWide`): two 150 pt posters left and right with the heading,
+/// comparison table, hint/actions, and "Another pair" centred in the middle
+/// column between them (`VERSUS_CARD`). Closed & held tall: heading on top,
+/// posters face to face, rows, result, and "Another pair" stacked below.
 struct VersusCard: View {
     let versus: Home.Toy.Versus
     let label: String
@@ -19,67 +18,74 @@ struct VersusCard: View {
 
     var body: some View {
         if let pair = versus.pairs.isEmpty ? nil : versus.pairs[shown % versus.pairs.count] {
-            ToyPanel {
+            Group {
                 if isWide {
                     wide(pair)
                 } else {
                     stacked(pair)
                 }
             }
+            .frame(maxWidth: .infinity)
+            .background(.black.opacity(0.25), in: .rect(cornerRadius: 16))
+            .clipShape(.rect(cornerRadius: 16))
+            .padding(.horizontal, Spacing.page)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(label)
+            .sensoryFeedback(.selection, trigger: chosen)
+            .sensoryFeedback(.selection, trigger: shown)
         }
     }
 
     private func wide(_ pair: Home.Toy.Versus.Pair) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s24) {
-            HStack(spacing: Spacing.s12) {
-                GlyphIcon(glyph: .swap16, textStyle: .title2)
-                    .accessibilityHidden(true)
-                    .foregroundStyle(.white)
-                Text(verbatim: versus.line)
-                    .kitFont(.title2)
-                    .foregroundStyle(.white)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: Spacing.s16)
-                another
-            }
-            HStack(alignment: .top, spacing: Spacing.s32) {
-                poster(pair.left, side: .left)
-                VStack(spacing: Spacing.s16) {
-                    VersusRows(pair: pair, rowHeight: 44)
-                    result(pair)
+        HStack(alignment: .center, spacing: 36) {
+            poster(pair.left, side: .left)
+            VStack(spacing: 0) {
+                heading
+                    .padding(.bottom, Spacing.s12)
+                VersusRows(pair: pair, rowHeight: 34, labelWidth: 130)
+                result(pair)
+                if versus.pairs.count > 1 {
+                    another
+                        .padding(.top, Spacing.s12)
                 }
-                .frame(minWidth: 240, maxWidth: 320)
-                .padding(.top, Spacing.s32)
-                poster(pair.right, side: .right)
             }
             .frame(maxWidth: .infinity)
+            poster(pair.right, side: .right)
         }
+        .padding(.horizontal, Spacing.s40)
+        .padding(.top, Spacing.s24)
+        .padding(.bottom, 26)
     }
 
     private func stacked(_ pair: Home.Toy.Versus.Pair) -> some View {
-        VStack(spacing: Spacing.s16) {
-            HStack(spacing: Spacing.s8) {
-                GlyphIcon(glyph: .swap16, textStyle: .footnote)
-                    .accessibilityHidden(true)
-                Text(verbatim: versus.line)
-                    .kitFont(.meta, weight: .semibold)
-                    .accessibilityAddTraits(.isHeader)
-            }
-            .foregroundStyle(.white.opacity(0.8))
-            .multilineTextAlignment(.center)
+        VStack(spacing: 0) {
+            heading
             HStack(alignment: .top, spacing: Spacing.s16) {
                 poster(pair.left, side: .left)
                 poster(pair.right, side: .right)
             }
-            VersusRows(pair: pair, rowHeight: 44)
+            .padding(.top, Spacing.s16)
+            VersusRows(pair: pair, rowHeight: 34, labelWidth: 96)
+                .padding(.top, Spacing.s16)
             result(pair)
             if versus.pairs.count > 1 {
                 another
+                    .padding(.top, Spacing.s12)
             }
         }
-        .frame(maxWidth: .infinity)
+        .padding(Spacing.s16)
+    }
+
+    private var heading: some View {
+        HStack(spacing: Spacing.s8) {
+            GlyphIcon(glyph: .swap16, size: 15, textStyle: .footnote)
+                .accessibilityHidden(true)
+            Text(verbatim: versus.line)
+                .kitFont(.meta, weight: .semibold)
+                .accessibilityAddTraits(.isHeader)
+        }
+        .foregroundStyle(.white.opacity(0.85))
+        .multilineTextAlignment(.center)
     }
 
     private func poster(_ side: Home.Toy.Versus.Side, side which: VersusSide) -> some View {

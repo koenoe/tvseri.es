@@ -33,10 +33,10 @@ struct PremiereTicket: View {
         }
         .buttonStyle(TileButton())
         .seriesZoomSource(route)
-        .seriesContextMenu(in: TicketShape(stub: Self.stub))
+        .seriesContextMenu(for: route.id, context: .premiere, in: TicketShape(stub: Self.stub))
         .accessibilityLabel(accessibilityLabel)
         // Over its room, above the ticket's link: it doesn't open the series.
-        .watchlistOverRoom(title: tile.title)
+        .watchlistOverRoom(seriesID: tile.id, title: tile.title, alignment: pose == .closed ? .leading : .trailing)
     }
 
     static let source = "premieres"
@@ -63,10 +63,10 @@ struct PremiereTicket: View {
     }
 
     private var lines: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: Spacing.s4) {
             if !tile.label.isEmpty {
                 Text(verbatim: tile.label)
-                    .kitFont(.meta, weight: .semibold)
+                    .kitFont(.caption, weight: .medium)
                     .foregroundStyle(Color.pinkLight)
                     .lineLimit(1)
             }

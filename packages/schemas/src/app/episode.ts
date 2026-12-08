@@ -17,6 +17,8 @@ const EpisodeRefSchema = v.strictObject({
  * ‹ › neighbours and the credits roll (people as text until Person).
  */
 export const AppEpisodeSchema = v.strictObject({
+  /** `YYYY-MM-DD`, '' without a date */
+  airDate: v.string(),
   /** "Jun 26, 2024", '' without a date */
   airDateText: v.string(),
   /** "S03E05" */

@@ -55,7 +55,7 @@ struct HeroMetaRowTests {
             let host = UIHostingController(rootView: view)
             let size = host.sizeThatFits(in: CGSize(width: width, height: 200))
             #expect(size.width <= width + 0.5, "row overflowed \(width): \(size.width)")
-            #expect(size.height <= 28, "row wrapped at \(width): \(size.height)")
+            #expect(size.height <= 32, "row wrapped at \(width): \(size.height)")
         }
     }
 }

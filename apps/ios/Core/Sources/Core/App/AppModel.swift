@@ -27,20 +27,52 @@ public final class AppModel {
         case failed
     }
 
+    /// Cross-screen optimistic / confirmed / reverted series mutation event
+    /// observed by Home, Series, Episode, and Context Menu so every screen
+    /// stays in sync from frame 0 without a parallel store.
+    public struct SeriesMutation: Sendable, Equatable {
+        public enum Stage: Sendable, Equatable {
+            case optimistic
+            case committed(SeriesMe)
+            case reverted
+        }
+
+        public let id: UUID
+        public let seriesID: Int
+        public let command: SeriesMarkCommand
+        public let stage: Stage
+
+        public init(id: UUID = UUID(), seriesID: Int, command: SeriesMarkCommand, stage: Stage) {
+            self.id = id
+            self.seriesID = seriesID
+            self.command = command
+            self.stage = stage
+        }
+    }
+
     public private(set) var phase: Phase
     /// The signed-in member, painted from the last answer first.
     public private(set) var me: Me?
     public private(set) var notice: Notice?
     public private(set) var isSigningIn = false
     public private(set) var signInError: SignInError?
+    /// Latest live `SeriesMe` (optimistic or confirmed) per series ID so Home
+    /// tiles and context menus stay immediately consistent with Show mutations.
+    public var liveSeriesMe: [Int: SeriesMe] = [:]
+    /// Latest cross-screen series mutation event for reactive observers.
+    public var lastMutation: SeriesMutation?
+    /// Signed-in viewer's Home overlay, optimistic Continue Watching &
+    /// Watchlist sets, and persisted pre-paint slot hints.
+    public let homeViewer: HomeViewer
 
     @ObservationIgnored let services: AppServices
 
     /// The host the sign-in's https callback comes back to.
     public var callbackHost: String { services.callbackHost }
 
-    public init(services: AppServices) {
+    public init(services: AppServices, defaults: UserDefaults = .standard) {
         self.services = services
+        self.homeViewer = HomeViewer(defaults: defaults)
         phase = services.hasSession ? .signedIn : .signedOut
         me = services.screens.stored(.me)
         // Follows every end of the session, wherever it started (another
@@ -182,6 +214,9 @@ public final class AppModel {
 
     private func signedOut() {
         me = nil
+        liveSeriesMe.removeAll()
+        lastMutation = nil
+        homeViewer.reset()
         if phase != .updateRequired {
             phase = .signedOut
         }

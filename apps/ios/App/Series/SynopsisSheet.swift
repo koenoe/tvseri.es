@@ -42,15 +42,26 @@ struct SynopsisSheet: View {
     static let top = Spacing.s16
     static let bottom = Spacing.s24 + Spacing.s4
     static let barHeight: CGFloat = 66
+    /// Above this height a long synopsis overflows and benefits from expanding
+    /// to `.large` on scroll; shorter synopses fit completely so they stay
+    /// locked to their fitted detent with no empty growth.
+    private static let expandableThreshold: CGFloat = 420
 
     private var detents: Set<PresentationDetent> {
-        if let column {
-            return [.height(column.height + Self.top + Self.bottom + Self.barHeight), .large]
+        let fitted: CGFloat? = if let column {
+            column.height + Self.top + Self.bottom + Self.barHeight
+        } else if measuredHeight > 0 {
+            measuredHeight + Self.barHeight
+        } else {
+            nil
         }
-        if measuredHeight > 0 {
-            return [.height(measuredHeight + Self.barHeight), .large]
+        if let fitted {
+            if fitted > Self.expandableThreshold {
+                return [.height(Self.expandableThreshold), .large]
+            }
+            return [.height(fitted)]
         }
-        return [.medium, .large]
+        return [.medium]
     }
 }
 

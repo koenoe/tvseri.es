@@ -16,9 +16,10 @@ import UIKit
 ///   cells with known-for.
 struct SearchOverlay: View {
     @Bindable var search: SearchState
-    /// Measured trailing inset of the Duo's vertical tab bar (0 held tall),
-    /// applied once with container horizontal safe areas ignored so it is
+    /// Measured leading/trailing insets of the Duo's vertical tab bar (0 held tall),
+    /// applied once with container horizontal safe areas ignored so they are
     /// never double-counted.
+    var leadingBarInset: CGFloat = 0
     var trailingBarInset: CGFloat = 0
     let onOpenSeries: (Int, String, String, String) -> Void
 
@@ -55,20 +56,39 @@ struct SearchOverlay: View {
         .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape) { dismiss() }
         .onAppear {
+            search.syncAuthScope(signedIn: model.phase == .signedIn)
+            search.session.onEnterAheadMatch = { first in
+                fieldFocused = false
+                onOpenSeries(first.id, first.title, first.poster, first.year)
+            }
             if search.shouldFocusOnOpen {
                 fieldFocused = true
             }
+        }
+        .onDisappear {
+            search.session.onEnterAheadMatch = nil
+        }
+        .onChange(of: model.phase) { _, phase in
+            search.syncAuthScope(signedIn: phase == .signedIn)
         }
         .onChange(of: search.isOpen) { _, open in
             if open && search.shouldFocusOnOpen {
                 fieldFocused = true
             } else if !open {
                 fieldFocused = false
+                dragOffset = 0
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+        .onChange(of: search.session.query) { _, next in
+            if search.isOpen {
+                search.updateQuery(next, model: model)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { note in
+            let height = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect)?.height ?? 0
+            let isOnscreen = height > 120
             withAnimation(reduceMotion ? .none : .easeOut(duration: 0.22)) {
-                keyboardVisible = true
+                keyboardVisible = isOnscreen
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
@@ -84,7 +104,13 @@ struct SearchOverlay: View {
         if kitWide, let leadingPane {
             return Spacing.page + leadingPane + Spacing.foldGap + Spacing.s8
         }
-        return Spacing.s8
+        if pose == .closed && keyboardVisible {
+            return Spacing.s8
+        }
+        if pose == .tall {
+            return Spacing.s8
+        }
+        return max(Spacing.s8, leadingBarInset + Spacing.s8)
     }
 
     /// Closed with keyboard up: the keyboard spans the full screen over the
@@ -149,17 +175,19 @@ struct SearchOverlay: View {
     }
 
     /// First time with no recent searches and empty query: the field sits alone.
+    /// While typing over Recent chips before ghosts or results appear, keep
+    /// Recent visible so the card never collapses and pops back open.
     private var hasBody: Bool {
-        let trimmed = search.query.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty {
+        if search.showsRecents {
             return !search.recent.isEmpty
         }
-        return search.isShowingGhosts || search.results != nil || search.failedQuery != nil
+        return search.isShowingGhosts || search.results != nil || !search.members.isEmpty || search.failedQuery != nil
     }
 
     /// Bottom bar (64 pt): 44 pt pill search field + 44 pt Close circle.
     private var fieldBar: some View {
-        HStack(spacing: Spacing.s8) {
+        @Bindable var session = search.session
+        return HStack(spacing: Spacing.s8) {
             HStack(spacing: Spacing.s6) {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 16, weight: .medium))
@@ -168,13 +196,10 @@ struct SearchOverlay: View {
 
                 TextField(
                     "",
-                    text: Binding(
-                        get: { search.query },
-                        set: { search.updateQuery($0, model: model) }
-                    ),
+                    text: $session.query,
                     prompt: Text(.searchPlaceholder).foregroundStyle(Color.rkW64)
                 )
-                .font(.system(size: 17))
+                .kitFont(.body)
                 .foregroundStyle(Color.rkText)
                 .tint(Color.rkText)
                 .textInputAutocapitalization(.never)
@@ -182,8 +207,13 @@ struct SearchOverlay: View {
                 .submitLabel(.search)
                 .focused($fieldFocused)
                 .onSubmit {
-                    search.submitImmediately(model: model)
-                    fieldFocused = false
+                    if let first = search.topSeriesResult {
+                        fieldFocused = false
+                        onOpenSeries(first.id, first.title, first.poster, first.year)
+                    } else {
+                        search.submitImmediately(model: model, openTopOnArrive: true)
+                        fieldFocused = false
+                    }
                 }
                 .accessibilityLabel(Text(.searchFieldLabel))
                 .accessibilitySortPriority(3)
@@ -196,7 +226,7 @@ struct SearchOverlay: View {
                         Image(systemName: "xmark.circle.fill")
                             .font(.system(size: 17))
                             .foregroundStyle(Color.rkW64)
-                            .frame(width: 32, height: 44)
+                            .frame(width: 44, height: 44)
                             .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
@@ -204,23 +234,14 @@ struct SearchOverlay: View {
                 }
             }
             .padding(.leading, Spacing.s12)
-            .padding(.trailing, search.query.isEmpty ? Spacing.s12 : Spacing.s4)
+            .padding(.trailing, search.query.isEmpty ? Spacing.s12 : Spacing.s2)
             .frame(minHeight: 44)
             .background(Color(.sRGB, red: 118 / 255, green: 118 / 255, blue: 128 / 255, opacity: 0.12), in: .capsule)
 
-            Button {
+            CloseCircleButton(surface: .lightCard, accessibilityLabel: .searchClose) {
                 dismiss()
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Color.rkText)
-                    .frame(width: 44, height: 44)
-                    .background(Color(.sRGB, red: 118 / 255, green: 118 / 255, blue: 128 / 255, opacity: 0.12), in: .circle)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(.searchClose))
             .accessibilitySortPriority(2)
-            .keyboardShortcut(.cancelAction)
         }
         .padding(.horizontal, Spacing.s12 - Spacing.s2)
         .frame(height: 64)

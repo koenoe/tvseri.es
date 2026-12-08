@@ -50,13 +50,16 @@ struct CreditsPanelBody: View {
     @State private var scrolled = false
 
     var body: some View {
+        let activeCredits = credits ?? model.stored(.credits(of: series.id))
+        let ghostCount = estimatedGhostCount
+
         ScrollView {
             Group {
-                if let credits {
+                if let activeCredits {
                     LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
                         PeopleSection(
                             title: String(localized: .castHeading),
-                            people: credits.cast,
+                            people: activeCredits.cast,
                             cap: 20,
                             isFirst: true,
                             scrolled: scrolled,
@@ -64,7 +67,7 @@ struct CreditsPanelBody: View {
                             leadingInset: leadingInset,
                             trailingInset: trailingInset
                         )
-                        ForEach(Array(credits.crew.enumerated()), id: \.offset) { _, section in
+                        ForEach(Array(activeCredits.crew.enumerated()), id: \.offset) { _, section in
                             PeopleSection(
                                 title: section.title,
                                 people: section.people,
@@ -78,14 +81,17 @@ struct CreditsPanelBody: View {
                         }
                     }
                 } else if failed {
-                    RetryLine(message: .castUnavailable) {
-                        Task { await load() }
+                    ZStack {
+                        CreditsGhost(count: ghostCount, wideFaces: inInspector, look: .failed)
+                            .padding(.leading, leadingInset)
+                            .padding(.trailing, trailingInset)
+                        RetryLine(message: .castUnavailable) {
+                            Task { await load() }
+                        }
+                        .padding(.horizontal, Spacing.s16)
                     }
-                    .padding(.top, Spacing.s16)
-                    .padding(.leading, leadingInset)
-                    .padding(.trailing, trailingInset)
                 } else {
-                    CreditsGhost(count: 10, wideFaces: inInspector)
+                    CreditsGhost(count: ghostCount, wideFaces: inInspector)
                         .padding(.leading, leadingInset)
                         .padding(.trailing, trailingInset)
                 }
@@ -109,6 +115,13 @@ struct CreditsPanelBody: View {
     private var trailingInset: CGFloat {
         if inInspector { return Spacing.s24 }
         return pose == .tall ? Spacing.s24 : Spacing.s20
+    }
+
+    private var estimatedGhostCount: Int {
+        guard let cast = series.cast else { return 10 }
+        let extra = cast.more.flatMap { Int($0.filter(\.isNumber)) } ?? 0
+        let total = cast.faces.count + extra
+        return total > 0 ? min(total, 10) : 10
     }
 
     private func load() async {
@@ -269,10 +282,11 @@ private struct ShowAllBarStyle: ButtonStyle {
     }
 }
 
-/// Loading ghost rows matching the exact insets and avatar sizes.
+/// Loading / failed ghost rows matching the exact header padding and avatar sizes.
 private struct CreditsGhost: View {
     let count: Int
     let wideFaces: Bool
+    var look: GhostLook = .loading
 
     var body: some View {
         let faceSize: CGFloat = wideFaces ? 56 : 44
@@ -281,22 +295,23 @@ private struct CreditsGhost: View {
                 .kitFont(.overline)
                 .textCase(.uppercase)
                 .foregroundStyle(.white.opacity(0.6))
-                .padding(.top, Spacing.s16)
+                .padding(.vertical, Spacing.s4)
+                .padding(.top, Spacing.s12)
                 .padding(.bottom, Spacing.s6)
             ForEach(0..<count, id: \.self) { _ in
                 HStack(spacing: wideFaces ? Spacing.s16 : Spacing.s12) {
-                    Ghost(shape: Circle())
+                    Ghost(shape: Circle(), look: look)
                         .frame(width: faceSize, height: faceSize)
                     VStack(alignment: .leading, spacing: Spacing.s4) {
-                        Ghost(shape: Capsule()).frame(width: 160, height: 14)
-                        Ghost(shape: Capsule()).frame(width: 112, height: 12)
+                        Ghost(shape: Capsule(), look: look).frame(width: 160, height: 14)
+                        Ghost(shape: Capsule(), look: look).frame(width: 112, height: 12)
                     }
                 }
                 .padding(.vertical, Spacing.s8)
                 .frame(minHeight: wideFaces ? 68 : 60, alignment: .leading)
             }
         }
-        .ghostPulse()
+        .ghostPulse(look.pulses)
         .accessibilityHidden(true)
     }
 }

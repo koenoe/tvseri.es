@@ -1,4 +1,5 @@
 import Artwork
+import Core
 import SwiftUI
 
 /// A row of posters (Home's Top Picks and Hidden gems, a series'
@@ -44,12 +45,20 @@ struct PosterTile: View {
     var color = ""
 
     @Environment(\.pose) private var pose
+    @Environment(AppModel.self) private var model: AppModel?
 
     var body: some View {
         let route = SeriesRoute(id: id, source: source, color: color)
+        let isWatched = model?.homeViewer.watchedIds.contains(id) == true
         NavigationLink(value: route) {
             Picture(poster, .poster, radius: pose.posterRadius, title: title)
                 .frame(width: pose.posterWidth)
+                .overlay(alignment: .topLeading) {
+                    if isWatched {
+                        WatchedBadge(compact: pose.posterWidth < 120)
+                            .padding(Spacing.s8)
+                    }
+                }
                 // The web's soft tile shadow (`tile.css`: 0 10 15 −3 and
                 // 0 4 6 −4, black/10), not the deep one a few pages set.
                 .shadow(color: .black.opacity(0.1), radius: 7.5, y: 10)
@@ -57,7 +66,7 @@ struct PosterTile: View {
         }
         .buttonStyle(TileButton())
         .seriesZoomSource(route)
-        .seriesContextMenu(in: .rect(cornerRadius: pose.posterRadius))
-        .accessibilityLabel(title)
+        .seriesContextMenu(for: route.id, in: .rect(cornerRadius: pose.posterRadius))
+        .accessibilityLabel(isWatched ? "\(title), Watched" : title)
     }
 }

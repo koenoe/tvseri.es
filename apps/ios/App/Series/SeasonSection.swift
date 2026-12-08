@@ -10,29 +10,53 @@ struct SeasonSection: View {
     let episodes: Namespace.ID
     let onEpisode: (Episode.Ref) -> Void
     var onMarkEpisode: ((EpisodeTile) -> Void)? = nil
+    var onPaintSeasonRun: (([EpisodeTile], Bool) -> Void)? = nil
+    var onOpenSeasonPanel: (() -> Void)? = nil
+
+    @Environment(AppModel.self) private var model
 
     var body: some View {
+        let locked = model.phase == .signedIn && page.meFailed && page.me == nil
         if let selected = page.selectedSeason, !series.seasons.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.s12) {
                 VStack(alignment: .leading, spacing: Spacing.s4) {
-                    SeasonHeader(page: page, series: series, selected: selected)
-                    if let season = page.season, !season.line.isEmpty {
-                        SeasonLine(line: season.line)
+                    SeasonHeader(page: page, series: series, selected: selected, onOpenSeasonPanel: onOpenSeasonPanel)
+                    if let season = page.season {
+                        if !season.line.isEmpty {
+                            SeasonLine(
+                                line: season.line,
+                                episodes: season.allEpisodes,
+                                locked: locked,
+                                onToggle: onMarkEpisode,
+                                onPaintRun: onPaintSeasonRun,
+                                onOpen: onEpisode
+                            )
+                        }
+                    } else if !page.failedSeasons.contains(selected) {
+                        SeasonLineGhost()
                     }
                 }
                 if let season = page.season {
+                    let tiles = season.allEpisodes
+                    let missingStills = tiles.filter(\.still.isEmpty).count
+                    let standIn = missingStills <= 1 ? series.art.backdrop : ""
                     EpisodeWall(
                         season: season,
-                        standIn: series.art.backdrop,
+                        standIn: standIn,
                         episodes: episodes,
+                        locked: locked,
                         onEpisode: onEpisode,
                         onMarkEpisode: onMarkEpisode
                     )
                     // A new season is a new wall: its fold starts closed.
                     .id(season.number)
                 } else if page.failedSeasons.contains(selected) {
-                    RetryLine(message: .seasonUnavailable) {
-                        Task { await page.select(season: selected) }
+                    ZStack {
+                        WallSkeleton(look: .failed)
+                        RetryLine(message: .seasonUnavailable) {
+                            Task { await page.select(season: selected) }
+                        }
+                        .padding(.horizontal, Spacing.s16)
                     }
                 } else {
                     WallSkeleton()
@@ -49,6 +73,7 @@ private struct SeasonHeader: View {
     let page: SeriesPage
     let series: Series
     let selected: Int
+    var onOpenSeasonPanel: (() -> Void)? = nil
 
     @Environment(\.pose) private var pose
 
@@ -57,35 +82,36 @@ private struct SeasonHeader: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s4))
             : AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.metaGap))
         layout {
-            SeasonMenu(page: page, series: series, selected: selected)
+            SeasonTrigger(page: page, series: series, selected: selected, onOpenSeasonPanel: onOpenSeasonPanel)
             if let facts = page.season?.facts {
                 FlowLayout(spacing: Spacing.metaGap, lineSpacing: Spacing.s4) {
                     SeasonFacts(facts: facts)
                 }
+            } else if !page.failedSeasons.contains(selected) {
+                SeasonFactsGhost()
             }
         }
     }
 }
 
-/// The native season menu (Overlays · Menus): a row per season, Specials
-/// last, the current one checked; each row's subtitle is its episode count
-/// ("10 episodes"). A row is a `Toggle`, which a menu draws with the
-/// checkmark and a second `Text` as the subtitle; `.badge` isn't drawn in
-/// menus, which is why the counts were missing.
-private struct SeasonMenu: View {
+/// Liquid Glass season selector trigger (`Season 4 ⌃⌄`): opens an anchored
+/// `.popover` directly below the trigger Open Wide, and delegates to the
+/// screen's native `.sheet` (Held Tall) or `ClosedBottomCard` (Closed Duo).
+private struct SeasonTrigger: View {
     let page: SeriesPage
     let series: Series
     let selected: Int
+    var onOpenSeasonPanel: (() -> Void)? = nil
 
     @Environment(\.kitWide) private var kitWide
+    @State private var popoverPresented = false
 
     var body: some View {
-        Menu {
-            ForEach(series.seasons) { option in
-                Toggle(isOn: binding(option.number)) {
-                    Text(option.name)
-                    Text(subtitle(for: option))
-                }
+        Button {
+            if kitWide {
+                popoverPresented.toggle()
+            } else {
+                onOpenSeasonPanel?()
             }
         } label: {
             // The web's trigger in the board's k-menu: title3, chevron 6 apart at white/60.
@@ -99,29 +125,29 @@ private struct SeasonMenu: View {
             .frame(minHeight: 44)
             .contentShape(.rect)
         }
-        .menuOrder(.fixed)
+        .buttonStyle(.plain)
+        .popover(isPresented: $popoverPresented, arrowEdge: .top) {
+            SeasonPanelBody(
+                page: page,
+                series: series,
+                selected: selected,
+                horizontalPadding: Spacing.s16
+            ) { number in
+                popoverPresented = false
+                guard number != selected else { return }
+                Task { await page.select(season: number) }
+            }
+            .frame(width: 340)
+            .frame(maxHeight: 460)
+            .preferredColorScheme(.dark)
+            .presentationCompactAdaptation(.popover)
+        }
+        .sensoryFeedback(.selection, trigger: selected)
         .accessibilityLabel(Text(.seriesSeasonMenu))
         .accessibilityValue(name)
     }
 
     private var name: String {
         series.seasons.first { $0.number == selected }?.name ?? ""
-    }
-
-    private func subtitle(for option: Series.SeasonOption) -> String {
-        if let memberState = page.me?.seasons.first(where: { $0.number == option.number }),
-           !memberState.state.isEmpty {
-            return memberState.state
-        }
-        return option.menuSubtitle
-    }
-
-    private func binding(_ number: Int) -> Binding<Bool> {
-        Binding {
-            number == selected
-        } set: { on in
-            guard on, number != selected else { return }
-            Task { await page.select(season: number) }
-        }
     }
 }

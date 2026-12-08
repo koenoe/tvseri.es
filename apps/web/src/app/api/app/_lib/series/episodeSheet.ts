@@ -23,11 +23,10 @@ import { positionLabel, stepEpisode } from '@/lib/series/episodes/episodeSteps';
 import { formatAirDate } from '@/lib/series/episodes/format';
 import { markEpisodes } from '@/lib/series/episodes/marks';
 import { seasonName } from '@/lib/series/episodes/panelRows';
-import { recordWords } from '@/lib/series/episodes/wall';
 import type { ShowEpisode } from '@/lib/series/seasonEpisodes';
 import type { ShowSeason } from '@/lib/series/showSummary';
 
-import { runtimeWords } from './tiles';
+import { airDateOf, appRecordOf, runtimeWords } from './tiles';
 
 /** The roll's blocks (`toRollBlocks`), each person as text: a name, a character */
 function creditsOf(
@@ -103,6 +102,7 @@ export function toAppEpisode({
     : [];
   const mark = marked?.mark ?? 'unaired';
   return {
+    airDate: airDateOf(episode?.airDate),
     airDateText: formatAirDate(episode?.airDate ?? ''),
     code: episodeCode(ref),
     credits: creditsOf(details, regulars),
@@ -114,7 +114,11 @@ export function toAppEpisode({
     previous: refOf(stepEpisode(seasons, ref, -1)),
     rating: ratingOf(ratings, ref.episodeNumber),
     record: signedIn
-      ? (recordWords(mark, marked?.record) ?? { at: null, text: NOT_WATCHED })
+      ? (appRecordOf(mark, marked?.record) ?? {
+          at: null,
+          source: null,
+          text: NOT_WATCHED,
+        })
       : null,
     runtime: runtimeWords(episode?.runtime ?? 0),
     season: seasonName(ref.seasonNumber),

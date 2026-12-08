@@ -5,14 +5,18 @@ import SwiftUI
 /// The watched group under the wall (`FocusWall.tsx` + `WallCompact.tsx`):
 /// heading ("6 watched · 1 skipped"), compact rows with their 128 × 72 still,
 /// watched day, and live 36 pt eye pill (`EyePill variant="compact"`), and
-/// runs of 3+ folded into a `StackRow` with fanned stills and `Show` pill.
+/// runs of 3+ folded into a full-width `StackRow` that expands inline in the grid.
 struct WatchedGroup: View {
     let watched: Season.Watched
+    var standIn: String = ""
     let episodes: Namespace.ID
+    var locked: Bool = false
     let onEpisode: (Episode.Ref) -> Void
     var onMarkEpisode: ((EpisodeTile) -> Void)? = nil
 
     @Environment(\.pose) private var pose
+    @Environment(\.leadingPane) private var leadingPane
+    @State private var expandedStacks: Set<Int> = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s12) {
@@ -20,53 +24,82 @@ struct WatchedGroup: View {
                 .kitFont(.overline)
                 .foregroundStyle(.white.opacity(0.6))
                 .accessibilityAddTraits(.isHeader)
-            LazyVGrid(columns: columns, alignment: .leading, spacing: Spacing.s8) {
-                ForEach(Array(watched.items.enumerated()), id: \.offset) { _, item in
+            RowGrid(
+                columns: pose == .closed ? 1 : 2,
+                split: leadingPane,
+                columnGap: pose.gutter,
+                rowGap: Spacing.s8
+            ) {
+                ForEach(Array(watched.items.enumerated()), id: \.offset) { index, item in
                     switch item {
                     case let .episode(episode):
                         row(episode)
                     case let .stack(stack):
-                        StackRow(stack: stack) { episode in row(episode) }
+                        let key = stack.episodes.first?.episodeNumber ?? index
+                        if expandedStacks.contains(key) {
+                            ForEach(stack.episodes) { episode in
+                                row(episode)
+                            }
+                        } else {
+                            StackRow(stack: stack, standIn: standIn) {
+                                withAnimation(.snappy) {
+                                    _ = expandedStacks.insert(key)
+                                }
+                            }
+                            .frame(maxWidth: pose == .wide ? 620 : .infinity, alignment: .leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .gridSpan(.row)
+                        }
                     }
                 }
             }
         }
     }
 
-    private var columns: [GridItem] {
-        let count = pose == .closed ? 1 : 2
-        return Array(repeating: GridItem(.flexible(), spacing: pose == .wide ? Spacing.foldGap : pose.gutter, alignment: .top), count: count)
-    }
-
     private func row(_ episode: EpisodeTile) -> some View {
         CompactRow(
             episode: episode,
+            standIn: standIn,
             episodes: episodes,
+            locked: locked,
             onOpen: { onEpisode(episode.ref) },
             onMark: onMarkEpisode
         )
     }
 }
 
-/// Web's `CompactTile` (`WallCompact.tsx`): 128 × 72 still (grayscale + dimmed
-/// when skipped), code + title, watched day, and live trailing `EyePill`
-/// (36 pt icon-only white circle when watched, "Skipped" pill when skipped).
+/// Web's `CompactTile` (`WallCompact.tsx`): 128 × 72 still with 1 pt `white/10`
+/// rim (grayscale + dimmed when skipped), code + title, watched day, and live
+/// `EyePill`. On Closed Duo, a wide `"Skipped"` pill sits under the text beside
+/// the still (`ROW_ACTION_UNDER`) so titles are never crushed.
 struct CompactRow: View {
     let episode: EpisodeTile
+    var standIn: String = ""
     let episodes: Namespace.ID
+    var locked: Bool = false
     let onOpen: () -> Void
     var onMark: ((EpisodeTile) -> Void)? = nil
 
+    @Environment(\.pose) private var pose
+
     var body: some View {
         let skipped = episode.mark == .skipped
-        HStack(spacing: Spacing.s12 + Spacing.s4) {
+        let actionUnder = pose == .closed && skipped
+        let stillURL = episode.still.isEmpty ? standIn : episode.still
+
+        HStack(alignment: actionUnder ? .top : .center, spacing: Spacing.s16) {
             Button(action: onOpen) {
-                HStack(spacing: Spacing.s12 + Spacing.s4) {
-                    Picture(episode.still, .still, slot: .thumb)
-                        .frame(width: 112, height: 63)
+                HStack(alignment: actionUnder ? .top : .center, spacing: Spacing.s16) {
+                    Picture(stillURL, .still, slot: .thumb)
+                        .frame(width: 128, height: 72)
                         .saturation(skipped ? 0 : 1)
                         .brightness(skipped ? -0.22 : 0)
                         .clipShape(.rect(cornerRadius: 8))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 8)
+                                .strokeBorder(.white.opacity(0.1), lineWidth: 1)
+                                .allowsHitTesting(false)
+                        }
                     VStack(alignment: .leading, spacing: Spacing.s4) {
                         EpisodeTitle(code: episode.shortCode, title: episode.title)
                             .lineLimit(1)
@@ -76,6 +109,10 @@ struct CompactRow: View {
                                 .foregroundStyle(.white.opacity(0.6))
                                 .lineLimit(1)
                         }
+                        if actionUnder {
+                            EyePill(variant: .compact, episode: episode, locked: locked, onMark: onMark)
+                                .padding(.top, Spacing.s4)
+                        }
                     }
                     Spacer(minLength: 0)
                 }
@@ -83,78 +120,93 @@ struct CompactRow: View {
             }
             .buttonStyle(TileButton())
             .matchedTransitionSource(id: SeriesSheet.episode(episode.ref), in: episodes)
+            .episodeContextMenu(episode)
 
-            EyePill(variant: .compact, episode: episode, onMark: onMark)
+            if !actionUnder {
+                EyePill(variant: .compact, episode: episode, locked: locked, onMark: onMark)
+            }
         }
-        .padding(Spacing.s12 + Spacing.s2)
-        .frame(minHeight: 84)
-        .background(.white.opacity(0.05), in: .rect(cornerRadius: 14))
+        .padding(Spacing.s16)
+        .frame(minHeight: 104)
+        .background(.white.opacity(0.05), in: .rect(cornerRadius: 12))
     }
 }
 
 /// Web's `StackTile` (`WallCompact.tsx`): three fanned tilted stills (-5°, 0°, +5°),
-/// stack title + line, and `Show`/`Hide` capsule (`bg-white/10`).
-private struct StackRow<Row: View>: View {
+/// stack title + line, and `Show` capsule (`bg-white/10`), spanning the full grid
+/// row; on Closed Duo `"Show"` sits under the text beside the fan (`ROW_ACTION_UNDER`).
+private struct StackRow: View {
     let stack: Season.Stack
-    @ViewBuilder let row: (EpisodeTile) -> Row
+    let standIn: String
+    let onExpand: () -> Void
 
-    @State private var open = false
+    @Environment(\.pose) private var pose
 
     var body: some View {
         let fan = Array(stack.episodes.prefix(3))
-        VStack(alignment: .leading, spacing: Spacing.s8) {
-            HStack(spacing: Spacing.s16) {
-                ZStack(alignment: .leading) {
-                    ForEach(Array(fan.enumerated()), id: \.offset) { index, episode in
-                        let angle: Double = index == 0 ? -5 : (index == 2 ? 5 : 0)
-                        let offsetX: CGFloat = CGFloat(index) * 8
-                        Picture(episode.still, .still, slot: .thumb)
-                            .frame(width: 100, height: 56)
-                            .background(.white.opacity(0.06))
-                            .clipShape(.rect(cornerRadius: 8))
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 8)
-                                    .strokeBorder(.white.opacity(0.1), lineWidth: 0.5)
-                            }
-                            .shadow(color: .black.opacity(0.5), radius: 8, y: 4)
-                            .rotationEffect(.degrees(angle))
-                            .offset(x: offsetX)
-                    }
-                }
-                .frame(width: 118, height: 64, alignment: .leading)
-                .accessibilityHidden(true)
+        let actionUnder = pose == .closed
 
-                VStack(alignment: .leading, spacing: Spacing.s4) {
-                    Text(stack.title)
-                        .kitFont(.tileTitle)
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                    Text(stack.line)
-                        .kitFont(.meta)
-                        .foregroundStyle(.white.opacity(0.6))
-                        .lineLimit(1)
+        HStack(alignment: actionUnder ? .top : .center, spacing: Spacing.s16) {
+            ZStack(alignment: .leading) {
+                let thumbW: CGFloat = pose == .closed ? 100 : 116
+                let thumbH: CGFloat = pose == .closed ? 56 : 65
+                let stepX: CGFloat = pose == .closed ? 8 : 12
+                ForEach(Array(fan.enumerated()), id: \.offset) { index, episode in
+                    let angle: Double = index == 0 ? -5 : (index == 2 ? 5 : 0)
+                    let offsetX: CGFloat = CGFloat(index) * stepX
+                    let stillURL = episode.still.isEmpty ? standIn : episode.still
+                    Picture(stillURL, .still, slot: .thumb)
+                        .frame(width: thumbW, height: thumbH)
+                        .background(.white.opacity(0.06))
+                        .clipShape(.rect(cornerRadius: 8))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 8)
+                                .strokeBorder(.white.opacity(0.1), lineWidth: 1)
+                        }
+                        .shadow(color: .black.opacity(0.5), radius: 8, y: 4)
+                        .rotationEffect(.degrees(angle))
+                        .offset(x: offsetX)
                 }
-                Spacer(minLength: 0)
-                Button {
-                    withAnimation(.snappy) { open.toggle() }
-                } label: {
-                    Text(open ? .stackHide : .stackShow)
-                        .kitFont(.bodySm, weight: .medium)
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, Spacing.s16)
-                        .frame(height: 34)
-                        .background(.white.opacity(0.1), in: .capsule)
-                }
-                .buttonStyle(.plain)
             }
-            .padding(Spacing.s16)
-            .background(.white.opacity(0.05), in: .rect(cornerRadius: 14))
+            .frame(width: pose == .closed ? 120 : 148, height: pose == .closed ? 64 : 74, alignment: .leading)
+            .accessibilityHidden(true)
 
-            if open {
-                ForEach(stack.episodes) { episode in
-                    row(episode)
+            VStack(alignment: .leading, spacing: Spacing.s4) {
+                Text(stack.title)
+                    .kitFont(.tileTitle)
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                Text(stack.line)
+                    .kitFont(.meta)
+                    .foregroundStyle(.white.opacity(0.6))
+                    .lineLimit(1)
+                if actionUnder {
+                    showButton
+                        .padding(.top, Spacing.s4)
                 }
+            }
+            Spacer(minLength: 0)
+            if !actionUnder {
+                showButton
             }
         }
+        .padding(Spacing.s16)
+        .frame(minHeight: 104)
+        .background(.white.opacity(0.05), in: .rect(cornerRadius: 12))
+    }
+
+    private var showButton: some View {
+        Button(action: onExpand) {
+            Text(.stackShow)
+                .kitFont(.bodySm, weight: .medium)
+                .foregroundStyle(.white)
+                .padding(.horizontal, Spacing.s16)
+                .frame(height: 34)
+                .background(.white.opacity(0.1), in: .capsule)
+                .padding(.vertical, Spacing.s4 + 1)
+                .contentShape(.rect)
+                .padding(.vertical, -(Spacing.s4 + 1))
+        }
+        .buttonStyle(.plain)
     }
 }

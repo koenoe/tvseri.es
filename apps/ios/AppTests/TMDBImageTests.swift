@@ -63,6 +63,19 @@ struct TMDBImageTests {
         }
     }
 
+    @Test func rasterizesTMDBSvgLogosAndMarksToPngWhileKeepingNonTMDBSvgUnchanged() {
+        #expect(
+            TMDBImage.sized(Self.tmdb("w500", "/yJM6yE5HDXTCokJBu2SNXEhEbd8.svg"), pixels: 960)
+                == Self.tmdb("w1280", "/yJM6yE5HDXTCokJBu2SNXEhEbd8.png")
+        )
+        #expect(
+            TMDBImage.sized(Self.tmdb("w500", "/uppercase.SVG"), pixels: 300)
+                == Self.tmdb("w300", "/uppercase.png")
+        )
+        #expect(TMDBImage.sized("/local.svg", pixels: 300) == "/local.svg")
+        #expect(TMDBImage.sized(Self.tmdb("original", "/x.svg"), pixels: 300) == Self.tmdb("original", "/x.svg"))
+    }
+
     @Test func otherHostsAndUnknownSizesComeBackUnchanged() {
         #expect(TMDBImage.sized("/local.svg", pixels: 300) == "/local.svg")
         #expect(TMDBImage.sized("https://example.com/a.jpg", pixels: 300) == "https://example.com/a.jpg")

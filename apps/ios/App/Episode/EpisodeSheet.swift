@@ -1,5 +1,6 @@
 import Core
 import SwiftUI
+import UIKit
 
 /// The episode modal (`episode-modal/EpisodeModal.tsx`), made native: a
 /// sheet zoomed out of its tile at the large detent with a grabber, ‹ › as
@@ -11,8 +12,10 @@ import SwiftUI
 struct EpisodeSheet: View {
     let series: Series
     let start: Episode.Ref
+    var startWithDatePicker: Bool = false
     var page: SeriesPage? = nil
     var toast: ToastCenter? = nil
+    var onStep: ((Episode.Ref) -> Void)? = nil
     var onOpenHistory: ((Int) -> Void)? = nil
     /// Provided when hosted inside our bar-clearing modal (`ClosedBottomCard` on
     /// Closed Duo, full-width bar-clearing card on Open Wide); `nil` when
@@ -31,12 +34,10 @@ struct EpisodeSheet: View {
     /// the web's directional `PageSlide` (±40 pt) between episodes.
     @State private var stepDirection: CGFloat = 1
     @State private var stepped = false
-    /// Subtle live horizontal drag feedback when swiping between episodes.
-    @State private var swipeX: CGFloat = 0
-    @State private var swipingHorizontal = false
 
     var body: some View {
-        let backdrop = EpisodeBackdrop(still: episode?.still ?? "", ink: Color(ink: series.art.backdropColor))
+        let resolved = resolvedEpisode
+        let backdrop = EpisodeBackdrop(still: resolved.episode?.still ?? "", ink: Color(ink: series.art.backdropColor))
         Group {
             if let onClose {
                 // Inside `ClosedBottomCard` / Open Wide bar-clearing modal:
@@ -44,19 +45,19 @@ struct EpisodeSheet: View {
                 // NavigationStack, so scroll gestures in `CreditsRoll` pass
                 // straight through.
                 VStack(spacing: 0) {
-                    closedBar(onClose: onClose)
-                    content
+                    closedBar(onClose: onClose, previous: resolved.episode?.previous, next: resolved.episode?.next)
+                    content(resolved: resolved)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                 .background { backdrop }
             } else {
                 NavigationStack {
-                    content
+                    content(resolved: resolved)
                         .containerBackground(.clear, for: .navigation)
                         .toolbar(removing: .title)
                         .sheetChrome()
                         .toolbar {
-                            EpisodeSteps(previous: episode?.previous, next: episode?.next) { step(to: $0) }
+                            EpisodeSteps(previous: resolved.episode?.previous, next: resolved.episode?.next) { step(to: $0) }
                             SheetClose { dismiss() }
                         }
                 }
@@ -68,80 +69,57 @@ struct EpisodeSheet: View {
                 // dismisses cleanly.
                 .presentationContentInteraction(.scrolls)
                 .presentationBackground { backdrop }
+                .overlay {
+                    if let toast {
+                        ToastOverlay(center: toast)
+                    }
+                }
             }
         }
         .task(id: current) { await load(current) }
+        .onChange(of: model.lastMutation) { _, mutation in
+            guard let mutation, mutation.seriesID == series.id,
+                  case .optimistic = mutation.stage,
+                  let active = resolvedEpisode.episode,
+                  !savingMark else { return }
+            applyEpisodeCommand(mutation.command, to: active)
+        }
         .onChange(of: page?.revision ?? 0) { _, _ in
             Task { await load(current) }
         }
         .sensoryFeedback(.selection, trigger: current)
     }
 
-    /// Horizontal-only swipe left/right to step to the next or previous episode
-    /// without interfering with vertical `CreditsRoll` scrolling or downward
-    /// sheet dismissal.
-    private var horizontalStepGesture: some Gesture {
-        DragGesture(minimumDistance: 20)
-            .onChanged { value in
-                let dx = value.translation.width
-                let dy = abs(value.translation.height)
-                if !swipingHorizontal {
-                    guard abs(dx) > 24, abs(dx) > dy * 1.6 else { return }
-                    swipingHorizontal = true
-                }
-                let hasTarget = dx < 0 ? episode?.next != nil : episode?.previous != nil
-                let resistance: CGFloat = hasTarget ? 0.35 : 0.12
-                swipeX = dx * resistance
-            }
-            .onEnded { value in
-                guard swipingHorizontal else { return }
-                swipingHorizontal = false
-                let dx = value.translation.width
-                let predicted = value.predictedEndTranslation.width
-                if (dx < -55 || predicted < -140), let next = episode?.next {
-                    withAnimation(.snappy(duration: 0.22)) { swipeX = 0 }
-                    step(to: next)
-                } else if (dx > 55 || predicted > 140), let previous = episode?.previous {
-                    withAnimation(.snappy(duration: 0.22)) { swipeX = 0 }
-                    step(to: previous)
-                } else {
-                    withAnimation(.snappy(duration: 0.22)) {
-                        swipeX = 0
-                    }
-                }
-            }
+    private func handleHorizontalDragEnded(_ translationX: CGFloat, velocityX: CGFloat) {
+        let active = resolvedEpisode.episode
+        if (translationX < -48 || velocityX < -320), let next = active?.next {
+            step(to: next)
+        } else if (translationX > 48 || velocityX > 320), let previous = active?.previous {
+            step(to: previous)
+        }
     }
 
     private func step(to target: Episode.Ref) {
-        let origin = episode?.ref ?? current
+        let origin = resolvedEpisode.episode?.ref ?? current
         let forward = (target.seasonNumber, target.episodeNumber) >= (origin.seasonNumber, origin.episodeNumber)
         stepDirection = forward ? 1 : -1
         stepped = true
         ref = target
+        onStep?(target)
     }
 
-    private func closedBar(onClose: @escaping () -> Void) -> some View {
+    private func closedBar(onClose: @escaping () -> Void, previous: Episode.Ref?, next: Episode.Ref?) -> some View {
         HStack {
-            Button(action: onClose) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 30, height: 30)
-                    .glassEffect(.regular.interactive(), in: .circle)
-                    .frame(width: 44, height: 44)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(.close))
-            .keyboardShortcut(.cancelAction)
+            CloseCircleButton(action: onClose)
+                .foregroundStyle(.white)
 
             Spacer(minLength: 0)
 
-            EpisodeStepCircles(previous: episode?.previous, next: episode?.next) { step(to: $0) }
+            EpisodeStepCircles(previous: previous, next: next) { step(to: $0) }
         }
-        .padding(.horizontal, Spacing.s12)
-        .padding(.top, closedCardDrag != nil ? Spacing.s16 : 0)
-        .frame(height: closedCardDrag != nil ? 68 : 52)
+        .padding(.horizontal, Spacing.s20)
+        .padding(.top, closedCardDrag != nil ? Spacing.s20 : Spacing.s16)
+        .padding(.bottom, Spacing.s8)
         .contentShape(.rect)
         .simultaneousGesture(
             DragGesture(minimumDistance: 8)
@@ -156,7 +134,29 @@ struct EpisodeSheet: View {
 
     private var current: Episode.Ref { ref ?? start }
 
-    @ViewBuilder private var content: some View {
+    /// Synchronously resolves the current episode on frame 0:
+    /// 1. Full loaded episode matching `current`
+    /// 2. Full disk-cached episode from `model.stored(...)`
+    /// 3. Partial episode seeded from `page.seasons[current.seasonNumber]` (still,
+    ///    title, air date, runtime, mark, record real immediately; only rating +
+    ///    guest faces + credits roll ghosted until `/episodes/:ep` lands)
+    private var resolvedEpisode: (episode: Episode?, loadingExtras: Bool) {
+        if let episode, episode.ref == current {
+            return (episode, false)
+        }
+        let screen: Screen<Episode> = model.phase == .signedIn
+            ? .memberEpisode(current, of: series.id)
+            : .episode(current, of: series.id)
+        if let cached = model.stored(screen) {
+            return (cached, false)
+        }
+        if let seeded = page?.seededEpisode(for: current) {
+            return (seeded, true)
+        }
+        return (nil, true)
+    }
+
+    @ViewBuilder private func content(resolved: (episode: Episode?, loadingExtras: Bool)) -> some View {
         let slideTransition: AnyTransition = if stepped && !reduceMotion {
             .asymmetric(
                 insertion: AnyTransition(EpisodeSlideTransition(offset: stepDirection * 40)),
@@ -167,41 +167,47 @@ struct EpisodeSheet: View {
         }
 
         ZStack {
-            if let episode {
-                EpisodeDetails(
-                    series: series,
-                    episode: episode,
-                    busy: savingMark,
-                    onToggleWatch: { toggleWatch(episode) },
-                    onSetDate: { setDate(episode, when: $0) },
-                    onSeeHistory: {
-                        if let onClose { onClose() } else { dismiss() }
-                        onOpenHistory?(episode.seasonNumber)
-                    }
-                )
-                // A step starts the new episode's credits from the top and
-                // runs the directional slide transition (web `PageSlide`).
-                .id(episode.ref)
-                .transition(slideTransition)
-            } else if failed {
+            if failed && resolved.episode == nil {
                 RetryLine(message: .episodeUnavailable) {
                     Task { await load(current) }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .transition(.opacity)
+            } else if let shown = resolved.episode {
+                EpisodeDetails(
+                    series: series,
+                    episode: shown,
+                    startWithDatePicker: startWithDatePicker && shown.ref == start && !stepped,
+                    loadingExtras: resolved.loadingExtras && !failed,
+                    busy: savingMark,
+                    onToggleWatch: { toggleWatch(shown) },
+                    onSetDate: { setDate(shown, when: $0) },
+                    onToggleSkip: { toggleSkip(shown) },
+                    onSeeHistory: {
+                        if let onClose { onClose() } else { dismiss() }
+                        onOpenHistory?(shown.seasonNumber)
+                    }
+                )
+                // A step starts the new episode's credits from the top and
+                // runs the directional slide transition (web `PageSlide`).
+                .id(shown.ref)
+                .transition(slideTransition)
             } else {
                 EpisodeDetails(series: series, episode: .placeholder)
                     .placeholderState()
                     .transition(.opacity)
             }
         }
-        .offset(x: swipeX)
-        .simultaneousGesture(horizontalStepGesture)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(.rect)
+        .gesture(
+            EpisodeHorizontalSwipe(onEnded: handleHorizontalDragEnded)
+        )
         .animation(
             stepped && !reduceMotion
                 ? .timingCurve(0.22, 1, 0.36, 1, duration: 0.28)
                 : .easeOut(duration: 0.2),
-            value: episode?.ref
+            value: resolved.episode?.ref
         )
     }
 
@@ -222,42 +228,178 @@ struct EpisodeSheet: View {
         }
     }
 
-    private func toggleWatch(_ episode: Episode) {
+    private func openEarlierEpisodes(before target: Episode.Ref, in page: SeriesPage) -> [Episode.Ref] {
+        guard page.me?.neverAskBefore != true else { return [] }
+        return page.seasons[target.seasonNumber]?.openEpisodes(before: target.episodeNumber) ?? []
+    }
+
+    private func applyEpisodeCommand(_ command: SeriesMarkCommand, to currentEpisode: Episode) {
+        var copy = currentEpisode
+        SeriesMutations.apply(command, to: &copy)
+        self.episode = copy
+    }
+
+    private func toggleWatch(_ currentEpisode: Episode) {
         guard let page, !savingMark else { return }
-        let watched = episode.mark == .watched || episode.mark == .undated
+        let watched = currentEpisode.mark.isWatched
+        let priorWhen: MarkWhen = if currentEpisode.mark == .undated {
+            .unknown
+        } else {
+            currentEpisode.record?.previousWhen ?? .now
+        }
+        let earlier = watched ? [] : openEarlierEpisodes(before: currentEpisode.ref, in: page)
+        let command: SeriesMarkCommand = watched
+            ? .unmarkEpisodes([currentEpisode.ref])
+            : .markEpisodes([.init(ref: currentEpisode.ref, when: .now)])
+        let undoCommand: SeriesMarkCommand = watched
+            ? .markEpisodes([.init(ref: currentEpisode.ref, when: priorWhen)])
+            : .unmarkEpisodes([currentEpisode.ref])
+        let prior = self.episode
+        applyEpisodeCommand(command, to: currentEpisode)
         savingMark = true
         Task {
             defer { savingMark = false }
             do {
-                if watched {
-                    _ = try await page.apply(.unmarkEpisodes([episode.ref]))
-                    toast?.show("Unmarked \(episode.code)", undoLabel: "Undo") {
-                        _ = try? await page.apply(.markEpisodes([.init(ref: episode.ref, when: .now)]))
+                _ = try await page.apply(command)
+                let undoBlock: @MainActor () async -> Void = {
+                    if let active = self.episode, active.ref == currentEpisode.ref {
+                        applyEpisodeCommand(undoCommand, to: active)
                     }
-                } else {
-                    _ = try await page.apply(.markEpisodes([.init(ref: episode.ref, when: .now)]))
-                    toast?.show("Marked \(episode.code) watched", undoLabel: "Undo") {
-                        _ = try? await page.apply(.unmarkEpisodes([episode.ref]))
-                    }
+                    _ = try? await page.apply(undoCommand)
+                    await load(currentEpisode.ref)
                 }
-                await load(episode.ref)
+                if !watched, !earlier.isEmpty {
+                    let count = earlier.count
+                    let what = MarkingCopy.episodeLabel(currentEpisode.ref, title: currentEpisode.title)
+                    toast?.show(
+                        MarkingCopy.markedMessage(what: what, when: "Just now"),
+                        undoLabel: "Undo",
+                        undo: undoBlock,
+                        extraLabel: MarkingCopy.beforeTooLabel(count: count),
+                        extra: {
+                            let items = earlier.map { SeriesMarkCommand.EpisodeMarkItem(ref: $0, when: .now) }
+                            do {
+                                _ = try await page.apply(.markEpisodes(items))
+                                toast?.show(
+                                    MarkingCopy.markedMessage(what: MarkingCopy.beforeWhat(count: count), when: "Just now"),
+                                    undoLabel: "Undo"
+                                ) {
+                                    _ = try? await page.apply(.unmarkEpisodes(earlier))
+                                    await load(currentEpisode.ref)
+                                }
+                                await load(currentEpisode.ref)
+                            } catch {
+                                toast?.show(MarkingCopy.errorMessage)
+                            }
+                        }
+                    )
+                } else {
+                    let what = MarkingCopy.episodeLabel(currentEpisode.ref, title: currentEpisode.title)
+                    let msg = watched
+                        ? MarkingCopy.unmarkedMessage(what)
+                        : MarkingCopy.markedMessage(what: what, when: "Just now")
+                    toast?.show(msg, undoLabel: "Undo", undo: undoBlock)
+                }
+                await load(currentEpisode.ref)
             } catch {
-                toast?.show("Couldn't save watch status")
+                self.episode = prior
+                toast?.show(MarkingCopy.errorMessage)
             }
         }
     }
 
-    private func setDate(_ episode: Episode, when: MarkWhen) {
+    private func setDate(_ currentEpisode: Episode, when: MarkWhen) {
         guard let page, !savingMark else { return }
+        let previousWhen: MarkWhen? = if currentEpisode.mark.isWatched {
+            currentEpisode.record?.at.map { .date(Int64($0)) } ?? .unknown
+        } else {
+            nil
+        }
+        let command: SeriesMarkCommand = .markEpisodes([.init(ref: currentEpisode.ref, when: when)])
+        let undoCommand: SeriesMarkCommand = previousWhen
+            .map { .markEpisodes([.init(ref: currentEpisode.ref, when: $0)]) }
+            ?? .unmarkEpisodes([currentEpisode.ref])
+        let prior = self.episode
+        let what = MarkingCopy.episodeLabel(currentEpisode.ref, title: currentEpisode.title)
+        let whenText = switch when {
+        case .now: "Just now"
+        case .unknown: "Don’t remember"
+        case .release: "Release dates"
+        case let .date(ms): RelativeDate.when(Date(timeIntervalSince1970: Double(ms) / 1000), now: .now, capital: true)
+        }
+        applyEpisodeCommand(command, to: currentEpisode)
         savingMark = true
         Task {
             defer { savingMark = false }
             do {
-                _ = try await page.apply(.markEpisodes([.init(ref: episode.ref, when: when)]))
-                await load(episode.ref)
-                toast?.show("Updated watch date for \(episode.code)")
+                _ = try await page.apply(command)
+                await load(currentEpisode.ref)
+                toast?.show(MarkingCopy.markedMessage(what: what, when: whenText), undoLabel: "Undo") {
+                    if let active = self.episode, active.ref == currentEpisode.ref {
+                        applyEpisodeCommand(undoCommand, to: active)
+                    }
+                    _ = try? await page.apply(undoCommand)
+                    await load(currentEpisode.ref)
+                }
             } catch {
-                toast?.show("Couldn't save watch date")
+                self.episode = prior
+                toast?.show(MarkingCopy.errorMessage)
+            }
+        }
+    }
+
+    private func toggleSkip(_ currentEpisode: Episode) {
+        guard let page, !savingMark else { return }
+        let wasSkipped = currentEpisode.mark == .skipped
+        let wasWatched = currentEpisode.mark.isWatched
+        let priorWhen: MarkWhen? = if wasWatched {
+            currentEpisode.mark == .undated ? .unknown : (currentEpisode.record?.previousWhen ?? .now)
+        } else {
+            nil
+        }
+        var commands: [SeriesMarkCommand] = []
+        var undoCommands: [SeriesMarkCommand] = []
+        if wasSkipped {
+            commands.append(.prefs(.init(unskip: [currentEpisode.code])))
+            undoCommands.append(.prefs(.init(skip: [currentEpisode.code])))
+        } else {
+            if wasWatched {
+                commands.append(.unmarkEpisodes([currentEpisode.ref]))
+            }
+            commands.append(.prefs(.init(skip: [currentEpisode.code])))
+            undoCommands.append(.prefs(.init(unskip: [currentEpisode.code])))
+            if let priorWhen {
+                undoCommands.append(.markEpisodes([.init(ref: currentEpisode.ref, when: priorWhen)]))
+            }
+        }
+        let prior = self.episode
+        var updated = currentEpisode
+        for cmd in commands {
+            SeriesMutations.apply(cmd, to: &updated)
+        }
+        self.episode = updated
+        savingMark = true
+        let what = MarkingCopy.episodeLabel(currentEpisode.ref, title: currentEpisode.title)
+        Task {
+            defer { savingMark = false }
+            do {
+                _ = try await page.applyAll(commands)
+                let msg = wasSkipped ? MarkingCopy.unskippedMessage(what) : MarkingCopy.skippedMessage(what)
+                toast?.show(msg, undoLabel: "Undo") {
+                    if let active = self.episode, active.ref == currentEpisode.ref {
+                        var restored = active
+                        for undoCmd in undoCommands {
+                            SeriesMutations.apply(undoCmd, to: &restored)
+                        }
+                        self.episode = restored
+                    }
+                    _ = try? await page.applyAll(undoCommands)
+                    await load(currentEpisode.ref)
+                }
+                await load(currentEpisode.ref)
+            } catch {
+                self.episode = prior
+                toast?.show(MarkingCopy.errorMessage)
             }
         }
     }
@@ -272,5 +414,51 @@ private struct EpisodeSlideTransition: Transition {
         content
             .offset(x: phase.isIdentity ? 0 : offset)
             .opacity(phase.isIdentity ? 1 : 0)
+    }
+}
+
+/// UIKit horizontal pan gesture (`UIGestureRecognizerRepresentable`) that only
+/// begins on predominantly horizontal drags (`|vx| > |vy| * 1.2`), so vertical
+/// `CreditsRoll` scrolling and downward sheet dismissal stay untouched while
+/// left/right swipes work reliably everywhere across Closed, Held Tall, and
+/// Open Wide episode modals.
+private struct EpisodeHorizontalSwipe: UIGestureRecognizerRepresentable {
+    let onEnded: (CGFloat, CGFloat) -> Void
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return false }
+            let v = pan.velocity(in: pan.view)
+            return abs(v.x) > abs(v.y) * 1.2
+        }
+
+        func gestureRecognizer(
+            _ gestureRecognizer: UIGestureRecognizer,
+            shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer
+        ) -> Bool {
+            // Once horizontal swipe begins, prevent nested vertical scroll views
+            // from hijacking the horizontal swipe.
+            otherGestureRecognizer is UIPanGestureRecognizer
+        }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator {
+        Coordinator()
+    }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.delegate = context.coordinator
+        pan.cancelsTouchesInView = false
+        return pan
+    }
+
+    func updateUIGestureRecognizer(_ recognizer: UIPanGestureRecognizer, context: Context) {}
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        guard recognizer.state == .ended else { return }
+        let tx = recognizer.translation(in: recognizer.view).x
+        let vx = recognizer.velocity(in: recognizer.view).x
+        onEnded(tx, vx)
     }
 }

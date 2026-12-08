@@ -48,6 +48,7 @@
               "mark": "watched",
               "record": {
                 "at": 1689801120000,
+                "source": null,
                 "text": "Watched {when}"
               },
               "runtime": "30m",
@@ -64,6 +65,7 @@
               "mark": "watched",
               "record": {
                 "at": 1689803100000,
+                "source": null,
                 "text": "Watched {when}"
               },
               "runtime": "31m",
@@ -80,6 +82,7 @@
               "mark": "unknown",
               "record": {
                 "at": null,
+                "source": null,
                 "text": "Watched · don’t remember when"
               },
               "runtime": "27m",
@@ -96,6 +99,7 @@
               "mark": "watched",
               "record": {
                 "at": 1689886680000,
+                "source": null,
                 "text": "Watched {when}"
               },
               "runtime": "30m",
@@ -121,6 +125,7 @@
           },
           "record": {
             "at": null,
+            "source": null,
             "text": "Skipped"
           },
           "runtime": "34m",
@@ -145,6 +150,7 @@
               "mark": "watched",
               "record": {
                 "at": 1689891000000,
+                "source": null,
                 "text": "Watched {when}"
               },
               "runtime": "1h 7m",
@@ -161,6 +167,7 @@
               "mark": "watched",
               "record": {
                 "at": 1735333380000,
+                "source": null,
                 "text": "Watched {when}"
               },
               "runtime": "36m",
@@ -177,6 +184,7 @@
               "mark": "watched",
               "record": {
                 "at": 1735335660000,
+                "source": null,
                 "text": "Watched {when}"
               },
               "runtime": "33m",
@@ -193,6 +201,7 @@
               "mark": "watched",
               "record": {
                 "at": 1735419120000,
+                "source": null,
                 "text": "Watched {when}"
               },
               "runtime": "40m",
@@ -209,6 +218,7 @@
               "mark": "watched",
               "record": {
                 "at": 1735421700000,
+                "source": null,
                 "text": "Watched {when}"
               },
               "runtime": "41m",

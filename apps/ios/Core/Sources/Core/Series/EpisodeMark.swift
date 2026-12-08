@@ -10,4 +10,19 @@ public enum EpisodeMark: String, OpenEnum {
     /// A mark this build doesn't know. Its raw value is no wire value: the
     /// server's own `"unknown"` is `.undated`.
     case unknown = "_unrecognised"
+
+    /// Watched with or without a watch date.
+    public var isWatched: Bool {
+        self == .watched || self == .undated
+    }
+
+    /// Aired and eligible to mark or skip.
+    public var isAired: Bool {
+        self != .unaired
+    }
+
+    /// Aired and neither watched nor skipped.
+    public var isOpen: Bool {
+        self == .open || self == .next
+    }
 }

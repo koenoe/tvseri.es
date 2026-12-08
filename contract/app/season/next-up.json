@@ -169,7 +169,12 @@
               "mark": "watched",
               "record": {
                 "at": 1751489880000,
-                "text": "Watched {when}"
+                "text": "Watched {when}",
+                "source": {
+                  "label": "Plex",
+                  "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
+                  "name": "Plex"
+                }
               },
               "runtime": "37m",
               "seasonNumber": 3,
@@ -185,7 +190,12 @@
               "mark": "watched",
               "record": {
                 "at": 1751492460000,
-                "text": "Watched {when}"
+                "text": "Watched {when}",
+                "source": {
+                  "label": "Plex",
+                  "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
+                  "name": "Plex"
+                }
               },
               "runtime": "28m",
               "seasonNumber": 3,
@@ -201,7 +211,12 @@
               "mark": "unknown",
               "record": {
                 "at": null,
-                "text": "Watched · don’t remember when"
+                "text": "Watched · don’t remember when",
+                "source": {
+                  "label": "Plex",
+                  "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
+                  "name": "Plex"
+                }
               },
               "runtime": "30m",
               "seasonNumber": 3,
@@ -217,7 +232,12 @@
               "mark": "watched",
               "record": {
                 "at": 1751752920000,
-                "text": "Watched {when}"
+                "text": "Watched {when}",
+                "source": {
+                  "label": "Plex",
+                  "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
+                  "name": "Plex"
+                }
               },
               "runtime": "34m",
               "seasonNumber": 3,

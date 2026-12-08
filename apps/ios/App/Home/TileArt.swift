@@ -2,17 +2,17 @@ import Artwork
 import SwiftUI
 
 /// A Home backdrop with its title art at the foot (the web's `TitleArt`,
-/// tile variant): the picture cropped to fill, a fade from the foot, and the
-/// logo bottom-left in its box (`TitleArt`, which writes the title when the
-/// logo is missing or fails). New this week's lead (size L) and the
-/// Premieres ticket draw it; their boards set the fade, box and insets.
+/// tile variant, `titleArtSpec.ts` + `tileInset.ts`): the picture cropped to
+/// fill, web's `from-black/72 to-transparent to-62%` fade rising from the foot,
+/// and the logo bottom-left in its held box with generous breathing room from
+/// the tile edges.
 struct TileArt: View {
     enum Style {
-        /// New this week's lead: a 56 tall box, up to 300 or 60% of the
-        /// tile wide, 16 from the foot and the side; written in title2.
+        /// New this week's lead (`tile-l`): 56 tall box, up to 300 or 60% of
+        /// the tile wide, 16 in closed/tall, 20 in open wide; written in title2.
         case lead(width: CGFloat)
-        /// A Premieres ticket: a 160 × 44 box, 16 from the side, 12 from the
-        /// foot; written in title3.
+        /// Premieres & More {genre} backdrop tiles (`tile`): `160 × 44` closed,
+        /// `200 × 48` open tall/wide (`h-12 w-50`), 16 from the edges; written in title3.
         case ticket
     }
 
@@ -21,10 +21,9 @@ struct TileArt: View {
     let title: String
     let style: Style
 
+    @Environment(\.pose) private var pose
+
     var body: some View {
-        // Filling its frame (a lead narrower than 16:9 on a small display
-        // crops rather than letterboxes); white/5 while it loads and without
-        // art, as `k-backdrop`.
         Picture(backdrop, .hero, slot: slot)
             .background(.white.opacity(0.05))
             .overlay {
@@ -32,7 +31,8 @@ struct TileArt: View {
             }
             .overlay(alignment: .bottomLeading) {
                 TitleArt(logo: logo, title: title, variant: variant, box: logoBox)
-                    .padding(.leading, Spacing.s16)
+                    .padding(.leading, sideInset)
+                    .padding(.trailing, sideInset)
                     .padding(.bottom, footInset)
             }
             .clipped()
@@ -45,33 +45,37 @@ struct TileArt: View {
         }
     }
 
-    /// The boards' shades: `linear-gradient(0deg, rgb(0 0 0 / 0.55), …0 45%)`
-    /// on the lead, `0.6 … 55%` on the ticket.
+    /// Web's `TILE_FADE`: `from-black/72 to-transparent to-62%`.
     private var fade: [Gradient.Stop] {
+        [
+            .init(color: .black.opacity(0.72), location: 0),
+            .init(color: .black.opacity(0), location: 0.62),
+        ]
+    }
+
+    private var logoBox: CGSize {
         switch style {
-        case .lead: [.init(color: .black.opacity(0.55), location: 0), .init(color: .black.opacity(0), location: 0.45)]
-        case .ticket: [.init(color: .black.opacity(0.6), location: 0), .init(color: .black.opacity(0), location: 0.55)]
+        case let .lead(width):
+            CGSize(width: min(300, width * 0.6), height: 56)
+        case .ticket:
+            pose == .closed ? CGSize(width: 170, height: 44) : CGSize(width: 200, height: 48)
         }
     }
 
-    /// The web's `tile-l` box (h-14, min(300, 60%)) and the ticket's board
-    /// box (its two logos drawn at 94 × 44 and 160 × 30: fitted in 160 × 44).
-    private var logoBox: CGSize {
+    private var sideInset: CGFloat {
         switch style {
-        case let .lead(width): CGSize(width: min(300, width * 0.6), height: 56)
-        case .ticket: CGSize(width: 160, height: 44)
+        case .lead: pose == .wide ? Spacing.s20 : Spacing.s16
+        case .ticket: Spacing.s16
         }
     }
 
     private var footInset: CGFloat {
         switch style {
-        case .lead: Spacing.s16
-        case .ticket: Spacing.s12
+        case .lead: pose == .wide ? Spacing.s20 : Spacing.s16
+        case .ticket: Spacing.s16
         }
     }
 
-    /// The written title: title2 on the lead (`tile-l`), title3 on a ticket
-    /// (the board's 诸神黄昏).
     private var variant: TitleArt.Variant {
         switch style {
         case .lead: .card

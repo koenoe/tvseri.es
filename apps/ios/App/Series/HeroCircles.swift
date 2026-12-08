@@ -4,38 +4,45 @@ import SwiftUI
 
 /// The hero's glass circles beside the ★: watched (eye), favourite (heart)
 /// and watchlist (bookmark), matching web `ActionButtons.tsx` + `CircleButton.tsx`:
-/// closed and held tall 40 pt circles 8 apart with 20 pt glyphs; open wide
-/// 48 pt circles 12 apart with 24 pt glyphs. Signed out each opens sign-in;
-/// signed in each reflects live state (`me`) with pure white ring + filled
-/// glyph when pressed, and triggers immediate optimistic actions with Undo
-/// toasts (no confirmation dialogs).
+/// uniform 48 pt glass circles across Duo poses (matching the 48 pt iOS 27
+/// top-left Back circle); 8 apart with 22 pt glyphs closed, 12 apart with 24 pt
+/// glyphs open tall & wide. Signed out each opens sign-in; signed in each
+/// reflects live state (`me`) with pure white ring + filled glyph when pressed,
+/// and triggers immediate optimistic actions with Undo toasts.
 struct HeroCircles: View {
     var seriesTitle: String = ""
+    var hasAired: Bool = true
     var me: SeriesMe? = nil
+    var loading: Bool = false
+    var locked: Bool = false
     var onToggleWholeSeries: (() -> Void)? = nil
     var onToggleFavourite: (() -> Void)? = nil
     var onToggleWatchlist: (() -> Void)? = nil
+    var onEditHistory: (() -> Void)? = nil
+    var onMarkWholeUndated: (() -> Void)? = nil
 
     @Environment(AppModel.self) private var model
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
-    @Environment(\.kitWide) private var wide
+    @Environment(\.pose) private var pose
 
     var body: some View {
-        let gap = wide ? Spacing.s12 : Spacing.s8
+        let gap = pose == .closed ? Spacing.s8 : Spacing.s12
+        let glyphSize: CGFloat = pose == .closed ? 22 : 24
         let signedIn = model.phase == .signedIn
         let allWatched = signedIn && (me?.allWatched == true)
-        let hasAired = (me?.airedCount ?? 1) > 0
+        let aired = me.map { $0.airedCount > 0 } ?? hasAired
         let favourite = signedIn && (me?.lists.favourite == true)
         let watchlist = signedIn && (me?.lists.watchlist == true)
 
+        let isDisabled = locked || loading
         GlassEffectContainer(spacing: gap) {
             HStack(spacing: gap) {
                 circle(
-                    .markWholeSeries,
+                    allWatched ? "Unmark whole series" : String(localized: .markWholeSeries),
                     systemName: allWatched ? "eye.fill" : "eye",
-                    glyphSize: wide ? 24 : 20,
+                    glyphSize: glyphSize,
                     pressed: allWatched,
-                    disabled: signedIn && !hasAired
+                    disabled: isDisabled || !aired
                 ) {
                     if !signedIn {
                         Task { await model.signIn(with: webAuthenticationSession) }
@@ -44,11 +51,18 @@ struct HeroCircles: View {
                     }
                 }
                 .sensoryFeedback(.success, trigger: allWatched)
+                .modifier(WholeSeriesEyeContextMenu(
+                    enabled: signedIn && aired && !isDisabled,
+                    onMarkUndated: onMarkWholeUndated,
+                    onEditHistory: onEditHistory
+                ))
 
                 circle(
-                    .favourite,
+                    String(localized: .favourite),
                     glyph: favourite ? .heartFilled24 : .heart24,
-                    pressed: favourite
+                    glyphSize: glyphSize,
+                    pressed: favourite,
+                    disabled: isDisabled
                 ) {
                     if !signedIn {
                         Task { await model.signIn(with: webAuthenticationSession) }
@@ -59,9 +73,11 @@ struct HeroCircles: View {
                 .sensoryFeedback(.selection, trigger: favourite)
 
                 circle(
-                    .watchlist,
+                    String(localized: .watchlist),
                     glyph: watchlist ? .bookmarkFilled24 : .bookmark24,
-                    pressed: watchlist
+                    glyphSize: glyphSize,
+                    pressed: watchlist,
+                    disabled: isDisabled
                 ) {
                     if !signedIn {
                         Task { await model.signIn(with: webAuthenticationSession) }
@@ -72,59 +88,95 @@ struct HeroCircles: View {
                 .sensoryFeedback(.selection, trigger: watchlist)
             }
         }
-        .disabled(model.isSigningIn)
+        .opacity(loading ? 0.45 : 1)
+        .modifier(GhostPulseModifier(active: loading))
+        .disabled(model.isSigningIn || loading)
     }
 
     private func circle(
-        _ title: LocalizedStringResource,
+        _ title: String,
         glyph: Glyph,
+        glyphSize: CGFloat,
         pressed: Bool,
         disabled: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
-        let size: CGFloat = wide ? 48 : 40
+        let size: CGFloat = 48
         return Button(action: action) {
-            GlyphIcon(glyph: glyph, fitting: glyph.drawn(at: wide ? 24 : 20))
+            GlyphIcon(glyph: glyph, fitting: glyph.drawn(at: glyphSize))
                 .foregroundStyle(pressed ? .white : .white.opacity(0.75))
         }
-        .buttonStyle(.glassCircle(size, roomy: wide))
+        .buttonStyle(.glassCircle(size, roomy: true))
         .overlay {
             if pressed {
                 Circle()
-                    .strokeBorder(.white, lineWidth: 1.5)
+                    .strokeBorder(.white, lineWidth: 2)
                     .frame(width: size, height: size)
                     .allowsHitTesting(false)
             }
         }
         .disabled(disabled)
-        .accessibilityLabel(Text(title))
+        .accessibilityLabel(title)
         .accessibilityAddTraits(pressed ? [.isToggle, .isSelected] : .isToggle)
     }
 
     private func circle(
-        _ title: LocalizedStringResource,
+        _ title: String,
         systemName: String,
         glyphSize: CGFloat,
         pressed: Bool,
         disabled: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
-        let size: CGFloat = wide ? 48 : 40
+        let size: CGFloat = 48
         return Button(action: action) {
             GlyphIcon(systemName: systemName, fitting: Glyph.eye24.drawn(at: glyphSize))
                 .foregroundStyle(pressed ? .white : .white.opacity(0.75))
         }
-        .buttonStyle(.glassCircle(size, roomy: wide))
+        .buttonStyle(.glassCircle(size, roomy: true))
         .overlay {
             if pressed {
                 Circle()
-                    .strokeBorder(.white, lineWidth: 1.5)
+                    .strokeBorder(.white, lineWidth: 2)
                     .frame(width: size, height: size)
                     .allowsHitTesting(false)
             }
         }
         .disabled(disabled)
-        .accessibilityLabel(Text(title))
+        .accessibilityLabel(title)
         .accessibilityAddTraits(pressed ? [.isToggle, .isSelected] : .isToggle)
+    }
+}
+
+private struct WholeSeriesEyeContextMenu: ViewModifier {
+    let enabled: Bool
+    let onMarkUndated: (() -> Void)?
+    let onEditHistory: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        if enabled, onMarkUndated != nil || onEditHistory != nil {
+            content.contextMenu {
+                if let onMarkUndated {
+                    Button("Mark whole series · I don’t remember when", systemImage: "eye.circle", action: onMarkUndated)
+                }
+                if let onEditHistory {
+                    Button("Edit watch history", systemImage: "calendar", action: onEditHistory)
+                }
+            }
+        } else {
+            content
+        }
+    }
+}
+
+private struct GhostPulseModifier: ViewModifier {
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        if active {
+            content.ghostPulse()
+        } else {
+            content
+        }
     }
 }

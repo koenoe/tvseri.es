@@ -81,9 +81,9 @@ struct CountdownCard: View {
                     .overlay {
                         LinearGradient(
                             stops: [
-                                .init(color: shade.opacity(0.96), location: 0),
-                                .init(color: shade.opacity(0.6), location: 0.45),
-                                .init(color: shade.opacity(0), location: 0.8),
+                                .init(color: shade.opacity(0.98), location: 0),
+                                .init(color: shade.opacity(0.72), location: 0.52),
+                                .init(color: shade.opacity(0), location: 0.84),
                             ],
                             startPoint: .bottom,
                             endPoint: .top

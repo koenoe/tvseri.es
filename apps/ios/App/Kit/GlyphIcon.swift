@@ -33,7 +33,7 @@ extension Glyph {
         case .userRound22: "person.crop.circle"
         case .variantBurst13: "sparkles"
         case .plus16: "plus"
-        case .variantDice16: "dice"
+        case .variantDice16: "die.face.5"
         case .external13: "arrow.up.right"
         case .chevronDown15, .chevronDown16: "chevron.down"
         case .swap16: "arrow.left.arrow.right"

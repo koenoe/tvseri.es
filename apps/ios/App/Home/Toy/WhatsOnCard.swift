@@ -12,23 +12,26 @@ struct WhatsOnCard: View {
     let label: String
 
     @Environment(\.kitWide) private var wide
+    @Environment(\.leadingPane) private var leadingPane
     @State private var current = 0
 
     var body: some View {
         if whatsOn.channels.indices.contains(current) {
             let layout = wide
-                ? AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.s40))
+                ? AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.foldGap))
                 : AnyLayout(VStackLayout(spacing: Spacing.s16))
+            let wideLeading = leadingPane.map { max(280, $0 - Spacing.cardPadLarge) } ?? 400
             ToyPanel {
                 layout {
                     WhatsOnScreen(channel: whatsOn.channels[current])
-                        .frame(maxWidth: wide ? 440 : .infinity)
+                        .frame(maxWidth: wide ? wideLeading : .infinity)
                         .frame(height: 300)
                     remote
                 }
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(label)
+            .sensoryFeedback(.selection, trigger: current)
         }
     }
 

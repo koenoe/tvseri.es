@@ -15,24 +15,24 @@ const IMDB_URL = 'https://www.imdb.com/title/';
  * every width: it reads with the rating, not as a line of its own.
  */
 const VALUE =
-  'block font-semibold text-[20px] leading-5 tabular-nums md:text-[24px] md:leading-[22px]';
-const VOTES = 'mt-0.5 block text-caption/none text-white/60 tabular-nums';
+  'block font-semibold text-[24px] leading-6 tabular-nums md:text-[28px] md:leading-[26px]';
+const VOTES = 'mt-0.5 block text-meta/none text-white/60 tabular-nums';
 /**
  * The value's line, at least as wide as the placeholder's bar, so the
  * buttons beside the badge sit where they will (a rated or unrated badge)
  */
-const VALUE_LINE = 'flex min-w-[60px] items-baseline gap-1 md:min-w-[65px]';
-const BADGE = 'inline-flex items-center gap-2.5';
-const STAR = 'size-[22px] shrink-0 md:size-6';
-const OUT_OF = 'text-body-sm/none text-white/60';
+const VALUE_LINE = 'flex min-w-[72px] items-baseline gap-1 md:min-w-[80px]';
+const BADGE = 'inline-flex items-center gap-3';
+const STAR = 'size-[26px] shrink-0 md:size-[28px]';
+const OUT_OF = 'text-[15px] leading-none text-white/60 md:text-body/none';
 const RATED_STAR = `${STAR} text-[#fde047]`;
 // contrast-exempt: the greyed-out star, decorative
 const UNRATED_STAR = `${STAR} text-white/40`;
 const RATED_BADGE = `${BADGE} text-white`;
 const UNRATED_BADGE = `${BADGE} text-white/60 transition-colors hover:text-white/80`;
-const STAR_GHOST = `size-[22px] rounded-full md:size-6 ${GHOST_FILL}`;
-const VALUE_GHOST = `h-5 w-[60px] rounded-4 md:h-[22px] md:w-[65px] ${GHOST_FILL}`;
-const VOTES_GHOST = `h-2 w-9 rounded-4 ${GHOST_FILL}`;
+const STAR_GHOST = `size-[26px] rounded-full md:size-[28px] ${GHOST_FILL}`;
+const VALUE_GHOST = `h-6 w-[72px] rounded-4 md:h-[26px] md:w-[80px] ${GHOST_FILL}`;
+const VOTES_GHOST = `h-2 w-10 rounded-4 ${GHOST_FILL}`;
 
 const imdbHref = (imdbId: string) => `${IMDB_URL}${imdbId}/`;
 
@@ -127,7 +127,7 @@ export function ImdbRatingSkeleton() {
   return (
     <span
       aria-hidden="true"
-      className="inline-flex animate-ghost items-center gap-2.5"
+      className="inline-flex animate-ghost items-center gap-3"
       data-placeholder="imdb"
     >
       <span className={STAR_GHOST} />

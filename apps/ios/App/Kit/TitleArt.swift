@@ -40,6 +40,7 @@ struct TitleArt: View {
 
     /// The logo that failed, so a new one gets its own try.
     @State private var failedLogo: String?
+    @Environment(\.redactionReasons) private var redaction
 
     init(logo: String, title: String, variant: Variant, box: CGSize, lines: Int? = nil, centred: Bool = false, onLoad: ((CGSize) -> Void)? = nil) {
         self.centred = centred
@@ -52,10 +53,10 @@ struct TitleArt: View {
     }
 
     var body: some View {
-        if logo.isEmpty, variant == .hero {
-            // When TMDB has no logo at all, let the display title span the
-            // column (web `TitleArt.tsx` / `SlideBody.tsx`) instead of
-            // squeezing it into a logo box.
+        if logo.isEmpty, variant == .hero, redaction.isEmpty {
+            // When TMDB has no logo at all (and not a redacted placeholder),
+            // let the display title span the column (web `TitleArt.tsx` /
+            // `SlideBody.tsx`) instead of squeezing it into a logo box.
             Text(title)
                 .kitFont(variant.token)
                 .foregroundStyle(.white)

@@ -8,7 +8,6 @@ import SwiftUI
 /// 24 in and 20 down, with "Open …" 24 from the foot; closed and held tall
 /// it all stacks, the button last.
 struct FactSlide: View {
-    let label: String
     let fact: Home.Feature.DidYouKnow.Fact
     /// Room under the button for the dots, closed and held tall.
     let dotsRoom: CGFloat
@@ -17,7 +16,6 @@ struct FactSlide: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s8) {
-            FeatureLabel(title: label, glyph: Home.Feature.Kind.didYouKnow.labelGlyph)
             HStack(alignment: .firstTextBaseline, spacing: Spacing.s12) {
                 Text(verbatim: fact.value)
                     .kitFont(.numeralXL)
@@ -39,7 +37,6 @@ struct FactSlide: View {
         }
         .frame(maxWidth: pose == .wide ? 600 : .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(.horizontal, Spacing.s24)
-        .padding(.top, Spacing.s20)
         .padding(.bottom, Spacing.s24 + dotsRoom)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }

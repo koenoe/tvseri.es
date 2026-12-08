@@ -16,41 +16,63 @@ struct FocusTile: View {
     /// Open wide, beside two tiles: the still fills the tile's free height.
     var tall = false
 
+    @Environment(\.pose) private var pose
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            still
-                .stillAnchor()
-            VStack(alignment: .leading, spacing: Spacing.s8) {
-                HStack(spacing: Spacing.iconGap) {
-                    Circle().fill(Color.cyan).frame(width: 6, height: 6)
-                    Text(verbatim: "Next up · \(focus.episode.code)")
-                        .kitFont(.overline)
-                        .textCase(.uppercase)
-                        .foregroundStyle(Color.cyan)
+        Group {
+            if isHorizontal {
+                FoldPanes(stackSpacing: 0) {
+                    still
+                        .stillAnchor()
+                } trailing: {
+                    details
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                Text(focus.episode.title)
-                    .kitFont(.title3)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                if !overview.isEmpty {
-                    Text(overview)
-                        .kitFont(.bodySm)
-                        .foregroundStyle(.white.opacity(0.8))
-                        .lineLimit(tall ? 3 : 2)
-                }
-                EpisodeMeta(date: focus.episode.airDateText, runtime: focus.episode.runtime)
-                if !focus.left.isEmpty {
-                    Text(focus.left)
-                        .kitFont(.meta)
-                        .monospacedDigit()
-                        .foregroundStyle(.white.opacity(0.8))
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    still
+                        .stillAnchor()
+                    details
                 }
             }
-            .multilineTextAlignment(.leading)
-            .padding(Spacing.cardPad)
         }
         .tileSurface(number: focus.episode.episodeNumber)
         .accessibilityElement(children: .combine)
+    }
+
+    private var isHorizontal: Bool {
+        pose == .wide && !tall
+    }
+
+    private var details: some View {
+        VStack(alignment: .leading, spacing: Spacing.s8) {
+            HStack(spacing: Spacing.iconGap) {
+                Circle().fill(Color.cyan).frame(width: 6, height: 6)
+                Text(verbatim: "Next up · \(focus.episode.code)")
+                    .kitFont(.overline)
+                    .textCase(.uppercase)
+                    .foregroundStyle(Color.cyan)
+            }
+            Text(focus.episode.title)
+                .kitFont(.title3)
+                .foregroundStyle(.white)
+                .lineLimit(1)
+            if !overview.isEmpty {
+                Text(overview)
+                    .kitFont(.bodySm)
+                    .foregroundStyle(.white.opacity(0.8))
+                    .lineLimit(tall ? 3 : 2)
+            }
+            EpisodeMeta(date: focus.episode.airDateText, runtime: focus.episode.runtime)
+            if !focus.left.isEmpty {
+                Text(focus.left)
+                    .kitFont(.meta)
+                    .monospacedDigit()
+                    .foregroundStyle(.white.opacity(0.8))
+            }
+        }
+        .multilineTextAlignment(.leading)
+        .padding(isHorizontal ? Spacing.cardPadLarge : Spacing.cardPad)
     }
 
     /// The tile's overview, else the Focus answer's own (older answers).
@@ -73,9 +95,12 @@ struct FocusTile: View {
                 .overlay { StillFade() }
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: 12, topTrailingRadius: 12))
         } else {
+            let stillShape = isHorizontal
+                ? UnevenRoundedRectangle(topLeadingRadius: 12, bottomLeadingRadius: 12)
+                : UnevenRoundedRectangle(topLeadingRadius: 12, topTrailingRadius: 12)
             Picture(focus.episode.still, .still, standIn: standIn, slot: .card)
                 .overlay { StillFade() }
-                .clipShape(UnevenRoundedRectangle(topLeadingRadius: 12, topTrailingRadius: 12))
+                .clipShape(stillShape)
         }
     }
 }

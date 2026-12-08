@@ -1,299 +1,940 @@
+import Artwork
 import Core
 import SwiftUI
 
-/// Native Watch History editor matching web's `HistorySheet.tsx`:
-/// - Dark tinted series ground (`color-mix(75% page, black)`)
-/// - Pinned `Watch history` bar + live `ProgressSubheader`
-/// - Show row (`{title} · {watched} of {aired}`, Date button, `Mark all watched` / `Unmark all`)
-/// - Web's 3-mode dark capsule (`Tap marks` / `Up to here` / `Tap sets a date`) + `? Legend`
-/// - `bg-white/4` `rounded-16` season cards with web `MarkChip`s (`E01`, `E02`…),
-///   calendar + `Mark season` toggle, and inline `DetailLine` on tap
+/// Native Watch History editor matching web (`HistorySheet.tsx` + `SheetTop.tsx`):
+/// - Full-screen cover on the editor surface (`color-mix(97% show ink, white)`)
+/// - Title is `"Watch history"` inline with leading Close only (no `⋯` menu)
+/// - Top chrome matches web: live progress track + counts, whole-series bar
+///   (`series.title · N of M watched`, calendar date button, `Mark all watched`
+///   / `Unmark all` pill), segmented 3-mode picker + `? Legend` button + hint
+/// - **Open wide (`pose == .wide`):** two **independent** vertical `VStack`
+///   columns split at `leadingPane` with the 40 pt fold gap (even seasons left,
+///   odd seasons right) so expanding an inline date picker in one column never
+///   stretches or pushes cards in the opposite column.
+/// - **Closed & Held tall:** single-column stack.
 struct WatchHistorySheet: View {
-    enum Mode: String, CaseIterable, Identifiable {
-        case mark
-        case upTo
-        case date
-
-        var id: Self { self }
-
-        var label: String {
-            switch self {
-            case .mark: "Tap marks"
-            case .upTo: "Up to here"
-            case .date: "Tap sets a date"
-            }
-        }
-
-        var hint: String {
-            switch self {
-            case .mark: "Tap toggles watched · tap again to view details, date or skip"
-            case .upTo: "Tap picks the last episode you saw and marks everything before it"
-            case .date: "Tap an episode to pick when you watched it"
-            }
-        }
-    }
-
-    private enum DateScope {
-        case episode(SeriesHistory.EpisodeItem, season: Int)
-        case season(SeriesHistory.SeasonGroup)
-        case all
-    }
-
-    private struct UpToTarget: Identifiable {
+    private struct UpToTarget: Identifiable, Hashable {
         let id = UUID()
         let ref: Episode.Ref
+    }
+
+    private enum UnmarkScopeTarget: Equatable {
+        case all
+        case season(number: Int, name: String)
+
+        var seasonNumber: Int? {
+            switch self {
+            case .all: nil
+            case let .season(number, _): number
+            }
+        }
+
+        var dialogTitle: String {
+            switch self {
+            case .all: "Unmark all episodes?"
+            case let .season(_, name): "Unmark \(name)?"
+            }
+        }
+
+        var actionTitle: String {
+            switch self {
+            case .all: "Unmark all"
+            case .season: "Unmark season"
+            }
+        }
+    }
+
+    private enum InlineDateTarget: Equatable {
+        case episode(season: Int, code: String)
+        case episodeRun(season: Int, refs: [Episode.Ref], rangeText: String)
+        case season(Int)
+        case all
     }
 
     let page: SeriesPage
     let series: Series
     var initialSeason: Int? = nil
     let toast: ToastCenter
+    /// True when presented as a native `.sheet` on Open Tall / Portrait
+    /// (opens at `.medium` Liquid Glass and fades to the show's backdrop ink
+    /// on scroll/expansion to `.large`, matching Cast & crew).
+    var asSheet = false
     let onClose: () -> Void
 
     @Environment(\.pose) private var pose
-    @Environment(\.kitWide) private var kitWide
-    @State private var mode: Mode = .mark
+    @Environment(\.leadingPane) private var leadingPane
+    @AppStorage("tvseries.historySheet.mode") private var mode: HistoryEditMode = .mark
     @State private var showLegend = false
-    @State private var history: SeriesHistory?
+    @State private var detent: PresentationDetent = .medium
     @State private var failed = false
     @State private var busyCodes: Set<String> = []
     @State private var busyScope = false
     @State private var selectedBySeason: [Int: String] = [:]
-    @State private var dateScope: DateScope?
-    @State private var pickingCustomDate = false
-    @State private var customDate = Date.now
-    @State private var upToTarget: UpToTarget?
+    @State private var beforeAskTarget: Episode.Ref?
+    @State private var inlineDate: InlineDateTarget?
+    @State private var navUpToTarget: UpToTarget?
+    @State private var sheetUpToTarget: UpToTarget?
+    @State private var pendingUnmarkScope: UnmarkScopeTarget?
+    @State private var confirmingUnmarkScope = false
+    @State private var isPainting = false
     @State private var hapticTick = 0
 
-    var body: some View {
-        let ground = Color(ink: series.art.backdropColor).mix(with: .black, by: 0.25, in: .device)
-        NavigationStack {
-            VStack(spacing: 0) {
-                if let progress = page.me?.progress {
-                    progressSubheader(progress)
-                }
+    private var history: SeriesHistory? { page.history }
 
-                Group {
-                    if let history {
-                        editorBody(history, ground: ground)
-                    } else if failed {
-                        RetryLine(message: .episodeUnavailable) {
-                            Task { await loadHistory() }
-                        }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    } else {
-                        ProgressView()
-                            .tint(.white)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    var body: some View {
+        // Exact board `--k-editor-surface`: color-mix(in srgb, var(--k-show-ink) 97%, white)
+        let ground = Color(ink: series.art.backdropColor).mix(with: .white, by: 0.03, in: .device)
+
+        NavigationStack {
+            Group {
+                if let history {
+                    editorBody(history, ground: ground)
+                } else if failed {
+                    RetryLine(message: .episodeUnavailable) {
+                        Task { await loadHistory() }
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    loadingBody
                 }
             }
-            .background(ground.ignoresSafeArea())
+            .containerBackground(asSheet ? AnyShapeStyle(.clear) : AnyShapeStyle(ground), for: .navigation)
+            .background {
+                if !asSheet {
+                    ground.ignoresSafeArea()
+                }
+            }
             .navigationTitle("Watch history")
             .toolbarTitleDisplayMode(.inline)
             .sheetChrome()
             .toolbar {
                 SheetClose(action: onClose)
             }
+            .navigationDestination(item: $navUpToTarget) { target in
+                ScrollView {
+                    UpToPanelBody(
+                        page: page,
+                        series: series,
+                        initialTarget: target.ref,
+                        defaultWhen: .now,
+                        horizontalPadding: pose == .tall ? Spacing.s24 : Spacing.s20,
+                        toast: toast
+                    ) {
+                        navUpToTarget = nil
+                        Task { await loadHistory(force: true) }
+                    }
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollIndicators(.hidden)
+                .containerBackground(AnyShapeStyle(ground), for: .navigation)
+                .navigationTitle("Which episode did you watch last?")
+                .toolbarTitleDisplayMode(.inline)
+                .sheetChrome()
+            }
         }
         .preferredColorScheme(.dark)
+        .modifier(WatchHistorySheetPresentation(asSheet: asSheet, ground: ground, detent: $detent))
+        .overlay {
+            ToastOverlay(center: toast)
+        }
+        .confirmationDialog(
+            pendingUnmarkScope?.dialogTitle ?? "",
+            isPresented: $confirmingUnmarkScope,
+            titleVisibility: .visible
+        ) {
+            if let target = pendingUnmarkScope {
+                Button(target.actionTitle, role: .destructive) {
+                    pendingUnmarkScope = nil
+                    runUnmarkScope(season: target.seasonNumber)
+                }
+            }
+            Button("Cancel", role: .cancel) {
+                pendingUnmarkScope = nil
+            }
+        }
         .sensoryFeedback(.selection, trigger: hapticTick)
+        .sensoryFeedback(.selection, trigger: mode)
+        .sensoryFeedback(.selection, trigger: inlineDate != nil) { _, open in open }
         .task { await loadHistory() }
-        .sheet(item: $upToTarget) { target in
+        .sheet(item: $sheetUpToTarget) { target in
             UpToSheet(
                 page: page,
                 series: series,
                 initialTarget: target.ref,
+                defaultWhen: .now,
                 toast: toast
             ) {
-                upToTarget = nil
+                sheetUpToTarget = nil
                 Task { await loadHistory(force: true) }
             }
         }
-        .confirmationDialog(
-            dateDialogTitle,
-            isPresented: Binding(
-                get: { dateScope != nil && !pickingCustomDate },
-                set: { if !$0 && !pickingCustomDate { dateScope = nil } }
-            ),
-            titleVisibility: .visible
-        ) {
-            dateDialogActions
-        }
-        .sheet(isPresented: $pickingCustomDate, onDismiss: { dateScope = nil }) {
-            customDateSheet
-        }
     }
 
-    // MARK: - Pinned progress subheader
+    // MARK: - Top progress, whole-series bar, and mode strip (web `SheetTop.tsx`)
 
-    private func progressSubheader(_ progress: SeriesMe.Progress) -> some View {
-        VStack(spacing: 0) {
+    @ViewBuilder
+    private var progressSubheader: some View {
+        if let progress = page.me?.progress {
             ProgressLineLayout {
                 MemberProgressTrack(progress: progress)
-                MemberProgressCaption(progress: progress, showChevron: false)
+                MemberProgressPercent(percent: progress.percent)
+                MemberProgressCaption(progress: progress, includePercent: false, showChevron: false)
             }
-            .frame(maxWidth: kitWide ? 640 : .infinity, alignment: .leading)
-            .padding(.horizontal, Spacing.page)
-            .padding(.top, Spacing.s8)
-            .padding(.bottom, Spacing.s12)
-
-            Rectangle()
-                .fill(.white.opacity(0.08))
-                .frame(height: 0.5)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            VStack(alignment: .leading, spacing: Spacing.s8) {
+                Ghost(shape: Capsule()).frame(height: 4)
+                Ghost(shape: Capsule()).frame(width: 170, height: 14)
+            }
+            .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+            .ghostPulse()
         }
-        .frame(maxWidth: .infinity)
     }
 
-    // MARK: - Main body
+    private func wholeSeriesCard(_ history: SeriesHistory) -> some View {
+        let allComplete = history.isComplete
+        let openRefs = history.openEpisodes(inSeason: nil)
+        let nothingOpen = openRefs.isEmpty
+
+        return VStack(alignment: .leading, spacing: Spacing.s8) {
+            HStack(spacing: Spacing.s8) {
+                HStack(spacing: 0) {
+                    Text(series.title)
+                        .kitFont(.bodySm, weight: .semibold)
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                    Text(verbatim: " · \(history.watchedCount) of \(history.airedCount) watched")
+                        .kitFont(.meta)
+                        .monospacedDigit()
+                        .foregroundStyle(.white.opacity(0.6))
+                        .lineLimit(1)
+                }
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+
+                Button {
+                    withAnimation(.snappy(duration: 0.25)) {
+                        inlineDate = inlineDate == .all ? nil : .all
+                    }
+                } label: {
+                    GlyphIcon(glyph: .calendar13, size: 15)
+                        .foregroundStyle(.white)
+                        .frame(width: 32, height: 32)
+                        .background(.white.opacity(0.08), in: .circle)
+                        .overlay {
+                            Circle().strokeBorder(.white.opacity(0.16), lineWidth: 1)
+                        }
+                        .padding(.vertical, 6)
+                        .contentShape(.rect)
+                        .padding(.vertical, -6)
+                }
+                .buttonStyle(.plain)
+                .disabled(nothingOpen || busyScope)
+                .opacity(nothingOpen ? 0.3 : 1)
+                .accessibilityLabel("When did you watch \(series.title)?")
+
+                Button {
+                    if history.allAiredSkipped {
+                        toast.show(MarkingCopy.allSkippedMessage())
+                    } else if allComplete {
+                        pendingUnmarkScope = .all
+                        confirmingUnmarkScope = true
+                    } else {
+                        runMarkScope(season: nil, when: .now)
+                    }
+                } label: {
+                    HStack(spacing: Spacing.s6) {
+                        GlyphIcon(
+                            systemName: allComplete ? "eye.fill" : "eye",
+                            size: 14,
+                            weight: .medium
+                        )
+                        .accessibilityHidden(true)
+                        Text(allComplete ? "Unmark all" : (pose == .closed ? "Mark all" : "Mark all watched"))
+                            .kitFont(.caption, weight: .medium)
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.leading, 10)
+                    .padding(.trailing, 14)
+                    .frame(height: 32)
+                    .background(.white.opacity(0.08), in: .capsule)
+                    .overlay {
+                        Capsule().strokeBorder(.white.opacity(0.16), lineWidth: 1)
+                    }
+                    .padding(.vertical, 6)
+                    .contentShape(.rect)
+                    .padding(.vertical, -6)
+                }
+                .buttonStyle(.plain)
+                .disabled(history.airedCount == 0 || busyScope)
+                .opacity(history.airedCount == 0 ? 0.3 : 1)
+                .accessibilityLabel(allComplete ? "Unmark the whole series" : "Mark the whole series watched")
+            }
+            .frame(minHeight: 44)
+
+            if inlineDate == .all {
+                InlineDatePanel(
+                    title: "When did you watch \(series.title)?",
+                    subtitle: "One date for all \(openRefs.count) open episodes",
+                    isBulk: true,
+                    isWatched: history.watchedCount > 0,
+                    allowSkip: false,
+                    wideSplit: pose == .wide,
+                    onPickWhen: { when in
+                        inlineDate = nil
+                        applyScopeDate(season: nil, history: history, when: when)
+                    },
+                    onToggleSkip: {},
+                    onUnmark: {
+                        inlineDate = nil
+                        pendingUnmarkScope = .all
+                        confirmingUnmarkScope = true
+                    },
+                    onCancel: {
+                        withAnimation(.snappy(duration: 0.22)) { inlineDate = nil }
+                    }
+                )
+                .transition(.opacity)
+            }
+        }
+        .padding(.horizontal, Spacing.s16)
+        .padding(.vertical, Spacing.s8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private var legendToggleButton: some View {
+        Button {
+            withAnimation(.snappy(duration: 0.22)) {
+                showLegend.toggle()
+            }
+        } label: {
+            HStack(spacing: Spacing.s6) {
+                Image(systemName: "questionmark.circle")
+                    .font(.system(size: 14, weight: .medium))
+                Text("Legend")
+                    .kitFont(.bodySm, weight: .medium)
+            }
+            .foregroundStyle(showLegend ? .white : .white.opacity(0.7))
+            .padding(.horizontal, Spacing.s12 - Spacing.s2)
+            .frame(height: 32)
+            .background(showLegend ? .white.opacity(0.1) : .clear, in: RoundedRectangle(cornerRadius: 8))
+            .padding(.vertical, 6)
+            .contentShape(.rect)
+            .padding(.vertical, -6)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(showLegend ? "Hide legend" : "Show legend")
+    }
+
+    private func modeStrip(disabled: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s8) {
+            if pose == .closed {
+                Picker("Edit mode", selection: $mode) {
+                    ForEach(HistoryEditMode.allCases) { item in
+                        Text(item.label).tag(item)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .disabled(disabled)
+                .onChange(of: mode) { _, _ in
+                    inlineDate = nil
+                }
+
+                HStack(alignment: .top, spacing: Spacing.s8) {
+                    Text(mode.hint)
+                        .kitFont(.caption)
+                        .foregroundStyle(.white.opacity(0.6))
+                        .lineLimit(2, reservesSpace: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    legendToggleButton
+                        .disabled(disabled)
+                }
+            } else {
+                HStack(spacing: Spacing.s16) {
+                    Picker("Edit mode", selection: $mode) {
+                        ForEach(HistoryEditMode.allCases) { item in
+                            Text(item.label).tag(item)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(maxWidth: 420)
+                    .disabled(disabled)
+                    .onChange(of: mode) { _, _ in
+                        inlineDate = nil
+                    }
+
+                    Spacer(minLength: 0)
+
+                    legendToggleButton
+                        .disabled(disabled)
+                }
+
+                Text(mode.hint)
+                    .kitFont(.caption)
+                    .foregroundStyle(.white.opacity(0.6))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    // MARK: - Immediate loading skeleton (zero spinner flash, matches real chrome)
+
+    private var loadingBody: some View {
+        let wide = pose == .wide
+        let placeholderSeasons = series.seasons.isEmpty
+            ? [Series.SeasonOption(name: "Season 1", number: 1, sub: "10 episodes")]
+            : series.seasons
+
+        return ScrollView {
+            VStack(alignment: .leading, spacing: wide ? Spacing.s20 : Spacing.s16) {
+                progressSubheader
+
+                HStack(spacing: Spacing.s8) {
+                    Text(series.title)
+                        .kitFont(.bodySm, weight: .semibold)
+                        .foregroundStyle(.white)
+                    Ghost(shape: Capsule()).frame(width: 90, height: 14)
+                    Spacer(minLength: 0)
+                    Ghost(shape: Circle()).frame(width: 32, height: 32)
+                    Ghost(shape: Capsule()).frame(width: pose == .closed ? 80 : 126, height: 32)
+                }
+                .frame(minHeight: 44)
+                .padding(.horizontal, Spacing.s16)
+                .padding(.vertical, Spacing.s8)
+                .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 16))
+                .ghostPulse()
+
+                modeStrip(disabled: true)
+
+                if wide {
+                    let left = placeholderSeasons.enumerated().filter { $0.offset.isMultiple(of: 2) }.map(\.element)
+                    let right = placeholderSeasons.enumerated().filter { !$0.offset.isMultiple(of: 2) }.map(\.element)
+                    HStack(alignment: .top, spacing: Spacing.foldGap) {
+                        VStack(alignment: .leading, spacing: Spacing.s24) {
+                            ForEach(left) { season in
+                                seasonCardGhost(name: season.name)
+                            }
+                        }
+                        .frame(width: leadingPane, alignment: .top)
+
+                        VStack(alignment: .leading, spacing: Spacing.s24) {
+                            ForEach(right) { season in
+                                seasonCardGhost(name: season.name)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .top)
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: Spacing.s16) {
+                        ForEach(placeholderSeasons) { season in
+                            seasonCardGhost(name: season.name)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, Spacing.page)
+            .padding(.top, Spacing.s12)
+            .padding(.bottom, Spacing.s48)
+        }
+        .scrollIndicators(.hidden)
+    }
+
+    private func seasonCardGhost(name: String) -> some View {
+        let chipColumns = Array(repeating: GridItem(.flexible(), spacing: Spacing.s8), count: 5)
+        return VStack(alignment: .leading, spacing: Spacing.s8) {
+            HStack(spacing: Spacing.s8) {
+                Text(name)
+                    .kitFont(.bodySm, weight: .semibold)
+                    .foregroundStyle(.white)
+                Ghost(shape: Capsule()).frame(width: 48, height: 14)
+                Spacer(minLength: Spacing.s4)
+                Ghost(shape: Circle()).frame(width: 32, height: 32)
+                Ghost(shape: Capsule()).frame(width: pose == .closed ? 76 : 112, height: 32)
+            }
+            .frame(minHeight: 44)
+
+            LazyVGrid(columns: chipColumns, spacing: Spacing.s8) {
+                ForEach(0..<10, id: \.self) { _ in
+                    Ghost(shape: RoundedRectangle(cornerRadius: 9))
+                        .frame(height: 30)
+                }
+            }
+            .padding(.vertical, Spacing.s6)
+        }
+        .padding(.top, Spacing.s8)
+        .padding(.horizontal, Spacing.s16)
+        .padding(.bottom, Spacing.s16)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 16))
+        .ghostPulse()
+        .accessibilityHidden(true)
+    }
+
+    // MARK: - Independent two-display masonry (Open Wide) & single column (Closed / Tall)
 
     private func editorBody(_ history: SeriesHistory, ground: Color) -> some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: pose == .closed ? Spacing.s12 : Spacing.s24) {
-                    sheetTop(history, ground: ground)
+        let wide = pose == .wide
 
-                    ForEach(history.seasons) { season in
-                        seasonCard(season, ground: ground)
-                            .id(season.seasonNumber)
+        return ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: wide ? Spacing.s20 : Spacing.s16) {
+                    progressSubheader
+
+                    wholeSeriesCard(history)
+
+                    modeStrip()
+
+                    if showLegend {
+                        legendBox(ground: ground)
+                            .transition(.opacity)
+                    }
+
+                    // Independent 2-column masonry open wide: expanding an inline
+                    // date panel in one column never stretches or shifts the other.
+                    if wide {
+                        let leftSeasons = history.seasons.enumerated().filter { $0.offset.isMultiple(of: 2) }.map(\.element)
+                        let rightSeasons = history.seasons.enumerated().filter { !$0.offset.isMultiple(of: 2) }.map(\.element)
+                        HStack(alignment: .top, spacing: Spacing.foldGap) {
+                            VStack(alignment: .leading, spacing: Spacing.s24) {
+                                ForEach(leftSeasons) { season in
+                                    seasonCard(season, ground: ground)
+                                        .id(season.seasonNumber)
+                                }
+                            }
+                            .frame(width: leadingPane, alignment: .top)
+
+                            VStack(alignment: .leading, spacing: Spacing.s24) {
+                                ForEach(rightSeasons) { season in
+                                    seasonCard(season, ground: ground)
+                                        .id(season.seasonNumber)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .top)
+                        }
+                    } else {
+                        VStack(alignment: .leading, spacing: Spacing.s16) {
+                            ForEach(history.seasons) { season in
+                                seasonCard(season, ground: ground)
+                                    .id(season.seasonNumber)
+                            }
+                        }
                     }
 
                     if history.neverAskBefore {
                         neverAskNote
                     }
                 }
-                .frame(maxWidth: kitWide ? 640 : .infinity, alignment: .leading)
-                .frame(maxWidth: .infinity)
                 .padding(.horizontal, Spacing.page)
-                .padding(.top, pose == .closed ? Spacing.s12 : Spacing.s16)
+                .padding(.top, Spacing.s12)
                 .padding(.bottom, Spacing.s48)
             }
             .scrollIndicators(.hidden)
+            .scrollDisabled(isPainting)
             .onAppear {
-                if let initialSeason {
+                if let initialSeason,
+                   initialSeason != history.seasons.first?.seasonNumber {
                     proxy.scrollTo(initialSeason, anchor: .top)
                 }
             }
         }
     }
 
-    // MARK: - SheetTop (Show row + 3-mode pill + Legend)
+    // MARK: - Season card (`Show-history-episode.dc.html`)
 
-    private func sheetTop(_ history: SeriesHistory, ground: Color) -> some View {
-        let allComplete = history.airedCount > 0 && history.watchedCount >= history.airedCount
-        let nothingOpen = history.airedCount == 0 || history.watchedCount >= history.airedCount
+    private func seasonCard(_ season: SeriesHistory.SeasonGroup, ground: Color) -> some View {
+        let nextUp = page.me?.nextUp
+        let selectedCode = selectedBySeason[season.seasonNumber]
+        let selectedEpisode = selectedCode.flatMap { code in
+            season.episodes.first { $0.code == code }
+        }
+        let inlineEpisode: SeriesHistory.EpisodeItem? = if case let .episode(s, code) = inlineDate, s == season.seasonNumber {
+            season.episodes.first { $0.code == code }
+        } else {
+            nil
+        }
+        let inlineRun: (refs: [Episode.Ref], rangeText: String)? = if case let .episodeRun(s, refs, text) = inlineDate, s == season.seasonNumber {
+            (refs, text)
+        } else {
+            nil
+        }
+        let inlineSeasonDate = inlineDate == .season(season.seasonNumber)
+        var highlightedCodes: Set<String> = []
+        if let inlineEpisode { highlightedCodes.insert(inlineEpisode.code) }
+        if let inlineRun {
+            highlightedCodes.formUnion(inlineRun.refs.map(\.code))
+        }
 
-        return VStack(alignment: .leading, spacing: pose == .closed ? Spacing.s12 : Spacing.s16) {
-            // Show row (`ShowRow` in SheetTop.tsx)
+        return VStack(alignment: .leading, spacing: Spacing.s8) {
+            // 44 pt header row: Season N, count, bordered 32×32 calendar button, bordered Season toggle
             HStack(spacing: Spacing.s8) {
-                HStack(spacing: Spacing.s4) {
-                    Text(series.title)
-                        .kitFont(.bodySm, weight: .semibold)
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                    Text(verbatim: "· \(history.watchedCount) of \(history.airedCount)")
-                        .kitFont(.bodySm)
-                        .monospacedDigit()
-                        .foregroundStyle(.white.opacity(0.6))
-                        .lineLimit(1)
-                }
+                Text(season.name)
+                    .kitFont(.bodySm, weight: .semibold)
+                    .foregroundStyle(.white)
+                Text(verbatim: "\(season.watchedCount) of \(season.airedCount)")
+                    .kitFont(.meta)
+                    .monospacedDigit()
+                    .foregroundStyle(.white.opacity(0.6))
                 Spacer(minLength: Spacing.s4)
-                SheetDateButton(
-                    label: "When did you watch \(series.title)?",
-                    disabled: nothingOpen || busyScope
-                ) {
-                    dateScope = .all
-                }
-                SheetToggleButton(
-                    title: allComplete ? "Unmark all" : (pose == .closed ? "Mark all" : "Mark all watched"),
-                    pressed: allComplete,
-                    size: pose == .closed ? .sm : .md,
-                    disabled: history.airedCount == 0 || busyScope
-                ) {
-                    if allComplete {
-                        runUnmarkScope(season: nil)
-                    } else {
-                        runMarkScope(season: nil, when: .now)
-                    }
-                }
-            }
-            .padding(.horizontal, Spacing.s16)
-            .padding(.vertical, Spacing.s12)
-            .background(.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 14))
 
-            // 3-mode dark segmented pill (`SheetTop.tsx`)
-            HStack(spacing: Spacing.s8) {
-                HStack(spacing: Spacing.s4) {
-                    ForEach(Mode.allCases) { item in
-                        let selected = mode == item
-                        Button {
-                            withAnimation(.snappy(duration: 0.2)) { mode = item }
-                        } label: {
-                            Text(item.label)
-                                .kitFont(pose == .closed ? .caption : .bodySm, weight: .medium)
-                                .foregroundStyle(selected ? .white : .white.opacity(0.6))
-                                .lineLimit(1)
-                                .padding(.horizontal, pose == .closed ? 10 : 14)
-                                .frame(height: pose == .closed ? 30 : 32)
-                                .background(selected ? .white.opacity(0.15) : .clear, in: .capsule)
+                // Board `k-borderedbtn k-xs` 32×32 calendar button
+                Button {
+                    withAnimation(.snappy(duration: 0.25)) {
+                        inlineDate = inlineSeasonDate ? nil : .season(season.seasonNumber)
+                    }
+                } label: {
+                    GlyphIcon(glyph: .calendar13, size: 15)
+                        .foregroundStyle(.white)
+                        .frame(width: 32, height: 32)
+                        .background(.white.opacity(0.08), in: .circle)
+                        .overlay {
+                            Circle().strokeBorder(.white.opacity(0.16), lineWidth: 1)
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(selected ? .isSelected : [])
+                        .padding(.vertical, 6)
+                        .contentShape(.rect)
+                        .padding(.vertical, -6)
+                }
+                .buttonStyle(.plain)
+                .disabled(season.airedCount == 0 || busyScope)
+                .opacity(season.airedCount == 0 ? 0.3 : 1)
+                .accessibilityLabel("One date for \(season.name)")
+
+                // Board `k-borderedbtn k-xs k-has-icon`: "Mark season" / "Unmark season" (closed: "Season")
+                Button {
+                    if season.allAiredSkipped {
+                        toast.show(MarkingCopy.allSkippedMessage(season: season.name))
+                    } else if season.allAiredWatched {
+                        pendingUnmarkScope = .season(number: season.seasonNumber, name: season.name)
+                        confirmingUnmarkScope = true
+                    } else {
+                        runMarkScope(season: season.seasonNumber, when: .now)
+                    }
+                } label: {
+                    HStack(spacing: Spacing.s6) {
+                        GlyphIcon(
+                            systemName: season.allAiredWatched ? "eye.fill" : "eye",
+                            size: 14,
+                            weight: .medium
+                        )
+                        .accessibilityHidden(true)
+                        Text(seasonToggleLabel(season))
+                            .kitFont(.caption, weight: .medium)
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.leading, 10)
+                    .padding(.trailing, 14)
+                    .frame(height: 32)
+                    .background(.white.opacity(0.08), in: .capsule)
+                    .overlay {
+                        Capsule().strokeBorder(.white.opacity(0.16), lineWidth: 1)
+                    }
+                    .padding(.vertical, 6)
+                    .contentShape(.rect)
+                    .padding(.vertical, -6)
+                }
+                .buttonStyle(.plain)
+                .disabled(season.airedCount == 0 || busyScope)
+                .opacity(season.airedCount == 0 ? 0.3 : 1)
+                .accessibilityLabel(season.allAiredWatched ? "Unmark \(season.name)" : "Mark \(season.name) watched")
+            }
+            .frame(minHeight: 44)
+
+            // 5-column equal-width MarkChip grid with drag-to-paint runs
+            ChipPaintGrid(
+                season: season,
+                mode: mode,
+                nextUp: nextUp,
+                busyCodes: busyCodes,
+                highlightedCodes: highlightedCodes,
+                groundColor: ground,
+                onTap: { episode in
+                    handleChipTap(episode, season: season.seasonNumber)
+                },
+                onCommit: { commit in
+                    handlePaintCommit(commit, season: season.seasonNumber)
+                },
+                onPaintingChange: { painting in
+                    isPainting = painting
+                }
+            )
+
+            // Inline date panel under the chips (exact board `Closed · Tap sets a date, inline`)
+            if let inlineEpisode {
+                let status = inlineEpisode.statusLine()
+                let sub = inlineEpisode.title.isEmpty
+                    ? "\(inlineEpisode.code) · \(status)"
+                    : "\(inlineEpisode.code) · \(inlineEpisode.title) · \(status)"
+                InlineDatePanel(
+                    title: "When did you watch \(MarkChip.episodeLabel(inlineEpisode.episodeNumber))?",
+                    subtitle: sub,
+                    airDate: inlineEpisode.airDate,
+                    airDateText: inlineEpisode.airDateText,
+                    isWatched: inlineEpisode.isWatched,
+                    isSkipped: inlineEpisode.mark == .skipped,
+                    allowSkip: true,
+                    activeChoice: inlineEpisode.activeDateChoice(),
+                    initialDate: inlineEpisode.watchedAt.map { Date(timeIntervalSince1970: Double($0) / 1000) },
+                    onPickWhen: { when in
+                        inlineDate = nil
+                        applyEpisodeDate(inlineEpisode, season: season.seasonNumber, when: when)
+                    },
+                    onToggleSkip: {
+                        inlineDate = nil
+                        toggleSkip(inlineEpisode, season: season.seasonNumber)
+                    },
+                    onUnmark: {
+                        inlineDate = nil
+                        if inlineEpisode.mark == .skipped {
+                            toggleSkip(inlineEpisode, season: season.seasonNumber)
+                        } else {
+                            toggleWatch(inlineEpisode, season: season.seasonNumber)
+                        }
+                    },
+                    onCancel: {
+                        withAnimation(.snappy(duration: 0.22)) { inlineDate = nil }
+                    }
+                )
+                .transition(.opacity)
+            } else if let inlineRun {
+                let word = inlineRun.refs.count == 1 ? "episode" : "episodes"
+                let runHasWatched = season.episodes.contains { ep in
+                    inlineRun.refs.contains { $0.episodeNumber == ep.episodeNumber } && (ep.isWatched || ep.mark == .skipped)
+                }
+                InlineDatePanel(
+                    title: "When did you watch \(inlineRun.rangeText)?",
+                    subtitle: "One date for all \(inlineRun.refs.count) \(word)",
+                    isBulk: true,
+                    isWatched: runHasWatched,
+                    allowSkip: true,
+                    onPickWhen: { when in
+                        inlineDate = nil
+                        applyRunDate(refs: inlineRun.refs, rangeText: inlineRun.rangeText, when: when)
+                    },
+                    onToggleSkip: {
+                        inlineDate = nil
+                        skipRefs(inlineRun.refs)
+                    },
+                    onUnmark: {
+                        inlineDate = nil
+                        unmarkRefs(inlineRun.refs, rangeText: inlineRun.rangeText)
+                    },
+                    onCancel: {
+                        withAnimation(.snappy(duration: 0.22)) { inlineDate = nil }
+                    }
+                )
+                .transition(.opacity)
+            } else if inlineSeasonDate, let history {
+                let openRefs = history.openEpisodes(inSeason: season.seasonNumber)
+                let skippedRefs = season.episodes
+                    .filter { $0.isAired && $0.mark == .skipped }
+                    .map { Episode.Ref(seasonNumber: season.seasonNumber, episodeNumber: $0.episodeNumber) }
+                let allSkipped = openRefs.isEmpty && !skippedRefs.isEmpty
+                let allAiredCount = history.airedNonSkippedEpisodes(inSeason: season.seasonNumber).count
+                let word = allAiredCount == 1 ? "episode" : "episodes"
+                InlineDatePanel(
+                    title: "When did you watch \(season.name)?",
+                    subtitle: "One date for all \(allAiredCount) \(word)",
+                    isBulk: true,
+                    isWatched: season.watchedCount > 0,
+                    isSkipped: allSkipped,
+                    allowSkip: !openRefs.isEmpty || !skippedRefs.isEmpty,
+                    onPickWhen: { when in
+                        inlineDate = nil
+                        applyScopeDate(season: season.seasonNumber, history: history, when: when)
+                    },
+                    onToggleSkip: {
+                        inlineDate = nil
+                        if allSkipped {
+                            unskipRefs(skippedRefs)
+                        } else {
+                            skipRefs(openRefs)
+                        }
+                    },
+                    onUnmark: {
+                        inlineDate = nil
+                        pendingUnmarkScope = .season(number: season.seasonNumber, name: season.name)
+                        confirmingUnmarkScope = true
+                    },
+                    onCancel: {
+                        withAnimation(.snappy(duration: 0.22)) { inlineDate = nil }
+                    }
+                )
+                .transition(.opacity)
+            } else if let askTarget = beforeAskTarget,
+                      askTarget.seasonNumber == season.seasonNumber,
+                      let history,
+                      !history.neverAskBefore {
+                let openBefore = history.openEpisodes(before: askTarget)
+                if !openBefore.isEmpty {
+                    beforeAskCard(target: askTarget, before: openBefore)
+                        .padding(.top, Spacing.s4)
+                        .transition(.opacity)
+                }
+            } else if let selectedEpisode {
+                detailLine(selectedEpisode, season: season.seasonNumber)
+                    .padding(.top, Spacing.s4)
+                    .transition(.opacity)
+            }
+        }
+        .padding(.top, Spacing.s8)
+        .padding(.horizontal, Spacing.s16)
+        .padding(.bottom, Spacing.s16)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func seasonToggleLabel(_ season: SeriesHistory.SeasonGroup) -> String {
+        if pose == .closed { return "Season" }
+        return season.allAiredWatched ? "Unmark season" : "Mark season"
+    }
+
+    /// Web's `BeforeAsk.tsx`: shown inline inside the season card when marking
+    /// a later episode while earlier aired episodes are still unwatched.
+    private func beforeAskCard(target: Episode.Ref, before: [Episode.Ref]) -> some View {
+        return VStack(alignment: .leading, spacing: Spacing.s8 + Spacing.s2) {
+            Text(verbatim: "Mark the \(before.count) before \(target.code) too?")
+                .kitFont(.bodySm, weight: .semibold)
+                .foregroundStyle(.white)
+
+            FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s8) {
+                Button("Yes, just now") {
+                    beforeAskTarget = nil
+                    markBeforeEpisodes(before, when: .now)
+                }
+                .kitFont(.caption, weight: .medium)
+                .foregroundStyle(.black.opacity(0.9))
+                .padding(.horizontal, Spacing.s12)
+                .frame(minHeight: 30)
+                .background(.white, in: .capsule)
+                .padding(.vertical, Spacing.s6 + 1)
+                .contentShape(.rect)
+                .padding(.vertical, -(Spacing.s6 + 1))
+                .buttonStyle(.plain)
+
+                Button("Yes, release dates") {
+                    beforeAskTarget = nil
+                    markBeforeEpisodes(before, when: .localRelease())
+                }
+                .kitFont(.caption, weight: .medium)
+                .foregroundStyle(.white)
+                .padding(.horizontal, Spacing.s12)
+                .frame(minHeight: 30)
+                .background(.white.opacity(0.08), in: .capsule)
+                .padding(.vertical, Spacing.s6 + 1)
+                .contentShape(.rect)
+                .padding(.vertical, -(Spacing.s6 + 1))
+                .buttonStyle(.plain)
+
+                Button("No") {
+                    withAnimation(.snappy(duration: 0.2)) { beforeAskTarget = nil }
+                }
+                .kitFont(.caption, weight: .medium)
+                .foregroundStyle(.white)
+                .padding(.horizontal, Spacing.s12)
+                .frame(minHeight: 30)
+                .background(.white.opacity(0.08), in: .capsule)
+                .padding(.vertical, Spacing.s6 + 1)
+                .contentShape(.rect)
+                .padding(.vertical, -(Spacing.s6 + 1))
+                .buttonStyle(.plain)
+
+                Button("Never for this series") {
+                    beforeAskTarget = nil
+                    Task {
+                        _ = try? await page.apply(.prefs(.init(neverAskBefore: true)))
+                        toast.show(MarkingCopy.neverAskMessage(title: series.title), undoLabel: "Undo") {
+                            _ = try? await page.apply(.prefs(.init(neverAskBefore: false)))
+                        }
                     }
                 }
-                .padding(Spacing.s4)
-                .background(.black.opacity(0.25), in: .capsule)
+                .kitFont(.caption, weight: .medium)
+                .foregroundStyle(.white.opacity(0.8))
+                .padding(.horizontal, Spacing.s8)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(.rect)
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, Spacing.s12)
+        .padding(.vertical, Spacing.s8 + Spacing.s2)
+        .background(.black.opacity(0.22), in: RoundedRectangle(cornerRadius: 12))
+    }
 
-                if pose != .closed {
-                    Spacer(minLength: 0)
-                    legendToggleButton
+    private func markBeforeEpisodes(_ refs: [Episode.Ref], when: MarkWhen) {
+        let word = refs.count == 1 ? "episode" : "episodes"
+        let items = refs.map { SeriesMarkCommand.EpisodeMarkItem(ref: $0, when: when) }
+        runBusyCodes(
+            Set(refs.map(\.code)),
+            command: .markEpisodes(items),
+            toastMessage: "Marked \(refs.count) earlier \(word) watched",
+            undo: .unmarkEpisodes(refs),
+            failureMessage: "Couldn't mark earlier episodes"
+        )
+    }
+
+    /// Inline `DetailLine.tsx` (`bg-black/20`, `rounded-14`): shown under the
+    /// chips after tapping an episode in `Tap marks` mode.
+    private func detailLine(_ episode: SeriesHistory.EpisodeItem, season: Int) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s6) {
+            HStack(spacing: Spacing.s6) {
+                Text(verbatim: episode.title.isEmpty ? episode.code : "\(episode.code) · \(episode.title)")
+                    .kitFont(.meta, weight: .semibold)
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                if episode.isWatched, let source = episode.source {
+                    HStack(spacing: Spacing.s4) {
+                        if let logo = source.logo, !logo.isEmpty {
+                            LogoMark(url: logo, slot: .icon) {
+                                EmptyView()
+                            }
+                            .frame(width: 12, height: 12)
+                            .clipShape(.circle)
+                        }
+                        Text(source.label)
+                            .kitFont(.caption, weight: .medium)
+                            .foregroundStyle(.white.opacity(0.75))
+                            .lineLimit(1)
+                    }
+                    .padding(.horizontal, Spacing.s8)
+                    .frame(height: 20)
+                    .background(.white.opacity(0.1), in: .capsule)
                 }
             }
-
-            // Hint line (plus Legend button on narrow phone)
-            HStack(alignment: .center, spacing: Spacing.s8) {
-                Text(mode.hint)
+            HStack(spacing: Spacing.s12) {
+                Text(episode.statusLine())
                     .kitFont(.caption)
                     .foregroundStyle(.white.opacity(0.6))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if pose == .closed {
-                    legendToggleButton
+                    .lineLimit(1)
+                Spacer(minLength: Spacing.s8)
+                if episode.isAired {
+                    Button(episode.isWatched ? "Change date" : "Add a date") {
+                        withAnimation(.snappy(duration: 0.25)) {
+                            inlineDate = .episode(season: season, code: episode.code)
+                        }
+                    }
+                    .kitFont(.caption, weight: .medium)
+                    .foregroundStyle(.white.opacity(0.85))
+                    .padding(.horizontal, Spacing.s8)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(.rect)
+                    .buttonStyle(.plain)
                 }
             }
-
-            if showLegend {
-                legendBox(ground: ground)
-                    .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
-            }
         }
+        .padding(.horizontal, Spacing.s12 + Spacing.s2)
+        .padding(.vertical, Spacing.s12)
+        .background(.black.opacity(0.2), in: RoundedRectangle(cornerRadius: 12))
     }
 
-    private var legendToggleButton: some View {
-        Button {
-            withAnimation(.snappy(duration: 0.22)) { showLegend.toggle() }
-        } label: {
-            HStack(spacing: Spacing.s6) {
-                GlyphIcon(systemName: "questionmark.circle", size: 13, textStyle: .caption)
-                    .accessibilityHidden(true)
-                Text("Legend")
-                    .kitFont(pose == .closed ? .caption : .bodySm, weight: .medium)
-            }
-            .foregroundStyle(showLegend ? .white : .white.opacity(0.7))
-            .padding(.horizontal, Spacing.s8 + Spacing.s2)
-            .frame(height: 30)
-            .background(showLegend ? .white.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 8))
-        }
-        .buttonStyle(.plain)
-    }
-
-    /// Web's 5-state Legend (`Legend.tsx`) rendered with real `MarkChip` samples.
     private func legendBox(ground: Color) -> some View {
-        let items: [(code: String, state: MarkChip.State, label: String)] = [
-            ("E04", .open, "Not watched"),
-            ("E01", .watched, "Watched"),
-            ("E03", .undated, "Watched · don't remember when"),
-            ("E05", .next, "Next up"),
-            ("E06", .skipped, "Skipped"),
+        let items: [(code: String, state: MarkChip.State, label: String, isNew: Bool)] = [
+            ("E04", .open, "Not watched", false),
+            ("E01", .watched, "Watched", false),
+            ("E03", .undated, "Watched · don’t remember when", true),
+            ("E05", .next, "Next up", false),
+            ("E06", .skipped, "Skipped", true),
         ]
         let columns = pose == .closed
             ? [GridItem(.flexible(), alignment: .leading)]
@@ -304,124 +945,20 @@ struct WatchHistorySheet: View {
                 HStack(spacing: Spacing.s8) {
                     MarkChip(label: item.code, state: item.state, groundColor: ground, compact: true)
                         .frame(width: 56)
-                    Text(item.label)
-                        .kitFont(.caption)
-                        .foregroundStyle(.white.opacity(0.6))
-                        .lineLimit(1)
-                }
-            }
-        }
-        .padding(.horizontal, Spacing.s16)
-        .padding(.vertical, Spacing.s12 + Spacing.s2)
-        .background(.black.opacity(0.2), in: RoundedRectangle(cornerRadius: 14))
-    }
-
-    // MARK: - Season card (`SeasonSection.tsx`)
-
-    private func seasonCard(_ season: SeriesHistory.SeasonGroup, ground: Color) -> some View {
-        let columns = [GridItem(.adaptive(minimum: pose == .closed ? 58 : 64), spacing: pose == .closed ? 6 : 8)]
-        let nextUp = page.me?.nextUp
-        let selectedCode = selectedBySeason[season.seasonNumber]
-        let selectedEpisode = selectedCode.flatMap { code in
-            season.episodes.first { $0.code == code }
-        }
-
-        return VStack(alignment: .leading, spacing: Spacing.s12 + Spacing.s2) {
-            HStack(spacing: Spacing.s8) {
-                Text(season.name)
-                    .kitFont(.bodySm, weight: .semibold)
-                    .foregroundStyle(.white)
-                Text(verbatim: "\(season.watchedCount) of \(season.airedCount)")
-                    .kitFont(.meta)
-                    .monospacedDigit()
-                    .foregroundStyle(.white.opacity(0.6))
-                Spacer(minLength: Spacing.s4)
-                SheetDateButton(
-                    label: "When did you watch \(season.name)?",
-                    disabled: season.airedCount == 0 || busyScope
-                ) {
-                    dateScope = .season(season)
-                }
-                SheetToggleButton(
-                    title: season.allAiredWatched
-                        ? (pose == .closed ? "Unmark" : "Unmark season")
-                        : (pose == .closed ? "Season" : "Mark season"),
-                    pressed: season.allAiredWatched,
-                    size: .sm,
-                    disabled: season.airedCount == 0 || busyScope
-                ) {
-                    if season.allAiredWatched {
-                        runUnmarkScope(season: season.seasonNumber)
-                    } else {
-                        runMarkScope(season: season.seasonNumber, when: .now)
+                    HStack(spacing: Spacing.s6) {
+                        Text(item.label)
+                            .kitFont(.caption)
+                            .foregroundStyle(.white.opacity(0.6))
+                            .lineLimit(1)
+                        if item.isNew {
+                            Text("New")
+                                .kitFont(.overline)
+                                .foregroundStyle(.white.opacity(0.8))
+                                .padding(.horizontal, Spacing.s6)
+                                .frame(height: 18)
+                                .background(.white.opacity(0.12), in: .capsule)
+                        }
                     }
-                }
-            }
-
-            LazyVGrid(columns: columns, spacing: pose == .closed ? 6 : 8) {
-                ForEach(season.episodes) { episode in
-                    let isNext = nextUp?.seasonNumber == season.seasonNumber && nextUp?.episodeNumber == episode.episodeNumber
-                    let chipState = MarkChip.State.from(episode, isNextUp: isNext)
-                    let busy = busyCodes.contains(episode.code)
-                    Button {
-                        handleChipTap(episode, season: season.seasonNumber)
-                    } label: {
-                        MarkChip(
-                            label: MarkChip.episodeLabel(episode.episodeNumber),
-                            state: chipState,
-                            groundColor: ground,
-                            busy: busy
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!episode.isAired || busy)
-                    .accessibilityLabel("\(episode.code) \(episode.title), \(accessibilityStatus(episode, isNext: isNext))")
-                }
-            }
-
-            if let selectedEpisode {
-                detailLine(selectedEpisode, season: season.seasonNumber)
-                    .transition(.opacity)
-            }
-        }
-        .padding(.horizontal, pose == .closed ? 14 : Spacing.s20)
-        .padding(.top, pose == .closed ? 14 : Spacing.s24)
-        .padding(.bottom, pose == .closed ? 14 : Spacing.s20)
-        .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16))
-    }
-
-    /// Inline `DetailLine.tsx` (`bg-black/20`, `rounded-14`): shows the last
-    /// tapped episode's code + title, watch status, Change/Add date, and Skip.
-    private func detailLine(_ episode: SeriesHistory.EpisodeItem, season: Int) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s8) {
-            HStack(spacing: Spacing.s8) {
-                Text(verbatim: episode.title.isEmpty ? episode.code : "\(episode.code) · \(episode.title)")
-                    .kitFont(.meta, weight: .semibold)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-            }
-            HStack(spacing: Spacing.s12) {
-                Text(detailStatus(episode))
-                    .kitFont(.caption)
-                    .foregroundStyle(.white.opacity(0.6))
-                    .lineLimit(1)
-                Spacer(minLength: Spacing.s8)
-                if episode.isAired {
-                    Button(episode.isWatched ? "Change date" : "Add a date") {
-                        dateScope = .episode(episode, season: season)
-                    }
-                    .kitFont(.caption, weight: .medium)
-                    .underline()
-                    .foregroundStyle(.white.opacity(0.85))
-                    .buttonStyle(.plain)
-
-                    Button(episode.mark == .skipped ? "Unskip" : "Skip") {
-                        toggleSkip(episode)
-                    }
-                    .kitFont(.caption, weight: .medium)
-                    .foregroundStyle(.white.opacity(0.65))
-                    .buttonStyle(.plain)
                 }
             }
         }
@@ -440,270 +977,368 @@ struct WatchHistorySheet: View {
                 Task {
                     _ = try? await page.apply(.prefs(.init(neverAskBefore: false)))
                     await loadHistory(force: true)
-                    toast.show("Will ask about earlier episodes again")
                 }
             }
             .kitFont(.caption, weight: .medium)
-            .underline()
             .foregroundStyle(.white.opacity(0.85))
+            .padding(.horizontal, Spacing.s8)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(.rect)
             .buttonStyle(.plain)
         }
         .padding(.horizontal, Spacing.s20)
         .padding(.vertical, Spacing.s12 + Spacing.s2)
-        .background(.white.opacity(0.025), in: RoundedRectangle(cornerRadius: 18))
-    }
-
-    // MARK: - Date picker dialogs
-
-    private var dateDialogTitle: String {
-        switch dateScope {
-        case let .episode(ep, _):
-            ep.title.isEmpty ? ep.code : "\(ep.code) · \(ep.title)"
-        case let .season(season):
-            "When did you watch \(season.name)?"
-        case .all:
-            "When did you watch \(series.title)?"
-        case nil:
-            "Set watch date"
-        }
-    }
-
-    @ViewBuilder
-    private var dateDialogActions: some View {
-        switch dateScope {
-        case let .episode(ep, season):
-            Button("Just now") { applyEpisodeDate(ep, season: season, when: .now) }
-            if !ep.airDate.isEmpty {
-                Button("On air date (\(ep.airDateText))") {
-                    applyEpisodeDate(ep, season: season, when: .localRelease())
-                }
-            }
-            Button("I don't remember") { applyEpisodeDate(ep, season: season, when: .unknown) }
-            Button("Pick a date…") {
-                if let ms = ep.watchedAt {
-                    customDate = Date(timeIntervalSince1970: Double(ms) / 1000)
-                } else {
-                    customDate = Date.now
-                }
-                pickingCustomDate = true
-            }
-            Button(ep.mark == .skipped ? "Unskip episode" : "Skip episode") {
-                dateScope = nil
-                toggleSkip(ep)
-            }
-            if ep.isWatched {
-                Button("Unmark episode", role: .destructive) {
-                    dateScope = nil
-                    toggleWatch(ep, season: season)
-                }
-            }
-            Button("Cancel", role: .cancel) { dateScope = nil }
-
-        case let .season(season):
-            Button("Just now") {
-                dateScope = nil
-                runMarkScope(season: season.seasonNumber, when: .now)
-            }
-            Button("I don't remember") {
-                dateScope = nil
-                runMarkScope(season: season.seasonNumber, when: .unknown)
-            }
-            Button("Pick a date…") {
-                customDate = Date.now
-                pickingCustomDate = true
-            }
-            Button("Cancel", role: .cancel) { dateScope = nil }
-
-        case .all:
-            Button("Just now") {
-                dateScope = nil
-                runMarkScope(season: nil, when: .now)
-            }
-            Button("I don't remember") {
-                dateScope = nil
-                runMarkScope(season: nil, when: .unknown)
-            }
-            Button("Pick a date…") {
-                customDate = Date.now
-                pickingCustomDate = true
-            }
-            Button("Cancel", role: .cancel) { dateScope = nil }
-
-        case nil:
-            EmptyView()
-        }
-    }
-
-    private var customDateSheet: some View {
-        NavigationStack {
-            DatePicker(
-                "Watched date",
-                selection: $customDate,
-                in: ...Date.now,
-                displayedComponents: [.date]
-            )
-            .datePickerStyle(.graphical)
-            .padding()
-            .navigationTitle(dateDialogTitle)
-            .toolbarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        pickingCustomDate = false
-                        dateScope = nil
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        let scope = dateScope
-                        let ms = Int64(customDate.timeIntervalSince1970 * 1000)
-                        pickingCustomDate = false
-                        dateScope = nil
-                        switch scope {
-                        case let .episode(ep, season):
-                            applyEpisodeDate(ep, season: season, when: .date(ms))
-                        case let .season(season):
-                            runMarkScope(season: season.seasonNumber, when: .date(ms))
-                        case .all:
-                            runMarkScope(season: nil, when: .date(ms))
-                        case nil:
-                            break
-                        }
-                    }
-                }
-            }
-        }
-        .presentationDetents([.medium])
+        .background(.white.opacity(0.03), in: RoundedRectangle(cornerRadius: 16))
     }
 
     // MARK: - Actions
+
+    private func runBusyCodes(
+        _ codes: Set<String>,
+        commands: [SeriesMarkCommand],
+        toastMessage: String? = nil,
+        undo: [SeriesMarkCommand] = [],
+        failureMessage: String
+    ) {
+        busyCodes.formUnion(codes)
+        hapticTick += 1
+        Task {
+            defer { busyCodes.subtract(codes) }
+            do {
+                _ = try await page.applyAll(commands)
+                if let toastMessage {
+                    if !undo.isEmpty {
+                        toast.show(toastMessage, undoLabel: "Undo") {
+                            _ = try? await page.applyAll(undo)
+                        }
+                    } else {
+                        toast.show(toastMessage)
+                    }
+                }
+            } catch {
+                toast.show(failureMessage)
+            }
+        }
+    }
+
+    private func runBusyCodes(
+        _ codes: Set<String>,
+        command: SeriesMarkCommand,
+        toastMessage: String? = nil,
+        undo: SeriesMarkCommand? = nil,
+        failureMessage: String
+    ) {
+        runBusyCodes(
+            codes,
+            commands: [command],
+            toastMessage: toastMessage,
+            undo: undo.map { [$0] } ?? [],
+            failureMessage: failureMessage
+        )
+    }
+
+    private func runScopeMutation(
+        command: SeriesMarkCommand,
+        toastMessage: String,
+        undo: [SeriesMarkCommand],
+        failureMessage: String
+    ) {
+        busyScope = true
+        hapticTick += 1
+        Task {
+            defer { busyScope = false }
+            do {
+                _ = try await page.apply(command)
+                toast.show(toastMessage, undoLabel: "Undo") {
+                    _ = try? await page.applyAll(undo)
+                }
+            } catch {
+                toast.show(failureMessage)
+            }
+        }
+    }
+
+    private func handlePaintCommit(_ commit: ChipPaintCommit, season: Int) {
+        switch commit {
+        case let .paint(refs, direction, _):
+            let codes = Set(refs.map(\.code))
+            let items = refs.map { SeriesMarkCommand.EpisodeMarkItem(ref: $0, when: .now) }
+            if direction == .mark {
+                runBusyCodes(
+                    codes,
+                    command: .markEpisodes(items),
+                    toastMessage: MarkingCopy.markedMessage(what: MarkingCopy.episodeRun(refs), when: "Just now"),
+                    undo: .unmarkEpisodes(refs),
+                    failureMessage: MarkingCopy.errorMessage
+                )
+            } else {
+                let prior = history?.restoreItems(for: refs) ?? []
+                let restore = prior.isEmpty ? items : prior
+                runBusyCodes(
+                    codes,
+                    command: .unmarkEpisodes(refs),
+                    toastMessage: MarkingCopy.unmarkedRunMessage(refs),
+                    undo: .markEpisodes(restore),
+                    failureMessage: MarkingCopy.errorMessage
+                )
+            }
+        case let .dateRun(refs, rangeText):
+            withAnimation(.snappy(duration: 0.25)) {
+                inlineDate = .episodeRun(season: season, refs: refs, rangeText: rangeText)
+            }
+        }
+    }
+
+    private func applyRunDate(refs: [Episode.Ref], rangeText: String, when: MarkWhen) {
+        let items = refs.map { SeriesMarkCommand.EpisodeMarkItem(ref: $0, when: when) }
+        let prior = history?.restoreItems(for: refs) ?? []
+        let priorSet = Set(prior.map { Episode.Ref(seasonNumber: $0.seasonNumber, episodeNumber: $0.episodeNumber) })
+        let wasUnwatched = refs.filter { !priorSet.contains($0) }
+        var undoCommands: [SeriesMarkCommand] = []
+        if !prior.isEmpty { undoCommands.append(.markEpisodes(prior)) }
+        if !wasUnwatched.isEmpty { undoCommands.append(.unmarkEpisodes(wasUnwatched)) }
+        runBusyCodes(
+            Set(refs.map(\.code)),
+            commands: [.markEpisodes(items)],
+            toastMessage: MarkingCopy.markedMessage(what: rangeText, when: whenLabel(when)),
+            undo: undoCommands,
+            failureMessage: MarkingCopy.errorMessage
+        )
+    }
+
+    private func applyScopeDate(season: Int?, history: SeriesHistory, when: MarkWhen) {
+        let (command, undo) = history.scopeDateCommand(season: season, when: when)
+        let label = season.map { "Season \($0)" } ?? MarkingCopy.wholeShow
+        if case let .markEpisodes(items) = command {
+            runBusyCodes(
+                Set(items.map { Episode.Ref.formatCode(season: $0.seasonNumber, episode: $0.episodeNumber) }),
+                commands: [command],
+                toastMessage: MarkingCopy.markedMessage(what: label, when: whenLabel(when)),
+                undo: undo,
+                failureMessage: MarkingCopy.errorMessage
+            )
+        } else {
+            runScopeMutation(
+                command: command,
+                toastMessage: MarkingCopy.markedMessage(what: label, when: whenLabel(when)),
+                undo: undo,
+                failureMessage: MarkingCopy.errorMessage
+            )
+        }
+    }
+
+    private func skipRefs(_ refs: [Episode.Ref]) {
+        guard !refs.isEmpty else { return }
+        let codes = refs.map(\.code)
+        let watchedPrior = history?.restoreItems(for: refs) ?? []
+        let watchedRefs = watchedPrior.map { Episode.Ref(seasonNumber: $0.seasonNumber, episodeNumber: $0.episodeNumber) }
+        var commands: [SeriesMarkCommand] = []
+        if !watchedRefs.isEmpty { commands.append(.unmarkEpisodes(watchedRefs)) }
+        commands.append(.prefs(.init(skip: codes)))
+        var undoCommands: [SeriesMarkCommand] = [.prefs(.init(unskip: codes))]
+        if !watchedPrior.isEmpty { undoCommands.append(.markEpisodes(watchedPrior)) }
+        let what = refs.count == 1 ? refs[0].code : MarkingCopy.episodeRun(refs)
+        runBusyCodes(
+            Set(codes),
+            commands: commands,
+            toastMessage: MarkingCopy.skippedMessage(what),
+            undo: undoCommands,
+            failureMessage: MarkingCopy.errorMessage
+        )
+    }
+
+    private func unskipRefs(_ refs: [Episode.Ref]) {
+        guard !refs.isEmpty else { return }
+        let codes = refs.map(\.code)
+        let what = refs.count == 1 ? refs[0].code : MarkingCopy.episodeRun(refs)
+        runBusyCodes(
+            Set(codes),
+            command: .prefs(.init(unskip: codes)),
+            toastMessage: MarkingCopy.unskippedMessage(what),
+            undo: .prefs(.init(skip: codes)),
+            failureMessage: MarkingCopy.errorMessage
+        )
+    }
+
+    private func unmarkRefs(_ refs: [Episode.Ref], rangeText: String) {
+        guard !refs.isEmpty else { return }
+        let prior = history?.restoreItems(for: refs) ?? []
+        let restore = prior.isEmpty
+            ? refs.map { SeriesMarkCommand.EpisodeMarkItem(ref: $0, when: .now) }
+            : prior
+        runBusyCodes(
+            Set(refs.map(\.code)),
+            command: .unmarkEpisodes(refs),
+            toastMessage: "Unmarked \(rangeText)",
+            undo: .markEpisodes(restore),
+            failureMessage: "Couldn't unmark episodes"
+        )
+    }
 
     private func handleChipTap(_ episode: SeriesHistory.EpisodeItem, season: Int) {
         selectedBySeason[season] = episode.code
         switch mode {
         case .mark:
+            inlineDate = nil
             toggleWatch(episode, season: season)
         case .upTo:
-            upToTarget = UpToTarget(ref: Episode.Ref(seasonNumber: season, episodeNumber: episode.episodeNumber))
+            inlineDate = nil
+            if season == 0 {
+                // Specials sit outside "Up to here" (web `useSeasonSection.ts`): tap toggles.
+                toggleWatch(episode, season: season)
+            } else {
+                let target = UpToTarget(ref: Episode.Ref(seasonNumber: season, episodeNumber: episode.episodeNumber))
+                if asSheet {
+                    navUpToTarget = target
+                } else {
+                    sheetUpToTarget = target
+                }
+            }
         case .date:
-            dateScope = .episode(episode, season: season)
+            withAnimation(.snappy(duration: 0.25)) {
+                let target = InlineDateTarget.episode(season: season, code: episode.code)
+                inlineDate = inlineDate == target ? nil : target
+            }
         }
     }
 
     private func toggleWatch(_ episode: SeriesHistory.EpisodeItem, season: Int) {
         let ref = Episode.Ref(seasonNumber: season, episodeNumber: episode.episodeNumber)
-        busyCodes.insert(episode.code)
-        hapticTick += 1
-        Task {
-            defer { busyCodes.remove(episode.code) }
-            do {
-                if episode.isWatched {
-                    _ = try await page.apply(.unmarkEpisodes([ref]))
-                } else {
-                    _ = try await page.apply(.markEpisodes([.init(ref: ref, when: .now)]))
-                }
-                history = try await page.loadHistory(force: true)
-            } catch {
-                toast.show("Couldn't save watch change")
+        if episode.isWatched {
+            beforeAskTarget = nil
+            let priorWhen = episode.previousWhen ?? .now
+            runBusyCodes(
+                [episode.code],
+                command: .unmarkEpisodes([ref]),
+                toastMessage: "Unmarked \(episode.code)",
+                undo: .markEpisodes([.init(ref: ref, when: priorWhen)]),
+                failureMessage: "Couldn't save watch change"
+            )
+        } else {
+            if let currentHistory = history,
+               !currentHistory.neverAskBefore,
+               !currentHistory.openEpisodes(before: ref).isEmpty {
+                beforeAskTarget = ref
             }
+            runBusyCodes(
+                [episode.code],
+                command: .markEpisodes([.init(ref: ref, when: .now)]),
+                toastMessage: "Marked \(episode.code) watched",
+                undo: .unmarkEpisodes([ref]),
+                failureMessage: "Couldn't save watch change"
+            )
         }
     }
 
     private func applyEpisodeDate(_ episode: SeriesHistory.EpisodeItem, season: Int, when: MarkWhen) {
-        dateScope = nil
         let ref = Episode.Ref(seasonNumber: season, episodeNumber: episode.episodeNumber)
-        busyCodes.insert(episode.code)
-        hapticTick += 1
-        Task {
-            defer { busyCodes.remove(episode.code) }
-            do {
-                _ = try await page.apply(.markEpisodes([.init(ref: ref, when: when)]))
-                history = try await page.loadHistory(force: true)
-                toast.show("Updated watch date for \(episode.code)")
-            } catch {
-                toast.show("Couldn't save watch date")
-            }
+        let undo: SeriesMarkCommand = if let previous = episode.previousWhen {
+            .markEpisodes([.init(ref: ref, when: previous)])
+        } else {
+            .unmarkEpisodes([ref])
+        }
+        runBusyCodes(
+            [episode.code],
+            command: .markEpisodes([.init(ref: ref, when: when)]),
+            toastMessage: "Updated watch date for \(episode.code)",
+            undo: undo,
+            failureMessage: "Couldn't save watch date"
+        )
+    }
+
+    private func toggleSkip(_ episode: SeriesHistory.EpisodeItem, season: Int) {
+        let wasSkipped = episode.mark == .skipped
+        let wasWatched = episode.isWatched
+        if wasSkipped {
+            runBusyCodes(
+                [episode.code],
+                command: .prefs(.init(unskip: [episode.code])),
+                toastMessage: MarkingCopy.unskippedMessage(episode.code),
+                undo: .prefs(.init(skip: [episode.code])),
+                failureMessage: MarkingCopy.errorMessage
+            )
+        } else if let priorWhen = episode.previousWhen, wasWatched {
+            let parsedRef = Episode.Ref(seasonNumber: season, episodeNumber: episode.episodeNumber)
+            runBusyCodes(
+                [episode.code],
+                commands: [.unmarkEpisodes([parsedRef]), .prefs(.init(skip: [episode.code]))],
+                toastMessage: MarkingCopy.skippedMessage(episode.code),
+                undo: [.prefs(.init(unskip: [episode.code])), .markEpisodes([.init(ref: parsedRef, when: priorWhen)])],
+                failureMessage: MarkingCopy.errorMessage
+            )
+        } else {
+            runBusyCodes(
+                [episode.code],
+                command: .prefs(.init(skip: [episode.code])),
+                toastMessage: MarkingCopy.skippedMessage(episode.code),
+                undo: .prefs(.init(unskip: [episode.code])),
+                failureMessage: MarkingCopy.errorMessage
+            )
         }
     }
 
-    private func toggleSkip(_ episode: SeriesHistory.EpisodeItem) {
-        busyCodes.insert(episode.code)
-        hapticTick += 1
-        Task {
-            defer { busyCodes.remove(episode.code) }
-            do {
-                if episode.mark == .skipped {
-                    _ = try await page.apply(.prefs(.init(unskip: [episode.code])))
-                } else {
-                    _ = try await page.apply(.prefs(.init(skip: [episode.code])))
-                }
-                history = try await page.loadHistory(force: true)
-            } catch {
-                toast.show("Couldn't save skip change")
-            }
+    private func whenLabel(_ when: MarkWhen) -> String {
+        switch when {
+        case .now: "Just now"
+        case .unknown: "Don’t remember"
+        case .release: "Release dates"
+        case let .date(ms): RelativeDate.when(Date(timeIntervalSince1970: Double(ms) / 1000), now: .now, capital: true)
         }
     }
 
     private func runMarkScope(season: Int?, when: ScopeMarkWhen) {
-        busyScope = true
-        hapticTick += 1
-        Task {
-            defer { busyScope = false }
-            do {
-                _ = try await page.apply(.markScope(seasonNumber: season, when: when))
-                history = try await page.loadHistory(force: true)
-                toast.show(season.map { "Marked Season \($0) watched" } ?? "Marked all episodes watched")
-            } catch {
-                toast.show("Couldn't mark episodes")
-            }
+        let what = season.map { "Season \($0)" } ?? MarkingCopy.wholeShow
+        let whenText = switch when {
+        case .now: "Just now"
+        case .unknown: "Don’t remember"
+        case let .date(ms): RelativeDate.when(Date(timeIntervalSince1970: Double(ms) / 1000), now: .now, capital: true)
         }
+        runScopeMutation(
+            command: .markScope(seasonNumber: season, when: when),
+            toastMessage: MarkingCopy.markedMessage(what: what, when: whenText),
+            undo: [.unmarkScope(seasonNumber: season)],
+            failureMessage: MarkingCopy.errorMessage
+        )
     }
 
     private func runUnmarkScope(season: Int?) {
-        busyScope = true
-        hapticTick += 1
-        Task {
-            defer { busyScope = false }
-            do {
-                _ = try await page.apply(.unmarkScope(seasonNumber: season))
-                history = try await page.loadHistory(force: true)
-                toast.show(season.map { "Unmarked Season \($0)" } ?? "Unmarked all episodes")
-            } catch {
-                toast.show("Couldn't unmark episodes")
-            }
-        }
+        let what = season.map { "Season \($0)" } ?? MarkingCopy.wholeShow
+        runScopeMutation(
+            command: .unmarkScope(seasonNumber: season),
+            toastMessage: MarkingCopy.unmarkedMessage(what),
+            undo: [.markScope(seasonNumber: season, when: .now)],
+            failureMessage: MarkingCopy.errorMessage
+        )
     }
 
     private func loadHistory(force: Bool = false) async {
         failed = false
         do {
-            history = try await page.loadHistory(force: force)
+            _ = try await page.loadHistory(force: force)
         } catch {
-            failed = history == nil
+            failed = page.history == nil
         }
     }
+}
 
-    private func detailStatus(_ episode: SeriesHistory.EpisodeItem) -> String {
-        if !episode.isAired {
-            return episode.airDateText.isEmpty ? "Not aired yet" : "Airs \(episode.airDateText)"
-        }
-        if episode.mark == .skipped { return "Skipped" }
-        if episode.isWatched {
-            if episode.dateUnknown || episode.watchedAt == nil {
-                return "Watched · don't remember when"
-            }
-            if let ms = episode.watchedAt {
-                let when = RelativeDate.when(Date(timeIntervalSince1970: Double(ms) / 1000), now: .now, capital: false)
-                return "Watched \(when)"
-            }
-        }
-        return "Not watched"
-    }
+private struct WatchHistorySheetPresentation: ViewModifier {
+    let asSheet: Bool
+    let ground: Color
+    @Binding var detent: PresentationDetent
 
-    private func accessibilityStatus(_ episode: SeriesHistory.EpisodeItem, isNext: Bool) -> String {
-        if !episode.isAired { return "not aired yet" }
-        if episode.mark == .skipped { return "skipped" }
-        if episode.isWatched { return episode.dateUnknown ? "watched, date unknown" : "watched" }
-        return isNext ? "next up" : "not watched"
+    func body(content: Content) -> some View {
+        if asSheet {
+            content
+                .presentationDetents([.medium, .large], selection: $detent)
+                .presentationDragIndicator(.visible)
+                .presentationBackground {
+                    ground
+                        .opacity(detent == .large ? 0.96 : 0)
+                        .animation(.easeOut(duration: 0.2), value: detent)
+                }
+                .duoSheetPlacement()
+        } else {
+            content
+        }
     }
 }

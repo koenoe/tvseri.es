@@ -20,7 +20,9 @@ extension Home.Tile.Fact.Kind {
         switch self {
         case .date: .calendar13
         case .seasons: .season13
-        case .genres: .tag13
+        case .genres, .keyword: .tag13
+        case .network: .tv16
+        case .recommendation: .variantBurst13
         case .unknown: nil
         }
     }

@@ -2,46 +2,81 @@ import AuthenticationServices
 import Core
 import SwiftUI
 
-/// Home's Watchlist (a Premieres ticket, Pick one): the bordered sm capsule
-/// with the plus, as the boards' `k-btn k-sm k-borderedbtn`. Signed out it
-/// opens sign-in, as the web's and the series hero's circles do. Signed in
-/// it waits for the marking routes: drawn invisible, so it keeps its place
-/// and nothing moves between the two states.
-///
-/// Inside a tile that opens the series, the tile draws `Room` where the
-/// capsule goes and the capsule sits over it (`watchlistOverRoom(title:)`), outside
-/// the tile's link, so a tap on it never opens the series.
+/// Home's Watchlist (a Premieres ticket, Pick one, Versus): the bordered sm
+/// capsule. Signed out it opens sign-in; signed in it reflects live watchlist
+/// state (`On watchlist` / `Watchlist`) and toggles optimistically via
+/// `AppModel.homeViewer`.
 struct WatchlistCapsule: View {
+    let seriesID: Int
     let title: String
 
     @Environment(AppModel.self) private var model
+    @Environment(\.toastCenter) private var toast
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
 
     var body: some View {
         let signedIn = model.phase == .signedIn
+        let viewer = model.homeViewer
+        let isOn = signedIn && viewer.watchlistIds.contains(seriesID)
+        let isBusy = signedIn && viewer.togglingWatchlist.contains(seriesID)
+        let started = signedIn && (viewer.inProgressIds.contains(seriesID) || viewer.watchedIds.contains(seriesID))
+        let allWatched = signedIn && viewer.watchedIds.contains(seriesID)
+
         Button {
-            Task { await model.signIn(with: webAuthenticationSession) }
+            if signedIn {
+                let plan = SeriesAction.toggleWatchlist(
+                    currentlyOn: isOn,
+                    started: started,
+                    allWatched: allWatched,
+                    quiet: true
+                ).plan()
+                switch plan {
+                case let .blocked(message):
+                    toast?.show(message)
+                case .run:
+                    viewer.toggleWatchlist(seriesID: seriesID, model: model)
+                }
+            } else {
+                Task { await model.signIn(with: webAuthenticationSession) }
+            }
         } label: {
-            Self.face
+            ZStack {
+                Self.sizerFace.hidden()
+                if isOn {
+                    Self.onFace
+                } else {
+                    Self.face
+                }
+            }
         }
-        .buttonStyle(.borderedCapsule())
-        .disabled(model.isSigningIn)
-        .opacity(signedIn ? 0 : 1)
-        .allowsHitTesting(!signedIn)
-        .accessibilityHidden(signedIn)
-        .accessibilityLabel(Text(.watchlist))
+        .buttonStyle(.borderedCapsule(active: isOn, minWidth: Self.smMinWidth))
+        .opacity(isBusy ? 0.6 : 1)
+        .disabled(model.isSigningIn || isBusy)
+        .sensoryFeedback(.selection, trigger: isOn)
+        .accessibilityLabel(isOn ? Text("On watchlist") : Text(.watchlist))
         .accessibilityHint(Text(verbatim: title))
+        .accessibilityAddTraits(isOn ? [.isToggle, .isSelected] : .isToggle)
     }
+
+    private static let smMinWidth: CGFloat = 138
 
     fileprivate static var face: some View {
         CapsuleLabel(title: .watchlist, glyph: .plus16)
     }
 
+    private static var onFace: some View {
+        CapsuleLabel(title: LocalizedStringResource(stringLiteral: "On watchlist"), glyph: .bookmarkFilled24)
+    }
+
+    private static var sizerFace: some View {
+        CapsuleLabel(title: LocalizedStringResource(stringLiteral: "On watchlist"), glyph: .plus16)
+    }
+
     /// The capsule's place inside a tile: its exact size, invisible.
     struct Room: View {
         var body: some View {
-            Button {} label: { WatchlistCapsule.face }
-                .buttonStyle(.borderedCapsule())
+            Button {} label: { WatchlistCapsule.sizerFace }
+                .buttonStyle(.borderedCapsule(minWidth: WatchlistCapsule.smMinWidth))
                 .hidden()
                 .anchorPreference(key: WatchlistRoomKey.self, value: .bounds) { $0 }
         }
@@ -58,13 +93,13 @@ private nonisolated struct WatchlistRoomKey: PreferenceKey {
 
 extension View {
     /// Puts the tile's Watchlist capsule over its `Room`.
-    func watchlistOverRoom(title: String) -> some View {
+    func watchlistOverRoom(seriesID: Int, title: String, alignment: Alignment = .trailing) -> some View {
         overlayPreferenceValue(WatchlistRoomKey.self) { anchor in
             GeometryReader { proxy in
                 if let anchor {
                     let rect = proxy[anchor]
-                    WatchlistCapsule(title: title)
-                        .frame(width: rect.width, height: rect.height)
+                    WatchlistCapsule(seriesID: seriesID, title: title)
+                        .frame(width: rect.width, height: rect.height, alignment: alignment)
                         .offset(x: rect.minX, y: rect.minY)
                 }
             }

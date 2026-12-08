@@ -15,6 +15,7 @@ struct BingeCard: View {
     let words: Home.Feature.Binge.Words
 
     @Environment(\.kitWide) private var isWide
+    @Environment(\.leadingPane) private var leadingPane
     @State private var selected = 0
     @State private var perNight: Int
     @State private var nights: String
@@ -40,6 +41,7 @@ struct BingeCard: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(.black.opacity(0.22), in: .rect(cornerRadius: 16))
+            .sensoryFeedback(.selection, trigger: selected)
             .padding(.horizontal, Spacing.page)
         }
     }
@@ -47,14 +49,15 @@ struct BingeCard: View {
     static let source = "feature-binge"
 
     private func wide(_ choice: Home.Feature.Binge.Choice, plan: Home.Feature.Binge.Plan, plans: [Home.Feature.Binge.Plan]) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s16) {
+        let wideLeading = leadingPane.map { min(383, max(280, $0 - Spacing.cardPadLarge)) } ?? 383
+        return VStack(alignment: .leading, spacing: Spacing.s16) {
             HStack(spacing: Spacing.s16) {
                 // The web's hourglass has no Glyph yet: the label stands alone.
                 FeatureLabel(title: label, glyph: Home.Feature.Kind.binge.labelGlyph)
                 Spacer(minLength: 0)
                 FeatureOpenButton(show: choice.show, source: Self.source, words: choice.open)
             }
-            HStack(alignment: .top, spacing: Spacing.s40) {
+            HStack(alignment: .top, spacing: Spacing.foldGap) {
                 VStack(alignment: .leading, spacing: Spacing.s8) {
                     head(choice)
                     BingeHero(words: words, plan: plan)
@@ -62,9 +65,9 @@ struct BingeCard: View {
                     controls(plans)
                         .padding(.top, Spacing.s8)
                 }
-                .frame(maxWidth: 383, alignment: .leading)
+                .frame(maxWidth: wideLeading, alignment: .leading)
                 BingeLadder(ladder: plan.ladder, tonight: words.tonight)
-                    .frame(maxWidth: 350, maxHeight: .infinity, alignment: .top)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
             .fixedSize(horizontal: false, vertical: true)
         }

@@ -13,7 +13,12 @@ struct RecommendationsRow: View {
             VStack(alignment: .leading, spacing: Spacing.headGap) {
                 SectionHeader(title: .seriesRecommendations)
                     .padding(.horizontal, Spacing.page)
-                PosterRow(items: recommendations.map { PosterRow.Item(id: $0.id, poster: $0.poster, title: $0.title) }, source: "recommendation")
+                PosterRow(
+                    items: recommendations.map {
+                        PosterRow.Item(id: $0.id, poster: $0.poster, title: $0.title, color: $0.color)
+                    },
+                    source: "recommendation"
+                )
             }
         }
     }

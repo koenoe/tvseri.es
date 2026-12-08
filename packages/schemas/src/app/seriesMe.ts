@@ -1,7 +1,8 @@
 import * as v from 'valibot';
 
 import { SERIES_CIRCLE_STATE_ORDER, TASTE_LEVELS } from '../circle-people';
-import { AppSeasonToneSchema } from './parts';
+import { ReturnEstimateSchema } from '../return-estimate';
+import { AppProviderSchema, AppSeasonToneSchema } from './parts';
 
 /** One fact of the progress line ("6 of 10 watched", "next Fri Nov 13") */
 const AppLineFactSchema = v.strictObject({
@@ -29,11 +30,19 @@ const AppLineRunSchema = v.strictObject({
   state: v.picklist(['open', 'skipped', 'unaired', 'watched']),
 });
 
+/** One proportional segment of a season's mini progress bar in the Season panel */
+const AppSeasonSegmentSchema = v.strictObject({
+  flex: v.number(),
+  kind: v.picklist(['w', 'nd', 'nx', 'na', 'sk', '']),
+});
+
 /** A season in the season menu with the viewer's state ("4 of 10", Watched) */
 const AppSeasonStateSchema = v.strictObject({
   /** Spoken: "Season 2, all 10 watched" */
   label: v.string(),
   number: v.number(),
+  /** Per-episode / merged progress segments matching web `SeasonRow` */
+  segments: v.array(AppSeasonSegmentSchema),
   /** "Watched", "4 of 10", "E04 Fri", "2027"; '' for none */
   state: v.string(),
   tone: AppSeasonToneSchema,
@@ -65,6 +74,14 @@ const AppSeriesRemoteSchema = v.strictObject({
     disabled: v.boolean(),
     episode: v.nullable(
       v.strictObject({ episodeNumber: v.number(), seasonNumber: v.number() }),
+    ),
+    /** Next season return estimate when caught up on a renewed series with no air date */
+    estimate: v.nullable(
+      v.strictObject({
+        confidence: ReturnEstimateSchema.entries.confidence,
+        spoken: v.string(),
+        text: v.string(),
+      }),
     ),
     label: v.string(),
     meta: v.string(),
@@ -132,6 +149,8 @@ export const AppSeriesMeSchema = v.strictObject({
     /** Done (watched + skipped), 0–100 */
     share: v.number(),
   }),
+  /** Personalised watch provider (viewer's own services prioritised); null if none or unavailable */
+  provider: v.nullable(AppProviderSchema),
   remote: AppSeriesRemoteSchema,
   /** The season the wall opens on: Next up's, else the first */
   season: v.number(),

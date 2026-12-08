@@ -64,11 +64,59 @@ public struct SeriesMe: Decodable, Sendable, Equatable {
         case unknown
     }
 
+    public struct SeasonSegment: Decodable, Sendable, Equatable {
+        public enum Kind: String, OpenEnum {
+            case watched = "w"
+            case noDate = "nd"
+            case next = "nx"
+            case unaired = "na"
+            case skipped = "sk"
+            case open = ""
+            case unknown = "_unrecognised"
+        }
+
+        public var flex: Double
+        public var kind: Kind
+
+        public init(flex: Double, kind: Kind) {
+            self.flex = flex
+            self.kind = kind
+        }
+    }
+
     public struct SeasonState: Decodable, Sendable, Equatable {
         public var label: String
         public var number: Int
+        public var segments: [SeasonSegment]
         public var state: String
         public var tone: SeasonTone
+
+        private enum CodingKeys: String, CodingKey {
+            case label, number, segments, state, tone
+        }
+
+        public init(
+            label: String,
+            number: Int,
+            segments: [SeasonSegment] = [],
+            state: String,
+            tone: SeasonTone
+        ) {
+            self.label = label
+            self.number = number
+            self.segments = segments
+            self.state = state
+            self.tone = tone
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            label = try c.decode(String.self, forKey: .label)
+            number = try c.decode(Int.self, forKey: .number)
+            segments = try c.decodeIfPresent([SeasonSegment].self, forKey: .segments) ?? []
+            state = try c.decode(String.self, forKey: .state)
+            tone = try c.decode(SeasonTone.self, forKey: .tone)
+        }
     }
 
     public enum TasteLevel: String, OpenEnum {
@@ -175,8 +223,15 @@ public struct SeriesMe: Decodable, Sendable, Equatable {
 
     public struct Remote: Decodable, Sendable, Equatable {
         public struct NextKey: Decodable, Sendable, Equatable {
+            public struct Estimate: Decodable, Sendable, Equatable {
+                public var confidence: Series.NextSeason.Confidence
+                public var spoken: String
+                public var text: String
+            }
+
             public var disabled: Bool
             public var episode: Episode.Ref?
+            public var estimate: Estimate?
             public var label: String
             public var meta: String
             public var still: String?
@@ -220,6 +275,7 @@ public struct SeriesMe: Decodable, Sendable, Equatable {
     public var neverAskBefore: Bool
     public var nextUp: Episode.Ref?
     public var progress: Progress
+    public var provider: Series.Provider?
     public var remote: Remote
     public var season: Int
     public var seasons: [SeasonState]
@@ -253,7 +309,15 @@ public struct SeriesMe: Decodable, Sendable, Equatable {
 }
 
 extension Screen where Value == SeriesMe {
-    public static func seriesMe(_ id: Int) -> Screen {
-        Screen(key: "series-\(id)-me", path: "/api/app/series/\(id)/me")
+    public static func seriesMe(
+        _ id: Int,
+        region: String = Locale.current.region?.identifier ?? "US"
+    ) -> Screen {
+        let code = region.isEmpty ? "US" : region.uppercased()
+        return Screen(
+            key: "series-\(id)-me-\(code)",
+            path: "/api/app/series/\(id)/me",
+            query: ["region": code]
+        )
     }
 }

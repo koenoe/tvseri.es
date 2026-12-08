@@ -45,6 +45,7 @@ actor FakeServer: HTTPTransport {
     private var apiFailure: URLError?
     /// Runs as the API receives a request, before it answers.
     private var onAPIRequest: (@Sendable () async -> Void)?
+    private var onAPIPathHook: (@Sendable (String) async -> Void)?
 
     // MARK: Setup
 
@@ -93,6 +94,7 @@ actor FakeServer: HTTPTransport {
 
     /// Replace the API's answer for every request (status, headers, body).
     func answerAPI(_ answer: @escaping @Sendable (URLRequest) -> (Int, [String: String], Data)) {
+        apiFailure = nil
         apiAnswer = answer
     }
 
@@ -103,6 +105,10 @@ actor FakeServer: HTTPTransport {
 
     func onAPIRequest(_ hook: @escaping @Sendable () async -> Void) {
         onAPIRequest = hook
+    }
+
+    func onAPIPath(_ hook: @escaping @Sendable (String) async -> Void) {
+        onAPIPathHook = hook
     }
 
     /// Hold answers of one kind until `count` requests of that kind are waiting,
@@ -208,6 +214,7 @@ actor FakeServer: HTTPTransport {
         if let apiFailure { throw apiFailure }
         if let onAPIRequest { await onAPIRequest() }
         let url = try Self.url(of: request)
+        if let onAPIPathHook { await onAPIPathHook(url.path()) }
         // A read without a token is anonymous, as the server's public routes.
         if request.value(forHTTPHeaderField: "Authorization") == nil, let apiAnswer {
             let (status, headers, body) = apiAnswer(request)

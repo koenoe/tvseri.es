@@ -33,7 +33,6 @@ struct ConnectedNode: View {
         }
         .buttonStyle(TileButton())
         .seriesZoomSource(route)
-        .seriesContextMenu(in: .rect(cornerRadius: 10))
         .accessibilityLabel(node.label)
     }
 

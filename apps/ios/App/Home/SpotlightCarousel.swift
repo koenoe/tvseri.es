@@ -79,6 +79,7 @@ struct SpotlightCarousel: View {
         .onScrollPhaseChange { _, phase in
             touched = phase == .interacting || phase == .tracking
         }
+        .sensoryFeedback(.selection, trigger: page) { _, _ in touched }
         .scrollIndicators(.hidden)
         .onScrollVisibilityChange(threshold: 0.5) { visible in
             if visible, offscreen { run += 1 }
@@ -101,15 +102,22 @@ struct SpotlightCarousel: View {
         // Edge to edge: the art runs under the vertical bar, whose glass
         // floats over it; the words and dots keep the inset (`insets`).
         .ignoresSafeArea(.container, edges: .horizontal)
-        // Brand wordmark top-left over the Spotlight, scrolling up naturally
-        // with the Spotlight as Home scrolls down (20 pt closed/tall, 24 pt
-        // open wide, matching web's `HeaderLogo`).
+        // Brand wordmark floating cleanly over the edge-to-edge Spotlight art
+        // (never in a `ToolbarItem(.topBarLeading)` which creates an opaque top
+        // nav bar slab on Closed Duo). Aligns vertically with the top-right
+        // `@handle`/`Sign in` pill on Held Tall (`insets.top - 22` nav bar center)
+        // and with the top-right status clock on Closed & Open Wide.
         .overlay(alignment: .topLeading) {
-            let topInset = insets.top > 24 ? insets.top + Spacing.s8 : Spacing.s20
+            let logoHeight: CGFloat = pose == .wide ? 24 : 20
+            let topInset: CGFloat = if pose == .tall, insets.top > 50 {
+                insets.top - 22 - logoHeight / 2
+            } else {
+                max(Spacing.s20, insets.top + Spacing.s16)
+            }
             Image("BrandWordmark")
                 .resizable()
                 .aspectRatio(contentMode: .fit)
-                .frame(height: pose == .wide ? 24 : 20)
+                .frame(height: logoHeight)
                 .foregroundStyle(.white)
                 .shadow(color: .black.opacity(0.35), radius: 8, y: 1)
                 .padding(.leading, Spacing.page + insets.leading)

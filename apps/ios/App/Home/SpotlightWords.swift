@@ -17,6 +17,7 @@ struct SpotlightWords: View {
     var hookWidth: CGFloat?
 
     @Environment(\.pose) private var pose
+    @Environment(AppModel.self) private var model: AppModel?
     /// The decoded logo's width / height, by its URL.
     @State private var ratio: (logo: String, value: CGFloat)?
 
@@ -43,11 +44,23 @@ struct SpotlightWords: View {
             .padding(.bottom, pose.spotlightMetaGap)
             ZStack(alignment: line) {
                 Text(verbatim: " ").kitFont(.body).hidden()
-                Text(verbatim: tile.line)
-                    .kitFont(.body)
-                    .foregroundStyle(.white.opacity(0.8))
-                    .lineLimit(1)
-                    .frame(maxWidth: hookWidth, alignment: line)
+                let cachedMe = model.map { $0.homeViewer.resolvedHomeMe(model: $0) } ?? nil
+                let pendingPersonal = model?.phase == .signedIn
+                    && model?.homeViewer.loadedOnce == false
+                    && cachedMe == nil
+                    && model?.homeViewer.spotlightLines[String(tile.id)] == nil
+                if pendingPersonal {
+                    Ghost(shape: Capsule())
+                        .frame(width: min(hookWidth ?? 240, 240), height: 16)
+                        .ghostPulse()
+                        .frame(maxWidth: hookWidth, alignment: line)
+                } else {
+                    Text(verbatim: model?.homeViewer.spotlightLines[String(tile.id)] ?? tile.line)
+                        .kitFont(.body)
+                        .foregroundStyle(.white.opacity(0.8))
+                        .lineLimit(1)
+                        .frame(maxWidth: hookWidth, alignment: line)
+                }
             }
         }
     }

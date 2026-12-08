@@ -103,4 +103,53 @@ struct ScreenLoaderTests {
 
         #expect(loader.stored(screen) == nil)
     }
+
+    @Test func concurrentLoadsForTheSameScreenShareOneRequest() async throws {
+        let h = Harness()
+        try await h.signIn()
+        await h.server.onAPIRequest {
+            try? await Task.sleep(for: .milliseconds(30))
+        }
+        await h.server.answerAPI { _ in
+            (200, ["ETag": #""v1""#], Data(#"{"text":"shared"}"#.utf8))
+        }
+        let (loader, _) = loader(h)
+        let before = await h.server.requests.count
+
+        async let first = loader.load(screen)
+        async let second = loader.load(screen)
+        let (a, b) = try await (first, second)
+
+        #expect(a == Greeting(text: "shared"))
+        #expect(b == Greeting(text: "shared"))
+        let after = await h.server.requests.count
+        #expect(after - before == 1)
+    }
+
+    @Test func cancellingAllWaitersCancelsInFlightWorkCooperatively() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let entered = ManualGate()
+        await h.server.onAPIRequest {
+            await entered.wait()
+            try? await Task.sleep(for: .seconds(5))
+        }
+        await h.server.answerAPI { _ in
+            (200, ["ETag": #""v1""#], Data(#"{"text":"late"}"#.utf8))
+        }
+        let (loader, _) = loader(h)
+
+        let task = Task {
+            try await loader.load(screen)
+        }
+        await entered.waitUntilEntered()
+        task.cancel()
+        await entered.release()
+
+        let outcome = await task.result
+        #expect(throws: Error.self) {
+            _ = try outcome.get()
+        }
+        #expect(loader.stored(screen) == nil)
+    }
 }

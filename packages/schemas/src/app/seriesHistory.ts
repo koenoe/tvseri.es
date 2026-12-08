@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 
-import { AppEpisodeMarkSchema } from './parts';
+import { AppEpisodeMarkSchema, AppRecordSourceSchema } from './parts';
 
 /** One episode chip in the Watch History and "I'm up to…" sheets */
 const AppHistoryEpisodeSchema = v.strictObject({
@@ -10,7 +10,9 @@ const AppHistoryEpisodeSchema = v.strictObject({
   dateUnknown: v.boolean(),
   episodeNumber: v.number(),
   mark: AppEpisodeMarkSchema,
-  source: v.nullable(v.string()),
+  /** Episode runtime in minutes, 0 when unknown */
+  runtime: v.number(),
+  source: v.nullable(AppRecordSourceSchema),
   title: v.string(),
   watchedAt: v.nullable(v.number()),
 });

@@ -1,0 +1,364 @@
+import Foundation
+import Observation
+
+/// Lightweight pre-paint layout hint persisted in `UserDefaults` (matching web's
+/// `data-home-slot` / `data-home-week` cookies) so Home and Series Hero reserve
+/// the exact personal slot heights on frame 0 before `/api/app/home/me` returns.
+public struct HomeSlotHint: Codable, Equatable, Sendable {
+    public enum TopSlot: String, Codable, Sendable {
+        case none
+        case continueWatching
+        case getStarted
+    }
+
+    public var topSlot: TopSlot
+    public var thisWeekCount: Int
+    public var hasBecauseYouWatched: Bool
+    public var hasMoreGenre: Bool
+    public var hasIfYouLiked: Bool
+    /// Series IDs in the member's library (watched / watching / watchlist / stopped)
+    /// used as a pre-paint hint on `SeriesHero` so tracked shows never flash `SeenBeforePrompt`.
+    public var trackedIds: [Int]
+    /// Whether this viewer's library hint has been populated at least once (`data-show-prompt="unknown"` on web).
+    public var hasLibrary: Bool
+    /// Series IDs where the signed-in member already answered or has `askFirstTracking == false`.
+    public var promptAnsweredIds: [Int]
+
+    public static let defaultsKey = "tvseries.homeSlotHint.v1"
+
+    public init(
+        topSlot: TopSlot = .none,
+        thisWeekCount: Int = 0,
+        hasBecauseYouWatched: Bool = false,
+        hasMoreGenre: Bool = false,
+        hasIfYouLiked: Bool = false,
+        trackedIds: [Int] = [],
+        hasLibrary: Bool = false,
+        promptAnsweredIds: [Int] = []
+    ) {
+        self.topSlot = topSlot
+        self.thisWeekCount = thisWeekCount
+        self.hasBecauseYouWatched = hasBecauseYouWatched
+        self.hasMoreGenre = hasMoreGenre
+        self.hasIfYouLiked = hasIfYouLiked
+        self.trackedIds = trackedIds
+        self.hasLibrary = hasLibrary
+        self.promptAnsweredIds = promptAnsweredIds
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case topSlot, thisWeekCount, hasBecauseYouWatched, hasMoreGenre, hasIfYouLiked
+        case trackedIds, hasLibrary, promptAnsweredIds
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        topSlot = try c.decode(TopSlot.self, forKey: .topSlot)
+        thisWeekCount = try c.decode(Int.self, forKey: .thisWeekCount)
+        hasBecauseYouWatched = try c.decode(Bool.self, forKey: .hasBecauseYouWatched)
+        hasMoreGenre = try c.decode(Bool.self, forKey: .hasMoreGenre)
+        hasIfYouLiked = try c.decode(Bool.self, forKey: .hasIfYouLiked)
+        trackedIds = try c.decode([Int].self, forKey: .trackedIds)
+        hasLibrary = try c.decodeIfPresent(Bool.self, forKey: .hasLibrary) ?? !trackedIds.isEmpty
+        promptAnsweredIds = try c.decodeIfPresent([Int].self, forKey: .promptAnsweredIds) ?? []
+    }
+
+    public static func load(from defaults: UserDefaults = .standard) -> HomeSlotHint {
+        guard let data = defaults.data(forKey: defaultsKey),
+              let decoded = try? JSONDecoder().decode(HomeSlotHint.self, from: data) else {
+            return HomeSlotHint()
+        }
+        return decoded
+    }
+
+    public func save(to defaults: UserDefaults = .standard) {
+        if let data = try? JSONEncoder().encode(self) {
+            defaults.set(data, forKey: Self.defaultsKey)
+        }
+    }
+
+    public static func clear(from defaults: UserDefaults = .standard) {
+        defaults.removeObject(forKey: defaultsKey)
+    }
+
+    public var hasTopPersonal: Bool {
+        topSlot != .none || thisWeekCount > 0
+    }
+}
+
+/// Holds the signed-in viewer's personal Home overlay (`/api/app/home/me`),
+/// live optimistic watchlist toggles, watched IDs (for Watched poster badges),
+/// hidden IDs (for discovery filtering), personalised Spotlight lines, and the
+/// persisted pre-paint `HomeSlotHint` so nothing shifts when `/home/me` lands.
+@MainActor
+@Observable
+public final class HomeViewer {
+    private struct Snapshot {
+        let homeMe: HomeMe?
+        let watchlistIds: Set<Int>
+        let watchedIds: Set<Int>
+        let hiddenIds: Set<Int>
+    }
+
+    public private(set) var homeMe: HomeMe?
+    public private(set) var loadedOnce = false
+    public private(set) var personalFailed = false
+    public private(set) var slotHint: HomeSlotHint
+    public private(set) var watchlistIds: Set<Int> = []
+    public private(set) var watchedIds: Set<Int> = []
+    public private(set) var inProgressIds: Set<Int> = []
+    public private(set) var hiddenIds: Set<Int> = []
+    public private(set) var spotlightLines: [String: String] = [:]
+    public private(set) var togglingWatchlist: Set<Int> = []
+    public private(set) var promptAnsweredIds: Set<Int> = []
+
+    /// Per-mutation rollback snapshots keyed by `SeriesMutation.id` so
+    /// overlapping optimistic mutations never clobber each other's rollback state.
+    @ObservationIgnored private var rollbackSnapshots: [UUID: Snapshot] = [:]
+    @ObservationIgnored private let defaults: UserDefaults
+
+    public init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        let loaded = HomeSlotHint.load(from: defaults)
+        self.slotHint = loaded
+        self.promptAnsweredIds = Set(loaded.promptAnsweredIds)
+    }
+
+    /// Synchronously resolves cached `HomeMe` on frame 0 if present on disk,
+    /// avoiding a 1-frame skeleton flash on warm launches.
+    public func resolvedHomeMe(model: AppModel, region: String = Locale.current.region?.identifier ?? "US") -> HomeMe? {
+        if let homeMe { return homeMe }
+        guard model.phase == .signedIn else { return nil }
+        return model.stored(Screen<HomeMe>.homeMe(region: region))
+    }
+
+    /// True once the member's library hint is known for this account.
+    public var hasLibraryHint: Bool {
+        loadedOnce || homeMe != nil || slotHint.hasLibrary || !hiddenIds.isEmpty
+    }
+
+    /// True if the signed-in viewer's cached/hinted library already tracks `seriesID`.
+    public func isTrackedHint(_ seriesID: Int) -> Bool {
+        hiddenIds.contains(seriesID)
+            || watchedIds.contains(seriesID)
+            || watchlistIds.contains(seriesID)
+            || inProgressIds.contains(seriesID)
+            || slotHint.trackedIds.contains(seriesID)
+    }
+
+    /// Matches web's `data-show-prompt`: suppresses `SeenBeforePrompt` before
+    /// `/series/:id/me` lands when the viewer's library isn't known yet (`unknown`),
+    /// the series is already tracked (`no`), or they already answered/dismissed it.
+    public func isPromptSuppressed(_ seriesID: Int) -> Bool {
+        !hasLibraryHint || isTrackedHint(seriesID) || promptAnsweredIds.contains(seriesID)
+    }
+
+    /// Records that a signed-in member answered or no longer needs `SeenBeforePrompt` for `seriesID`.
+    public func markPromptAnswered(_ seriesID: Int) {
+        guard promptAnsweredIds.insert(seriesID).inserted else { return }
+        slotHint.promptAnsweredIds = promptAnsweredIds.sorted()
+        slotHint.save(to: defaults)
+    }
+
+    public func load(model: AppModel, region: String = Locale.current.region?.identifier ?? "US") async {
+        guard model.phase == .signedIn else {
+            reset()
+            return
+        }
+        let screen = Screen<HomeMe>.homeMe(region: region)
+        if homeMe == nil, let cached = model.stored(screen) {
+            apply(cached)
+        }
+        do {
+            let fresh = try await model.load(screen)
+            apply(fresh)
+            personalFailed = false
+        } catch {
+            personalFailed = (homeMe == nil)
+        }
+        loadedOnce = true
+    }
+
+    public func reset() {
+        homeMe = nil
+        loadedOnce = false
+        personalFailed = false
+        rollbackSnapshots.removeAll()
+        watchlistIds = []
+        watchedIds = []
+        inProgressIds = []
+        hiddenIds = []
+        spotlightLines = [:]
+        togglingWatchlist = []
+        promptAnsweredIds = []
+        slotHint = HomeSlotHint()
+        HomeSlotHint.clear(from: defaults)
+    }
+
+    /// Applies viewer discovery filtering, Binge / ConnectedBy overrides, and
+    /// signed-in Versus copy matching web (`rows.ts`). Sections emptied by
+    /// filtering return empty items so callers hide the section cleanly.
+    public func adapted(_ section: Home.Section, signedIn: Bool, me: HomeMe?) -> Home.Section {
+        guard signedIn, let me else { return section }
+        var copy = section
+        let continueIds = Set(me.continueWatching?.items.map(\.seriesId) ?? [])
+        let thisWeekIds = Set(me.thisWeek.map(\.seriesId))
+        let aboveIds = continueIds.union(thisWeekIds)
+        switch section.kind {
+        case .topPicks, .hiddenGems:
+            let excluded = watchedIds.union(watchlistIds).union(aboveIds)
+            if !excluded.isEmpty {
+                copy.items = section.items.filter { !excluded.contains($0.id) }
+            }
+        case .pickOne:
+            if let personal = me.pickOne, !personal.isEmpty {
+                let liveExcluded = watchedIds.union(inProgressIds)
+                copy.items = liveExcluded.isEmpty
+                    ? personal
+                    : personal.filter { !liveExcluded.contains($0.id) }
+            } else {
+                let excluded = watchedIds.union(inProgressIds).union(aboveIds)
+                if !excluded.isEmpty {
+                    copy.items = section.items.filter { !excluded.contains($0.id) }
+                }
+            }
+        case .feature:
+            if var feature = section.feature, var binge = feature.binge {
+                let excluded = watchedIds.union(watchlistIds).union(aboveIds)
+                if !excluded.isEmpty {
+                    binge.choices = binge.choices.filter { !excluded.contains($0.show.id) }
+                }
+                feature.binge = binge.choices.isEmpty ? nil : binge
+                copy.feature = feature
+            }
+        case .toy:
+            if var toy = section.toy {
+                if var versus = toy.versus {
+                    if let line = me.versusLine, !line.isEmpty {
+                        versus.line = line
+                    }
+                    let excluded = hiddenIds.union(aboveIds)
+                    if !excluded.isEmpty {
+                        versus.pairs = versus.pairs.filter { !excluded.contains($0.left.id) && !excluded.contains($0.right.id) }
+                    }
+                    toy.versus = versus.pairs.isEmpty ? nil : versus
+                    copy.toy = toy
+                } else if var connectedBy = toy.connectedBy {
+                    if let own = me.connectedBy {
+                        toy.connectedBy = own.paths.isEmpty ? nil : own
+                    } else {
+                        let excluded = hiddenIds.union(aboveIds)
+                        if !excluded.isEmpty {
+                            connectedBy.paths = connectedBy.paths.filter { path in
+                                guard let end = path.nodes.last, end.kind == .show else { return false }
+                                return !excluded.contains(end.id)
+                            }
+                        }
+                        toy.connectedBy = connectedBy.paths.isEmpty ? nil : connectedBy
+                    }
+                    copy.toy = toy
+                }
+            }
+        default:
+            break
+        }
+        return copy
+    }
+
+    /// Applies cross-screen series mutations optimistically on frame 0 (matching
+    /// web's shared `useMarkingStore` + `liveContinue`), rolls back on failure,
+    /// and reconciles with `/api/app/home/me` once committed.
+    public func handleMutation(_ mutation: AppModel.SeriesMutation, model: AppModel) {
+        guard model.phase == .signedIn else { return }
+        switch mutation.stage {
+        case .optimistic:
+            rollbackSnapshots[mutation.id] = Snapshot(
+                homeMe: homeMe,
+                watchlistIds: watchlistIds,
+                watchedIds: watchedIds,
+                hiddenIds: hiddenIds
+            )
+            SeriesMutations.apply(
+                mutation.command,
+                seriesID: mutation.seriesID,
+                to: &homeMe,
+                watchedIds: &watchedIds,
+                watchlistIds: &watchlistIds,
+                hiddenIds: &hiddenIds
+            )
+        case let .committed(updatedMe):
+            rollbackSnapshots.removeValue(forKey: mutation.id)
+            if updatedMe.lists.watchlist {
+                watchlistIds.insert(mutation.seriesID)
+                hiddenIds.insert(mutation.seriesID)
+            } else {
+                watchlistIds.remove(mutation.seriesID)
+            }
+            if updatedMe.allWatched {
+                watchedIds.insert(mutation.seriesID)
+                inProgressIds.remove(mutation.seriesID)
+            } else if updatedMe.started && !updatedMe.remote.stop.latched && !updatedMe.remote.snooze.latched {
+                inProgressIds.insert(mutation.seriesID)
+                watchedIds.remove(mutation.seriesID)
+            } else {
+                inProgressIds.remove(mutation.seriesID)
+                watchedIds.remove(mutation.seriesID)
+            }
+            Task { await load(model: model) }
+        case .reverted:
+            if let prior = rollbackSnapshots.removeValue(forKey: mutation.id) {
+                homeMe = prior.homeMe
+                watchlistIds = prior.watchlistIds
+                watchedIds = prior.watchedIds
+                hiddenIds = prior.hiddenIds
+            }
+        }
+    }
+
+    public func toggleWatchlist(seriesID: Int, model: AppModel) {
+        guard model.phase == .signedIn, !togglingWatchlist.contains(seriesID) else { return }
+        let next = !watchlistIds.contains(seriesID)
+        togglingWatchlist.insert(seriesID)
+
+        Task {
+            defer { togglingWatchlist.remove(seriesID) }
+            _ = try? await model.applyMutation(
+                seriesID,
+                command: .setInList(list: .watchlist, value: next)
+            )
+        }
+    }
+
+    private func apply(_ me: HomeMe) {
+        homeMe = me
+        loadedOnce = true
+        personalFailed = false
+        watchlistIds = me.watchlistSet
+        watchedIds = me.watchedSet
+        inProgressIds = me.inProgressSet
+        hiddenIds = me.hiddenSet
+        spotlightLines = me.spotlightLines
+
+        let topSlot: HomeSlotHint.TopSlot = if me.getStarted != nil {
+            .getStarted
+        } else if me.continueWatching != nil {
+            .continueWatching
+        } else {
+            .none
+        }
+        let nextHint = HomeSlotHint(
+            topSlot: topSlot,
+            thisWeekCount: min(me.thisWeek.count, 3),
+            hasBecauseYouWatched: me.becauseYouWatched != nil,
+            hasMoreGenre: me.moreGenre != nil,
+            hasIfYouLiked: me.ifYouLiked != nil,
+            trackedIds: me.hiddenIds,
+            hasLibrary: true,
+            promptAnsweredIds: promptAnsweredIds.sorted()
+        )
+        if nextHint != slotHint {
+            slotHint = nextHint
+            nextHint.save(to: defaults)
+        }
+    }
+}

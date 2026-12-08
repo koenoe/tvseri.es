@@ -6,16 +6,21 @@ import SwiftUI
 /// on push and resumes on back without a timer.
 struct HomeRoot: View {
     private let externalPath: Binding<NavigationPath>?
+    private let onOpenYou: (YouSection) -> Void
     @State private var localPath = NavigationPath()
 
-    init(path: Binding<NavigationPath>? = nil) {
+    init(
+        path: Binding<NavigationPath>? = nil,
+        onOpenYou: @escaping (YouSection) -> Void = { _ in }
+    ) {
         self.externalPath = path
+        self.onOpenYou = onOpenYou
     }
 
     var body: some View {
         let binding = externalPath ?? $localPath
         NavigationStack(path: binding) {
-            HomeScreen()
+            HomeScreen(onOpenYou: onOpenYou)
                 // For VoiceOver and the app switcher; Home draws no title,
                 // the Spotlight owns its top (as the web's).
                 .navigationTitle(Text(.tabHome))

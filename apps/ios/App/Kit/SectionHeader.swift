@@ -74,7 +74,7 @@ struct SectionHeader: View {
     private var subtitleLine: some View {
         HStack(alignment: .center, spacing: Spacing.iconGap) {
             if let subtitleGlyph {
-                GlyphIcon(glyph: subtitleGlyph, textStyle: .footnote)
+                GlyphIcon(glyph: subtitleGlyph, size: 13, textStyle: .footnote)
                     .accessibilityHidden(true)
             }
             Text(verbatim: subtitle)

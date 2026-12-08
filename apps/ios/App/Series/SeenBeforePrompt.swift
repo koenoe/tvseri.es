@@ -25,9 +25,11 @@ struct SeenBeforePrompt: View {
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @Environment(\.kitWide) private var kitWide
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.redactionReasons) private var redaction
     @AppStorage("promptDismissed") private var dismissed = ""
 
     var body: some View {
+        let awaitingMe = model.phase == .signedIn && me == nil && redaction.isEmpty
         if shouldShow {
             VStack(alignment: .leading, spacing: 0) {
                 if useWideRow {
@@ -48,6 +50,7 @@ struct SeenBeforePrompt: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .panelGlass(in: Self.shape)
             .background { PromptCardEdge(shape: Self.shape) }
+            .modifier(ConditionalPlaceholder(active: awaitingMe))
             .accessibilityElement(children: .contain)
             .accessibilityLabel(prompt.label)
             .transition(.opacity)
@@ -56,7 +59,12 @@ struct SeenBeforePrompt: View {
 
     private var shouldShow: Bool {
         if model.phase == .signedIn {
-            return me?.askFirstTracking == true
+            if let me {
+                return me.askFirstTracking
+            }
+            // Match web's `data-show-prompt`: suppress when library is unknown
+            // or the show is already tracked/answered, avoiding pop-in or collapse.
+            return !model.homeViewer.isPromptSuppressed(seriesID) && !isDismissed
         }
         return !isDismissed
     }
@@ -67,7 +75,7 @@ struct SeenBeforePrompt: View {
 
     private var wideCard: some View {
         HStack(spacing: Spacing.s16) {
-            PromptQuestion(question: prompt.question, title: title, weight: .semibold)
+            PromptQuestion(question: prompt.question, title: title, weight: .medium)
             HStack(spacing: Spacing.s8) {
                 answers(wide: true)
             }
@@ -111,6 +119,7 @@ struct SeenBeforePrompt: View {
     @ViewBuilder private func answers(wide: Bool) -> some View {
         answer(prompt.starting, wide: wide) {
             if model.phase == .signedIn {
+                model.homeViewer.markPromptAnswered(seriesID)
                 onStarting?()
             } else {
                 Task { await model.signIn(with: webAuthenticationSession) }
@@ -118,6 +127,7 @@ struct SeenBeforePrompt: View {
         }
         answer(prompt.upTo, wide: wide) {
             if model.phase == .signedIn {
+                model.homeViewer.markPromptAnswered(seriesID)
                 onUpTo?()
             } else {
                 Task { await model.signIn(with: webAuthenticationSession) }
@@ -125,6 +135,7 @@ struct SeenBeforePrompt: View {
         }
         answer(prompt.finished, wide: wide) {
             if model.phase == .signedIn {
+                model.homeViewer.markPromptAnswered(seriesID)
                 onFinished?()
             } else {
                 Task { await model.signIn(with: webAuthenticationSession) }
@@ -143,6 +154,7 @@ struct SeenBeforePrompt: View {
     private func notNow(collapseHeight: Bool) -> some View {
         Button {
             if model.phase == .signedIn {
+                model.homeViewer.markPromptAnswered(seriesID)
                 onNotNow?()
             } else {
                 withAnimation(.snappy) { dismiss() }

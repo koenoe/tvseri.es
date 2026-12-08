@@ -15,12 +15,21 @@ struct SeriesInspector: View {
         case storyline
         case circle
         case upTo
+        case season
         case remote
         case episode(Episode.Ref)
+        case history(season: Int?)
 
         var isEpisode: Bool {
             if case .episode = self { return true }
             return false
+        }
+
+        var isFullModal: Bool {
+            switch self {
+            case .episode, .history: true
+            default: false
+            }
         }
     }
 
@@ -31,6 +40,9 @@ struct SeriesInspector: View {
     /// Measured `.global` frame of the `⋯` toolbar button so Open Wide's
     /// floating Remote card morphs directly out of (and back into) it.
     var remoteAnchor: CGRect = .zero
+    var upToInitialTarget: Episode.Ref? = nil
+    var episodeStartWithDate: Bool = false
+    var onEpisodeStep: ((Episode.Ref) -> Void)? = nil
     let onOpenHistory: (Int?) -> Void
     let onClose: () -> Void
 
@@ -51,7 +63,7 @@ struct SeriesInspector: View {
                     toast: toast,
                     isPresented: panel == .remote,
                     anchorFrame: remoteAnchor,
-                    onOpenHistory: { onOpenHistory(page.selectedSeason) },
+                    onOpenHistory: { onOpenHistory(nil) },
                     onClose: onClose
                 )
                 .zIndex(2)
@@ -59,7 +71,10 @@ struct SeriesInspector: View {
                 wideEpisodeOverlay
                     .zIndex(3)
 
-                let inspectorPanel: Panel? = if let panel, panel != .remote, !panel.isEpisode { panel } else { nil }
+                wideHistoryOverlay
+                    .zIndex(4)
+
+                let inspectorPanel: Panel? = if let panel, panel != .remote, !panel.isFullModal { panel } else { nil }
                 if inspectorPanel != nil {
                     // Dim and block interaction on the left show screen while
                     // the right-pane inspector is open; tapping outside closes.
@@ -119,8 +134,10 @@ struct SeriesInspector: View {
                 EpisodeSheet(
                     series: series,
                     start: episodeRef,
+                    startWithDatePicker: episodeStartWithDate,
                     page: page,
                     toast: toast,
+                    onStep: onEpisodeStep,
                     onOpenHistory: { onOpenHistory($0) },
                     onClose: onClose
                 )
@@ -146,6 +163,58 @@ struct SeriesInspector: View {
         .allowsHitTesting(episodeRef != nil)
     }
 
+    // MARK: - Open Wide History (full-width bar-clearing modal keeping right tab bar)
+
+    @ViewBuilder
+    private var wideHistoryOverlay: some View {
+        let historyTarget: (hasHistory: Bool, season: Int?) = if case let .history(season) = panel {
+            (true, season)
+        } else {
+            (false, nil)
+        }
+        let ground = Color(ink: series.art.backdropColor).mix(with: .white, by: 0.03, in: .device)
+        let shape = RoundedRectangle(cornerRadius: 34)
+
+        ZStack {
+            if historyTarget.hasHistory {
+                Color.black.opacity(0.36)
+                    .ignoresSafeArea()
+                    .contentShape(.rect)
+                    .onTapGesture { onClose() }
+                    .accessibilityHidden(true)
+                    .transition(.opacity)
+                    .zIndex(0)
+
+                WatchHistorySheet(
+                    page: page,
+                    series: series,
+                    initialSeason: historyTarget.season,
+                    toast: toast,
+                    asSheet: false,
+                    onClose: onClose
+                )
+                .background { ground }
+                .overlay {
+                    shape.strokeBorder(.white.opacity(0.18), lineWidth: 0.5)
+                        .allowsHitTesting(false)
+                }
+                .clipShape(shape)
+                .shadow(color: .black.opacity(0.42), radius: 28, y: 12)
+                .padding(Spacing.s8)
+                .accessibilityAddTraits(.isModal)
+                .accessibilityAction(.escape) { onClose() }
+                .transition(
+                    reduceMotion
+                        ? .opacity
+                        : .scale(scale: 0.96).combined(with: .opacity)
+                )
+                .zIndex(1)
+            }
+        }
+        .ignoresSafeArea(.container, edges: .bottom)
+        .allowsHitTesting(historyTarget.hasHistory)
+    }
+
     // MARK: - Open Wide (right-pane inspector starting right of the fold)
 
     private func wideInspector(_ panel: Panel) -> some View {
@@ -159,7 +228,7 @@ struct SeriesInspector: View {
                 .simultaneousGesture(inspectorRightSwipe)
         }
         .accessibilityElement(children: .contain)
-        .transition(.move(edge: .trailing))
+        .transition(reduceMotion ? .opacity : .move(edge: .trailing))
     }
 
     /// Horizontal-only swipe right to dismiss the Open Wide right-pane
@@ -226,18 +295,18 @@ struct SeriesInspector: View {
             sizing: { panel in
                 switch panel {
                 case .credits, .circle: .expandable
-                case .storyline, .remote: .fit
-                case .episode, .upTo: .large
+                case .storyline, .remote, .upTo, .season: .fit
+                case .episode, .history: .large
                 }
             },
             lightSurface: { $0 == .remote },
-            overlayGrabber: { $0.isEpisode },
+            overlayGrabber: { $0.isFullModal },
             onClose: onClose
         ) { panel in
             switch panel {
-            case .episode, .upTo:
+            case .episode, .history:
                 EmptyView()
-            case .credits, .storyline, .circle, .remote:
+            case .credits, .storyline, .circle, .upTo, .season, .remote:
                 let isLight = panel == .remote
                 VStack(spacing: 0) {
                     header(for: panel, showSubtitle: false, lightSurface: isLight)
@@ -254,17 +323,19 @@ struct SeriesInspector: View {
             switch panel {
             case .episode:
                 Color(ink: series.art.backdropColor)
+            case .history:
+                Color(ink: series.art.backdropColor).mix(with: .white, by: 0.03, in: .device)
             case .remote:
                 Color.white
             case .credits, .circle:
                 ZStack {
-                    CardLiquidGlassFill()
+                    PanelMaterialFill()
                     Color(ink: series.art.backdropColor)
                         .opacity(expanded ? 1 : 0)
                 }
-                .animation(.snappy(duration: 0.28), value: expanded)
-            case .storyline, .upTo:
-                CardLiquidGlassFill()
+                .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: expanded)
+            case .storyline, .upTo, .season:
+                PanelMaterialFill()
             }
         }
     }
@@ -300,13 +371,45 @@ struct SeriesInspector: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         case .upTo:
-            UpToSheet(page: page, series: series, toast: toast, onClose: onClose)
+            // Pure body with NO nested `NavigationStack` — matches `Synopsis`
+            // `.fit` sizing & `PanelMaterialFill` cleanly on Closed Duo.
+            let body = UpToPanelBody(
+                page: page,
+                series: series,
+                initialTarget: upToInitialTarget,
+                horizontalPadding: Spacing.s20,
+                showQuestionHeading: true,
+                toast: toast,
+                onClose: onClose
+            )
+            CappedHeightLayout(maxHeight: maxHeight) {
+                ViewThatFits(in: .vertical) {
+                    body
+                    ScrollView {
+                        body
+                    }
+                    .scrollIndicators(.hidden)
+                    .scrollBounceBehavior(.basedOnSize)
+                }
+            }
+        case .season:
+            SeasonPanelBody(
+                page: page,
+                series: series,
+                selected: page.selectedSeason ?? 1,
+                horizontalPadding: Spacing.s20,
+                maxScrollHeight: maxHeight
+            ) { number in
+                onClose()
+                guard number != page.selectedSeason else { return }
+                Task { await page.select(season: number) }
+            }
         case .remote:
             let keys = RemoteContent(
                 series: series,
                 page: page,
                 toast: toast,
-                onOpenHistory: { onOpenHistory(page.selectedSeason) },
+                onOpenHistory: { onOpenHistory(nil) },
                 onClose: onClose
             )
             .padding(.horizontal, Spacing.s16)
@@ -328,9 +431,20 @@ struct SeriesInspector: View {
             EpisodeSheet(
                 series: series,
                 start: ref,
+                startWithDatePicker: episodeStartWithDate,
                 page: page,
                 toast: toast,
+                onStep: onEpisodeStep,
                 onOpenHistory: { onOpenHistory($0) },
+                onClose: onClose
+            )
+        case let .history(season):
+            WatchHistorySheet(
+                page: page,
+                series: series,
+                initialSeason: season,
+                toast: toast,
+                asSheet: false,
                 onClose: onClose
             )
         }
@@ -349,53 +463,63 @@ struct SeriesInspector: View {
             if let me = page.me {
                 CirclePanelBody(me: me, inInspector: inInspector)
             }
-        case .remote, .episode, .upTo:
+        case .upTo:
+            ScrollView {
+                UpToPanelBody(
+                    page: page,
+                    series: series,
+                    initialTarget: upToInitialTarget,
+                    horizontalPadding: Spacing.s24,
+                    showQuestionHeading: true,
+                    toast: toast,
+                    onClose: onClose
+                )
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(.hidden)
+        case .season:
+            SeasonPanelBody(
+                page: page,
+                series: series,
+                selected: page.selectedSeason ?? 1,
+                horizontalPadding: Spacing.s24
+            ) { number in
+                onClose()
+                guard number != page.selectedSeason else { return }
+                Task { await page.select(season: number) }
+            }
+        case .remote, .episode, .history:
             EmptyView()
         }
     }
 
-    /// Matches Apple HIG & `DESIGN.md` (leading Close circle, 30 pt in a 44 pt
-    /// target, with centred SF inline title and optional open-wide subtitle).
+    /// Matches Apple HIG & `DESIGN.md`: leading 44 pt glass Close circle
+    /// (matching `SheetClose` and the system Back button) with centred SF
+    /// inline title and optional open-wide subtitle.
     private func header(for panel: Panel, showSubtitle: Bool, lightSurface: Bool = false) -> some View {
         let subtitle = subtitle(for: panel)
         return ZStack {
             VStack(spacing: Spacing.s2) {
                 Text(headerTitle(for: panel))
-                    .font(.system(size: 17, weight: .semibold))
+                    .kitFont(.body, weight: .semibold)
                     .foregroundStyle(lightSurface ? Color.rkText : .white)
                     .lineLimit(1)
                 if showSubtitle && !subtitle.isEmpty {
                     Text(subtitle)
-                        .font(.system(size: 13))
+                        .kitFont(.meta)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
             }
-            .padding(.horizontal, 56)
+            .padding(.horizontal, 68)
 
             HStack {
-                Button(action: onClose) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(lightSurface ? Color.rkText : .white)
-                        .frame(width: 30, height: 30)
-                        .background {
-                            if lightSurface {
-                                Circle().fill(Color.rkKey)
-                            }
-                        }
-                        .modifier(HeaderCloseGlass(enabled: !lightSurface))
-                        .frame(width: 44, height: 44)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text(.close))
-                .keyboardShortcut(.cancelAction)
+                CloseCircleButton(surface: lightSurface ? .lightCard : .glass, action: onClose)
                 Spacer(minLength: 0)
             }
-            .padding(.leading, Spacing.s12)
+            .padding(.leading, Spacing.s16)
         }
-        .frame(height: lightSurface ? 48 : 52)
+        .frame(height: lightSurface ? 56 : 60)
     }
 
     private func headerTitle(for panel: Panel) -> String {
@@ -404,7 +528,8 @@ struct SeriesInspector: View {
         case .storyline: String(localized: .synopsis)
         case .circle: "Your circle"
         case .upTo: "I'm up to…"
-        case .remote, .episode: series.title
+        case .season: String(localized: .seriesSeasonMenu)
+        case .remote, .episode, .history: series.title
         }
     }
 
@@ -414,21 +539,17 @@ struct SeriesInspector: View {
             if let creditsCount, !creditsCount.isEmpty {
                 return "\(series.title) · \(creditsCount)"
             }
+            if let cast = series.cast {
+                let extra = cast.more.flatMap { Int($0.filter(\.isNumber)) } ?? 0
+                let total = cast.faces.count + extra
+                if total > 0 {
+                    let word = total == 1 ? "person" : "people"
+                    return "\(series.title) · \(total.formatted()) \(word)"
+                }
+            }
             return series.title
-        case .storyline, .circle, .upTo, .remote, .episode:
+        case .storyline, .circle, .upTo, .season, .remote, .episode, .history:
             return series.title
-        }
-    }
-}
-
-private struct HeaderCloseGlass: ViewModifier {
-    let enabled: Bool
-
-    func body(content: Content) -> some View {
-        if enabled {
-            content.glassEffect(.regular.interactive(), in: .circle)
-        } else {
-            content
         }
     }
 }

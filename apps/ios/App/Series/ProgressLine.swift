@@ -38,10 +38,13 @@ struct ProgressLine: View {
             } label: {
                 ProgressLineLayout {
                     MemberProgressTrack(progress: signedIn)
-                    MemberProgressCaption(progress: signedIn, showChevron: true)
+                    MemberProgressPercent(percent: signedIn.percent)
+                    MemberProgressCaption(progress: signedIn, includePercent: false, showChevron: true)
                 }
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 10)
                 .contentShape(.rect)
+                .padding(.vertical, -10)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(signedIn.label)
@@ -57,7 +60,7 @@ struct ProgressLine: View {
                     ProgressTrack(aired: progress.aired, airing: progress.airing)
                     HStack(spacing: Spacing.s4) {
                         Text(progress.facts.joined(separator: " · "))
-                            .kitFont(.meta)
+                            .kitFont(.caption, weight: .medium)
                             .monospacedDigit()
                             .lineLimit(1)
                         GlyphIcon(systemName: "chevron.right", size: 11, textStyle: .footnote, weight: .semibold)
@@ -65,8 +68,10 @@ struct ProgressLine: View {
                     }
                     .foregroundStyle(.white.opacity(0.6))
                 }
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 10)
                 .contentShape(.rect)
+                .padding(.vertical, -10)
             }
             .buttonStyle(.plain)
             .disabled(model.isSigningIn)
@@ -75,35 +80,50 @@ struct ProgressLine: View {
     }
 }
 
+/// Bold tabular percentage placed beside the track on both narrow and wide layouts.
+struct MemberProgressPercent: View {
+    let percent: String
+
+    var body: some View {
+        if !percent.isEmpty {
+            Text(percent)
+                .kitFont(.caption, weight: .medium)
+                .monospacedDigit()
+                .foregroundStyle(.white.opacity(0.8))
+                .lineLimit(1)
+        }
+    }
+}
+
 /// Percentage + facts caption (`ProgressCaption.tsx`): `"76%"` in `white/80`
-/// medium + `" · 312 watched · 68 skipped · 46h left"` in `white/60` with
+/// medium + `"312 watched · 68 skipped · 46h left"` in `white/60` with
 /// 11 pt 65% glyphs wherever `fact.icon` is set.
 struct MemberProgressCaption: View {
     let progress: SeriesMe.Progress
+    var includePercent = true
     var showChevron = false
 
     @Environment(\.pose) private var pose
 
     var body: some View {
         let narrow = pose == .closed
+        let showPercent = includePercent && !progress.percent.isEmpty
         HStack(spacing: 0) {
-            if !progress.percent.isEmpty {
+            if showPercent {
                 Text(progress.percent)
                     .kitFont(.caption, weight: .medium)
                     .monospacedDigit()
                     .foregroundStyle(.white.opacity(0.8))
             }
             ForEach(Array(progress.facts.enumerated()), id: \.offset) { index, fact in
-                if index > 0 || !progress.percent.isEmpty {
+                if index > 0 || showPercent {
                     Text(verbatim: " · ")
                         .kitFont(.caption, weight: .medium)
                         .foregroundStyle(.white.opacity(0.6))
                 }
                 HStack(spacing: Spacing.s4) {
-                    if fact.icon, let glyph = icon(for: fact.kind) {
-                        GlyphIcon(glyph: glyph, size: 11)
-                            .opacity(0.65)
-                            .accessibilityHidden(true)
+                    if fact.icon {
+                        factIcon(for: fact.kind)
                     }
                     let word = (narrow ? fact.short : nil) ?? fact.text
                     Text(word)
@@ -122,14 +142,23 @@ struct MemberProgressCaption: View {
         .lineLimit(1)
     }
 
-    private func icon(for kind: SeriesMe.FactKind) -> Glyph? {
+    @ViewBuilder
+    private func factIcon(for kind: SeriesMe.FactKind) -> some View {
         switch kind {
-        case .left: .clock13
-        case .next: .calendar13
-        case .skipped: .skipped13
-        case .waiting: .binge13
-        case .watched: .eye13
-        default: nil
+        case .left:
+            GlyphIcon(glyph: .clock13, size: 11).opacity(0.65).accessibilityHidden(true)
+        case .next:
+            GlyphIcon(glyph: .calendar13, size: 11).opacity(0.65).accessibilityHidden(true)
+        case .skipped:
+            GlyphIcon(glyph: .skipped13, size: 11).opacity(0.65).accessibilityHidden(true)
+        case .stopped:
+            GlyphIcon(systemName: "stop.circle", size: 11, textStyle: .caption2, weight: .medium).opacity(0.65).accessibilityHidden(true)
+        case .waiting:
+            GlyphIcon(glyph: .binge13, size: 11).opacity(0.65).accessibilityHidden(true)
+        case .watched:
+            GlyphIcon(glyph: .eye13, size: 11).opacity(0.65).accessibilityHidden(true)
+        default:
+            EmptyView()
         }
     }
 }
@@ -221,17 +250,35 @@ private struct SkippedDashBar: View {
 }
 
 /// The web's `ProgressLineLayout`, by the line's own width (its container
-/// query): from 28rem (448) one row, the track taking what the facts leave
-/// (at least 80) in the facts' 20 pt line, the facts 16 after it, as
-/// production draws it held tall; narrower the track over the facts, 8
-/// apart (the boards' stack). Two subviews: the track, then the facts.
+/// query):
+/// - Wide (`width >= 448`): one row `[track] [16] [percent? 12] [facts]`.
+/// - Narrow (`width < 448`): row 1 `[track] [12] [percent?]`, row 2 `[facts]`
+///   8 pt below (matching web's `ProgressLineLayout.tsx`: `"━━━━━━ 76%"` on row 1,
+///   facts on row 2 with no leading dot).
+/// Accepts either 2 subviews `(track, facts)` or 3 subviews `(track, percent, facts)`.
 struct ProgressLineLayout: Layout {
     static let rowFrom: CGFloat = 448
     private static let trackMin: CGFloat = 80
     private static let rowGap = Spacing.s16
+    private static let percentGap = Spacing.s12
     private static let stackGap = Spacing.s8
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        if subviews.count == 3 {
+            let width = proposal.width ?? 0
+            let pctSize = subviews[1].sizeThatFits(.unspecified)
+            let hasPct = pctSize.width > 0
+            if width >= Self.rowFrom {
+                let pctReserve = hasPct ? pctSize.width + Self.percentGap : 0
+                let room = max(0, min(subviews[2].sizeThatFits(.unspecified).width, width - Self.rowGap - pctReserve - Self.trackMin))
+                let facts = subviews[2].sizeThatFits(ProposedViewSize(width: room, height: nil))
+                return CGSize(width: width, height: max(Self.row, max(pctSize.height, facts.height)))
+            }
+            let track = subviews[0].sizeThatFits(ProposedViewSize(width: max(0, width - (hasPct ? pctSize.width + Self.percentGap : 0)), height: nil))
+            let row1H = max(track.height, pctSize.height)
+            let facts = subviews[2].sizeThatFits(ProposedViewSize(width: width, height: nil))
+            return CGSize(width: width, height: row1H + Self.stackGap + facts.height)
+        }
         guard subviews.count == 2 else { return .zero }
         let width = proposal.width ?? subviews[1].sizeThatFits(.unspecified).width
         if width >= Self.rowFrom {
@@ -244,6 +291,40 @@ struct ProgressLineLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        if subviews.count == 3 {
+            let pctSize = subviews[1].sizeThatFits(.unspecified)
+            let hasPct = pctSize.width > 0
+            if bounds.width >= Self.rowFrom {
+                let pctReserve = hasPct ? pctSize.width + Self.percentGap : 0
+                let room = max(0, min(subviews[2].sizeThatFits(.unspecified).width, bounds.width - Self.rowGap - pctReserve - Self.trackMin))
+                let facts = subviews[2].sizeThatFits(ProposedViewSize(width: room, height: nil))
+                let trailingWidth = pctReserve + facts.width
+                let trackWidth = max(Self.trackMin, bounds.width - Self.rowGap - trailingWidth)
+                subviews[0].place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(width: trackWidth, height: nil))
+                if hasPct {
+                    subviews[1].place(at: CGPoint(x: bounds.maxX - trailingWidth, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(pctSize))
+                } else {
+                    subviews[1].place(at: bounds.origin, proposal: .zero)
+                }
+                subviews[2].place(at: CGPoint(x: bounds.maxX - facts.width, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(facts))
+            } else {
+                let trackWidth = max(0, bounds.width - (hasPct ? pctSize.width + Self.percentGap : 0))
+                let track = subviews[0].sizeThatFits(ProposedViewSize(width: trackWidth, height: nil))
+                let row1H = max(track.height, pctSize.height)
+                let row1MidY = bounds.minY + row1H / 2
+                subviews[0].place(at: CGPoint(x: bounds.minX, y: row1MidY), anchor: .leading, proposal: ProposedViewSize(width: trackWidth, height: track.height))
+                if hasPct {
+                    subviews[1].place(at: CGPoint(x: bounds.maxX - pctSize.width, y: row1MidY), anchor: .leading, proposal: ProposedViewSize(pctSize))
+                } else {
+                    subviews[1].place(at: bounds.origin, proposal: .zero)
+                }
+                subviews[2].place(
+                    at: CGPoint(x: bounds.minX, y: bounds.minY + row1H + Self.stackGap),
+                    proposal: ProposedViewSize(width: bounds.width, height: nil)
+                )
+            }
+            return
+        }
         guard subviews.count == 2 else { return }
         if bounds.width >= Self.rowFrom {
             let room = factsRoom(bounds.width, subviews)

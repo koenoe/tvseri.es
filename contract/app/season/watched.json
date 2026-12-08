@@ -83,7 +83,8 @@
               "mark": "watched",
               "record": {
                 "at": 1689801120000,
-                "text": "Watched {when}"
+                "text": "Watched {when}",
+                "source": null
               },
               "runtime": "30m",
               "seasonNumber": 2,
@@ -99,7 +100,8 @@
               "mark": "watched",
               "record": {
                 "at": 1689803100000,
-                "text": "Watched {when}"
+                "text": "Watched {when}",
+                "source": null
               },
               "runtime": "31m",
               "seasonNumber": 2,
@@ -115,7 +117,8 @@
               "mark": "unknown",
               "record": {
                 "at": null,
-                "text": "Watched · don’t remember when"
+                "text": "Watched · don’t remember when",
+                "source": null
               },
               "runtime": "27m",
               "seasonNumber": 2,
@@ -131,7 +134,8 @@
               "mark": "watched",
               "record": {
                 "at": 1689886680000,
-                "text": "Watched {when}"
+                "text": "Watched {when}",
+                "source": null
               },
               "runtime": "30m",
               "seasonNumber": 2,
@@ -153,7 +157,8 @@
           "mark": "skipped",
           "record": {
             "at": null,
-            "text": "Skipped"
+            "text": "Skipped",
+            "source": null
           },
           "runtime": "34m",
           "seasonNumber": 2,
@@ -177,7 +182,12 @@
               "mark": "watched",
               "record": {
                 "at": 1689891000000,
-                "text": "Watched {when}"
+                "text": "Watched {when}",
+                "source": {
+                  "label": "Netflix sync",
+                  "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
+                  "name": "Netflix"
+                }
               },
               "runtime": "1h 7m",
               "seasonNumber": 2,
@@ -193,7 +203,12 @@
               "mark": "watched",
               "record": {
                 "at": 1735333380000,
-                "text": "Watched {when}"
+                "text": "Watched {when}",
+                "source": {
+                  "label": "Plex",
+                  "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
+                  "name": "Plex"
+                }
               },
               "runtime": "36m",
               "seasonNumber": 2,
@@ -209,7 +224,12 @@
               "mark": "watched",
               "record": {
                 "at": 1735335660000,
-                "text": "Watched {when}"
+                "text": "Watched {when}",
+                "source": {
+                  "label": "Plex",
+                  "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
+                  "name": "Plex"
+                }
               },
               "runtime": "33m",
               "seasonNumber": 2,
@@ -225,7 +245,12 @@
               "mark": "watched",
               "record": {
                 "at": 1735419120000,
-                "text": "Watched {when}"
+                "text": "Watched {when}",
+                "source": {
+                  "label": "Plex",
+                  "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
+                  "name": "Plex"
+                }
               },
               "runtime": "40m",
               "seasonNumber": 2,
@@ -241,7 +266,12 @@
               "mark": "watched",
               "record": {
                 "at": 1735421700000,
-                "text": "Watched {when}"
+                "text": "Watched {when}",
+                "source": {
+                  "label": "Plex",
+                  "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
+                  "name": "Plex"
+                }
               },
               "runtime": "41m",
               "seasonNumber": 2,

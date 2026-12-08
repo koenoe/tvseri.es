@@ -25,7 +25,13 @@ struct SessionEndTests {
         )
         h.notifications.schedule("premiere-1399")
         h.console.storeMessage(label: "auth", level: .info, message: "signed in")
+        HomeSlotHint(topSlot: .continueWatching, trackedIds: [136315]).save(to: h.defaults)
+        let search = SearchSession(defaults: h.defaults)
+        search.syncAuthScope(signedIn: true)
+        search.recordRecent(id: 136315, title: "The Bear", poster: "", year: "2022")
         #expect(h.snapshots.read("me") != nil)
+        #expect(h.defaults.data(forKey: HomeSlotHint.defaultsKey) != nil)
+        #expect(h.defaults.data(forKey: SearchSession.signedInRecentKey) != nil)
         return model
     }
 
@@ -35,6 +41,8 @@ struct SessionEndTests {
         #expect(h.urlCache.cachedResponse(for: request) == nil)
         #expect(h.notifications.identifiers.isEmpty)
         #expect(try h.console.messages().isEmpty)
+        #expect(h.defaults.data(forKey: HomeSlotHint.defaultsKey) == nil)
+        #expect(h.defaults.data(forKey: SearchSession.signedInRecentKey) == nil)
         #expect(model.phase == .signedOut)
         #expect(model.me == nil)
     }

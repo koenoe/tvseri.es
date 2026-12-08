@@ -22,6 +22,7 @@ struct SpotlightSlide: View {
     /// Ambient glow reach below `stageHeight`.
     let reach: CGFloat
 
+    @Environment(AppModel.self) private var model: AppModel?
     @Environment(\.pose) private var pose
 
     var body: some View {
@@ -61,7 +62,7 @@ struct SpotlightSlide: View {
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
             .accessibilityLabel(tile.title)
-            .accessibilityHint(tile.line)
+            .accessibilityHint(model?.homeViewer.spotlightLines[String(tile.id)] ?? tile.line)
         }
         .frame(height: stageHeight + reach, alignment: .top)
     }

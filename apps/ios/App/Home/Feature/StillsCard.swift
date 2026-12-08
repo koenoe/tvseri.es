@@ -14,11 +14,13 @@ struct StillsCard: View {
     let stills: Home.Feature.Stills
 
     @Environment(\.kitWide) private var isWide
+    @Environment(\.leadingPane) private var leadingPane
 
     static let source = "feature-stills"
     private static let picture = CGSize(width: 400, height: 225)
 
     var body: some View {
+        let wideLeading = leadingPane.map { min(Self.picture.width, max(280, $0 - Spacing.cardPadLarge)) } ?? Self.picture.width
         Group {
             if isWide {
                 VStack(alignment: .leading, spacing: Spacing.s24) {
@@ -27,9 +29,9 @@ struct StillsCard: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         FeatureOpenButton(show: stills.show, source: Self.source, words: stills.open)
                     }
-                    HStack(alignment: .top, spacing: Spacing.s16) {
+                    HStack(alignment: .top, spacing: Spacing.foldGap) {
                         SeasonPicture(stills: stills)
-                            .frame(width: Self.picture.width, height: Self.picture.height)
+                            .frame(width: wideLeading, height: Self.picture.height)
                         StillsGrid(stills: stills.stills, show: stills.show, seasonNumber: stills.season.number, height: Self.picture.height)
                     }
                 }

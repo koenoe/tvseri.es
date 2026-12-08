@@ -1,0 +1,224 @@
+@testable import Core
+import Foundation
+import Testing
+
+struct SeriesHistoryPlansTests {
+    private func sampleHistory() -> SeriesHistory {
+        SeriesHistory(
+            airedCount: 7,
+            neverAskBefore: false,
+            seasons: [
+                SeriesHistory.SeasonGroup(
+                    airedCount: 3,
+                    episodes: [
+                        .init(airDate: "2024-01-01", airDateText: "Jan 1", code: "S01E01", dateUnknown: false, episodeNumber: 1, mark: .watched, source: nil, title: "Pilot", watchedAt: 1_704_110_400_000),
+                        .init(airDate: "2024-01-08", airDateText: "Jan 8", code: "S01E02", dateUnknown: false, episodeNumber: 2, mark: .skipped, source: nil, title: "Skip Me", watchedAt: nil),
+                        .init(airDate: "2024-01-15", airDateText: "Jan 15", code: "S01E03", dateUnknown: false, episodeNumber: 3, mark: .open, source: nil, title: "Third", watchedAt: nil),
+                    ],
+                    name: "Season 1",
+                    seasonNumber: 1,
+                    skippedCount: 1,
+                    watchedCount: 1
+                ),
+                SeriesHistory.SeasonGroup(
+                    airedCount: 4,
+                    episodes: [
+                        .init(airDate: "2025-01-01", airDateText: "Jan 1", code: "S02E01", dateUnknown: false, episodeNumber: 1, mark: .open, source: nil, title: "Return", watchedAt: nil),
+                        .init(airDate: "2025-01-08", airDateText: "Jan 8", code: "S02E02", dateUnknown: false, episodeNumber: 2, mark: .open, source: nil, title: "Middle", watchedAt: nil),
+                        .init(airDate: "2025-01-15", airDateText: "Jan 15", code: "S02E03", dateUnknown: true, episodeNumber: 3, mark: .undated, source: nil, title: "Later Watched", watchedAt: nil),
+                        .init(airDate: "2025-01-22", airDateText: "Jan 22", code: "S02E04", dateUnknown: false, episodeNumber: 4, mark: .watched, source: nil, title: "Finale", watchedAt: 1_737_547_200_000),
+                        .init(airDate: "2027-01-01", airDateText: "Jan 1, 2027", code: "S02E05", dateUnknown: false, episodeNumber: 5, mark: .unaired, source: nil, title: "Future", watchedAt: nil),
+                    ],
+                    name: "Season 2",
+                    seasonNumber: 2,
+                    skippedCount: 0,
+                    watchedCount: 2
+                ),
+            ],
+            watchedCount: 3
+        )
+    }
+
+    @Test func upToPlanMarksEarlierOpenEpisodesSkipsSkippedAndUnmarksLaterInSameSeason() {
+        let history = sampleHistory()
+        let target = Episode.Ref(seasonNumber: 2, episodeNumber: 2)
+        let plan = history.upToPlan(target: target)
+
+        // S01E01 watched (ignored), S01E02 skipped (ignored), S01E03 open (mark),
+        // S02E01 open (mark), S02E02 open (mark).
+        #expect(plan.mark == [
+            Episode.Ref(seasonNumber: 1, episodeNumber: 3),
+            Episode.Ref(seasonNumber: 2, episodeNumber: 1),
+            Episode.Ref(seasonNumber: 2, episodeNumber: 2),
+        ])
+        // Later watched episodes in Season 2 are unmarked; unaired S02E05 ignored.
+        #expect(plan.unmark == [
+            Episode.Ref(seasonNumber: 2, episodeNumber: 3),
+            Episode.Ref(seasonNumber: 2, episodeNumber: 4),
+        ])
+        #expect(plan.hintLine(in: history) == "Up to S02E02 Middle · marks 3 (S01E03–S02E02) · unmarks 2 (S02E03–S02E04)")
+        let go = plan.actionState(when: .unknown)
+        #expect(go.label == "Mark 3 episodes · I don't remember when")
+        #expect(!go.disabled)
+        #expect(plan.savedMessage() == "Marked 3 episodes watched · unmarked 2")
+    }
+
+    @Test func openEpisodesBeforeAndInSeasonExcludeWatchedSkippedAndUnaired() {
+        let history = sampleHistory()
+        #expect(history.openEpisodes(inSeason: 1) == [Episode.Ref(seasonNumber: 1, episodeNumber: 3)])
+        #expect(history.openEpisodes(inSeason: nil) == [
+            Episode.Ref(seasonNumber: 1, episodeNumber: 3),
+            Episode.Ref(seasonNumber: 2, episodeNumber: 1),
+            Episode.Ref(seasonNumber: 2, episodeNumber: 2),
+        ])
+        #expect(history.openEpisodes(before: Episode.Ref(seasonNumber: 2, episodeNumber: 2)) == [
+            Episode.Ref(seasonNumber: 2, episodeNumber: 1),
+        ])
+        #expect(history.openEpisodes(before: Episode.Ref(seasonNumber: 0, episodeNumber: 2)).isEmpty)
+    }
+
+    @Test func scopeDateCommandDatesAllAiredForSeasonAndOpenForWholeSeries() {
+        let history = sampleHistory()
+
+        // Dating a season re-dates ALL aired non-skipped episodes (including already-watched ones),
+        // and captures compound Undo: unmark previously open episodes AND restore prior watched dates.
+        let release = history.scopeDateCommand(season: 2, when: .release(tzOffsetMinutes: 0))
+        #expect(release.command == .markEpisodes([
+            .init(ref: Episode.Ref(seasonNumber: 2, episodeNumber: 1), when: .release(tzOffsetMinutes: 0)),
+            .init(ref: Episode.Ref(seasonNumber: 2, episodeNumber: 2), when: .release(tzOffsetMinutes: 0)),
+            .init(ref: Episode.Ref(seasonNumber: 2, episodeNumber: 3), when: .release(tzOffsetMinutes: 0)),
+            .init(ref: Episode.Ref(seasonNumber: 2, episodeNumber: 4), when: .release(tzOffsetMinutes: 0)),
+        ]))
+        #expect(release.undo == [
+            .unmarkEpisodes([
+                Episode.Ref(seasonNumber: 2, episodeNumber: 1),
+                Episode.Ref(seasonNumber: 2, episodeNumber: 2),
+            ]),
+            .markEpisodes([
+                .init(ref: Episode.Ref(seasonNumber: 2, episodeNumber: 3), when: .unknown),
+                .init(ref: Episode.Ref(seasonNumber: 2, episodeNumber: 4), when: .date(1_737_547_200_000)),
+            ]),
+        ])
+
+        // Whole-series unknown still uses markScope(seasonNumber: nil).
+        let wholeUnknown = history.scopeDateCommand(season: nil, when: .unknown)
+        #expect(wholeUnknown.command == .markScope(seasonNumber: nil, when: .unknown))
+        #expect(wholeUnknown.undo == [.unmarkScope(seasonNumber: nil)])
+    }
+
+    @Test func chipPaintPlanMatchesPreviewAndCommitInAllModes() {
+        let season1 = sampleHistory().seasons[0]
+        let season2 = sampleHistory().seasons[1]
+
+        // Up-to mode paints from index 0 to target and skips .skipped episodes.
+        let upTo = season1.paintPlan(mode: .upTo, from: 2, to: 2, direction: .mark)
+        #expect(upTo?.span == 0...2)
+        #expect(upTo?.todo == [Episode.Ref(seasonNumber: 1, episodeNumber: 3)])
+        #expect(upTo?.previewText == "Mark E01–E03 · 1 episode · up to here")
+
+        // Unmark run in mark mode targets only watched episodes in span.
+        let unmark = season2.paintPlan(mode: .mark, from: 1, to: 4, direction: .unmark)
+        #expect(unmark?.direction == .unmark)
+        #expect(unmark?.todo == [
+            Episode.Ref(seasonNumber: 2, episodeNumber: 3),
+            Episode.Ref(seasonNumber: 2, episodeNumber: 4),
+        ])
+        #expect(unmark?.previewText == "Unmark E02–E04 · 2 episodes")
+
+        // Date mode collects all aired episodes in span for dating.
+        let datePlan = season2.paintPlan(mode: .date, from: 0, to: 2, direction: .mark)
+        #expect(datePlan?.dateRefs.count == 3)
+        #expect(datePlan?.rangeText == "S02E01–S02E03")
+        #expect(datePlan?.previewText == "Date E01–E03 · 3 episodes")
+    }
+
+    @Test func episodeStatusLineAndActiveDateChoiceMatchState() {
+        let cal = WatchDateCalendar.mondayCalendar(timeZone: TimeZone(secondsFromGMT: 0)!)
+        let now = cal.date(from: DateComponents(year: 2026, month: 6, day: 10, hour: 15))!
+        let yesterday = cal.date(byAdding: .day, value: -1, to: now)!
+
+        let watchedToday = SeriesHistory.EpisodeItem(
+            airDate: "2026-06-01", airDateText: "Jun 1", code: "S01E01",
+            dateUnknown: false, episodeNumber: 1, mark: .watched,
+            source: nil, title: "One", watchedAt: WatchDateCalendar.timestampMs(for: now)
+        )
+        #expect(watchedToday.activeDateChoice(now: now, calendar: cal) == .now)
+        #expect(watchedToday.previousWhen == .date(WatchDateCalendar.timestampMs(for: now)))
+
+        let watchedYesterday = SeriesHistory.EpisodeItem(
+            airDate: "2026-06-01", airDateText: "Jun 1", code: "S01E02",
+            dateUnknown: false, episodeNumber: 2, mark: .watched,
+            source: nil, title: "Two", watchedAt: WatchDateCalendar.timestampMs(for: yesterday)
+        )
+        #expect(watchedYesterday.activeDateChoice(now: now, calendar: cal) == .yesterday)
+
+        let undated = SeriesHistory.EpisodeItem(
+            airDate: "2026-06-01", airDateText: "Jun 1", code: "S01E03",
+            dateUnknown: true, episodeNumber: 3, mark: .undated,
+            source: nil, title: "Three", watchedAt: nil
+        )
+        #expect(undated.activeDateChoice(now: now, calendar: cal) == .unknown)
+        #expect(undated.statusLine(now: now) == "Watched · don't remember when")
+        #expect(undated.previousWhen == .unknown)
+
+        let watchedWeekend = SeriesHistory.EpisodeItem(
+            airDate: "2026-06-01", airDateText: "Jun 1", code: "S01E05",
+            dateUnknown: false, episodeNumber: 5, mark: .watched,
+            source: nil, title: "Five",
+            watchedAt: WatchDateCalendar.timestampMs(for: WatchDateCalendar.lastWeekend(before: now, calendar: cal))
+        )
+        #expect(watchedWeekend.activeDateChoice(now: now, calendar: cal) == .weekend)
+
+        let watchedOnRelease = SeriesHistory.EpisodeItem(
+            airDate: "2026-06-01", airDateText: "Jun 1", code: "S01E06",
+            dateUnknown: false, episodeNumber: 6, mark: .watched,
+            source: nil, title: "Six",
+            watchedAt: WatchDateCalendar.timestampMs(for: WatchDateCalendar.parseISODay("2026-06-01")!)
+        )
+        #expect(watchedOnRelease.activeDateChoice(now: now, calendar: cal) == .release)
+
+        let unaired = SeriesHistory.EpisodeItem(
+            airDate: "2027-01-01", airDateText: "Jan 1, 2027", code: "S01E04",
+            dateUnknown: false, episodeNumber: 4, mark: .unaired,
+            source: nil, title: "Four", watchedAt: nil
+        )
+        #expect(unaired.statusLine(now: now) == "Airs Jan 1, 2027")
+        #expect(unaired.activeDateChoice(now: now, calendar: cal) == nil)
+    }
+
+    @Test func watchDateCalendarComputesLastWeekendAndMondayGrid() {
+        let cal = WatchDateCalendar.mondayCalendar(timeZone: TimeZone(secondsFromGMT: 0)!)
+
+        // Wednesday 2026-06-10 -> previous Saturday is 2026-06-06.
+        let wed = cal.date(from: DateComponents(year: 2026, month: 6, day: 10, hour: 12))!
+        let satFromWed = WatchDateCalendar.lastWeekend(before: wed, calendar: cal)
+        #expect(cal.component(.day, from: satFromWed) == 6)
+
+        // Saturday 2026-06-13 -> strictly previous Saturday is 2026-06-06 (7 days back).
+        let sat = cal.date(from: DateComponents(year: 2026, month: 6, day: 13, hour: 12))!
+        let satFromSat = WatchDateCalendar.lastWeekend(before: sat, calendar: cal)
+        #expect(cal.component(.day, from: satFromSat) == 6)
+
+        // Sunday 2026-06-14 -> previous completed weekend Saturday is 2026-06-06 (8 days back, NOT yesterday).
+        let sun = cal.date(from: DateComponents(year: 2026, month: 6, day: 14, hour: 12))!
+        let satFromSun = WatchDateCalendar.lastWeekend(before: sun, calendar: cal)
+        #expect(cal.component(.day, from: satFromSun) == 6)
+
+        // Morning clamp: picking today at 08:00 must not write 21:00 future timestamp.
+        let morning = cal.date(from: DateComponents(year: 2026, month: 6, day: 10, hour: 8))!
+        let clampedMs = WatchDateCalendar.eveningTimestampMs(for: morning, now: morning, calendar: cal)
+        #expect(clampedMs <= WatchDateCalendar.timestampMs(for: morning))
+
+        // June 2026 starts on Monday -> 0 leading blanks, 30 days.
+        let juneStart = WatchDateCalendar.monthStart(for: wed, calendar: cal)
+        let juneDays = WatchDateCalendar.monthGridDays(for: juneStart, calendar: cal)
+        #expect(juneDays.count == 30)
+        #expect(juneDays.first != nil)
+
+        // Evening timestamp lands at 21:00:00 in the given calendar when later than now.
+        let eveningMs = WatchDateCalendar.eveningTimestampMs(for: wed, now: cal.date(from: DateComponents(year: 2026, month: 6, day: 11))!, calendar: cal)
+        let eveningDate = Date(timeIntervalSince1970: Double(eveningMs) / 1000)
+        #expect(cal.component(.hour, from: eveningDate) == 21)
+        #expect(cal.component(.minute, from: eveningDate) == 0)
+    }
+}

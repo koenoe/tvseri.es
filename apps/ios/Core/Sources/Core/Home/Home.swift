@@ -27,7 +27,7 @@ public struct Home: Decodable, Sendable, Equatable {
         /// season"), genres.
         public struct Fact: Decodable, Sendable, Equatable {
             public enum Kind: String, OpenEnum {
-                case date, seasons, genres, unknown
+                case date, seasons, genres, keyword, network, recommendation, unknown
             }
 
             public var kind: Kind

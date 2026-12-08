@@ -15,44 +15,55 @@ struct SeriesScreen: View {
     @Environment(\.seriesGroundHint) private var groundHint
     @Environment(\.seriesBackdropHint) private var backdropHint
     @State private var page: SeriesPage?
+    @State private var remoteTrigger = 0
+    @Namespace private var placeholderEpisodes
 
     var body: some View {
-        Group {
-            if let page {
-                SeriesContent(page: page, initialSeason: initialSeason, initialEpisode: initialEpisode)
-            } else {
-                // The opening tile's colour and backdrop on frame 0 before
-                // `.task` creates `SeriesPage`, so nothing flashes black.
-                ZStack(alignment: .top) {
-                    Color(ink: groundHint).ignoresSafeArea()
-                    if !backdropHint.isEmpty {
-                        HeroArt(
-                            backdrop: backdropHint,
-                            color: groundHint,
-                            height: pose == .tall ? 720 : 520
-                        )
-                        .ignoresSafeArea(.container, edges: [.top, .horizontal])
-                    }
-                }
+        let region = Locale.current.region?.identifier ?? "US"
+        let activeSeries = page?.series ?? model.stored(.series(id, region: region))
+        SeriesContent(
+            id: id,
+            region: region,
+            page: page,
+            cachedSeries: activeSeries,
+            initialSeason: initialSeason,
+            initialEpisode: initialEpisode,
+            remoteTrigger: remoteTrigger
+        )
+        // Mounted unconditionally on the pushed screen so `[Share · ⋯]` appears
+        // on frame 0 alongside Back instead of popping in after the network loads.
+        .navigationTitle(activeSeries?.title ?? "")
+        .toolbarTitleDisplayMode(.inline)
+        .toolbar(removing: .title)
+        .toolbar {
+            SeriesToolbar(seriesID: id, series: activeSeries) {
+                remoteTrigger += 1
             }
         }
         .task(id: id) {
-            let page = page ?? SeriesPage(id: id, region: Locale.current.region?.identifier ?? "US", model: model)
-            self.page = page
-            await page.load()
+            let resolvedPage = page ?? SeriesPage(id: id, region: region, model: model)
+            if self.page == nil {
+                self.page = resolvedPage
+            }
+            await resolvedPage.load()
             if let season = initialSeason {
-                await page.select(season: season)
+                await resolvedPage.select(season: season)
             }
         }
     }
 }
 
 /// The page once its model exists: the series, its loading ghost, or why
-/// there's nothing to show.
+/// there's nothing to show. Keeps a single `SeriesBody` identity from frame 0
+/// through network load so scroll geometry and hero height never jump.
 private struct SeriesContent: View {
-    let page: SeriesPage
+    let id: Int
+    let region: String
+    let page: SeriesPage?
+    let cachedSeries: Series?
     var initialSeason: Int?
     var initialEpisode: Int?
+    let remoteTrigger: Int
 
     @Environment(\.seriesGroundHint) private var groundHint
     @Environment(\.seriesBackdropHint) private var backdropHint
@@ -63,63 +74,68 @@ private struct SeriesContent: View {
     /// In-page panel state (`SeriesInspector`: right-pane open wide, or
     /// bar-clearing bottom card closed).
     @State private var presentedPanel: SeriesInspector.Panel?
-    /// Full-screen Watch History editor (`DESIGN.md:332`).
-    @State private var historyCoverSeason: HistoryTarget?
+    /// Tracks the live episode ref inside an open EpisodeSheet so pose
+    /// hand-offs (`.tall` ↔ `.wide` / `.closed`) keep the stepped episode.
+    @State private var activeEpisodeRef: Episode.Ref?
+    /// Deferred `SeriesInspector` presentation fired deterministically via
+    /// `.sheet(..., onDismiss:)` when folding from Held Tall to Open Wide / Closed.
+    @State private var pendingPanelAfterSheetDismiss: SeriesInspector.Panel?
     @State private var toast = ToastCenter()
     @State private var openedInitialEpisode = false
     @State private var synopsisColumn: SynopsisColumn?
     @State private var moreButtonFrame = CGRect.zero
+    @State private var upToInitialTarget: Episode.Ref?
+    @State private var episodeStartWithDate = false
+    @State private var poseHandoffTask: Task<Void, Never>?
     @Namespace private var episodes
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
 
-    private struct HistoryTarget: Identifiable {
-        let id = UUID()
-        let season: Int?
-    }
     #if DEBUG
     @Environment(\.launchOptions) private var launchOptions
     #endif
 
     var body: some View {
         content
-            .navigationTitle(page.series?.title ?? "")
-            .toolbarTitleDisplayMode(.inline)
-            // The page draws its own title over the art; the bar keeps Back
-            // (and the title for VoiceOver and the back menu), then the
-            // page's own capsule [Share · ⋯].
-            .toolbar(removing: .title)
-            .toolbar {
-                if let series = page.series {
-                    SeriesToolbar(series: series) {
-                        open(.remote)
-                    }
+            .onChange(of: remoteTrigger) { _, _ in
+                if page?.series != nil {
+                    open(.remote)
                 }
             }
-            .sheet(item: $presentedSheet) { sheet in
+            .onChange(of: model.lastMutation) { _, mutation in
+                if let mutation {
+                    page?.syncExternalMutation(mutation)
+                }
+            }
+            .onChange(of: page?.me?.askFirstTracking) { _, ask in
+                if model.phase == .signedIn, ask == false {
+                    model.homeViewer.markPromptAnswered(id)
+                }
+            }
+            .sheet(item: $presentedSheet, onDismiss: {
+                if let pending = pendingPanelAfterSheetDismiss {
+                    pendingPanelAfterSheetDismiss = nil
+                    if pose != .tall, presentedPanel == nil {
+                        withAnimation(.snappy(duration: 0.25)) {
+                            presentedPanel = pending
+                        }
+                    }
+                }
+            }) { sheet in
                 sheetContent(sheet)
             }
-            .fullScreenCover(item: $historyCoverSeason) { target in
-                if let series = page.series {
-                    WatchHistorySheet(
-                        page: page,
-                        series: series,
-                        initialSeason: target.season,
-                        toast: toast
-                    ) {
-                        historyCoverSeason = nil
-                    }
-                }
-            }
             .overlay {
-                if let series = page.series {
+                if let page, let series = page.series {
                     SeriesInspector(
                         page: page,
                         series: series,
                         toast: toast,
                         panel: presentedPanel,
                         remoteAnchor: moreButtonFrame,
+                        upToInitialTarget: upToInitialTarget,
+                        episodeStartWithDate: episodeStartWithDate,
+                        onEpisodeStep: { activeEpisodeRef = $0 },
                         onOpenHistory: { season in
                             open(.history(season: season))
                         }
@@ -130,25 +146,33 @@ private struct SeriesContent: View {
                             : .snappy(duration: 0.25)
                         withAnimation(animation) {
                             presentedPanel = nil
+                            upToInitialTarget = nil
+                            episodeStartWithDate = false
                         }
                     }
                 }
             }
+            .environment(\.toastCenter, toast)
             .overlay {
-                ToastOverlay(center: toast)
-            }
-            .onChange(of: model.phase) { _, _ in
-                Task { await page.reloadForPhaseChange() }
-            }
-            // If a pose change moves out of a panel-hosted pose, close it
-            // cleanly without racing a UIKit sheet presentation mid-rotation.
-            .onChange(of: pose) { _, next in
-                if next == .tall {
-                    presentedPanel = nil
+                if presentedSheet == nil && !(presentedPanel?.isFullModal ?? false) {
+                    ToastOverlay(center: toast)
                 }
             }
-            .task(id: page.series?.id) {
-                guard page.series != nil, !openedInitialEpisode,
+            .onChange(of: model.phase) { _, _ in
+                guard let page else { return }
+                Task { await page.reloadForPhaseChange() }
+            }
+            // Hand off open overlays/sheets cleanly across Duo pose changes:
+            // - `.tall` → `.wide`/`.closed`: swap UIKit `.sheet` (which stays
+            //   narrow `.page` width open wide) into the full-width/bar-clearing
+            //   `SeriesInspector` overlay without losing the current episode.
+            // - `.wide`/`.closed` → `.tall`: close the panel immediately and
+            //   re-present as a native `.sheet` once rotation settles.
+            .onChange(of: pose) { _, next in
+                handlePoseChange(to: next)
+            }
+            .task(id: page?.series?.id) {
+                guard page?.series != nil, !openedInitialEpisode,
                       let season = initialSeason, let episode = initialEpisode,
                       presentedSheet == nil else { return }
                 openedInitialEpisode = true
@@ -157,8 +181,8 @@ private struct SeriesContent: View {
             #if DEBUG
             // Debug's start: `-TVSOpenEpisode 4:1` or `-TVSOpenSheet credits`
             // opens that sheet once the series is in (UI tests, snapshots).
-            .task(id: page.series?.id) {
-                if page.series != nil, let start = launchOptions.openSheet,
+            .task(id: page?.series?.id) {
+                if page?.series != nil, let start = launchOptions.openSheet,
                    presentedSheet == nil, presentedPanel == nil {
                     // After the hero's first layout, as a tap would be: the
                     // synopsis sheet presents at the page's measure.
@@ -170,48 +194,64 @@ private struct SeriesContent: View {
     }
 
     @ViewBuilder private var content: some View {
-        Group {
-            if let series = page.series {
-                SeriesBody(
-                    page: page,
-                    series: series,
-                    episodes: episodes,
-                    onOpenSheet: open,
-                    onMarkEpisode: toggleEpisodeTile,
-                    onPromptStarting: {
-                        runMark(.prefs(.init(firstTracking: "starting")), message: nil)
-                    },
-                    onPromptFinished: finishWholeSeriesUnknown,
-                    onPromptNotNow: {
-                        runMark(.prefs(.init(firstTracking: "dismissed")), message: nil)
-                    },
-                    onToggleWholeSeries: toggleWholeSeries,
-                    onToggleFavourite: toggleFavourite,
-                    onToggleWatchlist: toggleWatchlist,
-                    synopsisColumn: $synopsisColumn
-                )
-                .transition(.opacity)
-            } else if let failure = page.failure {
-                SeriesFailure(failure: failure) {
-                    Task { await page.load() }
-                }
-            } else {
-                // The real page on a placeholder answer (no seasons, so it
-                // asks for nothing): keeps the ground ink and opening backdrop
-                // solid while only the placeholder content pulses inside.
-                SeriesBody(
-                    page: page,
-                    series: .placeholder(ground: groundHint, backdrop: backdropHint),
-                    episodes: episodes,
-                    onOpenSheet: { _ in },
-                    synopsisColumn: .constant(nil),
-                    loading: true
-                )
-                .transition(.opacity)
+        if let failure = page?.failure, page?.series == nil, cachedSeries == nil {
+            SeriesFailure(failure: failure) {
+                if let page { Task { await page.load() } }
             }
+        } else {
+            let liveSeries = page?.series ?? cachedSeries
+            let loading = liveSeries == nil
+            let series = liveSeries ?? .placeholder(ground: groundHint, backdrop: backdropHint, id: id)
+            let resolvedMe = page?.me ?? model.liveSeriesMe[id] ?? model.stored(.seriesMe(id, region: region))
+            let locked = model.phase == .signedIn && (page?.meFailed ?? false) && resolvedMe == nil
+            let episodeActions = page.map { activePage in
+                EpisodeMenuActions(
+                    page: activePage,
+                    toast: toast,
+                    locked: locked,
+                    onOpenEpisode: { ref, pickDate in
+                        episodeStartWithDate = pickDate
+                        open(.episode(ref))
+                    },
+                    onOpenUpTo: { ref in
+                        upToInitialTarget = ref
+                        open(.upTo)
+                    },
+                    onOpenHistory: { season in
+                        open(.history(season: season))
+                    }
+                )
+            }
+            SeriesBody(
+                page: page,
+                series: series,
+                episodes: episodes,
+                onOpenSheet: { sheet in
+                    guard page?.series != nil else { return }
+                    if case .upTo = sheet { upToInitialTarget = nil }
+                    if case .episode = sheet { episodeStartWithDate = false }
+                    open(sheet)
+                },
+                onMarkEpisode: toggleEpisodeTile,
+                onPaintSeasonRun: paintSeasonRun,
+                onPromptStarting: {
+                    runMark(.prefs(.init(firstTrackingAnswered: true)), message: nil)
+                },
+                onPromptFinished: finishWholeSeriesUnknown,
+                onPromptNotNow: {
+                    runMark(.prefs(.init(firstTrackingAnswered: true)), message: nil)
+                },
+                onToggleWholeSeries: toggleWholeSeries,
+                onToggleFavourite: toggleFavourite,
+                onToggleWatchlist: toggleWatchlist,
+                onMarkWholeUndated: markWholeSeriesUndated,
+                episodeMenuActions: episodeActions,
+                meOverride: resolvedMe,
+                synopsisColumn: $synopsisColumn,
+                loading: loading,
+                scrollDisabled: presentedPanel != nil
+            )
         }
-        // A quick crossfade in place from the placeholder to the page.
-        .animation(.easeOut(duration: 0.3), value: page.series == nil)
     }
 
     private func open(_ target: SeriesSheet) {
@@ -241,21 +281,37 @@ private struct SeriesContent: View {
                 presentedSheet = .circle
             }
         case let .history(season):
-            presentedPanel = nil
-            presentedSheet = nil
-            historyCoverSeason = HistoryTarget(season: season)
+            pendingPanelAfterSheetDismiss = nil
+            if pose == .tall {
+                presentedPanel = nil
+                presentedSheet = .history(season: season)
+            } else {
+                presentedSheet = nil
+                let animation: Animation = kitWide
+                    ? .spring(response: 0.30, dampingFraction: 0.86)
+                    : .snappy(duration: 0.28)
+                withAnimation(animation) { presentedPanel = .history(season: season) }
+            }
         case .upTo:
-            if pose == .closed {
+            if kitWide || pose == .closed {
                 presentedSheet = nil
                 withAnimation(.snappy(duration: 0.28)) { presentedPanel = .upTo }
             } else {
                 presentedPanel = nil
                 presentedSheet = .upTo
             }
+        case .season:
+            if pose == .closed {
+                presentedSheet = nil
+                withAnimation(.snappy(duration: 0.28)) { presentedPanel = .season }
+            } else if pose == .tall {
+                presentedPanel = nil
+                presentedSheet = .season
+            }
         case .remote:
             if kitWide || pose == .closed {
                 presentedSheet = nil
-                if kitWide, let series = page.series {
+                if kitWide, let series = page?.series {
                     let measured = ToolbarAnchorLookup.frame(
                         accessibilityLabel: String(localized: .moreActions(series.title))
                     )
@@ -273,6 +329,7 @@ private struct SeriesContent: View {
                 presentedSheet = .remote
             }
         case let .episode(ref):
+            activeEpisodeRef = ref
             if kitWide || pose == .closed {
                 presentedSheet = nil
                 let animation: Animation = kitWide
@@ -286,15 +343,63 @@ private struct SeriesContent: View {
         }
     }
 
+    private func handlePoseChange(to next: Pose) {
+        poseHandoffTask?.cancel()
+        poseHandoffTask = nil
+
+        if next == .tall {
+            pendingPanelAfterSheetDismiss = nil
+            guard let panel = presentedPanel else { return }
+            presentedPanel = nil
+            let target: SeriesSheet = switch panel {
+            case let .episode(ref): .episode(activeEpisodeRef ?? ref)
+            case .credits: .credits
+            case .storyline: .storyline
+            case .circle: .circle
+            case .upTo: .upTo
+            case .season: .season
+            case .remote: .remote
+            case let .history(season): .history(season: season)
+            }
+            poseHandoffTask = Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(380))
+                guard !Task.isCancelled, pose == .tall, presentedSheet == nil, presentedPanel == nil else { return }
+                presentedSheet = target
+            }
+            return
+        }
+
+        if let sheet = presentedSheet {
+            let target: SeriesInspector.Panel? = switch sheet {
+            case let .episode(ref): .episode(activeEpisodeRef ?? ref)
+            case .credits: .credits
+            case .storyline: .storyline
+            case .circle: .circle
+            case .upTo: .upTo
+            case .season: next == .closed ? .season : nil
+            case .remote: .remote
+            case let .history(season): .history(season: season)
+            }
+            // Wait deterministically for UIKit `.sheet` dismissal (`onDismiss`) before
+            // showing `SeriesInspector`, preventing overlapping presentation/teardown.
+            pendingPanelAfterSheetDismiss = target
+            presentedSheet = nil
+        } else if next == .wide, presentedPanel == .season {
+            presentedPanel = nil
+        }
+    }
+
     @ViewBuilder private func sheetContent(_ sheet: SeriesSheet) -> some View {
-        if let series = page.series {
+        if let page, let series = page.series {
             switch sheet {
             case let .episode(ref):
                 EpisodeSheet(
                     series: series,
                     start: ref,
+                    startWithDatePicker: episodeStartWithDate,
                     page: page,
                     toast: toast,
+                    onStep: { activeEpisodeRef = $0 },
                     onOpenHistory: { open(.history(season: $0)) }
                 )
                 .navigationTransition(.zoom(sourceID: SeriesSheet.episode(ref), in: episodes))
@@ -311,54 +416,159 @@ private struct SeriesContent: View {
                     series: series,
                     page: page,
                     toast: toast,
-                    onOpenHistory: { open(.history(season: page.selectedSeason)) }
+                    onOpenHistory: { open(.history(season: nil)) }
                 )
             case .upTo:
-                UpToSheet(page: page, series: series, toast: toast) { presentedSheet = nil }
-            case .history:
-                EmptyView()
+                UpToSheet(
+                    page: page,
+                    series: series,
+                    initialTarget: upToInitialTarget,
+                    toast: toast
+                ) {
+                    upToInitialTarget = nil
+                    presentedSheet = nil
+                }
+            case .season:
+                SeasonSheet(
+                    page: page,
+                    series: series,
+                    selected: page.selectedSeason ?? 1,
+                    onSelect: { number in
+                        guard number != page.selectedSeason else { return }
+                        Task { await page.select(season: number) }
+                    }
+                ) {
+                    presentedSheet = nil
+                }
+            case let .history(season):
+                WatchHistorySheet(
+                    page: page,
+                    series: series,
+                    initialSeason: season,
+                    toast: toast,
+                    asSheet: true
+                ) {
+                    presentedSheet = nil
+                }
+            }
+        }
+    }
+
+    private func paintSeasonRun(_ tiles: [EpisodeTile], unmark: Bool) {
+        guard let page, !tiles.isEmpty else { return }
+        let refs = tiles.map(\.ref)
+        let what = MarkingCopy.episodeRun(refs)
+        Task {
+            do {
+                if unmark {
+                    let restore = tiles.map { SeriesMarkCommand.EpisodeMarkItem(ref: $0.ref, when: $0.previousWhen) }
+                    _ = try await page.apply(.unmarkEpisodes(refs))
+                    toast.show(MarkingCopy.unmarkedRunMessage(refs), undoLabel: "Undo") {
+                        _ = try? await page.apply(.markEpisodes(restore))
+                    }
+                } else {
+                    let items = refs.map { SeriesMarkCommand.EpisodeMarkItem(ref: $0, when: .now) }
+                    _ = try await page.apply(.markEpisodes(items))
+                    toast.show(MarkingCopy.markedMessage(what: what, when: "Just now"), undoLabel: "Undo") {
+                        _ = try? await page.apply(.unmarkEpisodes(refs))
+                    }
+                }
+            } catch {
+                toast.show(MarkingCopy.errorMessage)
             }
         }
     }
 
     private func toggleEpisodeTile(_ episode: EpisodeTile) {
-        let wasWatched = episode.mark == .watched || episode.mark == .undated
+        guard let page else { return }
+        let wasWatched = episode.mark.isWatched
+        let priorWhen = episode.previousWhen
+        let what = MarkingCopy.episodeLabel(episode.ref, title: episode.title)
+        let earlier: [Episode.Ref] = if !wasWatched,
+                                        page.me?.neverAskBefore != true,
+                                        let season = page.seasons[episode.seasonNumber] {
+            season.openEpisodes(before: episode.episodeNumber)
+        } else {
+            []
+        }
         Task {
             do {
                 if wasWatched {
                     _ = try await page.apply(.unmarkEpisodes([episode.ref]))
-                    toast.show("Unmarked \(episode.code)", undoLabel: "Undo") {
-                        _ = try? await page.apply(.markEpisodes([.init(ref: episode.ref, when: .now)]))
+                    toast.show(MarkingCopy.unmarkedMessage(what), undoLabel: "Undo") {
+                        _ = try? await page.apply(.markEpisodes([.init(ref: episode.ref, when: priorWhen)]))
                     }
                 } else {
                     _ = try await page.apply(.markEpisodes([.init(ref: episode.ref, when: .now)]))
-                    toast.show("Marked \(episode.code) watched", undoLabel: "Undo") {
-                        _ = try? await page.apply(.unmarkEpisodes([episode.ref]))
+                    let message = MarkingCopy.markedMessage(what: what, when: "Just now")
+                    if !earlier.isEmpty {
+                        let count = earlier.count
+                        toast.show(
+                            message,
+                            undoLabel: "Undo",
+                            undo: {
+                                _ = try? await page.apply(.unmarkEpisodes([episode.ref]))
+                            },
+                            extraLabel: MarkingCopy.beforeTooLabel(count: count),
+                            extra: {
+                                let items = earlier.map { SeriesMarkCommand.EpisodeMarkItem(ref: $0, when: .now) }
+                                do {
+                                    _ = try await page.apply(.markEpisodes(items))
+                                    toast.show(
+                                        MarkingCopy.markedMessage(what: MarkingCopy.beforeWhat(count: count), when: "Just now"),
+                                        undoLabel: "Undo"
+                                    ) {
+                                        _ = try? await page.apply(.unmarkEpisodes(earlier))
+                                    }
+                                } catch {
+                                    toast.show(MarkingCopy.errorMessage)
+                                }
+                            }
+                        )
+                    } else {
+                        toast.show(message, undoLabel: "Undo") {
+                            _ = try? await page.apply(.unmarkEpisodes([episode.ref]))
+                        }
                     }
                 }
             } catch {
-                toast.show("Couldn't update \(episode.code)")
+                toast.show(MarkingCopy.errorMessage)
             }
         }
     }
 
     private func toggleWholeSeries() {
-        let wasFinished = page.me?.allWatched == true
+        guard let page else { return }
+        let allSkipped = page.history?.allAiredSkipped == true
+            || (page.me.map { $0.airedCount > 0 && $0.watchedCount == 0 && $0.progress.runs.allSatisfy { $0.state == .skipped || $0.state == .unaired } } ?? false)
+        runAction(
+            .toggleWholeSeries(
+                allWatched: page.me?.allWatched == true,
+                title: page.series?.title ?? MarkingCopy.wholeShow,
+                allSkipped: allSkipped
+            ),
+            failureMessage: MarkingCopy.errorMessage
+        )
+    }
+
+    private func markWholeSeriesUndated() {
+        guard let page else { return }
         Task {
             do {
-                if wasFinished {
-                    _ = try await page.apply(.unmarkScope(seasonNumber: nil))
-                    toast.show("Unmarked the whole series", undoLabel: "Undo") {
-                        _ = try? await page.apply(.markScope(seasonNumber: nil, when: .now))
-                    }
-                } else {
-                    _ = try await page.apply(.markScope(seasonNumber: nil, when: .now))
-                    toast.show("Marked the whole series watched", undoLabel: "Undo") {
+                _ = try await page.apply(.markScope(seasonNumber: nil, when: .unknown))
+                toast.show(
+                    MarkingCopy.markedMessage(what: MarkingCopy.wholeShow, when: "Don’t remember"),
+                    undoLabel: "Undo",
+                    undo: {
                         _ = try? await page.apply(.unmarkScope(seasonNumber: nil))
+                    },
+                    extraLabel: MarkingCopy.useReleaseDates,
+                    extra: {
+                        await applyWholeSeriesReleaseDates()
                     }
-                }
+                )
             } catch {
-                toast.show("Couldn't save — try again")
+                toast.show(MarkingCopy.errorMessage)
             }
         }
     }
@@ -366,52 +576,98 @@ private struct SeriesContent: View {
     /// Matches web `answerFirstTracking(seriesId, 'finished')`: marks every aired
     /// episode `"I don't remember"` (`.unknown`) and dismisses the prompt card.
     private func finishWholeSeriesUnknown() {
+        guard let page else { return }
         Task {
             do {
-                _ = try await page.apply(.prefs(.init(firstTracking: "finished")))
+                _ = try await page.apply(.prefs(.init(firstTrackingAnswered: true)))
                 _ = try await page.apply(.markScope(seasonNumber: nil, when: .unknown))
-                toast.show("Marked the whole series watched", undoLabel: "Undo") {
-                    _ = try? await page.apply(.unmarkScope(seasonNumber: nil))
-                }
+                toast.show(
+                    MarkingCopy.markedMessage(what: MarkingCopy.wholeShow, when: "Don’t remember"),
+                    undoLabel: "Undo",
+                    undo: {
+                        _ = try? await page.apply(.unmarkScope(seasonNumber: nil))
+                    },
+                    extraLabel: MarkingCopy.useReleaseDates,
+                    extra: {
+                        await applyWholeSeriesReleaseDates()
+                    }
+                )
             } catch {
-                toast.show("Couldn't save — try again")
+                toast.show(MarkingCopy.errorMessage)
             }
+        }
+    }
+
+    private func applyWholeSeriesReleaseDates() async {
+        guard let page, let history = try? await page.loadHistory() else {
+            toast.show(MarkingCopy.errorMessage)
+            return
+        }
+        let items = history.seasons.flatMap { group in
+            group.episodes.compactMap { ep -> SeriesMarkCommand.EpisodeMarkItem? in
+                guard ep.isAired, ep.mark != .skipped else { return nil }
+                return .init(
+                    ref: Episode.Ref(seasonNumber: group.seasonNumber, episodeNumber: ep.episodeNumber),
+                    when: .localRelease()
+                )
+            }
+        }
+        guard !items.isEmpty else { return }
+        do {
+            _ = try await page.apply(.markEpisodes(items))
+            toast.show(MarkingCopy.markedMessage(what: MarkingCopy.wholeShow, when: "Release dates"))
+        } catch {
+            toast.show(MarkingCopy.errorMessage)
         }
     }
 
     private func toggleFavourite() {
-        let next = !(page.me?.lists.favourite ?? false)
-        Task {
-            do {
-                _ = try await page.apply(.setInList(list: .favorites, value: next))
-                toast.show(next ? "Added to favourites" : "Removed from favourites", undoLabel: "Undo") {
-                    _ = try? await page.apply(.setInList(list: .favorites, value: !next))
-                }
-            } catch {
-                toast.show("Couldn't update favourites")
-            }
-        }
+        guard let page else { return }
+        runAction(
+            .toggleFavourite(currentlyOn: page.me?.lists.favourite ?? false),
+            failureMessage: "Couldn't update favourites"
+        )
     }
 
     private func toggleWatchlist() {
-        if let me = page.me, me.started && !me.lists.watchlist {
-            toast.show("Already watching — watchlist is for series you haven't started")
-            return
-        }
-        let next = !(page.me?.lists.watchlist ?? false)
-        Task {
-            do {
-                _ = try await page.apply(.setInList(list: .watchlist, value: next))
-                toast.show(next ? "Added to watchlist" : "Removed from watchlist", undoLabel: "Undo") {
-                    _ = try? await page.apply(.setInList(list: .watchlist, value: !next))
+        guard let page else { return }
+        runAction(
+            .toggleWatchlist(
+                currentlyOn: page.me?.lists.watchlist ?? false,
+                started: page.me?.started ?? false,
+                allWatched: page.me?.allWatched == true
+            ),
+            failureMessage: "Couldn't update watchlist"
+        )
+    }
+
+    private func runAction(_ action: SeriesAction, failureMessage: String) {
+        guard let page else { return }
+        switch action.plan() {
+        case let .blocked(message):
+            toast.show(message)
+        case let .run(command, message, undo):
+            Task {
+                do {
+                    _ = try await page.apply(command)
+                    if let message {
+                        if let undo {
+                            toast.show(message, undoLabel: "Undo") {
+                                _ = try? await page.apply(undo)
+                            }
+                        } else {
+                            toast.show(message)
+                        }
+                    }
+                } catch {
+                    toast.show(failureMessage)
                 }
-            } catch {
-                toast.show("Couldn't update watchlist")
             }
         }
     }
 
     private func runMark(_ command: SeriesMarkCommand, message: String?) {
+        guard let page else { return }
         Task {
             do {
                 _ = try await page.apply(command)
@@ -422,5 +678,17 @@ private struct SeriesContent: View {
                 toast.show("Couldn't save — try again")
             }
         }
+    }
+}
+
+extension SeriesPage {
+    /// Runs a compound sequence of mutations sequentially (used by multi-step
+    /// Undo actions such as unskip-and-restore or restoring multi-run dates).
+    func applyAll(_ commands: [SeriesMarkCommand]) async throws(LoadError) -> SeriesMe? {
+        var latest: SeriesMe?
+        for command in commands {
+            latest = try await apply(command)
+        }
+        return latest
     }
 }

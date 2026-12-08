@@ -12,7 +12,9 @@ struct HeroFact: Equatable, Sendable {
         switch kind {
         case .date: .calendar13
         case .seasons: .season13
-        case .genres: .tag13
+        case .genres, .keyword: .tag13
+        case .network: .tv16
+        case .recommendation: .variantBurst13
         case .unknown: nil
         }
     }
@@ -41,11 +43,11 @@ struct HeroMetaRow: View {
         self.provider = provider
     }
 
-    init(series: Series) {
+    init(series: Series, provider: Series.Provider? = nil) {
         self.init(
             facts: Self.facts(for: series),
             rating: series.contentRating,
-            provider: series.provider
+            provider: provider ?? series.provider
         )
     }
 
@@ -98,7 +100,12 @@ struct HeroMetaRow: View {
             }
             if hasTrailing {
                 if !items.isEmpty {
-                    Spacer(minLength: gap)
+                    if kitWide {
+                        Spacer()
+                            .frame(width: Spacing.s24)
+                    } else {
+                        Spacer(minLength: Spacing.s12)
+                    }
                 }
                 RatingAndProvider(rating: rating, provider: provider)
             }
@@ -178,21 +185,24 @@ struct RatingAndProvider: View {
         HStack(spacing: Spacing.s8) {
             if let rating {
                 Text(rating.value)
-                    .kitFont(.caption)
+                    .kitFont(.meta, weight: .medium)
                     .monospacedDigit()
-                    .foregroundStyle(.white.opacity(0.6))
+                    .foregroundStyle(.white)
                     .lineLimit(1)
-                    .padding(.horizontal, Spacing.s4)
-                    .frame(minWidth: 24, minHeight: 24)
-                    .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(.white.opacity(0.2), lineWidth: 1) }
+                    .padding(.horizontal, Spacing.s6)
+                    .frame(minWidth: 30, minHeight: 30)
+                    .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(.white.opacity(0.6), lineWidth: 1) }
+                    .opacity(0.65)
                     .accessibilityLabel(rating.label)
             }
             if let provider {
                 LogoMark(url: provider.logo, slot: .icon) {
                     Color.white.opacity(0.1)
                 }
-                .frame(width: 24, height: 24)
-                .clipShape(.rect(cornerRadius: 6))
+                .frame(width: 30, height: 30)
+                .clipShape(.rect(cornerRadius: 5))
+                .opacity(provider.isDimmed ? 0.55 : 1)
+                .saturation(provider.isDimmed ? 0.4 : 1)
                 .accessibilityElement()
                 .accessibilityLabel(provider.label)
             }

@@ -1,56 +1,87 @@
 import Core
 import SwiftUI
 
-/// The app, signed in or out: Home · Discover · You, each tab its own
-/// navigation stack, plus the detached Search circle (`Tab(role: .search)`)
-/// that opens the Search overlay in place without switching tabs
-/// (`Search-redesign.dc.html`). Settings and the session's messages hang here,
-/// above the tabs, so a tab switch never drops one.
+/// The app, signed in or out:
+/// - Signed out: Home · Discover in one pill + detached Search circle
+/// - Signed in: Home · Discover · You in one pill + detached Search circle
+/// (`Search-redesign.dc.html`). Settings and session messages hang here above
+/// the tabs so a tab switch never drops one.
 struct ShellView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
     @Environment(\.legibilityWeight) private var legibility
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var tab = AppTab.home
+    @State private var youSection = YouSection.overview
     @State private var sheet: ShellSheet?
     @State private var search = SearchState()
     @State private var homePath = NavigationPath()
     @State private var discoverPath = NavigationPath()
     @State private var youPath = NavigationPath()
+    @State private var tabLeadingInset: CGFloat = 0
     @State private var tabTrailingInset: CGFloat = 0
 
     var body: some View {
+        let signedIn = model.phase == .signedIn
+
         ZStack {
             TabView(selection: tabSelection) {
                 Tab(value: AppTab.home) {
-                    HomeRoot(path: $homePath)
-                        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.trailing } action: { tabTrailingInset = $0 }
+                    HomeRoot(
+                        path: $homePath,
+                        onOpenYou: { openYou($0) }
+                    )
+                    .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
+                        tabLeadingInset = insets.leading
+                        tabTrailingInset = insets.trailing
+                    }
                 } label: {
-                    Label(tab: .tabHome, glyph: .home22, bold: bold)
+                    Label(tab: .tabHome, glyph: AppTab.home.glyph, bold: bold)
                 }
                 Tab(value: AppTab.discover) {
                     DiscoverRoot(path: $discoverPath)
-                        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.trailing } action: { tabTrailingInset = $0 }
+                        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
+                            tabLeadingInset = insets.leading
+                            tabTrailingInset = insets.trailing
+                        }
                 } label: {
-                    Label(tab: .tabDiscover, glyph: .compass22, bold: bold)
+                    Label(tab: .tabDiscover, glyph: AppTab.discover.glyph, bold: bold)
                 }
-                Tab(value: AppTab.you) {
-                    YouRoot(sheet: $sheet, path: $youPath)
-                        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.trailing } action: { tabTrailingInset = $0 }
-                } label: {
-                    Label(tab: .tabYou, glyph: .userRound22, bold: bold)
+                if signedIn {
+                    Tab(value: AppTab.you) {
+                        YouRoot(sheet: $sheet, section: $youSection, path: $youPath)
+                            .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
+                                tabLeadingInset = insets.leading
+                                tabTrailingInset = insets.trailing
+                            }
+                    } label: {
+                        Label(tab: .tabYou, glyph: AppTab.you.glyph, bold: bold)
+                    }
                 }
-                Tab(value: AppTab.search, role: .search) {
-                    Color.clear
-                } label: {
-                    Label(String(localized: .tabSearch), systemImage: "magnifyingglass")
+                if #available(iOS 27.0, *) {
+                    Tab(value: AppTab.search, role: .prominent) {
+                        Color.clear
+                    } label: {
+                        Label(tab: .tabSearch, glyph: AppTab.search.glyph, bold: bold)
+                    }
+                } else {
+                    Tab(value: AppTab.search, role: .search) {
+                        Color.clear
+                    } label: {
+                        Label(tab: .tabSearch, glyph: AppTab.search.glyph, bold: bold)
+                    }
                 }
             }
             .tabBarMinimizeBehavior(.onScrollDown)
+            .scrollDisabled(search.isOpen || (pose == .closed && sheet != nil))
             .environment(\.searchOverlayOpen, search.isOpen)
 
             if search.isOpen {
-                SearchOverlay(search: search, trailingBarInset: tabTrailingInset) { id, title, poster, year in
+                SearchOverlay(
+                    search: search,
+                    leadingBarInset: tabLeadingInset,
+                    trailingBarInset: tabTrailingInset
+                ) { id, title, poster, year in
                     openFromSearch(id: id, title: title, poster: poster, year: year)
                 }
                 .transition(.opacity)
@@ -83,6 +114,8 @@ struct ShellView: View {
         }
         .animation(reduceMotion ? .none : .snappy(duration: 0.24), value: search.isOpen)
         .animation(reduceMotion ? .none : .snappy(duration: 0.28), value: sheet)
+        .sensoryFeedback(.selection, trigger: tab)
+        .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.55), trigger: search.isOpen) { _, isOpen in isOpen }
         // Hardware keyboard ⌘K / ⌘F toggles Search (`Search-redesign.dc.html`).
         .background {
             Group {
@@ -96,22 +129,32 @@ struct ShellView: View {
         .sheet(item: nativeSheetBinding) { _ in
             SettingsSheet()
         }
-        // Settings belongs to the signed-in member: it closes with the session,
-        // and steps aside cleanly on pose changes that switch presentation host.
+        // Settings belongs to the signed-in member: it closes with the session.
+        // Preserve Settings sheet cleanly when rotating Tall <-> Wide; only close
+        // when crossing into/out of Closed Duo's inline ClosedBottomCard host.
         .onChange(of: model.phase) { _, phase in
-            if phase != .signedIn { sheet = nil }
+            search.syncAuthScope(signedIn: phase == .signedIn)
+            search.close()
+            if phase != .signedIn {
+                sheet = nil
+                if tab == .you {
+                    tab = .home
+                }
+            }
         }
-        .onChange(of: pose) { _, _ in
-            if sheet != nil { sheet = nil }
+        .onChange(of: pose) { oldPose, newPose in
+            if (oldPose == .closed) != (newPose == .closed), sheet != nil {
+                sheet = nil
+            }
         }
         .onChange(of: homePath.count) { _, depth in
-            search.handleStackChange(tab: .home, depth: depth)
+            search.handleStackChange(tab: .home, depth: depth, model: model)
         }
         .onChange(of: discoverPath.count) { _, depth in
-            search.handleStackChange(tab: .discover, depth: depth)
+            search.handleStackChange(tab: .discover, depth: depth, model: model)
         }
         .onChange(of: youPath.count) { _, depth in
-            search.handleStackChange(tab: .you, depth: depth)
+            search.handleStackChange(tab: .you, depth: depth, model: model)
         }
         .alert(Text(model.signInError?.message ?? .signInUnavailable), isPresented: showsSignInError) {}
         .alert(Text(.accountDeletedTitle), isPresented: showsNotice) {} message: {
@@ -136,6 +179,12 @@ struct ShellView: View {
         }
     }
 
+    private func openYou(_ section: YouSection) {
+        youSection = section
+        search.dropForTabSwitch()
+        tab = .you
+    }
+
     private func toggleSearch() {
         withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
             search.toggle()
@@ -143,7 +192,7 @@ struct ShellView: View {
     }
 
     private func openFromSearch(id: Int, title: String, poster: String, year: String) {
-        let route = SeriesRoute(id: id, source: "search")
+        let route = SeriesRoute(id: id, source: "search", zoom: false)
         switch tab {
         case .home, .search:
             let prior = homePath.count

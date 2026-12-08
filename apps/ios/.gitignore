@@ -1,6 +1,6 @@
 # SwiftPM and Xcode build output
 .build/
 .swiftpm/
-DerivedData/
+DerivedData*/
 xcuserdata/
 *.xcuserstate

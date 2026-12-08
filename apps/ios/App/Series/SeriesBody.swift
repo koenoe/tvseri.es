@@ -8,62 +8,81 @@ import SwiftUI
 /// tint, edge to edge down to the page's foot. Each section sets its own
 /// page margin, so rows and the band can run under the vertical bar.
 struct SeriesBody: View {
-    let page: SeriesPage
+    let page: SeriesPage?
     let series: Series
     let episodes: Namespace.ID
     let onOpenSheet: (SeriesSheet) -> Void
     var onMarkEpisode: ((EpisodeTile) -> Void)? = nil
+    var onPaintSeasonRun: (([EpisodeTile], Bool) -> Void)? = nil
     var onPromptStarting: (() -> Void)? = nil
     var onPromptFinished: (() -> Void)? = nil
     var onPromptNotNow: (() -> Void)? = nil
     var onToggleWholeSeries: (() -> Void)? = nil
     var onToggleFavourite: (() -> Void)? = nil
     var onToggleWatchlist: (() -> Void)? = nil
+    var onMarkWholeUndated: (() -> Void)? = nil
+    var episodeMenuActions: EpisodeMenuActions? = nil
+    var meOverride: SeriesMe? = nil
     /// The synopsis sheet's column, measured by the hero.
     @Binding var synopsisColumn: SynopsisColumn?
     /// The loading page: the season block's ghosts hold the wall's place.
     var loading = false
+    /// Disables scrolling behind open overlays (`ClosedBottomCard`, `SeriesInspector`).
+    var scrollDisabled = false
 
     @Environment(\.pose) private var pose
+    @Environment(\.windowSize) private var windowSize
     /// The first screen's height: the hero hangs from its foot.
     @State private var firstScreen: CGFloat = 0
 
     var body: some View {
         let ink = Color(ink: series.art.backdropColor)
+        let resolvedMe = page?.me ?? meOverride
+        let resolvedFirstScreen = firstScreen > 0
+            ? firstScreen
+            : (pose == .tall ? max(0, windowSize.height - 84) : windowSize.height)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 SeriesHero(
                     series: series,
-                    me: loading ? nil : page.me,
-                    firstScreen: firstScreen,
+                    me: resolvedMe,
+                    meFailed: page?.meFailed ?? false,
+                    firstScreen: resolvedFirstScreen,
                     synopsisColumn: $synopsisColumn,
                     loading: loading,
                     onReadMore: { onOpenSheet(.storyline) },
+                    onRetryMe: {
+                        if let page { Task { await page.retryMe() } }
+                    },
                     onOpenCircle: { onOpenSheet(.circle) },
-                    onOpenHistory: { onOpenSheet(.history(season: page.selectedSeason)) },
+                    onOpenHistory: { onOpenSheet(.history(season: nil)) },
                     onOpenUpTo: { onOpenSheet(.upTo) },
                     onPromptStarting: onPromptStarting,
                     onPromptFinished: onPromptFinished,
                     onPromptNotNow: onPromptNotNow,
                     onToggleWholeSeries: onToggleWholeSeries,
                     onToggleFavourite: onToggleFavourite,
-                    onToggleWatchlist: onToggleWatchlist
+                    onToggleWatchlist: onToggleWatchlist,
+                    onMarkWholeUndated: onMarkWholeUndated
                 )
                 // The boards' next screen: Created by, 32/36 under it the cast
                 // faces (`CreatorsAndCast`), then 32 to the season block.
                 VStack(alignment: .leading, spacing: 0) {
                     VStack(alignment: .leading, spacing: Spacing.s32) {
                         CreatorsAndCast(series: series) { onOpenSheet(.credits) }
-                        if loading {
+                        if loading || page == nil {
                             SeasonGhost()
-                        } else {
+                        } else if let page {
                             SeasonSection(
                                 page: page,
                                 series: series,
                                 episodes: episodes,
                                 onEpisode: { ref in onOpenSheet(.episode(ref)) },
-                                onMarkEpisode: onMarkEpisode
+                                onMarkEpisode: onMarkEpisode,
+                                onPaintSeasonRun: onPaintSeasonRun,
+                                onOpenSeasonPanel: { onOpenSheet(.season) }
                             )
+                            .environment(\.episodeMenuActions, episodeMenuActions)
                         }
                     }
                     .padding(.horizontal, Spacing.page)
@@ -72,7 +91,7 @@ struct SeriesBody: View {
                             .padding(.top, pose.sectionGap)
                     }
                     LowerBand(series: series)
-                        .padding(.top, series.recommendations.isEmpty ? pose.sectionGap : Spacing.s16)
+                        .padding(.top, pose.sectionGap)
                 }
                 .modifier(ConditionalPlaceholder(active: loading))
             }
@@ -88,6 +107,7 @@ struct SeriesBody: View {
             firstScreen = max(0, height)
         }
         .scrollIndicators(.hidden)
+        .scrollDisabled(scrollDisabled)
         .background(ink.ignoresSafeArea())
     }
 }

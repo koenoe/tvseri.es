@@ -1,4 +1,5 @@
 {
+  "airDate": "2022-06-23",
   "airDateText": "Jun 23, 2022",
   "code": "S01E08",
   "credits": [
@@ -183,7 +184,8 @@
   },
   "record": {
     "at": 1731443460000,
-    "text": "Watched {when}"
+    "text": "Watched {when}",
+    "source": null
   },
   "runtime": "48m",
   "season": "Season 1",

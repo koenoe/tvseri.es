@@ -16,9 +16,14 @@ import SwiftUI
 struct EpisodeDetails: View {
     let series: Series
     let episode: Episode
+    var startWithDatePicker = false
+    /// True while showing known facts from the season cache before `/episodes/:ep`
+    /// returns rating, guest faces, and credits roll.
+    var loadingExtras = false
     var busy = false
     var onToggleWatch: (() -> Void)? = nil
     var onSetDate: ((MarkWhen) -> Void)? = nil
+    var onToggleSkip: (() -> Void)? = nil
     var onSeeHistory: (() -> Void)? = nil
 
     @Environment(AppModel.self) private var model
@@ -38,19 +43,22 @@ struct EpisodeDetails: View {
     var body: some View {
         let wide = pose == .wide
         let floatingRecord = !wide
+        let displayCredits = loadingExtras ? Episode.placeholder.credits : episode.credits
         VStack(spacing: Spacing.s16) {
             ViewThatFits(in: .vertical) {
                 EpisodeLayout(split: wide ? split : nil, lead: Self.stillRoom, gap: Spacing.s16, minCredits: Self.minCredits) {
                     facts(record: wide)
                         // With the layout's 16 below: the web's 44 px foot margin.
                         .padding(.bottom, wide ? Spacing.s24 : 0)
-                    CreditsRoll(credits: episode.credits, wide: wide)
+                    CreditsRoll(credits: displayCredits, wide: wide)
+                        .modifier(ConditionalPlaceholder(active: loadingExtras))
                 }
                 ScrollView {
                     VStack(alignment: .leading, spacing: Spacing.s32) {
                         facts(record: wide)
                             .padding(.top, wide ? 0 : Self.stillRoom)
-                        CreditBlocks(credits: episode.credits, wide: false)
+                        CreditBlocks(credits: displayCredits, wide: false)
+                            .modifier(ConditionalPlaceholder(active: loadingExtras))
                     }
                 }
                 .scrollIndicators(.hidden)
@@ -63,8 +71,11 @@ struct EpisodeDetails: View {
                 EpisodeRecordRow(
                     episode: episode,
                     fill: floatingFill,
+                    groundColor: Color(ink: series.art.backdropColor).mix(with: .white, by: 0.03, in: .device),
+                    startWithDatePicker: startWithDatePicker,
                     onToggleWatch: onToggleWatch,
                     onSetDate: onSetDate,
+                    onToggleSkip: onToggleSkip,
                     onSeeHistory: onSeeHistory,
                     busy: busy
                 )
@@ -82,9 +93,12 @@ struct EpisodeDetails: View {
             series: series,
             episode: episode,
             record: record,
+            startWithDatePicker: startWithDatePicker,
+            loadingExtras: loadingExtras,
             busy: busy,
             onToggleWatch: onToggleWatch,
             onSetDate: onSetDate,
+            onToggleSkip: onToggleSkip,
             onSeeHistory: onSeeHistory
         )
     }

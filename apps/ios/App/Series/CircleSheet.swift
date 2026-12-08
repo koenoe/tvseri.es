@@ -9,6 +9,8 @@ struct CircleSheet: View {
     let me: SeriesMe
     let onClose: () -> Void
 
+    @State private var detent: PresentationDetent = .medium
+
     var body: some View {
         NavigationStack {
             CirclePanelBody(me: me, inInspector: false)
@@ -19,8 +21,13 @@ struct CircleSheet: View {
                     SheetClose(action: onClose)
                 }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.medium, .large], selection: $detent)
         .presentationDragIndicator(.visible)
+        .presentationBackground {
+            Color(ink: series.art.backdropColor)
+                .opacity(detent == .large ? 0.94 : 0)
+                .animation(.easeOut(duration: 0.2), value: detent)
+        }
         .duoSheetPlacement()
     }
 }
@@ -92,11 +99,16 @@ private struct CirclePersonCard: View {
                     .foregroundStyle(.white)
                     .lineLimit(1)
                 if person.sharedCount > 0 {
-                    Text(verbatim: "\(person.sharedCount) shared series")
-                        .kitFont(.caption)
-                        .monospacedDigit()
-                        .foregroundStyle(.white.opacity(0.6))
-                        .lineLimit(1)
+                    HStack(spacing: Spacing.s4) {
+                        GlyphIcon(glyph: .tv16, size: 12)
+                            .foregroundStyle(.white.opacity(0.5))
+                            .accessibilityHidden(true)
+                        Text(verbatim: "\(person.sharedCount) shared series")
+                            .kitFont(.caption)
+                            .monospacedDigit()
+                            .foregroundStyle(.white.opacity(0.6))
+                            .lineLimit(1)
+                    }
                 }
             }
 

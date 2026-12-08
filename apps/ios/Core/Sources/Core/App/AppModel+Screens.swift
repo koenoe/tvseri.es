@@ -18,8 +18,55 @@ extension AppModel {
         }
     }
 
-    /// Sends a marking, list, or preference command for one series and returns
-    /// the refreshed `SeriesMe` payload from the server.
+    /// Records the latest known `SeriesMe` in the reactive in-memory cache.
+    public func recordSeriesMe(_ me: SeriesMe, for seriesID: Int) {
+        liveSeriesMe[seriesID] = me
+    }
+
+    /// Single mutation seam for every surface (`SeriesPage`, `SeriesContextMenu`,
+    /// `HomeViewer`, `RemoteKeys`, `WatchlistCapsule`):
+    /// 1. Optimistically patches `liveSeriesMe[id]` via `SeriesMutations.apply`
+    ///    and publishes `.optimistic` with a unique mutation `UUID`.
+    /// 2. Posts `command` to `POST /api/app/series/:id/marks`, saves the snapshot,
+    ///    and publishes `.committed(updated)` with the same `UUID`.
+    /// 3. On failure, restores the prior `SeriesMe` and publishes `.reverted`
+    ///    with the same `UUID` so concurrent observers roll back only that mutation.
+    @discardableResult
+    public func applyMutation(
+        _ id: Int,
+        region: String = Locale.current.region?.identifier ?? "US",
+        command: SeriesMarkCommand
+    ) async throws(LoadError) -> SeriesMe {
+        let mutationID = UUID()
+        let prior = liveSeriesMe[id] ?? stored(.seriesMe(id, region: region))
+        if var optimistic = prior {
+            SeriesMutations.apply(command, to: &optimistic)
+            liveSeriesMe[id] = optimistic
+        }
+        let optimisticEvent = SeriesMutation(id: mutationID, seriesID: id, command: command, stage: .optimistic)
+        lastMutation = optimisticEvent
+        homeViewer.handleMutation(optimisticEvent, model: self)
+
+        do {
+            let updated = try await markSeries(id, region: region, command: command)
+            let committedEvent = SeriesMutation(id: mutationID, seriesID: id, command: command, stage: .committed(updated))
+            lastMutation = committedEvent
+            homeViewer.handleMutation(committedEvent, model: self)
+            return updated
+        } catch {
+            if let prior {
+                liveSeriesMe[id] = prior
+            } else {
+                liveSeriesMe.removeValue(forKey: id)
+            }
+            let revertedEvent = SeriesMutation(id: mutationID, seriesID: id, command: command, stage: .reverted)
+            lastMutation = revertedEvent
+            homeViewer.handleMutation(revertedEvent, model: self)
+            throw error
+        }
+    }
+
+    /// Low-level POST for one series mark command (saves the response snapshot).
     public func markSeries(
         _ id: Int,
         region: String = Locale.current.region?.identifier ?? "US",
@@ -32,7 +79,10 @@ extension AppModel {
                 json: command
             )
             do {
-                return try JSONDecoder().decode(SeriesMe.self, from: response.body)
+                let decoded = try JSONDecoder().decode(SeriesMe.self, from: response.body)
+                services.screens.save(response, for: .seriesMe(id, region: region))
+                liveSeriesMe[id] = decoded
+                return decoded
             } catch {
                 throw LoadError.undecodable
             }

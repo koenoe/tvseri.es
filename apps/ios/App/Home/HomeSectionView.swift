@@ -12,26 +12,64 @@ struct HomeSectionView: View {
     let retry: () -> Void
 
     var body: some View {
-        if section.kind == .feature, !section.failed, let feature = section.feature {
-            FeatureCard(feature: feature)
-        } else if section.kind == .toy, !section.failed, let toy = section.toy {
-            ToyCard(toy: toy)
-        } else if section.kind == .pickOne, !section.failed {
-            PickOneCard(items: section.items)
-                .padding(.horizontal, Spacing.page)
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel(section.title)
-        } else {
+        if section.kind == .feature {
+            if section.failed {
+                selfHeadedRetry
+            } else if let feature = section.feature {
+                FeatureCard(feature: feature)
+            }
+        } else if section.kind == .toy {
+            if section.failed {
+                selfHeadedRetry
+            } else if let toy = section.toy {
+                ToyCard(toy: toy)
+            }
+        } else if section.kind == .pickOne {
+            if section.failed {
+                selfHeadedRetry
+            } else if !section.items.isEmpty {
+                PickOneCard(items: section.items)
+                    .padding(.horizontal, Spacing.page)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel(section.title)
+            }
+        } else if section.failed || !section.items.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.headGap) {
                 SectionHeader(verbatim: section.title, subtitle: section.subtitle, subtitleGlyph: subtitleGlyph, style: .row)
                     .padding(.horizontal, Spacing.page)
                 if section.failed {
-                    RetryLine(message: .homeSectionUnavailable(section.title), retry: retry)
-                        .padding(.horizontal, Spacing.page)
+                    ZStack {
+                        Ghost(shape: RoundedRectangle(cornerRadius: 14), look: .failed)
+                            .frame(height: failedReserveHeight)
+                        RetryLine(message: .homeSectionUnavailable(section.title), retry: retry)
+                            .padding(.horizontal, Spacing.s16)
+                    }
+                    .padding(.horizontal, Spacing.page)
                 } else {
                     rows
                 }
             }
+        }
+    }
+
+    private var selfHeadedRetry: some View {
+        ZStack {
+            Ghost(shape: RoundedRectangle(cornerRadius: 14), look: .failed)
+                .frame(height: failedReserveHeight)
+            RetryLine(message: .homeSectionUnavailable(section.title), retry: retry)
+                .padding(.horizontal, Spacing.s16)
+        }
+        .padding(.horizontal, Spacing.page)
+    }
+
+    /// Holds the approximate height of the failed section so retries never shift
+    /// the rows below (`SectionError` over `RowGhosts` on web).
+    private var failedReserveHeight: CGFloat {
+        switch section.kind {
+        case .premieres: 112
+        case .newThisWeek: 240
+        case .feature, .toy, .pickOne: 260
+        default: 220
         }
     }
 

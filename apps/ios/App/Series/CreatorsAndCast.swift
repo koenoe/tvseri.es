@@ -21,11 +21,7 @@ struct CreatorsAndCast: View {
                     createdBy
                 }
                 if let cast = series.cast, !cast.faces.isEmpty {
-                    Button(action: onCast) {
-                        CastStack(cast: cast)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(cast.label)
+                    CastStack(cast: cast, onCast: onCast)
                 }
             }
             .frame(maxWidth: leadingPane ?? .infinity, alignment: .leading)
@@ -40,13 +36,13 @@ struct CreatorsAndCast: View {
     private var createdBy: some View {
         var label = AttributedString(localized: .seriesCreatedBy)
         label.foregroundColor = .white.opacity(0.6)
-        var names = AttributedString(" " + series.creators.map(\.name).formatted(.list(type: .and)))
+        var names = AttributedString(" " + series.creators.map(\.name).joined(separator: ", "))
         names.foregroundColor = .white
         names.font = Font(
             KitFont.uiFont(
                 face: .inter,
                 size: 14,
-                weight: .semibold,
+                weight: .medium,
                 textStyle: .subheadline,
                 typeSize: typeSize,
                 legibility: legibility
@@ -67,47 +63,28 @@ struct CreatorsAndCast: View {
 /// (17 pt semibold, 13 from four digits).
 private struct CastStack: View {
     let cast: Series.Cast
+    let onCast: () -> Void
 
     @Environment(\.pose) private var pose
+    @Environment(\.leadingPane) private var leadingPane
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.legibilityWeight) private var legibility
-    @State private var width: CGFloat = 0
 
     var body: some View {
         let wide = pose == .wide
         let overlap: CGFloat = wide ? Spacing.s16 : Spacing.s4 + Spacing.s6
-        let size: CGFloat = wide ? 96 : max(0, (width + overlap * 5) / 6)
-        Color.clear
-            .frame(height: size)
-            .frame(maxWidth: .infinity)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            .overlay(alignment: .leading) {
-                if size > 0 {
-                    row(shown: shown(size: size, overlap: overlap), size: size, overlap: overlap)
-                }
-            }
-            .accessibilityHidden(true)
-    }
+        let count = shown(wide: wide, overlap: overlap)
 
-    /// Five faces closed and held tall (the sixth slot is "+N"); open wide as
-    /// many as leave room for "+N" in the column.
-    private func shown(size: CGFloat, overlap: CGFloat) -> Int {
-        guard pose == .wide else { return min(5, cast.faces.count) }
-        let step = size - overlap
-        let slots = max(1, Int((width - size) / step) + 1)
-        let needsMore = (cast.more != nil) || cast.faces.count > slots
-        return min(cast.faces.count, needsMore ? max(1, slots - 1) : slots)
-    }
-
-    private func row(shown: Int, size: CGFloat, overlap: CGFloat) -> some View {
-        HStack(spacing: -overlap) {
-            ForEach(cast.faces.prefix(shown)) { person in
+        CastStackLayout(wide: wide, overlap: overlap) {
+            ForEach(cast.faces.prefix(count)) { person in
                 // The largest face file TMDB has (w276), not the 72 pt slot.
                 Picture(person.image, .face, slot: .poster)
-                    .frame(width: size, height: size)
                     .overlay(Circle().strokeBorder(.white, lineWidth: 2))
+                    .contentShape(.circle)
+                    .onTapGesture(perform: onCast)
+                    .castFacePreview(person, onOpenCredits: onCast)
             }
-            if let more = more(hidden: cast.faces.count - shown) {
+            if let more = more(hidden: cast.faces.count - count) {
                 Text(more.text)
                     .font(Font(KitFont.uiFont(face: .inter, size: more.long ? 13 : 17, weight: .semibold, textStyle: nil, typeSize: typeSize, legibility: legibility)))
                     .monospacedDigit()
@@ -115,11 +92,29 @@ private struct CastStack: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .padding(.horizontal, Spacing.s4)
-                    .frame(width: size, height: size)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .panelGlass(in: .circle)
                     .overlay(Circle().strokeBorder(.white, lineWidth: 2))
+                    .contentShape(.circle)
+                    .onTapGesture(perform: onCast)
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(cast.label)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(named: Text("Open cast and crew"), onCast)
+    }
+
+    /// Five faces closed and held tall (the sixth slot is "+N"); open wide as
+    /// many 96 pt faces as leave room for "+N" in the hero column (`leadingPane`).
+    private func shown(wide: Bool, overlap: CGFloat) -> Int {
+        guard wide else { return min(5, cast.faces.count) }
+        let width = leadingPane ?? 420
+        let size: CGFloat = 96
+        let step = size - overlap
+        let slots = max(1, Int((width - size) / step) + 1)
+        let needsMore = (cast.more != nil) || cast.faces.count > slots
+        return min(cast.faces.count, needsMore ? max(1, slots - 1) : slots)
     }
 
     /// The server's "+N", plus any faces this width leaves out.
@@ -127,5 +122,36 @@ private struct CastStack: View {
         let server = cast.more.flatMap { Int($0.filter(\.isNumber)) } ?? 0
         let total = server + hidden
         return total > 0 ? ("+\(total.formatted())", total >= 1000) : nil
+    }
+}
+
+/// Synchronous layout for `CastStack`: computes circle diameter directly from
+/// `proposal.width` on layout pass 0 (avoiding the `@State width` 1-frame jump
+/// from 8 pt to 75/109 pt on closed and held tall).
+private struct CastStackLayout: Layout {
+    let wide: Bool
+    let overlap: CGFloat
+
+    private func circleSize(for width: CGFloat) -> CGFloat {
+        wide ? 96 : max(0, (width + overlap * 5) / 6)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? 0
+        return CGSize(width: width, height: circleSize(for: width))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let size = circleSize(for: bounds.width)
+        guard size > 0 else { return }
+        let step = size - overlap
+        let childProposal = ProposedViewSize(width: size, height: size)
+        for (index, subview) in subviews.enumerated() {
+            subview.place(
+                at: CGPoint(x: bounds.minX + CGFloat(index) * step, y: bounds.minY),
+                anchor: .topLeading,
+                proposal: childProposal
+            )
+        }
     }
 }

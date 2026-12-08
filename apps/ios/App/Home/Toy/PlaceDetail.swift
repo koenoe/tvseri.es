@@ -12,6 +12,8 @@ struct PlaceDetail: View {
     let place: Home.Toy.WhereSet.Place
     @Binding var step: Int
 
+    @Environment(\.pose) private var pose
+
     var body: some View {
         if place.shows.indices.contains(step) {
             let show = place.shows[step]
@@ -24,10 +26,15 @@ struct PlaceDetail: View {
                     }
                     .overlay(alignment: .bottomLeading) {
                         VStack(alignment: .leading, spacing: Spacing.s8) {
-                            TitleArt(logo: show.logo, title: show.title, variant: .card, box: CGSize(width: 140, height: 36))
+                            TitleArt(
+                                logo: show.logo,
+                                title: show.title,
+                                variant: .card,
+                                box: pose == .wide ? CGSize(width: 220, height: 56) : CGSize(width: 180, height: 44)
+                            )
                             ShowFacts(tile: show)
                         }
-                        .padding(Spacing.s16)
+                        .padding(pose == .wide ? Spacing.s20 : Spacing.s16)
                     }
                     .clipShape(.rect(cornerRadius: 12))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(0.1), lineWidth: 1))
@@ -36,7 +43,6 @@ struct PlaceDetail: View {
             }
             .buttonStyle(TileButton())
             .seriesZoomSource(route)
-            .seriesContextMenu(in: .rect(cornerRadius: 12))
             .accessibilityLabel(Text(verbatim: place.links.flatMap { $0.indices.contains(step) ? $0[step].label : nil } ?? ToyWords.setIn(show.title, place: place.name)))
             .overlay(alignment: .topLeading) { chip }
             .overlay(alignment: .topTrailing) { arrows }
@@ -63,6 +69,7 @@ struct PlaceDetail: View {
         .padding(.leading, Spacing.s12)
         // Leave room for the top-right arrows (`ARROWS_ROOM`) when multiple series exist.
         .padding(.trailing, place.shows.count > 1 ? 92 : Spacing.s12)
+        .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 

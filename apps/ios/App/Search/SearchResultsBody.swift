@@ -12,6 +12,8 @@ struct SearchResultsBody: View {
     let onOpenSeries: (Int, String, String, String) -> Void
     let onRetry: () -> Void
 
+    @Environment(AppModel.self) private var model
+    @Environment(\.openURL) private var openURL
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -19,15 +21,18 @@ struct SearchResultsBody: View {
             VStack(alignment: .leading, spacing: Spacing.s24) {
                 if let failed = search.failedQuery {
                     errorLine(query: failed)
-                }
-
-                if isQueryEmpty {
+                        .opacity(search.isStale ? 0.5 : 1)
+                        .animation(.easeOut(duration: 0.18), value: search.isStale)
+                } else if search.showsRecents {
                     recentSection
                 } else if search.isShowingGhosts {
                     ghostResults
                 } else if let results = search.results {
-                    if let status = results.status, !status.isEmpty, results.series.isEmpty, results.people.isEmpty {
+                    if let status = results.status, !status.isEmpty,
+                       results.series.isEmpty, results.people.isEmpty, search.members.isEmpty {
                         emptyLine(status)
+                            .opacity(search.isStale ? 0.5 : 1)
+                            .animation(.easeOut(duration: 0.18), value: search.isStale)
                     } else {
                         resultsBlocks(results)
                             .opacity(search.isStale ? 0.5 : 1)
@@ -47,16 +52,26 @@ struct SearchResultsBody: View {
         .fixedSize(horizontal: false, vertical: !expandsToFill)
     }
 
-    private var isQueryEmpty: Bool {
-        search.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-
     /// Ghosts and real results hold full card height (`no-jump rule`); Recent,
-    /// Nothing found and Error hug their compact height right above the keyboard.
+    /// handle member chips, Nothing found and Error hug their compact height
+    /// right above the keyboard.
     private var expandsToFill: Bool {
-        if search.isShowingGhosts { return true }
+        if search.failedQuery != nil { return false }
+        if search.isShowingGhosts { return !isHandleQuery }
         guard let results = search.results else { return false }
         return !results.series.isEmpty || !results.people.isEmpty
+    }
+
+    private var isHandleQuery: Bool {
+        SearchSession.isValidHandleQuery(SearchSession.normalizedKey(search.query))
+    }
+
+    private func isSeriesWatched(_ id: Int) -> Bool {
+        guard model.phase == .signedIn else { return false }
+        if let live = model.liveSeriesMe[id] {
+            return live.allWatched
+        }
+        return model.homeViewer.watchedIds.contains(id) || search.watchedIds.contains(id)
     }
 
     private var seriesColumns: Int {
@@ -110,12 +125,66 @@ struct SearchResultsBody: View {
 
     @ViewBuilder
     private func resultsBlocks(_ results: SearchResults) -> some View {
+        if !search.members.isEmpty {
+            membersSection(search.members)
+        }
         if results.first == .people {
             if !results.people.isEmpty { peopleSection(results.people) }
             if !results.series.isEmpty { seriesSection(results.series) }
         } else {
             if !results.series.isEmpty { seriesSection(results.series) }
             if !results.people.isEmpty { peopleSection(results.people) }
+        }
+    }
+
+    private func membersSection(_ items: [SearchMe.MemberResult]) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s12) {
+            Text("MEMBERS")
+                .kitFont(.overline)
+                .textCase(.uppercase)
+                .foregroundStyle(Color.rkW64)
+                .accessibilityAddTraits(.isHeader)
+
+            FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s8) {
+                ForEach(items) { member in
+                    let isSelf = model.me?.username.caseInsensitiveCompare(member.username) == .orderedSame
+                    Button {
+                        if let url = model.webURL("/u/\(member.username)") {
+                            openURL(url)
+                        }
+                    } label: {
+                        HStack(spacing: Spacing.s8) {
+                            ZStack {
+                                Circle().fill(Color.rkLine)
+                                Image(systemName: "person")
+                                    .font(.system(size: 13, weight: .medium))
+                                    .foregroundStyle(Color.rkW64)
+                            }
+                            .frame(width: 30, height: 30)
+
+                            HStack(spacing: Spacing.s6) {
+                                Text("@\(member.username)")
+                                    .kitFont(.bodySm, weight: .semibold)
+                                    .foregroundStyle(Color.rkText)
+                                    .lineLimit(1)
+                                if isSelf {
+                                    Text("You")
+                                        .kitFont(.caption, weight: .medium)
+                                        .foregroundStyle(Color.rkW64)
+                                        .padding(.horizontal, Spacing.s6)
+                                        .frame(height: 18)
+                                        .background(Color.rkLine, in: .capsule)
+                                }
+                            }
+                        }
+                        .padding(.leading, Spacing.s8)
+                        .padding(.trailing, Spacing.s16)
+                        .frame(height: 48)
+                        .background(.black.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
         }
     }
 
@@ -135,9 +204,14 @@ struct SearchResultsBody: View {
                     Button {
                         onOpenSeries(item.id, item.title, item.poster, item.year)
                     } label: {
-                        SearchSeriesCell(item: item)
+                        SearchSeriesCell(
+                            item: item,
+                            watched: isSeriesWatched(item.id),
+                            compactBadge: !desktopLayout
+                        )
                     }
                     .buttonStyle(TileButton())
+                    .seriesContextMenu(for: item.id, in: RoundedRectangle(cornerRadius: 10))
                 }
             }
         }
@@ -155,15 +229,29 @@ struct SearchResultsBody: View {
                 let columns = Array(repeating: GridItem(.flexible(), spacing: Spacing.s16, alignment: .top), count: 4)
                 LazyVGrid(columns: columns, alignment: .center, spacing: Spacing.s24) {
                     ForEach(items) { person in
-                        SearchPersonCell(person: person, desktop: true)
+                        Button {
+                            if let url = model.webURL("/person/\(person.id)") {
+                                openURL(url)
+                            }
+                        } label: {
+                            SearchPersonCell(person: person, desktop: true)
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
             } else {
                 ScrollView(.horizontal) {
                     HStack(alignment: .top, spacing: Spacing.s12) {
                         ForEach(items) { person in
-                            SearchPersonCell(person: person, desktop: false)
-                                .frame(width: 96)
+                            Button {
+                                if let url = model.webURL("/person/\(person.id)") {
+                                    openURL(url)
+                                }
+                            } label: {
+                                SearchPersonCell(person: person, desktop: false)
+                                    .frame(width: 96)
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
                     .padding(.horizontal, Spacing.s16)
@@ -174,56 +262,108 @@ struct SearchResultsBody: View {
         }
     }
 
-    // MARK: - Static Ghosts (no shimmer, per GhostResults.tsx)
+    // MARK: - Static Ghosts (no shimmer, matching SearchSeriesCell & SearchPersonCell geometry)
 
+    @ViewBuilder
     private var ghostResults: some View {
         let spacing = desktopLayout ? Spacing.s16 : Spacing.s12
         let columns = Array(repeating: GridItem(.flexible(), spacing: spacing, alignment: .top), count: seriesColumns)
-        return VStack(alignment: .leading, spacing: Spacing.s24) {
+        if isHandleQuery {
             VStack(alignment: .leading, spacing: Spacing.s12) {
-                Text(.searchSeries)
-                    .kitFont(.overline)
-                    .textCase(.uppercase)
-                    .foregroundStyle(Color.rkW64)
-                LazyVGrid(columns: columns, spacing: Spacing.s24) {
-                    ForEach(0..<seriesCap, id: \.self) { _ in
-                        VStack(alignment: .leading, spacing: Spacing.s8) {
-                            RoundedRectangle(cornerRadius: 8)
-                                .fill(.black.opacity(0.05))
-                                .aspectRatio(2 / 3, contentMode: .fit)
-                            RoundedRectangle(cornerRadius: 4)
-                                .fill(.black.opacity(0.07))
-                                .frame(height: 14)
-                                .padding(.trailing, Spacing.s16)
-                            RoundedRectangle(cornerRadius: 4)
-                                .fill(.black.opacity(0.05))
-                                .frame(width: 48, height: 12)
-                        }
+                Capsule()
+                    .fill(Color.rkLine)
+                    .frame(width: 44, height: 8)
+                FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s8) {
+                    ForEach([136, 112], id: \.self) { width in
+                        RoundedRectangle(cornerRadius: 12)
+                            .fill(Color.rkLine)
+                            .frame(width: CGFloat(width), height: 48)
                     }
                 }
             }
-
-            VStack(alignment: .leading, spacing: Spacing.s12) {
-                Text(.searchPeople)
-                    .kitFont(.overline)
-                    .textCase(.uppercase)
-                    .foregroundStyle(Color.rkW64)
-                HStack(spacing: Spacing.s12) {
-                    ForEach(0..<4, id: \.self) { _ in
-                        VStack(spacing: Spacing.s8) {
-                            Circle()
-                                .fill(.black.opacity(0.05))
-                                .frame(width: desktopLayout ? 72 : 64, height: desktopLayout ? 72 : 64)
-                            RoundedRectangle(cornerRadius: 4)
-                                .fill(.black.opacity(0.07))
-                                .frame(width: 68, height: 13)
+            .accessibilityHidden(true)
+        } else {
+            VStack(alignment: .leading, spacing: Spacing.s24) {
+                VStack(alignment: .leading, spacing: Spacing.s12) {
+                    Capsule()
+                        .fill(Color.rkLine)
+                        .frame(width: 44, height: 8)
+                    LazyVGrid(columns: columns, spacing: Spacing.s24) {
+                        ForEach(0..<seriesCap, id: \.self) { _ in
+                            VStack(alignment: .leading, spacing: 0) {
+                                RoundedRectangle(cornerRadius: 10)
+                                    .fill(Color.rkLine)
+                                    .aspectRatio(2 / 3, contentMode: .fit)
+                                Capsule()
+                                    .fill(Color.rkLine)
+                                    .frame(height: 10)
+                                    .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
+                                    .padding(.trailing, Spacing.s16)
+                                    .padding(.top, Spacing.s12)
+                                Capsule()
+                                    .fill(Color.rkLine)
+                                    .frame(width: 48, height: 8)
+                                    .frame(minHeight: 18, alignment: .leading)
+                                    .padding(.top, Spacing.s4)
+                            }
                         }
-                        .frame(maxWidth: .infinity)
                     }
                 }
+
+                VStack(alignment: .leading, spacing: Spacing.s12) {
+                    Capsule()
+                        .fill(Color.rkLine)
+                        .frame(width: 44, height: 8)
+                    if desktopLayout {
+                        let personCols = Array(repeating: GridItem(.flexible(), spacing: Spacing.s16, alignment: .top), count: 4)
+                        LazyVGrid(columns: personCols, alignment: .center, spacing: Spacing.s24) {
+                            ForEach(0..<4, id: \.self) { _ in
+                                personGhostCell(desktop: true)
+                            }
+                        }
+                    } else {
+                        ScrollView(.horizontal) {
+                            HStack(alignment: .top, spacing: Spacing.s12) {
+                                ForEach(0..<4, id: \.self) { _ in
+                                    personGhostCell(desktop: false)
+                                        .frame(width: 96)
+                                }
+                            }
+                            .padding(.horizontal, Spacing.s16)
+                        }
+                        .scrollIndicators(.hidden)
+                        .padding(.horizontal, -Spacing.s16)
+                    }
+                }
+            }
+            .accessibilityHidden(true)
+        }
+    }
+
+    private func personGhostCell(desktop: Bool) -> some View {
+        let faceSize: CGFloat = desktop ? 72 : 64
+        return VStack(spacing: 0) {
+            Circle()
+                .fill(Color.rkLine)
+                .frame(width: faceSize, height: faceSize)
+            Capsule()
+                .fill(Color.rkLine)
+                .frame(width: desktop ? 84 : 68, height: 10)
+                .frame(minHeight: 18)
+                .padding(.top, Spacing.s8)
+            Capsule()
+                .fill(Color.rkLine)
+                .frame(width: 52, height: 8)
+                .frame(minHeight: 16)
+                .padding(.top, Spacing.s2)
+            if desktop {
+                Capsule()
+                    .fill(Color.rkLine)
+                    .frame(width: 96, height: 8)
+                    .frame(minHeight: 16)
+                    .padding(.top, Spacing.s4)
             }
         }
-        .accessibilityHidden(true)
     }
 
     // MARK: - Status lines
@@ -256,9 +396,10 @@ struct SearchResultsBody: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Button(action: onRetry) {
                     Text(.tryAgain)
-                        .kitFont(.bodySm, weight: .medium)
-                        .underline()
+                        .kitFont(.bodySm, weight: .semibold)
                         .foregroundStyle(Color.rkText)
+                        .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                        .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
             }
@@ -281,6 +422,8 @@ struct SearchResultsBody: View {
 
 private struct SearchSeriesCell: View {
     let item: SearchResults.SeriesResult
+    var watched = false
+    var compactBadge = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -296,8 +439,14 @@ private struct SearchSeriesCell: View {
                 }
             }
             .aspectRatio(2 / 3, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.black.opacity(0.1), lineWidth: 1))
+            .overlay(alignment: .topLeading) {
+                if watched {
+                    WatchedBadge(compact: compactBadge)
+                        .padding(Spacing.s6)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.black.opacity(0.1), lineWidth: 1))
 
             Text(item.title)
                 .kitFont(.bodySm, weight: .semibold)
@@ -305,16 +454,18 @@ private struct SearchSeriesCell: View {
                 .lineLimit(1)
                 .padding(.top, Spacing.s12)
 
-            HStack(spacing: Spacing.iconGap) {
-                GlyphIcon(glyph: .calendar13, textStyle: .footnote)
-                    .accessibilityHidden(true)
-                Text(item.year.isEmpty ? String(localized: .searchTBA) : item.year)
-                    .kitFont(.meta)
-                    .monospacedDigit()
-                    .lineLimit(1)
+            if !item.year.isEmpty {
+                HStack(spacing: Spacing.iconGap) {
+                    GlyphIcon(glyph: .calendar13, textStyle: .footnote)
+                        .accessibilityHidden(true)
+                    Text(item.year)
+                        .kitFont(.meta)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                }
+                .foregroundStyle(Color.rkW64)
+                .padding(.top, Spacing.s4)
             }
-            .foregroundStyle(Color.rkW64)
-            .padding(.top, Spacing.s4)
         }
         .accessibilityElement(children: .combine)
     }
@@ -327,14 +478,11 @@ private struct SearchPersonCell: View {
     var body: some View {
         let avatarSize: CGFloat = desktop ? 72 : 64
         VStack(spacing: 0) {
-            Group {
-                if person.image.isEmpty {
-                    ZStack {
-                        Circle().fill(.black.opacity(0.06))
-                        GlyphIcon(glyph: .user13)
-                            .foregroundStyle(Color.rkW64)
-                    }
-                } else {
+            ZStack {
+                Circle().fill(Color(.sRGB, white: 0.14, opacity: 1))
+                GlyphIcon(glyph: .user13)
+                    .foregroundStyle(.white.opacity(0.55))
+                if !person.image.isEmpty {
                     Picture(person.image, .face)
                 }
             }
@@ -347,6 +495,7 @@ private struct SearchPersonCell: View {
                 .foregroundStyle(Color.rkText)
                 .multilineTextAlignment(.center)
                 .lineLimit(desktop ? 1 : 2)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, Spacing.s12)
 
             if !person.role.isEmpty {
@@ -363,7 +512,8 @@ private struct SearchPersonCell: View {
 
             if desktop && !person.knownFor.isEmpty {
                 HStack(spacing: Spacing.iconGap) {
-                    GlyphIcon(glyph: .variantFilmStrip14, textStyle: .footnote)
+                    Image(systemName: "star")
+                        .font(.system(size: 11, weight: .semibold))
                         .accessibilityHidden(true)
                     Text(person.knownFor)
                         .kitFont(.meta)

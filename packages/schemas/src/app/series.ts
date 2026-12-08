@@ -1,7 +1,12 @@
 import * as v from 'valibot';
 
 import { ReturnEstimateSchema } from '../return-estimate';
-import { AppFactSchema, AppPersonSchema, AppSeasonToneSchema } from './parts';
+import {
+  AppFactSchema,
+  AppPersonSchema,
+  AppProviderSchema,
+  AppSeasonToneSchema,
+} from './parts';
 
 /**
  * A season in the season menu, the same for everyone: the state says
@@ -162,23 +167,27 @@ export const AppSeriesSchema = v.strictObject({
    * logo tile after the age rating (28pt, rounded 4), not a link; null
    * where nothing streams it (or it didn't load)
    */
-  provider: v.nullable(
-    v.strictObject({
-      /** The tile's spoken name and tooltip: "Disney+" */
-      label: v.string(),
-      /** TMDB's square logo URL */
-      logo: v.string(),
-      /** The service, plans folded: "Netflix", not "Netflix Standard with Ads" */
-      name: v.string(),
-    }),
-  ),
+  provider: v.nullable(AppProviderSchema),
   recommendations: v.array(
-    v.strictObject({ id: v.number(), poster: v.string(), title: v.string() }),
+    v.strictObject({
+      color: v.string(),
+      id: v.number(),
+      poster: v.string(),
+      title: v.string(),
+    }),
   ),
   /** Specials last */
   seasons: v.array(AppSeasonOptionSchema),
   slug: v.string(),
   title: v.string(),
+  /** The airing weekly season a visitor can sign in to wait out (`SeasonSection`); null otherwise */
+  wait: v.nullable(
+    v.strictObject({
+      /** "All 10 out Fri Dec 18" or "All out: no date yet · back when the last one airs" */
+      offer: v.string(),
+      season: v.number(),
+    }),
+  ),
   /** Official site URL for Information's Links row (http(s) only); null without one */
   website: v.nullable(v.string()),
 });

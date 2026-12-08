@@ -32,6 +32,36 @@ public struct SearchResults: Decodable, Sendable, Equatable {
     public var series: [SeriesResult]
     /// "Nothing for “zzz”"; nil with results or without a query.
     public var status: String?
+
+    public init(
+        first: First,
+        people: [PersonResult],
+        query: String,
+        series: [SeriesResult],
+        status: String?
+    ) {
+        self.first = first
+        self.people = people
+        self.query = query
+        self.series = series
+        self.status = status
+    }
+}
+
+/// `GET /api/app/search/me?q=`: the signed-in overlay for Search.
+public struct SearchMe: Decodable, Sendable, Equatable {
+    public struct MemberResult: Decodable, Sendable, Equatable, Identifiable {
+        public var id: String
+        public var username: String
+    }
+
+    public var members: [MemberResult]
+    public var watchedIds: [Int]
+
+    public init(members: [MemberResult] = [], watchedIds: [Int] = []) {
+        self.members = members
+        self.watchedIds = watchedIds
+    }
 }
 
 extension AppModel {
@@ -46,6 +76,21 @@ extension AppModel {
             throw .api(error)
         }
         guard let results = try? JSONDecoder().decode(SearchResults.self, from: response.body) else {
+            throw .undecodable
+        }
+        return results
+    }
+
+    /// Signed-in Search overlay: exact `@handle` members and watched series ids.
+    public func searchMe(_ query: String) async throws(LoadError) -> SearchMe {
+        let response: APIResponse
+        do {
+            response = try await services.client.get("/api/app/search/me", query: ["q": query])
+        } catch {
+            await handle(error)
+            throw .api(error)
+        }
+        guard let results = try? JSONDecoder().decode(SearchMe.self, from: response.body) else {
             throw .undecodable
         }
         return results

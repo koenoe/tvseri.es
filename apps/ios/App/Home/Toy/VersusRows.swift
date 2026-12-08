@@ -1,29 +1,32 @@
 import Core
 import SwiftUI
 
-/// The pair's comparison (the board's rows, the web's `VersusRows`): the two
-/// values either side of the label (caption white/60, 96 wide), each row 44
-/// tall over a 1 pt white/8 line; the higher value semibold white, the other
-/// white/60, both white/60 without a winner.
+/// The pair's comparison (the web's `VersusRows` + `layout.ts`): values hug
+/// the centred label (`[1fr trailing] [label] [1fr leading]`), each row `34 pt`
+/// tall under a `1 pt white/8` top hairline; the higher value bold white, the
+/// lower value white/60, ties white regular.
 struct VersusRows: View {
     let pair: Home.Toy.Versus.Pair
     let rowHeight: CGFloat
+    var labelWidth: CGFloat = 96
 
     var body: some View {
         VStack(spacing: 0) {
             ForEach(Array(pair.rows.enumerated()), id: \.offset) { _, row in
                 HStack(spacing: 0) {
                     value(row.left, wins: row.winner == .left, lost: row.winner == .right)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.trailing, Spacing.s6)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                     Text(verbatim: row.label)
                         .kitFont(.caption)
                         .foregroundStyle(.white.opacity(0.6))
-                        .frame(width: 96)
+                        .frame(width: labelWidth)
                     value(row.right, wins: row.winner == .right, lost: row.winner == .left)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .padding(.leading, Spacing.s6)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .frame(minHeight: rowHeight)
-                .overlay(alignment: .bottom) {
+                .overlay(alignment: .top) {
                     Rectangle().fill(.white.opacity(0.08)).frame(height: 1)
                 }
                 .accessibilityElement(children: .ignore)
@@ -36,9 +39,9 @@ struct VersusRows: View {
 
     private func value(_ text: String, wins: Bool, lost: Bool) -> some View {
         Text(verbatim: text)
-            .kitFont(.bodySm, weight: wins ? .semibold : nil)
+            .kitFont(.tileTitle, weight: wins ? .bold : .regular)
             .monospacedDigit()
             .lineLimit(1)
-            .foregroundStyle(.white.opacity(wins ? 1 : 0.6))
+            .foregroundStyle(.white.opacity(lost ? 0.6 : 1))
     }
 }

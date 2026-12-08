@@ -11,10 +11,12 @@ import SwiftUI
 struct SeriesHero: View {
     let series: Series
     var me: SeriesMe? = nil
+    var meFailed = false
     let firstScreen: CGFloat
     @Binding var synopsisColumn: SynopsisColumn?
     var loading = false
     let onReadMore: () -> Void
+    var onRetryMe: (() -> Void)? = nil
     var onOpenCircle: (() -> Void)? = nil
     var onOpenHistory: (() -> Void)? = nil
     var onOpenUpTo: (() -> Void)? = nil
@@ -24,6 +26,7 @@ struct SeriesHero: View {
     var onToggleWholeSeries: (() -> Void)? = nil
     var onToggleFavourite: (() -> Void)? = nil
     var onToggleWatchlist: (() -> Void)? = nil
+    var onMarkWholeUndated: (() -> Void)? = nil
 
     @Environment(\.pose) private var pose
     @State private var artFrame = CGRect.zero
@@ -35,8 +38,10 @@ struct SeriesHero: View {
             HeroBlock(
                 series: series,
                 me: me,
+                meFailed: meFailed,
                 synopsisColumn: $synopsisColumn,
                 onReadMore: onReadMore,
+                onRetryMe: onRetryMe,
                 onOpenCircle: onOpenCircle,
                 onOpenHistory: onOpenHistory,
                 onOpenUpTo: onOpenUpTo,
@@ -45,7 +50,8 @@ struct SeriesHero: View {
                 onPromptNotNow: onPromptNotNow,
                 onToggleWholeSeries: onToggleWholeSeries,
                 onToggleFavourite: onToggleFavourite,
-                onToggleWatchlist: onToggleWatchlist
+                onToggleWatchlist: onToggleWatchlist,
+                onMarkWholeUndated: onMarkWholeUndated
             )
             .modifier(ConditionalPlaceholder(active: loading))
         }
@@ -60,7 +66,7 @@ struct SeriesHero: View {
                 .ignoresSafeArea(.container, edges: .horizontal)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(PanelGlass.heroSpace)) } action: { artFrame = $0 }
         }
-        .coordinateSpace(name: PanelGlass.heroSpace)
+        .coordinateSpace(.named(PanelGlass.heroSpace))
         .environment(
             \.panelGlassBackdrop,
             PanelGlass.Backdrop(
@@ -94,8 +100,10 @@ struct SeriesHero: View {
 private struct HeroBlock: View {
     let series: Series
     let me: SeriesMe?
+    let meFailed: Bool
     @Binding var synopsisColumn: SynopsisColumn?
     let onReadMore: () -> Void
+    let onRetryMe: (() -> Void)?
     let onOpenCircle: (() -> Void)?
     let onOpenHistory: (() -> Void)?
     let onOpenUpTo: (() -> Void)?
@@ -105,6 +113,7 @@ private struct HeroBlock: View {
     let onToggleWholeSeries: (() -> Void)?
     let onToggleFavourite: (() -> Void)?
     let onToggleWatchlist: (() -> Void)?
+    let onMarkWholeUndated: (() -> Void)?
 
     @Environment(\.pose) private var pose
     @Environment(\.leadingPane) private var leadingPane
@@ -119,14 +128,37 @@ private struct HeroBlock: View {
         VStack(alignment: .leading, spacing: Spacing.s12) {
             Group {
                 TitleTreatment(series: series)
-                HeroMetaRow(series: series)
+                HeroMetaRow(series: series, provider: signedIn ? (me?.provider ?? series.provider) : series.provider)
             }
             .frame(maxWidth: blockWidth, alignment: .leading)
 
-            if signedIn, let progress = me?.progress {
+            if signedIn, meFailed, me == nil {
+                HStack(spacing: Spacing.s12) {
+                    Text("Your progress didn’t load")
+                        .kitFont(.meta)
+                        .foregroundStyle(.white.opacity(0.6))
+                    if let onRetryMe {
+                        Button("Try again", action: onRetryMe)
+                            .buttonStyle(BorderedCapsule(size: .sm))
+                    }
+                }
+                .frame(minHeight: 44, alignment: .leading)
+                .frame(maxWidth: promptWidth, alignment: .leading)
+            } else if signedIn, let progress = me?.progress {
                 ProgressLine(signedOut: series.progress, signedIn: progress) {
                     onOpenHistory?()
                 }
+                .frame(maxWidth: promptWidth, alignment: .leading)
+            } else if signedIn, me == nil {
+                // Never flash the signed-out progress line while a signed-in
+                // member's `/series/:id/me` is in flight (`ProgressFallback.tsx`).
+                ProgressLineLayout {
+                    Ghost(shape: Capsule()).frame(height: 4)
+                    Ghost(shape: Capsule()).frame(width: 170, height: 14)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .ghostPulse()
+                .accessibilityHidden(true)
                 .frame(maxWidth: promptWidth, alignment: .leading)
             } else if let progress = series.progress, !progress.facts.isEmpty {
                 ProgressLine(signedOut: progress, signedIn: nil) {
@@ -144,7 +176,7 @@ private struct HeroBlock: View {
                     .frame(maxWidth: promptWidth, alignment: .leading)
             }
 
-            if let prompt = series.prompt {
+            if let prompt = series.prompt, !(signedIn && meFailed && me == nil) {
                 SeenBeforePrompt(
                     seriesID: series.id,
                     title: series.title,
@@ -185,10 +217,15 @@ private struct HeroBlock: View {
             }
             HeroCircles(
                 seriesTitle: series.title,
+                hasAired: series.prompt != nil,
                 me: me,
+                loading: model.phase == .signedIn && me == nil && !meFailed,
+                locked: model.phase == .signedIn && meFailed && me == nil,
                 onToggleWholeSeries: onToggleWholeSeries,
                 onToggleFavourite: onToggleFavourite,
-                onToggleWatchlist: onToggleWatchlist
+                onToggleWatchlist: onToggleWatchlist,
+                onEditHistory: onOpenHistory,
+                onMarkWholeUndated: onMarkWholeUndated
             )
         }
     }

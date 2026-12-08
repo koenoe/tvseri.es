@@ -79,16 +79,6 @@ public enum SeriesMarkCommand: Sendable, Equatable, Encodable {
         }
     }
 
-    public struct WaitSeasonValue: Sendable, Equatable, Encodable {
-        public var finaleDate: String?
-        public var season: Int
-
-        public init(season: Int, finaleDate: String?) {
-            self.season = season
-            self.finaleDate = finaleDate
-        }
-    }
-
     public enum Nullable<T: Sendable & Equatable & Encodable>: Sendable, Equatable {
         case unchanged
         case null
@@ -96,45 +86,41 @@ public enum SeriesMarkCommand: Sendable, Equatable, Encodable {
     }
 
     public struct PrefsPatch: Sendable, Equatable, Encodable {
-        public var firstTracking: String?
+        public var firstTrackingAnswered: Bool?
         public var neverAskBefore: Bool?
         public var paused: Nullable<String> = .unchanged
         public var skip: [String]?
-        public var snoozedUntil: Nullable<Int64> = .unchanged
         public var unskip: [String]?
-        public var waitSeason: Nullable<WaitSeasonValue> = .unchanged
+        public var waitSeason: Nullable<Int> = .unchanged
 
         public init(
-            firstTracking: String? = nil,
+            firstTrackingAnswered: Bool? = nil,
             neverAskBefore: Bool? = nil,
             paused: Nullable<String> = .unchanged,
             skip: [String]? = nil,
-            snoozedUntil: Nullable<Int64> = .unchanged,
             unskip: [String]? = nil,
-            waitSeason: Nullable<WaitSeasonValue> = .unchanged
+            waitSeason: Nullable<Int> = .unchanged
         ) {
-            self.firstTracking = firstTracking
+            self.firstTrackingAnswered = firstTrackingAnswered
             self.neverAskBefore = neverAskBefore
             self.paused = paused
             self.skip = skip
-            self.snoozedUntil = snoozedUntil
             self.unskip = unskip
             self.waitSeason = waitSeason
         }
 
         private enum CodingKeys: String, CodingKey {
-            case firstTracking
+            case firstTrackingAnswered
             case neverAskBefore
             case paused
             case skip
-            case snoozedUntil
             case unskip
             case waitSeason
         }
 
         public func encode(to encoder: any Encoder) throws {
             var c = encoder.container(keyedBy: CodingKeys.self)
-            if let firstTracking { try c.encode(firstTracking, forKey: .firstTracking) }
+            if let firstTrackingAnswered { try c.encode(firstTrackingAnswered, forKey: .firstTrackingAnswered) }
             if let neverAskBefore { try c.encode(neverAskBefore, forKey: .neverAskBefore) }
             switch paused {
             case .unchanged: break
@@ -142,11 +128,6 @@ public enum SeriesMarkCommand: Sendable, Equatable, Encodable {
             case let .some(v): try c.encode(v, forKey: .paused)
             }
             if let skip { try c.encode(skip, forKey: .skip) }
-            switch snoozedUntil {
-            case .unchanged: break
-            case .null: try c.encodeNil(forKey: .snoozedUntil)
-            case let .some(v): try c.encode(v, forKey: .snoozedUntil)
-            }
             if let unskip { try c.encode(unskip, forKey: .unskip) }
             switch waitSeason {
             case .unchanged: break

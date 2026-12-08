@@ -10,6 +10,7 @@ import SwiftUI
 /// character, and the faces lead nowhere until the person page exists.
 struct EpisodeFaces: View {
     let credits: [Episode.Credit]
+    var onOpenCredits: (() -> Void)? = nil
 
     @Environment(\.redactionReasons) private var redaction
 
@@ -48,6 +49,7 @@ struct EpisodeFaces: View {
                     .frame(width: Self.face, height: Self.face)
                     // The web's ring sits outside the photo (a 2 px shadow).
                     .overlay(Circle().inset(by: -1).stroke(.white, lineWidth: 2))
+                    .castFacePreview(person, onOpenCredits: onOpenCredits)
             }
         }
         .fixedSize()

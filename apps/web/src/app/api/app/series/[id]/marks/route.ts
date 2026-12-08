@@ -96,6 +96,6 @@ export const POST = appRoute(
       }
       return appError('Failed', 502);
     }
-    return answerSeriesMe(viewer, series);
+    return answerSeriesMe(viewer, series, fallbackRegion);
   },
 );

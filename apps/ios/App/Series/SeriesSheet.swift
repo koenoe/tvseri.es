@@ -16,6 +16,8 @@ enum SeriesSheet: Hashable, Identifiable {
     case history(season: Int?)
     /// "I'm up to…" bulk-up-to sheet from the Seen-before card.
     case upTo
+    /// Liquid Glass season picker panel.
+    case season
 
     var id: Self { self }
 }

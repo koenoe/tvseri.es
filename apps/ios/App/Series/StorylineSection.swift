@@ -18,7 +18,7 @@ struct LowerBand: View {
             InformationSection(series: series)
         }
         .padding(.horizontal, Spacing.page)
-        .padding(.top, Spacing.s24)
+        .padding(.top, pose == .wide ? Spacing.s48 : Spacing.s40)
         .padding(.bottom, pose.sectionGap)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(alignment: .top) {
@@ -46,19 +46,15 @@ struct StorylineSection: View {
     let series: Series
 
     @Environment(\.pose) private var pose
-    @Environment(\.leadingPane) private var leadingPane
 
     var body: some View {
-        FoldPanes(stackSpacing: Spacing.s24) {
-            VStack(alignment: .leading, spacing: pose.bandHeadGap) {
-                SectionHeader(title: .seriesStoryline)
+        VStack(alignment: .leading, spacing: pose.bandHeadGap) {
+            SectionHeader(title: .seriesStoryline)
+            FoldPanes(stackSpacing: Spacing.s24) {
                 box
+            } trailing: {
+                KeywordChips(keywords: series.keywords)
             }
-        } trailing: {
-            KeywordChips(keywords: series.keywords)
-                // Beside the box open wide: level with it, under the
-                // header's 44 pt row.
-                .padding(.top, leadingPane == nil ? 0 : 44 + pose.bandHeadGap)
         }
     }
 
@@ -82,7 +78,7 @@ struct KeywordChips: View {
     var body: some View {
         if !keywords.isEmpty {
             FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s12) {
-                ForEach(keywords, id: \.self) { keyword in
+                ForEach(Array(keywords.enumerated()), id: \.offset) { _, keyword in
                     Text(keyword)
                         .kitFont(.caption, weight: .medium)
                         .foregroundStyle(.white)

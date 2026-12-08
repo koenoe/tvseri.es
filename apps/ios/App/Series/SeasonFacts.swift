@@ -15,7 +15,19 @@ struct SeasonFacts: View {
             MetaItem(text: facts.count, glyph: .season13)
         }
         if let last = facts.last, last.kind != .unknown || !last.text.isEmpty {
-            MetaItem(text: last.text, glyph: Self.glyph(last.kind), color: last.kind == .pink ? .pinkLight : .white.opacity(0.6))
+            if last.kind == .eye {
+                HStack(spacing: Spacing.iconGap) {
+                    GlyphIcon(systemName: "eye.fill", size: 13, textStyle: .footnote, weight: .medium)
+                        .foregroundStyle(.white.opacity(0.7))
+                        .accessibilityHidden(true)
+                    Text(last.text)
+                        .kitFont(.meta)
+                        .foregroundStyle(.white.opacity(0.6))
+                        .lineLimit(1)
+                }
+            } else {
+                MetaItem(text: last.text, glyph: Self.glyph(last.kind), color: last.kind == .pink ? .pinkLight : .white.opacity(0.6))
+            }
         }
         if let binge = facts.binge {
             MetaItem(text: binge, glyph: .binge13)

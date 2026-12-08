@@ -32,6 +32,8 @@ struct WhereSetCard: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(label)
                 .accessibilityHeading(.h2)
+                .sensoryFeedback(.selection, trigger: place)
+                .sensoryFeedback(.selection, trigger: step)
             }
         }
     }

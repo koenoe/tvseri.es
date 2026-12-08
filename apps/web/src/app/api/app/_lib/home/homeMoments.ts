@@ -234,22 +234,21 @@ const placeOf = (place: WherePlace) => {
   };
 };
 
+export const connectedByOf = (paths: ReadonlyArray<ConnectedPath>) => ({
+  another: ANOTHER_PATH_LABEL,
+  paths: paths.map((path) => ({
+    nodes: nodesOf(path),
+    title: pathTitle(startOf(path)?.title ?? '', endOf(path)?.title ?? ''),
+  })),
+});
+
 function toyParts(toy: Toy): ToyParts | null {
   switch (toy.kind) {
     case 'connected-by':
       return toy.paths.length > 0
         ? {
             ...NO_TOY,
-            connectedBy: {
-              another: ANOTHER_PATH_LABEL,
-              paths: toy.paths.map((path) => ({
-                nodes: nodesOf(path),
-                title: pathTitle(
-                  startOf(path)?.title ?? '',
-                  endOf(path)?.title ?? '',
-                ),
-              })),
-            },
+            connectedBy: connectedByOf(toy.paths),
           }
         : null;
     case 'versus':

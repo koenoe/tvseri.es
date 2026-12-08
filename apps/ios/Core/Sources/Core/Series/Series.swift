@@ -97,9 +97,29 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
     }
 
     public struct Recommendation: Decodable, Sendable, Equatable, Identifiable {
+        public var color: String
         public var id: Int
         public var poster: String
         public var title: String
+
+        private enum CodingKeys: String, CodingKey {
+            case color, id, poster, title
+        }
+
+        public init(color: String = "", id: Int, poster: String, title: String) {
+            self.color = color
+            self.id = id
+            self.poster = poster
+            self.title = title
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            color = try c.decodeIfPresent(String.self, forKey: .color) ?? ""
+            id = try c.decode(Int.self, forKey: .id)
+            poster = try c.decode(String.self, forKey: .poster)
+            title = try c.decode(String.self, forKey: .title)
+        }
     }
 
     public struct ContentRating: Decodable, Sendable, Equatable {
@@ -115,16 +135,39 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
     }
 
     public struct Provider: Decodable, Sendable, Equatable {
-        /// The tile's spoken name: "Disney+".
+        public enum Kind: String, OpenEnum {
+            case yours, stream, rent, buy
+            case unknown
+        }
+
+        public var kind: Kind
+        /// The tile's spoken name: "Disney+", "On your Paramount+".
         public var label: String
         /// TMDB's square logo.
         public var logo: String
         public var name: String
 
-        public init(label: String, logo: String, name: String) {
+        public var isDimmed: Bool {
+            kind == .rent || kind == .buy
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case kind, label, logo, name
+        }
+
+        public init(kind: Kind = .stream, label: String, logo: String, name: String) {
+            self.kind = kind
             self.label = label
             self.logo = logo
             self.name = name
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            kind = try container.decodeIfPresent(Kind.self, forKey: .kind) ?? .stream
+            label = try container.decode(String.self, forKey: .label)
+            logo = try container.decode(String.self, forKey: .logo)
+            name = try container.decode(String.self, forKey: .name)
         }
     }
 
@@ -154,7 +197,7 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
     /// kind (the web's `HeroMeta`), not by position.
     public struct MetaFact: Decodable, Sendable, Equatable {
         public enum Kind: String, OpenEnum {
-            case date, seasons, genres
+            case date, seasons, genres, keyword, network, recommendation
             case unknown
         }
 
@@ -236,6 +279,19 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
     public var seasons: [SeasonOption]
     public var slug: String
     public var title: String
+    public struct WaitOffer: Decodable, Sendable, Equatable {
+        /// "All 10 out Fri Dec 18" or "All out: no date yet · back when the last one airs"
+        public var offer: String
+        public var season: Int
+
+        public init(offer: String, season: Int) {
+            self.offer = offer
+            self.season = season
+        }
+    }
+
+    /// The airing weekly season a signed-out visitor can sign in to wait out; nil otherwise.
+    public var wait: WaitOffer?
     /// Official site URL for Information's Links row; nil when absent.
     public var website: String?
 

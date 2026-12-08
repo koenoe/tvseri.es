@@ -184,8 +184,13 @@ struct EpisodeSheet: View {
                     onSetDate: { setDate(shown, when: $0) },
                     onToggleSkip: { toggleSkip(shown) },
                     onSeeHistory: {
-                        if let onClose { onClose() } else { dismiss() }
-                        onOpenHistory?(shown.seasonNumber)
+                        if let onOpenHistory {
+                            onOpenHistory(shown.seasonNumber)
+                        } else if let onClose {
+                            onClose()
+                        } else {
+                            dismiss()
+                        }
                     }
                 )
                 // A step starts the new episode's credits from the top and

@@ -32,8 +32,8 @@ struct ShellView: View {
                         onOpenYou: { openYou($0) }
                     )
                     .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
-                        tabLeadingInset = insets.leading
-                        tabTrailingInset = insets.trailing
+                        guard tab == .home else { return }
+                        updateTabInsets(insets)
                     }
                 } label: {
                     Label(tab: .tabHome, glyph: AppTab.home.glyph, bold: bold)
@@ -41,8 +41,8 @@ struct ShellView: View {
                 Tab(value: AppTab.discover) {
                     DiscoverRoot(path: $discoverPath)
                         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
-                            tabLeadingInset = insets.leading
-                            tabTrailingInset = insets.trailing
+                            guard tab == .discover else { return }
+                            updateTabInsets(insets)
                         }
                 } label: {
                     Label(tab: .tabDiscover, glyph: AppTab.discover.glyph, bold: bold)
@@ -51,8 +51,8 @@ struct ShellView: View {
                     Tab(value: AppTab.you) {
                         YouRoot(sheet: $sheet, section: $youSection, path: $youPath)
                             .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
-                                tabLeadingInset = insets.leading
-                                tabTrailingInset = insets.trailing
+                                guard tab == .you else { return }
+                                updateTabInsets(insets)
                             }
                     } label: {
                         Label(tab: .tabYou, glyph: AppTab.you.glyph, bold: bold)
@@ -189,6 +189,14 @@ struct ShellView: View {
         withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
             search.toggle()
         }
+    }
+
+    private func updateTabInsets(_ insets: EdgeInsets) {
+        tabLeadingInset = insets.leading
+        if pose == .closed && insets.trailing == 0 && tabTrailingInset > 0 {
+            return
+        }
+        tabTrailingInset = insets.trailing
     }
 
     private func openFromSearch(id: Int, title: String, poster: String, year: String) {

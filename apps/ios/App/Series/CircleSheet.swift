@@ -12,8 +12,16 @@ struct CircleSheet: View {
     @State private var detent: PresentationDetent = .medium
 
     var body: some View {
+        let expanded = detent == .large
         NavigationStack {
             CirclePanelBody(me: me, inInspector: false)
+                .background {
+                    Color(ink: series.art.backdropColor)
+                        .opacity(expanded ? 1 : 0)
+                        .ignoresSafeArea()
+                        .animation(.easeInOut(duration: 0.24), value: expanded)
+                }
+                .containerBackground(.clear, for: .navigation)
                 .navigationTitle(Text(verbatim: "Your circle"))
                 .toolbarTitleDisplayMode(.inline)
                 .sheetChrome()
@@ -23,11 +31,6 @@ struct CircleSheet: View {
         }
         .presentationDetents([.medium, .large], selection: $detent)
         .presentationDragIndicator(.visible)
-        .presentationBackground {
-            Color(ink: series.art.backdropColor)
-                .opacity(detent == .large ? 0.94 : 0)
-                .animation(.easeOut(duration: 0.2), value: detent)
-        }
         .duoSheetPlacement()
     }
 }

@@ -21,6 +21,7 @@ struct ContinueWatchingSection: View {
     let continueWatching: HomeMe.ContinueWatching?
     var onOpenYou: (YouSection) -> Void = { _ in }
     var onOpenRemote: (HomeMe.ContinueItem, CGRect) -> Void = { _, _ in }
+    var onOpenHistory: (HomeMe.ContinueItem) -> Void = { _ in }
 
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
@@ -218,7 +219,8 @@ struct ContinueWatchingSection: View {
                     context: .continueWatching(
                         nextCode: item.code,
                         nextTitle: item.episodeTitle,
-                        onOpenRemote: { onOpenRemote(item, .zero) }
+                        onOpenRemote: { onOpenRemote(item, .zero) },
+                        onOpenHistory: { onOpenHistory(item) }
                     ),
                     in: shape
                 )
@@ -325,8 +327,10 @@ struct ContinueWatchingSection: View {
         ZStack {
             if !item.backdrop.isEmpty {
                 Picture(item.backdrop, .hero, slot: .card)
+            } else if !item.poster.isEmpty {
+                Picture(item.poster, .hero, slot: .card)
             } else {
-                Picture(item.poster, .poster, title: item.title)
+                Color(ink: item.backdropColor)
             }
         }
         .frame(width: size.width, height: size.height)
@@ -654,7 +658,8 @@ struct ContinueWatchingSection: View {
                 context: .continueWatching(
                     nextCode: item.code,
                     nextTitle: item.episodeTitle,
-                    onOpenRemote: { onOpenRemote(item, .zero) }
+                    onOpenRemote: { onOpenRemote(item, .zero) },
+                    onOpenHistory: { onOpenHistory(item) }
                 ),
                 in: RoundedRectangle(cornerRadius: 8)
             )
@@ -709,6 +714,242 @@ struct ContinueWatchingSection: View {
                 }
             }
             .frame(height: 6)
+        }
+    }
+}
+
+/// Bespoke skeleton for Continue Watching matching web `ContinueGhost.tsx` +
+/// `UpNextCardGhost.tsx`: real section title, full-bleed dark card with no
+/// dashed poster frame, inset progress bar ghost, and `In progress` lane.
+struct ContinueWatchingGhost: View {
+    @Environment(\.kitWide) private var kitWide
+    @Environment(\.leadingPane) private var leadingPane
+
+    var body: some View {
+        let rows = kitWide ? 3 : 1
+        VStack(alignment: .leading, spacing: kitWide ? Spacing.s24 : 22) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: Spacing.s16) {
+                    Text(verbatim: "Continue watching")
+                        .kitFont(.title2)
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: Spacing.s8)
+                    profileFace
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                Text(verbatim: "Continue watching")
+                    .kitFont(.title2)
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Group {
+                if kitWide {
+                    HStack(alignment: .top, spacing: Spacing.foldGap) {
+                        upNextCardGhost
+                            .frame(width: leadingPane)
+                            .frame(maxHeight: .infinity, alignment: .top)
+                        inProgressLaneGhost(rows: rows)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    VStack(alignment: .leading, spacing: Spacing.s12) {
+                        upNextCardGhost
+                        inProgressLaneGhost(rows: rows)
+                    }
+                }
+            }
+            .ghostPulse()
+            .accessibilityHidden(true)
+        }
+        .padding(.horizontal, Spacing.page)
+    }
+
+    private var profileFace: some View {
+        HStack(spacing: Spacing.s8) {
+            Image(systemName: "person")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(.white.opacity(0.6))
+            Text(verbatim: "Your profile")
+                .kitFont(.bodySm, weight: .medium)
+                .foregroundStyle(.white.opacity(0.6))
+        }
+        .padding(.horizontal, Spacing.s16)
+        .frame(height: 40)
+        .background(.white.opacity(0.05), in: .capsule)
+        .overlay {
+            Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 1)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var upNextCardGhost: some View {
+        let shape = RoundedRectangle(cornerRadius: 12)
+        let cardHeight: CGFloat = kitWide ? 420 : 360
+
+        return ZStack(alignment: .bottomLeading) {
+            VStack(alignment: .leading, spacing: 0) {
+                // Floating top bar (`UP_NEXT_TOP`)
+                HStack(alignment: .center, spacing: Spacing.s8) {
+                    Capsule()
+                        .fill(.white.opacity(0.08))
+                        .frame(width: kitWide ? 208 : 176, height: kitWide ? 32 : 28)
+                    Spacer(minLength: 0)
+                    Circle()
+                        .fill(.white.opacity(0.08))
+                        .frame(width: 40, height: 40)
+                }
+                .padding(.horizontal, kitWide ? Spacing.s16 : Spacing.s12)
+                .padding(.top, kitWide ? Spacing.s16 : Spacing.s12)
+
+                Spacer(minLength: 0)
+
+                // Bottom body (`UP_NEXT_BODY`): logo + facts + inset bar
+                VStack(alignment: .leading, spacing: kitWide ? Spacing.s20 : Spacing.s12) {
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(.white.opacity(0.08))
+                        .frame(width: kitWide ? 220 : 168, height: kitWide ? 64 : 48)
+                        .frame(height: kitWide ? 84 : 64, alignment: .bottomLeading)
+
+                    Capsule()
+                        .fill(.white.opacity(0.08))
+                        .frame(width: kitWide ? 240 : 192, height: 14)
+
+                    upNextBarGhost
+                }
+                .padding(kitWide ? Spacing.s24 + Spacing.s4 : Spacing.s16)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(minHeight: cardHeight, idealHeight: cardHeight, maxHeight: kitWide ? .infinity : cardHeight)
+        .background(.white.opacity(0.05), in: shape)
+        .overlay {
+            shape.strokeBorder(.white.opacity(0.1), lineWidth: 1)
+        }
+    }
+
+    private var upNextBarGhost: some View {
+        let barShape = RoundedRectangle(cornerRadius: 12)
+        return VStack(alignment: .leading, spacing: Spacing.s12) {
+            HStack(spacing: Spacing.s12 - Spacing.s2) {
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(.white.opacity(0.1))
+                    .frame(width: 52, height: 22)
+                Capsule()
+                    .fill(.white.opacity(0.08))
+                    .frame(width: kitWide ? 160 : 128, height: 16)
+                Spacer(minLength: 0)
+            }
+
+            HStack(spacing: Spacing.s16) {
+                Capsule()
+                    .fill(.white.opacity(0.1))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 4)
+                Capsule()
+                    .fill(.white.opacity(0.08))
+                    .frame(width: 132, height: 12)
+            }
+            .frame(height: 10)
+        }
+        .padding(kitWide ? Spacing.s20 : 14)
+        .background(.white.opacity(0.06), in: barShape)
+    }
+
+    private func inProgressLaneGhost(rows: Int) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 12)
+        return VStack(alignment: .leading, spacing: Spacing.s8) {
+            HStack(spacing: 10) {
+                Circle()
+                    .fill(Color.cyan.opacity(0.45))
+                    .frame(width: 8, height: 8)
+                Text("In progress")
+                    .kitFont(.title3)
+                    .foregroundStyle(.white)
+                Capsule()
+                    .fill(.white.opacity(0.1))
+                    .frame(width: 28, height: 22)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 2)
+            .padding(.top, 2)
+            .padding(.bottom, 6)
+
+            VStack(spacing: 0) {
+                ForEach(0..<rows, id: \.self) { index in
+                    if index > 0 {
+                        Rectangle()
+                            .fill(.white.opacity(0.08))
+                            .frame(height: 1)
+                    }
+                    inProgressRowGhost
+                        .padding(.vertical, kitWide ? 14 : 12)
+                }
+            }
+        }
+        .padding(kitWide ? 18 : Spacing.s16)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .background(.white.opacity(0.03), in: shape)
+        .overlay {
+            shape.fill(
+                LinearGradient(
+                    stops: [
+                        .init(color: .white.opacity(0.05), location: 0),
+                        .init(color: .clear, location: 0.35),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
+        }
+        .overlay {
+            shape.strokeBorder(.white.opacity(0.1), lineWidth: 0.75)
+        }
+    }
+
+    private var inProgressRowGhost: some View {
+        HStack(alignment: .center, spacing: Spacing.s16) {
+            RoundedRectangle(cornerRadius: 6)
+                .fill(.white.opacity(0.08))
+                .frame(width: 48, height: 72)
+
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 10) {
+                    Capsule()
+                        .fill(.white.opacity(0.08))
+                        .frame(width: 112, height: 16)
+                    Spacer(minLength: 0)
+                    Capsule()
+                        .fill(.white.opacity(0.06))
+                        .frame(width: 44, height: 12)
+                }
+
+                Capsule()
+                    .fill(.white.opacity(0.1))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 6)
+
+                HStack(spacing: 10) {
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(.white.opacity(0.08))
+                        .frame(width: 52, height: 22)
+                    Capsule()
+                        .fill(.white.opacity(0.06))
+                        .frame(width: 96, height: 12)
+                    Spacer(minLength: 0)
+                }
+                .padding(.top, Spacing.s4)
+            }
+
+            Circle()
+                .fill(.white.opacity(0.08))
+                .frame(width: 40, height: 40)
         }
     }
 }

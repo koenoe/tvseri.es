@@ -77,9 +77,13 @@ private struct SeriesContent: View {
     /// Tracks the live episode ref inside an open EpisodeSheet so pose
     /// hand-offs (`.tall` ↔ `.wide` / `.closed`) keep the stepped episode.
     @State private var activeEpisodeRef: Episode.Ref?
-    /// Deferred `SeriesInspector` presentation fired deterministically via
-    /// `.sheet(..., onDismiss:)` when folding from Held Tall to Open Wide / Closed.
+    /// Deferred `SeriesInspector` presentation fired via `.sheet(..., onDismiss:)`
+    /// (with a fallback timer if UIKit drops `onDismiss` during rotation)
+    /// when folding/rotating from Held Tall to Open Wide / Closed.
     @State private var pendingPanelAfterSheetDismiss: SeriesInspector.Panel?
+    /// Deferred `.sheet` presentation when switching sheets in Held Tall
+    /// (e.g. Remote or Episode -> Watch History) after the first sheet dismisses.
+    @State private var pendingSheetAfterDismiss: SeriesSheet?
     @State private var toast = ToastCenter()
     @State private var openedInitialEpisode = false
     @State private var synopsisColumn: SynopsisColumn?
@@ -87,6 +91,7 @@ private struct SeriesContent: View {
     @State private var upToInitialTarget: Episode.Ref?
     @State private var episodeStartWithDate = false
     @State private var poseHandoffTask: Task<Void, Never>?
+    @State private var panelTransitionTask: Task<Void, Never>?
     @Namespace private var episodes
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
@@ -114,14 +119,7 @@ private struct SeriesContent: View {
                 }
             }
             .sheet(item: $presentedSheet, onDismiss: {
-                if let pending = pendingPanelAfterSheetDismiss {
-                    pendingPanelAfterSheetDismiss = nil
-                    if pose != .tall, presentedPanel == nil {
-                        withAnimation(.snappy(duration: 0.25)) {
-                            presentedPanel = pending
-                        }
-                    }
-                }
+                scheduleSheetDismissed()
             }) { sheet in
                 sheetContent(sheet)
             }
@@ -170,6 +168,12 @@ private struct SeriesContent: View {
             //   re-present as a native `.sheet` once rotation settles.
             .onChange(of: pose) { _, next in
                 handlePoseChange(to: next)
+            }
+            .onDisappear {
+                poseHandoffTask?.cancel()
+                poseHandoffTask = nil
+                panelTransitionTask?.cancel()
+                panelTransitionTask = nil
             }
             .task(id: page?.series?.id) {
                 guard page?.series != nil, !openedInitialEpisode,
@@ -255,9 +259,16 @@ private struct SeriesContent: View {
     }
 
     private func open(_ target: SeriesSheet) {
+        poseHandoffTask?.cancel()
+        poseHandoffTask = nil
+        panelTransitionTask?.cancel()
+        panelTransitionTask = nil
+        pendingPanelAfterSheetDismiss = nil
+        pendingSheetAfterDismiss = nil
+
         switch target {
         case .credits:
-            if kitWide || pose == .closed {
+            if pose != .tall || kitWide {
                 presentedSheet = nil
                 withAnimation(.snappy(duration: 0.28)) { presentedPanel = .credits }
             } else {
@@ -265,7 +276,7 @@ private struct SeriesContent: View {
                 presentedSheet = .credits
             }
         case .storyline:
-            if kitWide || pose == .closed {
+            if pose != .tall || kitWide {
                 presentedSheet = nil
                 withAnimation(.snappy(duration: 0.28)) { presentedPanel = .storyline }
             } else {
@@ -273,7 +284,7 @@ private struct SeriesContent: View {
                 presentedSheet = .storyline
             }
         case .circle:
-            if kitWide || pose == .closed {
+            if pose != .tall || kitWide {
                 presentedSheet = nil
                 withAnimation(.snappy(duration: 0.28)) { presentedPanel = .circle }
             } else {
@@ -281,19 +292,43 @@ private struct SeriesContent: View {
                 presentedSheet = .circle
             }
         case let .history(season):
-            pendingPanelAfterSheetDismiss = nil
             if pose == .tall {
                 presentedPanel = nil
-                presentedSheet = .history(season: season)
+                if presentedSheet != nil {
+                    pendingSheetAfterDismiss = .history(season: season)
+                    presentedSheet = nil
+                    poseHandoffTask = Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(450))
+                        guard !Task.isCancelled else { return }
+                        promotePendingAfterSheetDismiss()
+                    }
+                } else {
+                    presentedSheet = .history(season: season)
+                }
             } else {
                 presentedSheet = nil
                 let animation: Animation = kitWide
                     ? .spring(response: 0.30, dampingFraction: 0.86)
                     : .snappy(duration: 0.28)
-                withAnimation(animation) { presentedPanel = .history(season: season) }
+                if presentedPanel != nil {
+                    withAnimation(.snappy(duration: 0.2)) {
+                        presentedPanel = nil
+                        upToInitialTarget = nil
+                        episodeStartWithDate = false
+                    }
+                    panelTransitionTask = Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(150))
+                        guard !Task.isCancelled, pose != .tall else { return }
+                        withAnimation(animation) {
+                            presentedPanel = .history(season: season)
+                        }
+                    }
+                } else {
+                    withAnimation(animation) { presentedPanel = .history(season: season) }
+                }
             }
         case .upTo:
-            if kitWide || pose == .closed {
+            if pose != .tall || kitWide {
                 presentedSheet = nil
                 withAnimation(.snappy(duration: 0.28)) { presentedPanel = .upTo }
             } else {
@@ -301,7 +336,7 @@ private struct SeriesContent: View {
                 presentedSheet = .upTo
             }
         case .season:
-            if pose == .closed {
+            if pose != .tall && !kitWide {
                 presentedSheet = nil
                 withAnimation(.snappy(duration: 0.28)) { presentedPanel = .season }
             } else if pose == .tall {
@@ -309,7 +344,7 @@ private struct SeriesContent: View {
                 presentedSheet = .season
             }
         case .remote:
-            if kitWide || pose == .closed {
+            if pose != .tall || kitWide {
                 presentedSheet = nil
                 if kitWide, let series = page?.series {
                     let measured = ToolbarAnchorLookup.frame(
@@ -330,7 +365,7 @@ private struct SeriesContent: View {
             }
         case let .episode(ref):
             activeEpisodeRef = ref
-            if kitWide || pose == .closed {
+            if pose != .tall || kitWide {
                 presentedSheet = nil
                 let animation: Animation = kitWide
                     ? .spring(response: 0.30, dampingFraction: 0.86)
@@ -343,12 +378,72 @@ private struct SeriesContent: View {
         }
     }
 
-    private func handlePoseChange(to next: Pose) {
+    private func panelEquivalent(of sheet: SeriesSheet) -> SeriesInspector.Panel {
+        switch sheet {
+        case let .episode(ref): .episode(activeEpisodeRef ?? ref)
+        case .credits: .credits
+        case .storyline: .storyline
+        case .circle: .circle
+        case .upTo: .upTo
+        case .season: .season
+        case .remote: .remote
+        case let .history(season): .history(season: season)
+        }
+    }
+
+    private func scheduleSheetDismissed() {
+        poseHandoffTask?.cancel()
+        poseHandoffTask = Task { @MainActor in
+            // Allow `@Environment(\.pose)` and UIKit rotation/dismissal to settle
+            // so `pose` is never read mid-transition inside `onDismiss`.
+            try? await Task.sleep(for: .milliseconds(60))
+            guard !Task.isCancelled else { return }
+            promotePendingAfterSheetDismiss()
+        }
+    }
+
+    private func promotePendingAfterSheetDismiss() {
         poseHandoffTask?.cancel()
         poseHandoffTask = nil
 
+        if let pendingPanel = pendingPanelAfterSheetDismiss {
+            pendingPanelAfterSheetDismiss = nil
+            pendingSheetAfterDismiss = nil
+            if pose != .tall, presentedPanel == nil {
+                if case .season = pendingPanel, kitWide { return }
+                let animation: Animation = kitWide && pendingPanel.isFullModal
+                    ? .spring(response: 0.30, dampingFraction: 0.86)
+                    : .snappy(duration: 0.25)
+                withAnimation(animation) {
+                    presentedPanel = pendingPanel
+                }
+            }
+            return
+        }
+
+        if let pendingSheet = pendingSheetAfterDismiss {
+            pendingSheetAfterDismiss = nil
+            if pose == .tall, presentedSheet == nil, presentedPanel == nil {
+                presentedSheet = pendingSheet
+            } else if pose != .tall, presentedPanel == nil {
+                let panel = panelEquivalent(of: pendingSheet)
+                if case .season = panel, kitWide { return }
+                withAnimation(.snappy(duration: 0.25)) {
+                    presentedPanel = panel
+                }
+            }
+        }
+    }
+
+    private func handlePoseChange(to next: Pose) {
+        poseHandoffTask?.cancel()
+        poseHandoffTask = nil
+        panelTransitionTask?.cancel()
+        panelTransitionTask = nil
+
         if next == .tall {
             pendingPanelAfterSheetDismiss = nil
+            pendingSheetAfterDismiss = nil
             guard let panel = presentedPanel else { return }
             presentedPanel = nil
             let target: SeriesSheet = switch panel {
@@ -369,22 +464,21 @@ private struct SeriesContent: View {
             return
         }
 
-        if let sheet = presentedSheet {
-            let target: SeriesInspector.Panel? = switch sheet {
-            case let .episode(ref): .episode(activeEpisodeRef ?? ref)
-            case .credits: .credits
-            case .storyline: .storyline
-            case .circle: .circle
-            case .upTo: .upTo
-            case .season: next == .closed ? .season : nil
-            case .remote: .remote
-            case let .history(season): .history(season: season)
-            }
-            // Wait deterministically for UIKit `.sheet` dismissal (`onDismiss`) before
-            // showing `SeriesInspector`, preventing overlapping presentation/teardown.
-            pendingPanelAfterSheetDismiss = target
+        if let sheet = presentedSheet ?? pendingSheetAfterDismiss {
+            let target = panelEquivalent(of: sheet)
+            // Prefer UIKit `.sheet` dismissal (`onDismiss`), with a fallback timer
+            // in case UIKit drops `onDismiss` during an orientation/pose transition.
+            pendingPanelAfterSheetDismiss = (target == .season && kitWide) ? nil : target
+            pendingSheetAfterDismiss = nil
             presentedSheet = nil
-        } else if next == .wide, presentedPanel == .season {
+            if pendingPanelAfterSheetDismiss != nil {
+                poseHandoffTask = Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(420))
+                    guard !Task.isCancelled, pose != .tall else { return }
+                    promotePendingAfterSheetDismiss()
+                }
+            }
+        } else if kitWide, presentedPanel == .season {
             presentedPanel = nil
         }
     }

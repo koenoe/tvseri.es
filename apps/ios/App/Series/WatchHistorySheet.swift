@@ -64,6 +64,7 @@ struct WatchHistorySheet: View {
 
     @Environment(\.pose) private var pose
     @Environment(\.leadingPane) private var leadingPane
+    @Environment(\.closedCardDrag) private var closedCardDrag
     @AppStorage("tvseries.historySheet.mode") private var mode: HistoryEditMode = .mark
     @State private var showLegend = false
     @State private var detent: PresentationDetent = .medium
@@ -81,60 +82,67 @@ struct WatchHistorySheet: View {
     @State private var hapticTick = 0
 
     private var history: SeriesHistory? { page.history }
+    private var resolvedSeries: Series { page.series ?? series }
 
     var body: some View {
         // Exact board `--k-editor-surface`: color-mix(in srgb, var(--k-show-ink) 97%, white)
-        let ground = Color(ink: series.art.backdropColor).mix(with: .white, by: 0.03, in: .device)
+        let ground = Color(ink: resolvedSeries.art.backdropColor).mix(with: .white, by: 0.03, in: .device)
 
-        NavigationStack {
-            Group {
-                if let history {
-                    editorBody(history, ground: ground)
-                } else if failed {
-                    RetryLine(message: .episodeUnavailable) {
-                        Task { await loadHistory() }
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    loadingBody
+        Group {
+            if asSheet {
+                NavigationStack {
+                    sheetBody(ground: ground)
+                        .background {
+                            ground
+                                .opacity(detent == .large ? 1 : 0)
+                                .ignoresSafeArea()
+                                .animation(.easeInOut(duration: 0.24), value: detent)
+                        }
+                        .containerBackground(.clear, for: .navigation)
+                        .navigationTitle("Watch history")
+                        .toolbarTitleDisplayMode(.inline)
+                        .sheetChrome()
+                        .toolbar {
+                            SheetClose(action: onClose)
+                        }
+                        .navigationDestination(item: $navUpToTarget) { target in
+                            ScrollView {
+                                UpToPanelBody(
+                                    page: page,
+                                    series: resolvedSeries,
+                                    initialTarget: target.ref,
+                                    defaultWhen: .now,
+                                    horizontalPadding: pose == .tall ? Spacing.s24 : Spacing.s20,
+                                    toast: toast
+                                ) {
+                                    navUpToTarget = nil
+                                    Task { await loadHistory(force: true) }
+                                }
+                            }
+                            .scrollBounceBehavior(.basedOnSize)
+                            .scrollIndicators(.hidden)
+                            .containerBackground(AnyShapeStyle(ground), for: .navigation)
+                            .navigationTitle("Which episode did you watch last?")
+                            .toolbarTitleDisplayMode(.inline)
+                            .sheetChrome()
+                        }
                 }
-            }
-            .containerBackground(asSheet ? AnyShapeStyle(.clear) : AnyShapeStyle(ground), for: .navigation)
-            .background {
-                if !asSheet {
+            } else {
+                // Inside `ClosedBottomCard` / Open Wide modal: render the bar
+                // directly without a nested `NavigationStack` so overlays never
+                // interfere with the enclosing screen's stack.
+                VStack(spacing: 0) {
+                    modalBar
+                    sheetBody(ground: ground)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .background {
                     ground.ignoresSafeArea()
                 }
             }
-            .navigationTitle("Watch history")
-            .toolbarTitleDisplayMode(.inline)
-            .sheetChrome()
-            .toolbar {
-                SheetClose(action: onClose)
-            }
-            .navigationDestination(item: $navUpToTarget) { target in
-                ScrollView {
-                    UpToPanelBody(
-                        page: page,
-                        series: series,
-                        initialTarget: target.ref,
-                        defaultWhen: .now,
-                        horizontalPadding: pose == .tall ? Spacing.s24 : Spacing.s20,
-                        toast: toast
-                    ) {
-                        navUpToTarget = nil
-                        Task { await loadHistory(force: true) }
-                    }
-                }
-                .scrollBounceBehavior(.basedOnSize)
-                .scrollIndicators(.hidden)
-                .containerBackground(AnyShapeStyle(ground), for: .navigation)
-                .navigationTitle("Which episode did you watch last?")
-                .toolbarTitleDisplayMode(.inline)
-                .sheetChrome()
-            }
         }
         .preferredColorScheme(.dark)
-        .modifier(WatchHistorySheetPresentation(asSheet: asSheet, ground: ground, detent: $detent))
+        .modifier(WatchHistorySheetPresentation(asSheet: asSheet, detent: $detent))
         .overlay {
             ToastOverlay(center: toast)
         }
@@ -160,7 +168,7 @@ struct WatchHistorySheet: View {
         .sheet(item: $sheetUpToTarget) { target in
             UpToSheet(
                 page: page,
-                series: series,
+                series: resolvedSeries,
                 initialTarget: target.ref,
                 defaultWhen: .now,
                 toast: toast
@@ -169,6 +177,50 @@ struct WatchHistorySheet: View {
                 Task { await loadHistory(force: true) }
             }
         }
+    }
+
+    @ViewBuilder
+    private func sheetBody(ground: Color) -> some View {
+        if let history {
+            editorBody(history, ground: ground)
+        } else if failed {
+            RetryLine(message: .episodeUnavailable) {
+                Task { await loadHistory() }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            loadingBody
+        }
+    }
+
+    private var modalBar: some View {
+        ZStack {
+            Text("Watch history")
+                .kitFont(.body, weight: .semibold)
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .padding(.horizontal, 68)
+
+            HStack {
+                CloseCircleButton(action: onClose)
+                    .foregroundStyle(.white)
+                Spacer(minLength: 0)
+            }
+        }
+        .frame(height: 52)
+        .padding(.horizontal, Spacing.s20)
+        .padding(.top, closedCardDrag != nil ? Spacing.s20 : Spacing.s12)
+        .padding(.bottom, Spacing.s4)
+        .contentShape(.rect)
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 8)
+                .onChanged { value in
+                    closedCardDrag?.onChanged(value.translation.height)
+                }
+                .onEnded { value in
+                    closedCardDrag?.onEnded(value.translation.height, value.predictedEndTranslation.height)
+                }
+        )
     }
 
     // MARK: - Top progress, whole-series bar, and mode strip (web `SheetTop.tsx`)
@@ -200,7 +252,7 @@ struct WatchHistorySheet: View {
         return VStack(alignment: .leading, spacing: Spacing.s8) {
             HStack(spacing: Spacing.s8) {
                 HStack(spacing: 0) {
-                    Text(series.title)
+                    Text(resolvedSeries.title)
                         .kitFont(.bodySm, weight: .semibold)
                         .foregroundStyle(.white)
                         .lineLimit(1)
@@ -231,7 +283,7 @@ struct WatchHistorySheet: View {
                 .buttonStyle(.plain)
                 .disabled(nothingOpen || busyScope)
                 .opacity(nothingOpen ? 0.3 : 1)
-                .accessibilityLabel("When did you watch \(series.title)?")
+                .accessibilityLabel("When did you watch \(resolvedSeries.title)?")
 
                 Button {
                     if history.allAiredSkipped {
@@ -275,7 +327,7 @@ struct WatchHistorySheet: View {
 
             if inlineDate == .all {
                 InlineDatePanel(
-                    title: "When did you watch \(series.title)?",
+                    title: "When did you watch \(resolvedSeries.title)?",
                     subtitle: "One date for all \(openRefs.count) open episodes",
                     isBulk: true,
                     isWatched: history.watchedCount > 0,
@@ -383,16 +435,16 @@ struct WatchHistorySheet: View {
 
     private var loadingBody: some View {
         let wide = pose == .wide
-        let placeholderSeasons = series.seasons.isEmpty
+        let placeholderSeasons = resolvedSeries.seasons.isEmpty
             ? [Series.SeasonOption(name: "Season 1", number: 1, sub: "10 episodes")]
-            : series.seasons
+            : resolvedSeries.seasons
 
         return ScrollView {
             VStack(alignment: .leading, spacing: wide ? Spacing.s20 : Spacing.s16) {
                 progressSubheader
 
                 HStack(spacing: Spacing.s8) {
-                    Text(series.title)
+                    Text(resolvedSeries.title)
                         .kitFont(.bodySm, weight: .semibold)
                         .foregroundStyle(.white)
                     Ghost(shape: Capsule()).frame(width: 90, height: 14)
@@ -844,7 +896,7 @@ struct WatchHistorySheet: View {
                     beforeAskTarget = nil
                     Task {
                         _ = try? await page.apply(.prefs(.init(neverAskBefore: true)))
-                        toast.show(MarkingCopy.neverAskMessage(title: series.title), undoLabel: "Undo") {
+                        toast.show(MarkingCopy.neverAskMessage(title: resolvedSeries.title), undoLabel: "Undo") {
                             _ = try? await page.apply(.prefs(.init(neverAskBefore: false)))
                         }
                     }
@@ -969,7 +1021,7 @@ struct WatchHistorySheet: View {
 
     private var neverAskNote: some View {
         HStack(spacing: Spacing.s8) {
-            Text("Not asking about earlier episodes of \(series.title)")
+            Text("Not asking about earlier episodes of \(resolvedSeries.title)")
                 .kitFont(.caption)
                 .foregroundStyle(.white.opacity(0.6))
             Spacer(minLength: 0)
@@ -1323,7 +1375,6 @@ struct WatchHistorySheet: View {
 
 private struct WatchHistorySheetPresentation: ViewModifier {
     let asSheet: Bool
-    let ground: Color
     @Binding var detent: PresentationDetent
 
     func body(content: Content) -> some View {
@@ -1331,11 +1382,6 @@ private struct WatchHistorySheetPresentation: ViewModifier {
             content
                 .presentationDetents([.medium, .large], selection: $detent)
                 .presentationDragIndicator(.visible)
-                .presentationBackground {
-                    ground
-                        .opacity(detent == .large ? 0.96 : 0)
-                        .animation(.easeOut(duration: 0.2), value: detent)
-                }
                 .duoSheetPlacement()
         } else {
             content

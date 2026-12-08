@@ -63,8 +63,11 @@ struct RemoteKeys: View {
                     glyph: .history20,
                     state: .ready
                 ) {
-                    onClose?()
-                    onOpenHistory?()
+                    if let onOpenHistory {
+                        onOpenHistory()
+                    } else {
+                        onClose?()
+                    }
                 }
                 KeyButton(title: .addToFavourites, glyph: .heart20, state: .off) {}
                 KeyButton(title: .addToWatchlist, glyph: .bookmark20, state: .off) {}
@@ -106,8 +109,11 @@ struct RemoteKeys: View {
                     glyph: .history20,
                     state: .ready
                 ) {
-                    onClose?()
-                    onOpenHistory?()
+                    if let onOpenHistory {
+                        onOpenHistory()
+                    } else {
+                        onClose?()
+                    }
                 }
                 KeyButton(title: .addToFavourites, glyph: .heart20, state: .off) {}
                 KeyButton(title: .addToWatchlist, glyph: .bookmark20, state: .off) {}
@@ -177,9 +183,12 @@ struct RemoteKeys: View {
                     glyph: .history20,
                     state: .ready
                 ) {
-                    // DESIGN.md: Edit watch history closes Remote first.
-                    onClose?()
-                    onOpenHistory?()
+                    // DESIGN.md: host owns closing Remote before presenting Watch History.
+                    if let onOpenHistory {
+                        onOpenHistory()
+                    } else {
+                        onClose?()
+                    }
                 }
                 .keyboardShortcut("e", modifiers: [])
 

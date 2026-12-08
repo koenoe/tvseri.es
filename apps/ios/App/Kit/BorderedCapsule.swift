@@ -16,6 +16,8 @@ struct BorderedCapsule: ButtonStyle {
     var active = false
     /// Optional minimum width override (e.g. `WatchlistCapsule` 138 pt box).
     var minWidth: CGFloat?
+    /// Expand to fill a proposed container box (e.g. equal-size button rows).
+    var fullWidth = false
 
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -33,7 +35,12 @@ struct BorderedCapsule: ButtonStyle {
             .foregroundStyle(.white)
             .padding(.leading, leadingIcon ? size.iconPadding : size.padding)
             .padding(.trailing, size.padding)
-            .frame(minWidth: max(minHeight, minWidth ?? 0), minHeight: minHeight)
+            .frame(
+                minWidth: max(minHeight, minWidth ?? 0),
+                maxWidth: fullWidth ? .infinity : nil,
+                minHeight: minHeight,
+                maxHeight: fullWidth ? .infinity : nil
+            )
             .background(.white.opacity(fillOpacity), in: .capsule)
             .overlay(Capsule().strokeBorder(.white.opacity(active ? 0.35 : 0.25), lineWidth: 2))
             .padding(.vertical, reach)
@@ -50,8 +57,9 @@ extension ButtonStyle where Self == BorderedCapsule {
         _ size: CapsuleSize = .sm,
         leadingIcon: Bool = true,
         active: Bool = false,
-        minWidth: CGFloat? = nil
+        minWidth: CGFloat? = nil,
+        fullWidth: Bool = false
     ) -> BorderedCapsule {
-        BorderedCapsule(size: size, leadingIcon: leadingIcon, active: active, minWidth: minWidth)
+        BorderedCapsule(size: size, leadingIcon: leadingIcon, active: active, minWidth: minWidth, fullWidth: fullWidth)
     }
 }

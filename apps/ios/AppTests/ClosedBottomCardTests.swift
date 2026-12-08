@@ -79,4 +79,42 @@ struct ClosedBottomCardTests {
 
         #expect(size.height > 240 && size.height < 360, "Expected ViewThatFits Remote card < 360, got \(size.height)")
     }
+
+    @Test func watchHistoryOverlayAvoidsNestedNavigationController() {
+        let model = DemoServices.model(.signedOut)
+        let page = SeriesPage(id: DemoRecordedSeries.stickID, region: "US", model: model)
+        let sheet = WatchHistorySheet(
+            page: page,
+            series: .placeholder,
+            toast: ToastCenter(),
+            asSheet: false,
+            onClose: {}
+        )
+        .environment(model)
+
+        let host = UIHostingController(rootView: sheet)
+        let size = host.sizeThatFits(in: CGSize(width: 384, height: 650))
+        host.view.frame = CGRect(origin: .zero, size: CGSize(width: 384, height: 650))
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
+
+        #expect(size.height > 100)
+        #expect(!hasNavigationController(in: host), "WatchHistorySheet(asSheet: false) must not nest a NavigationStack")
+    }
+
+    @Test(arguments: [true, false])
+    func continueWatchingGhostMeasuresCleanly(wide: Bool) {
+        let ghost = ContinueWatchingGhost()
+            .environment(\.kitWide, wide)
+            .environment(\.leadingPane, wide ? 440 : nil)
+        let host = UIHostingController(rootView: ghost)
+        let width: CGFloat = wide ? 885 : 336
+        let size = host.sizeThatFits(in: CGSize(width: width, height: 900))
+        #expect(size.height >= (wide ? 420 : 500), "ContinueWatchingGhost unexpectedly collapsed to \(size.height)")
+    }
+
+    private func hasNavigationController(in controller: UIViewController) -> Bool {
+        if controller is UINavigationController { return true }
+        return controller.children.contains(where: hasNavigationController(in:))
+    }
 }

@@ -9,6 +9,7 @@ import SwiftUI
 struct WatchlistCapsule: View {
     let seriesID: Int
     let title: String
+    var fullWidth = false
 
     @Environment(AppModel.self) private var model
     @Environment(\.toastCenter) private var toast
@@ -49,7 +50,7 @@ struct WatchlistCapsule: View {
                 }
             }
         }
-        .buttonStyle(.borderedCapsule(active: isOn, minWidth: Self.smMinWidth))
+        .buttonStyle(.borderedCapsule(active: isOn, minWidth: Self.smMinWidth, fullWidth: fullWidth))
         .opacity(isBusy ? 0.6 : 1)
         .disabled(model.isSigningIn || isBusy)
         .sensoryFeedback(.selection, trigger: isOn)
@@ -58,7 +59,7 @@ struct WatchlistCapsule: View {
         .accessibilityAddTraits(isOn ? [.isToggle, .isSelected] : .isToggle)
     }
 
-    private static let smMinWidth: CGFloat = 138
+    static let smMinWidth: CGFloat = 138
 
     fileprivate static var face: some View {
         CapsuleLabel(title: .watchlist, glyph: .plus16)

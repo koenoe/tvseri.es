@@ -39,5 +39,30 @@ extension WindowSuites {
 
             #expect(log.all == loaded, "folding asked the server again: \(log.all.dropFirst(loaded.count))")
         }
+
+        @Test func watchHistoryHandsOffCleanlyFromTallToWide() async throws {
+            await SnapshotArtwork.recorded(DemoRecordedSeries.stick)
+            let model = DemoServices.model(.signedOut)
+            let root = NavigationStack {
+                SeriesScreen(id: DemoRecordedSeries.stickID).toolbarVisibility(.hidden, for: .navigationBar)
+            }
+            .environment(\.launchOptions, LaunchOptions(openSeries: nil, openSheet: .history(season: nil)))
+            .environment(model)
+
+            let window = try SnapshotWindow.show(root, in: SnapshotWindow.tall)
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .seconds(1.5))
+            #expect(window.rootViewController?.presentedViewController != nil, "expected WatchHistorySheet in Held Tall")
+
+            window.frame = CGRect(origin: .zero, size: SnapshotWindow.wide.size)
+            window.layoutIfNeeded()
+            try await Task.sleep(for: .seconds(1))
+            #expect(window.rootViewController?.presentedViewController == nil, "expected UIKit sheet dismissed when rotated Open Wide")
+
+            window.frame = CGRect(origin: .zero, size: SnapshotWindow.tall.size)
+            window.layoutIfNeeded()
+            try await Task.sleep(for: .seconds(1))
+            #expect(window.rootViewController?.presentedViewController != nil, "expected WatchHistorySheet to reopen when rotated back to Held Tall")
+        }
     }
 }

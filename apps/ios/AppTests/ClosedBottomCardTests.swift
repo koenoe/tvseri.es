@@ -252,7 +252,7 @@ struct ClosedBottomCardTests {
 
     @Test func continueWatchingProfileGhostMatchesLoadedButtonSize() {
         let loaded = UIHostingController(
-            rootView: Button {} label: { ContinueWatchingProfileLabel() }
+            rootView: Button {} label: { ContinueWatchingProfileLabel(count: 12) }
                 .buttonStyle(.borderedCapsule(.sm))
         )
         let ghost = UIHostingController(rootView: ContinueWatchingProfileGhost())

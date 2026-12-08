@@ -15,7 +15,7 @@ import SwiftUI
 ///   - **In progress** lane (`white/5`, `r12`, `• In progress` + count badge): `48×72` poster,
 ///     title + `N to go` on row 1, 6 pt segment bar on row 2, `S02E02` code pill + time-to-finish
 ///     fact on row 3, trailing `⋯` menu circle
-///   - Bordered `Your profile` capsule button on the header row
+///   - Bordered `Your profile · N in progress` capsule (header on tall/wide, under lane closed)
 struct ContinueWatchingSection: View {
     let getStarted: HomeMe.GetStarted?
     let continueWatching: HomeMe.ContinueWatching?
@@ -119,25 +119,29 @@ struct ContinueWatchingSection: View {
     private func continueSection(head: HomeMe.ContinueItem, data: HomeMe.ContinueWatching) -> some View {
         let rest = Array(data.items.dropFirst().prefix(kitWide ? 3 : 1))
         return VStack(alignment: .leading, spacing: kitWide ? Spacing.s24 : 22) {
-            // Align "Your profile" on the "Continue watching" header line;
-            // automatically hide it when the width is too tight (e.g. Duo
-            // Closed or accessibility text sizes).
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .center, spacing: Spacing.s16) {
-                    Text(verbatim: "Continue watching")
-                        .kitFont(.title2)
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: Spacing.s8)
-                    profileLink
-                        .fixedSize(horizontal: true, vertical: false)
-                }
-
+            if pose == .closed {
                 SectionHeader(verbatim: "Continue watching", style: .row)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                // Align "Your profile · N in progress" on the "Continue watching"
+                // header line when wide enough; fall back gracefully at large text sizes.
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: Spacing.s16) {
+                        Text(verbatim: "Continue watching")
+                            .kitFont(.title2)
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .accessibilityAddTraits(.isHeader)
+                        Spacer(minLength: Spacing.s8)
+                        profileLink(count: data.count)
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
+
+                    SectionHeader(verbatim: "Continue watching", style: .row)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
 
             if kitWide && !rest.isEmpty {
                 HStack(alignment: .top, spacing: Spacing.foldGap) {
@@ -153,6 +157,9 @@ struct ContinueWatchingSection: View {
                     upNextCard(head)
                     if !rest.isEmpty {
                         inProgressLane(count: data.count, rows: rest)
+                    }
+                    if pose == .closed {
+                        profileLink(count: data.count)
                     }
                 }
             }
@@ -670,11 +677,11 @@ struct ContinueWatchingSection: View {
         }
     }
 
-    private var profileLink: some View {
+    private func profileLink(count: Int) -> some View {
         Button {
             onOpenYou(.overview)
         } label: {
-            ContinueWatchingProfileLabel()
+            ContinueWatchingProfileLabel(count: count)
         }
         .buttonStyle(.borderedCapsule(.sm))
     }
@@ -708,31 +715,41 @@ struct ContinueWatchingSection: View {
 /// `UpNextCardGhost.tsx`: real section title, full-bleed dark card with no
 /// dashed poster frame, inset progress bar ghost, and `In progress` lane.
 struct ContinueWatchingGhost: View {
+    @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
     @Environment(\.leadingPane) private var leadingPane
 
     var body: some View {
         let rows = kitWide ? 3 : 1
         VStack(alignment: .leading, spacing: kitWide ? Spacing.s24 : 22) {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .center, spacing: Spacing.s16) {
-                    Text(verbatim: "Continue watching")
-                        .kitFont(.title2)
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: Spacing.s8)
-                    ContinueWatchingProfileGhost()
-                        .fixedSize(horizontal: true, vertical: false)
-                }
+            if pose == .closed {
                 Text(verbatim: "Continue watching")
                     .kitFont(.title2)
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .accessibilityAddTraits(.isHeader)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: Spacing.s16) {
+                        Text(verbatim: "Continue watching")
+                            .kitFont(.title2)
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .accessibilityAddTraits(.isHeader)
+                        Spacer(minLength: Spacing.s8)
+                        ContinueWatchingProfileGhost()
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
+                    Text(verbatim: "Continue watching")
+                        .kitFont(.title2)
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .accessibilityAddTraits(.isHeader)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
 
             Group {
                 if kitWide {
@@ -748,6 +765,9 @@ struct ContinueWatchingGhost: View {
                     VStack(alignment: .leading, spacing: Spacing.s12) {
                         upNextCardGhost
                         inProgressLaneGhost(rows: rows)
+                        if pose == .closed {
+                            ContinueWatchingProfileGhost()
+                        }
                     }
                 }
             }
@@ -926,11 +946,14 @@ struct ContinueWatchingGhost: View {
 /// and `ContinueWatchingProfileGhost` so loaded and skeleton capsules share
 /// exact width, height, padding, and border.
 struct ContinueWatchingProfileLabel: View {
+    let count: Int
+
     var body: some View {
         HStack(spacing: Spacing.s8) {
             Image(systemName: "person")
                 .font(.system(size: 13, weight: .medium))
-            Text(verbatim: "Your profile")
+            Text("Your profile · \(count) in progress")
+                .monospacedDigit()
         }
     }
 }
@@ -938,7 +961,7 @@ struct ContinueWatchingProfileLabel: View {
 struct ContinueWatchingProfileGhost: View {
     var body: some View {
         Button {} label: {
-            ContinueWatchingProfileLabel()
+            ContinueWatchingProfileLabel(count: 12)
                 .opacity(0)
                 .overlay {
                     HStack(spacing: Spacing.s8) {

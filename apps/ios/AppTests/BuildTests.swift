@@ -30,6 +30,11 @@ struct BuildTests {
         #expect(Bundle.main.object(forInfoDictionaryKey: "ITSAppUsesNonExemptEncryption") as? Bool == false)
     }
 
+    @Test func launchScreenUsesGroundColor() throws {
+        let launch = try #require(Bundle.main.object(forInfoDictionaryKey: "UILaunchScreen") as? [String: Any])
+        #expect(launch["UIColorName"] as? String == "Ground")
+    }
+
     @Test func everyBuildSettingTheAppReadsIsFilledIn() throws {
         let configuration = try #require(AppConfiguration(Bundle.main.infoDictionary))
         #expect(configuration.apiHost == "www.tvseri.es")

@@ -7,14 +7,23 @@ import SwiftUI
 struct AppRoot: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
+    @State private var showSplash = LaunchSplashOverlay.shouldShowOnLaunch
 
     var body: some View {
-        content
-            .windowLayout()
-            .tint(.white)
-            .task(id: scenePhase) {
-                if scenePhase == .active { await model.refresh() }
+        ZStack {
+            content
+            if showSplash {
+                LaunchSplashOverlay {
+                    showSplash = false
+                }
+                .zIndex(1000)
             }
+        }
+        .windowLayout()
+        .tint(.white)
+        .task(id: scenePhase) {
+            if scenePhase == .active { await model.refresh() }
+        }
     }
 
     @ViewBuilder private var content: some View {

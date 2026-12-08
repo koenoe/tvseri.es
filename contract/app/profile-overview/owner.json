@@ -1,0 +1,1693 @@
+{
+  "favourites": {
+    "items": [
+      {
+        "backdrop": "https://assets.test/img/ds_breakingbad_bd.jpg",
+        "backdropColor": "#1c2223",
+        "facts": [
+          "Miniseries",
+          "Ended",
+          "4h",
+          "Finished Nov 3"
+        ],
+        "inFavourites": true,
+        "logo": "",
+        "logoRatio": null,
+        "relation": null,
+        "seriesId": 990016,
+        "slug": "tyson",
+        "title": "TYSON"
+      },
+      {
+        "backdrop": "https://assets.test/img/ds_dark_bd.jpg",
+        "backdropColor": "#1c2223",
+        "facts": [
+          "3 seasons",
+          "Ended",
+          "21h 40m"
+        ],
+        "inFavourites": true,
+        "logo": "https://assets.test/img/ds_dark_logo.png",
+        "logoRatio": null,
+        "relation": null,
+        "seriesId": 990002,
+        "slug": "dark",
+        "title": "Dark"
+      },
+      {
+        "backdrop": "https://assets.test/img/ds_office_bd.jpg",
+        "backdropColor": "#1c2223",
+        "facts": [
+          "2 seasons",
+          "Returning",
+          "15h 50m",
+          "Finished Nov 3"
+        ],
+        "inFavourites": true,
+        "logo": "",
+        "logoRatio": null,
+        "relation": null,
+        "seriesId": 990013,
+        "slug": "severance",
+        "title": "Severance"
+      },
+      {
+        "backdrop": "https://assets.test/img/ds_boys_bd.jpg",
+        "backdropColor": "#1c2223",
+        "facts": [
+          "1 season",
+          "Returning",
+          "9h 40m",
+          "Watching S01"
+        ],
+        "inFavourites": true,
+        "logo": "",
+        "logoRatio": null,
+        "relation": null,
+        "seriesId": 990014,
+        "slug": "shogun",
+        "title": "Shōgun"
+      },
+      {
+        "backdrop": "https://assets.test/img/ds_mare_bd.jpg",
+        "backdropColor": "#1c2223",
+        "facts": [
+          "2 seasons",
+          "Returning",
+          "25h",
+          "Finished Nov 3"
+        ],
+        "inFavourites": true,
+        "logo": "",
+        "logoRatio": null,
+        "relation": null,
+        "seriesId": 990011,
+        "slug": "the-pitt",
+        "title": "The Pitt"
+      }
+    ],
+    "suggestions": [],
+    "totalCount": 5
+  },
+  "identity": {
+    "createdAt": "2024-11-03T10:00:00.000Z",
+    "episodesCount": 5341,
+    "finishedCount": 218,
+    "followersCount": 6,
+    "following": null,
+    "followingCount": 8,
+    "followsYou": false,
+    "id": "01STUBALEX0000000000000000",
+    "isDayZero": false,
+    "isOwner": true,
+    "username": "alex",
+    "watchesOn": [
+      {
+        "logo": "https://assets.test/img/pp_prov_netflix.png",
+        "name": "Netflix"
+      },
+      {
+        "logo": "https://assets.test/img/pp_prov_disney.png",
+        "name": "Disney Plus"
+      },
+      {
+        "logo": "https://assets.test/img/pp_prov_appletv.png",
+        "name": "Apple TV+"
+      },
+      {
+        "logo": "https://assets.test/img/pp_prov_paramount.png",
+        "name": "Paramount Plus"
+      }
+    ],
+    "watchesOnExtra": 0
+  },
+  "owner": {
+    "almostDone": {
+      "closestText": null,
+      "items": [
+        {
+          "backdropColor": "",
+          "code": "S02E06",
+          "episode": 6,
+          "firstEpisodeNumber": 1,
+          "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
+          "season": 2,
+          "seasonDone": 5,
+          "seasonTotal": 6,
+          "seriesId": 990001,
+          "slug": "black-doves",
+          "timeLeftShort": "52m",
+          "timeLeftText": "52m to finish the season",
+          "title": "Black Doves",
+          "toGo": 1
+        },
+        {
+          "backdropColor": "",
+          "code": "S01E09",
+          "episode": 9,
+          "firstEpisodeNumber": 1,
+          "poster": "https://assets.test/img/ds_formankind_p.jpg",
+          "season": 1,
+          "seasonDone": 8,
+          "seasonTotal": 10,
+          "seriesId": 990014,
+          "slug": "shogun",
+          "timeLeftShort": "1h 55m",
+          "timeLeftText": "1h 55m to finish the season",
+          "title": "Shōgun",
+          "toGo": 2
+        }
+      ]
+    },
+    "catchingUp": {
+      "items": [
+        {
+          "backdropColor": "",
+          "chips": [
+            {
+              "code": "S05E05",
+              "episode": 5,
+              "label": "E05",
+              "runtime": 55
+            },
+            {
+              "code": "S05E06",
+              "episode": 6,
+              "label": "E06",
+              "runtime": 58
+            },
+            {
+              "code": "S05E07",
+              "episode": 7,
+              "label": "E07",
+              "runtime": 59
+            },
+            {
+              "code": "S05E08",
+              "episode": 8,
+              "label": "E08",
+              "runtime": 58
+            }
+          ],
+          "nextCode": "S05E05",
+          "nextSeasonChip": null,
+          "nextTitle": "",
+          "overflowCount": 0,
+          "poster": "https://assets.test/img/ds_wire_p.jpg",
+          "runtimeText": "3h 50m",
+          "runway": {
+            "date": "Wed Nov 18",
+            "daysToGo": 6,
+            "kind": "upcoming",
+            "label": "6 days to the premiere"
+          },
+          "season": 5,
+          "seriesId": 990015,
+          "slug": "the-chosen",
+          "title": "The Chosen",
+          "waitingCount": 4
+        }
+      ]
+    },
+    "circle": {
+      "followingCount": 6,
+      "picks": [
+        {
+          "backdrop": "https://assets.test/img/ds_dark_bd.jpg",
+          "backdropColor": "#1c2223",
+          "logo": "https://assets.test/img/ds_dark_logo.png",
+          "logoRatio": null,
+          "people": [
+            {
+              "level": "super",
+              "sharedCount": 0,
+              "username": "juno"
+            }
+          ],
+          "reason": "A favourite of your closest match.",
+          "seasonsEpisodes": "3 seasons, 26 episodes",
+          "seriesId": 990002,
+          "slug": "dark",
+          "title": "Dark",
+          "year": "2017"
+        },
+        {
+          "backdrop": "https://assets.test/img/ds_narcos_bd.jpg",
+          "backdropColor": "#1c2223",
+          "logo": "",
+          "logoRatio": null,
+          "people": [
+            {
+              "level": "super",
+              "sharedCount": 0,
+              "username": "juno"
+            },
+            {
+              "level": "very-high",
+              "sharedCount": 0,
+              "username": "wren"
+            }
+          ],
+          "reason": "Both your closest matches finished it.",
+          "seasonsEpisodes": "1 season, 8 episodes",
+          "seriesId": 990008,
+          "slug": "mcmafia",
+          "title": "McMafia",
+          "year": "2018"
+        },
+        {
+          "backdrop": "https://assets.test/img/ds_edgerunners_bd.jpg",
+          "backdropColor": "#1c2223",
+          "logo": "",
+          "logoRatio": null,
+          "people": [
+            {
+              "level": "medium",
+              "sharedCount": 0,
+              "username": "ivo"
+            }
+          ],
+          "reason": "ivo’s door to animation.",
+          "seasonsEpisodes": "1 season, 28 episodes",
+          "seriesId": 990004,
+          "slug": "frieren",
+          "title": "Frieren",
+          "year": "2023–"
+        }
+      ]
+    },
+    "comingUp": {
+      "later": [
+        {
+          "backdropColor": "",
+          "date": "2027-01-10",
+          "daysToGo": 59,
+          "kind": "returning",
+          "label": "S03 · Jan 10, 2027",
+          "poster": "https://assets.test/img/ds_rookie_p.jpg",
+          "progressFraction": 0.7793840351979887,
+          "seriesId": 990011,
+          "slug": "the-pitt",
+          "title": "The Pitt"
+        },
+        {
+          "backdropColor": "",
+          "date": "2027-01-15",
+          "daysToGo": 64,
+          "kind": "binge",
+          "label": "Waiting to binge · all 15 out Jan 15, 2027",
+          "poster": "https://assets.test/img/ds_edgerunners_p.jpg",
+          "progressFraction": 0.23647294589178355,
+          "seriesId": 990004,
+          "slug": "frieren",
+          "title": "Frieren"
+        },
+        {
+          "backdropColor": "",
+          "date": "2027-01-18",
+          "daysToGo": 67,
+          "kind": "returning",
+          "label": "S03 · Jan 18, 2027",
+          "poster": "https://assets.test/img/ds_severance_p.jpg",
+          "progressFraction": 0.2191780821917808,
+          "seriesId": 990013,
+          "slug": "severance",
+          "title": "Severance"
+        },
+        {
+          "backdropColor": "",
+          "date": "2027-02-13",
+          "daysToGo": 93,
+          "kind": "binge",
+          "label": "Waiting to binge · all 8 out Feb 13, 2027",
+          "poster": "https://assets.test/img/ds_peaky_p.jpg",
+          "progressFraction": 0.007155635062611807,
+          "seriesId": 990010,
+          "slug": "mobland",
+          "title": "MobLand"
+        }
+      ],
+      "nothingAhead": false,
+      "tickets": [
+        {
+          "airDate": "2026-11-14",
+          "backdrop": "",
+          "code": null,
+          "color": "",
+          "episode": 1,
+          "facts": [
+            "Sat Nov 14",
+            "Weekly"
+          ],
+          "meta": [
+            {
+              "kind": "date",
+              "text": "Sat Nov 14"
+            },
+            {
+              "kind": "seasons",
+              "text": "Weekly"
+            }
+          ],
+          "isFinale": false,
+          "kind": "premiere",
+          "label": "Season 3 premiere",
+          "logo": "",
+          "logoRatio": null,
+          "note": "Weekly",
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_loki_p.jpg",
+          "provider": {
+            "logo": "https://assets.test/img/ds_loki_p.jpg",
+            "name": "Prime Video"
+          },
+          "season": 3,
+          "seriesId": 990012,
+          "title": "The Rings of Power",
+          "waiting": false
+        },
+        {
+          "airDate": "2026-11-18",
+          "backdrop": "",
+          "code": null,
+          "color": "",
+          "episode": 1,
+          "facts": [
+            "Wed Nov 18",
+            "Full season"
+          ],
+          "meta": [
+            {
+              "kind": "date",
+              "text": "Wed Nov 18"
+            },
+            {
+              "kind": "seasons",
+              "text": "Full season"
+            }
+          ],
+          "isFinale": false,
+          "kind": "premiere",
+          "label": "Season 6 premiere",
+          "logo": "",
+          "logoRatio": null,
+          "note": "Full season",
+          "onWatchlist": false,
+          "poster": "https://assets.test/img/ds_wire_p.jpg",
+          "provider": {
+            "logo": "https://assets.test/img/ds_wire_p.jpg",
+            "name": "Prime Video"
+          },
+          "season": 6,
+          "seriesId": 990015,
+          "title": "The Chosen",
+          "waiting": false
+        },
+        {
+          "airDate": "2026-11-18",
+          "backdrop": "",
+          "code": "S02E03",
+          "color": "",
+          "episode": 3,
+          "facts": [
+            "Wed Nov 18",
+            "Weekly until Dec 9"
+          ],
+          "meta": [
+            {
+              "kind": "date",
+              "text": "Wed Nov 18"
+            },
+            {
+              "kind": "seasons",
+              "text": "Weekly until Dec 9"
+            }
+          ],
+          "isFinale": false,
+          "kind": "episode",
+          "label": "",
+          "logo": "",
+          "logoRatio": null,
+          "note": "Weekly until Dec 9",
+          "onWatchlist": false,
+          "poster": "https://assets.test/img/ds_penguin_p.jpg",
+          "provider": {
+            "logo": "https://assets.test/img/ds_penguin_p.jpg",
+            "name": "Paramount Plus"
+          },
+          "season": 2,
+          "seriesId": 990003,
+          "title": "Dexter: Resurrection",
+          "waiting": false
+        },
+        {
+          "airDate": "2026-11-26",
+          "backdrop": "",
+          "code": "S02E10",
+          "color": "",
+          "episode": 10,
+          "facts": [
+            "Thu Nov 26"
+          ],
+          "meta": [
+            {
+              "kind": "date",
+              "text": "Thu Nov 26"
+            }
+          ],
+          "isFinale": true,
+          "kind": "finale",
+          "label": "Season finale",
+          "logo": "",
+          "logoRatio": null,
+          "note": null,
+          "onWatchlist": false,
+          "poster": "https://assets.test/img/ds_nightmanager_p.jpg",
+          "provider": null,
+          "season": 2,
+          "seriesId": 990008,
+          "title": "McMafia",
+          "waiting": true
+        },
+        {
+          "airDate": "2026-12-02",
+          "backdrop": "",
+          "code": "S04E05",
+          "color": "",
+          "episode": 5,
+          "facts": [
+            "Wed Dec 2",
+            "Season finale"
+          ],
+          "meta": [
+            {
+              "kind": "date",
+              "text": "Wed Dec 2"
+            },
+            {
+              "kind": "seasons",
+              "text": "Season finale"
+            }
+          ],
+          "isFinale": true,
+          "kind": "finale",
+          "label": "All 5 out",
+          "logo": "",
+          "logoRatio": null,
+          "note": "Season finale",
+          "onWatchlist": false,
+          "poster": "https://assets.test/img/ds_outlander_p.jpg",
+          "provider": {
+            "logo": "https://assets.test/img/ds_outlander_p.jpg",
+            "name": "Sky Go"
+          },
+          "season": 4,
+          "seriesId": 990005,
+          "title": "The Gilded Age",
+          "waiting": false
+        }
+      ]
+    },
+    "getStarted": null,
+    "outNow": {
+      "items": [
+        {
+          "airDate": "2026-11-11",
+          "backdropColor": "",
+          "cancelled": false,
+          "code": "S04E02",
+          "episode": 2,
+          "footnote": null,
+          "kind": "episode",
+          "poster": "https://assets.test/img/ds_outlander_p.jpg",
+          "runtimeText": "1h 2m",
+          "season": 4,
+          "seriesId": 990005,
+          "slug": "the-gilded-age",
+          "subtitle": "Wed Nov 11",
+          "title": "The Gilded Age"
+        },
+        {
+          "airDate": "2026-11-11",
+          "backdropColor": "",
+          "cancelled": false,
+          "code": "S26E01",
+          "episode": 1,
+          "footnote": null,
+          "kind": "episode",
+          "poster": "https://assets.test/img/ds_deptq_p.jpg",
+          "runtimeText": "1h 30m",
+          "season": 26,
+          "seriesId": 990009,
+          "slug": "midsomer-murders",
+          "subtitle": "Wed Nov 11",
+          "title": "Midsomer Murders"
+        }
+      ],
+      "nextComingUpText": "Next: The Rings of Power, Sat Nov 14"
+    },
+    "paused": {
+      "items": [
+        {
+          "backdropColor": "",
+          "code": "S02E06",
+          "lastWatchedAt": 1785960000000,
+          "poster": "https://assets.test/img/ds_loki_p.jpg",
+          "seriesId": 990012,
+          "slug": "the-rings-of-power",
+          "title": "The Rings of Power"
+        },
+        {
+          "backdropColor": "",
+          "code": "S02E05",
+          "lastWatchedAt": 1784318400000,
+          "poster": "https://assets.test/img/ds_silo_p.jpg",
+          "seriesId": 990007,
+          "slug": "the-last-of-us",
+          "title": "The Last of Us"
+        },
+        {
+          "backdropColor": "",
+          "code": "S03E04",
+          "lastWatchedAt": 1780603200000,
+          "poster": "https://assets.test/img/ds_sopranos_p.jpg",
+          "seriesId": 990018,
+          "slug": "the-white-lotus",
+          "title": "The White Lotus"
+        }
+      ]
+    },
+    "pickOne": {
+      "badge": null,
+      "cards": [
+        {
+          "backdropColor": "#1c2223",
+          "metaLine": "1 season out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_peaky_p.jpg",
+          "seriesId": 990010,
+          "slug": "mobland",
+          "title": "MobLand"
+        },
+        {
+          "backdropColor": "#1c2223",
+          "metaLine": "1 season out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_edgerunners_p.jpg",
+          "seriesId": 990004,
+          "slug": "frieren",
+          "title": "Frieren"
+        },
+        {
+          "backdropColor": "#1c2223",
+          "metaLine": "1 season out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_pluribus_p.jpg",
+          "seriesId": 990019,
+          "slug": "witch-hat-atelier",
+          "title": "Witch Hat Atelier"
+        },
+        {
+          "backdropColor": "#1c2223",
+          "metaLine": "2 seasons out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
+          "seriesId": 990020,
+          "slug": "x-men-97",
+          "title": "X-Men '97"
+        },
+        {
+          "backdropColor": "#1c2223",
+          "metaLine": "4 seasons out · Ended",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_monster_p.jpg",
+          "seriesId": 990006,
+          "slug": "haikyu",
+          "title": "Haikyu!!"
+        },
+        {
+          "backdropColor": "#1c2223",
+          "metaLine": "2 seasons out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_loki_p.jpg",
+          "seriesId": 990012,
+          "slug": "the-rings-of-power",
+          "title": "The Rings of Power"
+        },
+        {
+          "backdropColor": "#1c2223",
+          "metaLine": "2 seasons out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
+          "seriesId": 991006,
+          "slug": "rick-and-the-fourth-dimension",
+          "title": "Rick and the Fourth Dimension"
+        },
+        {
+          "backdropColor": "#1c2223",
+          "metaLine": "3 seasons out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
+          "seriesId": 991007,
+          "slug": "quiet-on-the-set",
+          "title": "Quiet on the Set"
+        },
+        {
+          "backdropColor": "",
+          "metaLine": "4 seasons out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_edgerunners_p.jpg",
+          "seriesId": 991008,
+          "slug": "letters-from-a-distant-harbour",
+          "title": "Letters From a Distant Harbour"
+        },
+        {
+          "backdropColor": "",
+          "metaLine": "1 season out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_dark_p.jpg",
+          "seriesId": 991009,
+          "slug": "bad-sisters-worse-brothers",
+          "title": "Bad Sisters, Worse Brothers"
+        },
+        {
+          "backdropColor": "",
+          "metaLine": "2 seasons out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
+          "seriesId": 991010,
+          "slug": "the-fall-and-rise-of-reginald-perrin-jr",
+          "title": "The Fall and Rise of Reginald Perrin Jr."
+        },
+        {
+          "backdropColor": "",
+          "metaLine": "3 seasons out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
+          "seriesId": 991011,
+          "slug": "station-eleven-hundred",
+          "title": "Station Eleven Hundred"
+        },
+        {
+          "backdropColor": "",
+          "metaLine": "4 seasons out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_edgerunners_p.jpg",
+          "seriesId": 991012,
+          "slug": "taskmaster-the-untitled-goose-special",
+          "title": "Taskmaster: The Untitled Goose Special"
+        },
+        {
+          "backdropColor": "",
+          "metaLine": "1 season out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_dark_p.jpg",
+          "seriesId": 991013,
+          "slug": "heartstopper-in-winter",
+          "title": "Heartstopper in Winter"
+        },
+        {
+          "backdropColor": "",
+          "metaLine": "2 seasons out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
+          "seriesId": 991014,
+          "slug": "sort-of",
+          "title": "Sort Of"
+        },
+        {
+          "backdropColor": "",
+          "metaLine": "3 seasons out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
+          "seriesId": 991015,
+          "slug": "mythic-quest-raven-s-banquet-and-other-misadventures",
+          "title": "Mythic Quest: Raven’s Banquet and Other Misadventures"
+        },
+        {
+          "backdropColor": "",
+          "metaLine": "4 seasons out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_edgerunners_p.jpg",
+          "seriesId": 991016,
+          "slug": "reservation-dogs-and-the-missing-bike",
+          "title": "Reservation Dogs and the Missing Bike"
+        },
+        {
+          "backdropColor": "",
+          "metaLine": "1 season out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_dark_p.jpg",
+          "seriesId": 991017,
+          "slug": "hacks",
+          "title": "Hacks"
+        },
+        {
+          "backdropColor": "",
+          "metaLine": "2 seasons out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
+          "seriesId": 991018,
+          "slug": "the-curious-case-of-the-vanishing-night-bus-driver",
+          "title": "The Curious Case of the Vanishing Night Bus Driver"
+        },
+        {
+          "backdropColor": "",
+          "metaLine": "3 seasons out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
+          "seriesId": 991019,
+          "slug": "ghosts-of-bellmore-manor",
+          "title": "Ghosts of Bellmore Manor"
+        }
+      ],
+      "source": "watchlist",
+      "watchlistCount": 20
+    },
+    "seasonLedger": {
+      "active": {
+        "holes": [
+          {
+            "airDate": "2005-02-13",
+            "airDateText": "Aired Feb 2005",
+            "code": "S08E05",
+            "episode": 5,
+            "season": 8,
+            "title": "Bantling Boy"
+          },
+          {
+            "airDate": "2011-03-02",
+            "airDateText": "Aired Mar 2011",
+            "code": "S14E03",
+            "episode": 3,
+            "season": 14,
+            "title": "The Sleeper Under the Hill"
+          },
+          {
+            "airDate": "2024-02-18",
+            "airDateText": "Aired Feb 2024",
+            "code": "S23E04",
+            "episode": 4,
+            "season": 23,
+            "title": "Claws Out"
+          }
+        ],
+        "openCount": 3,
+        "poster": "https://assets.test/img/ds_deptq_p.jpg",
+        "seasonCount": 26,
+        "seasons": [
+          {
+            "episodeCount": 6,
+            "runs": [
+              {
+                "from": 1,
+                "kind": "watched",
+                "to": 6
+              }
+            ],
+            "season": 1
+          },
+          {
+            "episodeCount": 6,
+            "runs": [
+              {
+                "from": 1,
+                "kind": "watched",
+                "to": 6
+              }
+            ],
+            "season": 2
+          },
+          {
+            "episodeCount": 6,
+            "runs": [
+              {
+                "from": 1,
+                "kind": "watched",
+                "to": 6
+              }
+            ],
+            "season": 3
+          },
+          {
+            "episodeCount": 6,
+            "runs": [
+              {
+                "from": 1,
+                "kind": "watched",
+                "to": 6
+              }
+            ],
+            "season": 4
+          },
+          {
+            "episodeCount": 6,
+            "runs": [
+              {
+                "from": 1,
+                "kind": "watched",
+                "to": 6
+              }
+            ],
+            "season": 5
+          },
+          {
+            "episodeCount": 6,
+            "runs": [
+              {
+                "from": 1,
+                "kind": "watched",
+                "to": 6
+              }
+            ],
+            "season": 6
+          },
+          {
+            "episodeCount": 6,
+            "runs": [
+              {
+                "from": 1,
+                "kind": "watched",
+                "to": 6
+              }
+            ],
+            "season": 7
+          },
+          {
+            "episodeCount": 6,
+            "runs": [
+              {
+                "from": 1,
+                "kind": "watched",
+                "to": 4
+              },
+              {
+                "from": 6,
+                "kind": "watched",
+                "to": 6
+              }
+            ],
+            "season": 8
+          },
+          {
+            "episodeCount": 6,
+            "runs": [
+              {
+                "from": 1,
+                "kind": "watched",
+                "to": 6
+              }
+            ],
+            "season": 9
+          },
+          {
+            "episodeCount": 6,
+            "runs": [
+              {
+                "from": 1,
+                "kind": "watched",
+                "to": 6
+              }
+            ],
+            "season": 10
+          },
+          {
+            "episodeCount": 6,
+            "runs": [
+              {
+                "from": 1,
+                "kind": "watched",
+                "to": 6
+              }
+            ],
+            "season": 11
+          },
+          {
+            "episodeCount": 6,
+            "runs": [
+              {
+                "from": 1,
+                "kind": "watched",
+                "to": 6
+              }
+            ],
+            "season": 12
+          },
+          {
+            "episodeCount": 6,
+            "runs": [
+              {
+                "from": 1,
+                "kind": "watched",
+                "to": 6
+              }
+            ],
+            "season": 13
+          },
+          {
+            "episodeCount": 6,
+            "runs": [
+              {
+                "from": 1,
+                "kind": "watched",
+                "to": 2
+              },
+              {
+                "from": 4,
+                "kind": "watched",
+                "to": 6
+              }
+            ],
+            "season": 14
+          },
+          {
+            "episodeCount": 6,
+            "runs": [
+              {
+                "from": 1,
+                "kind": "watched",
+                "to": 6
+              }
+            ],
+            "season": 15
+          },
+          {
+            "episodeCount": 6,
+            "runs": [
+              {
+                "from": 1,
+                "kind": "watched",
+                "to": 6
+              }
+            ],
+            "season": 16
+          },
+          {
+            "episodeCount": 6,
+            "runs": [
+              {
+                "from": 1,
+                "kind": "watched",
+                "to": 6
+              }
+            ],
+            "season": 17
+          },
+          {
+            "episodeCount": 6,
+            "runs": [
+              {
+                "from": 1,
+                "kind": "watched",
+                "to": 6
+              }
+            ],
+            "season": 18
+          },
+          {
+            "episodeCount": 6,
+            "runs": [
+              {
+                "from": 1,
+                "kind": "watched",
+                "to": 6
+              }
+            ],
+            "season": 19
+          },
+          {
+            "episodeCount": 6,
+            "runs": [
+              {
+                "from": 1,
+                "kind": "watched",
+                "to": 6
+              }
+            ],
+            "season": 20
+          },
+          {
+            "episodeCount": 6,
+            "runs": [
+              {
+                "from": 1,
+                "kind": "watched",
+                "to": 6
+              }
+            ],
+            "season": 21
+          },
+          {
+            "episodeCount": 6,
+            "runs": [
+              {
+                "from": 1,
+                "kind": "watched",
+                "to": 6
+              }
+            ],
+            "season": 22
+          },
+          {
+            "episodeCount": 6,
+            "runs": [
+              {
+                "from": 1,
+                "kind": "watched",
+                "to": 3
+              },
+              {
+                "from": 5,
+                "kind": "watched",
+                "to": 6
+              }
+            ],
+            "season": 23
+          },
+          {
+            "episodeCount": 2,
+            "runs": [
+              {
+                "from": 1,
+                "kind": "watched",
+                "to": 2
+              }
+            ],
+            "season": 24
+          },
+          {
+            "episodeCount": 1,
+            "runs": [
+              {
+                "from": 1,
+                "kind": "watched",
+                "to": 1
+              }
+            ],
+            "season": 25
+          },
+          {
+            "episodeCount": 1,
+            "runs": [
+              {
+                "from": 1,
+                "kind": "watched",
+                "to": 1
+              }
+            ],
+            "season": 26
+          }
+        ],
+        "seriesId": 990009,
+        "slug": "midsomer-murders",
+        "title": "Midsomer Murders"
+      },
+      "shows": [
+        {
+          "openCount": 3,
+          "poster": "https://assets.test/img/ds_deptq_p.jpg",
+          "seriesId": 990009,
+          "slug": "midsomer-murders",
+          "title": "Midsomer Murders"
+        },
+        {
+          "openCount": 1,
+          "poster": "https://assets.test/img/ds_wire_p.jpg",
+          "seriesId": 990015,
+          "slug": "the-chosen",
+          "title": "The Chosen"
+        }
+      ]
+    },
+    "upNext": {
+      "borrowedPicks": [],
+      "items": [
+        {
+          "airDate": "2026-11-07",
+          "airedCount": 1,
+          "airedPercent": 25,
+          "allOutOn": null,
+          "backdrop": "https://assets.test/img/ep_bear_bd.jpg",
+          "backdropColor": "#1c2223",
+          "code": "S02E02",
+          "dripFact": null,
+          "episode": 2,
+          "episodeTitle": "Fallen",
+          "hasMoreAiredSeasons": false,
+          "isLatest": true,
+          "lastWatchedAt": 1794427200000,
+          "lastWatchedCode": "S02E01",
+          "logo": "https://assets.test/img/ep_bear_logo.png",
+          "logoRatio": null,
+          "nextAirDate": "2026-11-18",
+          "nextSeasonTba": false,
+          "nextToAir": {
+            "airDate": "2026-11-18",
+            "episode": 3,
+            "season": 2
+          },
+          "poster": "https://assets.test/img/ds_penguin_p.jpg",
+          "runtime": 58,
+          "season": 2,
+          "seasonDone": 1,
+          "seasonFinale": false,
+          "seriesId": 990003,
+          "slug": "dexter-resurrection",
+          "still": "",
+          "timeLeftMinutes": 58,
+          "title": "Dexter: Resurrection",
+          "totalCount": 8,
+          "toWatch": 1,
+          "watchedCount": 1
+        },
+        {
+          "airDate": "2026-11-11",
+          "airedCount": 1,
+          "airedPercent": 25,
+          "allOutOn": null,
+          "backdrop": "https://assets.test/img/ds_got_bd.jpg",
+          "backdropColor": "",
+          "code": "S04E02",
+          "dripFact": null,
+          "episode": 2,
+          "episodeTitle": "Episode 2",
+          "hasMoreAiredSeasons": false,
+          "isLatest": true,
+          "lastWatchedAt": 1793908800000,
+          "lastWatchedCode": "S04E01",
+          "logo": "",
+          "logoRatio": null,
+          "nextAirDate": "2026-11-18",
+          "nextSeasonTba": false,
+          "nextToAir": {
+            "airDate": "2026-11-18",
+            "episode": 3,
+            "season": 4
+          },
+          "poster": "https://assets.test/img/ds_outlander_p.jpg",
+          "runtime": 62,
+          "season": 4,
+          "seasonDone": 1,
+          "seasonFinale": false,
+          "seriesId": 990005,
+          "slug": "the-gilded-age",
+          "still": "",
+          "timeLeftMinutes": 62,
+          "title": "The Gilded Age",
+          "totalCount": 8,
+          "toWatch": 1,
+          "watchedCount": 1
+        },
+        {
+          "airDate": "2026-10-13",
+          "airedCount": 5,
+          "airedPercent": 100,
+          "allOutOn": null,
+          "backdrop": "",
+          "backdropColor": "",
+          "code": "S02E06",
+          "dripFact": null,
+          "episode": 6,
+          "episodeTitle": "Episode 6",
+          "hasMoreAiredSeasons": false,
+          "isLatest": false,
+          "lastWatchedAt": 1794081600000,
+          "lastWatchedCode": "S02E05",
+          "logo": "",
+          "logoRatio": null,
+          "nextAirDate": "",
+          "nextSeasonTba": true,
+          "nextToAir": null,
+          "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
+          "runtime": 52,
+          "season": 2,
+          "seasonDone": 5,
+          "seasonFinale": true,
+          "seriesId": 990001,
+          "slug": "black-doves",
+          "still": "",
+          "timeLeftMinutes": 52,
+          "title": "Black Doves",
+          "totalCount": 6,
+          "toWatch": 1,
+          "watchedCount": 5
+        },
+        {
+          "airDate": "2026-10-03",
+          "airedCount": 4,
+          "airedPercent": 100,
+          "allOutOn": null,
+          "backdrop": "",
+          "backdropColor": "",
+          "code": "S05E05",
+          "dripFact": null,
+          "episode": 5,
+          "episodeTitle": "The Last Supper, Part 1",
+          "hasMoreAiredSeasons": true,
+          "isLatest": false,
+          "lastWatchedAt": 1793476800000,
+          "lastWatchedCode": "S05E04",
+          "logo": "",
+          "logoRatio": null,
+          "nextAirDate": "2026-11-18",
+          "nextSeasonTba": false,
+          "nextToAir": {
+            "airDate": "2026-11-18",
+            "episode": 1,
+            "season": 6
+          },
+          "poster": "https://assets.test/img/ds_wire_p.jpg",
+          "runtime": 58,
+          "season": 5,
+          "seasonDone": 4,
+          "seasonFinale": false,
+          "seriesId": 990015,
+          "slug": "the-chosen",
+          "still": "",
+          "timeLeftMinutes": 232,
+          "title": "The Chosen",
+          "totalCount": 8,
+          "toWatch": 4,
+          "watchedCount": 4
+        },
+        {
+          "airDate": "2026-10-23",
+          "airedCount": 1,
+          "airedPercent": 100,
+          "allOutOn": null,
+          "backdrop": "",
+          "backdropColor": "",
+          "code": "S01E02",
+          "dripFact": null,
+          "episode": 2,
+          "episodeTitle": "Episode with a long title that has to be clamped",
+          "hasMoreAiredSeasons": false,
+          "isLatest": false,
+          "lastWatchedAt": 1793304000000,
+          "lastWatchedCode": "S01E01",
+          "logo": "",
+          "logoRatio": null,
+          "nextAirDate": "",
+          "nextSeasonTba": false,
+          "nextToAir": null,
+          "poster": "https://assets.test/img/ds_dark_p.jpg",
+          "runtime": 45,
+          "season": 1,
+          "seasonDone": 1,
+          "seasonFinale": false,
+          "seriesId": 991001,
+          "slug": "the-extraordinarily-long-winter-of-the-lighthouse-keepers-of-northern-scotland",
+          "still": "",
+          "timeLeftMinutes": 405,
+          "title": "The Extraordinarily Long Winter of the Lighthouse Keepers of Northern Scotland",
+          "totalCount": 10,
+          "toWatch": 9,
+          "watchedCount": 1
+        },
+        {
+          "airDate": "2026-10-22",
+          "airedCount": 2,
+          "airedPercent": 100,
+          "allOutOn": null,
+          "backdrop": "",
+          "backdropColor": "",
+          "code": "S02E03",
+          "dripFact": null,
+          "episode": 3,
+          "episodeTitle": "Episode with a long title that has to be clamped",
+          "hasMoreAiredSeasons": false,
+          "isLatest": false,
+          "lastWatchedAt": 1792785600000,
+          "lastWatchedCode": "S02E02",
+          "logo": "",
+          "logoRatio": null,
+          "nextAirDate": "",
+          "nextSeasonTba": false,
+          "nextToAir": null,
+          "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
+          "runtime": 45,
+          "season": 2,
+          "seasonDone": 2,
+          "seasonFinale": false,
+          "seriesId": 991002,
+          "slug": "marlowe",
+          "still": "",
+          "timeLeftMinutes": 360,
+          "title": "Marlowe",
+          "totalCount": 10,
+          "toWatch": 8,
+          "watchedCount": 2
+        },
+        {
+          "airDate": "2026-10-21",
+          "airedCount": 3,
+          "airedPercent": 100,
+          "allOutOn": null,
+          "backdrop": "",
+          "backdropColor": "",
+          "code": "S03E04",
+          "dripFact": null,
+          "episode": 4,
+          "episodeTitle": "Episode with a long title that has to be clamped",
+          "hasMoreAiredSeasons": false,
+          "isLatest": false,
+          "lastWatchedAt": 1792267200000,
+          "lastWatchedCode": "S03E03",
+          "logo": "",
+          "logoRatio": null,
+          "nextAirDate": "",
+          "nextSeasonTba": false,
+          "nextToAir": null,
+          "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
+          "runtime": 45,
+          "season": 3,
+          "seasonDone": 3,
+          "seasonFinale": false,
+          "seriesId": 991003,
+          "slug": "detectorists-the-complete-collection-of-small-finds",
+          "still": "",
+          "timeLeftMinutes": 315,
+          "title": "Detectorists: The Complete Collection of Small Finds",
+          "totalCount": 10,
+          "toWatch": 7,
+          "watchedCount": 3
+        },
+        {
+          "airDate": "2026-10-20",
+          "airedCount": 4,
+          "airedPercent": 100,
+          "allOutOn": null,
+          "backdrop": "",
+          "backdropColor": "",
+          "code": "S01E05",
+          "dripFact": null,
+          "episode": 5,
+          "episodeTitle": "Episode with a long title that has to be clamped",
+          "hasMoreAiredSeasons": false,
+          "isLatest": false,
+          "lastWatchedAt": 1791748800000,
+          "lastWatchedCode": "S01E04",
+          "logo": "",
+          "logoRatio": null,
+          "nextAirDate": "",
+          "nextSeasonTba": false,
+          "nextToAir": null,
+          "poster": "https://assets.test/img/ds_edgerunners_p.jpg",
+          "runtime": 45,
+          "season": 1,
+          "seasonDone": 4,
+          "seasonFinale": false,
+          "seriesId": 991004,
+          "slug": "slow-horses-of-the-eastern-front",
+          "still": "",
+          "timeLeftMinutes": 270,
+          "title": "Slow Horses of the Eastern Front",
+          "totalCount": 10,
+          "toWatch": 6,
+          "watchedCount": 4
+        },
+        {
+          "airDate": "2026-10-19",
+          "airedCount": 5,
+          "airedPercent": 100,
+          "allOutOn": null,
+          "backdrop": "",
+          "backdropColor": "",
+          "code": "S02E06",
+          "dripFact": null,
+          "episode": 6,
+          "episodeTitle": "Episode with a long title that has to be clamped",
+          "hasMoreAiredSeasons": false,
+          "isLatest": false,
+          "lastWatchedAt": 1791230400000,
+          "lastWatchedCode": "S02E05",
+          "logo": "",
+          "logoRatio": null,
+          "nextAirDate": "",
+          "nextSeasonTba": false,
+          "nextToAir": null,
+          "poster": "https://assets.test/img/ds_dark_p.jpg",
+          "runtime": 45,
+          "season": 2,
+          "seasonDone": 5,
+          "seasonFinale": false,
+          "seriesId": 991005,
+          "slug": "a-very-polite-murder-in-the-cotswolds",
+          "still": "",
+          "timeLeftMinutes": 225,
+          "title": "A Very Polite Murder in the Cotswolds",
+          "totalCount": 10,
+          "toWatch": 5,
+          "watchedCount": 5
+        },
+        {
+          "airDate": "2026-10-18",
+          "airedCount": 6,
+          "airedPercent": 100,
+          "allOutOn": null,
+          "backdrop": "",
+          "backdropColor": "",
+          "code": "S03E07",
+          "dripFact": null,
+          "episode": 7,
+          "episodeTitle": "Episode with a long title that has to be clamped",
+          "hasMoreAiredSeasons": false,
+          "isLatest": false,
+          "lastWatchedAt": 1790712000000,
+          "lastWatchedCode": "S03E06",
+          "logo": "",
+          "logoRatio": null,
+          "nextAirDate": "",
+          "nextSeasonTba": false,
+          "nextToAir": null,
+          "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
+          "runtime": 45,
+          "season": 3,
+          "seasonDone": 6,
+          "seasonFinale": false,
+          "seriesId": 991006,
+          "slug": "rick-and-the-fourth-dimension",
+          "still": "",
+          "timeLeftMinutes": 180,
+          "title": "Rick and the Fourth Dimension",
+          "totalCount": 10,
+          "toWatch": 4,
+          "watchedCount": 6
+        }
+      ]
+    }
+  },
+  "recentlyWatched": [
+    {
+      "backdropColor": "",
+      "codeRange": "S02E01",
+      "episodes": [
+        {
+          "code": "S02E01",
+          "episode": 1,
+          "runtime": 0,
+          "season": 2,
+          "watchedAt": 1794434400000
+        }
+      ],
+      "isNewToYou": false,
+      "latestWatchedAt": 1794434400000,
+      "poster": "https://assets.test/img/ds_penguin_p.jpg",
+      "seriesId": 990003,
+      "slug": "dexter-resurrection",
+      "title": "Dexter: Resurrection"
+    },
+    {
+      "backdropColor": "",
+      "codeRange": "S02E03–05",
+      "episodes": [
+        {
+          "code": "S02E05",
+          "episode": 5,
+          "runtime": 0,
+          "season": 2,
+          "watchedAt": 1794092400000
+        },
+        {
+          "code": "S02E04",
+          "episode": 4,
+          "runtime": 0,
+          "season": 2,
+          "watchedAt": 1794088800000
+        },
+        {
+          "code": "S02E03",
+          "episode": 3,
+          "runtime": 0,
+          "season": 2,
+          "watchedAt": 1794085200000
+        }
+      ],
+      "isNewToYou": false,
+      "latestWatchedAt": 1794092400000,
+      "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
+      "seriesId": 990001,
+      "slug": "black-doves",
+      "title": "Black Doves"
+    },
+    {
+      "backdropColor": "",
+      "codeRange": "S04E01",
+      "episodes": [
+        {
+          "code": "S04E01",
+          "episode": 1,
+          "runtime": 0,
+          "season": 4,
+          "watchedAt": 1793908800000
+        }
+      ],
+      "isNewToYou": false,
+      "latestWatchedAt": 1793908800000,
+      "poster": "https://assets.test/img/ds_outlander_p.jpg",
+      "seriesId": 990005,
+      "slug": "the-gilded-age",
+      "title": "The Gilded Age"
+    },
+    {
+      "backdropColor": "",
+      "codeRange": "S02E07–08",
+      "episodes": [
+        {
+          "code": "S02E08",
+          "episode": 8,
+          "runtime": 0,
+          "season": 2,
+          "watchedAt": 1793656800000
+        },
+        {
+          "code": "S02E07",
+          "episode": 7,
+          "runtime": 0,
+          "season": 2,
+          "watchedAt": 1793653200000
+        }
+      ],
+      "isNewToYou": false,
+      "latestWatchedAt": 1793656800000,
+      "poster": "https://assets.test/img/ds_task_p.jpg",
+      "seriesId": 990017,
+      "slug": "wednesday",
+      "title": "Wednesday"
+    },
+    {
+      "backdropColor": "",
+      "codeRange": "S02E10",
+      "episodes": [
+        {
+          "code": "S02E10",
+          "episode": 10,
+          "runtime": 0,
+          "season": 2,
+          "watchedAt": 1792872000000
+        }
+      ],
+      "isNewToYou": false,
+      "latestWatchedAt": 1792872000000,
+      "poster": "https://assets.test/img/ds_severance_p.jpg",
+      "seriesId": 990013,
+      "slug": "severance",
+      "title": "Severance"
+    }
+  ],
+  "visitor": null,
+  "yearSoFar": {
+    "currentWeekIndex": 45,
+    "hasEpisodes": true,
+    "sentence": "137 episodes of 0 series so far, 5d 1h of TV. Mostly Crime and Drama, mostly on Netflix.",
+    "weeks": [
+      2,
+      4,
+      6,
+      3,
+      0,
+      5,
+      8,
+      2,
+      1,
+      3,
+      6,
+      9,
+      4,
+      2,
+      0,
+      1,
+      3,
+      5,
+      2,
+      4,
+      7,
+      3,
+      1,
+      0,
+      2,
+      3,
+      5,
+      6,
+      2,
+      1,
+      4,
+      3,
+      2,
+      6,
+      8,
+      3,
+      2,
+      1,
+      4,
+      2,
+      3,
+      5,
+      2,
+      4,
+      3,
+      6
+    ],
+    "year": 2026
+  }
+}

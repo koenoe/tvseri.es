@@ -1,0 +1,150 @@
+{
+  "days": [
+    {
+      "allHeld": false,
+      "date": "2026-11-12",
+      "daysToGo": 0,
+      "episodeCount": 1,
+      "hasFinale": false,
+      "hasPremiere": true,
+      "summary": "1 series · 1 premiere",
+      "tickets": [
+        {
+          "code": null,
+          "dateText": "Thu Nov 12",
+          "episode": 1,
+          "episodesCount": 1,
+          "held": false,
+          "kind": "premiere",
+          "label": "Season 2 premiere",
+          "note": "Weekly",
+          "onWatchlist": false,
+          "release": "weekly",
+          "season": 2,
+          "seriesId": 990019
+        }
+      ]
+    }
+  ],
+  "from": "2026-11-01",
+  "isOwner": false,
+  "months": [
+    {
+      "hasHeld": false,
+      "key": "2026-11",
+      "label": "November",
+      "shows": 1,
+      "summary": "1 episode still to come this month · 1 series · 1 premiere",
+      "year": 2026
+    },
+    {
+      "hasHeld": false,
+      "key": "2026-12",
+      "label": "December",
+      "shows": 0,
+      "summary": "Nothing dated this month",
+      "year": 2026
+    },
+    {
+      "hasHeld": false,
+      "key": "2027-01",
+      "label": "January",
+      "shows": 0,
+      "summary": "Nothing dated this month",
+      "year": 2027
+    },
+    {
+      "hasHeld": false,
+      "key": "2027-02",
+      "label": "February",
+      "shows": 0,
+      "summary": "Nothing dated this month",
+      "year": 2027
+    },
+    {
+      "hasHeld": false,
+      "key": "2027-03",
+      "label": "March",
+      "shows": 0,
+      "summary": "Nothing dated this month",
+      "year": 2027
+    },
+    {
+      "hasHeld": false,
+      "key": "2027-04",
+      "label": "April",
+      "shows": 0,
+      "summary": "Nothing dated this month",
+      "year": 2027
+    },
+    {
+      "hasHeld": false,
+      "key": "2027-05",
+      "label": "May",
+      "shows": 0,
+      "summary": "Nothing dated this month",
+      "year": 2027
+    },
+    {
+      "hasHeld": false,
+      "key": "2027-06",
+      "label": "June",
+      "shows": 0,
+      "summary": "Nothing dated this month",
+      "year": 2027
+    },
+    {
+      "hasHeld": false,
+      "key": "2027-07",
+      "label": "July",
+      "shows": 0,
+      "summary": "Nothing dated this month",
+      "year": 2027
+    },
+    {
+      "hasHeld": false,
+      "key": "2027-08",
+      "label": "August",
+      "shows": 0,
+      "summary": "Nothing dated this month",
+      "year": 2027
+    },
+    {
+      "hasHeld": false,
+      "key": "2027-09",
+      "label": "September",
+      "shows": 0,
+      "summary": "Nothing dated this month",
+      "year": 2027
+    },
+    {
+      "hasHeld": false,
+      "key": "2027-10",
+      "label": "October",
+      "shows": 0,
+      "summary": "Nothing dated this month",
+      "year": 2027
+    }
+  ],
+  "noDateYet": {
+    "listed": [],
+    "renewed": [],
+    "total": 0
+  },
+  "shows": [
+    {
+      "backdropColor": "",
+      "movedFrom": null,
+      "onWatchlist": false,
+      "poster": "https://assets.test/img/ds_pluribus_p.jpg",
+      "provider": null,
+      "seriesId": 990019,
+      "slug": "witch-hat-atelier",
+      "title": "Witch Hat Atelier"
+    }
+  ],
+  "summary": "1 series this month",
+  "to": "2027-10-31",
+  "today": "2026-11-12",
+  "username": "juno"
+}

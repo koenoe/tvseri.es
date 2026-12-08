@@ -1,0 +1,145 @@
+{
+  "before": 0,
+  "bulkAction": null,
+  "counts": {
+    "all": 0,
+    "favourites": 0,
+    "finished": 0,
+    "stopped": 0,
+    "upToDate": 0,
+    "watching": 0,
+    "watchlist": 0
+  },
+  "defaultShelf": "finished",
+  "description": "Saved and not started. A series leaves when you start it. Oldest first is the pruning view.",
+  "earlierLabel": null,
+  "empty": {
+    "body": "",
+    "suggestions": [
+      {
+        "backdropColor": "#212628",
+        "inFavourites": false,
+        "onWatchlist": false,
+        "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_pluribus_p.jpg",
+        "seriesId": 225171,
+        "slug": "pluribus",
+        "title": "Pluribus"
+      },
+      {
+        "backdropColor": "#282616",
+        "inFavourites": false,
+        "onWatchlist": false,
+        "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_task.jpg",
+        "seriesId": 250307,
+        "slug": "task",
+        "title": "Task"
+      },
+      {
+        "backdropColor": "#28210e",
+        "inFavourites": false,
+        "onWatchlist": false,
+        "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_deptq_p.jpg",
+        "seriesId": 233660,
+        "slug": "dept-q",
+        "title": "Dept. Q"
+      },
+      {
+        "backdropColor": "#252728",
+        "inFavourites": false,
+        "onWatchlist": false,
+        "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_pitt.jpg",
+        "seriesId": 250308,
+        "slug": "the-pitt",
+        "title": "The Pitt"
+      },
+      {
+        "backdropColor": "#1d2822",
+        "inFavourites": false,
+        "onWatchlist": false,
+        "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_mobland.jpg",
+        "seriesId": 247718,
+        "slug": "mobland",
+        "title": "MobLand"
+      },
+      {
+        "backdropColor": "#280908",
+        "inFavourites": false,
+        "onWatchlist": false,
+        "poster": "https://image.tmdb.org/t/p/original/er_stranger.jpg",
+        "seriesId": 66732,
+        "slug": "stranger-things",
+        "title": "Stranger Things"
+      },
+      {
+        "backdropColor": "#280103",
+        "inFavourites": false,
+        "onWatchlist": false,
+        "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_barry.jpg",
+        "seriesId": 73107,
+        "slug": "barry",
+        "title": "Barry"
+      },
+      {
+        "backdropColor": "#132827",
+        "inFavourites": false,
+        "onWatchlist": false,
+        "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_blackmirror.jpg",
+        "seriesId": 42009,
+        "slug": "black-mirror",
+        "title": "Black Mirror"
+      },
+      {
+        "backdropColor": "#24281a",
+        "inFavourites": false,
+        "onWatchlist": false,
+        "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_whitelotus.jpg",
+        "seriesId": 111803,
+        "slug": "the-white-lotus",
+        "title": "The White Lotus"
+      },
+      {
+        "backdropColor": "#0f2327",
+        "inFavourites": false,
+        "onWatchlist": false,
+        "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_dexres.jpg",
+        "seriesId": 259909,
+        "slug": "dexter-resurrection",
+        "title": "Dexter: Resurrection"
+      }
+    ],
+    "suggestionsKind": "popular",
+    "title": "All clear. Everything you saved, you’ve started."
+  },
+  "episodesCount": 0,
+  "filter": null,
+  "finishedCount": 0,
+  "fromLetter": null,
+  "isOwner": true,
+  "items": [],
+  "letters": [],
+  "nextCursor": null,
+  "prevCursor": null,
+  "q": "",
+  "shelf": "watchlist",
+  "sort": "newest",
+  "sorts": [
+    {
+      "id": "newest",
+      "label": "Newest added"
+    },
+    {
+      "id": "oldest",
+      "label": "Oldest added"
+    },
+    {
+      "id": "az",
+      "label": "A–Z"
+    }
+  ],
+  "title": "Watchlist",
+  "total": 0,
+  "username": "nina",
+  "visitorFilters": null,
+  "watchingFilters": null,
+  "withFilter": null
+}

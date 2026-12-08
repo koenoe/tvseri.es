@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { countdownOf } from '@/lib/format/countdown';
 import { formatWhen } from '@/lib/format/when';
+import { memberSince } from '@/lib/profile/memberSince';
 import { formatCountdown } from '@/lib/series/episodes/format';
 
 import { CONTRACT_DIR } from './_lib/testing/contract';
@@ -95,6 +96,26 @@ describe('contract/rules/relative-date', () => {
       'countdownOf',
       'Days to go as a count and unit: today (0 or less), days under two weeks, weeks under 13 weeks, then months (30.44 days, rounded).',
       days.map((daysToGo) => ({ daysToGo, expected: countdownOf(daysToGo) })),
+    );
+  });
+
+  it('memberSince: when an account joined in UTC days', async () => {
+    const table: ReadonlyArray<readonly [string, number]> = [
+      ['2026-11-12T08:00:00.000Z', NOW],
+      ['2026-11-12T00:05:00.000Z', JUST_AFTER_MIDNIGHT],
+      ['2026-11-11T23:50:00.000Z', JUST_AFTER_MIDNIGHT],
+      ['2024-11-03T10:00:00.000Z', NOW],
+      ['2025-02-01T00:00:00.000Z', NOW],
+      ['not-a-date', NOW],
+    ];
+    await expectRule(
+      'memberSince',
+      '"today" on the UTC day of joining, else "Nov 2024"; null for an unreadable date. createdAt is ISO string; now is epoch ms.',
+      table.map(([createdAt, now]) => ({
+        createdAt,
+        expected: memberSince(createdAt, now),
+        now,
+      })),
     );
   });
 });

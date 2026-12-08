@@ -1,0 +1,161 @@
+{
+  "capped": false,
+  "followerCount": 6,
+  "followingCount": 8,
+  "futureField": true,
+  "isOwner": true,
+  "kind": "owner",
+  "ownerFollowers": [
+    {
+      "following": false,
+      "followsYou": true,
+      "id": "01STUBSAM00000000000000000",
+      "level": null,
+      "levelWord": null,
+      "proofLine": "Not enough shared yet: 2 series",
+      "sharedCount": 2,
+      "username": "sam",
+      "watching": {
+        "seriesId": 990090,
+        "slug": "the-extraordinarily-long-and-winding-chronicles-of-the-northern-harbour-constabulary-complete-series",
+        "title": "The Extraordinarily Long and Winding Chronicles of the Northern Harbour Constabulary: Complete Series"
+      }
+    },
+    {
+      "following": false,
+      "followsYou": true,
+      "id": "01STUBNOOR0000000000000000",
+      "level": null,
+      "levelWord": null,
+      "proofLine": "Not enough shared yet: 2 series",
+      "sharedCount": 2,
+      "username": "noor",
+      "watching": {
+        "seriesId": 990005,
+        "slug": "the-gilded-age",
+        "title": "The Gilded Age"
+      }
+    }
+  ],
+  "ownerFollowing": [
+    {
+      "following": true,
+      "followsYou": true,
+      "id": "01STUBJUNO0000000000000000",
+      "level": "super",
+      "levelWord": "Super match",
+      "proofLine": "You both like The Pitt and watch Severance",
+      "sharedCount": 34,
+      "username": "juno",
+      "watching": {
+        "seriesId": 990006,
+        "slug": "haikyu",
+        "title": "Haikyu!!"
+      }
+    },
+    {
+      "following": true,
+      "followsYou": false,
+      "id": "01STUBTAMSIN00000000000000",
+      "level": "very-high",
+      "levelWord": "Very high match",
+      "proofLine": "You both watch The White Lotus and MobLand",
+      "sharedCount": 27,
+      "username": "tamsin",
+      "watching": {
+        "seriesId": 990014,
+        "slug": "shogun",
+        "title": "Shōgun"
+      }
+    },
+    {
+      "following": true,
+      "followsYou": false,
+      "id": "01STUBOSKAR000000000000000",
+      "level": "high",
+      "levelWord": "High match",
+      "proofLine": "You both watch The Gilded Age and The White Lotus",
+      "sharedCount": 19,
+      "username": "oskar",
+      "watching": {
+        "seriesId": 990005,
+        "slug": "the-gilded-age",
+        "title": "The Gilded Age"
+      }
+    },
+    {
+      "following": true,
+      "followsYou": false,
+      "id": "01STUBBEA00000000000000000",
+      "level": "medium",
+      "levelWord": "Medium match",
+      "proofLine": "You both watch Severance and The White Lotus",
+      "sharedCount": 12,
+      "username": "bea",
+      "watching": {
+        "seriesId": 990018,
+        "slug": "the-white-lotus",
+        "title": "The White Lotus"
+      }
+    },
+    {
+      "following": true,
+      "followsYou": false,
+      "id": "01STUBLEO00000000000000000",
+      "level": "low",
+      "levelWord": "Low match",
+      "proofLine": "You share MobLand and four more",
+      "sharedCount": 5,
+      "username": "leo",
+      "watching": {
+        "seriesId": 990015,
+        "slug": "the-chosen",
+        "title": "The Chosen"
+      }
+    },
+    {
+      "following": true,
+      "followsYou": false,
+      "id": "01STUBRUMI0000000000000000",
+      "level": "very-low",
+      "levelWord": "Very low match",
+      "proofLine": "Different taste: you share Black Doves and MobLand",
+      "sharedCount": 6,
+      "username": "rumi",
+      "watching": null
+    },
+    {
+      "following": true,
+      "followsYou": false,
+      "id": "01STUBIVO00000000000000000",
+      "level": null,
+      "levelWord": null,
+      "proofLine": "Not enough shared yet: 2 series",
+      "sharedCount": 2,
+      "username": "ivo",
+      "watching": {
+        "seriesId": 990019,
+        "slug": "witch-hat-atelier",
+        "title": "Witch Hat Atelier"
+      }
+    },
+    {
+      "following": true,
+      "followsYou": true,
+      "id": "01STUBWREN0000000000000000",
+      "level": null,
+      "levelWord": null,
+      "proofLine": "Not enough shared yet: 2 series",
+      "sharedCount": 2,
+      "username": "wren",
+      "watching": {
+        "seriesId": 990010,
+        "slug": "mobland",
+        "title": "MobLand"
+      }
+    }
+  ],
+  "username": "alex",
+  "visitorFollowers": null,
+  "visitorFollowing": null
+}

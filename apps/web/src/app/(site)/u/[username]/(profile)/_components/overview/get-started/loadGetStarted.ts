@@ -1,13 +1,9 @@
 import 'server-only';
 
-import {
-  GetStartedStatusSchema,
-  type LibraryIds,
-  type TvSeries,
-  type WatchProvider,
-} from '@tvseri.es/schemas';
+import { GetStartedStatusSchema, type WatchProvider } from '@tvseri.es/schemas';
 
 import { apiFetch } from '@/lib/api/client';
+import { type SeenShow, unseenShows } from '@/lib/profile/unseenShows';
 import { streamingServices } from '@/lib/watchProviders/streamingServices';
 
 import { loadViewerLibrary } from '../../../_data/library';
@@ -18,13 +14,9 @@ import { loadStartDeck } from '../../sidebar/start/loadStart';
 import { borrowedUpNextIds } from '../up-next/loadUpNext';
 
 const PROVIDERS = 6;
-/** Posters in Already seen: eight, a row on desktop */
-const SHOWS = 8;
-/** Trending shows read, so eight remain after leaving out the viewer's own */
-const CANDIDATES = 20;
 const DEFAULT_REGION = 'GB';
 
-export type SeenShow = Pick<TvSeries, 'id' | 'posterImage' | 'title'>;
+export { type SeenShow, unseenShows };
 
 /**
  * Null when the read fails or its answer is not a status: the block then
@@ -83,31 +75,4 @@ async function borrowedShowIds(profile: Profile): Promise<ReadonlySet<number>> {
   const deckIds =
     deck.source === 'watchlist' ? [] : deck.cards.map((card) => card.id);
   return new Set([...upNext, ...deckIds]);
-}
-
-/**
- * The shows to offer: none the viewer has in a list, none another day-one
- * block shows (`taken`); without the library, none at all. Trimmed to what
- * a tile draws: they cross to the client, never whole shows.
- */
-export function unseenShows(
-  shows: ReadonlyArray<SeenShow>,
-  library: LibraryIds | null,
-  taken: ReadonlySet<number> = new Set(),
-): ReadonlyArray<SeenShow> {
-  if (!library) {
-    return [];
-  }
-  const known = new Set([
-    ...library.favorites,
-    ...library.inProgress,
-    ...library.watched,
-    ...library.watchlist,
-    ...taken,
-  ]);
-  return shows
-    .slice(0, CANDIDATES)
-    .filter((show) => !known.has(show.id))
-    .slice(0, SHOWS)
-    .map(({ id, posterImage, title }) => ({ id, posterImage, title }));
 }

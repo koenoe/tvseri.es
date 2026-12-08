@@ -1,0 +1,99 @@
+import 'server-only';
+
+import type { AppHomeMe, ComingUpItem, UpNextItem } from '@tvseri.es/schemas';
+
+import { ticketText } from '@/components/ticket/ticketText';
+import type { UpNextArt } from '@/components/up-next/UpNextItemCard';
+import { airedPercent } from '@/components/up-next/upNextCopy';
+import { ticketDate } from '@/lib/home/premiereFormat';
+import { bingeRowFact } from '@/lib/profile/upNextWait';
+
+import { factsOf } from './homeTile';
+
+export type ContinueItemAnswer = NonNullable<
+  AppHomeMe['continueWatching']
+>['items'][number];
+export type ThisWeekItemAnswer = AppHomeMe['thisWeek'][number];
+
+export function continueItemOf(
+  item: UpNextItem,
+  art: UpNextArt | null,
+  backdropColor = '',
+): ContinueItemAnswer {
+  const done = item.seasonDone ?? item.seasonWatched;
+  return {
+    airDate: item.airDate ?? '',
+    airedCount: done,
+    airedPercent: airedPercent(item),
+    allOutOn: item.allOutOn ?? null,
+    backdrop: art?.backdropImage ?? '',
+    backdropColor,
+    code: item.code,
+    dripFact: bingeRowFact(item),
+    episode: item.episode,
+    episodeTitle: item.episodeTitle ?? '',
+    hasMoreAiredSeasons:
+      (item.allOutSeasons ?? []).some((s) => s > item.season) ||
+      (item.nextToAir !== null && item.nextToAir.season > item.season),
+    isLatest: item.isLatest,
+    lastWatchedAt: item.lastWatchedAt,
+    lastWatchedCode: item.lastWatchedCode,
+    logo: art?.titleTreatmentImage ?? '',
+    logoRatio: null,
+    nextAirDate: item.nextToAir?.airDate ?? '',
+    nextSeasonTba: item.nextSeasonTba,
+    nextToAir: item.nextToAir
+      ? {
+          airDate: item.nextToAir.airDate,
+          episode: item.nextToAir.episode,
+          season: item.nextToAir.season,
+        }
+      : null,
+    poster: item.posterImage,
+    runtime: item.runtime ?? 0,
+    season: item.season,
+    seasonDone: done,
+    seasonFinale: item.seasonFinale,
+    seriesId: item.seriesId,
+    slug: item.slug,
+    still: '',
+    timeLeftMinutes: item.timeLeftMinutes,
+    title: item.title,
+    totalCount: item.seasonTotal,
+    toWatch: item.toWatch,
+    watchedCount: item.seasonWatched,
+  };
+}
+
+export function thisWeekItemOf(item: ComingUpItem): ThisWeekItemAnswer {
+  const text = ticketText(item);
+  const metaParts: Array<readonly ['date' | 'seasons' | 'genres', string]> = [
+    ['date', ticketDate(item.date)],
+  ];
+  if (text.note) {
+    metaParts.push(['seasons', text.note]);
+  }
+  return {
+    airDate: item.date,
+    backdrop: '',
+    code: text.badge,
+    color: '',
+    episode: item.episode,
+    ...factsOf(...metaParts),
+    isFinale: text.kind === 'finale',
+    kind: text.kind,
+    label: text.label ?? '',
+    logo: '',
+    logoRatio: null,
+    note: text.note,
+    onWatchlist: item.onWatchlist,
+    poster: item.posterImage,
+    provider: item.provider
+      ? { logo: item.provider.logoImage, name: item.provider.name }
+      : null,
+    season: item.season,
+    seriesId: item.seriesId,
+    title: item.title,
+    waiting: item.waiting !== undefined,
+  };
+}

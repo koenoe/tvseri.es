@@ -1,0 +1,4093 @@
+{
+  "biggestNight": {
+    "alsoBigText": "Also big: Adolescence, all 4 on Sat Mar 15",
+    "backdrop": "",
+    "backdropColor": "#7a5f32",
+    "bingeText": "Barry, all 4 seasons in 3 weeks",
+    "countText": "6 episodes",
+    "dateText": "Saturday December 27",
+    "logo": "",
+    "logoRatio": null,
+    "nightLine": "The back half of season 2",
+    "range": "S02E07–E12",
+    "runtimeText": "5h 48m",
+    "seriesId": 9019,
+    "slug": "billions",
+    "title": "Billions"
+  },
+  "countries": {
+    "items": [
+      {
+        "code": "US",
+        "count": 44,
+        "fraction": 1,
+        "name": "United States"
+      },
+      {
+        "code": "GB",
+        "count": 13,
+        "fraction": 0.29545454545454547,
+        "name": "United Kingdom"
+      },
+      {
+        "code": "NL",
+        "count": 4,
+        "fraction": 0.09090909090909091,
+        "name": "Netherlands"
+      },
+      {
+        "code": "KR",
+        "count": 2,
+        "fraction": 0.045454545454545456,
+        "name": "South Korea"
+      },
+      {
+        "code": "DK",
+        "count": 1,
+        "fraction": 0.022727272727272728,
+        "name": "Denmark"
+      },
+      {
+        "code": "IN",
+        "count": 1,
+        "fraction": 0.022727272727272728,
+        "name": "India"
+      }
+    ],
+    "totalCount": 9
+  },
+  "empty": false,
+  "everyDay": {
+    "activeDays": 292,
+    "busiestDayText": "Busiest day Sat Dec 27, 6 episodes",
+    "busiestWeekText": "Busiest week Nov 10 – 16, 20 episodes",
+    "days": [
+      {
+        "count": 0,
+        "date": "2025-01-01",
+        "step": 0
+      },
+      {
+        "count": 0,
+        "date": "2025-01-02",
+        "step": 0
+      },
+      {
+        "count": 0,
+        "date": "2025-01-03",
+        "step": 0
+      },
+      {
+        "count": 4,
+        "date": "2025-01-04",
+        "step": 3
+      },
+      {
+        "count": 4,
+        "date": "2025-01-05",
+        "step": 3
+      },
+      {
+        "count": 2,
+        "date": "2025-01-06",
+        "step": 2
+      },
+      {
+        "count": 1,
+        "date": "2025-01-07",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-01-08",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-01-09",
+        "step": 1
+      },
+      {
+        "count": 4,
+        "date": "2025-01-10",
+        "step": 3
+      },
+      {
+        "count": 2,
+        "date": "2025-01-11",
+        "step": 2
+      },
+      {
+        "count": 2,
+        "date": "2025-01-12",
+        "step": 2
+      },
+      {
+        "count": 1,
+        "date": "2025-01-13",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-01-14",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-01-15",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-01-16",
+        "step": 2
+      },
+      {
+        "count": 3,
+        "date": "2025-01-17",
+        "step": 3
+      },
+      {
+        "count": 1,
+        "date": "2025-01-18",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-01-19",
+        "step": 2
+      },
+      {
+        "count": 1,
+        "date": "2025-01-20",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-01-21",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-01-22",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-01-23",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-01-24",
+        "step": 2
+      },
+      {
+        "count": 2,
+        "date": "2025-01-25",
+        "step": 2
+      },
+      {
+        "count": 3,
+        "date": "2025-01-26",
+        "step": 3
+      },
+      {
+        "count": 1,
+        "date": "2025-01-27",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-01-28",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-01-29",
+        "step": 2
+      },
+      {
+        "count": 2,
+        "date": "2025-01-30",
+        "step": 2
+      },
+      {
+        "count": 4,
+        "date": "2025-01-31",
+        "step": 3
+      },
+      {
+        "count": 2,
+        "date": "2025-02-01",
+        "step": 2
+      },
+      {
+        "count": 2,
+        "date": "2025-02-02",
+        "step": 2
+      },
+      {
+        "count": 1,
+        "date": "2025-02-03",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-02-04",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-02-05",
+        "step": 2
+      },
+      {
+        "count": 2,
+        "date": "2025-02-06",
+        "step": 2
+      },
+      {
+        "count": 4,
+        "date": "2025-02-07",
+        "step": 3
+      },
+      {
+        "count": 2,
+        "date": "2025-02-08",
+        "step": 2
+      },
+      {
+        "count": 2,
+        "date": "2025-02-09",
+        "step": 2
+      },
+      {
+        "count": 4,
+        "date": "2025-02-10",
+        "step": 3
+      },
+      {
+        "count": 3,
+        "date": "2025-02-11",
+        "step": 3
+      },
+      {
+        "count": 1,
+        "date": "2025-02-12",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-02-13",
+        "step": 2
+      },
+      {
+        "count": 3,
+        "date": "2025-02-14",
+        "step": 3
+      },
+      {
+        "count": 0,
+        "date": "2025-02-15",
+        "step": 0
+      },
+      {
+        "count": 0,
+        "date": "2025-02-16",
+        "step": 0
+      },
+      {
+        "count": 2,
+        "date": "2025-02-17",
+        "step": 2
+      },
+      {
+        "count": 1,
+        "date": "2025-02-18",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-02-19",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-02-20",
+        "step": 2
+      },
+      {
+        "count": 4,
+        "date": "2025-02-21",
+        "step": 3
+      },
+      {
+        "count": 0,
+        "date": "2025-02-22",
+        "step": 0
+      },
+      {
+        "count": 2,
+        "date": "2025-02-23",
+        "step": 2
+      },
+      {
+        "count": 1,
+        "date": "2025-02-24",
+        "step": 1
+      },
+      {
+        "count": 4,
+        "date": "2025-02-25",
+        "step": 3
+      },
+      {
+        "count": 1,
+        "date": "2025-02-26",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-02-27",
+        "step": 2
+      },
+      {
+        "count": 4,
+        "date": "2025-02-28",
+        "step": 3
+      },
+      {
+        "count": 4,
+        "date": "2025-03-01",
+        "step": 3
+      },
+      {
+        "count": 1,
+        "date": "2025-03-02",
+        "step": 1
+      },
+      {
+        "count": 3,
+        "date": "2025-03-03",
+        "step": 3
+      },
+      {
+        "count": 4,
+        "date": "2025-03-04",
+        "step": 3
+      },
+      {
+        "count": 2,
+        "date": "2025-03-05",
+        "step": 2
+      },
+      {
+        "count": 2,
+        "date": "2025-03-06",
+        "step": 2
+      },
+      {
+        "count": 3,
+        "date": "2025-03-07",
+        "step": 3
+      },
+      {
+        "count": 3,
+        "date": "2025-03-08",
+        "step": 3
+      },
+      {
+        "count": 2,
+        "date": "2025-03-09",
+        "step": 2
+      },
+      {
+        "count": 3,
+        "date": "2025-03-10",
+        "step": 3
+      },
+      {
+        "count": 0,
+        "date": "2025-03-11",
+        "step": 0
+      },
+      {
+        "count": 0,
+        "date": "2025-03-12",
+        "step": 0
+      },
+      {
+        "count": 0,
+        "date": "2025-03-13",
+        "step": 0
+      },
+      {
+        "count": 2,
+        "date": "2025-03-14",
+        "step": 2
+      },
+      {
+        "count": 4,
+        "date": "2025-03-15",
+        "step": 3
+      },
+      {
+        "count": 3,
+        "date": "2025-03-16",
+        "step": 3
+      },
+      {
+        "count": 2,
+        "date": "2025-03-17",
+        "step": 2
+      },
+      {
+        "count": 1,
+        "date": "2025-03-18",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-03-19",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-03-20",
+        "step": 2
+      },
+      {
+        "count": 4,
+        "date": "2025-03-21",
+        "step": 3
+      },
+      {
+        "count": 1,
+        "date": "2025-03-22",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-03-23",
+        "step": 1
+      },
+      {
+        "count": 3,
+        "date": "2025-03-24",
+        "step": 3
+      },
+      {
+        "count": 1,
+        "date": "2025-03-25",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-03-26",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-03-27",
+        "step": 2
+      },
+      {
+        "count": 2,
+        "date": "2025-03-28",
+        "step": 2
+      },
+      {
+        "count": 0,
+        "date": "2025-03-29",
+        "step": 0
+      },
+      {
+        "count": 2,
+        "date": "2025-03-30",
+        "step": 2
+      },
+      {
+        "count": 2,
+        "date": "2025-03-31",
+        "step": 2
+      },
+      {
+        "count": 1,
+        "date": "2025-04-01",
+        "step": 1
+      },
+      {
+        "count": 0,
+        "date": "2025-04-02",
+        "step": 0
+      },
+      {
+        "count": 1,
+        "date": "2025-04-03",
+        "step": 1
+      },
+      {
+        "count": 4,
+        "date": "2025-04-04",
+        "step": 3
+      },
+      {
+        "count": 1,
+        "date": "2025-04-05",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-04-06",
+        "step": 2
+      },
+      {
+        "count": 2,
+        "date": "2025-04-07",
+        "step": 2
+      },
+      {
+        "count": 0,
+        "date": "2025-04-08",
+        "step": 0
+      },
+      {
+        "count": 0,
+        "date": "2025-04-09",
+        "step": 0
+      },
+      {
+        "count": 4,
+        "date": "2025-04-10",
+        "step": 3
+      },
+      {
+        "count": 1,
+        "date": "2025-04-11",
+        "step": 1
+      },
+      {
+        "count": 4,
+        "date": "2025-04-12",
+        "step": 3
+      },
+      {
+        "count": 1,
+        "date": "2025-04-13",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-04-14",
+        "step": 2
+      },
+      {
+        "count": 0,
+        "date": "2025-04-15",
+        "step": 0
+      },
+      {
+        "count": 2,
+        "date": "2025-04-16",
+        "step": 2
+      },
+      {
+        "count": 1,
+        "date": "2025-04-17",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-04-18",
+        "step": 2
+      },
+      {
+        "count": 3,
+        "date": "2025-04-19",
+        "step": 3
+      },
+      {
+        "count": 1,
+        "date": "2025-04-20",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-04-21",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-04-22",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-04-23",
+        "step": 2
+      },
+      {
+        "count": 2,
+        "date": "2025-04-24",
+        "step": 2
+      },
+      {
+        "count": 1,
+        "date": "2025-04-25",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-04-26",
+        "step": 1
+      },
+      {
+        "count": 4,
+        "date": "2025-04-27",
+        "step": 3
+      },
+      {
+        "count": 2,
+        "date": "2025-04-28",
+        "step": 2
+      },
+      {
+        "count": 0,
+        "date": "2025-04-29",
+        "step": 0
+      },
+      {
+        "count": 0,
+        "date": "2025-04-30",
+        "step": 0
+      },
+      {
+        "count": 2,
+        "date": "2025-05-01",
+        "step": 2
+      },
+      {
+        "count": 0,
+        "date": "2025-05-02",
+        "step": 0
+      },
+      {
+        "count": 4,
+        "date": "2025-05-03",
+        "step": 3
+      },
+      {
+        "count": 4,
+        "date": "2025-05-04",
+        "step": 3
+      },
+      {
+        "count": 2,
+        "date": "2025-05-05",
+        "step": 2
+      },
+      {
+        "count": 4,
+        "date": "2025-05-06",
+        "step": 3
+      },
+      {
+        "count": 0,
+        "date": "2025-05-07",
+        "step": 0
+      },
+      {
+        "count": 1,
+        "date": "2025-05-08",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-05-09",
+        "step": 2
+      },
+      {
+        "count": 1,
+        "date": "2025-05-10",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-05-11",
+        "step": 1
+      },
+      {
+        "count": 3,
+        "date": "2025-05-12",
+        "step": 3
+      },
+      {
+        "count": 1,
+        "date": "2025-05-13",
+        "step": 1
+      },
+      {
+        "count": 0,
+        "date": "2025-05-14",
+        "step": 0
+      },
+      {
+        "count": 1,
+        "date": "2025-05-15",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-05-16",
+        "step": 2
+      },
+      {
+        "count": 1,
+        "date": "2025-05-17",
+        "step": 1
+      },
+      {
+        "count": 3,
+        "date": "2025-05-18",
+        "step": 3
+      },
+      {
+        "count": 2,
+        "date": "2025-05-19",
+        "step": 2
+      },
+      {
+        "count": 3,
+        "date": "2025-05-20",
+        "step": 3
+      },
+      {
+        "count": 1,
+        "date": "2025-05-21",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-05-22",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-05-23",
+        "step": 1
+      },
+      {
+        "count": 3,
+        "date": "2025-05-24",
+        "step": 3
+      },
+      {
+        "count": 1,
+        "date": "2025-05-25",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-05-26",
+        "step": 1
+      },
+      {
+        "count": 3,
+        "date": "2025-05-27",
+        "step": 3
+      },
+      {
+        "count": 1,
+        "date": "2025-05-28",
+        "step": 1
+      },
+      {
+        "count": 0,
+        "date": "2025-05-29",
+        "step": 0
+      },
+      {
+        "count": 1,
+        "date": "2025-05-30",
+        "step": 1
+      },
+      {
+        "count": 3,
+        "date": "2025-05-31",
+        "step": 3
+      },
+      {
+        "count": 3,
+        "date": "2025-06-01",
+        "step": 3
+      },
+      {
+        "count": 0,
+        "date": "2025-06-02",
+        "step": 0
+      },
+      {
+        "count": 1,
+        "date": "2025-06-03",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-06-04",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-06-05",
+        "step": 2
+      },
+      {
+        "count": 3,
+        "date": "2025-06-06",
+        "step": 3
+      },
+      {
+        "count": 2,
+        "date": "2025-06-07",
+        "step": 2
+      },
+      {
+        "count": 4,
+        "date": "2025-06-08",
+        "step": 3
+      },
+      {
+        "count": 0,
+        "date": "2025-06-09",
+        "step": 0
+      },
+      {
+        "count": 0,
+        "date": "2025-06-10",
+        "step": 0
+      },
+      {
+        "count": 2,
+        "date": "2025-06-11",
+        "step": 2
+      },
+      {
+        "count": 0,
+        "date": "2025-06-12",
+        "step": 0
+      },
+      {
+        "count": 4,
+        "date": "2025-06-13",
+        "step": 3
+      },
+      {
+        "count": 4,
+        "date": "2025-06-14",
+        "step": 3
+      },
+      {
+        "count": 2,
+        "date": "2025-06-15",
+        "step": 2
+      },
+      {
+        "count": 0,
+        "date": "2025-06-16",
+        "step": 0
+      },
+      {
+        "count": 0,
+        "date": "2025-06-17",
+        "step": 0
+      },
+      {
+        "count": 2,
+        "date": "2025-06-18",
+        "step": 2
+      },
+      {
+        "count": 1,
+        "date": "2025-06-19",
+        "step": 1
+      },
+      {
+        "count": 4,
+        "date": "2025-06-20",
+        "step": 3
+      },
+      {
+        "count": 1,
+        "date": "2025-06-21",
+        "step": 1
+      },
+      {
+        "count": 4,
+        "date": "2025-06-22",
+        "step": 3
+      },
+      {
+        "count": 2,
+        "date": "2025-06-23",
+        "step": 2
+      },
+      {
+        "count": 0,
+        "date": "2025-06-24",
+        "step": 0
+      },
+      {
+        "count": 0,
+        "date": "2025-06-25",
+        "step": 0
+      },
+      {
+        "count": 4,
+        "date": "2025-06-26",
+        "step": 3
+      },
+      {
+        "count": 1,
+        "date": "2025-06-27",
+        "step": 1
+      },
+      {
+        "count": 3,
+        "date": "2025-06-28",
+        "step": 3
+      },
+      {
+        "count": 1,
+        "date": "2025-06-29",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-06-30",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-07-01",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-07-02",
+        "step": 2
+      },
+      {
+        "count": 2,
+        "date": "2025-07-03",
+        "step": 2
+      },
+      {
+        "count": 2,
+        "date": "2025-07-04",
+        "step": 2
+      },
+      {
+        "count": 4,
+        "date": "2025-07-05",
+        "step": 3
+      },
+      {
+        "count": 0,
+        "date": "2025-07-06",
+        "step": 0
+      },
+      {
+        "count": 0,
+        "date": "2025-07-07",
+        "step": 0
+      },
+      {
+        "count": 1,
+        "date": "2025-07-08",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-07-09",
+        "step": 2
+      },
+      {
+        "count": 1,
+        "date": "2025-07-10",
+        "step": 1
+      },
+      {
+        "count": 3,
+        "date": "2025-07-11",
+        "step": 3
+      },
+      {
+        "count": 2,
+        "date": "2025-07-12",
+        "step": 2
+      },
+      {
+        "count": 4,
+        "date": "2025-07-13",
+        "step": 3
+      },
+      {
+        "count": 0,
+        "date": "2025-07-14",
+        "step": 0
+      },
+      {
+        "count": 1,
+        "date": "2025-07-15",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-07-16",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-07-17",
+        "step": 1
+      },
+      {
+        "count": 4,
+        "date": "2025-07-18",
+        "step": 3
+      },
+      {
+        "count": 3,
+        "date": "2025-07-19",
+        "step": 3
+      },
+      {
+        "count": 1,
+        "date": "2025-07-20",
+        "step": 1
+      },
+      {
+        "count": 4,
+        "date": "2025-07-21",
+        "step": 3
+      },
+      {
+        "count": 0,
+        "date": "2025-07-22",
+        "step": 0
+      },
+      {
+        "count": 2,
+        "date": "2025-07-23",
+        "step": 2
+      },
+      {
+        "count": 1,
+        "date": "2025-07-24",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-07-25",
+        "step": 2
+      },
+      {
+        "count": 2,
+        "date": "2025-07-26",
+        "step": 2
+      },
+      {
+        "count": 2,
+        "date": "2025-07-27",
+        "step": 2
+      },
+      {
+        "count": 0,
+        "date": "2025-07-28",
+        "step": 0
+      },
+      {
+        "count": 4,
+        "date": "2025-07-29",
+        "step": 3
+      },
+      {
+        "count": 0,
+        "date": "2025-07-30",
+        "step": 0
+      },
+      {
+        "count": 1,
+        "date": "2025-07-31",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-08-01",
+        "step": 2
+      },
+      {
+        "count": 2,
+        "date": "2025-08-02",
+        "step": 2
+      },
+      {
+        "count": 4,
+        "date": "2025-08-03",
+        "step": 3
+      },
+      {
+        "count": 3,
+        "date": "2025-08-04",
+        "step": 3
+      },
+      {
+        "count": 1,
+        "date": "2025-08-05",
+        "step": 1
+      },
+      {
+        "count": 0,
+        "date": "2025-08-06",
+        "step": 0
+      },
+      {
+        "count": 4,
+        "date": "2025-08-07",
+        "step": 3
+      },
+      {
+        "count": 3,
+        "date": "2025-08-08",
+        "step": 3
+      },
+      {
+        "count": 3,
+        "date": "2025-08-09",
+        "step": 3
+      },
+      {
+        "count": 3,
+        "date": "2025-08-10",
+        "step": 3
+      },
+      {
+        "count": 1,
+        "date": "2025-08-11",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-08-12",
+        "step": 2
+      },
+      {
+        "count": 4,
+        "date": "2025-08-13",
+        "step": 3
+      },
+      {
+        "count": 0,
+        "date": "2025-08-14",
+        "step": 0
+      },
+      {
+        "count": 3,
+        "date": "2025-08-15",
+        "step": 3
+      },
+      {
+        "count": 3,
+        "date": "2025-08-16",
+        "step": 3
+      },
+      {
+        "count": 4,
+        "date": "2025-08-17",
+        "step": 3
+      },
+      {
+        "count": 2,
+        "date": "2025-08-18",
+        "step": 2
+      },
+      {
+        "count": 1,
+        "date": "2025-08-19",
+        "step": 1
+      },
+      {
+        "count": 3,
+        "date": "2025-08-20",
+        "step": 3
+      },
+      {
+        "count": 1,
+        "date": "2025-08-21",
+        "step": 1
+      },
+      {
+        "count": 4,
+        "date": "2025-08-22",
+        "step": 3
+      },
+      {
+        "count": 1,
+        "date": "2025-08-23",
+        "step": 1
+      },
+      {
+        "count": 0,
+        "date": "2025-08-24",
+        "step": 0
+      },
+      {
+        "count": 4,
+        "date": "2025-08-25",
+        "step": 3
+      },
+      {
+        "count": 1,
+        "date": "2025-08-26",
+        "step": 1
+      },
+      {
+        "count": 0,
+        "date": "2025-08-27",
+        "step": 0
+      },
+      {
+        "count": 2,
+        "date": "2025-08-28",
+        "step": 2
+      },
+      {
+        "count": 3,
+        "date": "2025-08-29",
+        "step": 3
+      },
+      {
+        "count": 2,
+        "date": "2025-08-30",
+        "step": 2
+      },
+      {
+        "count": 1,
+        "date": "2025-08-31",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-09-01",
+        "step": 1
+      },
+      {
+        "count": 3,
+        "date": "2025-09-02",
+        "step": 3
+      },
+      {
+        "count": 1,
+        "date": "2025-09-03",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-09-04",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-09-05",
+        "step": 2
+      },
+      {
+        "count": 1,
+        "date": "2025-09-06",
+        "step": 1
+      },
+      {
+        "count": 3,
+        "date": "2025-09-07",
+        "step": 3
+      },
+      {
+        "count": 0,
+        "date": "2025-09-08",
+        "step": 0
+      },
+      {
+        "count": 2,
+        "date": "2025-09-09",
+        "step": 2
+      },
+      {
+        "count": 3,
+        "date": "2025-09-10",
+        "step": 3
+      },
+      {
+        "count": 1,
+        "date": "2025-09-11",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-09-12",
+        "step": 2
+      },
+      {
+        "count": 1,
+        "date": "2025-09-13",
+        "step": 1
+      },
+      {
+        "count": 3,
+        "date": "2025-09-14",
+        "step": 3
+      },
+      {
+        "count": 1,
+        "date": "2025-09-15",
+        "step": 1
+      },
+      {
+        "count": 0,
+        "date": "2025-09-16",
+        "step": 0
+      },
+      {
+        "count": 1,
+        "date": "2025-09-17",
+        "step": 1
+      },
+      {
+        "count": 0,
+        "date": "2025-09-18",
+        "step": 0
+      },
+      {
+        "count": 2,
+        "date": "2025-09-19",
+        "step": 2
+      },
+      {
+        "count": 3,
+        "date": "2025-09-20",
+        "step": 3
+      },
+      {
+        "count": 4,
+        "date": "2025-09-21",
+        "step": 3
+      },
+      {
+        "count": 0,
+        "date": "2025-09-22",
+        "step": 0
+      },
+      {
+        "count": 0,
+        "date": "2025-09-23",
+        "step": 0
+      },
+      {
+        "count": 0,
+        "date": "2025-09-24",
+        "step": 0
+      },
+      {
+        "count": 0,
+        "date": "2025-09-25",
+        "step": 0
+      },
+      {
+        "count": 0,
+        "date": "2025-09-26",
+        "step": 0
+      },
+      {
+        "count": 0,
+        "date": "2025-09-27",
+        "step": 0
+      },
+      {
+        "count": 0,
+        "date": "2025-09-28",
+        "step": 0
+      },
+      {
+        "count": 2,
+        "date": "2025-09-29",
+        "step": 2
+      },
+      {
+        "count": 0,
+        "date": "2025-09-30",
+        "step": 0
+      },
+      {
+        "count": 0,
+        "date": "2025-10-01",
+        "step": 0
+      },
+      {
+        "count": 0,
+        "date": "2025-10-02",
+        "step": 0
+      },
+      {
+        "count": 1,
+        "date": "2025-10-03",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-10-04",
+        "step": 2
+      },
+      {
+        "count": 0,
+        "date": "2025-10-05",
+        "step": 0
+      },
+      {
+        "count": 0,
+        "date": "2025-10-06",
+        "step": 0
+      },
+      {
+        "count": 0,
+        "date": "2025-10-07",
+        "step": 0
+      },
+      {
+        "count": 1,
+        "date": "2025-10-08",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-10-09",
+        "step": 2
+      },
+      {
+        "count": 0,
+        "date": "2025-10-10",
+        "step": 0
+      },
+      {
+        "count": 1,
+        "date": "2025-10-11",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-10-12",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-10-13",
+        "step": 2
+      },
+      {
+        "count": 0,
+        "date": "2025-10-14",
+        "step": 0
+      },
+      {
+        "count": 2,
+        "date": "2025-10-15",
+        "step": 2
+      },
+      {
+        "count": 3,
+        "date": "2025-10-16",
+        "step": 3
+      },
+      {
+        "count": 0,
+        "date": "2025-10-17",
+        "step": 0
+      },
+      {
+        "count": 2,
+        "date": "2025-10-18",
+        "step": 2
+      },
+      {
+        "count": 2,
+        "date": "2025-10-19",
+        "step": 2
+      },
+      {
+        "count": 3,
+        "date": "2025-10-20",
+        "step": 3
+      },
+      {
+        "count": 0,
+        "date": "2025-10-21",
+        "step": 0
+      },
+      {
+        "count": 3,
+        "date": "2025-10-22",
+        "step": 3
+      },
+      {
+        "count": 2,
+        "date": "2025-10-23",
+        "step": 2
+      },
+      {
+        "count": 1,
+        "date": "2025-10-24",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-10-25",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-10-26",
+        "step": 2
+      },
+      {
+        "count": 1,
+        "date": "2025-10-27",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-10-28",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-10-29",
+        "step": 2
+      },
+      {
+        "count": 1,
+        "date": "2025-10-30",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-10-31",
+        "step": 2
+      },
+      {
+        "count": 2,
+        "date": "2025-11-01",
+        "step": 2
+      },
+      {
+        "count": 4,
+        "date": "2025-11-02",
+        "step": 3
+      },
+      {
+        "count": 3,
+        "date": "2025-11-03",
+        "step": 3
+      },
+      {
+        "count": 2,
+        "date": "2025-11-04",
+        "step": 2
+      },
+      {
+        "count": 1,
+        "date": "2025-11-05",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-11-06",
+        "step": 1
+      },
+      {
+        "count": 0,
+        "date": "2025-11-07",
+        "step": 0
+      },
+      {
+        "count": 3,
+        "date": "2025-11-08",
+        "step": 3
+      },
+      {
+        "count": 2,
+        "date": "2025-11-09",
+        "step": 2
+      },
+      {
+        "count": 1,
+        "date": "2025-11-10",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-11-11",
+        "step": 1
+      },
+      {
+        "count": 3,
+        "date": "2025-11-12",
+        "step": 3
+      },
+      {
+        "count": 4,
+        "date": "2025-11-13",
+        "step": 3
+      },
+      {
+        "count": 3,
+        "date": "2025-11-14",
+        "step": 3
+      },
+      {
+        "count": 4,
+        "date": "2025-11-15",
+        "step": 3
+      },
+      {
+        "count": 4,
+        "date": "2025-11-16",
+        "step": 3
+      },
+      {
+        "count": 4,
+        "date": "2025-11-17",
+        "step": 3
+      },
+      {
+        "count": 2,
+        "date": "2025-11-18",
+        "step": 2
+      },
+      {
+        "count": 2,
+        "date": "2025-11-19",
+        "step": 2
+      },
+      {
+        "count": 2,
+        "date": "2025-11-20",
+        "step": 2
+      },
+      {
+        "count": 2,
+        "date": "2025-11-21",
+        "step": 2
+      },
+      {
+        "count": 0,
+        "date": "2025-11-22",
+        "step": 0
+      },
+      {
+        "count": 0,
+        "date": "2025-11-23",
+        "step": 0
+      },
+      {
+        "count": 3,
+        "date": "2025-11-24",
+        "step": 3
+      },
+      {
+        "count": 0,
+        "date": "2025-11-25",
+        "step": 0
+      },
+      {
+        "count": 2,
+        "date": "2025-11-26",
+        "step": 2
+      },
+      {
+        "count": 1,
+        "date": "2025-11-27",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-11-28",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-11-29",
+        "step": 2
+      },
+      {
+        "count": 3,
+        "date": "2025-11-30",
+        "step": 3
+      },
+      {
+        "count": 2,
+        "date": "2025-12-01",
+        "step": 2
+      },
+      {
+        "count": 0,
+        "date": "2025-12-02",
+        "step": 0
+      },
+      {
+        "count": 1,
+        "date": "2025-12-03",
+        "step": 1
+      },
+      {
+        "count": 0,
+        "date": "2025-12-04",
+        "step": 0
+      },
+      {
+        "count": 2,
+        "date": "2025-12-05",
+        "step": 2
+      },
+      {
+        "count": 1,
+        "date": "2025-12-06",
+        "step": 1
+      },
+      {
+        "count": 0,
+        "date": "2025-12-07",
+        "step": 0
+      },
+      {
+        "count": 2,
+        "date": "2025-12-08",
+        "step": 2
+      },
+      {
+        "count": 1,
+        "date": "2025-12-09",
+        "step": 1
+      },
+      {
+        "count": 1,
+        "date": "2025-12-10",
+        "step": 1
+      },
+      {
+        "count": 0,
+        "date": "2025-12-11",
+        "step": 0
+      },
+      {
+        "count": 0,
+        "date": "2025-12-12",
+        "step": 0
+      },
+      {
+        "count": 1,
+        "date": "2025-12-13",
+        "step": 1
+      },
+      {
+        "count": 0,
+        "date": "2025-12-14",
+        "step": 0
+      },
+      {
+        "count": 3,
+        "date": "2025-12-15",
+        "step": 3
+      },
+      {
+        "count": 0,
+        "date": "2025-12-16",
+        "step": 0
+      },
+      {
+        "count": 1,
+        "date": "2025-12-17",
+        "step": 1
+      },
+      {
+        "count": 0,
+        "date": "2025-12-18",
+        "step": 0
+      },
+      {
+        "count": 3,
+        "date": "2025-12-19",
+        "step": 3
+      },
+      {
+        "count": 4,
+        "date": "2025-12-20",
+        "step": 3
+      },
+      {
+        "count": 1,
+        "date": "2025-12-21",
+        "step": 1
+      },
+      {
+        "count": 2,
+        "date": "2025-12-22",
+        "step": 2
+      },
+      {
+        "count": 0,
+        "date": "2025-12-23",
+        "step": 0
+      },
+      {
+        "count": 2,
+        "date": "2025-12-24",
+        "step": 2
+      },
+      {
+        "count": 2,
+        "date": "2025-12-25",
+        "step": 2
+      },
+      {
+        "count": 1,
+        "date": "2025-12-26",
+        "step": 1
+      },
+      {
+        "count": 6,
+        "date": "2025-12-27",
+        "step": 4
+      },
+      {
+        "count": 0,
+        "date": "2025-12-28",
+        "step": 0
+      },
+      {
+        "count": 1,
+        "date": "2025-12-29",
+        "step": 1
+      },
+      {
+        "count": 0,
+        "date": "2025-12-30",
+        "step": 0
+      },
+      {
+        "count": 1,
+        "date": "2025-12-31",
+        "step": 1
+      }
+    ],
+    "monthlyCounts": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "streakText": "42 days in a row, Jan 4 – Feb 14"
+  },
+  "finished": {
+    "items": [
+      {
+        "backdrop": "",
+        "backdropColor": "#1c2223",
+        "facts": [
+          "S01, 8 episodes",
+          "Finished Dec 15",
+          "8h"
+        ],
+        "finishedDateText": "Finished Dec 15",
+        "logo": "",
+        "logoRatio": null,
+        "runtimeText": "8h",
+        "seriesId": 9018,
+        "slug": "it-welcome-to-derry",
+        "title": "IT: Welcome to Derry"
+      },
+      {
+        "backdrop": "",
+        "backdropColor": "#1c2223",
+        "facts": [
+          "S04, 10 episodes",
+          "Finished Nov 20",
+          "10h"
+        ],
+        "finishedDateText": "Finished Nov 20",
+        "logo": "",
+        "logoRatio": null,
+        "runtimeText": "10h",
+        "seriesId": 9016,
+        "slug": "the-morning-show",
+        "title": "The Morning Show"
+      },
+      {
+        "backdrop": "",
+        "backdropColor": "#5c2a6b",
+        "facts": [
+          "S01, 9 episodes",
+          "Finished Nov 13",
+          "9h 45m"
+        ],
+        "finishedDateText": "Finished Nov 13",
+        "logo": "",
+        "logoRatio": null,
+        "runtimeText": "9h 45m",
+        "seriesId": 9017,
+        "slug": "the-celebrity-traitors",
+        "title": "The Celebrity Traitors"
+      },
+      {
+        "backdrop": "",
+        "backdropColor": "#1c2223",
+        "facts": [
+          "S01, 6 episodes",
+          "Finished Nov 9",
+          "3h 48m"
+        ],
+        "finishedDateText": "Finished Nov 9",
+        "logo": "",
+        "logoRatio": null,
+        "runtimeText": "3h 48m",
+        "seriesId": 9145,
+        "slug": "pachinko",
+        "title": "Pachinko"
+      },
+      {
+        "backdrop": "",
+        "backdropColor": "#1c2223",
+        "facts": [
+          "S01, 7 episodes",
+          "Finished Oct 19",
+          "7h"
+        ],
+        "finishedDateText": "Finished Oct 19",
+        "logo": "",
+        "logoRatio": null,
+        "runtimeText": "7h",
+        "seriesId": 9015,
+        "slug": "task",
+        "title": "Task"
+      },
+      {
+        "backdrop": "",
+        "backdropColor": "#1c2223",
+        "facts": [
+          "S01, 9 episodes",
+          "Finished Sep 21",
+          "3h 45m"
+        ],
+        "finishedDateText": "Finished Sep 21",
+        "logo": "",
+        "logoRatio": null,
+        "runtimeText": "3h 45m",
+        "seriesId": 9139,
+        "slug": "the-last-of-us",
+        "title": "The Last of Us"
+      }
+    ],
+    "totalCount": 26
+  },
+  "firstAndLast": {
+    "first": {
+      "backdrop": "",
+      "backdropColor": "#1a74b6",
+      "code": "S01E01",
+      "dateText": "Sat Jan 4",
+      "episodeTitle": "Episode 1",
+      "logo": "",
+      "providerLogo": null,
+      "runtimeText": "59m",
+      "seriesId": 9001,
+      "slug": "the-traitors",
+      "still": "",
+      "title": "The Traitors"
+    },
+    "last": {
+      "backdrop": "",
+      "backdropColor": "#7a5f32",
+      "code": "S03E01",
+      "dateText": "Wed Dec 31",
+      "episodeTitle": "Tie Goes to the Runner",
+      "logo": "",
+      "providerLogo": null,
+      "runtimeText": "58m",
+      "seriesId": 9019,
+      "slug": "billions",
+      "still": "",
+      "title": "Billions"
+    }
+  },
+  "genres": [
+    {
+      "count": 48,
+      "fraction": 1,
+      "name": "Drama",
+      "slug": "drama"
+    },
+    {
+      "count": 25,
+      "fraction": 0.5208333333333334,
+      "name": "Crime",
+      "slug": "crime"
+    },
+    {
+      "count": 20,
+      "fraction": 0.4166666666666667,
+      "name": "Documentary",
+      "slug": "documentary"
+    },
+    {
+      "count": 19,
+      "fraction": 0.3958333333333333,
+      "name": "Comedy",
+      "slug": "comedy"
+    },
+    {
+      "count": 10,
+      "fraction": 0.20833333333333334,
+      "name": "Action & Adventure",
+      "slug": "action-adventure"
+    },
+    {
+      "count": 9,
+      "fraction": 0.1875,
+      "name": "Mystery",
+      "slug": "mystery"
+    },
+    {
+      "count": 6,
+      "fraction": 0.125,
+      "name": "Reality",
+      "slug": "reality"
+    },
+    {
+      "count": 3,
+      "fraction": 0.0625,
+      "name": "War & Politics",
+      "slug": "war-politics"
+    },
+    {
+      "count": 1,
+      "fraction": 0.020833333333333332,
+      "name": "Sci-Fi & Fantasy",
+      "slug": "sci-fi-fantasy"
+    }
+  ],
+  "glance": {
+    "currentWeekIndex": null,
+    "headline": "Fewer hours, more series",
+    "peakWeekIndex": 46,
+    "sentence": "615 episodes of 71 series, 2w 6d 20h of TV. Mostly Drama and Crime, mostly on Plex. Fewer hours, more series: 71 series, and a 42-day streak, the longest yet.",
+    "streakBracket": {
+      "endWeek": 6,
+      "label": "42 days in a row",
+      "startWeek": 0
+    },
+    "tiles": [
+      {
+        "deltaText": "35%",
+        "deltaTone": "pink",
+        "id": "runtime",
+        "label": "Total runtime",
+        "subtext": "vs. 4w 4d 4h (2024)",
+        "value": "2w 6d 20h"
+      },
+      {
+        "deltaText": "36%",
+        "deltaTone": "pink",
+        "id": "episodes",
+        "label": "Episodes watched",
+        "subtext": "vs. 958 (2024)",
+        "value": "615"
+      },
+      {
+        "deltaText": "35%",
+        "deltaTone": "pink",
+        "id": "average",
+        "label": "Average per day",
+        "subtext": "vs. 2.6 (2024)",
+        "value": "1.7"
+      },
+      {
+        "deltaText": "3%",
+        "deltaTone": "cyan",
+        "id": "series",
+        "label": "Series tracked",
+        "subtext": "vs. 69 (2024)",
+        "value": "71"
+      },
+      {
+        "deltaText": "34",
+        "deltaTone": "cyan",
+        "id": "streak",
+        "label": "Longest streak",
+        "subtext": "vs. 8 days (2024)",
+        "value": "42 days"
+      },
+      {
+        "deltaText": "74",
+        "deltaTone": "pink",
+        "id": "favourites",
+        "label": "Added to favourites",
+        "subtext": "vs. 83 (2024)",
+        "value": "9"
+      }
+    ],
+    "weeklyCounts": [
+      0,
+      8,
+      13,
+      11,
+      11,
+      14,
+      14,
+      13,
+      12,
+      17,
+      19,
+      12,
+      12,
+      11,
+      11,
+      12,
+      11,
+      12,
+      12,
+      11,
+      11,
+      12,
+      12,
+      13,
+      12,
+      12,
+      11,
+      12,
+      13,
+      11,
+      13,
+      13,
+      17,
+      17,
+      12,
+      13,
+      12,
+      12,
+      11,
+      0,
+      5,
+      5,
+      11,
+      12,
+      13,
+      12,
+      20,
+      12,
+      12,
+      6,
+      5,
+      12,
+      13
+    ]
+  },
+  "hasShareCard": true,
+  "identity": {
+    "createdAt": "2024-11-08T10:00:00.000Z",
+    "episodesCount": 5341,
+    "finishedCount": 218,
+    "followersCount": 6,
+    "following": null,
+    "followingCount": 8,
+    "followsYou": false,
+    "id": "stub-user-lena",
+    "isDayZero": false,
+    "isOwner": false,
+    "username": "lena",
+    "watchesOn": [
+      {
+        "logo": "https://assets.test/img/st_prov_netflix.png",
+        "name": "Netflix"
+      },
+      {
+        "logo": "https://assets.test/img/st_prov_prime.png",
+        "name": "Prime Video"
+      },
+      {
+        "logo": "https://assets.test/img/st_prov_paramount.png",
+        "name": "Paramount+"
+      },
+      {
+        "logo": "https://assets.test/img/st_prov_skygo.png",
+        "name": "Sky Go"
+      },
+      {
+        "logo": "https://assets.test/img/st_prov_itvx.png",
+        "name": "ITVX"
+      }
+    ],
+    "watchesOnExtra": 0
+  },
+  "isCurrentYear": false,
+  "latestNonEmptyYear": 2026,
+  "newOrBack": {
+    "backCount": 27,
+    "backPosters": [
+      {
+        "backdropColor": "",
+        "poster": "",
+        "seriesId": 9004,
+        "slug": "the-white-lotus",
+        "title": "The White Lotus"
+      },
+      {
+        "backdropColor": "",
+        "poster": "",
+        "seriesId": 9009,
+        "slug": "black-mirror",
+        "title": "Black Mirror"
+      },
+      {
+        "backdropColor": "",
+        "poster": "",
+        "seriesId": 9012,
+        "slug": "the-bear",
+        "title": "The Bear"
+      },
+      {
+        "backdropColor": "",
+        "poster": "",
+        "seriesId": 9016,
+        "slug": "the-morning-show",
+        "title": "The Morning Show"
+      },
+      {
+        "backdropColor": "",
+        "poster": "",
+        "seriesId": 9013,
+        "slug": "dexter-resurrection",
+        "title": "Dexter: Resurrection"
+      }
+    ],
+    "firstTimeCount": 44,
+    "firstTimePosters": [
+      {
+        "backdropColor": "",
+        "poster": "",
+        "seriesId": 9003,
+        "slug": "the-pitt",
+        "title": "The Pitt"
+      },
+      {
+        "backdropColor": "",
+        "poster": "",
+        "seriesId": 9006,
+        "slug": "adolescence",
+        "title": "Adolescence"
+      },
+      {
+        "backdropColor": "",
+        "poster": "",
+        "seriesId": 9008,
+        "slug": "mobland",
+        "title": "MobLand"
+      },
+      {
+        "backdropColor": "",
+        "poster": "",
+        "seriesId": 9019,
+        "slug": "billions",
+        "title": "Billions"
+      },
+      {
+        "backdropColor": "",
+        "poster": "",
+        "seriesId": 9001,
+        "slug": "the-traitors",
+        "title": "The Traitors"
+      }
+    ]
+  },
+  "popularUnwatched": [
+    {
+      "backdropColor": "",
+      "poster": "",
+      "seriesId": 9501,
+      "slug": "daredevil-born-again",
+      "title": "Daredevil: Born Again",
+      "year": ""
+    },
+    {
+      "backdropColor": "",
+      "poster": "",
+      "seriesId": 9502,
+      "slug": "pluribus",
+      "title": "Pluribus",
+      "year": ""
+    },
+    {
+      "backdropColor": "",
+      "poster": "",
+      "seriesId": 9503,
+      "slug": "paradise",
+      "title": "Paradise",
+      "year": ""
+    }
+  ],
+  "services": {
+    "unused": [
+      {
+        "logo": "https://assets.test/img/st_prov_paramount.png",
+        "name": "Paramount+",
+        "statusLong": "Nothing logged in 2025",
+        "statusShort": "Unused"
+      },
+      {
+        "logo": "https://assets.test/img/st_prov_skygo.png",
+        "name": "Sky Go",
+        "statusLong": "Nothing logged in 2025",
+        "statusShort": "Unused"
+      },
+      {
+        "logo": "https://assets.test/img/st_prov_itvx.png",
+        "name": "ITVX",
+        "statusLong": "Nothing logged in 2025",
+        "statusShort": "Unused"
+      }
+    ],
+    "used": [
+      {
+        "count": 33,
+        "fraction": 1,
+        "logo": "",
+        "name": "Plex",
+        "statusKind": "synced",
+        "statusLong": "Synced",
+        "statusShort": "Synced",
+        "subtitle": "Billions, Barry, The Pitt and 30 more",
+        "topShows": []
+      },
+      {
+        "count": 30,
+        "fraction": 0.909,
+        "logo": "",
+        "name": "Netflix",
+        "statusKind": "listed",
+        "statusLong": "In lena’s services",
+        "statusShort": "Listed",
+        "subtitle": "Adolescence, Dept. Q and 28 more",
+        "topShows": []
+      },
+      {
+        "count": 6,
+        "fraction": 0.182,
+        "logo": "",
+        "name": "BBC iPlayer",
+        "statusKind": "not-listed",
+        "statusLong": "Not in lena’s services",
+        "statusShort": "Not listed",
+        "subtitle": "The Traitors and 5 more",
+        "topShows": []
+      },
+      {
+        "count": 4,
+        "fraction": 0.121,
+        "logo": "",
+        "name": "Apple TV+",
+        "statusKind": "not-listed",
+        "statusLong": "Not in lena’s services",
+        "statusShort": "Not listed",
+        "subtitle": "The Studio and 3 more",
+        "topShows": []
+      },
+      {
+        "count": 2,
+        "fraction": 0.061,
+        "logo": "",
+        "name": "Apple TV",
+        "statusKind": "not-listed",
+        "statusLong": "Not in lena’s services",
+        "statusShort": "Not listed",
+        "subtitle": "Bought, not streamed",
+        "topShows": []
+      },
+      {
+        "count": 1,
+        "fraction": 0.03,
+        "logo": "",
+        "name": "Prime Video",
+        "statusKind": "listed",
+        "statusLong": "In lena’s services",
+        "statusShort": "Listed",
+        "subtitle": "The Terminal List: Dark Wolf",
+        "topShows": []
+      }
+    ],
+    "usedCount": 6
+  },
+  "shareCardPath": "/u/lena/stats/2025/card",
+  "shows": {
+    "items": [
+      {
+        "activeWeeks": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "backdropColor": "",
+        "episodeCount": 36,
+        "firstWeek": 0,
+        "lastWeek": 7,
+        "orderIndex": 0,
+        "poster": "",
+        "runtimeText": "36h",
+        "seriesId": 9001,
+        "slug": "the-traitors",
+        "status": "finished",
+        "title": "The Traitors",
+        "totalMinutes": 2160
+      },
+      {
+        "activeWeeks": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "backdropColor": "",
+        "episodeCount": 9,
+        "firstWeek": 0,
+        "lastWeek": 7,
+        "orderIndex": 1,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9101,
+        "slug": "severance",
+        "status": "paused",
+        "title": "Severance",
+        "totalMinutes": 225
+      },
+      {
+        "activeWeeks": [
+          0,
+          1,
+          2
+        ],
+        "backdropColor": "",
+        "episodeCount": 7,
+        "firstWeek": 0,
+        "lastWeek": 3,
+        "orderIndex": 2,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9102,
+        "slug": "slow-horses",
+        "status": "paused",
+        "title": "Slow Horses",
+        "totalMinutes": 224
+      },
+      {
+        "activeWeeks": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "backdropColor": "",
+        "episodeCount": 8,
+        "firstWeek": 0,
+        "lastWeek": 5,
+        "orderIndex": 3,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9103,
+        "slug": "shrinking",
+        "status": "finished",
+        "title": "Shrinking",
+        "totalMinutes": 224
+      },
+      {
+        "activeWeeks": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "backdropColor": "",
+        "episodeCount": 8,
+        "firstWeek": 1,
+        "lastWeek": 8,
+        "orderIndex": 4,
+        "poster": "",
+        "runtimeText": "7h",
+        "seriesId": 9002,
+        "slug": "dexter-original-sin",
+        "status": "finished",
+        "title": "Dexter: Original Sin",
+        "totalMinutes": 400
+      },
+      {
+        "activeWeeks": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "backdropColor": "",
+        "episodeCount": 15,
+        "firstWeek": 1,
+        "lastWeek": 15,
+        "orderIndex": 5,
+        "poster": "",
+        "runtimeText": "14h",
+        "seriesId": 9003,
+        "slug": "the-pitt",
+        "status": "finished",
+        "title": "The Pitt",
+        "totalMinutes": 825
+      },
+      {
+        "activeWeeks": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "backdropColor": "",
+        "episodeCount": 8,
+        "firstWeek": 2,
+        "lastWeek": 9,
+        "orderIndex": 6,
+        "poster": "",
+        "runtimeText": "3h",
+        "seriesId": 9104,
+        "slug": "silo",
+        "status": "paused",
+        "title": "Silo",
+        "totalMinutes": 176
+      },
+      {
+        "activeWeeks": [
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "backdropColor": "",
+        "episodeCount": 9,
+        "firstWeek": 4,
+        "lastWeek": 9,
+        "orderIndex": 7,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9105,
+        "slug": "andor",
+        "status": "paused",
+        "title": "Andor",
+        "totalMinutes": 225
+      },
+      {
+        "activeWeeks": [
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "backdropColor": "",
+        "episodeCount": 8,
+        "firstWeek": 7,
+        "lastWeek": 15,
+        "orderIndex": 8,
+        "poster": "",
+        "runtimeText": "8h",
+        "seriesId": 9004,
+        "slug": "the-white-lotus",
+        "status": "finished",
+        "title": "The White Lotus",
+        "totalMinutes": 496
+      },
+      {
+        "activeWeeks": [
+          7,
+          8,
+          9
+        ],
+        "backdropColor": "",
+        "episodeCount": 9,
+        "firstWeek": 7,
+        "lastWeek": 10,
+        "orderIndex": 9,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9106,
+        "slug": "reacher",
+        "status": "paused",
+        "title": "Reacher",
+        "totalMinutes": 225
+      },
+      {
+        "activeWeeks": [
+          8,
+          9
+        ],
+        "backdropColor": "",
+        "episodeCount": 4,
+        "firstWeek": 8,
+        "lastWeek": 10,
+        "orderIndex": 10,
+        "poster": "",
+        "runtimeText": "2h",
+        "seriesId": 9107,
+        "slug": "fargo",
+        "status": "paused",
+        "title": "Fargo",
+        "totalMinutes": 100
+      },
+      {
+        "activeWeeks": [
+          8,
+          9,
+          10,
+          11
+        ],
+        "backdropColor": "",
+        "episodeCount": 8,
+        "firstWeek": 8,
+        "lastWeek": 12,
+        "orderIndex": 11,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9108,
+        "slug": "ripley",
+        "status": "paused",
+        "title": "Ripley",
+        "totalMinutes": 224
+      },
+      {
+        "activeWeeks": [
+          8,
+          9
+        ],
+        "backdropColor": "",
+        "episodeCount": 16,
+        "firstWeek": 8,
+        "lastWeek": 10,
+        "orderIndex": 12,
+        "poster": "",
+        "runtimeText": "12h",
+        "seriesId": 9005,
+        "slug": "mocro-maffia",
+        "status": "finished",
+        "title": "Mocro Maffia",
+        "totalMinutes": 720
+      },
+      {
+        "activeWeeks": [
+          9,
+          10,
+          11,
+          12
+        ],
+        "backdropColor": "",
+        "episodeCount": 9,
+        "firstWeek": 9,
+        "lastWeek": 13,
+        "orderIndex": 13,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9109,
+        "slug": "shogun",
+        "status": "finished",
+        "title": "Shogun",
+        "totalMinutes": 225
+      },
+      {
+        "activeWeeks": [
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "backdropColor": "",
+        "episodeCount": 9,
+        "firstWeek": 10,
+        "lastWeek": 15,
+        "orderIndex": 14,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9110,
+        "slug": "fallout",
+        "status": "paused",
+        "title": "Fallout",
+        "totalMinutes": 225
+      },
+      {
+        "activeWeeks": [
+          10
+        ],
+        "backdropColor": "",
+        "episodeCount": 4,
+        "firstWeek": 10,
+        "lastWeek": 11,
+        "orderIndex": 15,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9006,
+        "slug": "adolescence",
+        "status": "finished",
+        "title": "Adolescence",
+        "totalMinutes": 232
+      },
+      {
+        "activeWeeks": [
+          11,
+          12
+        ],
+        "backdropColor": "",
+        "episodeCount": 4,
+        "firstWeek": 11,
+        "lastWeek": 13,
+        "orderIndex": 16,
+        "poster": "",
+        "runtimeText": "2h",
+        "seriesId": 9111,
+        "slug": "poker-face",
+        "status": "paused",
+        "title": "Poker Face",
+        "totalMinutes": 112
+      },
+      {
+        "activeWeeks": [
+          12,
+          13,
+          14,
+          15,
+          16
+        ],
+        "backdropColor": "",
+        "episodeCount": 9,
+        "firstWeek": 12,
+        "lastWeek": 17,
+        "orderIndex": 17,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9112,
+        "slug": "baby-reindeer",
+        "status": "paused",
+        "title": "Baby Reindeer",
+        "totalMinutes": 225
+      },
+      {
+        "activeWeeks": [
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20
+        ],
+        "backdropColor": "",
+        "episodeCount": 10,
+        "firstWeek": 12,
+        "lastWeek": 21,
+        "orderIndex": 18,
+        "poster": "",
+        "runtimeText": "5h",
+        "seriesId": 9007,
+        "slug": "the-studio",
+        "status": "finished",
+        "title": "The Studio",
+        "totalMinutes": 300
+      },
+      {
+        "activeWeeks": [
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21
+        ],
+        "backdropColor": "",
+        "episodeCount": 10,
+        "firstWeek": 13,
+        "lastWeek": 22,
+        "orderIndex": 19,
+        "poster": "",
+        "runtimeText": "9h",
+        "seriesId": 9008,
+        "slug": "mobland",
+        "status": "finished",
+        "title": "MobLand",
+        "totalMinutes": 550
+      },
+      {
+        "activeWeeks": [
+          13,
+          14,
+          15,
+          16
+        ],
+        "backdropColor": "",
+        "episodeCount": 6,
+        "firstWeek": 13,
+        "lastWeek": 17,
+        "orderIndex": 20,
+        "poster": "",
+        "runtimeText": "3h",
+        "seriesId": 9113,
+        "slug": "bad-sisters",
+        "status": "paused",
+        "title": "Bad Sisters",
+        "totalMinutes": 150
+      },
+      {
+        "activeWeeks": [
+          14,
+          15,
+          16
+        ],
+        "backdropColor": "",
+        "episodeCount": 7,
+        "firstWeek": 14,
+        "lastWeek": 17,
+        "orderIndex": 21,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9114,
+        "slug": "fleabag",
+        "status": "paused",
+        "title": "Fleabag",
+        "totalMinutes": 224
+      },
+      {
+        "activeWeeks": [
+          14,
+          15
+        ],
+        "backdropColor": "",
+        "episodeCount": 6,
+        "firstWeek": 14,
+        "lastWeek": 16,
+        "orderIndex": 22,
+        "poster": "",
+        "runtimeText": "6h",
+        "seriesId": 9009,
+        "slug": "black-mirror",
+        "status": "finished",
+        "title": "Black Mirror",
+        "totalMinutes": 378
+      },
+      {
+        "activeWeeks": [
+          16,
+          17
+        ],
+        "backdropColor": "",
+        "episodeCount": 2,
+        "firstWeek": 16,
+        "lastWeek": 18,
+        "orderIndex": 23,
+        "poster": "",
+        "runtimeText": "1h",
+        "seriesId": 9115,
+        "slug": "ted-lasso",
+        "status": "finished",
+        "title": "Ted Lasso",
+        "totalMinutes": 80
+      },
+      {
+        "activeWeeks": [
+          16,
+          17,
+          19
+        ],
+        "backdropColor": "",
+        "episodeCount": 9,
+        "firstWeek": 16,
+        "lastWeek": 20,
+        "orderIndex": 24,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9116,
+        "slug": "hacks",
+        "status": "paused",
+        "title": "Hacks",
+        "totalMinutes": 225
+      },
+      {
+        "activeWeeks": [
+          17,
+          18,
+          19
+        ],
+        "backdropColor": "",
+        "episodeCount": 7,
+        "firstWeek": 17,
+        "lastWeek": 20,
+        "orderIndex": 25,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9117,
+        "slug": "only-murders-in-the-building",
+        "status": "paused",
+        "title": "Only Murders in the Building",
+        "totalMinutes": 210
+      },
+      {
+        "activeWeeks": [
+          17,
+          18,
+          19,
+          20
+        ],
+        "backdropColor": "",
+        "episodeCount": 7,
+        "firstWeek": 17,
+        "lastWeek": 21,
+        "orderIndex": 26,
+        "poster": "",
+        "runtimeText": "3h",
+        "seriesId": 9118,
+        "slug": "abbott-elementary",
+        "status": "paused",
+        "title": "Abbott Elementary",
+        "totalMinutes": 154
+      },
+      {
+        "activeWeeks": [
+          17,
+          18
+        ],
+        "backdropColor": "",
+        "episodeCount": 8,
+        "firstWeek": 17,
+        "lastWeek": 19,
+        "orderIndex": 27,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9010,
+        "slug": "the-four-seasons",
+        "status": "finished",
+        "title": "The Four Seasons",
+        "totalMinutes": 240
+      },
+      {
+        "activeWeeks": [
+          20,
+          21,
+          22
+        ],
+        "backdropColor": "",
+        "episodeCount": 8,
+        "firstWeek": 20,
+        "lastWeek": 23,
+        "orderIndex": 28,
+        "poster": "",
+        "runtimeText": "3h",
+        "seriesId": 9119,
+        "slug": "what-we-do-in-the-shadows",
+        "status": "paused",
+        "title": "What We Do in the Shadows",
+        "totalMinutes": 176
+      },
+      {
+        "activeWeeks": [
+          20,
+          21
+        ],
+        "backdropColor": "",
+        "episodeCount": 8,
+        "firstWeek": 20,
+        "lastWeek": 22,
+        "orderIndex": 29,
+        "poster": "",
+        "runtimeText": "3h",
+        "seriesId": 9120,
+        "slug": "reservation-dogs",
+        "status": "paused",
+        "title": "Reservation Dogs",
+        "totalMinutes": 200
+      },
+      {
+        "activeWeeks": [
+          21,
+          22,
+          23,
+          24
+        ],
+        "backdropColor": "",
+        "episodeCount": 9,
+        "firstWeek": 21,
+        "lastWeek": 25,
+        "orderIndex": 30,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9121,
+        "slug": "the-diplomat",
+        "status": "finished",
+        "title": "The Diplomat",
+        "totalMinutes": 225
+      },
+      {
+        "activeWeeks": [
+          21,
+          22,
+          23
+        ],
+        "backdropColor": "",
+        "episodeCount": 9,
+        "firstWeek": 21,
+        "lastWeek": 24,
+        "orderIndex": 31,
+        "poster": "",
+        "runtimeText": "8h",
+        "seriesId": 9011,
+        "slug": "dept-q",
+        "status": "finished",
+        "title": "Dept. Q",
+        "totalMinutes": 495
+      },
+      {
+        "activeWeeks": [
+          22,
+          23
+        ],
+        "backdropColor": "",
+        "episodeCount": 5,
+        "firstWeek": 22,
+        "lastWeek": 24,
+        "orderIndex": 32,
+        "poster": "",
+        "runtimeText": "2h",
+        "seriesId": 9122,
+        "slug": "jack-ryan",
+        "status": "paused",
+        "title": "Jack Ryan",
+        "totalMinutes": 125
+      },
+      {
+        "activeWeeks": [
+          22,
+          23,
+          24
+        ],
+        "backdropColor": "",
+        "episodeCount": 8,
+        "firstWeek": 22,
+        "lastWeek": 25,
+        "orderIndex": 33,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9123,
+        "slug": "bosch-legacy",
+        "status": "paused",
+        "title": "Bosch: Legacy",
+        "totalMinutes": 224
+      },
+      {
+        "activeWeeks": [
+          24,
+          26
+        ],
+        "backdropColor": "",
+        "episodeCount": 8,
+        "firstWeek": 24,
+        "lastWeek": 27,
+        "orderIndex": 34,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9124,
+        "slug": "mindhunter",
+        "status": "paused",
+        "title": "Mindhunter",
+        "totalMinutes": 224
+      },
+      {
+        "activeWeeks": [
+          24,
+          25
+        ],
+        "backdropColor": "",
+        "episodeCount": 4,
+        "firstWeek": 24,
+        "lastWeek": 26,
+        "orderIndex": 35,
+        "poster": "",
+        "runtimeText": "2h",
+        "seriesId": 9125,
+        "slug": "line-of-duty",
+        "status": "paused",
+        "title": "Line of Duty",
+        "totalMinutes": 120
+      },
+      {
+        "activeWeeks": [
+          24,
+          25,
+          26,
+          27,
+          28,
+          29
+        ],
+        "backdropColor": "",
+        "episodeCount": 9,
+        "firstWeek": 24,
+        "lastWeek": 30,
+        "orderIndex": 36,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9126,
+        "slug": "happy-valley",
+        "status": "paused",
+        "title": "Happy Valley",
+        "totalMinutes": 225
+      },
+      {
+        "activeWeeks": [
+          25,
+          26,
+          27
+        ],
+        "backdropColor": "",
+        "episodeCount": 8,
+        "firstWeek": 25,
+        "lastWeek": 28,
+        "orderIndex": 37,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9127,
+        "slug": "broadchurch",
+        "status": "finished",
+        "title": "Broadchurch",
+        "totalMinutes": 224
+      },
+      {
+        "activeWeeks": [
+          25,
+          26
+        ],
+        "backdropColor": "",
+        "episodeCount": 10,
+        "firstWeek": 25,
+        "lastWeek": 27,
+        "orderIndex": 38,
+        "poster": "",
+        "runtimeText": "6h",
+        "seriesId": 9012,
+        "slug": "the-bear",
+        "status": "finished",
+        "title": "The Bear",
+        "totalMinutes": 350
+      },
+      {
+        "activeWeeks": [
+          27,
+          28
+        ],
+        "backdropColor": "",
+        "episodeCount": 6,
+        "firstWeek": 27,
+        "lastWeek": 29,
+        "orderIndex": 39,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9128,
+        "slug": "luther",
+        "status": "paused",
+        "title": "Luther",
+        "totalMinutes": 210
+      },
+      {
+        "activeWeeks": [
+          27,
+          28,
+          29
+        ],
+        "backdropColor": "",
+        "episodeCount": 9,
+        "firstWeek": 27,
+        "lastWeek": 30,
+        "orderIndex": 40,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9129,
+        "slug": "sherlock",
+        "status": "paused",
+        "title": "Sherlock",
+        "totalMinutes": 225
+      },
+      {
+        "activeWeeks": [
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35
+        ],
+        "backdropColor": "",
+        "episodeCount": 10,
+        "firstWeek": 27,
+        "lastWeek": 36,
+        "orderIndex": 41,
+        "poster": "",
+        "runtimeText": "9h",
+        "seriesId": 9013,
+        "slug": "dexter-resurrection",
+        "status": "finished",
+        "title": "Dexter: Resurrection",
+        "totalMinutes": 550
+      },
+      {
+        "activeWeeks": [
+          28,
+          29
+        ],
+        "backdropColor": "",
+        "episodeCount": 5,
+        "firstWeek": 28,
+        "lastWeek": 30,
+        "orderIndex": 42,
+        "poster": "",
+        "runtimeText": "3h",
+        "seriesId": 9130,
+        "slug": "gomorrah",
+        "status": "paused",
+        "title": "Gomorrah",
+        "totalMinutes": 175
+      },
+      {
+        "activeWeeks": [
+          29,
+          31,
+          32
+        ],
+        "backdropColor": "",
+        "episodeCount": 9,
+        "firstWeek": 29,
+        "lastWeek": 33,
+        "orderIndex": 43,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9131,
+        "slug": "narcos",
+        "status": "paused",
+        "title": "Narcos",
+        "totalMinutes": 225
+      },
+      {
+        "activeWeeks": [
+          29,
+          30,
+          31,
+          32,
+          33
+        ],
+        "backdropColor": "",
+        "episodeCount": 8,
+        "firstWeek": 29,
+        "lastWeek": 34,
+        "orderIndex": 44,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9132,
+        "slug": "ozark",
+        "status": "paused",
+        "title": "Ozark",
+        "totalMinutes": 224
+      },
+      {
+        "activeWeeks": [
+          29,
+          30,
+          31
+        ],
+        "backdropColor": "",
+        "episodeCount": 3,
+        "firstWeek": 29,
+        "lastWeek": 32,
+        "orderIndex": 45,
+        "poster": "",
+        "runtimeText": "1h",
+        "seriesId": 9133,
+        "slug": "mare-of-easttown",
+        "status": "finished",
+        "title": "Mare of Easttown",
+        "totalMinutes": 84
+      },
+      {
+        "activeWeeks": [
+          30,
+          31,
+          32
+        ],
+        "backdropColor": "",
+        "episodeCount": 32,
+        "firstWeek": 30,
+        "lastWeek": 33,
+        "orderIndex": 46,
+        "poster": "",
+        "runtimeText": "16h",
+        "seriesId": 9014,
+        "slug": "barry",
+        "status": "finished",
+        "title": "Barry",
+        "totalMinutes": 960
+      },
+      {
+        "activeWeeks": [
+          33,
+          34
+        ],
+        "backdropColor": "",
+        "episodeCount": 9,
+        "firstWeek": 33,
+        "lastWeek": 35,
+        "orderIndex": 47,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9134,
+        "slug": "true-detective",
+        "status": "paused",
+        "title": "True Detective",
+        "totalMinutes": 225
+      },
+      {
+        "activeWeeks": [
+          33,
+          34
+        ],
+        "backdropColor": "",
+        "episodeCount": 8,
+        "firstWeek": 33,
+        "lastWeek": 35,
+        "orderIndex": 48,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9135,
+        "slug": "chernobyl",
+        "status": "paused",
+        "title": "Chernobyl",
+        "totalMinutes": 224
+      },
+      {
+        "activeWeeks": [
+          34,
+          35,
+          36
+        ],
+        "backdropColor": "",
+        "episodeCount": 6,
+        "firstWeek": 34,
+        "lastWeek": 37,
+        "orderIndex": 49,
+        "poster": "",
+        "runtimeText": "3h",
+        "seriesId": 9136,
+        "slug": "dark",
+        "status": "paused",
+        "title": "Dark",
+        "totalMinutes": 180
+      },
+      {
+        "activeWeeks": [
+          34,
+          35,
+          36,
+          37
+        ],
+        "backdropColor": "",
+        "episodeCount": 9,
+        "firstWeek": 34,
+        "lastWeek": 38,
+        "orderIndex": 50,
+        "poster": "",
+        "runtimeText": "3h",
+        "seriesId": 9138,
+        "slug": "dune-prophecy",
+        "status": "paused",
+        "title": "Dune: Prophecy",
+        "totalMinutes": 198
+      },
+      {
+        "activeWeeks": [
+          35,
+          36,
+          37,
+          39
+        ],
+        "backdropColor": "",
+        "episodeCount": 9,
+        "firstWeek": 35,
+        "lastWeek": 40,
+        "orderIndex": 51,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9137,
+        "slug": "dopesick",
+        "status": "paused",
+        "title": "Dopesick",
+        "totalMinutes": 225
+      },
+      {
+        "activeWeeks": [
+          35,
+          36,
+          37,
+          39,
+          40,
+          41
+        ],
+        "backdropColor": "",
+        "episodeCount": 7,
+        "firstWeek": 35,
+        "lastWeek": 42,
+        "orderIndex": 52,
+        "poster": "",
+        "runtimeText": "7h",
+        "seriesId": 9015,
+        "slug": "task",
+        "status": "finished",
+        "title": "Task",
+        "totalMinutes": 420
+      },
+      {
+        "activeWeeks": [
+          36,
+          37
+        ],
+        "backdropColor": "",
+        "episodeCount": 9,
+        "firstWeek": 36,
+        "lastWeek": 38,
+        "orderIndex": 53,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9139,
+        "slug": "the-last-of-us",
+        "status": "finished",
+        "title": "The Last of Us",
+        "totalMinutes": 225
+      },
+      {
+        "activeWeeks": [
+          37,
+          40,
+          41,
+          42
+        ],
+        "backdropColor": "",
+        "episodeCount": 9,
+        "firstWeek": 37,
+        "lastWeek": 43,
+        "orderIndex": 54,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9140,
+        "slug": "house-of-the-dragon",
+        "status": "paused",
+        "title": "House of the Dragon",
+        "totalMinutes": 225
+      },
+      {
+        "activeWeeks": [
+          37,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46
+        ],
+        "backdropColor": "",
+        "episodeCount": 10,
+        "firstWeek": 37,
+        "lastWeek": 47,
+        "orderIndex": 55,
+        "poster": "",
+        "runtimeText": "10h",
+        "seriesId": 9016,
+        "slug": "the-morning-show",
+        "status": "finished",
+        "title": "The Morning Show",
+        "totalMinutes": 600
+      },
+      {
+        "activeWeeks": [
+          39,
+          41
+        ],
+        "backdropColor": "",
+        "episodeCount": 4,
+        "firstWeek": 39,
+        "lastWeek": 42,
+        "orderIndex": 56,
+        "poster": "",
+        "runtimeText": "2h",
+        "seriesId": 9141,
+        "slug": "industry",
+        "status": "paused",
+        "title": "Industry",
+        "totalMinutes": 120
+      },
+      {
+        "activeWeeks": [
+          40,
+          41,
+          42
+        ],
+        "backdropColor": "",
+        "episodeCount": 8,
+        "firstWeek": 40,
+        "lastWeek": 43,
+        "orderIndex": 57,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9142,
+        "slug": "yellowjackets",
+        "status": "paused",
+        "title": "Yellowjackets",
+        "totalMinutes": 224
+      },
+      {
+        "activeWeeks": [
+          40,
+          41,
+          42,
+          44,
+          45
+        ],
+        "backdropColor": "",
+        "episodeCount": 9,
+        "firstWeek": 40,
+        "lastWeek": 46,
+        "orderIndex": 58,
+        "poster": "",
+        "runtimeText": "10h",
+        "seriesId": 9017,
+        "slug": "the-celebrity-traitors",
+        "status": "finished",
+        "title": "The Celebrity Traitors",
+        "totalMinutes": 585
+      },
+      {
+        "activeWeeks": [
+          42,
+          43,
+          44,
+          45
+        ],
+        "backdropColor": "",
+        "episodeCount": 7,
+        "firstWeek": 42,
+        "lastWeek": 46,
+        "orderIndex": 59,
+        "poster": "",
+        "runtimeText": "3h",
+        "seriesId": 9143,
+        "slug": "the-penguin",
+        "status": "paused",
+        "title": "The Penguin",
+        "totalMinutes": 175
+      },
+      {
+        "activeWeeks": [
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50
+        ],
+        "backdropColor": "",
+        "episodeCount": 8,
+        "firstWeek": 43,
+        "lastWeek": 51,
+        "orderIndex": 60,
+        "poster": "",
+        "runtimeText": "8h",
+        "seriesId": 9018,
+        "slug": "it-welcome-to-derry",
+        "status": "finished",
+        "title": "IT: Welcome to Derry",
+        "totalMinutes": 480
+      },
+      {
+        "activeWeeks": [
+          43
+        ],
+        "backdropColor": "",
+        "episodeCount": 5,
+        "firstWeek": 43,
+        "lastWeek": 44,
+        "orderIndex": 61,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9144,
+        "slug": "foundation",
+        "status": "paused",
+        "title": "Foundation",
+        "totalMinutes": 225
+      },
+      {
+        "activeWeeks": [
+          43,
+          44
+        ],
+        "backdropColor": "",
+        "episodeCount": 6,
+        "firstWeek": 43,
+        "lastWeek": 45,
+        "orderIndex": 62,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9145,
+        "slug": "pachinko",
+        "status": "finished",
+        "title": "Pachinko",
+        "totalMinutes": 228
+      },
+      {
+        "activeWeeks": [
+          44,
+          45,
+          48,
+          49,
+          50,
+          51,
+          52
+        ],
+        "backdropColor": "",
+        "episodeCount": 25,
+        "firstWeek": 44,
+        "lastWeek": 53,
+        "orderIndex": 63,
+        "poster": "",
+        "runtimeText": "24h",
+        "seriesId": 9019,
+        "slug": "billions",
+        "status": "still-watching",
+        "title": "Billions",
+        "totalMinutes": 1450
+      },
+      {
+        "activeWeeks": [
+          44,
+          45,
+          46,
+          47
+        ],
+        "backdropColor": "",
+        "episodeCount": 9,
+        "firstWeek": 44,
+        "lastWeek": 48,
+        "orderIndex": 64,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9146,
+        "slug": "black-rabbit",
+        "status": "paused",
+        "title": "Black Rabbit",
+        "totalMinutes": 225
+      },
+      {
+        "activeWeeks": [
+          45,
+          46,
+          47
+        ],
+        "backdropColor": "",
+        "episodeCount": 7,
+        "firstWeek": 45,
+        "lastWeek": 48,
+        "orderIndex": 65,
+        "poster": "",
+        "runtimeText": "4h",
+        "seriesId": 9148,
+        "slug": "the-terminal-list-dark-wolf",
+        "status": "paused",
+        "title": "The Terminal List: Dark Wolf",
+        "totalMinutes": 224
+      },
+      {
+        "activeWeeks": [
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52
+        ],
+        "backdropColor": "",
+        "episodeCount": 7,
+        "firstWeek": 46,
+        "lastWeek": 53,
+        "orderIndex": 66,
+        "poster": "",
+        "runtimeText": "6h",
+        "seriesId": 9020,
+        "slug": "landman",
+        "status": "still-watching",
+        "title": "Landman",
+        "totalMinutes": 350
+      },
+      {
+        "activeWeeks": [
+          46,
+          47
+        ],
+        "backdropColor": "",
+        "episodeCount": 4,
+        "firstWeek": 46,
+        "lastWeek": 48,
+        "orderIndex": 67,
+        "poster": "",
+        "runtimeText": "2h",
+        "seriesId": 9147,
+        "slug": "griselda",
+        "status": "paused",
+        "title": "Griselda",
+        "totalMinutes": 140
+      },
+      {
+        "activeWeeks": [
+          47,
+          48,
+          50
+        ],
+        "backdropColor": "",
+        "episodeCount": 7,
+        "firstWeek": 47,
+        "lastWeek": 51,
+        "orderIndex": 68,
+        "poster": "",
+        "runtimeText": "3h",
+        "seriesId": 9149,
+        "slug": "the-gentlemen",
+        "status": "still-watching",
+        "title": "The Gentlemen",
+        "totalMinutes": 196
+      },
+      {
+        "activeWeeks": [
+          47,
+          49,
+          50,
+          51
+        ],
+        "backdropColor": "",
+        "episodeCount": 9,
+        "firstWeek": 47,
+        "lastWeek": 52,
+        "orderIndex": 69,
+        "poster": "",
+        "runtimeText": "3h",
+        "seriesId": 9151,
+        "slug": "lioness",
+        "status": "still-watching",
+        "title": "Lioness",
+        "totalMinutes": 198
+      },
+      {
+        "activeWeeks": [
+          50,
+          51
+        ],
+        "backdropColor": "",
+        "episodeCount": 4,
+        "firstWeek": 50,
+        "lastWeek": 52,
+        "orderIndex": 70,
+        "poster": "",
+        "runtimeText": "2h",
+        "seriesId": 9150,
+        "slug": "black-doves",
+        "status": "still-watching",
+        "title": "Black Doves",
+        "totalMinutes": 100
+      }
+    ],
+    "totalCount": 71
+  },
+  "when": {
+    "bulkNote": "Leaves out 24 episodes marked watched in bulk.",
+    "daytimeText": "Daytime mostly on weekends",
+    "headline": "Fridays, around 9 pm",
+    "hours": [
+      26,
+      8,
+      3,
+      1,
+      0,
+      0,
+      0,
+      2,
+      1,
+      2,
+      3,
+      4,
+      5,
+      9,
+      13,
+      11,
+      9,
+      7,
+      15,
+      37,
+      88,
+      149,
+      134,
+      64
+    ],
+    "nightShareText": "80% after 8 pm",
+    "weekdays": [
+      89,
+      57,
+      66,
+      73,
+      113,
+      112,
+      105
+    ]
+  },
+  "year": 2025,
+  "years": [
+    {
+      "episodeCount": 137,
+      "weeklyCounts": [
+        0,
+        5,
+        4,
+        2,
+        2,
+        1,
+        1,
+        6,
+        5,
+        0,
+        4,
+        4,
+        3,
+        4,
+        0,
+        2,
+        4,
+        4,
+        5,
+        2,
+        5,
+        3,
+        1,
+        5,
+        3,
+        5,
+        3,
+        1,
+        3,
+        1,
+        0,
+        0,
+        1,
+        4,
+        6,
+        4,
+        0,
+        8,
+        5,
+        3,
+        6,
+        5,
+        0,
+        2,
+        1,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "year": 2026
+    },
+    {
+      "episodeCount": 615,
+      "weeklyCounts": [
+        0,
+        8,
+        13,
+        11,
+        11,
+        14,
+        14,
+        13,
+        12,
+        17,
+        19,
+        12,
+        12,
+        11,
+        11,
+        12,
+        11,
+        12,
+        12,
+        11,
+        11,
+        12,
+        12,
+        13,
+        12,
+        12,
+        11,
+        12,
+        13,
+        11,
+        13,
+        13,
+        17,
+        17,
+        12,
+        13,
+        12,
+        12,
+        11,
+        0,
+        5,
+        5,
+        11,
+        12,
+        13,
+        12,
+        20,
+        12,
+        12,
+        6,
+        5,
+        12,
+        13
+      ],
+      "year": 2025
+    },
+    {
+      "episodeCount": 958,
+      "weeklyCounts": [
+        0,
+        18,
+        14,
+        23,
+        14,
+        18,
+        30,
+        20,
+        27,
+        34,
+        18,
+        32,
+        21,
+        14,
+        16,
+        23,
+        21,
+        11,
+        13,
+        7,
+        18,
+        13,
+        2,
+        16,
+        2,
+        5,
+        16,
+        2,
+        18,
+        20,
+        16,
+        9,
+        14,
+        11,
+        27,
+        16,
+        21,
+        27,
+        20,
+        32,
+        20,
+        34,
+        25,
+        30,
+        20,
+        16,
+        29,
+        27,
+        14,
+        16,
+        7,
+        18,
+        5
+      ],
+      "year": 2024
+    }
+  ]
+}

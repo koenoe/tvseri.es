@@ -68,7 +68,7 @@ struct ThisWeekSection: View {
                                 }
                                 .foregroundStyle(.white.opacity(0.8))
                                 .padding(.horizontal, Spacing.s16)
-                                .frame(height: 36)
+                                .frame(height: CapsuleSize.sm.height)
                             }
                             .buttonStyle(DashedCapsuleStyle())
                             .padding(.top, Spacing.s4)

@@ -6,9 +6,9 @@ import SwiftUI
 ///   (`Open {series}` in phone Binge, `Sign in`, `Try again`, `Update`),
 ///   matching iOS 27's native segmented/control scale so full-width buttons
 ///   never look shorter or smaller than the controls above them.
-/// - `md`: 40 pt (`bodySm` 14 pt 500, 16 pt icon, 8 pt gap) — web's default
+/// - `md`: 44 pt (`bodySm` 14 pt 500, 16 pt icon, 8 pt gap) — web's default
 ///   `<ButtonLink>` (`Stills`, wide `Binge`, `Countdown`).
-/// - `sm`: 36 pt (`bodySm` 14 pt 500, 16 pt icon, 8 pt gap) — compact row
+/// - `sm`: 40 pt (`bodySm` 14 pt 500, 16 pt icon, 8 pt gap) — compact row
 ///   and toy actions (`Fact`, `WhatsOn`, `Versus`, `Watchlist`, `Roll again`).
 /// - `xs`: 32 pt (`caption` 12 pt 500, 16 pt icon, 8 pt gap) — `WatchedGroup`.
 enum CapsuleSize: Equatable, Sendable {
@@ -19,8 +19,8 @@ enum CapsuleSize: Equatable, Sendable {
     var height: CGFloat {
         switch self {
         case .lg: 48
-        case .md: 40
-        case .sm: 36
+        case .md: 44
+        case .sm: 40
         case .xs: 32
         }
     }

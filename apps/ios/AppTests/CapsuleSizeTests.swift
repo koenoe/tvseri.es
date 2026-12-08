@@ -51,7 +51,7 @@ struct CapsuleSizeTests {
         // Two equal cells of at least `WatchlistCapsule.smMinWidth` (138) + 12 pt gap.
         let expectedCellWidth = (pairSize.width - Spacing.s12) / 2
         #expect(expectedCellWidth >= WatchlistCapsule.smMinWidth - 0.5, "expected width >= 138, got \(expectedCellWidth)")
-        #expect(abs(pairSize.height - CapsuleSize.sm.height) < 0.5, "expected height 36, got \(pairSize.height)")
+        #expect(abs(pairSize.height - CapsuleSize.sm.height) < 0.5, "expected height \(CapsuleSize.sm.height), got \(pairSize.height)")
 
         // Find the UIButton subviews rendered by SwiftUI inside the host and confirm
         // both buttons match width and height.

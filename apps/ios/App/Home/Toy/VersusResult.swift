@@ -2,7 +2,7 @@ import Core
 import SwiftUI
 
 /// Under the rows (the web's `VersusResult` + `VERSUS_RESULT`): top `1 pt`
-/// `white/8` border, `12 pt` top padding, and a `36 pt` slot (`48 pt` total)
+/// `white/8` border, `12 pt` top padding, and a `40 pt` slot (`52 pt` total)
 /// where the hint (`meta` white/60) swaps smoothly to Open + Watchlist without
 /// shifting the card.
 struct VersusResult: View {
@@ -10,7 +10,7 @@ struct VersusResult: View {
     let chosen: Home.Toy.Versus.Side?
 
     /// The sm capsule's height (`CapsuleSize.sm`), held either way.
-    @ScaledMetric(relativeTo: .subheadline) private var height: CGFloat = 36
+    @ScaledMetric(relativeTo: .subheadline) private var height: CGFloat = CapsuleSize.sm.height
 
     var body: some View {
         ZStack {

@@ -4,7 +4,7 @@ import UIKit
 /// The one solid white capsule a screen may have (TOKENS.md §5): an ink label
 /// on white, white/88 pressed, white/20 with a white/60 label when disabled.
 /// Shares `CapsuleSize` with `BorderedCapsule` so companion primary and
-/// bordered buttons match height and padding (e.g. `sm` 40 pt in Versus and
+/// bordered buttons match height and padding (e.g. `sm` 44 pt in Versus and
 /// What's on, `lg` 48 pt full-width on full-screen CTAs).
 struct PrimaryCapsule: ButtonStyle {
     var size: CapsuleSize = .lg

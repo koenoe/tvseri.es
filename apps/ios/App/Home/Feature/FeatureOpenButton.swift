@@ -1,9 +1,10 @@
 import Core
 import SwiftUI
 
-/// "Open The Wire" (web's `<ButtonLink>`): defaults to `md` (40 pt, matching
-/// web's Stills, wide Binge, and Countdown), `sm` (36 pt) for Did you know,
-/// and `lg` (48 pt, full width, 20 pt icon) for phone Binge (`fill: true`).
+/// "Open The Wire" (web's `<ButtonLink>`): defaults to `md` (44 pt, matching
+/// web's Stills, wide Binge, and Countdown), `sm` (44 pt, unified with `md`)
+/// for Did you know, and `lg` (48 pt, full width, 20 pt icon) for phone Binge
+/// (`fill: true`).
 struct FeatureOpenButton: View {
     let show: Home.Tile
     let source: String

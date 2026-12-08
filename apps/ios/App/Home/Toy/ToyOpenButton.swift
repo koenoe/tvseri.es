@@ -3,7 +3,7 @@ import SwiftUI
 
 /// "Open {series}": the toy's one white primary (`ButtonLink size="sm"
 /// variant="primary"`), pushing the series with its colour as the ground.
-/// Uses `sm` (36 pt) so it matches companion bordered capsules (`Watchlist`,
+/// Uses `sm` (44 pt) so it matches companion bordered capsules (`Watchlist`,
 /// `Another pair`) in height, padding and icon spacing.
 struct ToyOpenButton: View {
     let id: Int

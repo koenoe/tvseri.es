@@ -8,8 +8,9 @@ import SwiftUI
 ///   never look shorter or smaller than the controls above them.
 /// - `md`: 44 pt (`bodySm` 14 pt 500, 16 pt icon, 8 pt gap) — web's default
 ///   `<ButtonLink>` (`Stills`, wide `Binge`, `Countdown`).
-/// - `sm`: 40 pt (`bodySm` 14 pt 500, 16 pt icon, 8 pt gap) — compact row
-///   and toy actions (`Fact`, `WhatsOn`, `Versus`, `Watchlist`, `Roll again`).
+/// - `sm`: 44 pt (`bodySm` 14 pt 500, 16 pt icon, 8 pt gap) — unified with
+///   `md` across all Home row, card, header, and toy capsules (`Your profile`,
+///   `Calendar`, `Fact`, `WhatsOn`, `Versus`, `Watchlist`, `Roll again`).
 /// - `xs`: 32 pt (`caption` 12 pt 500, 16 pt icon, 8 pt gap) — `WatchedGroup`.
 enum CapsuleSize: Equatable, Sendable {
     case lg, md, sm
@@ -19,18 +20,17 @@ enum CapsuleSize: Equatable, Sendable {
     var height: CGFloat {
         switch self {
         case .lg: 48
-        case .md: 44
-        case .sm: 40
+        case .md, .sm: 44
         case .xs: 32
         }
     }
 
-    /// `pill-lg` 20, `pill-md` 16, `pill-sm` / `pill-xs` 14.
+    /// `pill-lg` 20, `pill-md` / `pill-sm` 16, `pill-xs` 14.
     var padding: CGFloat {
         switch self {
         case .lg: Spacing.s20
-        case .md: Spacing.s16
-        case .sm, .xs: 14
+        case .md, .sm: Spacing.s16
+        case .xs: 14
         }
     }
 
@@ -38,8 +38,7 @@ enum CapsuleSize: Equatable, Sendable {
     var iconPadding: CGFloat {
         switch self {
         case .lg: Spacing.s16
-        case .md: 14
-        case .sm: Spacing.s12
+        case .md, .sm: 14
         case .xs: 10
         }
     }

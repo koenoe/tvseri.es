@@ -6,6 +6,11 @@ import UIKit
 
 @MainActor
 struct CapsuleSizeTests {
+    @Test func homeCapsulesAreUniform44pt() {
+        #expect(CapsuleSize.sm.height == 44)
+        #expect(CapsuleSize.sm.height == CapsuleSize.md.height)
+    }
+
     @Test(arguments: [CapsuleSize.lg, .md, .sm, .xs])
     func primaryAndBorderedCapsulesMatchHeight(_ size: CapsuleSize) {
         let primary = UIHostingController(

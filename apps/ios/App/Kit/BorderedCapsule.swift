@@ -6,7 +6,7 @@ import UIKit
 /// at 0.96) with a crisp 1 pt `white/18` border (`white/30` active) and
 /// `white/85` label (`white` active), matching Continue watching's "Your profile"
 /// capsule across all Home and Series outline actions. Shares `CapsuleSize`
-/// with `PrimaryCapsule` (lg 48, md 44, sm 40, xs 32). Disabled at 30%. Sizes
+/// with `PrimaryCapsule` (lg 48, md/sm 44, xs 32). Disabled at 30%. Sizes
 /// under 44 keep a 44 pt hit target without growing their visual height.
 struct BorderedCapsule: ButtonStyle {
     typealias Size = CapsuleSize

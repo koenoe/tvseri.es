@@ -3,13 +3,12 @@ import Core
 import Foundation
 import SwiftUI
 
-/// Cold-launch splash overlay ("Simple Fade", `Splash 2 · Wordmark.html`):
-/// solid `Ground` (`#1c2223`), the mockup's centred elliptical cyan `(28%, 34%)`
-/// and pink `(74%, 70%)` washes, and the centred `BrandWordmark` gently scaling
-/// in (`0.96 -> 1.0`) while Home prewarms above-the-fold artwork into
-/// Kingfisher's memory cache (bounded at `850 ms` so slow/offline launches
-/// never stall), then fading cleanly into Home. Never re-triggers on warm
-/// foreground resumes.
+/// Cold-launch splash overlay ("Simple Fade", `tvseries-ios-splash-explorations.html`):
+/// solid `Ground` (`#1c2223`), independent staggered elliptical cyan `(28%, 34%)`
+/// and pink `(74%, 70%)` washes blooming and breathing back down (`0 -> 1 -> 0`),
+/// and the centred `BrandWordmark` gently scaling in (`0.97 -> 1.0`) while Home
+/// prewarms above-the-fold artwork into Kingfisher's memory cache (bounded at
+/// `920 ms`), then fading cleanly into Home. Never re-triggers on warm resumes.
 struct LaunchSplashOverlay: View {
     let onFinished: () -> Void
 
@@ -17,9 +16,12 @@ struct LaunchSplashOverlay: View {
     @Environment(\.displayScale) private var displayScale
     @Environment(\.pose) private var pose
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var glowOpacity: Double = 0
+    @State private var cyanOpacity: Double = 0
+    @State private var cyanScale: CGFloat = 0.90
+    @State private var pinkOpacity: Double = 0
+    @State private var pinkScale: CGFloat = 0.90
     @State private var wordmarkOpacity: Double = 0
-    @State private var wordmarkScale: CGFloat = 0.96
+    @State private var wordmarkScale: CGFloat = 0.97
     @State private var overlayOpacity: Double = 1
     @State private var isDismissing = false
 
@@ -31,6 +33,12 @@ struct LaunchSplashOverlay: View {
     }
 
     var body: some View {
+        let wordmarkHeight: CGFloat = switch pose {
+        case .wide: 50
+        case .tall: 45
+        case .closed: 42
+        }
+
         ZStack {
             Color(.ground)
 
@@ -41,24 +49,30 @@ struct LaunchSplashOverlay: View {
                         center: UnitPoint(x: 0.28, y: 0.34),
                         radiusXFraction: 0.60,
                         radiusYFraction: 0.55,
+                        pulseScale: cyanScale,
                         in: proxy.size
                     )
+                    .opacity(cyanOpacity)
+
                     ellipticalGlow(
                         color: .pink,
                         center: UnitPoint(x: 0.74, y: 0.70),
                         radiusXFraction: 0.55,
                         radiusYFraction: 0.55,
+                        pulseScale: pinkScale,
                         in: proxy.size
                     )
+                    .opacity(pinkOpacity)
                 }
-                .opacity(glowOpacity)
+                .frame(width: proxy.size.width, height: proxy.size.height)
             }
 
             Image("BrandWordmark")
                 .resizable()
                 .aspectRatio(contentMode: .fit)
-                .frame(height: pose == .wide ? 36 : 30)
+                .frame(height: wordmarkHeight)
                 .foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.25), radius: 8, y: 2)
                 .scaleEffect(wordmarkScale)
                 .opacity(wordmarkOpacity)
         }
@@ -76,6 +90,8 @@ struct LaunchSplashOverlay: View {
         center: UnitPoint,
         radiusXFraction: CGFloat,
         radiusYFraction: CGFloat,
+        peakOpacity: Double = 0.17,
+        pulseScale: CGFloat,
         in size: CGSize
     ) -> some View {
         let rx = size.width * radiusXFraction
@@ -85,7 +101,7 @@ struct LaunchSplashOverlay: View {
             .fill(
                 RadialGradient(
                     stops: [
-                        .init(color: color.opacity(0.11), location: 0),
+                        .init(color: color.opacity(peakOpacity), location: 0),
                         .init(color: color.opacity(0), location: 0.70),
                     ],
                     center: .center,
@@ -94,33 +110,85 @@ struct LaunchSplashOverlay: View {
                 )
             )
             .frame(width: base * 2, height: base * 2)
-            .scaleEffect(x: rx / base, y: ry / base)
+            .scaleEffect(x: (rx / base) * pulseScale, y: (ry / base) * pulseScale)
             .position(x: size.width * center.x, y: size.height * center.y)
     }
 
     private func runSequence() async {
         let clock = ContinuousClock()
         let started = clock.now
-        let minHold: Duration = reduceMotion ? .milliseconds(120) : .milliseconds(500)
-        let maxHold: Duration = reduceMotion ? .milliseconds(400) : .milliseconds(850)
+        let minHold: Duration = reduceMotion ? .milliseconds(140) : .milliseconds(660)
+        let maxHold: Duration = reduceMotion ? .milliseconds(400) : .milliseconds(920)
+        let maxDeadline = started.advanced(by: maxHold)
+
+        let prewarmTask = Task { @MainActor in
+            await prewarm(until: maxDeadline, clock: clock)
+        }
+        defer { prewarmTask.cancel() }
 
         if reduceMotion {
-            glowOpacity = 1
+            cyanOpacity = 1
+            cyanScale = 1
+            pinkOpacity = 1
+            pinkScale = 1
             wordmarkOpacity = 1
             wordmarkScale = 1
-        } else {
-            withAnimation(.easeOut(duration: 0.18)) {
-                glowOpacity = 1
+
+            await prewarmTask.value
+            let minRemaining = clock.now.duration(to: started.advanced(by: minHold))
+            if minRemaining > .zero {
+                try? await Task.sleep(for: minRemaining)
             }
-            withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.34)) {
-                wordmarkOpacity = 1
-                wordmarkScale = 1
+            guard !Task.isCancelled else { return }
+
+            isDismissing = true
+            withAnimation(.easeOut(duration: 0.15)) {
+                overlayOpacity = 0
             }
+            try? await Task.sleep(for: .milliseconds(160))
+            guard !Task.isCancelled else { return }
+            onFinished()
+            return
         }
 
-        await prewarm(until: started.advanced(by: maxHold), clock: clock)
+        // Let iOS hand off UILaunchScreen onto frame 1 before starting pulses.
+        try? await Task.sleep(for: .milliseconds(60))
         guard !Task.isCancelled else { return }
 
+        withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.28)) {
+            wordmarkOpacity = 1
+            wordmarkScale = 1
+        }
+        withAnimation(.easeOut(duration: 0.24)) {
+            cyanOpacity = 1
+            cyanScale = 1.04
+        }
+
+        try? await Task.sleep(for: .milliseconds(80))
+        guard !Task.isCancelled else { return }
+
+        withAnimation(.easeOut(duration: 0.24)) {
+            pinkOpacity = 1
+            pinkScale = 1.04
+        }
+
+        try? await Task.sleep(for: .milliseconds(160))
+        guard !Task.isCancelled else { return }
+
+        withAnimation(.easeInOut(duration: 0.30)) {
+            cyanOpacity = 0
+            cyanScale = 1.10
+        }
+
+        try? await Task.sleep(for: .milliseconds(80))
+        guard !Task.isCancelled else { return }
+
+        withAnimation(.easeInOut(duration: 0.30)) {
+            pinkOpacity = 0
+            pinkScale = 1.10
+        }
+
+        await prewarmTask.value
         let minRemaining = clock.now.duration(to: started.advanced(by: minHold))
         if minRemaining > .zero {
             try? await Task.sleep(for: minRemaining)
@@ -128,18 +196,10 @@ struct LaunchSplashOverlay: View {
         guard !Task.isCancelled else { return }
 
         isDismissing = true
-        if reduceMotion {
-            withAnimation(.easeOut(duration: 0.15)) {
-                overlayOpacity = 0
-            }
-            try? await Task.sleep(for: .milliseconds(160))
-        } else {
-            withAnimation(.easeOut(duration: 0.24)) {
-                overlayOpacity = 0
-                wordmarkScale = 1.01
-            }
-            try? await Task.sleep(for: .milliseconds(250))
+        withAnimation(.easeOut(duration: 0.22)) {
+            overlayOpacity = 0
         }
+        try? await Task.sleep(for: .milliseconds(230))
         guard !Task.isCancelled else { return }
         onFinished()
     }

@@ -85,7 +85,14 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
                     )
                     .environment(\.closedCardDrag, dragEnabled ? ClosedCardDrag(
                         onChanged: { handleDragChanged($0, sizing: itemSizing) },
-                        onEnded: { dy, predicted in handleDragEnded(dy: dy, predicted: predicted, sizing: itemSizing) }
+                        onEnded: { dy, predicted in handleDragEnded(dy: dy, predicted: predicted, sizing: itemSizing) },
+                        onExpand: itemSizing == .expandable ? {
+                            if !expanded {
+                                withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) {
+                                    expanded = true
+                                }
+                            }
+                        } : nil
                     ) : nil)
                     .background { background(item, expanded) }
                     .overlay {
@@ -151,15 +158,27 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
                 }
             }
         case .expandable:
-            VStack(spacing: 0) {
-                if dragEnabled {
-                    grabber(lightSurface: lightSurface)
-                        .gesture(drag)
+            Group {
+                if grabberOverlaid {
+                    ZStack(alignment: .top) {
+                        content(item, maxContentHeight)
+                        if dragEnabled {
+                            grabber(lightSurface: lightSurface)
+                                .gesture(drag)
+                        }
+                    }
+                } else {
+                    VStack(spacing: 0) {
+                        if dragEnabled {
+                            grabber(lightSurface: lightSurface)
+                                .gesture(drag)
+                        }
+                        header(item)
+                            .contentShape(.rect)
+                            .modifier(OptionalDragGesture(enabled: dragEnabled, gesture: drag))
+                        content(item, maxContentHeight)
+                    }
                 }
-                header(item)
-                    .contentShape(.rect)
-                    .modifier(OptionalDragGesture(enabled: dragEnabled, gesture: drag))
-                content(item, maxContentHeight)
             }
             .frame(maxWidth: .infinity)
             .frame(height: expanded ? maxHeight : mediumHeight)
@@ -250,6 +269,7 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
 struct ClosedCardDrag {
     let onChanged: (CGFloat) -> Void
     let onEnded: (_ dy: CGFloat, _ predicted: CGFloat) -> Void
+    var onExpand: (() -> Void)? = nil
 }
 
 extension EnvironmentValues {
@@ -331,5 +351,59 @@ struct CardLiquidGlassFill: View {
             Color.clear
                 .glassEffect(.regular, in: RoundedRectangle(cornerRadius: cornerRadius))
         }
+    }
+}
+
+/// Shared bar-clearing full-modal overlay for wide/landscape iPhone Duo
+/// layouts (`HomeScreen` and `SeriesInspector`). Kept continuously mounted and
+/// driven by `item` so scrim and scale/opacity transitions animate in and out
+/// cleanly without UIKit `.sheet` width limits.
+struct WideModalOverlay<Item: Equatable, Content: View, Background: View>: View {
+    let item: Item?
+    var cornerRadius: CGFloat = 34
+    var trailingBarInset: CGFloat = 0
+    let onClose: () -> Void
+    @ViewBuilder let content: (Item) -> Content
+    @ViewBuilder let background: (Item) -> Background
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius)
+
+        ZStack {
+            if item != nil {
+                Color.black.opacity(0.36)
+                    .ignoresSafeArea()
+                    .contentShape(.rect)
+                    .onTapGesture { onClose() }
+                    .accessibilityHidden(true)
+                    .transition(.opacity)
+                    .zIndex(0)
+            }
+
+            if let item {
+                content(item)
+                    .background { background(item) }
+                    .overlay {
+                        shape.strokeBorder(.white.opacity(0.18), lineWidth: 0.5)
+                            .allowsHitTesting(false)
+                    }
+                    .clipShape(shape)
+                    .shadow(color: .black.opacity(0.42), radius: 28, y: 12)
+                    .padding(Spacing.s8)
+                    .padding(.trailing, trailingBarInset)
+                    .accessibilityAddTraits(.isModal)
+                    .accessibilityAction(.escape) { onClose() }
+                    .transition(
+                        reduceMotion
+                            ? .opacity
+                            : .scale(scale: 0.96).combined(with: .opacity)
+                    )
+                    .zIndex(1)
+            }
+        }
+        .ignoresSafeArea(.container, edges: .bottom)
+        .allowsHitTesting(item != nil)
     }
 }

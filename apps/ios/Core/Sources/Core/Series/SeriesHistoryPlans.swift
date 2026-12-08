@@ -16,6 +16,14 @@ public enum HistoryEditMode: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    public var compactLabel: String {
+        switch self {
+        case .mark: "Tap marks"
+        case .upTo: "Up to here"
+        case .date: "Set a date"
+        }
+    }
+
     public var hint: String {
         switch self {
         case .mark: "Tap toggles · drag paints a run: start on unwatched marks, on watched unmarks"

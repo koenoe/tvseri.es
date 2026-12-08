@@ -2,11 +2,74 @@ import Core
 import SwiftUI
 import UIKit
 
+/// Pure geometry & spacing rules for `SearchOverlay` across all Duo poses and
+/// keyboard states. Keeping this out of the view body lets unit tests pin the
+/// bottom-bezel and keyboard clearances in every pose.
+nonisolated struct SearchOverlayLayout: Equatable {
+    let leading: CGFloat
+    let trailing: CGFloat
+    let top: CGFloat
+    let bottom: CGFloat
+    let maxCardHeight: CGFloat
+    let keyboardVisible: Bool
+
+    static func resolve(
+        container: CGRect,
+        safeArea: EdgeInsets,
+        keyboardEndFrame: CGRect,
+        pose: Pose,
+        kitWide: Bool,
+        leadingPane: CGFloat?,
+        leadingBarInset: CGFloat,
+        trailingBarInset: CGFloat
+    ) -> SearchOverlayLayout {
+        let keyboardOverlap = keyboardEndFrame.isEmpty
+            ? 0
+            : max(0, container.maxY - keyboardEndFrame.minY)
+        let keyboardVisible = keyboardOverlap > 120
+        let top = max(safeArea.top, Spacing.s8)
+
+        let bottom: CGFloat = if keyboardOverlap > 0 {
+            keyboardOverlap + Spacing.s8
+        } else if pose == .tall {
+            max(safeArea.bottom, Spacing.s8)
+        } else {
+            Spacing.s8
+        }
+
+        let maxCardHeight = max(140, container.height - top - bottom)
+
+        let leading: CGFloat = if kitWide, let leadingPane {
+            Spacing.page + leadingPane + Spacing.foldGap + Spacing.s8
+        } else if (pose == .closed && keyboardVisible) || pose == .tall {
+            Spacing.s8
+        } else {
+            max(Spacing.s8, leadingBarInset + Spacing.s8)
+        }
+
+        let trailing: CGFloat = if (pose == .closed && keyboardVisible) || pose == .tall {
+            Spacing.s8
+        } else {
+            max(Spacing.s8, trailingBarInset + Spacing.s8)
+        }
+
+        return SearchOverlayLayout(
+            leading: leading,
+            trailing: trailing,
+            top: top,
+            bottom: bottom,
+            maxCardHeight: maxCardHeight,
+            keyboardVisible: keyboardVisible
+        )
+    }
+}
+
 /// The Search overlay card (`Search-redesign.dc.html`):
 /// - Ground at 70% dims the live screen underneath; tapping it closes.
 /// - White card (`r22`, light scheme inside, Remote's `rk-*` palette) sits
-///   above the keyboard with the search pill and 44 pt Close circle at its
-///   foot so both stay under the thumb.
+///   above the keyboard (or 8 pt above the bottom bezel when the keyboard is
+///   down in Closed/Wide Duo) with the search pill and 44 pt Close circle at
+///   its foot so both stay under the thumb.
 /// - Closed: full width above the keyboard while typing (the keyboard covers
 ///   the vertical bar); once the keyboard lowers, stops 8 pt left of the
 ///   vertical bar without double-applying horizontal safe area insets.
@@ -30,29 +93,43 @@ struct SearchOverlay: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var fieldFocused: Bool
     @State private var dragOffset: CGFloat = 0
-    @State private var keyboardVisible = false
+    @State private var keyboardEndFrame: CGRect = .zero
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            Color(.ground)
-                .opacity(0.7)
-                .ignoresSafeArea()
-                .contentShape(.rect)
-                .onTapGesture { dismiss() }
-                .accessibilityAddTraits(.isButton)
-                .accessibilityLabel(Text(.searchClose))
+        GeometryReader { proxy in
+            let container = proxy.frame(in: .global)
+            let layout = SearchOverlayLayout.resolve(
+                container: container,
+                safeArea: proxy.safeAreaInsets,
+                keyboardEndFrame: keyboardEndFrame,
+                pose: pose,
+                kitWide: kitWide,
+                leadingPane: leadingPane,
+                leadingBarInset: leadingBarInset,
+                trailingBarInset: trailingBarInset
+            )
 
-            card
-                .frame(maxWidth: maxCardWidth)
-                .offset(y: max(0, dragOffset))
-                .gesture(canSwipeDown ? dismissDrag : nil)
-                .frame(maxWidth: .infinity, alignment: kitWide ? .trailing : .center)
-                .padding(.top, Spacing.s8)
-                .padding(.bottom, Spacing.s8)
-                .padding(.leading, leadingMargin)
-                .padding(.trailing, trailingMargin)
-                .ignoresSafeArea(.container, edges: .horizontal)
+            ZStack(alignment: .bottom) {
+                Color(.ground)
+                    .opacity(0.7)
+                    .contentShape(.rect)
+                    .onTapGesture { dismiss() }
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityLabel(Text(.searchClose))
+
+                card
+                    .frame(maxWidth: maxCardWidth, maxHeight: layout.maxCardHeight)
+                    .offset(y: max(0, dragOffset))
+                    .gesture(canSwipeDown ? dismissDrag : nil)
+                    .frame(maxWidth: .infinity, alignment: kitWide ? .trailing : .center)
+                    .padding(.top, layout.top)
+                    .padding(.bottom, layout.bottom)
+                    .padding(.leading, layout.leading)
+                    .padding(.trailing, layout.trailing)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         }
+        .ignoresSafeArea(.all)
         .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape) { dismiss() }
         .onAppear {
@@ -77,6 +154,7 @@ struct SearchOverlay: View {
             } else if !open {
                 fieldFocused = false
                 dragOffset = 0
+                keyboardEndFrame = .zero
             }
         }
         .onChange(of: search.session.query) { _, next in
@@ -84,47 +162,19 @@ struct SearchOverlay: View {
                 search.updateQuery(next, model: model)
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { note in
-            let height = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect)?.height ?? 0
-            let isOnscreen = height > 120
-            withAnimation(reduceMotion ? .none : .easeOut(duration: 0.22)) {
-                keyboardVisible = isOnscreen
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
+            let endFrame = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect) ?? .zero
+            let duration = (note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double) ?? 0.25
+            withAnimation(reduceMotion ? nil : .easeOut(duration: duration)) {
+                keyboardEndFrame = endFrame
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-            withAnimation(reduceMotion ? .none : .easeOut(duration: 0.22)) {
-                keyboardVisible = false
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { note in
+            let duration = (note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double) ?? 0.25
+            withAnimation(reduceMotion ? nil : .easeOut(duration: duration)) {
+                keyboardEndFrame = .zero
             }
         }
-    }
-
-    /// Open wide starts right of the fold (`leadingPane + page + foldGap + 8`)
-    /// so the card owns the right display cleanly and never crosses the fold.
-    private var leadingMargin: CGFloat {
-        if kitWide, let leadingPane {
-            return Spacing.page + leadingPane + Spacing.foldGap + Spacing.s8
-        }
-        if pose == .closed && keyboardVisible {
-            return Spacing.s8
-        }
-        if pose == .tall {
-            return Spacing.s8
-        }
-        return max(Spacing.s8, leadingBarInset + Spacing.s8)
-    }
-
-    /// Closed with keyboard up: the keyboard spans the full screen over the
-    /// vertical bar, so the card matches the keyboard width (8 pt inset).
-    /// Closed with keyboard down, or Open wide: stops cleanly 8 pt left of the
-    /// vertical bar (`trailingBarInset + 8`). Held tall: 8 pt full width.
-    private var trailingMargin: CGFloat {
-        if pose == .closed && keyboardVisible {
-            return Spacing.s8
-        }
-        if pose == .tall {
-            return Spacing.s8
-        }
-        return max(Spacing.s8, trailingBarInset + Spacing.s8)
     }
 
     private var maxCardWidth: CGFloat {

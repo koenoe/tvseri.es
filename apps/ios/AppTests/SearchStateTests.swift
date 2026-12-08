@@ -34,7 +34,7 @@ struct SearchStateTests {
     }
 
     @Test
-    func backToPriorStackDepthReopensSearchWithKeyboardDown() {
+    func openingRecentWithEmptyQueryDoesNotReopenSearchOnBack() {
         let state = makeState()
         state.open(focus: true)
         state.recordOpened(id: 136315, title: "The Bear", poster: "", year: "2022", from: .home, priorDepth: 0)
@@ -44,18 +44,37 @@ struct SearchStateTests {
         #expect(!state.isOpen)
 
         state.handleStackChange(tab: .home, depth: 0)
+        #expect(!state.isOpen)
+    }
+
+    @Test
+    func backToPriorStackDepthReopensSearchWithKeyboardFocusedForTypedQuery() {
+        let state = makeState()
+        let model = DemoServices.model(.signedOut)
+        state.open(focus: true)
+        state.updateQuery("bear", model: model)
+        state.recordOpened(id: 136315, title: "The Bear", poster: "", year: "2022", from: .home, priorDepth: 0)
+        #expect(!state.isOpen)
+
+        state.handleStackChange(tab: .home, depth: 1, model: model)
+        #expect(!state.isOpen)
+
+        state.handleStackChange(tab: .home, depth: 0, model: model)
         #expect(state.isOpen)
-        #expect(!state.shouldFocusOnOpen)
+        #expect(state.shouldFocusOnOpen)
+        #expect(state.query == "bear")
     }
 
     @Test
     func tabSwitchDropsReturnTarget() {
         let state = makeState()
+        let model = DemoServices.model(.signedOut)
         state.open(focus: true)
+        state.updateQuery("bear", model: model)
         state.recordOpened(id: 136315, title: "The Bear", poster: "", year: "2022", from: .home, priorDepth: 0)
         state.dropForTabSwitch()
 
-        state.handleStackChange(tab: .home, depth: 0)
+        state.handleStackChange(tab: .home, depth: 0, model: model)
         #expect(!state.isOpen)
     }
 }

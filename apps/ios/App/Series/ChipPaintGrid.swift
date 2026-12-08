@@ -35,14 +35,16 @@ struct ChipPaintGrid: View {
     let onCommit: (ChipPaintCommit) -> Void
     var onPaintingChange: ((Bool) -> Void)? = nil
 
+    @Environment(\.pose) private var pose
     @State private var frames: [Int: CGRect] = [:]
     @State private var run: ChipPaintRun?
     @State private var hapticStep = 0
 
     nonisolated private static let gridSpace = "tvseries.chipPaintGrid"
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: Spacing.s8), count: 5)
 
     var body: some View {
+        let tight = pose == .closed
+        let columns = Array(repeating: GridItem(.flexible(), spacing: tight ? Spacing.s6 : Spacing.s8), count: 5)
         let activePlan = run.flatMap {
             season.paintPlan(mode: mode, from: $0.from, to: $0.to, direction: $0.direction)
         }
@@ -51,7 +53,7 @@ struct ChipPaintGrid: View {
 
         VStack(alignment: .leading, spacing: Spacing.s8) {
             ZStack(alignment: .top) {
-                LazyVGrid(columns: columns, spacing: 14) {
+                LazyVGrid(columns: columns, spacing: tight ? 10 : 14) {
                     ForEach(Array(season.episodes.enumerated()), id: \.element.id) { index, episode in
                         let isNext = nextUp?.seasonNumber == season.seasonNumber
                             && nextUp?.episodeNumber == episode.episodeNumber
@@ -75,7 +77,8 @@ struct ChipPaintGrid: View {
                                 state: chipState,
                                 overlay: overlay,
                                 groundColor: groundColor,
-                                busy: busy
+                                busy: busy,
+                                tight: tight
                             )
                         }
                         .buttonStyle(.plain)

@@ -13,7 +13,9 @@ struct ShellView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var tab = AppTab.home
     @State private var youSection = YouSection.overview
-    @State private var sheet: ShellSheet?
+    @State private var settingsPresentation = DuoPresentationCoordinator<ShellSheet> { _, pose, _ in
+        pose == .closed ? .card : .sheet
+    }
     @State private var search = SearchState()
     @State private var homePath = NavigationPath()
     @State private var discoverPath = NavigationPath()
@@ -23,6 +25,7 @@ struct ShellView: View {
 
     var body: some View {
         let signedIn = model.phase == .signedIn
+        @Bindable var settingsPresentation = settingsPresentation
 
         ZStack {
             TabView(selection: tabSelection) {
@@ -49,11 +52,15 @@ struct ShellView: View {
                 }
                 if signedIn {
                     Tab(value: AppTab.you) {
-                        YouRoot(sheet: $sheet, section: $youSection, path: $youPath)
-                            .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
-                                guard tab == .you else { return }
-                                updateTabInsets(insets)
+                        YouRoot(section: $youSection, path: $youPath) {
+                            withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
+                                settingsPresentation.open(.settings)
                             }
+                        }
+                        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
+                            guard tab == .you else { return }
+                            updateTabInsets(insets)
+                        }
                     } label: {
                         Label(tab: .tabYou, glyph: AppTab.you.glyph, bold: bold)
                     }
@@ -73,7 +80,7 @@ struct ShellView: View {
                 }
             }
             .tabBarMinimizeBehavior(.onScrollDown)
-            .scrollDisabled(search.isOpen || (pose == .closed && sheet != nil))
+            .scrollDisabled(search.isOpen || settingsPresentation.cardTarget != nil)
             .environment(\.searchOverlayOpen, search.isOpen)
 
             if search.isOpen {
@@ -88,32 +95,30 @@ struct ShellView: View {
                 .zIndex(50)
             }
 
-            if pose == .closed {
-                ClosedBottomCard(
-                    item: sheet,
-                    sizing: { _ in .large },
-                    trailingBarInset: tabTrailingInset,
-                    onClose: {
-                        withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                            sheet = nil
-                        }
+            ClosedBottomCard(
+                item: settingsPresentation.cardTarget,
+                sizing: { _ in .large },
+                trailingBarInset: tabTrailingInset,
+                onClose: {
+                    withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
+                        settingsPresentation.close()
                     }
-                ) { _ in
-                    EmptyView()
-                } content: { _, _ in
-                    SettingsSheet {
-                        withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                            sheet = nil
-                        }
-                    }
-                } background: { _, _ in
-                    PanelMaterialFill()
                 }
-                .zIndex(40)
+            ) { _ in
+                EmptyView()
+            } content: { _, _ in
+                SettingsSheet {
+                    withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
+                        settingsPresentation.close()
+                    }
+                }
+            } background: { _, _ in
+                PanelMaterialFill()
             }
+            .zIndex(40)
         }
         .animation(reduceMotion ? .none : .snappy(duration: 0.24), value: search.isOpen)
-        .animation(reduceMotion ? .none : .snappy(duration: 0.28), value: sheet)
+        .animation(reduceMotion ? .none : .snappy(duration: 0.28), value: settingsPresentation.cardTarget)
         .sensoryFeedback(.selection, trigger: tab)
         .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.55), trigger: search.isOpen) { _, isOpen in isOpen }
         // Hardware keyboard ⌘K / ⌘F toggles Search (`Search-redesign.dc.html`).
@@ -126,27 +131,31 @@ struct ShellView: View {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
-        .sheet(item: nativeSheetBinding) { _ in
+        .sheet(item: $settingsPresentation.sheetTarget, onDismiss: {
+            settingsPresentation.onSheetDismissed()
+        }) { _ in
             SettingsSheet()
         }
         // Settings belongs to the signed-in member: it closes with the session.
-        // Preserve Settings sheet cleanly when rotating Tall <-> Wide; only close
-        // when crossing into/out of Closed Duo's inline ClosedBottomCard host.
+        // Preserve Settings cleanly when rotating Tall <-> Wide; hand off cleanly
+        // to `ClosedBottomCard` when folding into Closed Duo.
+        .onAppear { settingsPresentation.syncLayout(pose: pose, wide: false) }
         .onChange(of: model.phase) { _, phase in
             search.syncAuthScope(signedIn: phase == .signedIn)
             search.close()
             if phase != .signedIn {
-                sheet = nil
+                settingsPresentation.close()
                 if tab == .you {
                     tab = .home
                 }
             }
         }
-        .onChange(of: pose) { oldPose, newPose in
-            if (oldPose == .closed) != (newPose == .closed), sheet != nil {
-                sheet = nil
+        .onChange(of: pose) { _, nextPose in
+            withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
+                settingsPresentation.syncLayout(pose: nextPose, wide: false)
             }
         }
+        .onDisappear { settingsPresentation.cancelTasks() }
         .onChange(of: homePath.count) { _, depth in
             search.handleStackChange(tab: .home, depth: depth, model: model)
         }
@@ -219,23 +228,13 @@ struct ShellView: View {
 
     private var bold: Bool { legibility == .bold }
 
-    /// Native `.sheet` only when not Closed Duo (Closed Duo hosts Settings in
-    /// `ClosedBottomCard` so it stays clear of the right vertical tab bar).
-    private var nativeSheetBinding: Binding<ShellSheet?> {
-        Binding {
-            pose == .closed ? nil : sheet
-        } set: { next in
-            if pose != .closed { sheet = next }
-        }
-    }
-
     private var showsSignInError: Binding<Bool> {
         Binding { model.signInError != nil } set: { if !$0 { model.dismissSignInError() } }
     }
 
     /// Held until Settings has closed: one overlay at a time.
     private var showsNotice: Binding<Bool> {
-        Binding { model.notice != nil && sheet == nil } set: { if !$0 { model.dismissNotice() } }
+        Binding { model.notice != nil && settingsPresentation.activeTarget == nil } set: { if !$0 { model.dismissNotice() } }
     }
 }
 

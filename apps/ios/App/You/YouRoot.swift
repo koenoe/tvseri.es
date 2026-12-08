@@ -5,9 +5,9 @@ import SwiftUI
 /// top; signed in the member's page, with a gear for Settings top right (at
 /// the top of the vertical bar), as the Menu board approves.
 struct YouRoot: View {
-    @Binding var sheet: ShellSheet?
     private let externalSection: Binding<YouSection>?
     private let externalPath: Binding<NavigationPath>?
+    private let onOpenSettings: () -> Void
     @State private var localSection = YouSection.overview
     @State private var localPath = NavigationPath()
 
@@ -15,13 +15,13 @@ struct YouRoot: View {
     @Environment(\.legibilityWeight) private var legibility
 
     init(
-        sheet: Binding<ShellSheet?>,
         section: Binding<YouSection>? = nil,
-        path: Binding<NavigationPath>? = nil
+        path: Binding<NavigationPath>? = nil,
+        onOpenSettings: @escaping () -> Void = {}
     ) {
-        self._sheet = sheet
         self.externalSection = section
         self.externalPath = path
+        self.onOpenSettings = onOpenSettings
     }
 
     var body: some View {
@@ -33,7 +33,7 @@ struct YouRoot: View {
                 .toolbar {
                     if model.phase == .signedIn {
                         ToolbarItem(placement: .topBarTrailing) {
-                            Button { sheet = .settings } label: {
+                            Button(action: onOpenSettings) {
                                 Label(.settings, glyph: .settings22, bold: legibility == .bold)
                             }
                         }

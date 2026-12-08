@@ -679,18 +679,10 @@ struct ContinueWatchingSection: View {
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(.white.opacity(0.8))
                 Text("Your profile · \(count) in progress")
-                    .kitFont(.bodySm, weight: .medium)
                     .monospacedDigit()
-                    .foregroundStyle(.white.opacity(0.85))
-            }
-            .padding(.horizontal, Spacing.s16)
-            .frame(height: 40)
-            .background(.white.opacity(0.05), in: .capsule)
-            .overlay {
-                Capsule().strokeBorder(.white.opacity(0.18), lineWidth: 1)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.borderedCapsule(.md))
     }
 
     @ViewBuilder

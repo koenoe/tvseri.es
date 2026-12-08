@@ -86,6 +86,7 @@ struct SeriesBody: View {
                         }
                     }
                     .padding(.horizontal, Spacing.page)
+                    .padding(.top, pose == .closed ? Spacing.s8 : Spacing.s16)
                     if !series.recommendations.isEmpty {
                         RecommendationsRow(recommendations: series.recommendations)
                             .padding(.top, pose.sectionGap)

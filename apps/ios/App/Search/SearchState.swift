@@ -111,20 +111,21 @@ final class SearchState {
         session.recordRecent(id: id, title: title, poster: poster, year: year)
         // Snapshot the active query, then clear the active search session and
         // close the overlay while pushing the series detail screen.
+        let trimmed = snapshotQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         session.clear()
         isOpen = false
         shouldFocusOnOpen = false
-        returnTarget = (tab: tab, depth: priorDepth, query: snapshotQuery)
+        returnTarget = trimmed.isEmpty ? nil : (tab: tab, depth: priorDepth, query: snapshotQuery)
     }
 
-    /// Re-presents the search card (keyboard down) and restores any snapshotted
-    /// query when Back returns the user to the exact tab and stack depth from
-    /// which they opened a result.
+    /// Re-presents the search card with the keyboard focused and restores any
+    /// snapshotted non-empty query when Back returns the user to the exact tab
+    /// and stack depth from which they opened a result.
     func handleStackChange(tab: AppTab, depth: Int, model: AppModel? = nil) {
         guard let target = returnTarget, target.tab == tab, depth <= target.depth else { return }
         let snapshotQuery = target.query
         returnTarget = nil
-        shouldFocusOnOpen = false
+        shouldFocusOnOpen = true
         if !snapshotQuery.isEmpty, let model {
             session.updateQuery(snapshotQuery, model: model)
         }

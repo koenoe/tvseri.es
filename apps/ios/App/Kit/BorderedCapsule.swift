@@ -2,10 +2,12 @@ import SwiftUI
 import UIKit
 
 /// The bordered capsule inside content (web's `pill-outline`, Guide · Buttons):
-/// transparent at rest (`white/6` active, `white/12` pressed at 0.96) with a
-/// crisp 2 pt `white/25` border (`white/35` active), sharing `CapsuleSize` with
-/// `PrimaryCapsule` (lg 48, md 40, sm 36, xs 32). Disabled at 30%. Sizes under
-/// 44 keep a 44 pt hit target without growing their visual height.
+/// subtle frosted tint (`white/5` at rest, `white/11` active, `white/14` pressed
+/// at 0.96) with a crisp 1 pt `white/18` border (`white/30` active) and
+/// `white/85` label (`white` active), matching Continue watching's "Your profile"
+/// capsule across all Home and Series outline actions. Shares `CapsuleSize`
+/// with `PrimaryCapsule` (lg 48, md 40, sm 36, xs 32). Disabled at 30%. Sizes
+/// under 44 keep a 44 pt hit target without growing their visual height.
 struct BorderedCapsule: ButtonStyle {
     typealias Size = CapsuleSize
 
@@ -28,11 +30,11 @@ struct BorderedCapsule: ButtonStyle {
         let minHeight = UIFontMetrics(forTextStyle: size.textStyle.uiKit)
             .scaledValue(for: size.height, compatibleWith: traits)
         let reach = max(0, (44 - minHeight) / 2)
-        let fillOpacity: Double = configuration.isPressed ? 0.12 : (active ? 0.06 : 0)
+        let fillOpacity: Double = configuration.isPressed ? 0.14 : (active ? 0.11 : 0.05)
         configuration.label
             .kitFont(size.font, weight: .medium)
             .lineLimit(1)
-            .foregroundStyle(.white)
+            .foregroundStyle(.white.opacity(active ? 1 : 0.85))
             .padding(.leading, leadingIcon ? size.iconPadding : size.padding)
             .padding(.trailing, size.padding)
             .frame(
@@ -42,7 +44,7 @@ struct BorderedCapsule: ButtonStyle {
                 maxHeight: fullWidth ? .infinity : nil
             )
             .background(.white.opacity(fillOpacity), in: .capsule)
-            .overlay(Capsule().strokeBorder(.white.opacity(active ? 0.35 : 0.25), lineWidth: 2))
+            .overlay(Capsule().strokeBorder(.white.opacity(active ? 0.30 : 0.18), lineWidth: 1))
             .padding(.vertical, reach)
             .contentShape(.rect)
             .padding(.vertical, -reach)

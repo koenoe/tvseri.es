@@ -136,9 +136,6 @@ struct WatchHistorySheet: View {
                     sheetBody(ground: ground)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .background {
-                    ground.ignoresSafeArea()
-                }
             }
         }
         .preferredColorScheme(.dark)
@@ -208,7 +205,7 @@ struct WatchHistorySheet: View {
             }
         }
         .frame(height: 52)
-        .padding(.horizontal, Spacing.s20)
+        .padding(.horizontal, pose == .closed ? Spacing.s12 : Spacing.s20)
         .padding(.top, closedCardDrag != nil ? Spacing.s20 : Spacing.s12)
         .padding(.bottom, Spacing.s4)
         .contentShape(.rect)
@@ -221,6 +218,14 @@ struct WatchHistorySheet: View {
                     closedCardDrag?.onEnded(value.translation.height, value.predictedEndTranslation.height)
                 }
         )
+    }
+
+    private var horizontalPadding: CGFloat {
+        pose == .closed ? Spacing.s12 : Spacing.page
+    }
+
+    private var cardInnerHorizontalPadding: CGFloat {
+        pose == .closed ? Spacing.s12 : Spacing.s16
     }
 
     // MARK: - Top progress, whole-series bar, and mode strip (web `SheetTop.tsx`)
@@ -251,18 +256,33 @@ struct WatchHistorySheet: View {
 
         return VStack(alignment: .leading, spacing: Spacing.s8) {
             HStack(spacing: Spacing.s8) {
-                HStack(spacing: 0) {
-                    Text(resolvedSeries.title)
-                        .kitFont(.bodySm, weight: .semibold)
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                    Text(verbatim: " · \(history.watchedCount) of \(history.airedCount) watched")
-                        .kitFont(.meta)
-                        .monospacedDigit()
-                        .foregroundStyle(.white.opacity(0.6))
-                        .lineLimit(1)
+                if pose == .closed {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(resolvedSeries.title)
+                            .kitFont(.bodySm, weight: .semibold)
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                        Text(verbatim: "\(history.watchedCount) of \(history.airedCount) watched")
+                            .kitFont(.meta)
+                            .monospacedDigit()
+                            .foregroundStyle(.white.opacity(0.6))
+                            .lineLimit(1)
+                    }
+                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                } else {
+                    HStack(spacing: 0) {
+                        Text(resolvedSeries.title)
+                            .kitFont(.bodySm, weight: .semibold)
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                        Text(verbatim: " · \(history.watchedCount) of \(history.airedCount) watched")
+                            .kitFont(.meta)
+                            .monospacedDigit()
+                            .foregroundStyle(.white.opacity(0.6))
+                            .lineLimit(1)
+                    }
+                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
 
                 Button {
                     withAnimation(.snappy(duration: 0.25)) {
@@ -350,7 +370,7 @@ struct WatchHistorySheet: View {
                 .transition(.opacity)
             }
         }
-        .padding(.horizontal, Spacing.s16)
+        .padding(.horizontal, cardInnerHorizontalPadding)
         .padding(.vertical, Spacing.s8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 16))
@@ -385,7 +405,7 @@ struct WatchHistorySheet: View {
             if pose == .closed {
                 Picker("Edit mode", selection: $mode) {
                     ForEach(HistoryEditMode.allCases) { item in
-                        Text(item.label).tag(item)
+                        Text(item.compactLabel).tag(item)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -453,7 +473,7 @@ struct WatchHistorySheet: View {
                     Ghost(shape: Capsule()).frame(width: pose == .closed ? 80 : 126, height: 32)
                 }
                 .frame(minHeight: 44)
-                .padding(.horizontal, Spacing.s16)
+                .padding(.horizontal, cardInnerHorizontalPadding)
                 .padding(.vertical, Spacing.s8)
                 .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 16))
                 .ghostPulse()
@@ -486,15 +506,25 @@ struct WatchHistorySheet: View {
                     }
                 }
             }
-            .padding(.horizontal, Spacing.page)
+            .padding(.horizontal, horizontalPadding)
             .padding(.top, Spacing.s12)
             .padding(.bottom, Spacing.s48)
         }
         .scrollIndicators(.hidden)
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > 12
+        } action: { _, scrolled in
+            if scrolled {
+                closedCardDrag?.onExpand?()
+            }
+        }
     }
 
     private func seasonCardGhost(name: String) -> some View {
-        let chipColumns = Array(repeating: GridItem(.flexible(), spacing: Spacing.s8), count: 5)
+        let chipColumns = Array(
+            repeating: GridItem(.flexible(), spacing: pose == .closed ? Spacing.s6 : Spacing.s8),
+            count: 5
+        )
         return VStack(alignment: .leading, spacing: Spacing.s8) {
             HStack(spacing: Spacing.s8) {
                 Text(name)
@@ -507,7 +537,7 @@ struct WatchHistorySheet: View {
             }
             .frame(minHeight: 44)
 
-            LazyVGrid(columns: chipColumns, spacing: Spacing.s8) {
+            LazyVGrid(columns: chipColumns, spacing: pose == .closed ? Spacing.s6 : Spacing.s8) {
                 ForEach(0..<10, id: \.self) { _ in
                     Ghost(shape: RoundedRectangle(cornerRadius: 9))
                         .frame(height: 30)
@@ -516,7 +546,7 @@ struct WatchHistorySheet: View {
             .padding(.vertical, Spacing.s6)
         }
         .padding(.top, Spacing.s8)
-        .padding(.horizontal, Spacing.s16)
+        .padding(.horizontal, cardInnerHorizontalPadding)
         .padding(.bottom, Spacing.s16)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 16))
@@ -578,12 +608,19 @@ struct WatchHistorySheet: View {
                         neverAskNote
                     }
                 }
-                .padding(.horizontal, Spacing.page)
+                .padding(.horizontal, horizontalPadding)
                 .padding(.top, Spacing.s12)
                 .padding(.bottom, Spacing.s48)
             }
             .scrollIndicators(.hidden)
             .scrollDisabled(isPainting)
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.contentOffset.y + geometry.contentInsets.top > 12
+            } action: { _, scrolled in
+                if scrolled {
+                    closedCardDrag?.onExpand?()
+                }
+            }
             .onAppear {
                 if let initialSeason,
                    initialSeason != history.seasons.first?.seasonNumber {
@@ -831,7 +868,7 @@ struct WatchHistorySheet: View {
             }
         }
         .padding(.top, Spacing.s8)
-        .padding(.horizontal, Spacing.s16)
+        .padding(.horizontal, cardInnerHorizontalPadding)
         .padding(.bottom, Spacing.s16)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 16))

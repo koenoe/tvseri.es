@@ -74,22 +74,151 @@ struct RemoteContent: View {
     }
 }
 
-/// Open wide, the Remote opens beside the bar's ⋯ as a floating 336 pt white
-/// card (`Show · Remote`, open wide; web's `RemotePanel` popover): `r16`, 8 in,
-/// compact `popover` density (88 pt keys, 112 × 63 still, `r8` corners), no
-/// title and no Close; tapping outside or tapping ⋯ again morphs it straight
-/// back into the ⋯ button.
-struct RemotePopoverOverlay: View {
-    let series: Series
-    var page: SeriesPage? = nil
+/// Computed container-local placement and morph transition anchor for
+/// `RemotePopoverOverlay`. Supports both right-edge toolbar buttons (vertical
+/// bar Chrome) and in-content `⋯` buttons (e.g. `UpNextCard` / `InProgressRow`).
+nonisolated struct RemotePopoverPlacement: Equatable {
+    let cardOrigin: CGPoint
+    let anchor: UnitPoint
+    let pull: CGSize
+
+    static func resolve(
+        container: CGRect,
+        anchorFrame: CGRect,
+        cardWidth: CGFloat,
+        cardHeight: CGFloat
+    ) -> RemotePopoverPlacement {
+        let isToolbarAnchor = anchorFrame.isEmpty || anchorFrame.midX >= container.maxX - 8
+        if isToolbarAnchor {
+            return resolveToolbarAnchor(
+                container: container,
+                anchorFrame: anchorFrame,
+                cardWidth: cardWidth,
+                cardHeight: cardHeight
+            )
+        }
+        return resolveContentAnchor(
+            container: container,
+            anchorFrame: anchorFrame,
+            cardWidth: cardWidth,
+            cardHeight: cardHeight
+        )
+    }
+
+    private static func resolveToolbarAnchor(
+        container: CGRect,
+        anchorFrame: CGRect,
+        cardWidth: CGFloat,
+        cardHeight: CGFloat
+    ) -> RemotePopoverPlacement {
+        let x = max(Spacing.s12, container.width - cardWidth - Spacing.s12)
+        let buttonMidY = anchorFrame.isEmpty
+            ? container.height * 0.46
+            : anchorFrame.midY - container.minY
+        let maxTop = max(Spacing.s12, container.height - cardHeight - Spacing.s16)
+        let y = min(max(Spacing.s12, buttonMidY - cardHeight / 2), maxTop)
+
+        let anchorY: CGFloat = if cardHeight > 0 {
+            min(max((buttonMidY - y) / cardHeight, 0.08), 0.92)
+        } else {
+            0.5
+        }
+
+        let pullX: CGFloat
+        if anchorFrame.isEmpty {
+            pullX = 48
+        } else {
+            let cardMaxX = container.maxX - Spacing.s12
+            let collapsedHalfWidth = (cardWidth * RemoteMorphTransition.scaleX) / 2
+            let raw = anchorFrame.midX - (cardMaxX - collapsedHalfWidth)
+            pullX = min(max(raw, 24), 84)
+        }
+
+        let pullY: CGFloat
+        if anchorFrame.isEmpty || cardHeight <= 0 {
+            pullY = 0
+        } else {
+            let anchorPointY = y + cardHeight * anchorY
+            pullY = min(max(buttonMidY - anchorPointY, -48), 48)
+        }
+
+        return RemotePopoverPlacement(
+            cardOrigin: CGPoint(x: x, y: y),
+            anchor: UnitPoint(x: 1, y: anchorY),
+            pull: CGSize(width: pullX, height: pullY)
+        )
+    }
+
+    private static func resolveContentAnchor(
+        container: CGRect,
+        anchorFrame: CGRect,
+        cardWidth: CGFloat,
+        cardHeight: CGFloat
+    ) -> RemotePopoverPlacement {
+        let buttonLocalX = anchorFrame.midX - container.minX
+        let buttonLocalY = anchorFrame.midY - container.minY
+
+        let minX = Spacing.s12
+        let maxX = max(minX, container.width - cardWidth - Spacing.s12)
+        let idealX = (anchorFrame.maxX - container.minX) - cardWidth
+        let x = min(max(minX, idealX), maxX)
+
+        let minTop = Spacing.s12
+        let maxTop = max(minTop, container.height - cardHeight - Spacing.s16)
+        let belowY = (anchorFrame.maxY - container.minY) + Spacing.s8
+        let aboveY = (anchorFrame.minY - container.minY) - Spacing.s8 - cardHeight
+
+        let y: CGFloat = if belowY <= maxTop {
+            max(minTop, belowY)
+        } else if aboveY >= minTop {
+            min(aboveY, maxTop)
+        } else {
+            min(max(minTop, buttonLocalY - cardHeight / 2), maxTop)
+        }
+
+        let anchorX: CGFloat = if cardWidth > 0 {
+            min(max((buttonLocalX - x) / cardWidth, 0.08), 0.92)
+        } else {
+            0.85
+        }
+        let anchorY: CGFloat = if cardHeight > 0 {
+            min(max((buttonLocalY - y) / cardHeight, 0.04), 0.96)
+        } else {
+            0.1
+        }
+
+        let anchorPointX = x + cardWidth * anchorX
+        let anchorPointY = y + cardHeight * anchorY
+        let pullX = min(max(buttonLocalX - anchorPointX, -64), 64)
+        let pullY = min(max(buttonLocalY - anchorPointY, -64), 64)
+
+        return RemotePopoverPlacement(
+            cardOrigin: CGPoint(x: x, y: y),
+            anchor: UnitPoint(x: anchorX, y: anchorY),
+            pull: CGSize(width: pullX, height: pullY)
+        )
+    }
+}
+
+/// Open wide, the Remote opens beside the tapped `⋯` button (either the
+/// right toolbar `⋯` or an in-content `⋯` such as Continue Watching) as a
+/// floating 336 pt white card (`Show · Remote`, open wide; web's `RemotePanel`
+/// popover): `r16`, 8 in, compact `popover` density, no title and no Close;
+/// tapping outside or tapping `⋯` again morphs it straight back into the
+/// button. Kept continuously mounted via `item` so insertion and removal morphs
+/// always run cleanly.
+struct RemotePopoverOverlay<Item: Equatable>: View {
+    let item: Item?
+    let series: (Item) -> Series
+    var page: (Item) -> SeriesPage? = { _ in nil }
     var toast: ToastCenter? = nil
-    let isPresented: Bool
-    var anchorFrame: CGRect = .zero
-    var onOpenHistory: (() -> Void)? = nil
+    var anchorFrame: (Item) -> CGRect = { _ in .zero }
+    var onOpenHistory: ((Item) -> Void)? = nil
     let onClose: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var cardHeight: CGFloat = 200
+    @State private var cardHeight: CGFloat = 240
+    @State private var lastAnchorFrame: CGRect = .zero
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Spacing.s16)
@@ -99,18 +228,23 @@ struct RemotePopoverOverlay: View {
             let maxCardHeight = max(220, proxy.size.height - Spacing.s12 - Spacing.s16)
             let cardWidth = min(RemoteMetrics.popoverWidth, max(240, proxy.size.width - Spacing.s24))
             let effectiveHeight = min(cardHeight, maxCardHeight)
-            let topOffset = resolvedTop(in: container, cardHeight: effectiveHeight)
-            let anchorY = resolvedAnchorY(topOffset: topOffset, cardHeight: effectiveHeight, containerMinY: container.minY)
-            let pullX = resolvedPullX(in: container, cardWidth: cardWidth)
-            let pullY = resolvedPullY(topOffset: topOffset, cardHeight: effectiveHeight, anchorY: anchorY, containerMinY: container.minY)
+            let resolvedAnchor = item.map(anchorFrame) ?? lastAnchorFrame
+            let placement = RemotePopoverPlacement.resolve(
+                container: container,
+                anchorFrame: resolvedAnchor,
+                cardWidth: cardWidth,
+                cardHeight: effectiveHeight
+            )
             let morph = RemoteMorphTransition(
-                anchor: UnitPoint(x: 1, y: anchorY),
-                pullX: pullX,
-                pullY: pullY
+                origin: placement.cardOrigin,
+                anchor: placement.anchor,
+                pullX: placement.pull.width,
+                pullY: placement.pull.height,
+                reduceMotion: reduceMotion
             )
 
-            ZStack(alignment: .topTrailing) {
-                if isPresented {
+            ZStack(alignment: .topLeading) {
+                if item != nil {
                     Color.black.opacity(0.16)
                         .ignoresSafeArea()
                         .contentShape(.rect)
@@ -120,13 +254,13 @@ struct RemotePopoverOverlay: View {
                         .zIndex(0)
                 }
 
-                ZStack(alignment: .topTrailing) {
-                    if isPresented {
+                ZStack(alignment: .topLeading) {
+                    if let item {
                         let content = RemoteContent(
-                            series: series,
-                            page: page,
+                            series: series(item),
+                            page: page(item),
                             toast: toast,
-                            onOpenHistory: onOpenHistory,
+                            onOpenHistory: onOpenHistory.map { open in { open(item) } },
                             onClose: onClose
                         )
                         .padding(Spacing.s8)
@@ -157,49 +291,20 @@ struct RemotePopoverOverlay: View {
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardHeight = $0 }
                         .accessibilityAddTraits(.isModal)
                         .accessibilityAction(.escape) { onClose() }
-                        .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(morph))
+                        .transition(AnyTransition(morph))
                     }
                 }
-                .padding(.top, topOffset)
-                .padding(.trailing, Spacing.s12)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .zIndex(1)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .allowsHitTesting(isPresented)
-    }
-
-    private func resolvedTop(in container: CGRect, cardHeight: CGFloat) -> CGFloat {
-        let buttonMidY = anchorFrame.isEmpty
-            ? container.height * 0.46
-            : anchorFrame.midY - container.minY
-        let ideal = buttonMidY - cardHeight / 2
-        let maxTop = max(Spacing.s12, container.height - cardHeight - Spacing.s16)
-        return min(max(Spacing.s12, ideal), maxTop)
-    }
-
-    private func resolvedAnchorY(topOffset: CGFloat, cardHeight: CGFloat, containerMinY: CGFloat) -> CGFloat {
-        guard cardHeight > 0 else { return 0.5 }
-        let buttonY = anchorFrame.isEmpty
-            ? topOffset + cardHeight / 2
-            : anchorFrame.midY - containerMinY
-        let fraction = (buttonY - topOffset) / cardHeight
-        return min(max(fraction, 0.08), 0.92)
-    }
-
-    private func resolvedPullX(in container: CGRect, cardWidth: CGFloat) -> CGFloat {
-        guard !anchorFrame.isEmpty else { return 48 }
-        let cardMaxX = container.maxX - Spacing.s12
-        let collapsedHalfWidth = (cardWidth * RemoteMorphTransition.scaleX) / 2
-        let raw = anchorFrame.midX - (cardMaxX - collapsedHalfWidth)
-        return min(max(raw, 24), 84)
-    }
-
-    private func resolvedPullY(topOffset: CGFloat, cardHeight: CGFloat, anchorY: CGFloat, containerMinY: CGFloat) -> CGFloat {
-        guard !anchorFrame.isEmpty, cardHeight > 0 else { return 0 }
-        let buttonY = anchorFrame.midY - containerMinY
-        let anchorPointY = topOffset + cardHeight * anchorY
-        return min(max(buttonY - anchorPointY, -48), 48)
+        .allowsHitTesting(item != nil)
+        .onChange(of: item) { _, next in
+            if let next {
+                lastAnchorFrame = anchorFrame(next)
+            }
+        }
     }
 }
 
@@ -207,19 +312,24 @@ private struct RemoteMorphTransition: Transition {
     static let scaleX: CGFloat = 0.14
     static let scaleY: CGFloat = 0.18
 
+    let origin: CGPoint
     let anchor: UnitPoint
     let pullX: CGFloat
     let pullY: CGFloat
+    let reduceMotion: Bool
 
     func body(content: Content, phase: TransitionPhase) -> some View {
         let active = phase.isIdentity
         content
             .scaleEffect(
-                x: active ? 1 : Self.scaleX,
-                y: active ? 1 : Self.scaleY,
+                x: (active || reduceMotion) ? 1 : Self.scaleX,
+                y: (active || reduceMotion) ? 1 : Self.scaleY,
                 anchor: anchor
             )
-            .offset(x: active ? 0 : pullX, y: active ? 0 : pullY)
+            .offset(
+                x: origin.x + ((active || reduceMotion) ? 0 : pullX),
+                y: origin.y + ((active || reduceMotion) ? 0 : pullY)
+            )
             .opacity(active ? 1 : 0)
     }
 }

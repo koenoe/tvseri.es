@@ -45,6 +45,7 @@ struct CreditsPanelBody: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
+    @Environment(\.closedCardDrag) private var closedCardDrag
     @State private var credits: Credits?
     @State private var failed = false
     @State private var scrolled = false
@@ -102,6 +103,9 @@ struct CreditsPanelBody: View {
             geometry.contentOffset.y + geometry.contentInsets.top > 4
         } action: { _, isScrolled in
             scrolled = isScrolled
+            if isScrolled {
+                closedCardDrag?.onExpand?()
+            }
         }
         .scrollIndicators(.hidden)
         .task { await load() }

@@ -10,33 +10,14 @@ import SwiftUI
 ///   `storyline`, `remote`, `episode`) shares `ClosedBottomCard`, clearing the
 ///   right vertical tab bar consistently.
 struct SeriesInspector: View {
-    enum Panel: Equatable {
-        case credits
-        case storyline
-        case circle
-        case upTo
-        case season
-        case remote
-        case episode(Episode.Ref)
-        case history(season: Int?)
-
-        var isEpisode: Bool {
-            if case .episode = self { return true }
-            return false
-        }
-
-        var isFullModal: Bool {
-            switch self {
-            case .episode, .history: true
-            default: false
-            }
-        }
+    private struct WideHistoryItem: Equatable {
+        let season: Int?
     }
 
     let page: SeriesPage
     let series: Series
     let toast: ToastCenter
-    let panel: Panel?
+    let panel: SeriesSheet?
     /// Measured `.global` frame of the `⋯` toolbar button so Open Wide's
     /// floating Remote card morphs directly out of (and back into) it.
     var remoteAnchor: CGRect = .zero
@@ -58,12 +39,12 @@ struct SeriesInspector: View {
         ZStack {
             if kitWide {
                 RemotePopoverOverlay(
-                    series: series,
-                    page: page,
+                    item: panel == .remote ? SeriesSheet.remote : nil,
+                    series: { _ in series },
+                    page: { _ in page },
                     toast: toast,
-                    isPresented: panel == .remote,
-                    anchorFrame: remoteAnchor,
-                    onOpenHistory: { onOpenHistory(nil) },
+                    anchorFrame: { _ in remoteAnchor },
+                    onOpenHistory: { _ in onOpenHistory(nil) },
                     onClose: onClose
                 )
                 .zIndex(2)
@@ -74,7 +55,7 @@ struct SeriesInspector: View {
                 wideHistoryOverlay
                     .zIndex(4)
 
-                let inspectorPanel: Panel? = if let panel, panel != .remote, !panel.isFullModal { panel } else { nil }
+                let inspectorPanel: SeriesSheet? = if let panel, panel != .remote, !panel.isFullModal { panel } else { nil }
                 if inspectorPanel != nil {
                     // Dim and block interaction on the left show screen while
                     // the right-pane inspector is open; tapping outside closes.
@@ -112,112 +93,52 @@ struct SeriesInspector: View {
         }
     }
 
-    // MARK: - Open Wide Episode (full-width bar-clearing modal, no swipe-down)
+    // MARK: - Open Wide Episode & History (full-width bar-clearing modals)
 
     @ViewBuilder
     private var wideEpisodeOverlay: some View {
         let episodeRef: Episode.Ref? = if case let .episode(ref) = panel { ref } else { nil }
-        let shape = RoundedRectangle(cornerRadius: 34)
-
-        ZStack {
-            if episodeRef != nil {
-                Color.black.opacity(0.36)
-                    .ignoresSafeArea()
-                    .contentShape(.rect)
-                    .onTapGesture { onClose() }
-                    .accessibilityHidden(true)
-                    .transition(.opacity)
-                    .zIndex(0)
-            }
-
-            if let episodeRef {
-                EpisodeSheet(
-                    series: series,
-                    start: episodeRef,
-                    startWithDatePicker: episodeStartWithDate,
-                    page: page,
-                    toast: toast,
-                    onStep: onEpisodeStep,
-                    onOpenHistory: { onOpenHistory($0) },
-                    onClose: onClose
-                )
-                .background { Color(ink: series.art.backdropColor) }
-                    .overlay {
-                        shape.strokeBorder(.white.opacity(0.18), lineWidth: 0.5)
-                            .allowsHitTesting(false)
-                    }
-                    .clipShape(shape)
-                    .shadow(color: .black.opacity(0.42), radius: 28, y: 12)
-                    .padding(Spacing.s8)
-                    .accessibilityAddTraits(.isModal)
-                    .accessibilityAction(.escape) { onClose() }
-                    .transition(
-                        reduceMotion
-                            ? .opacity
-                            : .scale(scale: 0.96).combined(with: .opacity)
-                    )
-                    .zIndex(1)
-            }
+        WideModalOverlay(item: episodeRef, onClose: onClose) { ref in
+            EpisodeSheet(
+                series: series,
+                start: ref,
+                startWithDatePicker: episodeStartWithDate,
+                page: page,
+                toast: toast,
+                onStep: onEpisodeStep,
+                onOpenHistory: { onOpenHistory($0) },
+                onClose: onClose
+            )
+        } background: { _ in
+            Color(ink: series.art.backdropColor)
         }
-        .ignoresSafeArea(.container, edges: .bottom)
-        .allowsHitTesting(episodeRef != nil)
     }
-
-    // MARK: - Open Wide History (full-width bar-clearing modal keeping right tab bar)
 
     @ViewBuilder
     private var wideHistoryOverlay: some View {
-        let historyTarget: (hasHistory: Bool, season: Int?) = if case let .history(season) = panel {
-            (true, season)
+        let historyItem: WideHistoryItem? = if case let .history(season) = panel {
+            WideHistoryItem(season: season)
         } else {
-            (false, nil)
+            nil
         }
         let ground = Color(ink: series.art.backdropColor).mix(with: .white, by: 0.03, in: .device)
-        let shape = RoundedRectangle(cornerRadius: 34)
-
-        ZStack {
-            if historyTarget.hasHistory {
-                Color.black.opacity(0.36)
-                    .ignoresSafeArea()
-                    .contentShape(.rect)
-                    .onTapGesture { onClose() }
-                    .accessibilityHidden(true)
-                    .transition(.opacity)
-                    .zIndex(0)
-
-                WatchHistorySheet(
-                    page: page,
-                    series: series,
-                    initialSeason: historyTarget.season,
-                    toast: toast,
-                    asSheet: false,
-                    onClose: onClose
-                )
-                .background { ground }
-                .overlay {
-                    shape.strokeBorder(.white.opacity(0.18), lineWidth: 0.5)
-                        .allowsHitTesting(false)
-                }
-                .clipShape(shape)
-                .shadow(color: .black.opacity(0.42), radius: 28, y: 12)
-                .padding(Spacing.s8)
-                .accessibilityAddTraits(.isModal)
-                .accessibilityAction(.escape) { onClose() }
-                .transition(
-                    reduceMotion
-                        ? .opacity
-                        : .scale(scale: 0.96).combined(with: .opacity)
-                )
-                .zIndex(1)
-            }
+        WideModalOverlay(item: historyItem, onClose: onClose) { target in
+            WatchHistorySheet(
+                page: page,
+                series: series,
+                initialSeason: target.season,
+                toast: toast,
+                asSheet: false,
+                onClose: onClose
+            )
+        } background: { _ in
+            ground
         }
-        .ignoresSafeArea(.container, edges: .bottom)
-        .allowsHitTesting(historyTarget.hasHistory)
     }
 
     // MARK: - Open Wide (right-pane inspector starting right of the fold)
 
-    private func wideInspector(_ panel: Panel) -> some View {
+    private func wideInspector(_ panel: SeriesSheet) -> some View {
         HStack(spacing: 0) {
             Color.clear
                 .frame(width: leftClearance)
@@ -266,7 +187,7 @@ struct SeriesInspector: View {
         return Spacing.page + leadingPane + Spacing.foldGap
     }
 
-    private func widePanelBody(_ panel: Panel) -> some View {
+    private func widePanelBody(_ panel: SeriesSheet) -> some View {
         VStack(spacing: 0) {
             header(for: panel, showSubtitle: true)
             Rectangle()
@@ -294,9 +215,9 @@ struct SeriesInspector: View {
             item: panel,
             sizing: { panel in
                 switch panel {
-                case .credits, .circle: .expandable
+                case .credits, .circle, .history: .expandable
                 case .storyline, .remote, .upTo, .season: .fit
-                case .episode, .history: .large
+                case .episode: .large
                 }
             },
             lightSurface: { $0 == .remote },
@@ -324,7 +245,13 @@ struct SeriesInspector: View {
             case .episode:
                 Color(ink: series.art.backdropColor)
             case .history:
-                Color(ink: series.art.backdropColor).mix(with: .white, by: 0.03, in: .device)
+                ZStack {
+                    PanelMaterialFill()
+                    Color(ink: series.art.backdropColor)
+                        .mix(with: .white, by: 0.03, in: .device)
+                        .opacity(expanded ? 1 : 0)
+                }
+                .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: expanded)
             case .remote:
                 Color.white
             case .credits, .circle:
@@ -341,7 +268,7 @@ struct SeriesInspector: View {
     }
 
     @ViewBuilder
-    private func closedContent(_ panel: Panel, maxHeight: CGFloat) -> some View {
+    private func closedContent(_ panel: SeriesSheet, maxHeight: CGFloat) -> some View {
         switch panel {
         case .credits:
             CreditsPanelBody(series: series, inInspector: false) { count in
@@ -451,7 +378,7 @@ struct SeriesInspector: View {
     }
 
     @ViewBuilder
-    private func panelContent(_ panel: Panel, inInspector: Bool) -> some View {
+    private func panelContent(_ panel: SeriesSheet, inInspector: Bool) -> some View {
         switch panel {
         case .credits:
             CreditsPanelBody(series: series, inInspector: inInspector) { count in
@@ -496,7 +423,7 @@ struct SeriesInspector: View {
     /// Matches Apple HIG & `DESIGN.md`: leading 44 pt glass Close circle
     /// (matching `SheetClose` and the system Back button) with centred SF
     /// inline title and optional open-wide subtitle.
-    private func header(for panel: Panel, showSubtitle: Bool, lightSurface: Bool = false) -> some View {
+    private func header(for panel: SeriesSheet, showSubtitle: Bool, lightSurface: Bool = false) -> some View {
         let subtitle = subtitle(for: panel)
         return ZStack {
             VStack(spacing: Spacing.s2) {
@@ -522,7 +449,7 @@ struct SeriesInspector: View {
         .frame(height: lightSurface ? 56 : 60)
     }
 
-    private func headerTitle(for panel: Panel) -> String {
+    private func headerTitle(for panel: SeriesSheet) -> String {
         switch panel {
         case .credits: String(localized: .allCastAndCrew)
         case .storyline: String(localized: .synopsis)
@@ -533,7 +460,7 @@ struct SeriesInspector: View {
         }
     }
 
-    private func subtitle(for panel: Panel) -> String {
+    private func subtitle(for panel: SeriesSheet) -> String {
         switch panel {
         case .credits:
             if let creditsCount, !creditsCount.isEmpty {

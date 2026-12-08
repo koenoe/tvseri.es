@@ -89,14 +89,15 @@ struct SeriesHero: View {
     }
 }
 
-/// The hero's words, in the web's order, 12 apart (the boards' hero block):
-/// title art, the meta line, the progress line, the Seen-before prompt, the
-/// description, the IMDb rating beside the circles. Open wide the title, meta
-/// line and actions keep the left page; the progress line and Seen-before card
-/// span up to 730 pt (so the progress facts sit beside the bar and the prompt
-/// sits on one row, matching web production) and the description spans up to
-/// 973 pt (`HERO_DESCRIPTION`). Closed and held tall everything spans the
-/// column.
+/// The hero's words, in the web's order with web's vertical rhythm
+/// (`heroLayout.ts` + `frames.ts`): title art, meta row (16/24 below),
+/// progress line (16/20 below), optional Circle row & Seen-before prompt
+/// (20/24), description (20/24), and IMDb rating beside the circles (20/24).
+/// Open wide the title, meta line and actions keep the left page; the progress
+/// line and Seen-before card span up to 730 pt (so the progress facts sit
+/// beside the bar and the prompt sits on one row, matching web production) and
+/// the description spans up to 973 pt (`HERO_DESCRIPTION`). Closed and held
+/// tall everything spans the column.
 private struct HeroBlock: View {
     let series: Series
     let me: SeriesMe?
@@ -124,11 +125,16 @@ private struct HeroBlock: View {
     var body: some View {
         let signedIn = model.phase == .signedIn
         let showsPromptCard = signedIn && (me?.askFirstTracking == true) && series.prompt != nil
+        let compact = pose == .closed
+        let metaTop = compact ? Spacing.s16 : Spacing.s24
+        let progressTop = compact ? Spacing.s16 : Spacing.s20
+        let blockTop = compact ? Spacing.s20 : Spacing.s24
 
-        VStack(alignment: .leading, spacing: Spacing.s12) {
+        VStack(alignment: .leading, spacing: 0) {
             Group {
                 TitleTreatment(series: series)
                 HeroMetaRow(series: series, provider: signedIn ? (me?.provider ?? series.provider) : series.provider)
+                    .padding(.top, metaTop)
             }
             .frame(maxWidth: blockWidth, alignment: .leading)
 
@@ -143,11 +149,13 @@ private struct HeroBlock: View {
                     }
                 }
                 .frame(minHeight: 44, alignment: .leading)
+                .padding(.top, progressTop)
                 .frame(maxWidth: promptWidth, alignment: .leading)
             } else if signedIn, let progress = me?.progress {
                 ProgressLine(signedOut: series.progress, signedIn: progress) {
                     onOpenHistory?()
                 }
+                .padding(.top, progressTop)
                 .frame(maxWidth: promptWidth, alignment: .leading)
             } else if signedIn, me == nil {
                 // Never flash the signed-out progress line while a signed-in
@@ -159,6 +167,7 @@ private struct HeroBlock: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .ghostPulse()
                 .accessibilityHidden(true)
+                .padding(.top, progressTop)
                 .frame(maxWidth: promptWidth, alignment: .leading)
             } else if let progress = series.progress, !progress.facts.isEmpty {
                 ProgressLine(signedOut: progress, signedIn: nil) {
@@ -166,6 +175,7 @@ private struct HeroBlock: View {
                         onOpenHistory?()
                     }
                 }
+                .padding(.top, progressTop)
                 .frame(maxWidth: promptWidth, alignment: .leading)
             }
 
@@ -173,6 +183,7 @@ private struct HeroBlock: View {
             // Seen-before card is not hosting it.
             if signedIn, let me, !showsPromptCard, !me.knownCircle.isEmpty, let onOpenCircle {
                 CircleRow(me: me, variant: .line, onOpenCircle: onOpenCircle)
+                    .padding(.top, blockTop)
                     .frame(maxWidth: promptWidth, alignment: .leading)
             }
 
@@ -188,14 +199,17 @@ private struct HeroBlock: View {
                     onNotNow: onPromptNotNow,
                     onOpenCircle: onOpenCircle
                 )
+                .padding(.top, blockTop)
                 .frame(maxWidth: promptWidth, alignment: .leading)
             }
 
             if !series.description.isEmpty {
                 HeroDescription(text: series.description, onReadMore: onReadMore)
+                    .padding(.top, blockTop)
                     .frame(maxWidth: descriptionWidth, alignment: .leading)
             }
             ratingAndCircles
+                .padding(.top, blockTop)
                 .frame(maxWidth: blockWidth, alignment: .leading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

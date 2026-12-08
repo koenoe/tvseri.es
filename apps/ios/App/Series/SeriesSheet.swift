@@ -20,4 +20,16 @@ enum SeriesSheet: Hashable, Identifiable {
     case season
 
     var id: Self { self }
+
+    var isEpisode: Bool {
+        if case .episode = self { return true }
+        return false
+    }
+
+    var isFullModal: Bool {
+        switch self {
+        case .episode, .history: true
+        default: false
+        }
+    }
 }

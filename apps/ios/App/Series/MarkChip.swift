@@ -47,6 +47,7 @@ struct MarkChip: View {
     var groundColor: Color = Color(white: 0.08)
     var busy = false
     var compact = false
+    var tight = false
 
     private static let cornerRadius: CGFloat = 9
 
@@ -54,7 +55,7 @@ struct MarkChip: View {
         let shape = RoundedRectangle(cornerRadius: Self.cornerRadius)
         let struck = state == .skipped || overlay == .struck
 
-        HStack(spacing: 5) {
+        HStack(spacing: tight ? 4 : 5) {
             if busy {
                 ProgressView()
                     .controlSize(.mini)
@@ -68,9 +69,10 @@ struct MarkChip: View {
                 .monospacedDigit()
                 .strikethrough(struck)
                 .lineLimit(1)
+                .minimumScaleFactor(0.85)
         }
         .foregroundStyle(textColor)
-        .padding(.horizontal, compact ? 7 : 9)
+        .padding(.horizontal, compact ? 7 : (tight ? 5 : 9))
         .frame(maxWidth: .infinity)
         .frame(height: compact ? 24 : 32)
         .background(fillColor, in: shape)

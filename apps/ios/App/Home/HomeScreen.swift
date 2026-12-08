@@ -21,20 +21,18 @@ struct HomeScreen: View {
     @State private var screenHeight: CGFloat = 0
     @State private var toast = ToastCenter()
     /// Continue Watching `⋯` & Watch History sheets/panels across all 3 Duo poses.
-    @State private var remoteTarget: HomeRemoteTarget?
-    @State private var remoteHistoryPanelTarget: HomeHistoryTarget?
-    @State private var presentedSheet: HomeSheet?
-    @State private var pendingPanelAfterSheetDismiss: HomePanel?
-    @State private var pendingSheetAfterDismiss: HomeSheet?
-    @State private var poseHandoffTask: Task<Void, Never>?
-    @State private var panelTransitionTask: Task<Void, Never>?
+    @State private var presentation = DuoPresentationCoordinator<HomeOverlay>(
+        asyncTransition: { updates in
+            withAnimation(.snappy(duration: 0.25), updates)
+        }
+    )
     @Environment(\.spotlightScreenHeight) private var hostScreenHeight
     @Environment(\.homeStackCovered) private var stackCovered
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private enum HomeSheet: Identifiable, Equatable {
+    private enum HomeOverlay: Identifiable, Equatable {
         case remote(HomeRemoteTarget)
         case history(HomeHistoryTarget)
 
@@ -44,11 +42,6 @@ struct HomeScreen: View {
             case let .history(target): target.id
             }
         }
-    }
-
-    private enum HomePanel: Equatable {
-        case remote(HomeRemoteTarget)
-        case history(HomeHistoryTarget)
     }
 
     private struct HomeRemoteTarget: Identifiable, Equatable {
@@ -84,13 +77,14 @@ struct HomeScreen: View {
     }
 
     var body: some View {
+        @Bindable var presentation = presentation
         content
             .environment(\.toastCenter, toast)
             .environment(\.openSeriesHistory, { seriesID in
                 openHistoryByID(seriesID)
             })
-            .sheet(item: $presentedSheet, onDismiss: {
-                scheduleSheetDismissed()
+            .sheet(item: $presentation.sheetTarget, onDismiss: {
+                presentation.onSheetDismissed()
             }) { sheet in
                 switch sheet {
                 case let .remote(target):
@@ -109,7 +103,7 @@ struct HomeScreen: View {
                         toast: toast,
                         asSheet: true
                     ) {
-                        presentedSheet = nil
+                        presentation.close()
                     }
                 }
             }
@@ -118,18 +112,16 @@ struct HomeScreen: View {
             .overlay { closedHistoryOverlay }
             .overlay { wideHistoryOverlay }
             .overlay {
-                if presentedSheet == nil && remoteHistoryPanelTarget == nil {
+                let showsWideHistory: Bool = if case .history = presentation.panelTarget { true } else { false }
+                if presentation.sheetTarget == nil && !showsWideHistory {
                     ToastOverlay(center: toast)
                 }
             }
-            .onChange(of: pose) { _, next in
-                handlePoseChange(to: next)
-            }
+            .onAppear { syncPresentationLayout() }
+            .onChange(of: pose) { _, _ in syncPresentationLayout() }
+            .onChange(of: kitWide) { _, _ in syncPresentationLayout() }
             .onDisappear {
-                poseHandoffTask?.cancel()
-                poseHandoffTask = nil
-                panelTransitionTask?.cancel()
-                panelTransitionTask = nil
+                presentation.cancelTasks()
             }
             .task { await load() }
             .onChange(of: model.phase) { _, _ in
@@ -146,13 +138,14 @@ struct HomeScreen: View {
     }
 
     @ViewBuilder private var closedRemoteOverlay: some View {
+        let target: HomeRemoteTarget? = if case let .remote(item) = presentation.cardTarget { item } else { nil }
         ClosedBottomCard(
-            item: pose == .closed ? remoteTarget : nil,
+            item: target,
             sizing: { _ in .fit },
             lightSurface: { _ in true },
             overlayGrabber: { _ in false },
             onClose: {
-                withAnimation(.snappy(duration: 0.24)) { remoteTarget = nil }
+                withAnimation(.snappy(duration: 0.24)) { presentation.close() }
             }
         ) { target in
             HStack {
@@ -162,7 +155,7 @@ struct HomeScreen: View {
                     .lineLimit(1)
                 Spacer(minLength: Spacing.s8)
                 CloseCircleButton(surface: .lightCard) {
-                    withAnimation(.snappy(duration: 0.24)) { remoteTarget = nil }
+                    withAnimation(.snappy(duration: 0.24)) { presentation.close() }
                 }
             }
             .padding(.horizontal, Spacing.s16)
@@ -178,7 +171,7 @@ struct HomeScreen: View {
                         openRemoteHistory(page: target.page, series: target.resolvedSeries)
                     },
                     onClose: {
-                        withAnimation(.snappy(duration: 0.24)) { remoteTarget = nil }
+                        withAnimation(.snappy(duration: 0.24)) { presentation.close() }
                     }
                 )
                 .padding(.horizontal, Spacing.s16)
@@ -195,100 +188,83 @@ struct HomeScreen: View {
     }
 
     @ViewBuilder private var wideRemoteOverlay: some View {
-        if pose == .wide, let target = remoteTarget {
-            RemotePopoverOverlay(
-                series: target.resolvedSeries,
-                page: target.page,
-                toast: toast,
-                isPresented: true,
-                anchorFrame: target.anchorFrame,
-                onOpenHistory: {
-                    openRemoteHistory(page: target.page, series: target.resolvedSeries)
-                },
-                onClose: {
-                    withAnimation(.snappy(duration: 0.24)) { remoteTarget = nil }
+        let target: HomeRemoteTarget? = if case let .remote(item) = presentation.panelTarget { item } else { nil }
+        RemotePopoverOverlay(
+            item: target,
+            series: \.resolvedSeries,
+            page: \.page,
+            toast: toast,
+            anchorFrame: \.anchorFrame,
+            onOpenHistory: { item in
+                openRemoteHistory(page: item.page, series: item.resolvedSeries)
+            },
+            onClose: {
+                withAnimation(reduceMotion ? .none : .spring(response: 0.25, dampingFraction: 0.88)) {
+                    presentation.close()
                 }
-            )
-        }
+            }
+        )
     }
 
     @ViewBuilder private var closedHistoryOverlay: some View {
-        if pose == .closed {
-            ClosedBottomCard(
-                item: remoteHistoryPanelTarget,
-                sizing: { _ in .large },
-                overlayGrabber: { _ in true },
+        let target: HomeHistoryTarget? = if case let .history(item) = presentation.cardTarget { item } else { nil }
+        ClosedBottomCard(
+            item: target,
+            sizing: { _ in .expandable },
+            overlayGrabber: { _ in true },
+            onClose: {
+                withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
+                    presentation.close()
+                }
+            }
+        ) { _ in
+            EmptyView()
+        } content: { target, _ in
+            WatchHistorySheet(
+                page: target.page,
+                series: target.resolvedSeries,
+                toast: toast,
+                asSheet: false,
                 onClose: {
                     withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                        remoteHistoryPanelTarget = nil
+                        presentation.close()
                     }
                 }
-            ) { _ in
-                EmptyView()
-            } content: { target, _ in
-                WatchHistorySheet(
-                    page: target.page,
-                    series: target.resolvedSeries,
-                    toast: toast,
-                    asSheet: false,
-                    onClose: {
-                        withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                            remoteHistoryPanelTarget = nil
-                        }
-                    }
-                )
-            } background: { target, _ in
-                Color(ink: target.resolvedSeries.art.backdropColor).mix(with: .white, by: 0.03, in: .device)
+            )
+        } background: { target, expanded in
+            ZStack {
+                PanelMaterialFill()
+                Color(ink: target.resolvedSeries.art.backdropColor)
+                    .mix(with: .white, by: 0.03, in: .device)
+                    .opacity(expanded ? 1 : 0)
             }
+            .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: expanded)
         }
     }
 
     @ViewBuilder private var wideHistoryOverlay: some View {
-        if pose == .wide {
-            let shape = RoundedRectangle(cornerRadius: 34)
-            ZStack {
-                if let target = remoteHistoryPanelTarget {
-                    let resolved = target.resolvedSeries
-                    let ground = Color(ink: resolved.art.backdropColor).mix(with: .white, by: 0.03, in: .device)
-                    Color.black.opacity(0.36)
-                        .ignoresSafeArea()
-                        .contentShape(.rect)
-                        .onTapGesture {
-                            withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                                remoteHistoryPanelTarget = nil
-                            }
-                        }
-                        .accessibilityHidden(true)
-                        .transition(.opacity)
-                        .zIndex(0)
-
-                    WatchHistorySheet(
-                        page: target.page,
-                        series: resolved,
-                        toast: toast,
-                        asSheet: false,
-                        onClose: {
-                            withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                                remoteHistoryPanelTarget = nil
-                            }
-                        }
-                    )
-                    .background { ground }
-                    .overlay {
-                        shape.strokeBorder(.white.opacity(0.18), lineWidth: 0.5)
-                            .allowsHitTesting(false)
-                    }
-                    .clipShape(shape)
-                    .shadow(color: .black.opacity(0.42), radius: 28, y: 12)
-                    .padding(Spacing.s8)
-                    .accessibilityAddTraits(.isModal)
-                    .accessibilityAction(.escape) { remoteHistoryPanelTarget = nil }
-                    .transition(reduceMotion ? .opacity : .scale(scale: 0.96).combined(with: .opacity))
-                    .zIndex(1)
+        let target: HomeHistoryTarget? = if case let .history(item) = presentation.panelTarget { item } else { nil }
+        WideModalOverlay(
+            item: target,
+            onClose: {
+                withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
+                    presentation.close()
                 }
             }
-            .ignoresSafeArea(.container, edges: .bottom)
-            .allowsHitTesting(remoteHistoryPanelTarget != nil)
+        ) { target in
+            WatchHistorySheet(
+                page: target.page,
+                series: target.resolvedSeries,
+                toast: toast,
+                asSheet: false,
+                onClose: {
+                    withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
+                        presentation.close()
+                    }
+                }
+            )
+        } background: { target in
+            Color(ink: target.resolvedSeries.art.backdropColor).mix(with: .white, by: 0.03, in: .device)
         }
     }
 
@@ -379,7 +355,7 @@ struct HomeScreen: View {
         .ignoresSafeArea(.container, edges: .top)
         .clipShape(TopEdgeClip(topInset: insets.top > 0 ? insets.top : 120))
         .scrollIndicators(.hidden)
-        .scrollDisabled(remoteTarget != nil || remoteHistoryPanelTarget != nil)
+        .scrollDisabled(presentation.inPageTarget != nil)
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: { screenHeight = $0 }
         .environment(\.spotlightScreenHeight, hostScreenHeight > 0 ? hostScreenHeight : screenHeight)
@@ -551,6 +527,12 @@ struct HomeScreen: View {
         return (afterSpotlight && !hasTopPersonal) ? pose.spotlightToSection : pose.sectionGap
     }
 
+    private func syncPresentationLayout() {
+        withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
+            presentation.syncLayout(pose: pose, wide: kitWide)
+        }
+    }
+
     private func openContinueRemote(_ item: HomeMe.ContinueItem, anchor: CGRect) {
         let region = Locale.current.region?.identifier ?? "US"
         let page = SeriesPage(id: item.seriesId, region: region, model: model)
@@ -562,94 +544,30 @@ struct HomeScreen: View {
             page: page,
             anchorFrame: anchor
         )
-        let present = {
-            poseHandoffTask?.cancel()
-            poseHandoffTask = nil
-            pendingPanelAfterSheetDismiss = nil
-            pendingSheetAfterDismiss = nil
-            if pose == .tall {
-                remoteTarget = nil
-                remoteHistoryPanelTarget = nil
-                presentedSheet = .remote(target)
-            } else {
-                presentedSheet = nil
-                remoteHistoryPanelTarget = nil
-                withAnimation(.snappy(duration: 0.26)) {
-                    remoteTarget = target
-                }
-            }
-        }
-
-        panelTransitionTask?.cancel()
-        panelTransitionTask = nil
-        if anchor == .zero {
-            // Defer past context-menu dismissal over the underlying NavigationLink.
-            panelTransitionTask = Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(180))
-                guard !Task.isCancelled else { return }
-                present()
-            }
+        let spring: Animation? = if reduceMotion {
+            nil
+        } else if pose == .wide {
+            .spring(response: 0.34, dampingFraction: 0.80)
         } else {
-            present()
+            .snappy(duration: 0.26)
+        }
+        withAnimation(spring) {
+            presentation.open(
+                .remote(target),
+                after: anchor == .zero ? .milliseconds(180) : .zero
+            )
         }
     }
 
     private func openRemoteHistory(page: SeriesPage, series: Series, fromContextMenu: Bool = false) {
         let target = HomeHistoryTarget(page: page, fallbackSeries: series)
-        poseHandoffTask?.cancel()
-        poseHandoffTask = nil
-        panelTransitionTask?.cancel()
-        panelTransitionTask = nil
-        pendingPanelAfterSheetDismiss = nil
-        pendingSheetAfterDismiss = nil
-
-        if pose == .tall {
-            remoteTarget = nil
-            remoteHistoryPanelTarget = nil
-            if presentedSheet != nil {
-                pendingSheetAfterDismiss = .history(target)
-                presentedSheet = nil
-                poseHandoffTask = Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(450))
-                    guard !Task.isCancelled else { return }
-                    promotePendingAfterSheetDismiss()
-                }
-            } else if fromContextMenu {
-                panelTransitionTask = Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(180))
-                    guard !Task.isCancelled, pose == .tall, presentedSheet == nil else { return }
-                    presentedSheet = .history(target)
-                }
-            } else {
-                presentedSheet = .history(target)
-            }
-            return
-        }
-
-        presentedSheet = nil
-        let showPanel = {
-            withAnimation(reduceMotion ? .none : .snappy(duration: 0.26)) {
-                remoteHistoryPanelTarget = target
-            }
-        }
-        if remoteTarget != nil {
-            withAnimation(.snappy(duration: 0.2)) {
-                remoteTarget = nil
-            }
-            let delayMs = pose == .closed ? 160 : 120
-            panelTransitionTask = Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(delayMs))
-                guard !Task.isCancelled, pose != .tall else { return }
-                showPanel()
-            }
-        } else if fromContextMenu {
-            panelTransitionTask = Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(180))
-                guard !Task.isCancelled, pose != .tall else { return }
-                showPanel()
-            }
-        } else {
-            showPanel()
+        let hadRemotePanel: Bool = if case .remote = presentation.inPageTarget { true } else { false }
+        withAnimation(reduceMotion ? .none : .snappy(duration: 0.26)) {
+            presentation.open(
+                .history(target),
+                dismissFirst: hadRemotePanel,
+                after: fromContextMenu ? .milliseconds(180) : .zero
+            )
         }
     }
 
@@ -672,109 +590,6 @@ struct HomeScreen: View {
         let resolved = model.stored(.series(seriesID, region: region)) ?? Series.placeholder(ground: "", id: seriesID)
         Task { await page.load() }
         openRemoteHistory(page: page, series: resolved, fromContextMenu: true)
-    }
-
-    private func scheduleSheetDismissed() {
-        poseHandoffTask?.cancel()
-        poseHandoffTask = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(60))
-            guard !Task.isCancelled else { return }
-            promotePendingAfterSheetDismiss()
-        }
-    }
-
-    private func promotePendingAfterSheetDismiss() {
-        poseHandoffTask?.cancel()
-        poseHandoffTask = nil
-
-        if let pendingPanel = pendingPanelAfterSheetDismiss {
-            pendingPanelAfterSheetDismiss = nil
-            pendingSheetAfterDismiss = nil
-            guard pose != .tall else { return }
-            switch pendingPanel {
-            case let .history(target):
-                if remoteHistoryPanelTarget == nil {
-                    withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                        remoteHistoryPanelTarget = target
-                    }
-                }
-            case let .remote(target):
-                if remoteTarget == nil {
-                    withAnimation(.snappy(duration: 0.24)) {
-                        remoteTarget = target
-                    }
-                }
-            }
-            return
-        }
-
-        if let pendingSheet = pendingSheetAfterDismiss {
-            pendingSheetAfterDismiss = nil
-            if pose == .tall, presentedSheet == nil, remoteTarget == nil, remoteHistoryPanelTarget == nil {
-                presentedSheet = pendingSheet
-            } else if pose != .tall {
-                switch pendingSheet {
-                case let .history(target):
-                    if remoteHistoryPanelTarget == nil {
-                        withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                            remoteHistoryPanelTarget = target
-                        }
-                    }
-                case let .remote(target):
-                    if remoteTarget == nil {
-                        withAnimation(.snappy(duration: 0.24)) {
-                            remoteTarget = target
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private func handlePoseChange(to next: Pose) {
-        poseHandoffTask?.cancel()
-        poseHandoffTask = nil
-        panelTransitionTask?.cancel()
-        panelTransitionTask = nil
-
-        if next == .tall {
-            pendingPanelAfterSheetDismiss = nil
-            pendingSheetAfterDismiss = nil
-            if let panel = remoteHistoryPanelTarget {
-                remoteHistoryPanelTarget = nil
-                poseHandoffTask = Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(380))
-                    guard !Task.isCancelled, pose == .tall, presentedSheet == nil, remoteHistoryPanelTarget == nil else { return }
-                    presentedSheet = .history(panel)
-                }
-                return
-            }
-            if let active = remoteTarget {
-                remoteTarget = nil
-                poseHandoffTask = Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(380))
-                    guard !Task.isCancelled, pose == .tall, presentedSheet == nil, remoteTarget == nil else { return }
-                    presentedSheet = .remote(active)
-                }
-            }
-            return
-        }
-
-        if let sheet = presentedSheet ?? pendingSheetAfterDismiss {
-            switch sheet {
-            case let .history(target):
-                pendingPanelAfterSheetDismiss = .history(target)
-            case let .remote(target):
-                pendingPanelAfterSheetDismiss = .remote(target)
-            }
-            pendingSheetAfterDismiss = nil
-            presentedSheet = nil
-            poseHandoffTask = Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(420))
-                guard !Task.isCancelled, pose != .tall else { return }
-                promotePendingAfterSheetDismiss()
-            }
-        }
     }
 
     private func load() async {

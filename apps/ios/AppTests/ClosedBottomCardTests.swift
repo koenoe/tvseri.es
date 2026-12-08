@@ -113,6 +113,143 @@ struct ClosedBottomCardTests {
         #expect(size.height >= (wide ? 420 : 500), "ContinueWatchingGhost unexpectedly collapsed to \(size.height)")
     }
 
+    @Test func remotePopoverPlacementAnchorsToolbarToTrailingEdge() {
+        let container = CGRect(x: 0, y: 0, width: 900, height: 800)
+        let toolbarButton = CGRect(x: 912, y: 340, width: 36, height: 36)
+        let placement = RemotePopoverPlacement.resolve(
+            container: container,
+            anchorFrame: toolbarButton,
+            cardWidth: 336,
+            cardHeight: 280
+        )
+
+        #expect(placement.cardOrigin.x == container.width - 336 - Spacing.s12)
+        #expect(placement.anchor.x == 1)
+        #expect(placement.pull.width >= 24)
+    }
+
+    @Test func remotePopoverPlacementOpensBelowInContentButtonAndTargetsCenter() {
+        let container = CGRect(x: 0, y: 0, width: 951, height: 840)
+        let cardButton = CGRect(x: 410, y: 180, width: 32, height: 32)
+        let cardWidth: CGFloat = 336
+        let cardHeight: CGFloat = 240
+        let placement = RemotePopoverPlacement.resolve(
+            container: container,
+            anchorFrame: cardButton,
+            cardWidth: cardWidth,
+            cardHeight: cardHeight
+        )
+
+        #expect(placement.cardOrigin.y == cardButton.maxY + Spacing.s8)
+        #expect(placement.cardOrigin.x == cardButton.maxX - cardWidth)
+        let morphX = placement.cardOrigin.x + cardWidth * placement.anchor.x + placement.pull.width
+        let morphY = placement.cardOrigin.y + cardHeight * placement.anchor.y + placement.pull.height
+        #expect(abs(morphX - cardButton.midX) <= 1)
+        #expect(abs(morphY - cardButton.midY) <= 1)
+    }
+
+    @Test func remotePopoverPlacementFlipsAboveWhenNearBottomAndClampsLeftEdge() {
+        let container = CGRect(x: 0, y: 0, width: 678, height: 466)
+        let lowLeftButton = CGRect(x: 40, y: 410, width: 32, height: 32)
+        let placement = RemotePopoverPlacement.resolve(
+            container: container,
+            anchorFrame: lowLeftButton,
+            cardWidth: 336,
+            cardHeight: 240
+        )
+
+        #expect(placement.cardOrigin.x >= Spacing.s12)
+        #expect(placement.cardOrigin.y >= Spacing.s12)
+        #expect(placement.cardOrigin.y < lowLeftButton.minY)
+    }
+
+    @Test func searchOverlayLayoutPinsDirectlyAboveKeyboardAndBottomBezelAcrossPoses() {
+        let wideContainer = CGRect(x: 0, y: 0, width: 951, height: 669)
+        let wideKeyboard = CGRect(x: 0, y: 400, width: 951, height: 269)
+        let wideWithKeyboard = SearchOverlayLayout.resolve(
+            container: wideContainer,
+            safeArea: EdgeInsets(top: 24, leading: 0, bottom: 20, trailing: 66),
+            keyboardEndFrame: wideKeyboard,
+            pose: .wide,
+            kitWide: true,
+            leadingPane: 423,
+            leadingBarInset: 0,
+            trailingBarInset: 66
+        )
+        #expect(wideWithKeyboard.keyboardVisible)
+        #expect(wideWithKeyboard.bottom == 269 + Spacing.s8)
+        #expect(wideWithKeyboard.leading == Spacing.page + 423 + Spacing.foldGap + Spacing.s8)
+        #expect(wideWithKeyboard.trailing == 66 + Spacing.s8)
+
+        let wideWithoutKeyboard = SearchOverlayLayout.resolve(
+            container: wideContainer,
+            safeArea: EdgeInsets(top: 24, leading: 0, bottom: 20, trailing: 66),
+            keyboardEndFrame: .zero,
+            pose: .wide,
+            kitWide: true,
+            leadingPane: 423,
+            leadingBarInset: 0,
+            trailingBarInset: 66
+        )
+        #expect(!wideWithoutKeyboard.keyboardVisible)
+        #expect(wideWithoutKeyboard.bottom == Spacing.s8)
+
+        let closedContainer = CGRect(x: 0, y: 0, width: 466, height: 678)
+        let closedKeyboard = CGRect(x: 0, y: 390, width: 466, height: 288)
+        let closedWithKeyboard = SearchOverlayLayout.resolve(
+            container: closedContainer,
+            safeArea: EdgeInsets(top: 50, leading: 0, bottom: 34, trailing: 84),
+            keyboardEndFrame: closedKeyboard,
+            pose: .closed,
+            kitWide: false,
+            leadingPane: nil,
+            leadingBarInset: 0,
+            trailingBarInset: 84
+        )
+        #expect(closedWithKeyboard.keyboardVisible)
+        #expect(closedWithKeyboard.leading == Spacing.s8)
+        #expect(closedWithKeyboard.trailing == Spacing.s8)
+        #expect(closedWithKeyboard.bottom == 288 + Spacing.s8)
+
+        let closedWithoutKeyboard = SearchOverlayLayout.resolve(
+            container: closedContainer,
+            safeArea: EdgeInsets(top: 50, leading: 0, bottom: 34, trailing: 84),
+            keyboardEndFrame: .zero,
+            pose: .closed,
+            kitWide: false,
+            leadingPane: nil,
+            leadingBarInset: 0,
+            trailingBarInset: 84
+        )
+        #expect(!closedWithoutKeyboard.keyboardVisible)
+        #expect(closedWithoutKeyboard.bottom == Spacing.s8)
+        #expect(closedWithoutKeyboard.trailing == 84 + Spacing.s8)
+
+        let tallContainer = CGRect(x: 0, y: 0, width: 669, height: 951)
+        let tallWithoutKeyboard = SearchOverlayLayout.resolve(
+            container: tallContainer,
+            safeArea: EdgeInsets(top: 24, leading: 0, bottom: 34, trailing: 0),
+            keyboardEndFrame: .zero,
+            pose: .tall,
+            kitWide: false,
+            leadingPane: nil,
+            leadingBarInset: 0,
+            trailingBarInset: 0
+        )
+        #expect(tallWithoutKeyboard.bottom == 34)
+        #expect(tallWithoutKeyboard.leading == Spacing.s8)
+        #expect(tallWithoutKeyboard.trailing == Spacing.s8)
+    }
+
+    @Test func closedTightMarkChipFitsCleanlyInsideClosedDuoColumn() {
+        let chip = MarkChip(label: "E08", state: .watched, tight: true)
+            .fixedSize(horizontal: true, vertical: false)
+        let host = UIHostingController(rootView: chip)
+        let natural = host.sizeThatFits(in: CGSize(width: 200, height: 60))
+        #expect(natural.width <= 62, "Closed Duo tight MarkChip should fit inside 5-up column width (62 pt), got \(natural.width)")
+        #expect(natural.height >= 32)
+    }
+
     private func hasNavigationController(in controller: UIViewController) -> Bool {
         if controller is UINavigationController { return true }
         return controller.children.contains(where: hasNavigationController(in:))

@@ -79,7 +79,7 @@ extension WindowSuites {
                     NavigationStack { SeriesScreen(id: 136_315).toolbarVisibility(.hidden, for: .navigationBar) }
                 case .seriesBright:
                     NavigationStack { SeriesScreen(id: 2190).toolbarVisibility(.hidden, for: .navigationBar) }
-                case .you: YouRoot(sheet: .constant(nil))
+                case .you: YouRoot()
                 case .update: UpdateView()
                 }
             }

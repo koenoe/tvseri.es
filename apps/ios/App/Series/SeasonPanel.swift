@@ -130,34 +130,52 @@ struct SeasonPanelBody: View {
     }
 
     private func continuePill(_ nextUp: Episode.Ref) -> some View {
-        let prefix = page.me?.started == true ? "Continue" : "Start"
+        let overline = page.me?.started == true ? "CONTINUE" : "START"
+        let next = page.me?.remote.next
+        let still = next?.still ?? ""
+        let headline = (next?.meta.isEmpty == false ? next?.meta : nil) ?? nextUp.code
+        let shape = RoundedRectangle(cornerRadius: 12)
         return Button {
             onSelect(nextUp.seasonNumber)
         } label: {
-            HStack(spacing: Spacing.s8) {
-                Circle()
-                    .fill(Color.cyan)
-                    .frame(width: 6, height: 6)
-                    .accessibilityHidden(true)
-                Text(verbatim: "\(prefix) · \(nextUp.code)")
-                    .kitFont(.bodySm, weight: .semibold)
-                    .foregroundStyle(.white)
-                    .monospacedDigit()
-                Spacer(minLength: 0)
-                GlyphIcon(systemName: "arrow.forward", size: 12, textStyle: .caption, weight: .semibold)
+            HStack(spacing: Spacing.s12) {
+                Picture(still, .still)
+                    .frame(width: 64, height: 36)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 8)
+                            .strokeBorder(.white.opacity(0.1), lineWidth: 1)
+                            .allowsHitTesting(false)
+                    }
+
+                VStack(alignment: .leading, spacing: Spacing.s2) {
+                    Text(verbatim: overline)
+                        .kitFont(.overline)
+                        .foregroundStyle(Color.cyan)
+                    Text(verbatim: headline)
+                        .kitFont(.bodySm, weight: .semibold)
+                        .foregroundStyle(.white)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                GlyphIcon(systemName: "chevron.right", size: 13, textStyle: .subheadline, weight: .semibold)
                     .foregroundStyle(Color.cyan)
                     .accessibilityHidden(true)
             }
-            .padding(.horizontal, Spacing.s16)
-            .frame(minHeight: 44)
-            .background(Color.cyan.opacity(0.14), in: .rect(cornerRadius: 12))
+            .padding(.horizontal, Spacing.s12)
+            .padding(.vertical, 10)
+            .frame(minHeight: 60)
+            .background(Color.cyan.opacity(0.05), in: shape)
             .overlay {
-                RoundedRectangle(cornerRadius: 12)
-                    .strokeBorder(Color.cyan.opacity(0.4), lineWidth: 1)
+                shape.strokeBorder(Color.cyan.opacity(0.20), lineWidth: 1)
             }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(overline.capitalized) \(headline)")
     }
 
     private var searchField: some View {
@@ -268,7 +286,7 @@ private struct SeasonOptionRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityLabel(option.label ?? option.name)
+        .accessibilityLabel(memberState?.label ?? option.label ?? option.name)
     }
 }
 

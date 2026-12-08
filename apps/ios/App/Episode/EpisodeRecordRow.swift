@@ -14,6 +14,7 @@ struct EpisodeRecordRow: View {
     let fill: Color
     var groundColor: Color = Color(white: 0.14)
     var startWithDatePicker = false
+    @Binding var showingDatePanel: Bool
     var onToggleWatch: (() -> Void)? = nil
     var onSetDate: ((MarkWhen) -> Void)? = nil
     var onToggleSkip: (() -> Void)? = nil
@@ -23,7 +24,7 @@ struct EpisodeRecordRow: View {
     @Environment(AppModel.self) private var model
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @Environment(\.pose) private var pose
-    @State private var showingDatePanel = false
+    @State private var markTapTick = 0
 
     var body: some View {
         let signedIn = model.phase == .signedIn
@@ -48,6 +49,7 @@ struct EpisodeRecordRow: View {
             HStack(spacing: Spacing.s12) {
                 Button {
                     if signedIn {
+                        markTapTick += 1
                         onToggleWatch?()
                     } else {
                         signIn()
@@ -72,7 +74,7 @@ struct EpisodeRecordRow: View {
                     }
                 }
                 .disabled(busy || episode.mark == .unaired)
-                .sensoryFeedback(.success, trigger: watched)
+                .sensoryFeedback(.success, trigger: markTapTick)
                 .accessibilityLabel(watched ? Text("Unmark \(episode.code)") : Text(.episodeMarkWatched(episode.code)))
 
                 VStack(alignment: .leading, spacing: 2) {
@@ -86,10 +88,12 @@ struct EpisodeRecordRow: View {
                             .lineLimit(1)
                     }
                     HStack(spacing: Spacing.s6) {
-                        let subLabel: String? = if let sub = episode.sub, !sub.isEmpty {
+                        let subLabel: String? = if watched {
+                            nil
+                        } else if let sub = episode.sub, !sub.isEmpty {
                             sub
                         } else if pose == .wide && !episode.airDateText.isEmpty {
-                            "Aired \(episode.airDateText)"
+                            episode.mark == .unaired ? "Airs \(episode.airDateText)" : "Aired \(episode.airDateText)"
                         } else {
                             nil
                         }
@@ -211,7 +215,6 @@ struct EpisodeRecordRow: View {
     private func link(_ title: String, emphasised: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .underline(emphasised && pose != .closed)
                 .kitFont(.meta, weight: emphasised ? .medium : nil)
                 .foregroundStyle(.white.opacity(emphasised ? 1 : 0.6))
                 .frame(minWidth: 44, minHeight: 44, alignment: .leading)

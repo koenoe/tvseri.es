@@ -17,6 +17,7 @@ struct SpotlightWords: View {
     var hookWidth: CGFloat?
 
     @Environment(\.pose) private var pose
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(AppModel.self) private var model: AppModel?
     /// The decoded logo's width / height, by its URL.
     @State private var ratio: (logo: String, value: CGFloat)?
@@ -58,7 +59,7 @@ struct SpotlightWords: View {
                     Text(verbatim: model?.homeViewer.spotlightLines[String(tile.id)] ?? tile.line)
                         .kitFont(.body)
                         .foregroundStyle(.white.opacity(0.8))
-                        .lineLimit(1)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                         .frame(maxWidth: hookWidth, alignment: line)
                 }
             }

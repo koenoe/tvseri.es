@@ -11,17 +11,14 @@ struct ConnectedChain: View {
     @Environment(\.pose) private var pose
 
     var body: some View {
-        if pose == .wide {
+        ScrollView(.horizontal) {
             chain
-        } else {
-            ScrollView(.horizontal) {
-                chain
-            }
-            .scrollIndicators(.hidden)
-            // To the card's edges, its content still starting on the card's padding.
-            .contentMargins(.horizontal, Spacing.cardPad, for: .scrollContent)
-            .padding(.horizontal, -Spacing.cardPad)
         }
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollIndicators(.hidden)
+        // To the card's edges, its content still starting on the card's padding.
+        .contentMargins(.horizontal, Spacing.cardPad, for: .scrollContent)
+        .padding(.horizontal, -Spacing.cardPad)
     }
 
     private var chain: some View {

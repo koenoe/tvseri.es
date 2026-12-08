@@ -11,23 +11,28 @@ struct WhereSetCard: View {
     let label: String
 
     @Environment(\.kitWide) private var wide
+    @Environment(\.leadingPane) private var leadingPane
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var place: Int?
     @State private var step = 0
 
     var body: some View {
         if !whereSet.places.isEmpty {
             let current = min(max(place ?? whereSet.start, 0), whereSet.places.count - 1)
+            let wideLeading = leadingPane.map { max(0, $0 - Spacing.cardPadLarge) } ?? 399
             let layout = wide
                 ? AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.s40))
                 : AnyLayout(VStackLayout(spacing: Spacing.s16))
             ToyPanel {
                 layout {
                     map(current)
-                        .frame(maxWidth: wide ? 399 : .infinity)
-                        .frame(height: wide ? 172 : nil)
+                        .frame(width: wide ? wideLeading : nil)
+                        .frame(maxWidth: wide ? nil : .infinity)
+                        .frame(minHeight: wide ? 172 : nil, maxHeight: (wide && !typeSize.isAccessibilitySize) ? 172 : nil)
                     PlaceDetail(place: whereSet.places[current], step: $step)
                         .aspectRatio(wide ? nil : 16 / 9, contentMode: .fit)
-                        .frame(height: wide ? 172 : nil)
+                        .frame(minHeight: wide ? 172 : nil, maxHeight: (wide && !typeSize.isAccessibilitySize) ? 172 : nil)
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(label)
@@ -40,7 +45,7 @@ struct WhereSetCard: View {
 
     private func map(_ current: Int) -> some View {
         MapPins(places: whereSet.places, current: current, label: whereSet.map) { index in
-            withAnimation(.easeOut(duration: 0.3)) {
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) {
                 place = index
                 step = 0
             }

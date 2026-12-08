@@ -9,11 +9,11 @@ import SwiftUI
 struct SearchResultsBody: View {
     let search: SearchState
     let desktopLayout: Bool
+    var onOpenYou: () -> Void = {}
     let onOpenSeries: (Int, String, String, String) -> Void
     let onRetry: () -> Void
 
     @Environment(AppModel.self) private var model
-    @Environment(\.openURL) private var openURL
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -71,7 +71,7 @@ struct SearchResultsBody: View {
         if let live = model.liveSeriesMe[id] {
             return live.allWatched
         }
-        return model.homeViewer.watchedIds.contains(id) || search.watchedIds.contains(id)
+        return model.homeViewer.watchedIds.contains(id)
     }
 
     private var seriesColumns: Int {
@@ -112,7 +112,8 @@ struct SearchResultsBody: View {
                         }
                         .padding(.leading, Spacing.s8)
                         .padding(.trailing, Spacing.s16)
-                        .frame(height: 48)
+                        .padding(.vertical, Spacing.s6)
+                        .frame(minHeight: 48)
                         .background(.black.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
                     }
                     .buttonStyle(.plain)
@@ -139,7 +140,7 @@ struct SearchResultsBody: View {
 
     private func membersSection(_ items: [SearchMe.MemberResult]) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s12) {
-            Text("MEMBERS")
+            Text(.searchMembers)
                 .kitFont(.overline)
                 .textCase(.uppercase)
                 .foregroundStyle(Color.rkW64)
@@ -148,44 +149,50 @@ struct SearchResultsBody: View {
             FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s8) {
                 ForEach(items) { member in
                     let isSelf = model.me?.username.caseInsensitiveCompare(member.username) == .orderedSame
-                    Button {
-                        if let url = model.webURL("/u/\(member.username)") {
-                            openURL(url)
+                    if isSelf {
+                        Button(action: onOpenYou) {
+                            memberChipLabel(username: member.username, isSelf: true)
                         }
-                    } label: {
-                        HStack(spacing: Spacing.s8) {
-                            ZStack {
-                                Circle().fill(Color.rkLine)
-                                Image(systemName: "person")
-                                    .font(.system(size: 13, weight: .medium))
-                                    .foregroundStyle(Color.rkW64)
-                            }
-                            .frame(width: 30, height: 30)
-
-                            HStack(spacing: Spacing.s6) {
-                                Text("@\(member.username)")
-                                    .kitFont(.bodySm, weight: .semibold)
-                                    .foregroundStyle(Color.rkText)
-                                    .lineLimit(1)
-                                if isSelf {
-                                    Text("You")
-                                        .kitFont(.caption, weight: .medium)
-                                        .foregroundStyle(Color.rkW64)
-                                        .padding(.horizontal, Spacing.s6)
-                                        .frame(height: 18)
-                                        .background(Color.rkLine, in: .capsule)
-                                }
-                            }
-                        }
-                        .padding(.leading, Spacing.s8)
-                        .padding(.trailing, Spacing.s16)
-                        .frame(height: 48)
-                        .background(.black.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
+                        .buttonStyle(.plain)
+                    } else {
+                        memberChipLabel(username: member.username, isSelf: false)
                     }
-                    .buttonStyle(.plain)
                 }
             }
         }
+    }
+
+    private func memberChipLabel(username: String, isSelf: Bool) -> some View {
+        HStack(spacing: Spacing.s8) {
+            ZStack {
+                Circle().fill(Color.rkLine)
+                Image(systemName: "person")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Color.rkW64)
+            }
+            .frame(width: 30, height: 30)
+
+            HStack(spacing: Spacing.s6) {
+                Text("@\(username)")
+                    .kitFont(.bodySm, weight: .semibold)
+                    .foregroundStyle(Color.rkText)
+                    .lineLimit(1)
+                if isSelf {
+                    Text(.searchSelfBadge)
+                        .kitFont(.caption, weight: .medium)
+                        .foregroundStyle(Color.rkW64)
+                        .padding(.horizontal, Spacing.s6)
+                        .padding(.vertical, Spacing.s2)
+                        .frame(minHeight: 18)
+                        .background(Color.rkLine, in: .capsule)
+                }
+            }
+        }
+        .padding(.leading, Spacing.s8)
+        .padding(.trailing, Spacing.s16)
+        .padding(.vertical, Spacing.s6)
+        .frame(minHeight: 48)
+        .background(.black.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
     }
 
     private func seriesSection(_ items: [SearchResults.SeriesResult]) -> some View {
@@ -229,29 +236,15 @@ struct SearchResultsBody: View {
                 let columns = Array(repeating: GridItem(.flexible(), spacing: Spacing.s16, alignment: .top), count: 4)
                 LazyVGrid(columns: columns, alignment: .center, spacing: Spacing.s24) {
                     ForEach(items) { person in
-                        Button {
-                            if let url = model.webURL("/person/\(person.id)") {
-                                openURL(url)
-                            }
-                        } label: {
-                            SearchPersonCell(person: person, desktop: true)
-                        }
-                        .buttonStyle(.plain)
+                        SearchPersonCell(person: person, desktop: true)
                     }
                 }
             } else {
                 ScrollView(.horizontal) {
                     HStack(alignment: .top, spacing: Spacing.s12) {
                         ForEach(items) { person in
-                            Button {
-                                if let url = model.webURL("/person/\(person.id)") {
-                                    openURL(url)
-                                }
-                            } label: {
-                                SearchPersonCell(person: person, desktop: false)
-                                    .frame(width: 96)
-                            }
-                            .buttonStyle(.plain)
+                            SearchPersonCell(person: person, desktop: false)
+                                .frame(width: 96)
                         }
                     }
                     .padding(.horizontal, Spacing.s16)

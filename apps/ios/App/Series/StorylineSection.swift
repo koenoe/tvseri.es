@@ -89,7 +89,7 @@ struct KeywordChips: View {
                         .overlay { Capsule().strokeBorder(.white.opacity(0.05), lineWidth: 1) }
                 }
             }
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: .contain)
             .accessibilityLabel(Text(.keywords))
         }
     }

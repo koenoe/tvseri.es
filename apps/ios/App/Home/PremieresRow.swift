@@ -28,7 +28,7 @@ struct PremieresRow: View {
     /// `TICKET_WIDTH`: 423 open (the boards), min(328, width − 32 − 24) closed.
     private var ticketWidth: CGFloat {
         guard pose == .closed else { return 423 }
-        let room = width - Spacing.page - Spacing.s24
+        let room = max(0, width - Spacing.page - Spacing.s24)
         return width > 0 ? min(328, room) : 328
     }
 }

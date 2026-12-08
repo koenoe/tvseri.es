@@ -365,24 +365,39 @@ struct InlineDatePanel: View {
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
-    private func shortDay(_ date: Date) -> String {
+    private static let shortDayFormatter: DateFormatter = {
         let fmt = DateFormatter()
         fmt.locale = Locale(identifier: "en_US_POSIX")
+        fmt.timeZone = .autoupdatingCurrent
         fmt.dateFormat = "EEE, MMM d"
-        return fmt.string(from: date)
+        return fmt
+    }()
+
+    private static let shortTimeFormatter: DateFormatter = {
+        let fmt = DateFormatter()
+        fmt.locale = Locale(identifier: "en_US_POSIX")
+        fmt.timeZone = .autoupdatingCurrent
+        fmt.dateFormat = "HH:mm"
+        return fmt
+    }()
+
+    private static let monthYearFormatter: DateFormatter = {
+        let fmt = DateFormatter()
+        fmt.locale = Locale(identifier: "en_US_POSIX")
+        fmt.timeZone = .autoupdatingCurrent
+        fmt.dateFormat = "MMMM yyyy"
+        return fmt
+    }()
+
+    private func shortDay(_ date: Date) -> String {
+        Self.shortDayFormatter.string(from: date)
     }
 
     private static func shortTime(_ date: Date) -> String {
-        let fmt = DateFormatter()
-        fmt.locale = Locale(identifier: "en_US_POSIX")
-        fmt.dateFormat = "HH:mm"
-        return fmt.string(from: date)
+        shortTimeFormatter.string(from: date)
     }
 
     private static func monthYear(_ date: Date) -> String {
-        let fmt = DateFormatter()
-        fmt.locale = Locale(identifier: "en_US_POSIX")
-        fmt.dateFormat = "MMMM yyyy"
-        return fmt.string(from: date)
+        monthYearFormatter.string(from: date)
     }
 }

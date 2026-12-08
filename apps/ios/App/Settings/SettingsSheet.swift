@@ -14,8 +14,10 @@ struct SettingsSheet: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.closedCardDrag) private var closedCardDrag
 
     var body: some View {
+        let isCard = onClose != nil
         NavigationStack {
             List {
                 if let me = model.me {
@@ -45,15 +47,34 @@ struct SettingsSheet: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .scrollContentBackground(isCard ? .hidden : .automatic)
+            .containerBackground(.clear, for: .navigation)
             .navigationTitle(Text(.settings))
             .toolbarTitleDisplayMode(.inline)
             .navigationDestination(for: SettingsPage.self) { page in
                 switch page {
-                case .yourData: YourDataView()
-                case .acknowledgements: AcknowledgementsView()
+                case .yourData:
+                    YourDataView(transparentBackground: isCard)
+                case .acknowledgements:
+                    AcknowledgementsView(transparentBackground: isCard)
                 }
             }
             .toolbar {
+                if isCard {
+                    ToolbarItem(placement: .principal) {
+                        Text(.settings)
+                            .kitFont(.body, weight: .semibold)
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 44)
+                            .contentShape(.rect)
+                            .gesture(
+                                DragGesture(minimumDistance: 8)
+                                    .onChanged { closedCardDrag?.onChanged($0.translation.height) }
+                                    .onEnded { closedCardDrag?.onEnded($0.translation.height, $0.predictedEndTranslation.height) }
+                            )
+                    }
+                }
                 SheetClose {
                     if let onClose { onClose() } else { dismiss() }
                 }

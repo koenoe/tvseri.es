@@ -16,6 +16,7 @@ struct BingeCard: View {
 
     @Environment(\.kitWide) private var isWide
     @Environment(\.leadingPane) private var leadingPane
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selected = 0
     @State private var perNight: Int
     @State private var nights: String
@@ -49,7 +50,7 @@ struct BingeCard: View {
     static let source = "feature-binge"
 
     private func wide(_ choice: Home.Feature.Binge.Choice, plan: Home.Feature.Binge.Plan, plans: [Home.Feature.Binge.Plan]) -> some View {
-        let wideLeading = leadingPane.map { min(383, max(280, $0 - Spacing.cardPadLarge)) } ?? 383
+        let wideLeading = leadingPane.map { max(0, $0 - Spacing.cardPadLarge) } ?? 383
         return VStack(alignment: .leading, spacing: Spacing.s16) {
             HStack(spacing: Spacing.s16) {
                 // The web's hourglass has no Glyph yet: the label stands alone.
@@ -65,7 +66,7 @@ struct BingeCard: View {
                     controls(plans)
                         .padding(.top, Spacing.s8)
                 }
-                .frame(maxWidth: wideLeading, alignment: .leading)
+                .frame(width: wideLeading, alignment: .leading)
                 BingeLadder(ladder: plan.ladder, tonight: words.tonight)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
@@ -97,7 +98,7 @@ struct BingeCard: View {
     private func head(_ choice: Home.Feature.Binge.Choice) -> some View {
         let next = binge.choices.count > 1 ? binge.choices[(selected + 1) % binge.choices.count] : nil
         return BingeHead(choice: choice, next: next, another: words.another) {
-            withAnimation(.easeOut(duration: 0.25)) { selected = (selected + 1) % binge.choices.count }
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { selected = (selected + 1) % binge.choices.count }
         }
     }
 

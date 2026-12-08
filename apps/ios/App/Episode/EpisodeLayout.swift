@@ -34,7 +34,8 @@ struct EpisodeLayout: Layout {
         let facts = subviews[0]
         let credits = subviews[1]
         if let split {
-            let height = facts.sizeThatFits(ProposedViewSize(width: split, height: nil)).height
+            let naturalHeight = facts.sizeThatFits(ProposedViewSize(width: split, height: nil)).height
+            let height = min(bounds.height, naturalHeight)
             facts.place(at: CGPoint(x: bounds.minX, y: bounds.maxY - height), anchor: .topLeading, proposal: ProposedViewSize(width: split, height: height))
             credits.place(
                 at: CGPoint(x: bounds.minX + split + Spacing.foldGap, y: bounds.minY),

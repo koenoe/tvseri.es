@@ -15,6 +15,8 @@ struct ChannelRow: View {
     let pillNamespace: Namespace.ID
     let tune: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
         Button(action: tune) {
             HStack(spacing: 14) {
@@ -34,7 +36,7 @@ struct ChannelRow: View {
                         .kitFont(.caption)
                         .foregroundStyle(.white.opacity(0.6))
                 }
-                .lineLimit(1)
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, Spacing.s16)

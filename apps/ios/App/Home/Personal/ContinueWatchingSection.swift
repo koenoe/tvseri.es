@@ -26,6 +26,8 @@ struct ContinueWatchingSection: View {
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
     @Environment(\.leadingPane) private var leadingPane
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         if let getStarted {
@@ -134,11 +136,14 @@ struct ContinueWatchingSection: View {
                             .fixedSize(horizontal: true, vertical: false)
                             .accessibilityAddTraits(.isHeader)
                         Spacer(minLength: Spacing.s8)
-                        profileLink(count: data.count)
+                        profileLink()
                             .fixedSize(horizontal: true, vertical: false)
                     }
 
-                    SectionHeader(verbatim: "Continue watching", style: .row)
+                    VStack(alignment: .leading, spacing: Spacing.s8) {
+                        SectionHeader(verbatim: "Continue watching", style: .row)
+                        profileLink()
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -159,7 +164,7 @@ struct ContinueWatchingSection: View {
                         inProgressLane(count: data.count, rows: rest)
                     }
                     if pose == .closed {
-                        profileLink(count: data.count)
+                        profileLink(count: rest.isEmpty ? nil : data.count)
                     }
                 }
             }
@@ -224,6 +229,7 @@ struct ContinueWatchingSection: View {
                 .seriesContextMenu(
                     for: route.id,
                     context: .continueWatching(
+                        title: item.title,
                         nextCode: item.code,
                         nextTitle: item.episodeTitle,
                         onOpenRemote: { onOpenRemote(item, .zero) },
@@ -269,7 +275,7 @@ struct ContinueWatchingSection: View {
             if let next = item.nextToAir,
                next.season == item.season,
                let days = RelativeDate.daysTo(airDate: next.airDate, now: .now),
-               days >= 0,
+               days > 0,
                let formatted = WatchDateCalendar.formatAirWeekdayDate(next.airDate) {
                 MetaItem(text: "Next \(formatted)", glyph: .calendar13)
             } else if item.nextToAir == nil, item.nextSeasonTba {
@@ -388,25 +394,32 @@ struct ContinueWatchingSection: View {
         item: HomeMe.ContinueItem,
         cardSize: CGSize
     ) -> some View {
-        GeometryReader { proxy in
-            let local = proxy.frame(in: .named(Self.cardGlassSpace))
-            upNextBackdrop(item: item, size: cardSize)
-                .blur(radius: 12)
-                .offset(x: -local.minX, y: -local.minY)
-        }
-        .overlay(shape.fill(.white.opacity(tintOpacity)))
-        .overlay {
-            // Web `GLASS` top inner sheen (`inset 0 7px 14px white/0.03`)
-            shape.fill(
-                LinearGradient(
-                    stops: [
-                        .init(color: .white.opacity(0.06), location: 0),
-                        .init(color: .clear, location: 0.35),
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            )
+        Group {
+            if reduceTransparency {
+                shape.fill(Color(.groundDeep).opacity(0.92))
+            } else {
+                GeometryReader { proxy in
+                    let local = proxy.frame(in: .named(Self.cardGlassSpace))
+                    upNextBackdrop(item: item, size: cardSize)
+                        .blur(radius: 12, opaque: true)
+                        .offset(x: -local.minX, y: -local.minY)
+                }
+                .drawingGroup(opaque: true)
+                .overlay(shape.fill(.white.opacity(tintOpacity)))
+                .overlay {
+                    // Web `GLASS` top inner sheen (`inset 0 7px 14px white/0.03`)
+                    shape.fill(
+                        LinearGradient(
+                            stops: [
+                                .init(color: .white.opacity(0.06), location: 0),
+                                .init(color: .clear, location: 0.35),
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                }
+            }
         }
         .clipShape(shape)
         .overlay {
@@ -458,46 +471,20 @@ struct ContinueWatchingSection: View {
                 Spacer(minLength: 0)
             }
 
-            HStack(spacing: Spacing.s16) {
-                GeometryReader { proxy in
-                    let w = proxy.size.width
-                    ZStack(alignment: .leading) {
-                        Capsule()
-                            .fill(.white.opacity(0.12))
-                            .frame(height: 4)
-                        if airing {
-                            Capsule()
-                                .fill(.white.opacity(0.3))
-                                .frame(width: w * airedShare, height: 4)
-                        }
-                        Capsule()
-                            .fill(.white)
-                            .frame(width: w * progress, height: 4)
-                        if airing {
-                            RoundedRectangle(cornerRadius: 1)
-                                .fill(.white.opacity(0.7))
-                                .frame(width: 2, height: 10)
-                                .offset(x: max(0, w * airedShare - 1))
-                        }
-                    }
-                    .frame(maxHeight: .infinity)
-                }
-                .frame(height: 10)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Spacing.s16) {
+                    upNextProgressBar(airing: airing, airedShare: airedShare, progress: progress)
+                        .frame(minWidth: 72)
 
-                HStack(spacing: 0) {
-                    Text(countLabel)
-                        .kitFont(.meta, weight: .semibold)
-                        .monospacedDigit()
-                        .foregroundStyle(.white.opacity(0.85))
-                    if toWatch > 0 {
-                        Text(" · \(toWatch) to watch")
-                            .kitFont(.meta)
-                            .monospacedDigit()
-                            .foregroundStyle(.white.opacity(0.6))
-                    }
+                    upNextCountRow(countLabel: countLabel, toWatch: toWatch)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                 }
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
+
+                VStack(alignment: .leading, spacing: Spacing.s6) {
+                    upNextProgressBar(airing: airing, airedShare: airedShare, progress: progress)
+                    upNextCountRow(countLabel: countLabel, toWatch: toWatch)
+                }
             }
         }
         .padding(kitWide ? Spacing.s20 : 14)
@@ -508,6 +495,48 @@ struct ContinueWatchingSection: View {
                 item: item,
                 cardSize: cardSize
             )
+        }
+    }
+
+    private func upNextProgressBar(airing: Bool, airedShare: Double, progress: Double) -> some View {
+        GeometryReader { proxy in
+            let w = proxy.size.width
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(.white.opacity(0.12))
+                    .frame(height: 4)
+                if airing {
+                    Capsule()
+                        .fill(.white.opacity(0.3))
+                        .frame(width: w * airedShare, height: 4)
+                }
+                Capsule()
+                    .fill(.white)
+                    .frame(width: w * progress, height: 4)
+                if airing {
+                    RoundedRectangle(cornerRadius: 1)
+                        .fill(.white.opacity(0.7))
+                        .frame(width: 2, height: 10)
+                        .offset(x: max(0, w * airedShare - 1))
+                }
+            }
+            .frame(maxHeight: .infinity)
+        }
+        .frame(height: 10)
+    }
+
+    private func upNextCountRow(countLabel: String, toWatch: Int) -> some View {
+        HStack(spacing: 0) {
+            Text(countLabel)
+                .kitFont(.meta, weight: .semibold)
+                .monospacedDigit()
+                .foregroundStyle(.white.opacity(0.85))
+            if toWatch > 0 {
+                Text(" · \(toWatch) to watch")
+                    .kitFont(.meta)
+                    .monospacedDigit()
+                    .foregroundStyle(.white.opacity(0.6))
+            }
         }
     }
 
@@ -663,6 +692,7 @@ struct ContinueWatchingSection: View {
             .seriesContextMenu(
                 for: route.id,
                 context: .continueWatching(
+                    title: item.title,
                     nextCode: item.code,
                     nextTitle: item.episodeTitle,
                     onOpenRemote: { onOpenRemote(item, .zero) },
@@ -677,7 +707,7 @@ struct ContinueWatchingSection: View {
         }
     }
 
-    private func profileLink(count: Int) -> some View {
+    private func profileLink(count: Int? = nil) -> some View {
         Button {
             onOpenYou(.overview)
         } label: {
@@ -718,6 +748,8 @@ struct ContinueWatchingGhost: View {
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
     @Environment(\.leadingPane) private var leadingPane
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         let rows = kitWide ? 3 : 1
@@ -739,14 +771,17 @@ struct ContinueWatchingGhost: View {
                             .fixedSize(horizontal: true, vertical: false)
                             .accessibilityAddTraits(.isHeader)
                         Spacer(minLength: Spacing.s8)
-                        ContinueWatchingProfileGhost()
+                        ContinueWatchingProfileGhost(showCount: false)
                             .fixedSize(horizontal: true, vertical: false)
                     }
-                    Text(verbatim: "Continue watching")
-                        .kitFont(.title2)
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .accessibilityAddTraits(.isHeader)
+                    VStack(alignment: .leading, spacing: Spacing.s8) {
+                        Text(verbatim: "Continue watching")
+                            .kitFont(.title2)
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                            .accessibilityAddTraits(.isHeader)
+                        ContinueWatchingProfileGhost(showCount: false)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -766,7 +801,7 @@ struct ContinueWatchingGhost: View {
                         upNextCardGhost
                         inProgressLaneGhost(rows: rows)
                         if pose == .closed {
-                            ContinueWatchingProfileGhost()
+                            ContinueWatchingProfileGhost(showCount: true)
                         }
                     }
                 }
@@ -946,22 +981,24 @@ struct ContinueWatchingGhost: View {
 /// and `ContinueWatchingProfileGhost` so loaded and skeleton capsules share
 /// exact width, height, padding, and border.
 struct ContinueWatchingProfileLabel: View {
-    let count: Int
+    var count: Int? = nil
 
     var body: some View {
         HStack(spacing: Spacing.s8) {
             Image(systemName: "person")
                 .font(.system(size: 13, weight: .medium))
-            Text("Your profile · \(count) in progress")
+            Text(count.map { "Your profile · \($0) in progress" } ?? "Your profile")
                 .monospacedDigit()
         }
     }
 }
 
 struct ContinueWatchingProfileGhost: View {
+    var showCount = false
+
     var body: some View {
         Button {} label: {
-            ContinueWatchingProfileLabel(count: 12)
+            ContinueWatchingProfileLabel(count: showCount ? 12 : nil)
                 .opacity(0)
                 .overlay {
                     HStack(spacing: Spacing.s8) {
@@ -973,7 +1010,6 @@ struct ContinueWatchingProfileGhost: View {
                             .frame(maxWidth: .infinity)
                             .frame(height: 11)
                     }
-                    .ghostPulse()
                 }
         }
         .buttonStyle(.borderedCapsule(.sm))

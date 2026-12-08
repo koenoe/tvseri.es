@@ -24,6 +24,9 @@ struct HeroCircles: View {
     @Environment(AppModel.self) private var model
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @Environment(\.pose) private var pose
+    @State private var watchTapTick = 0
+    @State private var favTapTick = 0
+    @State private var watchlistTapTick = 0
 
     var body: some View {
         let gap = pose == .closed ? Spacing.s8 : Spacing.s12
@@ -47,10 +50,11 @@ struct HeroCircles: View {
                     if !signedIn {
                         Task { await model.signIn(with: webAuthenticationSession) }
                     } else {
+                        watchTapTick += 1
                         onToggleWholeSeries?()
                     }
                 }
-                .sensoryFeedback(.success, trigger: allWatched)
+                .sensoryFeedback(.success, trigger: watchTapTick)
                 .modifier(WholeSeriesEyeContextMenu(
                     enabled: signedIn && aired && !isDisabled,
                     onMarkUndated: onMarkWholeUndated,
@@ -67,10 +71,11 @@ struct HeroCircles: View {
                     if !signedIn {
                         Task { await model.signIn(with: webAuthenticationSession) }
                     } else {
+                        favTapTick += 1
                         onToggleFavourite?()
                     }
                 }
-                .sensoryFeedback(.selection, trigger: favourite)
+                .sensoryFeedback(.selection, trigger: favTapTick)
 
                 circle(
                     String(localized: .watchlist),
@@ -82,10 +87,11 @@ struct HeroCircles: View {
                     if !signedIn {
                         Task { await model.signIn(with: webAuthenticationSession) }
                     } else {
+                        watchlistTapTick += 1
                         onToggleWatchlist?()
                     }
                 }
-                .sensoryFeedback(.selection, trigger: watchlist)
+                .sensoryFeedback(.selection, trigger: watchlistTapTick)
             }
         }
         .opacity(loading ? 0.45 : 1)
@@ -160,7 +166,7 @@ private struct WholeSeriesEyeContextMenu: ViewModifier {
                     Button("Mark whole series · I don’t remember when", systemImage: "eye.circle", action: onMarkUndated)
                 }
                 if let onEditHistory {
-                    Button("Edit watch history", systemImage: "calendar", action: onEditHistory)
+                    Button("Edit watch history", systemImage: "clock.arrow.circlepath", action: onEditHistory)
                 }
             }
         } else {

@@ -23,15 +23,16 @@ final class SearchState {
 
     init(defaults: UserDefaults = .standard) {
         let session = SearchSession(defaults: defaults)
-        session.onSearchResults = { answer in
-            if let announcement = SearchSession.announcement(for: answer) {
+        self.session = session
+        session.onSearchResults = { [weak session] answer in
+            let count = session?.members.count ?? 0
+            if let announcement = SearchSession.announcement(for: answer, memberCount: count) {
                 AccessibilityNotification.Announcement(announcement).post()
             }
         }
         session.onSearchFailed = { displayQuery in
             AccessibilityNotification.Announcement(String(localized: .searchFailed(displayQuery))).post()
         }
-        self.session = session
     }
 
     // MARK: - Forwarded session state
@@ -43,7 +44,6 @@ final class SearchState {
 
     var results: SearchResults? { session.results }
     var members: [SearchMe.MemberResult] { session.members }
-    var watchedIds: Set<Int> { session.watchedIds }
     var isShowingGhosts: Bool { session.isShowingGhosts }
     var isStale: Bool { session.isStale }
     var failedQuery: String? { session.failedQuery }

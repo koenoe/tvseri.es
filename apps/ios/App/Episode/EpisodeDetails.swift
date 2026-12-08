@@ -30,6 +30,7 @@ struct EpisodeDetails: View {
     @Environment(\.pose) private var pose
     @Environment(\.leadingPane) private var leadingPane
     @State private var sheetWidth: CGFloat = 0
+    @State private var showingDatePanel = false
 
     /// Closed and tall, the room above the words where the still shows
     /// (the board's 150 pt under the bar; the web's 300 px band less its
@@ -45,27 +46,41 @@ struct EpisodeDetails: View {
         let floatingRecord = !wide
         let displayCredits = loadingExtras ? Episode.placeholder.credits : episode.credits
         VStack(spacing: Spacing.s16) {
-            ViewThatFits(in: .vertical) {
-                EpisodeLayout(split: wide ? split : nil, lead: Self.stillRoom, gap: Spacing.s16, minCredits: Self.minCredits) {
-                    facts(record: wide)
-                        // With the layout's 16 below: the web's 44 px foot margin.
-                        .padding(.bottom, wide ? Spacing.s24 : 0)
-                    CreditsRoll(credits: displayCredits, wide: wide)
+            if wide {
+                EpisodeLayout(split: split, lead: Self.stillRoom, gap: Spacing.s16, minCredits: Self.minCredits) {
+                    ScrollView {
+                        facts(record: true)
+                            .padding(.bottom, Spacing.s24)
+                    }
+                    .scrollIndicators(.hidden)
+                    .scrollBounceBehavior(.basedOnSize)
+                    .defaultScrollAnchor(.bottom)
+                    CreditsRoll(credits: displayCredits, wide: true)
                         .modifier(ConditionalPlaceholder(active: loadingExtras))
                 }
-                ScrollView {
-                    VStack(alignment: .leading, spacing: Spacing.s32) {
-                        facts(record: wide)
-                            .padding(.top, wide ? 0 : Self.stillRoom)
-                        CreditBlocks(credits: displayCredits, wide: false)
+                .padding(.horizontal, Spacing.s24)
+                .frame(maxHeight: .infinity)
+            } else {
+                ViewThatFits(in: .vertical) {
+                    EpisodeLayout(split: nil, lead: Self.stillRoom, gap: Spacing.s16, minCredits: Self.minCredits) {
+                        facts(record: false)
+                        CreditsRoll(credits: displayCredits, wide: false)
                             .modifier(ConditionalPlaceholder(active: loadingExtras))
                     }
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: Spacing.s32) {
+                            facts(record: false)
+                                .padding(.top, Self.stillRoom)
+                            CreditBlocks(credits: displayCredits, wide: false)
+                                .modifier(ConditionalPlaceholder(active: loadingExtras))
+                        }
+                    }
+                    .scrollIndicators(.hidden)
+                    .accessibilityIdentifier("episode-credits")
                 }
-                .scrollIndicators(.hidden)
-                .accessibilityIdentifier("episode-credits")
+                .padding(.horizontal, Spacing.page)
+                .frame(maxHeight: .infinity)
             }
-            .padding(.horizontal, wide ? Spacing.s24 : Spacing.page)
-            .frame(maxHeight: .infinity)
 
             if floatingRecord {
                 EpisodeRecordRow(
@@ -73,6 +88,7 @@ struct EpisodeDetails: View {
                     fill: floatingFill,
                     groundColor: Color(ink: series.art.backdropColor).mix(with: .white, by: 0.03, in: .device),
                     startWithDatePicker: startWithDatePicker,
+                    showingDatePanel: $showingDatePanel,
                     onToggleWatch: onToggleWatch,
                     onSetDate: onSetDate,
                     onToggleSkip: onToggleSkip,
@@ -94,6 +110,7 @@ struct EpisodeDetails: View {
             episode: episode,
             record: record,
             startWithDatePicker: startWithDatePicker,
+            showingDatePanel: $showingDatePanel,
             loadingExtras: loadingExtras,
             busy: busy,
             onToggleWatch: onToggleWatch,

@@ -12,9 +12,10 @@ struct HomeScreen: View {
     @Environment(AppModel.self) private var model
     @State private var home: Home?
     @State private var failed = false
-    /// Fractional Spotlight slide position: continuously mixes one unified
-    /// ground colour across the whole screen and Spotlight slides in lockstep.
-    @State private var spotlight = 0.0
+    /// Fractional Spotlight slide state isolated from `HomeScreen.body`
+    /// so 120 Hz Spotlight drags never re-evaluate the Home scroll view.
+    @State private var spotlightGround = SpotlightGround()
+    @State private var wasBackgrounded = false
     @State private var insets = EdgeInsets()
     /// The screen's height, for the Spotlight's stage open wide: measured
     /// here, unless a host already knows it (a snapshot that lays the page
@@ -32,6 +33,7 @@ struct HomeScreen: View {
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
     private enum HomeOverlay: Identifiable, Equatable {
         case remote(HomeRemoteTarget)
@@ -113,8 +115,8 @@ struct HomeScreen: View {
             .overlay { closedHistoryOverlay }
             .overlay { wideHistoryOverlay }
             .overlay {
-                let showsWideHistory: Bool = if case .history = presentation.panelTarget { true } else { false }
-                if presentation.sheetTarget == nil && !showsWideHistory {
+                let showsHistoryOverlay: Bool = if case .history = presentation.inPageTarget { true } else { false }
+                if presentation.sheetTarget == nil && !showsHistoryOverlay {
                     ToastOverlay(center: toast)
                 }
             }
@@ -125,6 +127,17 @@ struct HomeScreen: View {
                 presentation.cancelTasks()
             }
             .task { await load() }
+            .onChange(of: scenePhase) { _, newPhase in
+                switch newPhase {
+                case .background:
+                    wasBackgrounded = true
+                case .active where wasBackgrounded:
+                    wasBackgrounded = false
+                    Task { await load() }
+                default:
+                    break
+                }
+            }
             .onChange(of: model.phase) { _, _ in
                 Task { await model.homeViewer.load(model: model) }
             }
@@ -140,52 +153,21 @@ struct HomeScreen: View {
 
     @ViewBuilder private var closedRemoteOverlay: some View {
         let target: HomeRemoteTarget? = if case let .remote(item) = presentation.cardTarget { item } else { nil }
-        ClosedBottomCard(
+        ClosedRemoteCard(
             item: target,
-            sizing: { _ in .fit },
-            lightSurface: { _ in true },
-            overlayGrabber: { _ in false },
+            title: \.title,
+            series: \.resolvedSeries,
+            page: \.page,
+            toast: toast,
+            onOpenHistory: { target in
+                openRemoteHistory(page: target.page, series: target.resolvedSeries)
+            },
             onClose: {
-                withAnimation(.snappy(duration: 0.24)) { presentation.close() }
-            }
-        ) { target in
-            HStack {
-                Text(target.title)
-                    .kitFont(.title3)
-                    .foregroundStyle(Color.rkText)
-                    .lineLimit(1)
-                Spacer(minLength: Spacing.s8)
-                CloseCircleButton(surface: .lightCard) {
-                    withAnimation(.snappy(duration: 0.24)) { presentation.close() }
+                withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
+                    presentation.close()
                 }
             }
-            .padding(.horizontal, Spacing.s16)
-            .padding(.top, Spacing.s4)
-            .padding(.bottom, Spacing.s8)
-        } content: { target, maxHeight in
-            ScrollView {
-                RemoteContent(
-                    series: target.resolvedSeries,
-                    page: target.page,
-                    toast: toast,
-                    onOpenHistory: {
-                        openRemoteHistory(page: target.page, series: target.resolvedSeries)
-                    },
-                    onClose: {
-                        withAnimation(.snappy(duration: 0.24)) { presentation.close() }
-                    }
-                )
-                .padding(.horizontal, Spacing.s16)
-                .padding(.bottom, Spacing.s16)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .frame(maxHeight: maxHeight)
-            .environment(\.remoteDensity, .sheet)
-            .environment(\.colorScheme, .light)
-            .tint(Color(.ink))
-        } background: { _, _ in
-            Color.white
-        }
+        )
     }
 
     @ViewBuilder private var wideRemoteOverlay: some View {
@@ -295,14 +277,13 @@ struct HomeScreen: View {
             }
         }
         // A quick crossfade in place from the placeholder to the page.
-        .animation(.easeOut(duration: 0.3), value: activeHome == nil)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: activeHome == nil)
     }
 
     /// `placeholder` only names the snapshot frames (the loading page's
     /// are kept apart from the loaded one's).
     private func page(_ home: Home, placeholder: Bool = false) -> some View {
         let frame = placeholder ? "placeholder-" : ""
-        let liveGround = ground(home)
         let viewer = model.homeViewer
         let signedIn = model.phase == .signedIn
         let realMe = signedIn ? viewer.resolvedHomeMe(model: model) : nil
@@ -311,21 +292,28 @@ struct HomeScreen: View {
         // and the feed below never shift when personal rows arrive.
         let personalLoading = signedIn && realMe == nil && !viewer.loadedOnce
         let me: HomeMe? = realMe ?? (personalLoading ? HomeMe.placeholder(for: viewer.slotHint) : nil)
-        let sections = home.drawnSections
+        let spotlightSlides = home.sections.first { $0.kind == .spotlight }?.items ?? []
+        let visibleSections: [Home.Section] = home.drawnSections.compactMap { section in
+            if section.kind == .spotlight { return section }
+            if section.kind == .toy, signedIn, me?.ifYouLiked != nil { return section }
+            let adapted = viewer.adapted(section, signedIn: signedIn, me: realMe)
+            return adapted.isDrawn ? adapted : nil
+        }
         let topPersonalPresent = hasTopPersonal(signedIn: signedIn, me: me)
+        let becauseAnchor = visibleSections.firstIndex { $0.kind == .pickOne }
+            ?? visibleSections.firstIndex { $0.kind == .topPicks }
+            ?? 0
 
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(sections.enumerated()), id: \.offset) { index, section in
+                ForEach(Array(visibleSections.enumerated()), id: \.element.kind) { index, section in
                     sectionRow(
                         section: section,
                         index: index,
-                        home: home,
+                        sections: visibleSections,
+                        becauseAnchor: becauseAnchor,
                         frame: frame,
-                        liveGround: liveGround,
-                        viewer: viewer,
                         signedIn: signedIn,
-                        realMe: realMe,
                         me: me,
                         personalLoading: personalLoading,
                         placeholder: placeholder,
@@ -333,7 +321,7 @@ struct HomeScreen: View {
                     )
                 }
                 if signedIn,
-                   !sections.contains(where: { $0.kind == .toy }),
+                   !visibleSections.contains(where: { $0.kind == .toy }),
                    let ifYouLiked = me?.ifYouLiked {
                     IfYouLikedCard(data: ifYouLiked)
                         .modifier(ConditionalPlaceholder(active: personalLoading && !placeholder))
@@ -360,7 +348,7 @@ struct HomeScreen: View {
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: { screenHeight = $0 }
         .environment(\.spotlightScreenHeight, hostScreenHeight > 0 ? hostScreenHeight : screenHeight)
-        .background(liveGround.ignoresSafeArea())
+        .background(SpotlightGroundFill(slides: spotlightSlides, ground: spotlightGround))
     }
 
     private func hasTopPersonal(signedIn: Bool, me: HomeMe?) -> Bool {
@@ -372,12 +360,10 @@ struct HomeScreen: View {
     private func sectionRow(
         section: Home.Section,
         index: Int,
-        home: Home,
+        sections: [Home.Section],
+        becauseAnchor: Int,
         frame: String,
-        liveGround: Color,
-        viewer: HomeViewer,
         signedIn: Bool,
-        realMe: HomeMe?,
         me: HomeMe?,
         personalLoading: Bool,
         placeholder: Bool,
@@ -387,7 +373,6 @@ struct HomeScreen: View {
             spotlightBlock(
                 section: section,
                 frame: frame,
-                liveGround: liveGround,
                 signedIn: signedIn,
                 me: me,
                 personalLoading: personalLoading,
@@ -396,25 +381,20 @@ struct HomeScreen: View {
         } else if section.kind == .toy, signedIn, let ifYouLiked = me?.ifYouLiked {
             IfYouLikedCard(data: ifYouLiked)
                 .modifier(ConditionalPlaceholder(active: personalLoading && !placeholder))
-                .padding(.top, gap(before: index, in: home, hasTopPersonal: topPersonalPresent))
+                .padding(.top, gap(before: index, in: sections, hasTopPersonal: topPersonalPresent))
                 .zIndex(1)
         } else {
-            let adapted = viewer.adapted(section, signedIn: signedIn, me: realMe)
-            HomeSectionView(section: adapted) {
+            HomeSectionView(section: section) {
                 Task { await load() }
             }
             .recordsSnapshotFrame(frame + section.kind.rawValue)
-            .padding(.top, gap(before: index, in: home, hasTopPersonal: topPersonalPresent))
+            .padding(.top, gap(before: index, in: sections, hasTopPersonal: topPersonalPresent))
             .zIndex(1)
         }
 
         // Web `HOME_SLOTS` order: Because you watched sits right after Pick one
         // (falling back to Top picks or Spotlight if Pick one is absent), and
         // More {genre} sits at the very end after Toy/If you liked.
-        let sections = home.drawnSections
-        let becauseAnchor = sections.firstIndex { $0.kind == .pickOne }
-            ?? sections.firstIndex { $0.kind == .topPicks }
-            ?? 0
         if signedIn, index == becauseAnchor, let because = me?.becauseYouWatched {
             BecauseYouWatchedSection(data: because)
                 .modifier(ConditionalPlaceholder(active: personalLoading && !placeholder))
@@ -427,7 +407,6 @@ struct HomeScreen: View {
     private func spotlightBlock(
         section: Home.Section,
         frame: String,
-        liveGround: Color,
         signedIn: Bool,
         me: HomeMe?,
         personalLoading: Bool,
@@ -447,8 +426,7 @@ struct HomeScreen: View {
         } else {
             SpotlightCarousel(
                 items: section.items,
-                position: $spotlight,
-                groundColor: liveGround,
+                ground: spotlightGround,
                 insets: insets
             )
             .recordsSnapshotFrame(frame + section.kind.rawValue)
@@ -501,25 +479,10 @@ struct HomeScreen: View {
         }
     }
 
-    /// The page ground interpolates continuously between adjacent Spotlight
-    /// slides as the deck scrolls, so the screen background and both slides'
-    /// fades morph as one smooth colour with zero seam or post-pop flash.
-    private func ground(_ home: Home) -> Color {
-        let slides = home.sections.first { $0.kind == .spotlight }?.items ?? []
-        guard !slides.isEmpty else { return Color(.ground) }
-        let clamped = min(max(spotlight, 0), Double(slides.count - 1))
-        let low = Int(clamped.rounded(.down))
-        let high = min(low + 1, slides.count - 1)
-        let fraction = clamped - Double(low)
-        let from = Color(ink: slides[low].color)
-        guard low != high, fraction > 0 else { return from }
-        return from.mix(with: Color(ink: slides[high].color), by: fraction)
-    }
-
     /// Under the Spotlight the web's gap to the first header (28 on a
     /// phone, 40 open wide: `spotlightToSection`), the section gap otherwise.
-    private func gap(before index: Int, in home: Home, hasTopPersonal: Bool) -> CGFloat {
-        let afterSpotlight = index > 0 && home.drawnSections[index - 1].kind == .spotlight
+    private func gap(before index: Int, in sections: [Home.Section], hasTopPersonal: Bool) -> CGFloat {
+        let afterSpotlight = index > 0 && sections[index - 1].kind == .spotlight
         return (afterSpotlight && !hasTopPersonal) ? pose.spotlightToSection : pose.sectionGap
     }
 

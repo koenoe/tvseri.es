@@ -20,13 +20,15 @@ struct RetryLine: View {
 }
 
 /// The wall before its season answers (the web's `EpisodesSkeleton`): uses the
-/// same `RowGrid` geometry as `EpisodeWall` (equal `wallGap`, `split: nil`) so
-/// Focus + Tiles + FoldRow reserve the real wall's geometry. `look: .failed`
-/// draws static dashed outlines behind `RetryLine` so failures never collapse.
+/// same `RowGrid` geometry as `EpisodeWall` (equal `wallGap`, `split: leadingPane`
+/// open wide) so Focus + Tiles + FoldRow reserve the real wall's geometry.
+/// `look: .failed` draws static dashed outlines behind `RetryLine` so failures
+/// never collapse.
 struct WallSkeleton: View {
     var look: GhostLook = .loading
 
     @Environment(\.pose) private var pose
+    @Environment(\.leadingPane) private var leadingPane
 
     var body: some View {
         let wide = pose == .wide
@@ -40,7 +42,7 @@ struct WallSkeleton: View {
         VStack(alignment: .leading, spacing: wallGap) {
             RowGrid(
                 columns: columns,
-                split: nil,
+                split: wide ? leadingPane : nil,
                 columnGap: wallGap,
                 rowGap: wallGap
             ) {

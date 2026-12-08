@@ -13,11 +13,8 @@ import SwiftUI
 /// colour it left.
 struct SpotlightCarousel: View {
     let items: [Home.Tile]
-    /// Fractional slide position (`1.5` is halfway between slide 1 and 2);
-    /// drives the unified page + slide fade colour every frame.
-    @Binding var position: Double
-    /// The unified ground colour for `position`, shared with `HomeScreen`.
-    let groundColor: Color
+    /// Live-interpolated ground colour shared across Spotlight and `HomeScreen`.
+    let ground: SpotlightGround
     /// The safe area beside the art (the vertical bar's side), so the words
     /// keep the page margin from the visible edge while the art runs under.
     let insets: EdgeInsets
@@ -36,6 +33,8 @@ struct SpotlightCarousel: View {
     @State private var page: Int? = 0
     /// A finger dragging on the deck pauses its timer.
     @State private var touched = false
+    /// Remains true through `.decelerating` so swipe-flick settlement triggers the selection haptic.
+    @State private var userScrolling = false
     /// Fallback covered flag when hosted outside `HomeRoot` (e.g. tests).
     @State private var disappeared = false
     /// Less than half of the Spotlight on screen (`VISIBLE_SHARE`).
@@ -59,7 +58,8 @@ struct SpotlightCarousel: View {
                         index: index,
                         insets: insets,
                         hookWidth: hookWidth,
-                        groundColor: groundColor,
+                        slides: items,
+                        ground: ground,
                         stageHeight: stageHeight,
                         reach: reach
                     )
@@ -78,8 +78,9 @@ struct SpotlightCarousel: View {
         .scrollClipDisabled(true)
         .onScrollPhaseChange { _, phase in
             touched = phase == .interacting || phase == .tracking
+            userScrolling = phase == .interacting || phase == .tracking || phase == .decelerating
         }
-        .sensoryFeedback(.selection, trigger: page) { _, _ in touched }
+        .sensoryFeedback(.selection, trigger: page) { _, _ in userScrolling }
         .scrollIndicators(.hidden)
         .onScrollVisibilityChange(threshold: 0.5) { visible in
             if visible, offscreen { run += 1 }
@@ -95,7 +96,7 @@ struct SpotlightCarousel: View {
             return geometry.contentOffset.x / geometry.containerSize.width
         } action: { _, offset in
             guard let offset, !stackCovered else { return }
-            position = min(max(offset, 0), Double(max(items.count - 1, 0)))
+            ground.updatePosition(offset, slideCount: items.count)
         }
         .frame(height: stageHeight + reach)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
@@ -105,11 +106,12 @@ struct SpotlightCarousel: View {
         // Brand wordmark floating cleanly over the edge-to-edge Spotlight art
         // (never in a `ToolbarItem(.topBarLeading)` which creates an opaque top
         // nav bar slab on Closed Duo). Aligns vertically with the top-right
-        // `@handle`/`Sign in` pill on Held Tall (`insets.top - 22` nav bar center)
-        // and with the top-right status clock on Closed & Open Wide.
+        // `@handle`/`Sign in` pill on Held Tall (`insets.top - 22` nav bar center
+        // when the 44 pt nav bar inset is present) and with the top-right status
+        // clock on Closed & Open Wide.
         .overlay(alignment: .topLeading) {
             let logoHeight: CGFloat = pose == .wide ? 24 : 20
-            let topInset: CGFloat = if pose == .tall, insets.top > 50 {
+            let topInset: CGFloat = if pose == .tall, insets.top >= 88 {
                 insets.top - 22 - logoHeight / 2
             } else {
                 max(Spacing.s20, insets.top + Spacing.s16)
@@ -120,7 +122,7 @@ struct SpotlightCarousel: View {
                 .frame(height: logoHeight)
                 .foregroundStyle(.white)
                 .shadow(color: .black.opacity(0.35), radius: 8, y: 1)
-                .padding(.leading, Spacing.page + insets.leading)
+                .padding(.leading, Spacing.page)
                 .padding(.top, topInset)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
@@ -128,13 +130,25 @@ struct SpotlightCarousel: View {
         // The web's dots row (`SPOTLIGHT_DOTS`), positioned relative to
         // `stageHeight` (above the `reach` ambient glow band).
         .overlay(alignment: pose.spotlightCentred ? .bottom : .bottomTrailing) {
-            if let pageControl {
-                pageControl
-                    .onGeometryChange(for: CGSize.self) { $0.size } action: { pagesSize = $0 }
-                    // The overlay keeps the safe area (the bar's side) itself.
-                    .padding(.leading, pose.spotlightCentred ? Spacing.page : 0)
-                    .padding(.trailing, pose.spotlightCentred ? Spacing.page : Self.wideDotsInset)
-                    .padding(.bottom, reach + Self.dotsCentre(pose) - pagesSize.height / 2)
+            if items.count > 1 {
+                SpotlightPageControl(
+                    count: items.count,
+                    ground: ground,
+                    autoAdvance: autoAdvances ? Self.interval : nil,
+                    paused: paused,
+                    run: run,
+                    onSelect: { index in
+                        withAnimation(reduceMotion ? nil : .smooth(duration: 0.45)) { page = index }
+                    },
+                    onAdvance: { index in
+                        withAnimation(reduceMotion ? nil : .smooth(duration: 0.6)) { page = index }
+                    }
+                )
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { pagesSize = $0 }
+                // The overlay keeps the safe area (the bar's side) itself.
+                .padding(.leading, pose.spotlightCentred ? Spacing.page : 0)
+                .padding(.trailing, pose.spotlightCentred ? Spacing.page : Self.wideDotsInset)
+                .padding(.bottom, reach + Self.dotsCentre(pose) - pagesSize.height / 2)
             }
         }
         // Pull the next Home section up over the softly fading ambient glow
@@ -166,26 +180,5 @@ struct SpotlightCarousel: View {
 
     private var autoAdvances: Bool {
         !reduceMotion && !voiceOver && items.count > 1
-    }
-
-    /// The dots follow the finger; tapping a dot or letting the 8 s timer
-    /// complete slides smoothly to the target slide, updating the whole screen
-    /// ground in lockstep via `onScrollGeometryChange`.
-    private var pageControl: PageControl? {
-        guard items.count > 1 else { return nil }
-        let current = Binding<Int> {
-            Int(position.rounded())
-        } set: { index in
-            withAnimation(reduceMotion ? nil : .smooth(duration: 0.45)) { page = index }
-        }
-        return PageControl(
-            count: items.count,
-            page: current,
-            autoAdvance: autoAdvances ? Self.interval : nil,
-            paused: paused,
-            run: run
-        ) { index in
-            withAnimation(reduceMotion ? nil : .smooth(duration: 0.6)) { page = index }
-        }
     }
 }

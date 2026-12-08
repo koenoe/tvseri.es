@@ -4,6 +4,8 @@ import SwiftUI
 /// The fonts' and packages' licences, as their licences ask: the text ships
 /// with the app.
 struct AcknowledgementsView: View {
+    var transparentBackground = false
+
     var body: some View {
         List(Acknowledgement.all) { item in
             NavigationLink {
@@ -13,6 +15,8 @@ struct AcknowledgementsView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .scrollContentBackground(transparentBackground ? .hidden : .automatic)
+        .containerBackground(.clear, for: .navigation)
         .navigationTitle(Text(.acknowledgements))
     }
 }

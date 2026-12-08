@@ -35,6 +35,10 @@ struct BuildTests {
         #expect(launch["UIColorName"] as? String == "Ground")
     }
 
+    @Test func enablesProMotionFrameRates() {
+        #expect(Bundle.main.object(forInfoDictionaryKey: "CADisableMinimumFrameDurationOnPhone") as? Bool == true)
+    }
+
     @Test func everyBuildSettingTheAppReadsIsFilledIn() throws {
         let configuration = try #require(AppConfiguration(Bundle.main.infoDictionary))
         #expect(configuration.apiHost == "www.tvseri.es")

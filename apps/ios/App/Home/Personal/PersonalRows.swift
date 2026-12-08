@@ -10,6 +10,8 @@ struct ThisWeekSection: View {
 
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var phoneExpanded = false
 
     private static let phoneShown = 3
@@ -30,11 +32,13 @@ struct ThisWeekSection: View {
                             calendarButton
                                 .fixedSize(horizontal: true, vertical: false)
                         }
-                        Text(verbatim: "This week for you")
-                            .kitFont(.title2)
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                            .accessibilityAddTraits(.isHeader)
+                        VStack(alignment: .leading, spacing: Spacing.s8) {
+                            Text(verbatim: "This week for you")
+                                .kitFont(.title2)
+                                .foregroundStyle(.white)
+                                .accessibilityAddTraits(.isHeader)
+                            calendarButton
+                        }
                     }
                     HStack(spacing: Spacing.iconGap) {
                         GlyphIcon(glyph: .calendar13, textStyle: .footnote)
@@ -57,7 +61,7 @@ struct ThisWeekSection: View {
                         }
                         if rest > 0 {
                             Button {
-                                withAnimation(.snappy) { phoneExpanded.toggle() }
+                                withAnimation(reduceMotion ? nil : .snappy) { phoneExpanded.toggle() }
                             } label: {
                                 HStack(spacing: Spacing.s8) {
                                     Text(phoneExpanded ? "Show fewer" : "\(rest) more this week")
@@ -106,6 +110,13 @@ struct ThisWeekSection: View {
         }
         let labelColor: Color = stubKind == .finale ? .cyan : .pinkLight
         let dateText = WatchDateCalendar.formatAirWeekdayDate(item.airDate) ?? item.facts.first ?? item.airDate
+        let nextAired = days.map { $0 <= 0 } ?? false
+        let spokenLabel = thisWeekAccessibilityLabel(
+            item: item,
+            countdown: countdown,
+            isPast: isPast,
+            dateText: dateText
+        )
 
         return NavigationLink(value: route) {
             ZStack(alignment: .topTrailing) {
@@ -125,9 +136,15 @@ struct ThisWeekSection: View {
                                 .padding(.trailing, (pose != .closed && item.provider != nil) ? Spacing.s24 : 0)
 
                             if item.code != nil || !item.label.isEmpty || (item.note?.isEmpty == false) {
-                                ViewThatFits(in: .horizontal) {
-                                    thisWeekMiddleRow(item: item, labelColor: labelColor, includeNote: true)
-                                    thisWeekMiddleRow(item: item, labelColor: labelColor, includeNote: false)
+                                if typeSize.isAccessibilitySize {
+                                    FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s4) {
+                                        thisWeekMiddleRowContent(item: item, labelColor: labelColor, includeNote: true, singleLine: false)
+                                    }
+                                } else {
+                                    ViewThatFits(in: .horizontal) {
+                                        thisWeekMiddleRow(item: item, labelColor: labelColor, includeNote: true)
+                                        thisWeekMiddleRow(item: item, labelColor: labelColor, includeNote: false)
+                                    }
                                 }
                             }
 
@@ -179,46 +196,93 @@ struct ThisWeekSection: View {
             .frame(minHeight: 88)
             .background(.white.opacity(0.05))
             .clipShape(TicketShape(stub: 78))
-            .overlay {
-                TicketShape(stub: 78).stroke(.white.opacity(0.08), lineWidth: 1)
-            }
         }
         .buttonStyle(TileButton())
         .seriesZoomSource(route)
+        .accessibilityLabel(spokenLabel)
         .seriesContextMenu(
             for: route.id,
-            context: .thisWeek(nextAired: isPast || (days ?? 0) == 0),
+            context: .thisWeek(nextAired: nextAired),
             in: TicketShape(stub: 78)
         )
     }
 
     private func thisWeekMiddleRow(item: HomeMe.ThisWeekItem, labelColor: Color, includeNote: Bool) -> some View {
         HStack(spacing: Spacing.s8) {
-            if let code = item.code, !code.isEmpty {
-                Text(code)
-                    .kitFont(.caption, weight: .semibold)
-                    .monospacedDigit()
-                    .foregroundStyle(.white.opacity(0.9))
-                    .padding(.horizontal, Spacing.s6)
-                    .frame(height: 20)
-                    .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
-                    .fixedSize(horizontal: true, vertical: false)
-            }
-            if !item.label.isEmpty {
-                Text(item.label)
-                    .kitFont(.caption, weight: .medium)
-                    .foregroundStyle(labelColor)
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
-            }
-            if includeNote, let note = item.note, !note.isEmpty {
-                Text(note)
-                    .kitFont(.caption)
-                    .foregroundStyle(.white.opacity(0.6))
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
-            }
+            thisWeekMiddleRowContent(item: item, labelColor: labelColor, includeNote: includeNote, singleLine: true)
         }
+    }
+
+    @ViewBuilder
+    private func thisWeekMiddleRowContent(
+        item: HomeMe.ThisWeekItem,
+        labelColor: Color,
+        includeNote: Bool,
+        singleLine: Bool
+    ) -> some View {
+        if let code = item.code, !code.isEmpty {
+            Text(code)
+                .kitFont(.caption, weight: .semibold)
+                .monospacedDigit()
+                .foregroundStyle(.white.opacity(0.9))
+                .padding(.horizontal, Spacing.s6)
+                .frame(minHeight: 20)
+                .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
+                .fixedSize(horizontal: true, vertical: false)
+        }
+        if !item.label.isEmpty {
+            Text(item.label)
+                .kitFont(.caption, weight: .medium)
+                .foregroundStyle(labelColor)
+                .lineLimit(singleLine ? 1 : nil)
+                .fixedSize(horizontal: singleLine, vertical: !singleLine)
+        }
+        if includeNote, let note = item.note, !note.isEmpty {
+            Text(note)
+                .kitFont(.caption)
+                .foregroundStyle(.white.opacity(0.6))
+                .lineLimit(singleLine ? 1 : nil)
+                .fixedSize(horizontal: singleLine, vertical: !singleLine)
+        }
+    }
+
+    private func thisWeekAccessibilityLabel(
+        item: HomeMe.ThisWeekItem,
+        countdown: RelativeDate.Countdown?,
+        isPast: Bool,
+        dateText: String
+    ) -> String {
+        let stubText: String? = if isPast {
+            "Aired"
+        } else if let countdown {
+            switch countdown.unit {
+            case .today: "Today"
+            case .day: countdown.count == 1 ? "1 day" : "\(countdown.count) days"
+            case .week: countdown.count == 1 ? "1 week" : "\(countdown.count) weeks"
+            case .month: countdown.count == 1 ? "1 month" : "\(countdown.count) months"
+            }
+        } else {
+            nil
+        }
+        let statusText: String? = if item.waiting {
+            "Waiting to binge"
+        } else if item.onWatchlist {
+            "Watchlist"
+        } else {
+            nil
+        }
+        return [
+            item.title,
+            stubText,
+            item.code,
+            item.label.isEmpty ? nil : item.label,
+            item.note,
+            dateText,
+            statusText,
+        ]
+        .compactMap { $0 }
+        .filter { !$0.isEmpty }
+        .joined(separator: ", ")
     }
 }
 
@@ -312,6 +376,7 @@ struct IfYouLikedCard: View {
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let posterWidth: CGFloat = kitWide ? 150 : 140
@@ -353,6 +418,7 @@ struct IfYouLikedCard: View {
                         .buttonStyle(TileButton())
                         .seriesZoomSource(sourceRoute)
                         .seriesContextMenu(for: sourceRoute.id, in: RoundedRectangle(cornerRadius: 10))
+                        .accessibilityLabel(Text(verbatim: data.source.title))
 
                         if !data.source.meta.isEmpty {
                             let items = data.source.meta.map { fact in
@@ -373,6 +439,7 @@ struct IfYouLikedCard: View {
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.35))
                         .frame(height: posterWidth * 1.5)
+                        .accessibilityHidden(true)
 
                     // Picks (`LikedPick.tsx`: poster + wrapping reason, no redundant extra title)
                     ForEach(data.items) { pick in
@@ -385,14 +452,23 @@ struct IfYouLikedCard: View {
                             .buttonStyle(TileButton())
                             .seriesZoomSource(pickRoute)
                             .seriesContextMenu(for: pick.id, in: RoundedRectangle(cornerRadius: 10))
+                            .accessibilityLabel(Text(verbatim: pick.title))
 
                             if !pick.reason.isEmpty {
-                                Text(pick.reason)
-                                    .kitFont(.caption)
-                                    .foregroundStyle(.white.opacity(0.6))
-                                    .lineLimit(2)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .frame(width: posterWidth, alignment: .leading)
+                                HStack(alignment: .firstTextBaseline, spacing: Spacing.s4) {
+                                    if let symbol = reasonSymbol(for: pick.reasonKind) {
+                                        Image(systemName: symbol)
+                                            .font(.system(size: 11, weight: .medium))
+                                            .foregroundStyle(.white.opacity(0.5))
+                                            .accessibilityHidden(true)
+                                    }
+                                    Text(pick.reason)
+                                        .kitFont(.caption)
+                                        .foregroundStyle(.white.opacity(0.6))
+                                        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                .frame(width: posterWidth, alignment: .leading)
                             }
                         }
                     }
@@ -405,5 +481,14 @@ struct IfYouLikedCard: View {
         .padding(kitWide ? Spacing.s24 : Spacing.s16)
         .background(.black.opacity(0.25), in: RoundedRectangle(cornerRadius: 16))
         .padding(.horizontal, Spacing.page)
+    }
+
+    private func reasonSymbol(for kind: HomeMe.IfYouLiked.Pick.ReasonKind?) -> String? {
+        switch kind {
+        case .genre: "tag"
+        case .network: "tv"
+        case .theme: "sparkles"
+        case .unknown, nil: nil
+        }
     }
 }

@@ -14,6 +14,7 @@ struct WatchlistCapsule: View {
     @Environment(AppModel.self) private var model
     @Environment(\.toastCenter) private var toast
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @State private var tapTick = 0
 
     var body: some View {
         let signedIn = model.phase == .signedIn
@@ -32,10 +33,13 @@ struct WatchlistCapsule: View {
                     quiet: true
                 ).plan()
                 switch plan {
-                case let .blocked(message):
+                case .blocked(let message):
                     toast?.show(message)
                 case .run:
-                    viewer.toggleWatchlist(seriesID: seriesID, model: model)
+                    tapTick += 1
+                    viewer.toggleWatchlist(seriesID: seriesID, model: model) {
+                        toast?.show(MarkingCopy.errorMessage, isError: true)
+                    }
                 }
             } else {
                 Task { await model.signIn(with: webAuthenticationSession) }
@@ -53,7 +57,7 @@ struct WatchlistCapsule: View {
         .buttonStyle(.borderedCapsule(active: isOn, minWidth: Self.smMinWidth, fullWidth: fullWidth))
         .opacity(isBusy ? 0.6 : 1)
         .disabled(model.isSigningIn || isBusy)
-        .sensoryFeedback(.selection, trigger: isOn)
+        .sensoryFeedback(.selection, trigger: tapTick)
         .accessibilityLabel(isOn ? Text("On watchlist") : Text(.watchlist))
         .accessibilityHint(Text(verbatim: title))
         .accessibilityAddTraits(isOn ? [.isToggle, .isSelected] : .isToggle)

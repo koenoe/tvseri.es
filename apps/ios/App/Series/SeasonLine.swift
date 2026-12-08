@@ -83,7 +83,21 @@ struct SeasonLine: View {
                     }, perform: {})
                     .accessibilityElement()
                     .accessibilityLabel(accessibilityLabel(for: entry, tile: tile))
-                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAddTraits(entry.mark == .unaired || locked ? [] : .isButton)
+                    .accessibilityAction {
+                        guard !locked, entry.mark != .unaired else { return }
+                        if !signedIn {
+                            Task { await model.signIn(with: webAuthenticationSession) }
+                            return
+                        }
+                        guard let tile else { return }
+                        if let onToggle {
+                            toggleTick += 1
+                            onToggle(tile)
+                        } else {
+                            onOpen?(tile.ref)
+                        }
+                    }
             }
         }
         .frame(height: 36)

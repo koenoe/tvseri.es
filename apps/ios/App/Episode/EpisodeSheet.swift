@@ -69,11 +69,11 @@ struct EpisodeSheet: View {
                 // dismisses cleanly.
                 .presentationContentInteraction(.scrolls)
                 .presentationBackground { backdrop }
-                .overlay {
-                    if let toast {
-                        ToastOverlay(center: toast)
-                    }
-                }
+            }
+        }
+        .overlay {
+            if let toast {
+                ToastOverlay(center: toast)
             }
         }
         .task(id: current) { await load(current) }
@@ -247,18 +247,23 @@ struct EpisodeSheet: View {
     private func toggleWatch(_ currentEpisode: Episode) {
         guard let page, !savingMark else { return }
         let watched = currentEpisode.mark.isWatched
+        let wasSkipped = currentEpisode.mark == .skipped
         let priorWhen: MarkWhen = if currentEpisode.mark == .undated {
             .unknown
         } else {
             currentEpisode.record?.previousWhen ?? .now
         }
-        let earlier = watched ? [] : openEarlierEpisodes(before: currentEpisode.ref, in: page)
+        let earlier = (watched || wasSkipped) ? [] : openEarlierEpisodes(before: currentEpisode.ref, in: page)
         let command: SeriesMarkCommand = watched
             ? .unmarkEpisodes([currentEpisode.ref])
             : .markEpisodes([.init(ref: currentEpisode.ref, when: .now)])
-        let undoCommand: SeriesMarkCommand = watched
-            ? .markEpisodes([.init(ref: currentEpisode.ref, when: priorWhen)])
-            : .unmarkEpisodes([currentEpisode.ref])
+        let undoCommands: [SeriesMarkCommand] = if watched {
+            [.markEpisodes([.init(ref: currentEpisode.ref, when: priorWhen)])]
+        } else if wasSkipped {
+            [.unmarkEpisodes([currentEpisode.ref]), .prefs(.init(skip: [currentEpisode.code]))]
+        } else {
+            [.unmarkEpisodes([currentEpisode.ref])]
+        }
         let prior = self.episode
         applyEpisodeCommand(command, to: currentEpisode)
         savingMark = true
@@ -267,10 +272,13 @@ struct EpisodeSheet: View {
             do {
                 _ = try await page.apply(command)
                 let undoBlock: @MainActor () async -> Void = {
-                    if let active = self.episode, active.ref == currentEpisode.ref {
-                        applyEpisodeCommand(undoCommand, to: active)
+                    if var active = self.episode, active.ref == currentEpisode.ref {
+                        for undoCmd in undoCommands {
+                            SeriesMutations.apply(undoCmd, to: &active)
+                        }
+                        self.episode = active
                     }
-                    _ = try? await page.apply(undoCommand)
+                    _ = try? await page.applyAll(undoCommands)
                     await load(currentEpisode.ref)
                 }
                 if !watched, !earlier.isEmpty {
@@ -292,9 +300,8 @@ struct EpisodeSheet: View {
                                     _ = try? await page.apply(.unmarkEpisodes(earlier))
                                     await load(currentEpisode.ref)
                                 }
-                                await load(currentEpisode.ref)
                             } catch {
-                                toast?.show(MarkingCopy.errorMessage)
+                                toast?.show(MarkingCopy.errorMessage, isError: true)
                             }
                         }
                     )
@@ -305,25 +312,29 @@ struct EpisodeSheet: View {
                         : MarkingCopy.markedMessage(what: what, when: "Just now")
                     toast?.show(msg, undoLabel: "Undo", undo: undoBlock)
                 }
-                await load(currentEpisode.ref)
             } catch {
                 self.episode = prior
-                toast?.show(MarkingCopy.errorMessage)
+                toast?.show(MarkingCopy.errorMessage, isError: true)
             }
         }
     }
 
     private func setDate(_ currentEpisode: Episode, when: MarkWhen) {
         guard let page, !savingMark else { return }
+        let wasSkipped = currentEpisode.mark == .skipped
         let previousWhen: MarkWhen? = if currentEpisode.mark.isWatched {
             currentEpisode.record?.at.map { .date(Int64($0)) } ?? .unknown
         } else {
             nil
         }
         let command: SeriesMarkCommand = .markEpisodes([.init(ref: currentEpisode.ref, when: when)])
-        let undoCommand: SeriesMarkCommand = previousWhen
-            .map { .markEpisodes([.init(ref: currentEpisode.ref, when: $0)]) }
-            ?? .unmarkEpisodes([currentEpisode.ref])
+        let undoCommands: [SeriesMarkCommand] = if let previousWhen {
+            [.markEpisodes([.init(ref: currentEpisode.ref, when: previousWhen)])]
+        } else if wasSkipped {
+            [.unmarkEpisodes([currentEpisode.ref]), .prefs(.init(skip: [currentEpisode.code]))]
+        } else {
+            [.unmarkEpisodes([currentEpisode.ref])]
+        }
         let prior = self.episode
         let what = MarkingCopy.episodeLabel(currentEpisode.ref, title: currentEpisode.title)
         let whenText = switch when {
@@ -338,17 +349,19 @@ struct EpisodeSheet: View {
             defer { savingMark = false }
             do {
                 _ = try await page.apply(command)
-                await load(currentEpisode.ref)
                 toast?.show(MarkingCopy.markedMessage(what: what, when: whenText), undoLabel: "Undo") {
-                    if let active = self.episode, active.ref == currentEpisode.ref {
-                        applyEpisodeCommand(undoCommand, to: active)
+                    if var active = self.episode, active.ref == currentEpisode.ref {
+                        for undoCmd in undoCommands {
+                            SeriesMutations.apply(undoCmd, to: &active)
+                        }
+                        self.episode = active
                     }
-                    _ = try? await page.apply(undoCommand)
+                    _ = try? await page.applyAll(undoCommands)
                     await load(currentEpisode.ref)
                 }
             } catch {
                 self.episode = prior
-                toast?.show(MarkingCopy.errorMessage)
+                toast?.show(MarkingCopy.errorMessage, isError: true)
             }
         }
     }
@@ -401,10 +414,9 @@ struct EpisodeSheet: View {
                     _ = try? await page.applyAll(undoCommands)
                     await load(currentEpisode.ref)
                 }
-                await load(currentEpisode.ref)
             } catch {
                 self.episode = prior
-                toast?.show(MarkingCopy.errorMessage)
+                toast?.show(MarkingCopy.errorMessage, isError: true)
             }
         }
     }

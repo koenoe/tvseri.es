@@ -44,9 +44,20 @@ struct BingeHead: View {
                         .overlay(Circle().strokeBorder(.white.opacity(0.16), lineWidth: 1))
                         .contentShape(.circle)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(BingeNextButtonStyle())
                 .accessibilityLabel(Text(verbatim: "\(another): \(next.show.title)"))
             }
         }
+    }
+}
+
+private struct BingeNextButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.72 : 1)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.94 : 1)
+            .animation(.snappy(duration: 0.14), value: configuration.isPressed)
     }
 }

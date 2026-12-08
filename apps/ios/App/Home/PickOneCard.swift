@@ -97,10 +97,9 @@ struct PickOneCard: View {
         let next = PickDeckPose.next(after: currentIndex, count: items.count, random: Double.random(in: 0..<1))
         let nextID = items[next].id
         if reduceMotion {
-            withAnimation(.easeOut(duration: 0.3)) {
-                pick = next
-                pickedSeriesID = nextID
-            }
+            seed += 1
+            pick = next
+            pickedSeriesID = nextID
             return
         }
         seed += 1

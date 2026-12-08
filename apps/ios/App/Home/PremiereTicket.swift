@@ -79,8 +79,18 @@ struct PremiereTicket: View {
         tile.metaItems
     }
 
-    /// `ticketLabel`: the series, then what and when.
+    /// `ticketLabel`: the series, spoken countdown, then what and when.
     private var accessibilityLabel: String {
-        ([tile.title, tile.label] + tile.facts).filter { !$0.isEmpty }.joined(separator: ", ")
+        let countdownWord: String? = switch tile.countdown(now: .now)?.unit {
+        case nil: nil
+        case .today: "Tonight"
+        case .day: tile.countdown(now: .now).map { $0.count == 1 ? "1 day" : "\($0.count) days" }
+        case .week: tile.countdown(now: .now).map { $0.count == 1 ? "1 week" : "\($0.count) weeks" }
+        case .month: tile.countdown(now: .now).map { $0.count == 1 ? "1 month" : "\($0.count) months" }
+        }
+        return ([tile.title, countdownWord, tile.label] + tile.facts)
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
+            .joined(separator: ", ")
     }
 }

@@ -4,14 +4,18 @@ extension Home {
     /// The sections this build draws, so an empty section adds no orphan
     /// header or gap (matching web's `Sections.tsx` / `PosterRow.tsx`).
     var drawnSections: [Section] {
-        sections.filter { section in
-            switch section.kind {
-            case .feature: section.failed || (section.feature?.isDrawn ?? false)
-            case .toy: section.failed || (section.toy?.isDrawn ?? false)
-            case .spotlight, .topPicks, .pickOne, .hiddenGems, .newThisWeek, .premieres:
-                section.failed || !section.items.isEmpty
-            case .unknown: false
-            }
+        sections.filter(\.isDrawn)
+    }
+}
+
+extension Home.Section {
+    var isDrawn: Bool {
+        switch kind {
+        case .feature: failed || (feature?.isDrawn ?? false)
+        case .toy: failed || (toy?.isDrawn ?? false)
+        case .spotlight, .topPicks, .pickOne, .hiddenGems, .newThisWeek, .premieres:
+            failed || !items.isEmpty
+        case .unknown: false
         }
     }
 }

@@ -1081,6 +1081,18 @@
         }
       }
     },
+    "searchMembers": {
+      "comment": "Search results section overline for @handle members.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Members"
+          }
+        }
+      }
+    },
     "searchPeople": {
       "comment": "Search results section overline.",
       "extractionState": "manual",
@@ -1113,6 +1125,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Recent"
+          }
+        }
+      }
+    },
+    "searchSelfBadge": {
+      "comment": "Badge marking the signed-in member's own row in search.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You"
           }
         }
       }

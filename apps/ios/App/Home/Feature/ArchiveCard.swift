@@ -14,13 +14,14 @@ struct ArchiveCard: View {
     let archive: Home.Feature.Archive
 
     @Environment(\.pose) private var pose
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let show = archive.show
         let route = SeriesRoute(id: show.id, source: Self.source, color: show.color)
         NavigationLink(value: route) {
             words
-                .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: pose == .wide ? Self.height : nil, alignment: .bottomLeading)
+                .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: (pose == .wide && !typeSize.isAccessibilitySize) ? Self.height : nil, alignment: .bottomLeading)
                 .background { picture }
                 .overlay(alignment: .topLeading) {
                     FeatureLabel(title: label, glyph: Home.Feature.Kind.archive.labelGlyph)

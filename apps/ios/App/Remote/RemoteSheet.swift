@@ -74,6 +74,70 @@ struct RemoteContent: View {
     }
 }
 
+/// Shared Closed Duo Remote card host (leading Close `×`, centred title,
+/// key-hugging `CappedHeightLayout + ViewThatFits`, `.compactSheet` density)
+/// used by both `HomeScreen` and `SeriesInspector`.
+struct ClosedRemoteCard<Item: Equatable>: View {
+    let item: Item?
+    let title: (Item) -> String
+    let series: (Item) -> Series
+    var page: (Item) -> SeriesPage? = { _ in nil }
+    var toast: ToastCenter? = nil
+    var onOpenHistory: ((Item) -> Void)? = nil
+    let onClose: () -> Void
+
+    var body: some View {
+        ClosedBottomCard(
+            item: item,
+            sizing: { _ in .fit },
+            lightSurface: { _ in true },
+            overlayGrabber: { _ in false },
+            onClose: onClose
+        ) { target in
+            ZStack {
+                Text(title(target))
+                    .kitFont(.body, weight: .semibold)
+                    .foregroundStyle(Color.rkText)
+                    .lineLimit(1)
+                    .padding(.horizontal, 68)
+
+                HStack {
+                    CloseCircleButton(surface: .lightCard, action: onClose)
+                    Spacer(minLength: 0)
+                }
+                .padding(.leading, Spacing.s16)
+            }
+            .frame(height: 56)
+        } content: { target, maxHeight in
+            let keys = RemoteContent(
+                series: series(target),
+                page: page(target),
+                toast: toast,
+                onOpenHistory: onOpenHistory.map { open in { open(target) } },
+                onClose: onClose
+            )
+            .padding(.horizontal, Spacing.s16)
+            .padding(.top, Spacing.s4)
+            .padding(.bottom, Spacing.s20)
+            .environment(\.remoteDensity, .compactSheet)
+            .tint(Color(.ink))
+
+            CappedHeightLayout(maxHeight: maxHeight) {
+                ViewThatFits(in: .vertical) {
+                    keys
+                    ScrollView {
+                        keys
+                    }
+                    .scrollIndicators(.hidden)
+                    .scrollBounceBehavior(.basedOnSize)
+                }
+            }
+        } background: { _, _ in
+            Color.white
+        }
+    }
+}
+
 /// Computed container-local placement and morph transition anchor for
 /// `RemotePopoverOverlay`. Supports both right-edge toolbar buttons (vertical
 /// bar Chrome) and in-content `⋯` buttons (e.g. `UpNextCard` / `InProgressRow`).
@@ -249,7 +313,8 @@ struct RemotePopoverOverlay<Item: Equatable>: View {
                         .ignoresSafeArea()
                         .contentShape(.rect)
                         .onTapGesture { onClose() }
-                        .accessibilityHidden(true)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityLabel(Text(.close))
                         .transition(.opacity)
                         .zIndex(0)
                 }
@@ -289,8 +354,6 @@ struct RemotePopoverOverlay<Item: Equatable>: View {
                         .environment(\.colorScheme, .light)
                         .tint(Color(.ink))
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardHeight = $0 }
-                        .accessibilityAddTraits(.isModal)
-                        .accessibilityAction(.escape) { onClose() }
                         .transition(AnyTransition(morph))
                     }
                 }
@@ -298,6 +361,8 @@ struct RemotePopoverOverlay<Item: Equatable>: View {
                 .zIndex(1)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .accessibilityAddTraits(item != nil ? .isModal : [])
+            .accessibilityAction(.escape) { onClose() }
         }
         .allowsHitTesting(item != nil)
         .onChange(of: item) { _, next in

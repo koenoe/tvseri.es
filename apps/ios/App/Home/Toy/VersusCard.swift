@@ -13,8 +13,10 @@ struct VersusCard: View {
     let label: String
 
     @Environment(\.kitWide) private var isWide
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = 0
     @State private var chosen: VersusSide?
+    @State private var tapTick = 0
 
     var body: some View {
         if let pair = versus.pairs.isEmpty ? nil : versus.pairs[shown % versus.pairs.count] {
@@ -31,8 +33,7 @@ struct VersusCard: View {
             .padding(.horizontal, Spacing.page)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(label)
-            .sensoryFeedback(.selection, trigger: chosen)
-            .sensoryFeedback(.selection, trigger: shown)
+            .sensoryFeedback(.selection, trigger: tapTick)
         }
     }
 
@@ -91,6 +92,7 @@ struct VersusCard: View {
     private func poster(_ side: Home.Toy.Versus.Side, side which: VersusSide) -> some View {
         VersusPoster(side: side, state: chosen == nil ? .idle : chosen == which ? .chosen : .out) {
             chosen = chosen == which ? nil : which
+            tapTick += 1
         }
         .frame(width: isWide ? 150 : nil)
         .frame(maxWidth: isWide ? nil : 150)
@@ -103,10 +105,11 @@ struct VersusCard: View {
     @ViewBuilder private var another: some View {
         if versus.pairs.count > 1 {
             ToyCapsule(title: versus.another ?? ToyWords.anotherPair, icon: .shuffle16) {
-                withAnimation(.easeOut(duration: 0.3)) {
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) {
                     shown = (shown + 1) % versus.pairs.count
                     chosen = nil
                 }
+                tapTick += 1
             }
         }
     }

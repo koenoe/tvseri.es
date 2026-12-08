@@ -7,6 +7,7 @@ import SwiftUI
 struct ToastItem: Identifiable, Equatable {
     let id = UUID()
     let message: String
+    let isError: Bool
     let undoLabel: String?
     let undo: (@MainActor () async -> Void)?
     let extraLabel: String?
@@ -14,12 +15,14 @@ struct ToastItem: Identifiable, Equatable {
 
     init(
         message: String,
+        isError: Bool = false,
         undoLabel: String? = nil,
         undo: (@MainActor () async -> Void)? = nil,
         extraLabel: String? = nil,
         extra: (@MainActor () async -> Void)? = nil
     ) {
         self.message = message
+        self.isError = isError
         self.undoLabel = undoLabel
         self.undo = undo
         self.extraLabel = extraLabel
@@ -40,14 +43,17 @@ final class ToastCenter {
 
     func show(
         _ message: String,
+        isError: Bool? = nil,
         undoLabel: String? = nil,
         undo: (@MainActor () async -> Void)? = nil,
         extraLabel: String? = nil,
         extra: (@MainActor () async -> Void)? = nil
     ) {
         dismissTask?.cancel()
+        let resolvedError = isError ?? (message.hasPrefix("Couldn’t") || message.hasPrefix("Couldn't"))
         let item = ToastItem(
             message: message,
+            isError: resolvedError,
             undoLabel: undoLabel,
             undo: undo,
             extraLabel: extraLabel,
@@ -56,6 +62,7 @@ final class ToastCenter {
         withAnimation(.snappy(duration: 0.25)) {
             current = item
         }
+        AccessibilityNotification.Announcement(message).post()
         scheduleDismiss(for: item.id)
     }
 
@@ -104,15 +111,16 @@ struct ToastOverlay: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var dragY: CGFloat = 0
 
     var body: some View {
         VStack {
             Spacer(minLength: 0)
             if let item = center.current {
-                let hasTwoActions = item.undo != nil && item.extra != nil
-                let shape = hasTwoActions ? AnyShape(RoundedRectangle(cornerRadius: 20)) : AnyShape(Capsule())
-                toastSurface(toastBody(item, hasTwoActions: hasTwoActions)
+                let hasMultipleLines = (item.undo != nil && item.extra != nil) || (typeSize.isAccessibilitySize && (item.undo != nil || item.extra != nil))
+                let shape = hasMultipleLines ? AnyShape(RoundedRectangle(cornerRadius: 20)) : AnyShape(Capsule())
+                toastSurface(toastBody(item, stackActions: hasMultipleLines)
                     .padding(.horizontal, Spacing.s16)
                     .padding(.vertical, Spacing.s12), shape: shape)
                     .shadow(color: .black.opacity(0.32), radius: 16, y: 8)
@@ -130,7 +138,7 @@ struct ToastOverlay: View {
                                     dragY = 0
                                     center.dismiss(id: item.id)
                                 } else {
-                                    withAnimation(.snappy(duration: 0.2)) { dragY = 0 }
+                                    withAnimation(reduceMotion ? .none : .snappy(duration: 0.2)) { dragY = 0 }
                                     if !voiceOverEnabled {
                                         center.resume(id: item.id)
                                     }
@@ -142,6 +150,7 @@ struct ToastOverlay: View {
                     .padding(.horizontal, Spacing.page)
                     .padding(.bottom, (pose == .tall ? Spacing.s24 : Spacing.s16) + bottomClearance)
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                    .accessibilityElement(children: .contain)
                     .accessibilityAction(named: Text("Dismiss")) {
                         center.dismiss(id: item.id)
                     }
@@ -163,7 +172,7 @@ struct ToastOverlay: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .allowsHitTesting(center.current != nil)
         .sensoryFeedback(.error, trigger: center.current?.id) { _, _ in
-            center.current?.message.hasPrefix("Couldn't") == true
+            center.current?.isError == true
         }
     }
 
@@ -174,18 +183,20 @@ struct ToastOverlay: View {
                 .background(PanelGlass.solid, in: shape)
                 .overlay { shape.stroke(.white.opacity(0.15), lineWidth: 1) }
         } else {
-            content.glassEffect(.regular, in: shape)
+            content
+                .glassEffect(.regular, in: shape)
         }
     }
 
     @ViewBuilder
-    private func toastBody(_ item: ToastItem, hasTwoActions: Bool) -> some View {
-        if hasTwoActions {
+    private func toastBody(_ item: ToastItem, stackActions: Bool) -> some View {
+        let lines: Int? = typeSize.isAccessibilitySize ? nil : 2
+        if stackActions {
             VStack(alignment: .leading, spacing: Spacing.s6) {
                 Text(item.message)
                     .kitFont(.bodySm, weight: .medium)
                     .foregroundStyle(.white)
-                    .lineLimit(2)
+                    .lineLimit(lines)
                 HStack(spacing: Spacing.s12) {
                     if let extra = item.extra, let extraLabel = item.extraLabel {
                         actionButton(extraLabel, itemID: item.id, action: extra)
@@ -200,7 +211,7 @@ struct ToastOverlay: View {
                 Text(item.message)
                     .kitFont(.bodySm, weight: .medium)
                     .foregroundStyle(.white)
-                    .lineLimit(2)
+                    .lineLimit(lines)
                 if let extra = item.extra, let extraLabel = item.extraLabel {
                     actionButton(extraLabel, itemID: item.id, action: extra)
                 }

@@ -15,6 +15,7 @@ struct SeenBeforePrompt: View {
     let title: String
     let prompt: Series.Prompt
     var me: SeriesMe? = nil
+    var topPadding: CGFloat = 0
     var onStarting: (() -> Void)? = nil
     var onUpTo: (() -> Void)? = nil
     var onFinished: (() -> Void)? = nil
@@ -51,6 +52,7 @@ struct SeenBeforePrompt: View {
             .panelGlass(in: Self.shape)
             .background { PromptCardEdge(shape: Self.shape) }
             .modifier(ConditionalPlaceholder(active: awaitingMe))
+            .padding(.top, topPadding)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(prompt.label)
             .transition(.opacity)
@@ -127,7 +129,6 @@ struct SeenBeforePrompt: View {
         }
         answer(prompt.upTo, wide: wide) {
             if model.phase == .signedIn {
-                model.homeViewer.markPromptAnswered(seriesID)
                 onUpTo?()
             } else {
                 Task { await model.signIn(with: webAuthenticationSession) }

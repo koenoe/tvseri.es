@@ -46,9 +46,10 @@ struct PanelGlass: ViewModifier {
                         HeroShade(kind: .show, backdrop: hero.backdrop, color: hero.color, height: hero.height)
                     }
                     .frame(width: hero.frame.width, height: coverHeight, alignment: .top)
-                    .blur(radius: 14)
+                    .blur(radius: 14, opaque: true)
                     .offset(x: hero.frame.minX - local.minX, y: hero.frame.minY - local.minY)
                 }
+                .drawingGroup(opaque: true)
                 .overlay(shape.fill(.white.opacity(0.09)))
                 .clipShape(shape)
                 .allowsHitTesting(false)

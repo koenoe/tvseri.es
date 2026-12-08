@@ -14,6 +14,7 @@ struct EpisodeFacts: View {
     /// sheet's foot instead.
     let record: Bool
     var startWithDatePicker = false
+    @Binding var showingDatePanel: Bool
     var loadingExtras = false
     var busy = false
     var onToggleWatch: (() -> Void)? = nil
@@ -60,6 +61,7 @@ struct EpisodeFacts: View {
                     fill: .white.opacity(0.08),
                     groundColor: Color(ink: series.art.backdropColor).mix(with: .white, by: 0.03, in: .device),
                     startWithDatePicker: startWithDatePicker,
+                    showingDatePanel: $showingDatePanel,
                     onToggleWatch: onToggleWatch,
                     onSetDate: onSetDate,
                     onToggleSkip: onToggleSkip,

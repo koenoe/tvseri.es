@@ -194,6 +194,19 @@ struct ClosedBottomCardTests {
         #expect(!wideWithoutKeyboard.keyboardVisible)
         #expect(wideWithoutKeyboard.bottom == Spacing.s8)
 
+        let rotatedWide = SearchOverlayLayout.resolve(
+            container: wideContainer,
+            safeArea: EdgeInsets(top: 24, leading: 66, bottom: 20, trailing: 0),
+            keyboardEndFrame: .zero,
+            pose: .wide,
+            kitWide: true,
+            leadingPane: 423,
+            leadingBarInset: 66,
+            trailingBarInset: 0
+        )
+        #expect(rotatedWide.leading == 66 + Spacing.page + 423 + Spacing.foldGap + Spacing.s8)
+        #expect(rotatedWide.trailing == Spacing.s8)
+
         let closedContainer = CGRect(x: 0, y: 0, width: 466, height: 678)
         let closedKeyboard = CGRect(x: 0, y: 390, width: 466, height: 288)
         let closedWithKeyboard = SearchOverlayLayout.resolve(
@@ -251,17 +264,19 @@ struct ClosedBottomCardTests {
     }
 
     @Test func continueWatchingProfileGhostMatchesLoadedButtonSize() {
-        let loaded = UIHostingController(
-            rootView: Button {} label: { ContinueWatchingProfileLabel(count: 12) }
-                .buttonStyle(.borderedCapsule(.sm))
-        )
-        let ghost = UIHostingController(rootView: ContinueWatchingProfileGhost())
         let bounds = CGSize(width: 400, height: 100)
-        let loadedSize = loaded.sizeThatFits(in: bounds)
-        let ghostSize = ghost.sizeThatFits(in: bounds)
+        for count: Int? in [nil, 12] {
+            let loaded = UIHostingController(
+                rootView: Button {} label: { ContinueWatchingProfileLabel(count: count) }
+                    .buttonStyle(.borderedCapsule(.sm))
+            )
+            let ghost = UIHostingController(rootView: ContinueWatchingProfileGhost(showCount: count != nil))
+            let loadedSize = loaded.sizeThatFits(in: bounds)
+            let ghostSize = ghost.sizeThatFits(in: bounds)
 
-        #expect(abs(loadedSize.width - ghostSize.width) < 0.5, "width \(ghostSize.width) != \(loadedSize.width)")
-        #expect(abs(loadedSize.height - ghostSize.height) < 0.5, "height \(ghostSize.height) != \(loadedSize.height)")
+            #expect(abs(loadedSize.width - ghostSize.width) < 0.5, "width \(ghostSize.width) != \(loadedSize.width)")
+            #expect(abs(loadedSize.height - ghostSize.height) < 0.5, "height \(ghostSize.height) != \(loadedSize.height)")
+        }
     }
 
     private func hasNavigationController(in controller: UIViewController) -> Bool {

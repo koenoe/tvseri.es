@@ -367,7 +367,7 @@ struct RemoteKeys: View {
                         }
                     }
                 } catch {
-                    toast?.show("Couldn't save — try again")
+                    toast?.show(MarkingCopy.errorMessage, isError: true)
                 }
             }
         }
@@ -389,7 +389,12 @@ struct RemoteKeys: View {
         let aired = page?.series?.prompt != nil
         return VStack(spacing: Spacing.s8) {
             if let big = groups.first?.first {
-                BigKey(title: big.title, glyph: big.glyph, state: aired ? state(of: big) : .off) {
+                BigKey(
+                    title: big.title,
+                    glyph: big.glyph,
+                    meta: aired ? nil : "Not aired yet",
+                    state: aired ? state(of: big) : .off
+                ) {
                     signIn(from: big)
                 }
             }

@@ -277,6 +277,7 @@ final class DuoPresentationCoordinator<Target: Identifiable & Equatable> {
         cancelHandoffTask()
         replaceTask?.cancel()
         replaceTask = nil
+        pendingTarget = nil
     }
 
     private func cancelHandoffTask() {

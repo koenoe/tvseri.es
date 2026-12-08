@@ -25,6 +25,8 @@ struct SeriesBody: View {
     var meOverride: SeriesMe? = nil
     /// The synopsis sheet's column, measured by the hero.
     @Binding var synopsisColumn: SynopsisColumn?
+    /// Coordinated with `SeriesContent`'s `DuoPresentationCoordinator`.
+    @Binding var seasonPopoverOpen: Bool
     /// The loading page: the season block's ghosts hold the wall's place.
     var loading = false
     /// Disables scrolling behind open overlays (`ClosedBottomCard`, `SeriesInspector`).
@@ -77,6 +79,7 @@ struct SeriesBody: View {
                                 page: page,
                                 series: series,
                                 episodes: episodes,
+                                seasonPopoverOpen: $seasonPopoverOpen,
                                 onEpisode: { ref in onOpenSheet(.episode(ref)) },
                                 onMarkEpisode: onMarkEpisode,
                                 onPaintSeasonRun: onPaintSeasonRun,

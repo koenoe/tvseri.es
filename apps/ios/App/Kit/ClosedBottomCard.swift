@@ -251,14 +251,14 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
     private func handleDragEnded(dy: CGFloat, predicted: CGFloat, sizing: ClosedBottomCardSizing) {
         if sizing == .expandable && expanded && (dy > 80 || predicted > 160) {
             expanded = false
-            withAnimation(.snappy(duration: 0.25)) { dragOffset = 0 }
+            withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) { dragOffset = 0 }
         } else if dy > 90 || predicted > 180 {
             onClose()
         } else if sizing == .expandable && !expanded && (dy < -50 || predicted < -120) {
             expanded = true
-            withAnimation(.snappy(duration: 0.25)) { dragOffset = 0 }
+            withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) { dragOffset = 0 }
         } else {
-            withAnimation(.snappy(duration: 0.25)) { dragOffset = 0 }
+            withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) { dragOffset = 0 }
         }
     }
 }
@@ -361,6 +361,7 @@ struct CardLiquidGlassFill: View {
 struct WideModalOverlay<Item: Equatable, Content: View, Background: View>: View {
     let item: Item?
     var cornerRadius: CGFloat = 34
+    var leadingBarInset: CGFloat = 0
     var trailingBarInset: CGFloat = 0
     let onClose: () -> Void
     @ViewBuilder let content: (Item) -> Content
@@ -391,8 +392,10 @@ struct WideModalOverlay<Item: Equatable, Content: View, Background: View>: View 
                     }
                     .clipShape(shape)
                     .shadow(color: .black.opacity(0.42), radius: 28, y: 12)
-                    .padding(Spacing.s8)
-                    .padding(.trailing, trailingBarInset)
+                    .padding(.vertical, Spacing.s8)
+                    .padding(.leading, max(Spacing.s8, leadingBarInset + Spacing.s8))
+                    .padding(.trailing, max(Spacing.s8, trailingBarInset + Spacing.s8))
+                    .modifier(HorizontalSafeAreaBypass(enabled: leadingBarInset > 0 || trailingBarInset > 0))
                     .accessibilityAddTraits(.isModal)
                     .accessibilityAction(.escape) { onClose() }
                     .transition(

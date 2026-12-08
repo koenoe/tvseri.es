@@ -75,7 +75,7 @@ struct WatchHistorySheet: View {
     @State private var beforeAskTarget: Episode.Ref?
     @State private var inlineDate: InlineDateTarget?
     @State private var navUpToTarget: UpToTarget?
-    @State private var sheetUpToTarget: UpToTarget?
+    @State private var inlineUpToTarget: UpToTarget?
     @State private var pendingUnmarkScope: UnmarkScopeTarget?
     @State private var confirmingUnmarkScope = false
     @State private var isPainting = false
@@ -130,11 +130,38 @@ struct WatchHistorySheet: View {
             } else {
                 // Inside `ClosedBottomCard` / Open Wide modal: render the bar
                 // directly without a nested `NavigationStack` so overlays never
-                // interfere with the enclosing screen's stack.
+                // interfere with the enclosing screen's stack. Swap inline to
+                // `UpToPanelBody` rather than stacking a `.sheet`.
                 VStack(spacing: 0) {
                     modalBar
-                    sheetBody(ground: ground)
+                    if let target = inlineUpToTarget {
+                        ScrollView {
+                            UpToPanelBody(
+                                page: page,
+                                series: resolvedSeries,
+                                initialTarget: target.ref,
+                                defaultWhen: .now,
+                                horizontalPadding: horizontalPadding,
+                                toast: toast
+                            ) {
+                                inlineUpToTarget = nil
+                                Task { await loadHistory(force: true) }
+                            }
+                        }
+                        .scrollBounceBehavior(.basedOnSize)
+                        .scrollIndicators(.hidden)
+                        .onScrollGeometryChange(for: Bool.self) { geometry in
+                            geometry.contentOffset.y + geometry.contentInsets.top > 12
+                        } action: { _, scrolled in
+                            if scrolled {
+                                closedCardDrag?.onExpand?()
+                            }
+                        }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else {
+                        sheetBody(ground: ground)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
                 }
             }
         }
@@ -161,19 +188,16 @@ struct WatchHistorySheet: View {
         .sensoryFeedback(.selection, trigger: hapticTick)
         .sensoryFeedback(.selection, trigger: mode)
         .sensoryFeedback(.selection, trigger: inlineDate != nil) { _, open in open }
-        .task { await loadHistory() }
-        .sheet(item: $sheetUpToTarget) { target in
-            UpToSheet(
-                page: page,
-                series: resolvedSeries,
-                initialTarget: target.ref,
-                defaultWhen: .now,
-                toast: toast
-            ) {
-                sheetUpToTarget = nil
-                Task { await loadHistory(force: true) }
+        .onChange(of: asSheet) { _, isSheet in
+            if isSheet, let target = inlineUpToTarget {
+                inlineUpToTarget = nil
+                navUpToTarget = target
+            } else if !isSheet, let target = navUpToTarget {
+                navUpToTarget = nil
+                inlineUpToTarget = target
             }
         }
+        .task { await loadHistory() }
     }
 
     @ViewBuilder
@@ -191,16 +215,38 @@ struct WatchHistorySheet: View {
     }
 
     private var modalBar: some View {
-        ZStack {
-            Text("Watch history")
+        let showingUpTo = inlineUpToTarget != nil
+        return ZStack {
+            Text(showingUpTo ? "Which episode did you watch last?" : "Watch history")
                 .kitFont(.body, weight: .semibold)
                 .foregroundStyle(.white)
                 .lineLimit(1)
-                .padding(.horizontal, 68)
+                .padding(.horizontal, showingUpTo ? 132 : 68)
 
             HStack {
-                CloseCircleButton(action: onClose)
-                    .foregroundStyle(.white)
+                if showingUpTo {
+                    Button {
+                        inlineUpToTarget = nil
+                    } label: {
+                        HStack(spacing: Spacing.s4) {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 13, weight: .semibold))
+                            Text("Watch history")
+                                .kitFont(.bodySm, weight: .medium)
+                        }
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, Spacing.s12)
+                        .frame(minHeight: 36)
+                        .glassEffect(.regular.interactive(), in: .capsule)
+                        .padding(.vertical, 4)
+                        .contentShape(.rect)
+                        .padding(.vertical, -4)
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    CloseCircleButton(action: onClose)
+                        .foregroundStyle(.white)
+                }
                 Spacer(minLength: 0)
             }
         }
@@ -226,6 +272,12 @@ struct WatchHistorySheet: View {
 
     private var cardInnerHorizontalPadding: CGFloat {
         pose == .closed ? Spacing.s12 : Spacing.s16
+    }
+
+    /// Compensates for `WideModalOverlay`'s outer `Spacing.s8` margin on Open Wide
+    /// so masonry columns align cleanly at the physical hinge.
+    private var wideLeadingColumnWidth: CGFloat? {
+        leadingPane.map { max(0, $0 - (asSheet ? 0 : Spacing.s8)) }
     }
 
     // MARK: - Top progress, whole-series bar, and mode strip (web `SheetTop.tsx`)
@@ -367,6 +419,7 @@ struct WatchHistorySheet: View {
                         withAnimation(.snappy(duration: 0.22)) { inlineDate = nil }
                     }
                 )
+                .environment(\.leadingPane, wideLeadingColumnWidth.map { max(0, $0 - cardInnerHorizontalPadding) })
                 .transition(.opacity)
             }
         }
@@ -489,7 +542,7 @@ struct WatchHistorySheet: View {
                                 seasonCardGhost(name: season.name)
                             }
                         }
-                        .frame(width: leadingPane, alignment: .top)
+                        .frame(width: wideLeadingColumnWidth, alignment: .top)
 
                         VStack(alignment: .leading, spacing: Spacing.s24) {
                             ForEach(right) { season in
@@ -585,7 +638,7 @@ struct WatchHistorySheet: View {
                                         .id(season.seasonNumber)
                                 }
                             }
-                            .frame(width: leadingPane, alignment: .top)
+                            .frame(width: wideLeadingColumnWidth, alignment: .top)
 
                             VStack(alignment: .leading, spacing: Spacing.s24) {
                                 ForEach(rightSeasons) { season in
@@ -785,6 +838,7 @@ struct WatchHistorySheet: View {
                         withAnimation(.snappy(duration: 0.22)) { inlineDate = nil }
                     }
                 )
+                .environment(\.leadingPane, wideLeadingColumnWidth.map { max(0, $0 - cardInnerHorizontalPadding) })
                 .transition(.opacity)
             } else if let inlineRun {
                 let word = inlineRun.refs.count == 1 ? "episode" : "episodes"
@@ -813,6 +867,7 @@ struct WatchHistorySheet: View {
                         withAnimation(.snappy(duration: 0.22)) { inlineDate = nil }
                     }
                 )
+                .environment(\.leadingPane, wideLeadingColumnWidth.map { max(0, $0 - cardInnerHorizontalPadding) })
                 .transition(.opacity)
             } else if inlineSeasonDate, let history {
                 let openRefs = history.openEpisodes(inSeason: season.seasonNumber)
@@ -850,6 +905,7 @@ struct WatchHistorySheet: View {
                         withAnimation(.snappy(duration: 0.22)) { inlineDate = nil }
                     }
                 )
+                .environment(\.leadingPane, wideLeadingColumnWidth.map { max(0, $0 - cardInnerHorizontalPadding) })
                 .transition(.opacity)
             } else if let askTarget = beforeAskTarget,
                       askTarget.seasonNumber == season.seasonNumber,
@@ -959,7 +1015,7 @@ struct WatchHistorySheet: View {
             command: .markEpisodes(items),
             toastMessage: "Marked \(refs.count) earlier \(word) watched",
             undo: .unmarkEpisodes(refs),
-            failureMessage: "Couldn't mark earlier episodes"
+            failureMessage: MarkingCopy.errorMessage
         )
     }
 
@@ -1138,26 +1194,38 @@ struct WatchHistorySheet: View {
             defer { busyScope = false }
             do {
                 _ = try await page.apply(command)
-                toast.show(toastMessage, undoLabel: "Undo") {
-                    _ = try? await page.applyAll(undo)
+                if !undo.isEmpty {
+                    toast.show(toastMessage, undoLabel: "Undo") {
+                        _ = try? await page.applyAll(undo)
+                    }
+                } else {
+                    toast.show(toastMessage)
                 }
             } catch {
-                toast.show(failureMessage)
+                toast.show(failureMessage, isError: true)
             }
         }
     }
 
     private func handlePaintCommit(_ commit: ChipPaintCommit, season: Int) {
+        let currentSeasonEpisodes = history?.seasons.first(where: { $0.seasonNumber == season })?.episodes ?? []
         switch commit {
         case let .paint(refs, direction, _):
             let codes = Set(refs.map(\.code))
             let items = refs.map { SeriesMarkCommand.EpisodeMarkItem(ref: $0, when: .now) }
             if direction == .mark {
+                let skippedCodes = currentSeasonEpisodes
+                    .filter { codes.contains($0.code) && $0.mark == .skipped }
+                    .map(\.code)
+                var undoCmds: [SeriesMarkCommand] = [.unmarkEpisodes(refs)]
+                if !skippedCodes.isEmpty {
+                    undoCmds.append(.prefs(.init(skip: skippedCodes)))
+                }
                 runBusyCodes(
                     codes,
-                    command: .markEpisodes(items),
+                    commands: [.markEpisodes(items)],
                     toastMessage: MarkingCopy.markedMessage(what: MarkingCopy.episodeRun(refs), when: "Just now"),
-                    undo: .unmarkEpisodes(refs),
+                    undo: undoCmds,
                     failureMessage: MarkingCopy.errorMessage
                 )
             } else {
@@ -1260,7 +1328,7 @@ struct WatchHistorySheet: View {
             command: .unmarkEpisodes(refs),
             toastMessage: "Unmarked \(rangeText)",
             undo: .markEpisodes(restore),
-            failureMessage: "Couldn't unmark episodes"
+            failureMessage: MarkingCopy.errorMessage
         )
     }
 
@@ -1280,7 +1348,7 @@ struct WatchHistorySheet: View {
                 if asSheet {
                     navUpToTarget = target
                 } else {
-                    sheetUpToTarget = target
+                    inlineUpToTarget = target
                 }
             }
         case .date:
@@ -1301,37 +1369,45 @@ struct WatchHistorySheet: View {
                 command: .unmarkEpisodes([ref]),
                 toastMessage: "Unmarked \(episode.code)",
                 undo: .markEpisodes([.init(ref: ref, when: priorWhen)]),
-                failureMessage: "Couldn't save watch change"
+                failureMessage: MarkingCopy.errorMessage
             )
         } else {
-            if let currentHistory = history,
+            let wasSkipped = episode.mark == .skipped
+            if !wasSkipped,
+               let currentHistory = history,
                !currentHistory.neverAskBefore,
                !currentHistory.openEpisodes(before: ref).isEmpty {
                 beforeAskTarget = ref
             }
+            var undoCmds: [SeriesMarkCommand] = [.unmarkEpisodes([ref])]
+            if wasSkipped {
+                undoCmds.append(.prefs(.init(skip: [episode.code])))
+            }
             runBusyCodes(
                 [episode.code],
-                command: .markEpisodes([.init(ref: ref, when: .now)]),
+                commands: [.markEpisodes([.init(ref: ref, when: .now)])],
                 toastMessage: "Marked \(episode.code) watched",
-                undo: .unmarkEpisodes([ref]),
-                failureMessage: "Couldn't save watch change"
+                undo: undoCmds,
+                failureMessage: MarkingCopy.errorMessage
             )
         }
     }
 
     private func applyEpisodeDate(_ episode: SeriesHistory.EpisodeItem, season: Int, when: MarkWhen) {
         let ref = Episode.Ref(seasonNumber: season, episodeNumber: episode.episodeNumber)
-        let undo: SeriesMarkCommand = if let previous = episode.previousWhen {
-            .markEpisodes([.init(ref: ref, when: previous)])
+        let undoCmds: [SeriesMarkCommand] = if let previous = episode.previousWhen {
+            [.markEpisodes([.init(ref: ref, when: previous)])]
+        } else if episode.mark == .skipped {
+            [.unmarkEpisodes([ref]), .prefs(.init(skip: [episode.code]))]
         } else {
-            .unmarkEpisodes([ref])
+            [.unmarkEpisodes([ref])]
         }
         runBusyCodes(
             [episode.code],
-            command: .markEpisodes([.init(ref: ref, when: when)]),
+            commands: [.markEpisodes([.init(ref: ref, when: when)])],
             toastMessage: "Updated watch date for \(episode.code)",
-            undo: undo,
-            failureMessage: "Couldn't save watch date"
+            undo: undoCmds,
+            failureMessage: MarkingCopy.errorMessage
         )
     }
 
@@ -1382,20 +1458,36 @@ struct WatchHistorySheet: View {
         case .unknown: "Don’t remember"
         case let .date(ms): RelativeDate.when(Date(timeIntervalSince1970: Double(ms) / 1000), now: .now, capital: true)
         }
+        let openRefs = history?.openEpisodes(inSeason: season) ?? []
+        let undo: [SeriesMarkCommand] = openRefs.isEmpty ? [] : [.unmarkEpisodes(openRefs)]
         runScopeMutation(
             command: .markScope(seasonNumber: season, when: when),
             toastMessage: MarkingCopy.markedMessage(what: what, when: whenText),
-            undo: [.unmarkScope(seasonNumber: season)],
+            undo: undo,
             failureMessage: MarkingCopy.errorMessage
         )
     }
 
     private func runUnmarkScope(season: Int?) {
         let what = season.map { "Season \($0)" } ?? MarkingCopy.wholeShow
+        let targetSeasons = if let season {
+            history?.seasons.filter { $0.seasonNumber == season } ?? []
+        } else {
+            history?.seasons ?? []
+        }
+        let watchedRefs = targetSeasons.flatMap { group in
+            group.episodes
+                .filter(\.isWatched)
+                .map { Episode.Ref(seasonNumber: group.seasonNumber, episodeNumber: $0.episodeNumber) }
+        }
+        let restore = history?.restoreItems(for: watchedRefs) ?? []
+        let undo: [SeriesMarkCommand] = restore.isEmpty
+            ? []
+            : [.markEpisodes(restore)]
         runScopeMutation(
             command: .unmarkScope(seasonNumber: season),
             toastMessage: MarkingCopy.unmarkedMessage(what),
-            undo: [.markScope(seasonNumber: season, when: .now)],
+            undo: undo,
             failureMessage: MarkingCopy.errorMessage
         )
     }

@@ -40,7 +40,7 @@ struct NewThisWeekRow: View {
     private var leadSize: CGSize {
         let height = pose.posterWidth * 3 / 2
         let full = pose.posterWidth * 8 / 3
-        let room = width - Spacing.page - pose.gutter - Spacing.s24
+        let room = max(0, width - Spacing.page - pose.gutter - Spacing.s24)
         return CGSize(width: width > 0 ? min(full, room) : full, height: height)
     }
 }

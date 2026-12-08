@@ -16,6 +16,8 @@ struct CountdownCard: View {
     var links: [Home.Feature.Countdown.Link]?
 
     @Environment(\.pose) private var pose
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = 0
 
     static let source = "feature-countdown"
@@ -35,7 +37,10 @@ struct CountdownCard: View {
                     .padding(.bottom, pose == .wide ? Spacing.s32 : Spacing.s24 + Spacing.s48)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(height: pose == .wide ? 400 : 440)
+            .frame(
+                minHeight: pose == .wide ? 400 : 440,
+                maxHeight: typeSize.isAccessibilitySize ? nil : (pose == .wide ? 400 : 440)
+            )
             .overlay(alignment: .topLeading) {
                 FeatureLabel(title: label, glyph: Home.Feature.Kind.countdown.labelGlyph)
                     .padding(.horizontal, inset)
@@ -49,7 +54,7 @@ struct CountdownCard: View {
             .background(Color(.groundDeep))
             .clipShape(.rect(cornerRadius: 16))
             .simultaneousGesture(swipeGesture(count: drawn.count))
-            .animation(.easeInOut(duration: 0.3), value: index)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: index)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text(verbatim: label))
             .padding(.horizontal, Spacing.page)

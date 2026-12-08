@@ -61,7 +61,7 @@ private struct EpisodeTileContextMenu: ViewModifier {
                         Button("Skip episode", systemImage: "forward.end") {
                             skipEpisode(actions: actions, wasWatched: true)
                         }
-                        Button("See full history", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90") {
+                        Button("See full history", systemImage: "clock.arrow.circlepath") {
                             actions.onOpenHistory(episode.seasonNumber)
                         }
                     case .skipped:

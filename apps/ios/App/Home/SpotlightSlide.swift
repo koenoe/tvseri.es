@@ -14,9 +14,9 @@ struct SpotlightSlide: View {
     let insets: EdgeInsets
     /// Open wide, how wide the hook may run before the dots beside it.
     let hookWidth: CGFloat?
-    /// Home's live-interpolated ground colour so both slides' fades and the
-    /// screen background stay one unified colour during every frame of a slide.
-    let groundColor: Color
+    /// Full Spotlight deck + live-interpolated ground state.
+    let slides: [Home.Tile]
+    let ground: SpotlightGround
     /// Stage height (excluding the ambient reach below).
     let stageHeight: CGFloat
     /// Ambient glow reach below `stageHeight`.
@@ -35,17 +35,13 @@ struct SpotlightSlide: View {
         )
         let alignment: Alignment = pose.spotlightCentred ? .bottom : .bottomLeading
         ZStack(alignment: .top) {
-            HeroShade(
-                kind: .spotlight,
+            SpotlightSlideHero(
                 backdrop: tile.backdrop,
                 color: tile.color,
-                inkOverride: groundColor,
-                includeReachInFrame: true,
-                height: stageHeight
+                slides: slides,
+                ground: ground,
+                stageHeight: stageHeight
             )
-            // The series hero's stretch on a pull down; the words stay put.
-            .elasticHero()
-            .allowsHitTesting(false)
 
             NavigationLink(value: route) {
                 ZStack(alignment: alignment) {

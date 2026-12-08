@@ -1,3 +1,4 @@
+import Artwork
 import Core
 import SwiftUI
 
@@ -16,6 +17,7 @@ struct InformationSection: View {
     let series: Series
 
     @Environment(\.pose) private var pose
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private static let primaryLabels: Set<String> = [
         "Original title", "Status", "Next season", "Type", "Aired",
@@ -24,9 +26,10 @@ struct InformationSection: View {
 
     var body: some View {
         let grouped = partition(series.information)
-        VStack(alignment: .leading, spacing: pose.bandHeadGap) {
+        let effectivePose: Pose = typeSize.isAccessibilitySize ? .closed : pose
+        return VStack(alignment: .leading, spacing: pose.bandHeadGap) {
             SectionHeader(title: .seriesInformation)
-            switch pose {
+            switch effectivePose {
             case .wide:
                 HStack(alignment: .top, spacing: Spacing.s40) {
                     factColumn(grouped.primary)
@@ -185,16 +188,24 @@ private struct NetworkWordmark: View {
     var body: some View {
         Group {
             if network.silhouette {
-                LogoMark(network: network.logo, name: network.name, alignment: .leading)
-                    .frame(width: 96, height: 32, alignment: .leading)
-                    // The web's brightness(0) invert(1): every pixel white.
-                    .colorMultiply(.black)
-                    .colorInvert()
+                LogoMark(url: network.logo, slot: .logo, alignment: .leading) {
+                    Text(network.name)
+                        .kitFont(.bodySm)
+                        .foregroundStyle(.white)
+                }
+                .frame(width: 96, height: 32, alignment: .leading)
+                // The web's brightness(0) invert(1): every pixel white.
+                .colorMultiply(.black)
+                .colorInvert()
             } else {
-                LogoMark(network: network.logo, name: network.name, alignment: .leading)
-                    .frame(maxWidth: 96 - Spacing.s4 * 2, maxHeight: 32 - Spacing.s4 * 2, alignment: .leading)
-                    .padding(Spacing.s4)
-                    .background(.white.opacity(0.92), in: .rect(cornerRadius: 6))
+                LogoMark(url: network.logo, slot: .logo, alignment: .leading) {
+                    Text(network.name)
+                        .kitFont(.bodySm)
+                        .foregroundStyle(Color.rkText)
+                }
+                .frame(maxWidth: 96 - Spacing.s4 * 2, maxHeight: 32 - Spacing.s4 * 2, alignment: .leading)
+                .padding(Spacing.s4)
+                .background(.white.opacity(0.92), in: .rect(cornerRadius: 6))
             }
         }
         .accessibilityElement()

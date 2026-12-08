@@ -75,6 +75,15 @@ struct SeriesInspector: View {
                 }
             } else {
                 closedCardHost
+                ClosedRemoteCard(
+                    item: panel == .remote ? SeriesSheet.remote : nil,
+                    title: { _ in series.title },
+                    series: { _ in series },
+                    page: { _ in page },
+                    toast: toast,
+                    onOpenHistory: { _ in onOpenHistory(nil) },
+                    onClose: onClose
+                )
             }
         }
         // Prevent the enclosing NavigationStack's swipe/zoom-back gestures from
@@ -212,7 +221,7 @@ struct SeriesInspector: View {
 
     private var closedCardHost: some View {
         ClosedBottomCard(
-            item: panel,
+            item: panel == .remote ? nil : panel,
             sizing: { panel in
                 switch panel {
                 case .credits, .circle, .history: .expandable

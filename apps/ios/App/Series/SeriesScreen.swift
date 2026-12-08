@@ -93,10 +93,12 @@ private struct SeriesContent: View {
     @State private var moreButtonFrame = CGRect.zero
     @State private var upToInitialTarget: Episode.Ref?
     @State private var episodeStartWithDate = false
+    @State private var seasonPopoverOpen = false
     @Namespace private var episodes
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     #if DEBUG
     @Environment(\.launchOptions) private var launchOptions
@@ -141,9 +143,13 @@ private struct SeriesContent: View {
                         }
                     ) {
                         let closingRemote = kitWide && presentation.panelTarget == .remote
-                        let animation: Animation = closingRemote
-                            ? .spring(response: 0.25, dampingFraction: 0.88)
-                            : .snappy(duration: 0.25)
+                        let animation: Animation? = if reduceMotion {
+                            nil
+                        } else if closingRemote {
+                            .spring(response: 0.25, dampingFraction: 0.88)
+                        } else {
+                            .snappy(duration: 0.25)
+                        }
                         withAnimation(animation) {
                             presentation.close()
                             upToInitialTarget = nil
@@ -166,7 +172,20 @@ private struct SeriesContent: View {
             .onAppear { syncPresentationLayout() }
             // Hand off open overlays/sheets cleanly across Duo pose changes.
             .onChange(of: pose) { _, _ in syncPresentationLayout() }
-            .onChange(of: kitWide) { _, _ in syncPresentationLayout() }
+            .onChange(of: kitWide) { wasWide, isWide in
+                if wasWide, !isWide, seasonPopoverOpen {
+                    seasonPopoverOpen = false
+                    open(.season)
+                }
+                syncPresentationLayout()
+            }
+            .onChange(of: seasonPopoverOpen) { _, isOpen in
+                if isOpen, presentation.activeTarget != nil {
+                    withAnimation(reduceMotion ? .none : .snappy(duration: 0.22)) {
+                        presentation.close()
+                    }
+                }
+            }
             .onDisappear {
                 presentation.cancelTasks()
             }
@@ -247,6 +266,7 @@ private struct SeriesContent: View {
                 episodeMenuActions: episodeActions,
                 meOverride: resolvedMe,
                 synopsisColumn: $synopsisColumn,
+                seasonPopoverOpen: $seasonPopoverOpen,
                 loading: loading,
                 scrollDisabled: presentation.inPageTarget != nil
             )
@@ -254,7 +274,7 @@ private struct SeriesContent: View {
     }
 
     private func syncPresentationLayout() {
-        withAnimation(.snappy(duration: 0.25)) {
+        withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
             presentation.syncLayout(pose: pose, wide: kitWide) { target in
                 if case .episode = target, let live = activeEpisodeRef {
                     return .episode(live)
@@ -265,6 +285,7 @@ private struct SeriesContent: View {
     }
 
     private func open(_ target: SeriesSheet) {
+        seasonPopoverOpen = false
         if case let .episode(ref) = target {
             activeEpisodeRef = ref
         }
@@ -277,7 +298,7 @@ private struct SeriesContent: View {
             }
         }
         if case .history = target, pose != .tall, presentation.inPageTarget != nil {
-            withAnimation(.snappy(duration: 0.2)) {
+            withAnimation(reduceMotion ? .none : .snappy(duration: 0.2)) {
                 upToInitialTarget = nil
                 episodeStartWithDate = false
                 presentation.open(target, dismissFirst: true)
@@ -286,7 +307,9 @@ private struct SeriesContent: View {
         }
 
         let closingRemote = target == .remote && kitWide && presentation.activeTarget == .remote
-        let animation: Animation = if target == .remote, pose != .tall, kitWide {
+        let animation: Animation? = if reduceMotion {
+            nil
+        } else if target == .remote, pose != .tall, kitWide {
             closingRemote
                 ? .spring(response: 0.25, dampingFraction: 0.88)
                 : .spring(response: 0.34, dampingFraction: 0.80)
@@ -373,6 +396,7 @@ private struct SeriesContent: View {
     private func paintSeasonRun(_ tiles: [EpisodeTile], unmark: Bool) {
         guard let page, !tiles.isEmpty else { return }
         let refs = tiles.map(\.ref)
+        let skippedCodes = tiles.filter { $0.mark == .skipped }.map(\.code)
         let what = MarkingCopy.episodeRun(refs)
         Task {
             do {
@@ -384,13 +408,17 @@ private struct SeriesContent: View {
                     }
                 } else {
                     let items = refs.map { SeriesMarkCommand.EpisodeMarkItem(ref: $0, when: .now) }
+                    var undoCommands: [SeriesMarkCommand] = [.unmarkEpisodes(refs)]
+                    if !skippedCodes.isEmpty {
+                        undoCommands.append(.prefs(.init(skip: skippedCodes)))
+                    }
                     _ = try await page.apply(.markEpisodes(items))
                     toast.show(MarkingCopy.markedMessage(what: what, when: "Just now"), undoLabel: "Undo") {
-                        _ = try? await page.apply(.unmarkEpisodes(refs))
+                        _ = try? await page.applyAll(undoCommands)
                     }
                 }
             } catch {
-                toast.show(MarkingCopy.errorMessage)
+                toast.show(MarkingCopy.errorMessage, isError: true)
             }
         }
     }
@@ -398,9 +426,10 @@ private struct SeriesContent: View {
     private func toggleEpisodeTile(_ episode: EpisodeTile) {
         guard let page else { return }
         let wasWatched = episode.mark.isWatched
+        let wasSkipped = episode.mark == .skipped
         let priorWhen = episode.previousWhen
         let what = MarkingCopy.episodeLabel(episode.ref, title: episode.title)
-        let earlier: [Episode.Ref] = if !wasWatched,
+        let earlier: [Episode.Ref] = if !wasWatched, !wasSkipped,
                                         page.me?.neverAskBefore != true,
                                         let season = page.seasons[episode.seasonNumber] {
             season.openEpisodes(before: episode.episodeNumber)
@@ -415,6 +444,10 @@ private struct SeriesContent: View {
                         _ = try? await page.apply(.markEpisodes([.init(ref: episode.ref, when: priorWhen)]))
                     }
                 } else {
+                    var undoCommands: [SeriesMarkCommand] = [.unmarkEpisodes([episode.ref])]
+                    if wasSkipped {
+                        undoCommands.append(.prefs(.init(skip: [episode.code])))
+                    }
                     _ = try await page.apply(.markEpisodes([.init(ref: episode.ref, when: .now)]))
                     let message = MarkingCopy.markedMessage(what: what, when: "Just now")
                     if !earlier.isEmpty {
@@ -423,7 +456,7 @@ private struct SeriesContent: View {
                             message,
                             undoLabel: "Undo",
                             undo: {
-                                _ = try? await page.apply(.unmarkEpisodes([episode.ref]))
+                                _ = try? await page.applyAll(undoCommands)
                             },
                             extraLabel: MarkingCopy.beforeTooLabel(count: count),
                             extra: {
@@ -437,18 +470,18 @@ private struct SeriesContent: View {
                                         _ = try? await page.apply(.unmarkEpisodes(earlier))
                                     }
                                 } catch {
-                                    toast.show(MarkingCopy.errorMessage)
+                                    toast.show(MarkingCopy.errorMessage, isError: true)
                                 }
                             }
                         )
                     } else {
                         toast.show(message, undoLabel: "Undo") {
-                            _ = try? await page.apply(.unmarkEpisodes([episode.ref]))
+                            _ = try? await page.applyAll(undoCommands)
                         }
                     }
                 }
             } catch {
-                toast.show(MarkingCopy.errorMessage)
+                toast.show(MarkingCopy.errorMessage, isError: true)
             }
         }
     }
@@ -541,7 +574,7 @@ private struct SeriesContent: View {
         guard let page else { return }
         runAction(
             .toggleFavourite(currentlyOn: page.me?.lists.favourite ?? false),
-            failureMessage: "Couldn't update favourites"
+            failureMessage: "Couldn’t update favourites"
         )
     }
 
@@ -553,7 +586,7 @@ private struct SeriesContent: View {
                 started: page.me?.started ?? false,
                 allWatched: page.me?.allWatched == true
             ),
-            failureMessage: "Couldn't update watchlist"
+            failureMessage: "Couldn’t update watchlist"
         )
     }
 
@@ -576,7 +609,7 @@ private struct SeriesContent: View {
                         }
                     }
                 } catch {
-                    toast.show(failureMessage)
+                    toast.show(failureMessage, isError: true)
                 }
             }
         }
@@ -591,7 +624,7 @@ private struct SeriesContent: View {
                     toast.show(message)
                 }
             } catch {
-                toast.show("Couldn't save — try again")
+                toast.show(MarkingCopy.errorMessage, isError: true)
             }
         }
     }

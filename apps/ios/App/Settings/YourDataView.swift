@@ -5,6 +5,8 @@ import SwiftUI
 /// first in an alert where the member types their username, as the web's
 /// dialog; the account goes only when it matches.
 struct YourDataView: View {
+    var transparentBackground = false
+
     @Environment(AppModel.self) private var model
     @State private var isConfirming = false
     @State private var typed = ""
@@ -55,6 +57,8 @@ struct YourDataView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .scrollContentBackground(transparentBackground ? .hidden : .automatic)
+        .containerBackground(.clear, for: .navigation)
         .navigationTitle(Text(.yourData))
     }
 

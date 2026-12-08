@@ -18,6 +18,7 @@ struct CircleRow: View {
     let onOpenCircle: () -> Void
 
     @Environment(\.kitWide) private var kitWide
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let people = me.knownCircle
@@ -25,56 +26,84 @@ struct CircleRow: View {
             let maxNamed = kitWide ? 2 : 1
             let naming = me.namedCircle(maxNamed: maxNamed)
             Button(action: onOpenCircle) {
-                HStack(spacing: Spacing.s8 + Spacing.s2) {
-                    GlyphIcon(systemName: "person.2", size: 13, textStyle: .footnote, weight: .medium)
-                        .foregroundStyle(.white.opacity(0.6))
-                        .accessibilityHidden(true)
-
-                    HStack(spacing: 7) {
-                        ForEach(Array(naming.named.enumerated()), id: \.element.id) { index, person in
-                            if index > 0 {
-                                Text(verbatim: "·")
-                                    .kitFont(.meta)
-                                    .foregroundStyle(.white.opacity(0.4))
-                                    .accessibilityHidden(true)
-                            }
-                            CircleNamedPerson(person: person, stateOpacity: variant == .card ? 0.7 : 0.8)
-                        }
-                    }
-                    .layoutPriority(1)
-
-                    if naming.rest > 0 {
-                        if variant == .card {
-                            Spacer(minLength: Spacing.s8)
-                            HStack(spacing: Spacing.s4) {
-                                Text(verbatim: "+\(naming.rest) in your circle")
-                                    .kitFont(.meta, weight: .medium)
-                                    .lineLimit(1)
-                                GlyphIcon(systemName: "chevron.right", size: 11, textStyle: .footnote, weight: .semibold)
-                                    .accessibilityHidden(true)
-                            }
-                            .foregroundStyle(.white.opacity(0.75))
-                            .fixedSize()
-                        } else {
-                            Text(verbatim: "+\(naming.rest) in your circle")
-                                .kitFont(.caption, weight: .medium)
-                                .foregroundStyle(.white.opacity(0.8))
-                                .padding(.horizontal, Spacing.s12)
-                                .frame(height: 30)
-                                .overlay {
-                                    Capsule()
-                                        .strokeBorder(.white.opacity(0.16), lineWidth: 1)
-                                        .allowsHitTesting(false)
+                if typeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: Spacing.s8) {
+                        HStack(spacing: Spacing.s8) {
+                            GlyphIcon(systemName: "person.2", size: 13, textStyle: .footnote, weight: .medium)
+                                .foregroundStyle(.white.opacity(0.6))
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: Spacing.s4) {
+                                ForEach(naming.named) { person in
+                                    CircleNamedPerson(person: person, stateOpacity: variant == .card ? 0.7 : 0.8, wraps: true)
                                 }
-                                .fixedSize()
+                            }
+                        }
+                        if naming.rest > 0 {
+                            restView(naming.rest)
                         }
                     }
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(.rect)
+                } else {
+                    HStack(spacing: Spacing.s8 + Spacing.s2) {
+                        GlyphIcon(systemName: "person.2", size: 13, textStyle: .footnote, weight: .medium)
+                            .foregroundStyle(.white.opacity(0.6))
+                            .accessibilityHidden(true)
+
+                        HStack(spacing: 7) {
+                            ForEach(Array(naming.named.enumerated()), id: \.element.id) { index, person in
+                                if index > 0 {
+                                    Text(verbatim: "·")
+                                        .kitFont(.meta)
+                                        .foregroundStyle(.white.opacity(0.4))
+                                        .accessibilityHidden(true)
+                                }
+                                CircleNamedPerson(person: person, stateOpacity: variant == .card ? 0.7 : 0.8, wraps: false)
+                            }
+                        }
+                        .layoutPriority(1)
+
+                        if naming.rest > 0 {
+                            if variant == .card {
+                                Spacer(minLength: Spacing.s8)
+                            }
+                            restView(naming.rest)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: variant == .card ? 32 : 44, alignment: .leading)
+                    .contentShape(.rect)
                 }
-                .frame(maxWidth: .infinity, minHeight: variant == .card ? 32 : 44, alignment: .leading)
-                .contentShape(.rect)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(accessibilitySummary(people: people, naming: naming))
+        }
+    }
+
+    @ViewBuilder
+    private func restView(_ rest: Int) -> some View {
+        if variant == .card {
+            HStack(spacing: Spacing.s4) {
+                Text(verbatim: "+\(rest) in your circle")
+                    .kitFont(.meta, weight: .medium)
+                    .lineLimit(1)
+                GlyphIcon(systemName: "chevron.right", size: 11, textStyle: .footnote, weight: .semibold)
+                    .accessibilityHidden(true)
+            }
+            .foregroundStyle(.white.opacity(0.75))
+            .fixedSize()
+        } else {
+            Text(verbatim: "+\(rest) in your circle")
+                .kitFont(.caption, weight: .medium)
+                .foregroundStyle(.white.opacity(0.8))
+                .padding(.horizontal, Spacing.s12)
+                .padding(.vertical, Spacing.s4)
+                .frame(minHeight: 30)
+                .overlay {
+                    Capsule()
+                        .strokeBorder(.white.opacity(0.16), lineWidth: 1)
+                        .allowsHitTesting(false)
+                }
+                .fixedSize()
         }
     }
 
@@ -96,6 +125,7 @@ struct CircleRow: View {
 private struct CircleNamedPerson: View {
     let person: SeriesMe.CirclePerson
     let stateOpacity: Double
+    var wraps = false
 
     var body: some View {
         HStack(spacing: 7) {
@@ -105,12 +135,12 @@ private struct CircleNamedPerson: View {
             Text(person.username)
                 .kitFont(.meta, weight: .semibold)
                 .foregroundStyle(.white)
-                .lineLimit(1)
+                .lineLimit(wraps ? nil : 1)
             Text(person.lineState)
                 .kitFont(.meta)
                 .foregroundStyle(.white.opacity(stateOpacity))
-                .lineLimit(1)
-                .fixedSize()
+                .lineLimit(wraps ? nil : 1)
+                .fixedSize(horizontal: !wraps, vertical: wraps)
         }
     }
 }

@@ -62,8 +62,7 @@ private struct Countdown: View {
     let airDate: String
 
     var body: some View {
-        MetaItem(text: RelativeDate.countdown(airDate: airDate, now: .now), glyph: .calendar13, color: .pinkLight)
-            .fontWeight(.semibold)
+        MetaItem(text: RelativeDate.countdown(airDate: airDate, now: .now), glyph: .calendar13, color: .pinkLight, weight: .semibold)
     }
 }
 

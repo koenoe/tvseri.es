@@ -106,6 +106,22 @@ struct DuoPresentationCoordinatorTests {
         #expect(coordinator.pendingTarget == nil)
     }
 
+    @Test func cancelTasksClearsPendingTargetSoSamePoseLayoutNeverWedges() {
+        let coordinator = DuoPresentationCoordinator<TestTarget>(pose: .tall, wide: false, timing: fastTiming)
+        coordinator.open(.remote)
+        coordinator.syncLayout(pose: .closed, wide: false)
+        #expect(coordinator.pendingTarget == .remote)
+        #expect(coordinator.activeTarget == .remote)
+
+        coordinator.cancelTasks()
+        #expect(coordinator.pendingTarget == nil)
+        #expect(coordinator.activeTarget == nil)
+
+        coordinator.syncLayout(pose: .closed, wide: false)
+        coordinator.open(.remote, toggleIfActive: true)
+        #expect(coordinator.cardTarget == .remote)
+    }
+
     @Test func tallToWidePromotesViaFallbackTimerIfOnDismissDropped() async throws {
         let coordinator = DuoPresentationCoordinator<TestTarget>(pose: .tall, wide: false, timing: fastTiming)
         coordinator.open(.history)

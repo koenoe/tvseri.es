@@ -193,13 +193,13 @@ private struct HeroBlock: View {
                     title: series.title,
                     prompt: prompt,
                     me: me,
+                    topPadding: blockTop,
                     onStarting: onPromptStarting,
                     onUpTo: onOpenUpTo,
                     onFinished: onPromptFinished,
                     onNotNow: onPromptNotNow,
                     onOpenCircle: onOpenCircle
                 )
-                .padding(.top, blockTop)
                 .frame(maxWidth: promptWidth, alignment: .leading)
             }
 

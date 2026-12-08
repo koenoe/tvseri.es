@@ -80,6 +80,7 @@ struct UpToPanelBody: View {
     @State private var openedAt = Date.now
     @State private var saving = false
     @State private var failed = false
+    @State private var selectionTapTick = 0
     @State private var savedTick = 0
 
     var body: some View {
@@ -103,9 +104,7 @@ struct UpToPanelBody: View {
         .padding(.horizontal, horizontalPadding)
         .padding(.top, Spacing.s16)
         .padding(.bottom, Spacing.s24 + Spacing.s4)
-        .sensoryFeedback(.selection, trigger: selectedSeason)
-        .sensoryFeedback(.selection, trigger: selectedTarget)
-        .sensoryFeedback(.selection, trigger: whenKind)
+        .sensoryFeedback(.selection, trigger: selectionTapTick)
         .sensoryFeedback(.success, trigger: savedTick)
         .task {
             whenKind = defaultWhen
@@ -241,6 +240,7 @@ struct UpToPanelBody: View {
                         // Suppress Next up's cyan ring so it never competes with the target ring (`UpToParts.tsx`)
                         let baseState = MarkChip.State.from(episode, isNextUp: false)
                         Button {
+                            selectionTapTick += 1
                             selectedTarget = ref
                         } label: {
                             MarkChip(
@@ -318,6 +318,7 @@ struct UpToPanelBody: View {
                         .white.opacity(0.25)
                     }
                     Button {
+                        selectionTapTick += 1
                         withAnimation(.snappy(duration: 0.2)) { selectedSeason = season.seasonNumber }
                     } label: {
                         HStack(spacing: 6) {
@@ -358,6 +359,7 @@ struct UpToPanelBody: View {
                 let checked = whenKind == option
                 let shape = RoundedRectangle(cornerRadius: 12)
                 Button {
+                    selectionTapTick += 1
                     whenKind = option
                 } label: {
                     VStack(alignment: .leading, spacing: Spacing.s4) {

@@ -85,11 +85,12 @@ private struct HeroDescriptionLayout: Layout {
             anchor: .topLeading,
             proposal: ProposedViewSize(width: bounds.width, height: clamped.height)
         )
-        // Probe stays hidden at zero size.
+        // Probe stays hidden at real column width so `fullHeight` reports the
+        // true unwrapped height for VoiceOver truncation detection.
         subviews[1].place(
             at: CGPoint(x: bounds.minX, y: bounds.minY),
             anchor: .topLeading,
-            proposal: ProposedViewSize(width: 0, height: 0)
+            proposal: ProposedViewSize(width: bounds.width, height: full.height)
         )
         if truncated {
             let button = subviews[2].sizeThatFits(.unspecified)

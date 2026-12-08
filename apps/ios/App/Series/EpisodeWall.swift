@@ -21,6 +21,7 @@ struct EpisodeWall: View {
     var onMarkEpisode: ((EpisodeTile) -> Void)? = nil
 
     @Environment(\.pose) private var pose
+    @Environment(\.leadingPane) private var leadingPane
     @State private var unfolded = false
 
     var body: some View {
@@ -34,7 +35,7 @@ struct EpisodeWall: View {
         }
         RowGrid(
             columns: pose == .closed ? 1 : 2,
-            split: nil,
+            split: pose == .wide ? leadingPane : nil,
             columnGap: wallGap,
             rowGap: wallGap
         ) {

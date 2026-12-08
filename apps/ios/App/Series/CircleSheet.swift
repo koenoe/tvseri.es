@@ -42,6 +42,7 @@ struct CirclePanelBody: View {
     let inInspector: Bool
 
     @Environment(\.pose) private var pose
+    @Environment(\.closedCardDrag) private var closedCardDrag
 
     var body: some View {
         let groups = me.circleGroups
@@ -73,6 +74,13 @@ struct CirclePanelBody: View {
             .padding(.bottom, Spacing.s32)
         }
         .scrollIndicators(.hidden)
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > 12
+        } action: { _, scrolled in
+            if scrolled {
+                closedCardDrag?.onExpand?()
+            }
+        }
     }
 
     private var leadingInset: CGFloat {

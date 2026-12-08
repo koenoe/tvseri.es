@@ -94,6 +94,6 @@ private extension View {
         GeometryReader { proxy in
             self.position(x: proxy.size.width * share, y: proxy.size.height / 2)
         }
-        .frame(height: 20)
+        .frame(minHeight: 20)
     }
 }

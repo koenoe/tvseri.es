@@ -40,7 +40,7 @@ nonisolated struct SearchOverlayLayout: Equatable {
         let maxCardHeight = max(140, container.height - top - bottom)
 
         let leading: CGFloat = if kitWide, let leadingPane {
-            Spacing.page + leadingPane + Spacing.foldGap + Spacing.s8
+            leadingBarInset + Spacing.page + leadingPane + Spacing.foldGap + Spacing.s8
         } else if (pose == .closed && keyboardVisible) || pose == .tall {
             Spacing.s8
         } else {
@@ -84,6 +84,7 @@ struct SearchOverlay: View {
     /// never double-counted.
     var leadingBarInset: CGFloat = 0
     var trailingBarInset: CGFloat = 0
+    var onOpenYou: () -> Void = {}
     let onOpenSeries: (Int, String, String, String) -> Void
 
     @Environment(AppModel.self) private var model
@@ -96,40 +97,44 @@ struct SearchOverlay: View {
     @State private var keyboardEndFrame: CGRect = .zero
 
     var body: some View {
-        GeometryReader { proxy in
-            let container = proxy.frame(in: .global)
-            let layout = SearchOverlayLayout.resolve(
-                container: container,
-                safeArea: proxy.safeAreaInsets,
-                keyboardEndFrame: keyboardEndFrame,
-                pose: pose,
-                kitWide: kitWide,
-                leadingPane: leadingPane,
-                leadingBarInset: leadingBarInset,
-                trailingBarInset: trailingBarInset
-            )
+        // Measure safe-area insets OUTSIDE `.ignoresSafeArea(.all)` so full-bleed
+        // overlay bounds never zero out status bar / Home indicator clearances.
+        GeometryReader { safeProxy in
+            GeometryReader { proxy in
+                let container = proxy.frame(in: .global)
+                let layout = SearchOverlayLayout.resolve(
+                    container: container,
+                    safeArea: safeProxy.safeAreaInsets,
+                    keyboardEndFrame: keyboardEndFrame,
+                    pose: pose,
+                    kitWide: kitWide,
+                    leadingPane: leadingPane,
+                    leadingBarInset: leadingBarInset,
+                    trailingBarInset: trailingBarInset
+                )
 
-            ZStack(alignment: .bottom) {
-                Color(.ground)
-                    .opacity(0.7)
-                    .contentShape(.rect)
-                    .onTapGesture { dismiss() }
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityLabel(Text(.searchClose))
+                ZStack(alignment: .bottom) {
+                    Color(.ground)
+                        .opacity(0.7)
+                        .contentShape(.rect)
+                        .onTapGesture { dismiss() }
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityLabel(Text(.searchClose))
 
-                card
-                    .frame(maxWidth: maxCardWidth, maxHeight: layout.maxCardHeight)
-                    .offset(y: max(0, dragOffset))
-                    .gesture(canSwipeDown ? dismissDrag : nil)
-                    .frame(maxWidth: .infinity, alignment: kitWide ? .trailing : .center)
-                    .padding(.top, layout.top)
-                    .padding(.bottom, layout.bottom)
-                    .padding(.leading, layout.leading)
-                    .padding(.trailing, layout.trailing)
+                    card
+                        .frame(maxWidth: maxCardWidth, maxHeight: layout.maxCardHeight)
+                        .offset(y: max(0, dragOffset))
+                        .gesture(canSwipeDown ? dismissDrag : nil)
+                        .frame(maxWidth: .infinity, alignment: kitWide ? .trailing : .center)
+                        .padding(.top, layout.top)
+                        .padding(.bottom, layout.bottom)
+                        .padding(.leading, layout.leading)
+                        .padding(.trailing, layout.trailing)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            .ignoresSafeArea(.all)
         }
-        .ignoresSafeArea(.all)
         .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape) { dismiss() }
         .onAppear {
@@ -196,6 +201,10 @@ struct SearchOverlay: View {
                 SearchResultsBody(
                     search: search,
                     desktopLayout: pose == .tall,
+                    onOpenYou: {
+                        fieldFocused = false
+                        onOpenYou()
+                    },
                     onOpenSeries: { id, title, poster, year in
                         fieldFocused = false
                         onOpenSeries(id, title, poster, year)
@@ -294,7 +303,8 @@ struct SearchOverlay: View {
             .accessibilitySortPriority(2)
         }
         .padding(.horizontal, Spacing.s12 - Spacing.s2)
-        .frame(height: 64)
+        .padding(.vertical, Spacing.s8 + Spacing.s2)
+        .frame(minHeight: 64)
         .overlay(alignment: .top) {
             if hasBody {
                 Rectangle()

@@ -14,51 +14,59 @@ struct DidYouKnowCard: View {
     let facts: [Home.Feature.DidYouKnow.Fact]
 
     @Environment(\.pose) private var pose
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = 0
     @State private var dotsHeight: CGFloat = 26
 
     var body: some View {
-        let room = facts.count > 1 && pose != .wide ? dotsHeight + Spacing.s12 : 0
-        VStack(alignment: .leading, spacing: Spacing.s8) {
-            FeatureLabel(title: label, glyph: Home.Feature.Kind.didYouKnow.labelGlyph)
-                .padding(.horizontal, Spacing.s24)
-                .padding(.top, Spacing.s20)
+        if !facts.isEmpty {
+            let activeIndex = min(max(0, shown), facts.count - 1)
+            let room = facts.count > 1 && pose != .wide ? dotsHeight + Spacing.s12 : 0
+            VStack(alignment: .leading, spacing: Spacing.s8) {
+                FeatureLabel(title: label, glyph: Home.Feature.Kind.didYouKnow.labelGlyph)
+                    .padding(.horizontal, Spacing.s24)
+                    .padding(.top, Spacing.s20)
 
-            ZStack(alignment: .topLeading) {
-                ForEach(Array(facts.enumerated()), id: \.offset) { index, fact in
-                    FactSlide(fact: fact, dotsRoom: room)
-                        .opacity(index == shown ? 1 : 0)
-                        .allowsHitTesting(index == shown)
-                        .accessibilityHidden(index != shown)
+                ZStack(alignment: .topLeading) {
+                    ForEach(Array(facts.enumerated()), id: \.offset) { index, fact in
+                        FactSlide(fact: fact, dotsRoom: room)
+                            .opacity(index == activeIndex ? 1 : 0)
+                            .allowsHitTesting(index == activeIndex)
+                            .accessibilityHidden(index != activeIndex)
+                    }
                 }
             }
+            // Every fact as tall as the tallest (DESIGN.md, side-by-side
+            // columns); open wide the card's own 340 (grows under AX sizes).
+            .fixedSize(horizontal: false, vertical: pose != .wide || typeSize.isAccessibilitySize)
+            .frame(
+                minHeight: pose == .wide ? Self.wideHeight : nil,
+                maxHeight: (pose == .wide && !typeSize.isAccessibilitySize) ? Self.wideHeight : nil
+            )
+            .frame(maxWidth: .infinity)
+            .background { pictures(activeIndex: activeIndex) }
+            .overlay(alignment: pose == .wide ? .bottomTrailing : .bottomLeading) { dots }
+            .background(.black.opacity(0.22))
+            .clipShape(.rect(cornerRadius: 16))
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.5), value: activeIndex)
+            .sensoryFeedback(.selection, trigger: shown)
+            .simultaneousGesture(swipe)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text(verbatim: label))
+            .padding(.horizontal, Spacing.page)
         }
-        // Every fact as tall as the tallest (DESIGN.md, side-by-side
-        // columns); open wide the card's own 340.
-        .fixedSize(horizontal: false, vertical: pose != .wide)
-        .frame(height: pose == .wide ? Self.wideHeight : nil)
-        .frame(maxWidth: .infinity)
-        .background { pictures }
-        .overlay(alignment: pose == .wide ? .bottomTrailing : .bottomLeading) { dots }
-        .background(.black.opacity(0.22))
-        .clipShape(.rect(cornerRadius: 16))
-        .animation(.easeInOut(duration: 0.5), value: shown)
-        .sensoryFeedback(.selection, trigger: shown)
-        .simultaneousGesture(swipe)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(verbatim: label))
-        .padding(.horizontal, Spacing.page)
     }
 
     private static let wideHeight: CGFloat = 340
 
     /// The shown fact's backdrop with directional gradient fade so text reads
     /// crisply on the leading side while the still emerges on the right.
-    private var pictures: some View {
+    private func pictures(activeIndex: Int) -> some View {
         ZStack {
             ForEach(Array(facts.enumerated()), id: \.offset) { index, fact in
                 Picture(fact.show.backdrop, .hero, slot: .card)
-                    .opacity(index == shown ? 0.35 : 0)
+                    .opacity(index == activeIndex ? 0.35 : 0)
             }
         }
         .mask {
@@ -96,6 +104,7 @@ struct DidYouKnowCard: View {
     }
 
     private func show(_ index: Int) {
+        guard facts.indices.contains(index) else { return }
         shown = index
         AccessibilityNotification.Announcement(facts[index].text).post()
     }

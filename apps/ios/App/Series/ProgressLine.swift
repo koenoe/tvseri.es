@@ -104,42 +104,76 @@ struct MemberProgressCaption: View {
     var showChevron = false
 
     @Environment(\.pose) private var pose
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let narrow = pose == .closed
         let showPercent = includePercent && !progress.percent.isEmpty
-        HStack(spacing: 0) {
-            if showPercent {
-                Text(progress.percent)
-                    .kitFont(.caption, weight: .medium)
-                    .monospacedDigit()
-                    .foregroundStyle(.white.opacity(0.8))
-            }
-            ForEach(Array(progress.facts.enumerated()), id: \.offset) { index, fact in
-                if index > 0 || showPercent {
-                    Text(verbatim: " · ")
-                        .kitFont(.caption, weight: .medium)
-                        .foregroundStyle(.white.opacity(0.6))
-                }
-                HStack(spacing: Spacing.s4) {
-                    if fact.icon {
-                        factIcon(for: fact.kind)
-                    }
-                    let word = (narrow ? fact.short : nil) ?? fact.text
-                    Text(word)
+        if typeSize.isAccessibilitySize {
+            FlowLayout(spacing: Spacing.s4, lineSpacing: Spacing.s2) {
+                if showPercent {
+                    Text(progress.percent)
                         .kitFont(.caption, weight: .medium)
                         .monospacedDigit()
+                        .foregroundStyle(.white.opacity(0.8))
                 }
-                .foregroundStyle(.white.opacity(0.6))
+                ForEach(Array(progress.facts.enumerated()), id: \.offset) { index, fact in
+                    HStack(spacing: Spacing.s4) {
+                        if index > 0 || showPercent {
+                            Text(verbatim: "·")
+                                .kitFont(.caption, weight: .medium)
+                                .foregroundStyle(.white.opacity(0.6))
+                        }
+                        if fact.icon {
+                            factIcon(for: fact.kind)
+                        }
+                        let word = (narrow ? fact.short : nil) ?? fact.text
+                        Text(word)
+                            .kitFont(.caption, weight: .medium)
+                            .monospacedDigit()
+                    }
+                    .foregroundStyle(.white.opacity(0.6))
+                }
+                if showChevron {
+                    GlyphIcon(systemName: "chevron.right", size: 11, textStyle: .footnote, weight: .semibold)
+                        .foregroundStyle(.white.opacity(0.55))
+                        .accessibilityHidden(true)
+                }
             }
-            if showChevron {
-                GlyphIcon(systemName: "chevron.right", size: 11, textStyle: .footnote, weight: .semibold)
-                    .foregroundStyle(.white.opacity(0.55))
-                    .padding(.leading, Spacing.s4)
-                    .accessibilityHidden(true)
+        } else {
+            HStack(spacing: 0) {
+                if showPercent {
+                    Text(progress.percent)
+                        .kitFont(.caption, weight: .medium)
+                        .monospacedDigit()
+                        .foregroundStyle(.white.opacity(0.8))
+                }
+                ForEach(Array(progress.facts.enumerated()), id: \.offset) { index, fact in
+                    if index > 0 || showPercent {
+                        Text(verbatim: " · ")
+                            .kitFont(.caption, weight: .medium)
+                            .foregroundStyle(.white.opacity(0.6))
+                    }
+                    HStack(spacing: Spacing.s4) {
+                        if fact.icon {
+                            factIcon(for: fact.kind)
+                        }
+                        let word = (narrow ? fact.short : nil) ?? fact.text
+                        Text(word)
+                            .kitFont(.caption, weight: .medium)
+                            .monospacedDigit()
+                    }
+                    .foregroundStyle(.white.opacity(0.6))
+                }
+                if showChevron {
+                    GlyphIcon(systemName: "chevron.right", size: 11, textStyle: .footnote, weight: .semibold)
+                        .foregroundStyle(.white.opacity(0.55))
+                        .padding(.leading, Spacing.s4)
+                        .accessibilityHidden(true)
+                }
             }
+            .lineLimit(1)
         }
-        .lineLimit(1)
     }
 
     @ViewBuilder

@@ -13,10 +13,13 @@ struct PlaceDetail: View {
     @Binding var step: Int
 
     @Environment(\.pose) private var pose
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        if place.shows.indices.contains(step) {
-            let show = place.shows[step]
+        if !place.shows.isEmpty {
+            let safeStep = min(max(0, step), place.shows.count - 1)
+            let show = place.shows[safeStep]
             let route = SeriesRoute(id: show.id, source: "where-set", color: show.color)
             NavigationLink(value: route) {
                 Picture(show.backdrop, .hero, slot: .still)
@@ -43,9 +46,9 @@ struct PlaceDetail: View {
             }
             .buttonStyle(TileButton())
             .seriesZoomSource(route)
-            .accessibilityLabel(Text(verbatim: place.links.flatMap { $0.indices.contains(step) ? $0[step].label : nil } ?? ToyWords.setIn(show.title, place: place.name)))
+            .accessibilityLabel(Text(verbatim: place.links.flatMap { $0.indices.contains(safeStep) ? $0[safeStep].label : nil } ?? ToyWords.setIn(show.title, place: place.name)))
             .overlay(alignment: .topLeading) { chip }
-            .overlay(alignment: .topTrailing) { arrows }
+            .overlay(alignment: .topTrailing) { arrows(safeStep: safeStep) }
         }
     }
 
@@ -63,8 +66,14 @@ struct PlaceDetail: View {
         // `k-lastpill`'s own 0 12 0 10, the icon side 2 tighter (off the scale).
         .padding(.leading, 10)
         .padding(.trailing, Spacing.s12)
-        .frame(height: Spacing.s32)
-        .background(.ultraThinMaterial, in: .capsule)
+        .frame(minHeight: Spacing.s32)
+        .background {
+            if reduceTransparency {
+                Capsule().fill(Color(.sRGB, red: 15 / 255, green: 20 / 255, blue: 20 / 255))
+            } else {
+                Capsule().fill(.ultraThinMaterial)
+            }
+        }
         .padding(.top, Spacing.s12)
         .padding(.leading, Spacing.s12)
         // Leave room for the top-right arrows (`ARROWS_ROOM`) when multiple series exist.
@@ -73,12 +82,12 @@ struct PlaceDetail: View {
         .accessibilityHidden(true)
     }
 
-    @ViewBuilder private var arrows: some View {
+    @ViewBuilder private func arrows(safeStep: Int) -> some View {
         if place.shows.count > 1 {
             GlassEffectContainer(spacing: Spacing.s8) {
                 HStack(spacing: Spacing.s8) {
-                    arrow(.chevronLeft16, title: place.previous ?? ToyWords.previousSet(in: place.name), to: step - 1)
-                    arrow(.chevronRight16, title: place.next ?? ToyWords.nextSet(in: place.name), to: step + 1)
+                    arrow(.chevronLeft16, title: place.previous ?? ToyWords.previousSet(in: place.name), to: safeStep - 1)
+                    arrow(.chevronRight16, title: place.next ?? ToyWords.nextSet(in: place.name), to: safeStep + 1)
                 }
             }
             .padding(Spacing.s8)
@@ -88,7 +97,7 @@ struct PlaceDetail: View {
     private func arrow(_ icon: Glyph, title: String, to target: Int) -> some View {
         let enabled = place.shows.indices.contains(target)
         return Button {
-            withAnimation(.easeOut(duration: 0.3)) { step = target }
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) { step = target }
         } label: {
             GlyphIcon(glyph: icon)
                 .accessibilityHidden(true)

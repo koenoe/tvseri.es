@@ -5,6 +5,7 @@ import SwiftUI
 /// Role-based long-press menu context for a series tile (`long-press-and-season-plan.md`).
 enum SeriesMenuContext {
     case continueWatching(
+        title: String = "",
         nextCode: String? = nil,
         nextTitle: String? = nil,
         onOpenRemote: (@MainActor () -> Void)? = nil,
@@ -118,9 +119,10 @@ struct SeriesMenuKeys: View {
         }
 
         switch context {
-        case let .continueWatching(nextCode, nextTitle, onOpenRemote, onOpenHistory):
+        case let .continueWatching(title, nextCode, nextTitle, onOpenRemote, onOpenHistory):
             continueWatchingMenu(
                 seriesID: seriesID,
+                seriesTitle: title,
                 cached: cached,
                 fav: fav,
                 nextCode: nextCode,
@@ -163,6 +165,7 @@ struct SeriesMenuKeys: View {
     @ViewBuilder
     private func continueWatchingMenu(
         seriesID: Int,
+        seriesTitle: String,
         cached: SeriesMe?,
         fav: Bool,
         nextCode: String?,
@@ -170,6 +173,7 @@ struct SeriesMenuKeys: View {
         onOpenRemote: (@MainActor () -> Void)?,
         onOpenHistory: (@MainActor () -> Void)?
     ) -> some View {
+        let resolvedTitle = seriesTitle.isEmpty ? "this series" : seriesTitle
         Section {
             if cached?.remote.next.disabled != true {
                 let code = nextCode ?? cached?.remote.next.episode?.code
@@ -201,7 +205,7 @@ struct SeriesMenuKeys: View {
                 Button {
                     onOpenHistory()
                 } label: {
-                    Label("Edit watch history", systemImage: "calendar")
+                    Label("Edit watch history", systemImage: "clock.arrow.circlepath")
                 }
             }
         }
@@ -223,7 +227,7 @@ struct SeriesMenuKeys: View {
                             latched: snooze.latched,
                             previousUntil: snooze.snoozedUntil,
                             wasWaitingSeason: wasWait,
-                            title: "this series"
+                            title: resolvedTitle
                         )
                     )
                 } label: {
@@ -242,7 +246,7 @@ struct SeriesMenuKeys: View {
                         .toggleStop(
                             latched: stopLatched,
                             wasWaitingSeason: wasWait,
-                            title: "this series",
+                            title: resolvedTitle,
                             meta: cached?.remote.stop.meta ?? ""
                         )
                     )
@@ -291,7 +295,7 @@ struct SeriesMenuKeys: View {
                 Button {
                     onOpenHistory()
                 } label: {
-                    Label("Edit watch history", systemImage: "calendar")
+                    Label("Edit watch history", systemImage: "clock.arrow.circlepath")
                 }
             }
         }
@@ -335,19 +339,19 @@ struct SeriesMenuKeys: View {
             Section {
                 if !allWatched {
                     if started {
-                        let nextCode = cached?.remote.next.episode?.code ?? "S01E01"
+                        let nextCode = cached?.remote.next.episode?.code
                         Button {
                             if let ep = cached?.remote.next.episode {
                                 runAction(seriesID: seriesID, .markNext(nextEpisode: ep, nextMeta: ep.code))
                             } else {
                                 runAction(
                                     seriesID: seriesID,
-                                    .markNext(nextEpisode: nil, nextMeta: nextCode)
+                                    .markNext(nextEpisode: nil, nextMeta: nil)
                                 )
                             }
                         } label: {
                             Label {
-                                Text("Mark \(nextCode) watched")
+                                Text(nextCode.map { "Mark \($0) watched" } ?? "Mark next watched")
                             } icon: {
                                 Glyph.eye20.systemImage(bold: legibility == .bold)
                             }
@@ -371,7 +375,7 @@ struct SeriesMenuKeys: View {
                     Button {
                         onOpenHistory()
                     } label: {
-                        Label("Edit watch history", systemImage: "calendar")
+                        Label("Edit watch history", systemImage: "clock.arrow.circlepath")
                     }
                 }
             }

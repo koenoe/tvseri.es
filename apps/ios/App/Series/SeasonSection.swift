@@ -8,6 +8,7 @@ struct SeasonSection: View {
     let page: SeriesPage
     let series: Series
     let episodes: Namespace.ID
+    @Binding var seasonPopoverOpen: Bool
     let onEpisode: (Episode.Ref) -> Void
     var onMarkEpisode: ((EpisodeTile) -> Void)? = nil
     var onPaintSeasonRun: (([EpisodeTile], Bool) -> Void)? = nil
@@ -20,7 +21,13 @@ struct SeasonSection: View {
         if let selected = page.selectedSeason, !series.seasons.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.s12) {
                 VStack(alignment: .leading, spacing: Spacing.s4) {
-                    SeasonHeader(page: page, series: series, selected: selected, onOpenSeasonPanel: onOpenSeasonPanel)
+                    SeasonHeader(
+                        page: page,
+                        series: series,
+                        selected: selected,
+                        seasonPopoverOpen: $seasonPopoverOpen,
+                        onOpenSeasonPanel: onOpenSeasonPanel
+                    )
                     if let season = page.season {
                         if !season.line.isEmpty {
                             SeasonLine(
@@ -73,6 +80,7 @@ private struct SeasonHeader: View {
     let page: SeriesPage
     let series: Series
     let selected: Int
+    @Binding var seasonPopoverOpen: Bool
     var onOpenSeasonPanel: (() -> Void)? = nil
 
     @Environment(\.pose) private var pose
@@ -82,7 +90,13 @@ private struct SeasonHeader: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s4))
             : AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.metaGap))
         layout {
-            SeasonTrigger(page: page, series: series, selected: selected, onOpenSeasonPanel: onOpenSeasonPanel)
+            SeasonTrigger(
+                page: page,
+                series: series,
+                selected: selected,
+                popoverPresented: $seasonPopoverOpen,
+                onOpenSeasonPanel: onOpenSeasonPanel
+            )
             if let facts = page.season?.facts {
                 FlowLayout(spacing: Spacing.metaGap, lineSpacing: Spacing.s4) {
                     SeasonFacts(facts: facts)
@@ -101,10 +115,10 @@ private struct SeasonTrigger: View {
     let page: SeriesPage
     let series: Series
     let selected: Int
+    @Binding var popoverPresented: Bool
     var onOpenSeasonPanel: (() -> Void)? = nil
 
     @Environment(\.kitWide) private var kitWide
-    @State private var popoverPresented = false
 
     var body: some View {
         Button {

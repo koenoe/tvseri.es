@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 /// Cold-launch splash overlay ("Simple Fade"): solid `Ground` (`#1c2223`),

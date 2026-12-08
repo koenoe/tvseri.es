@@ -7,17 +7,18 @@ struct MetaItem: View {
     let text: String
     let glyph: Glyph?
     var color: Color = .white.opacity(0.6)
+    var weight: Font.Weight? = nil
 
     var body: some View {
         HStack(spacing: Spacing.iconGap) {
             if let glyph {
                 // Always 13 pt at the meta line's text style, even for glyphs
                 // whose natural asset is larger (e.g. `.tv16` for networks).
-                GlyphIcon(glyph: glyph, size: 13, textStyle: .footnote)
+                GlyphIcon(glyph: glyph, size: 13, textStyle: .footnote, weight: weight ?? .regular)
                     .accessibilityHidden(true)
             }
             Text(text)
-                .kitFont(.meta)
+                .kitFont(.meta, weight: weight)
                 .lineLimit(1)
         }
         .foregroundStyle(color)

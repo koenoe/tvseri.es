@@ -16,6 +16,8 @@ struct BingeLadderRow: View {
     private static let bar: CGFloat = 8
     private static let ring: CGFloat = 14
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         HStack(spacing: Spacing.s12) {
             Text(verbatim: row.label)
@@ -52,7 +54,7 @@ struct BingeLadderRow: View {
                 }
                 RoundedRectangle(cornerRadius: 2)
                     .fill(.white.opacity(0.88))
-                    .frame(width: min(length, width - from), height: Self.bar)
+                    .frame(width: min(length, max(0, width - from)), height: Self.bar)
                     .offset(x: from)
                 if row.last {
                     // The finale: groundDeep inside a 2.5 pt cyan ring.
@@ -65,6 +67,6 @@ struct BingeLadderRow: View {
             }
             .frame(maxHeight: .infinity)
         }
-        .animation(.smooth(duration: 0.32), value: row)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.32), value: row)
     }
 }

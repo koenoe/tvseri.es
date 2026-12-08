@@ -102,6 +102,7 @@ private struct CastStack: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(cast.label)
         .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default, onCast)
         .accessibilityAction(named: Text("Open cast and crew"), onCast)
     }
 

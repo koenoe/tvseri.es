@@ -9,12 +9,23 @@ import SwiftUI
 struct ShellView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
+    @Environment(\.kitWide) private var kitWide
     @Environment(\.legibilityWeight) private var legibility
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var tab = AppTab.home
     @State private var youSection = YouSection.overview
-    @State private var settingsPresentation = DuoPresentationCoordinator<ShellSheet> { _, pose, _ in
-        pose == .closed ? .card : .sheet
+    @State private var shellToast = ToastCenter()
+    @State private var settingsPresentation = DuoPresentationCoordinator<ShellSheet> { target, pose, wide in
+        switch target {
+        case .settings:
+            pose == .closed ? .card : .sheet
+        case .history:
+            switch pose {
+            case .tall: .sheet
+            case .closed: .card
+            case .wide: wide ? .panel : .card
+            }
+        }
     }
     @State private var search = SearchState()
     @State private var homePath = NavigationPath()
@@ -53,6 +64,11 @@ struct ShellView: View {
                 if signedIn {
                     Tab(value: AppTab.you) {
                         YouRoot(section: $youSection, path: $youPath) {
+                            if search.isOpen {
+                                withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
+                                    search.close()
+                                }
+                            }
                             withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
                                 settingsPresentation.open(.settings)
                             }
@@ -80,24 +96,41 @@ struct ShellView: View {
                 }
             }
             .tabBarMinimizeBehavior(.onScrollDown)
-            .scrollDisabled(search.isOpen || settingsPresentation.cardTarget != nil)
+            .scrollDisabled(search.isOpen || settingsPresentation.inPageTarget != nil)
             .environment(\.searchOverlayOpen, search.isOpen)
 
             if search.isOpen {
                 SearchOverlay(
                     search: search,
                     leadingBarInset: tabLeadingInset,
-                    trailingBarInset: tabTrailingInset
+                    trailingBarInset: tabTrailingInset,
+                    onOpenYou: {
+                        withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
+                            openYou(.overview)
+                        }
+                    }
                 ) { id, title, poster, year in
                     openFromSearch(id: id, title: title, poster: poster, year: year)
                 }
+                .environment(\.toastCenter, shellToast)
+                .environment(\.openSeriesHistory, { seriesID in
+                    openHistoryFromSearch(seriesID: seriesID)
+                })
                 .transition(.opacity)
                 .zIndex(50)
             }
 
             ClosedBottomCard(
                 item: settingsPresentation.cardTarget,
-                sizing: { _ in .large },
+                sizing: { target in
+                    switch target {
+                    case .settings: .large
+                    case .history: .expandable
+                    }
+                },
+                overlayGrabber: { target in
+                    if case .history = target { true } else { false }
+                },
                 trailingBarInset: tabTrailingInset,
                 onClose: {
                     withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
@@ -106,16 +139,50 @@ struct ShellView: View {
                 }
             ) { _ in
                 EmptyView()
-            } content: { _, _ in
-                SettingsSheet {
-                    withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                        settingsPresentation.close()
+            } content: { target, _ in
+                switch target {
+                case .settings:
+                    SettingsSheet {
+                        withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
+                            settingsPresentation.close()
+                        }
+                    }
+                case let .history(historyTarget):
+                    WatchHistorySheet(
+                        page: historyTarget.page,
+                        series: historyTarget.resolvedSeries,
+                        toast: shellToast,
+                        asSheet: false
+                    ) {
+                        withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
+                            settingsPresentation.close()
+                        }
                     }
                 }
-            } background: { _, _ in
-                PanelMaterialFill()
+            } background: { target, expanded in
+                switch target {
+                case .settings:
+                    PanelMaterialFill()
+                case let .history(historyTarget):
+                    ZStack {
+                        PanelMaterialFill()
+                        Color(ink: historyTarget.resolvedSeries.art.backdropColor)
+                            .mix(with: .white, by: 0.03, in: .device)
+                            .opacity(expanded ? 1 : 0)
+                    }
+                    .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: expanded)
+                }
             }
             .zIndex(40)
+
+            wideHistoryOverlay
+                .zIndex(45)
+
+            let showsInPageHistory: Bool = if case .history = settingsPresentation.inPageTarget { true } else { false }
+            if settingsPresentation.sheetTarget == nil && !showsInPageHistory {
+                ToastOverlay(center: shellToast)
+                    .zIndex(60)
+            }
         }
         .animation(reduceMotion ? .none : .snappy(duration: 0.24), value: search.isOpen)
         .animation(reduceMotion ? .none : .snappy(duration: 0.28), value: settingsPresentation.cardTarget)
@@ -133,13 +200,23 @@ struct ShellView: View {
         }
         .sheet(item: $settingsPresentation.sheetTarget, onDismiss: {
             settingsPresentation.onSheetDismissed()
-        }) { _ in
-            SettingsSheet()
+        }) { sheet in
+            switch sheet {
+            case .settings:
+                SettingsSheet()
+            case let .history(historyTarget):
+                WatchHistorySheet(
+                    page: historyTarget.page,
+                    series: historyTarget.resolvedSeries,
+                    toast: shellToast,
+                    asSheet: true
+                ) {
+                    settingsPresentation.close()
+                }
+            }
         }
-        // Settings belongs to the signed-in member: it closes with the session.
-        // Preserve Settings cleanly when rotating Tall <-> Wide; hand off cleanly
-        // to `ClosedBottomCard` when folding into Closed Duo.
-        .onAppear { settingsPresentation.syncLayout(pose: pose, wide: false) }
+        // Settings and Search history belong to the signed-in member: close with the session.
+        .onAppear { settingsPresentation.syncLayout(pose: pose, wide: kitWide) }
         .onChange(of: model.phase) { _, phase in
             search.syncAuthScope(signedIn: phase == .signedIn)
             search.close()
@@ -152,7 +229,12 @@ struct ShellView: View {
         }
         .onChange(of: pose) { _, nextPose in
             withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                settingsPresentation.syncLayout(pose: nextPose, wide: false)
+                settingsPresentation.syncLayout(pose: nextPose, wide: kitWide)
+            }
+        }
+        .onChange(of: kitWide) { _, wide in
+            withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
+                settingsPresentation.syncLayout(pose: pose, wide: wide)
             }
         }
         .onDisappear { settingsPresentation.cancelTasks() }
@@ -168,6 +250,34 @@ struct ShellView: View {
         .alert(Text(model.signInError?.message ?? .signInUnavailable), isPresented: showsSignInError) {}
         .alert(Text(.accountDeletedTitle), isPresented: showsNotice) {} message: {
             Text(.accountDeletedBody)
+        }
+    }
+
+    @ViewBuilder
+    private var wideHistoryOverlay: some View {
+        let target: ShellHistoryTarget? = if case let .history(item) = settingsPresentation.panelTarget { item } else { nil }
+        WideModalOverlay(
+            item: target,
+            leadingBarInset: tabLeadingInset,
+            trailingBarInset: tabTrailingInset,
+            onClose: {
+                withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
+                    settingsPresentation.close()
+                }
+            }
+        ) { historyTarget in
+            WatchHistorySheet(
+                page: historyTarget.page,
+                series: historyTarget.resolvedSeries,
+                toast: shellToast,
+                asSheet: false
+            ) {
+                withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
+                    settingsPresentation.close()
+                }
+            }
+        } background: { historyTarget in
+            Color(ink: historyTarget.resolvedSeries.art.backdropColor).mix(with: .white, by: 0.03, in: .device)
         }
     }
 
@@ -195,17 +305,36 @@ struct ShellView: View {
     }
 
     private func toggleSearch() {
+        if !search.isOpen && settingsPresentation.activeTarget != nil {
+            withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
+                settingsPresentation.close()
+            }
+        }
         withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
             search.toggle()
         }
     }
 
     private func updateTabInsets(_ insets: EdgeInsets) {
-        tabLeadingInset = insets.leading
-        if pose == .closed && insets.trailing == 0 && tabTrailingInset > 0 {
+        if (pose == .closed || pose == .wide) && insets.leading == 0 && insets.trailing == 0 && (tabLeadingInset > 0 || tabTrailingInset > 0) {
             return
         }
+        tabLeadingInset = insets.leading
         tabTrailingInset = insets.trailing
+    }
+
+    private func openHistoryFromSearch(seriesID: Int) {
+        let region = Locale.current.region?.identifier ?? "US"
+        let page = SeriesPage(id: seriesID, region: region, model: model)
+        let resolved = model.stored(.series(seriesID, region: region)) ?? Series.placeholder(ground: "", id: seriesID)
+        Task { await page.load() }
+        withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
+            search.close()
+        }
+        let target = ShellHistoryTarget(page: page, fallbackSeries: resolved)
+        withAnimation(reduceMotion ? .none : .snappy(duration: 0.26)) {
+            settingsPresentation.open(.history(target), after: .milliseconds(180))
+        }
     }
 
     private func openFromSearch(id: Int, title: String, poster: String, year: String) {

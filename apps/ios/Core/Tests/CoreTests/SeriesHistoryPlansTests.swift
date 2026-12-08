@@ -100,10 +100,14 @@ struct SeriesHistoryPlansTests {
             ]),
         ])
 
-        // Whole-series unknown still uses markScope(seasonNumber: nil).
+        // Whole-series unknown uses markScope(seasonNumber: nil), and Undo unmarks only previously open episodes.
         let wholeUnknown = history.scopeDateCommand(season: nil, when: .unknown)
         #expect(wholeUnknown.command == .markScope(seasonNumber: nil, when: .unknown))
-        #expect(wholeUnknown.undo == [.unmarkScope(seasonNumber: nil)])
+        #expect(wholeUnknown.undo == [.unmarkEpisodes([
+            Episode.Ref(seasonNumber: 1, episodeNumber: 3),
+            Episode.Ref(seasonNumber: 2, episodeNumber: 1),
+            Episode.Ref(seasonNumber: 2, episodeNumber: 2),
+        ])])
     }
 
     @Test func chipPaintPlanMatchesPreviewAndCommitInAllModes() {
@@ -220,5 +224,16 @@ struct SeriesHistoryPlansTests {
         let eveningDate = Date(timeIntervalSince1970: Double(eveningMs) / 1000)
         #expect(cal.component(.hour, from: eveningDate) == 21)
         #expect(cal.component(.minute, from: eveningDate) == 0)
+    }
+
+    @Test func historyScopeMarkAndUnmarkPreserveSkippedEpisodes() {
+        var history = sampleHistory()
+        SeriesMutations.apply(.markScope(seasonNumber: 1, when: .now), to: &history)
+        #expect(history.seasons[0].episodes[1].mark == .skipped)
+        #expect(history.seasons[0].skippedCount == 1)
+
+        SeriesMutations.apply(.unmarkScope(seasonNumber: 1), to: &history)
+        #expect(history.seasons[0].episodes[1].mark == .skipped)
+        #expect(history.seasons[0].skippedCount == 1)
     }
 }

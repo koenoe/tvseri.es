@@ -156,7 +156,11 @@ public enum SeriesMutations {
     }
 
     /// Optimistically patches `SeriesMe` (lists, counts, flags, remote latches, prefs).
-    public static func apply(_ command: SeriesMarkCommand, to me: inout SeriesMe) {
+    public static func apply(
+        _ command: SeriesMarkCommand,
+        to me: inout SeriesMe,
+        newWatchedCount: Int? = nil
+    ) {
         switch command {
         case let .setInList(list, value):
             switch list {
@@ -166,7 +170,9 @@ public enum SeriesMutations {
 
         case let .markEpisodes(items):
             guard !items.isEmpty else { return }
-            me.watchedCount = min(max(me.airedCount, me.watchedCount + items.count), me.watchedCount + items.count)
+            let delta = newWatchedCount ?? items.count
+            let nextWatched = me.watchedCount + delta
+            me.watchedCount = me.airedCount > 0 ? min(me.airedCount, nextWatched) : nextWatched
             me.started = true
             me.lists.watchlist = false
             me.askFirstTracking = false
@@ -200,7 +206,8 @@ public enum SeriesMutations {
             }
 
         case .markNext:
-            me.watchedCount = min(max(me.airedCount, me.watchedCount + 1), me.watchedCount + 1)
+            let nextWatched = me.watchedCount + 1
+            me.watchedCount = me.airedCount > 0 ? min(me.airedCount, nextWatched) : nextWatched
             me.started = true
             me.lists.watchlist = false
             me.askFirstTracking = false
@@ -311,7 +318,8 @@ public enum SeriesMutations {
         switch command {
         case let .markEpisodes(items):
             let byRef = Dictionary(
-                uniqueKeysWithValues: items.map { (Episode.Ref(seasonNumber: $0.seasonNumber, episodeNumber: $0.episodeNumber), $0.when) }
+                items.map { (Episode.Ref(seasonNumber: $0.seasonNumber, episodeNumber: $0.episodeNumber), $0.when) },
+                uniquingKeysWith: { _, latest in latest }
             )
             mutateHistory(&history) { seasonNumber, ep in
                 let ref = Episode.Ref(seasonNumber: seasonNumber, episodeNumber: ep.episodeNumber)
@@ -350,7 +358,7 @@ public enum SeriesMutations {
             case let .date(ms): ms
             }
             mutateHistory(&history) { sNum, ep in
-                guard (seasonNumber == nil || seasonNumber == sNum), ep.isAired else { return }
+                guard (seasonNumber == nil || seasonNumber == sNum), ep.isAired, ep.mark != .skipped else { return }
                 ep.mark = undated ? .undated : .watched
                 ep.dateUnknown = undated
                 ep.watchedAt = stamped
@@ -358,7 +366,7 @@ public enum SeriesMutations {
 
         case let .unmarkScope(seasonNumber):
             mutateHistory(&history) { sNum, ep in
-                guard (seasonNumber == nil || seasonNumber == sNum), ep.isAired else { return }
+                guard (seasonNumber == nil || seasonNumber == sNum), ep.isAired, ep.mark != .skipped else { return }
                 ep.mark = .open
                 ep.dateUnknown = false
                 ep.watchedAt = nil

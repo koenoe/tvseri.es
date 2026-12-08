@@ -49,7 +49,7 @@ public enum WatchDateCalendar {
     private static let spokenDayFormatter: DateFormatter = {
         let fmt = DateFormatter()
         fmt.locale = posixLocale
-        fmt.timeZone = .current
+        fmt.timeZone = .autoupdatingCurrent
         fmt.dateStyle = .long
         fmt.timeStyle = .none
         return fmt

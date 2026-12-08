@@ -35,12 +35,14 @@ extension AppModel {
     public func applyMutation(
         _ id: Int,
         region: String = Locale.current.region?.identifier ?? "US",
+        mutationID: UUID = UUID(),
+        newWatchedCount: Int? = nil,
         command: SeriesMarkCommand
     ) async throws(LoadError) -> SeriesMe {
-        let mutationID = UUID()
+        latestMutationIDBySeries[id] = mutationID
         let prior = liveSeriesMe[id] ?? stored(.seriesMe(id, region: region))
         if var optimistic = prior {
-            SeriesMutations.apply(command, to: &optimistic)
+            SeriesMutations.apply(command, to: &optimistic, newWatchedCount: newWatchedCount)
             liveSeriesMe[id] = optimistic
         }
         let optimisticEvent = SeriesMutation(id: mutationID, seriesID: id, command: command, stage: .optimistic)
@@ -54,10 +56,12 @@ extension AppModel {
             homeViewer.handleMutation(committedEvent, model: self)
             return updated
         } catch {
-            if let prior {
-                liveSeriesMe[id] = prior
-            } else {
-                liveSeriesMe.removeValue(forKey: id)
+            if phase == .signedIn, latestMutationIDBySeries[id] == mutationID {
+                if let prior {
+                    liveSeriesMe[id] = prior
+                } else {
+                    liveSeriesMe.removeValue(forKey: id)
+                }
             }
             let revertedEvent = SeriesMutation(id: mutationID, seriesID: id, command: command, stage: .reverted)
             lastMutation = revertedEvent
@@ -78,6 +82,9 @@ extension AppModel {
                 query: ["region": region],
                 json: command
             )
+            guard phase == .signedIn else {
+                throw LoadError.api(.transport(.cancelled))
+            }
             do {
                 let decoded = try JSONDecoder().decode(SeriesMe.self, from: response.body)
                 services.screens.save(response, for: .seriesMe(id, region: region))

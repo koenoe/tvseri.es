@@ -65,6 +65,10 @@ public final class AppModel {
     /// Watchlist sets, and persisted pre-paint slot hints.
     public let homeViewer: HomeViewer
 
+    /// Latest mutation ID dispatched per series so an earlier failing write
+    /// never overwrites a newer committed write on rollback.
+    @ObservationIgnored var latestMutationIDBySeries: [Int: UUID] = [:]
+
     @ObservationIgnored let services: AppServices
 
     /// The host the sign-in's https callback comes back to.
@@ -75,6 +79,9 @@ public final class AppModel {
         self.homeViewer = HomeViewer(defaults: defaults)
         phase = services.hasSession ? .signedIn : .signedOut
         me = services.screens.stored(.me)
+        if phase == .signedIn {
+            homeViewer.hydrateCached(model: self)
+        }
         // Follows every end of the session, wherever it started (another
         // screen's `invalid_grant` or `AccountGone`), for the model's life:
         // started here rather than in a view's task, whose cancellation
@@ -91,7 +98,9 @@ public final class AppModel {
     public func refresh() async {
         guard phase == .signedIn else { return }
         do {
-            me = try await services.screens.load(.me)
+            let fresh = try await services.screens.load(.me)
+            guard phase == .signedIn else { return }
+            me = fresh
         } catch .api(let error) {
             await handle(error)
         } catch {
@@ -154,8 +163,8 @@ public final class AppModel {
         }
         let refreshToken = await services.session.refreshToken()
         await endSession()
-        await revoke(refreshToken)
         notice = .accountDeleted
+        await revoke(refreshToken)
         return .deleted
     }
 
@@ -215,6 +224,7 @@ public final class AppModel {
     private func signedOut() {
         me = nil
         liveSeriesMe.removeAll()
+        latestMutationIDBySeries.removeAll()
         lastMutation = nil
         homeViewer.reset()
         if phase != .updateRequired {

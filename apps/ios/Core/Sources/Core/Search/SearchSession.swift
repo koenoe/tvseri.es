@@ -36,7 +36,6 @@ public final class SearchSession {
     public var query = ""
     public private(set) var results: SearchResults?
     public private(set) var members: [SearchMe.MemberResult] = []
-    public private(set) var watchedIds: Set<Int> = []
     public private(set) var isShowingGhosts = false
     public private(set) var isStale = false
     public private(set) var failedQuery: String?
@@ -94,11 +93,14 @@ public final class SearchSession {
     }
 
     /// Plain-English summary for VoiceOver when a search completes.
-    public nonisolated static func announcement(for answer: SearchResults) -> String? {
+    public nonisolated static func announcement(for answer: SearchResults, memberCount: Int = 0) -> String? {
         if let status = answer.status, !status.isEmpty {
             return status
         }
         var parts: [String] = []
+        if memberCount > 0 {
+            parts.append("\(memberCount) \(memberCount == 1 ? "member" : "members")")
+        }
         if !answer.series.isEmpty {
             parts.append("\(answer.series.count) series")
         }
@@ -145,7 +147,6 @@ public final class SearchSession {
         recent = Self.loadRecent(signedIn: signedIn, from: defaults)
         if !signedIn {
             members = []
-            watchedIds = []
             memberCache.removeAll()
         }
     }
@@ -173,7 +174,19 @@ public final class SearchSession {
             failedQuery = nil
             return
         }
-        guard key != lastSubmittedKey || failedQuery != nil else { return }
+        if key == lastSubmittedKey && failedQuery == nil {
+            if searchTask != nil && scheduledKey != key {
+                searchTask?.cancel()
+                searchTask = nil
+                inFlightKey = nil
+                scheduledKey = key
+                finishRequestTimers()
+            }
+            return
+        }
+        if key == scheduledKey && searchTask != nil {
+            return
+        }
         scheduleSearch(
             for: key,
             displayQuery: clamped.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -338,7 +351,6 @@ public final class SearchSession {
                     guard !Task.isCancelled, self.scheduledKey == key else { return }
                     self.inFlightKey = nil
                     self.finishRequestTimers()
-                    self.watchedIds = Set(meAnswer.watchedIds)
                     self.members = meAnswer.members
                     self.memberCache[key] = meAnswer.members
                     let answer = SearchResults(

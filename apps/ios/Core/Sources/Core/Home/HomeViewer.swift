@@ -115,6 +115,7 @@ public final class HomeViewer {
     /// Per-mutation rollback snapshots keyed by `SeriesMutation.id` so
     /// overlapping optimistic mutations never clobber each other's rollback state.
     @ObservationIgnored private var rollbackSnapshots: [UUID: Snapshot] = [:]
+    @ObservationIgnored private var loadToken: UInt64 = 0
     @ObservationIgnored private let defaults: UserDefaults
 
     public init(defaults: UserDefaults = .standard) {
@@ -122,6 +123,17 @@ public final class HomeViewer {
         let loaded = HomeSlotHint.load(from: defaults)
         self.slotHint = loaded
         self.promptAnsweredIds = Set(loaded.promptAnsweredIds)
+    }
+
+    /// Synchronously hydrates disk-cached `HomeMe` on launch when signed in so
+    /// discovery filtering, Watched badges, Watchlist pills, and Spotlight
+    /// lines are populated on frame 0 without shifting one frame later.
+    public func hydrateCached(model: AppModel, region: String = Locale.current.region?.identifier ?? "US") {
+        guard model.phase == .signedIn, homeMe == nil else { return }
+        let screen = Screen<HomeMe>.homeMe(region: region)
+        if let cached = model.stored(screen) {
+            apply(cached, markLoaded: false)
+        }
     }
 
     /// Synchronously resolves cached `HomeMe` on frame 0 if present on disk,
@@ -165,21 +177,26 @@ public final class HomeViewer {
             reset()
             return
         }
+        loadToken &+= 1
+        let token = loadToken
         let screen = Screen<HomeMe>.homeMe(region: region)
         if homeMe == nil, let cached = model.stored(screen) {
-            apply(cached)
+            apply(cached, markLoaded: false)
         }
         do {
             let fresh = try await model.load(screen)
+            guard model.phase == .signedIn, !Task.isCancelled, token == loadToken else { return }
             apply(fresh)
             personalFailed = false
         } catch {
+            guard model.phase == .signedIn, !Task.isCancelled, token == loadToken else { return }
             personalFailed = (homeMe == nil)
         }
         loadedOnce = true
     }
 
     public func reset() {
+        loadToken &+= 1
         homeMe = nil
         loadedOnce = false
         personalFailed = false
@@ -293,6 +310,9 @@ public final class HomeViewer {
                 hiddenIds.insert(mutation.seriesID)
             } else {
                 watchlistIds.remove(mutation.seriesID)
+                if !updatedMe.started && !updatedMe.remote.stop.latched && !updatedMe.allWatched {
+                    hiddenIds.remove(mutation.seriesID)
+                }
             }
             if updatedMe.allWatched {
                 watchedIds.insert(mutation.seriesID)
@@ -315,23 +335,29 @@ public final class HomeViewer {
         }
     }
 
-    public func toggleWatchlist(seriesID: Int, model: AppModel) {
+    public func toggleWatchlist(seriesID: Int, model: AppModel, onError: (@MainActor () -> Void)? = nil) {
         guard model.phase == .signedIn, !togglingWatchlist.contains(seriesID) else { return }
         let next = !watchlistIds.contains(seriesID)
         togglingWatchlist.insert(seriesID)
 
         Task {
             defer { togglingWatchlist.remove(seriesID) }
-            _ = try? await model.applyMutation(
-                seriesID,
-                command: .setInList(list: .watchlist, value: next)
-            )
+            do {
+                _ = try await model.applyMutation(
+                    seriesID,
+                    command: .setInList(list: .watchlist, value: next)
+                )
+            } catch {
+                onError?()
+            }
         }
     }
 
-    private func apply(_ me: HomeMe) {
+    private func apply(_ me: HomeMe, markLoaded: Bool = true) {
         homeMe = me
-        loadedOnce = true
+        if markLoaded {
+            loadedOnce = true
+        }
         personalFailed = false
         watchlistIds = me.watchlistSet
         watchedIds = me.watchedSet

@@ -93,9 +93,10 @@ struct SearchSessionTests {
         await session.settle()
 
         #expect(session.members.map(\.username) == ["koen"])
-        #expect(session.watchedIds == [136315])
         let publicCalls = await h.server.requests.filter { $0.url?.path() == "/api/app/search" }
         #expect(publicCalls.isEmpty)
+        let announcement = SearchSession.announcement(for: try #require(session.results), memberCount: session.members.count)
+        #expect(announcement == "1 member")
     }
 
     @Test func recentSeriesAreScopedByAuthStateAndMemberRecentsClearIndependently() {
@@ -149,5 +150,33 @@ struct SearchSessionTests {
         session.submitImmediately(model: model, openTopOnArrive: true)
         await session.settle()
         #expect(opened.isEmpty)
+    }
+
+    @Test func returningToLastSubmittedKeyCancelsPendingDebounceTask() async throws {
+        let h = Harness()
+        let resultsBody = try Contract.data("app/search/results.json")
+        await h.server.answerAPI { request in
+            let q = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "q" }?.value ?? ""
+            if q == "bea" {
+                let bea = Data("""
+                {"first":"series","people":[],"query":"bea","series":[],"status":"Nothing for “bea”"}
+                """.utf8)
+                return (200, [:], bea)
+            }
+            return (200, [:], resultsBody)
+        }
+
+        let model = h.model()
+        let session = SearchSession(defaults: h.defaults, debounce: .milliseconds(40), ghostDelay: .seconds(5), staleDelay: .seconds(5))
+        session.updateQuery("bear", model: model)
+        await session.settle()
+        #expect(session.results?.series.isEmpty == false)
+
+        // Backspace to "bea" then quickly restore "bear" before debounce fires.
+        session.updateQuery("bea", model: model)
+        session.updateQuery("bear", model: model)
+        try await Task.sleep(for: .milliseconds(70))
+        await session.settle()
+        #expect(session.results?.query == "the bear" || session.results?.series.isEmpty == false)
     }
 }

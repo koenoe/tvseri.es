@@ -309,4 +309,45 @@ struct HomeViewerTests {
         #expect(relaunched.isPromptSuppressed(66788))
         #expect(!relaunched.isPromptSuppressed(99999))
     }
+
+    @Test func signOutDuringInFlightLoadNeverRepopulatesViewerOrSlotHint() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let gate = ManualGate()
+        await h.server.onAPIPath { path in
+            if path == "/api/app/home/me" {
+                await gate.wait()
+            }
+        }
+        let body = sampleHomeMeJSON(hiddenIds: [136315], watchlistIds: [76331], watchedIds: [136315])
+        await h.server.answerAPI { _ in (200, [:], body) }
+
+        let model = h.model()
+        let task = Task {
+            await model.homeViewer.load(model: model, region: "GB")
+        }
+        await gate.waitUntilEntered()
+        await model.endSession()
+        await gate.release()
+        await task.value
+
+        #expect(model.phase == .signedOut)
+        #expect(model.homeViewer.homeMe == nil)
+        #expect(model.homeViewer.watchedIds.isEmpty)
+        #expect(model.homeViewer.hiddenIds.isEmpty)
+    }
+
+    @Test func warmLaunchHydratesCachedHomeMeSynchronouslyBeforeNetworkLoad() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let body = sampleHomeMeJSON(hiddenIds: [136315, 76331], watchlistIds: [76331], watchedIds: [136315])
+        h.snapshots.write(Snapshot(body: body, etag: #""v1""#), for: Screen<HomeMe>.homeMe(region: Locale.current.region?.identifier ?? "US").key)
+
+        let relaunchedModel = AppModel(services: h.services, defaults: h.defaults)
+        #expect(relaunchedModel.homeViewer.homeMe != nil)
+        #expect(relaunchedModel.homeViewer.watchedIds == [136315])
+        #expect(relaunchedModel.homeViewer.watchlistIds == [76331])
+        #expect(relaunchedModel.homeViewer.hiddenIds == [136315, 76331])
+        #expect(!relaunchedModel.homeViewer.loadedOnce)
+    }
 }

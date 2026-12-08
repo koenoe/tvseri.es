@@ -73,6 +73,7 @@ public final class AppServices: Sendable {
     /// delivered notifications, and the internal console's log. Sign-out,
     /// account deletion, `AccountGone` and `invalid_grant` all end here.
     public func endSession() async {
+        screens.endSession()
         await session.end()
         snapshots.removeAll()
         traces.urlCache.removeAllCachedResponses()

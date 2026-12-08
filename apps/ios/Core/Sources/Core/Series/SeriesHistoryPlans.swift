@@ -218,7 +218,7 @@ extension SeriesHistory {
     /// Captures each ref's prior `MarkWhen` so Undo restores original watch dates instead of `.now`.
     public func restoreItems(for refs: [Episode.Ref]) -> [SeriesMarkCommand.EpisodeMarkItem] {
         var result: [SeriesMarkCommand.EpisodeMarkItem] = []
-        let bySeason = Dictionary(uniqueKeysWithValues: seasons.map { ($0.seasonNumber, $0) })
+        let bySeason = Dictionary(seasons.map { ($0.seasonNumber, $0) }, uniquingKeysWith: { _, latest in latest })
         for ref in refs {
             guard let ep = bySeason[ref.seasonNumber]?.episodes.first(where: { $0.episodeNumber == ref.episodeNumber }),
                   let prior = ep.previousWhen else { continue }
@@ -250,19 +250,18 @@ extension SeriesHistory {
                 return (.markEpisodes(items), undoCmds)
             }
         }
-        if case .release = when {
-            let openRefs = openEpisodes(inSeason: season)
-            if !openRefs.isEmpty {
-                let items = openRefs.map { SeriesMarkCommand.EpisodeMarkItem(ref: $0, when: when) }
-                return (.markEpisodes(items), [.unmarkEpisodes(openRefs)])
-            }
+        let openRefs = openEpisodes(inSeason: season)
+        if case .release = when, !openRefs.isEmpty {
+            let items = openRefs.map { SeriesMarkCommand.EpisodeMarkItem(ref: $0, when: when) }
+            return (.markEpisodes(items), [.unmarkEpisodes(openRefs)])
         }
         let scopeWhen: ScopeMarkWhen = switch when {
         case .now, .release: .now
         case .unknown: .unknown
         case let .date(ms): .date(ms)
         }
-        return (.markScope(seasonNumber: season, when: scopeWhen), [.unmarkScope(seasonNumber: season)])
+        let undo: [SeriesMarkCommand] = openRefs.isEmpty ? [] : [.unmarkEpisodes(openRefs)]
+        return (.markScope(seasonNumber: season, when: scopeWhen), undo)
     }
 }
 

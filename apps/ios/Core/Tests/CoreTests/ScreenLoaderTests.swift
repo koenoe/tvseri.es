@@ -152,4 +152,59 @@ struct ScreenLoaderTests {
         }
         #expect(loader.stored(screen) == nil)
     }
+
+    @Test func endSessionCancelsInFlightMemberLoadAndBlocksLateDiskWrite() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let entered = ManualGate()
+        await h.server.onAPIRequest {
+            await entered.wait()
+        }
+        await h.server.answerAPI { _ in
+            (200, ["ETag": #""v1""#], Data(#"{"text":"private"}"#.utf8))
+        }
+        let (loader, _) = loader(h)
+
+        let task = Task {
+            try await loader.load(screen)
+        }
+        await entered.waitUntilEntered()
+        loader.endSession()
+        await entered.release()
+
+        let outcome = await task.result
+        #expect(throws: LoadError.api(.transport(.cancelled))) {
+            _ = try outcome.get()
+        }
+        #expect(loader.stored(screen) == nil)
+    }
+
+    @Test func cancellingOneSharedWaiterUnblocksItWhilePeerWaiterSucceeds() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let entered = ManualGate()
+        await h.server.onAPIRequest {
+            await entered.wait()
+        }
+        await h.server.answerAPI { _ in
+            (200, ["ETag": #""v1""#], Data(#"{"text":"shared"}"#.utf8))
+        }
+        let (loader, _) = loader(h)
+
+        let peer = Task { try await loader.load(screen) }
+        await entered.waitUntilEntered()
+        let cancelled = Task { try await loader.load(screen) }
+        try await Task.sleep(for: .milliseconds(15))
+        cancelled.cancel()
+
+        // Cancelled caller unblocks immediately before the HTTP request returns.
+        let cancelledOutcome = await cancelled.result
+        #expect(throws: LoadError.api(.transport(.cancelled))) {
+            _ = try cancelledOutcome.get()
+        }
+
+        await entered.release()
+        let peerValue = try await peer.value
+        #expect(peerValue == Greeting(text: "shared"))
+    }
 }

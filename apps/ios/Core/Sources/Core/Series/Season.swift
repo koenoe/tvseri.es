@@ -258,32 +258,32 @@ public struct Season: Decodable, Sendable, Equatable {
         rebalanceAfterLocalMark(ownsNextUp: ownsNextUp)
     }
 
-    /// Optimistically marks or unmarks every aired episode in this season across
-    /// tiles and `line`, then rebalances `focus`, `open`, `watched`, and `.next`.
+    /// Optimistically marks or unmarks every aired non-skipped episode in this season
+    /// across tiles and `line`, then rebalances `focus`, `open`, `watched`, and `.next`.
     public mutating func setMarkForAllAired(
         _ nextMark: EpisodeMark,
         record nextRecord: WatchRecord? = nil,
         updateRecord: Bool = false,
         ownsNextUp: Bool = true
     ) {
-        if var f = focus, f.episode.mark.isAired {
+        if var f = focus, f.episode.mark.isAired, f.episode.mark != .skipped {
             f.episode.mark = nextMark
             if updateRecord { f.episode.record = nextRecord }
             focus = f
         }
-        for i in open.indices where open[i].mark.isAired {
+        for i in open.indices where open[i].mark.isAired && open[i].mark != .skipped {
             open[i].mark = nextMark
             if updateRecord { open[i].record = nextRecord }
         }
         if var w = watched {
             for i in w.items.indices {
                 switch w.items[i] {
-                case var .episode(ep) where ep.mark.isAired:
+                case var .episode(ep) where ep.mark.isAired && ep.mark != .skipped:
                     ep.mark = nextMark
                     if updateRecord { ep.record = nextRecord }
                     w.items[i] = .episode(ep)
                 case var .stack(stack):
-                    for j in stack.episodes.indices where stack.episodes[j].mark.isAired {
+                    for j in stack.episodes.indices where stack.episodes[j].mark.isAired && stack.episodes[j].mark != .skipped {
                         stack.episodes[j].mark = nextMark
                         if updateRecord { stack.episodes[j].record = nextRecord }
                     }
@@ -294,7 +294,7 @@ public struct Season: Decodable, Sendable, Equatable {
             }
             watched = w
         }
-        for i in line.indices where line[i].mark.isAired {
+        for i in line.indices where line[i].mark.isAired && line[i].mark != .skipped {
             line[i].mark = nextMark
         }
         rebalanceAfterLocalMark(ownsNextUp: ownsNextUp)
@@ -413,12 +413,13 @@ public struct Season: Decodable, Sendable, Equatable {
             watched = nil
         } else {
             let existingStackDates = Dictionary(
-                uniqueKeysWithValues: (watched?.items ?? []).compactMap { item -> (Int, String)? in
+                (watched?.items ?? []).compactMap { item -> (Int, String)? in
                     guard case let .stack(stack) = item,
                           let firstEp = stack.episodes.first?.episodeNumber,
                           let dotRange = stack.line.range(of: " · ") else { return nil }
                     return (firstEp, String(stack.line[dotRange.upperBound...]))
-                }
+                },
+                uniquingKeysWith: { _, latest in latest }
             )
             var items: [WatchedItem] = []
             var run: [EpisodeTile] = []

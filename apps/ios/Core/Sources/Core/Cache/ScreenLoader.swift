@@ -1,56 +1,139 @@
 import Foundation
+import Synchronization
 
 /// Loads a screen's answer, painting the stored one first: `stored(_:)` for the
 /// first frame, then `load(_:)`, which revalidates with the stored ETag and
 /// deduplicates concurrent in-flight requests for the same screen key. A 304
 /// paints the stored snapshot; it's never an error.
 public final class ScreenLoader: Sendable {
-    private actor InFlight {
+    private final class InFlight: Sendable {
         private struct Entry {
-            var task: Task<Result<Data, LoadError>, Never>
-            var waiters: Set<UUID>
+            let id: UUID
+            let isMember: Bool
+            let generation: UInt64
+            let task: Task<Void, Never>
+            var waiters: [UUID: CheckedContinuation<Result<any Sendable, LoadError>, Never>]
         }
 
-        private var entries: [String: Entry] = [:]
+        private struct State {
+            var generation: UInt64 = 0
+            var entries: [String: Entry] = [:]
+            var preCancelled: Set<UUID> = []
+        }
 
-        func run(key: String, work: @escaping @Sendable () async throws(LoadError) -> Data) async throws(LoadError) -> Data {
+        private let state = Mutex(State())
+
+        func writeIfCurrent(generation: UInt64, isMember: Bool, write: () -> Void) -> Bool {
+            state.withLock { s in
+                if isMember && s.generation != generation {
+                    return false
+                }
+                write()
+                return true
+            }
+        }
+
+        func endSession() {
+            let memberTasks: [Task<Void, Never>] = state.withLock { s in
+                s.generation &+= 1
+                var tasks: [Task<Void, Never>] = []
+                for entry in s.entries.values where entry.isMember {
+                    tasks.append(entry.task)
+                }
+                return tasks
+            }
+            for task in memberTasks {
+                task.cancel()
+            }
+        }
+
+        func run<Value: Sendable>(
+            key: String,
+            isMember: Bool,
+            work: @escaping @Sendable (_ generation: UInt64) async throws(LoadError) -> Value
+        ) async throws(LoadError) -> Value {
+            if Task.isCancelled {
+                throw .api(.transport(.cancelled))
+            }
             let waiter = UUID()
-            let task: Task<Result<Data, LoadError>, Never>
-            if var existing = entries[key] {
-                existing.waiters.insert(waiter)
-                entries[key] = existing
-                task = existing.task
-            } else {
-                let created = Task<Result<Data, LoadError>, Never> {
-                    do throws(LoadError) {
-                        return .success(try await work())
-                    } catch {
-                        return .failure(error)
+            let result: Result<any Sendable, LoadError> = await withTaskCancellationHandler {
+                await withCheckedContinuation { continuation in
+                    var createdTask: Task<Void, Never>?
+                    let cancelledImmediately: Bool = state.withLock { s in
+                        if s.preCancelled.remove(waiter) != nil || Task.isCancelled {
+                            return true
+                        }
+                        if var existing = s.entries[key],
+                           existing.isMember == isMember,
+                           existing.generation == s.generation {
+                            existing.waiters[waiter] = continuation
+                            s.entries[key] = existing
+                            return false
+                        }
+                        let entryID = UUID()
+                        let gen = s.generation
+                        let created = Task<Void, Never> {
+                            let outcome: Result<any Sendable, LoadError>
+                            do throws(LoadError) {
+                                outcome = .success(try await work(gen))
+                            } catch {
+                                outcome = .failure(error)
+                            }
+                            self.finish(key: key, entryID: entryID, result: outcome)
+                        }
+                        s.entries[key] = Entry(
+                            id: entryID,
+                            isMember: isMember,
+                            generation: gen,
+                            task: created,
+                            waiters: [waiter: continuation]
+                        )
+                        createdTask = created
+                        return false
+                    }
+                    _ = createdTask
+                    if cancelledImmediately {
+                        continuation.resume(returning: .failure(.api(.transport(.cancelled))))
                     }
                 }
-                entries[key] = Entry(task: created, waiters: [waiter])
-                task = created
-            }
-
-            defer { release(waiter: waiter, forKey: key) }
-
-            let result = await withTaskCancellationHandler {
-                await task.value
             } onCancel: {
-                Task { await self.release(waiter: waiter, forKey: key) }
+                self.cancelWaiter(waiter, forKey: key)
             }
-            return try result.get()
+            state.withLock { _ = $0.preCancelled.remove(waiter) }
+            guard let typed = try result.get() as? Value else {
+                throw .undecodable
+            }
+            return typed
         }
 
-        private func release(waiter: UUID, forKey key: String) {
-            guard var entry = entries[key] else { return }
-            entry.waiters.remove(waiter)
-            if entry.waiters.isEmpty {
-                entry.task.cancel()
-                entries.removeValue(forKey: key)
-            } else {
-                entries[key] = entry
+        private func finish(key: String, entryID: UUID, result: Result<any Sendable, LoadError>) {
+            let entry: Entry? = state.withLock { s in
+                guard s.entries[key]?.id == entryID else { return nil }
+                return s.entries.removeValue(forKey: key)
             }
+            guard let entry else { return }
+            for continuation in entry.waiters.values {
+                continuation.resume(returning: result)
+            }
+        }
+
+        private func cancelWaiter(_ waiter: UUID, forKey key: String) {
+            let result: (CheckedContinuation<Result<any Sendable, LoadError>, Never>?, Task<Void, Never>?) = state.withLock { s in
+                if var entry = s.entries[key], let cont = entry.waiters.removeValue(forKey: waiter) {
+                    var taskToCancel: Task<Void, Never>?
+                    if entry.waiters.isEmpty {
+                        taskToCancel = entry.task
+                        s.entries.removeValue(forKey: key)
+                    } else {
+                        s.entries[key] = entry
+                    }
+                    return (cont, taskToCancel)
+                }
+                s.preCancelled.insert(waiter)
+                return (nil, nil)
+            }
+            result.1?.cancel()
+            result.0?.resume(returning: .failure(.api(.transport(.cancelled))))
         }
     }
 
@@ -61,6 +144,12 @@ public final class ScreenLoader: Sendable {
     public init(client: APIClient, store: any SnapshotStore) {
         self.client = client
         self.store = store
+    }
+
+    /// Cancels every in-flight `.member` load and prevents late writes from the
+    /// ending session from recreating snapshots after `SnapshotStore.removeAll()`.
+    public func endSession() {
+        inFlight.endSession()
     }
 
     /// The last answer kept on the device, without the network.
@@ -82,24 +171,23 @@ public final class ScreenLoader: Sendable {
     /// The current answer, stored for the next launch. Concurrent callers for
     /// the same screen key share one in-flight request.
     public func load<Value>(_ screen: Screen<Value>) async throws(LoadError) -> Value {
-        let data = try await inFlight.run(key: screen.key) { [self] () async throws(LoadError) -> Data in
+        let isMember = screen.access == .member
+        return try await inFlight.run(key: screen.key, isMember: isMember) { [self] generation throws(LoadError) in
             let snapshot = store.read(screen.key)
             let kept = snapshot.flatMap { try? decode(Value.self, $0.body) }
             let etag = kept == nil ? nil : snapshot?.etag
 
             let response = try await get(screen, ifNoneMatch: etag)
             if response.isNotModified {
-                if let snapshot, kept != nil { return snapshot.body }
+                if let kept { return kept }
                 // A 304 we didn't ask for (no usable snapshot): ask in full.
-                store.remove(screen.key)
-                return try storeFresh(screen, await get(screen, ifNoneMatch: nil), as: Value.self)
+                _ = inFlight.writeIfCurrent(generation: generation, isMember: isMember) {
+                    store.remove(screen.key)
+                }
+                return try storeFresh(screen, await get(screen, ifNoneMatch: nil), isMember: isMember, generation: generation, as: Value.self)
             }
-            return try storeFresh(screen, response, as: Value.self)
+            return try storeFresh(screen, response, isMember: isMember, generation: generation, as: Value.self)
         }
-        guard let value = try? decode(Value.self, data) else {
-            throw .undecodable
-        }
-        return value
     }
 
     // MARK: Private
@@ -125,13 +213,23 @@ public final class ScreenLoader: Sendable {
     private func storeFresh<Value: Decodable>(
         _ screen: Screen<Value>,
         _ response: APIResponse,
+        isMember: Bool,
+        generation: UInt64,
         as type: Value.Type
-    ) throws(LoadError) -> Data {
-        guard (try? decode(type, response.body)) != nil else {
+    ) throws(LoadError) -> Value {
+        let decoded: Value
+        do {
+            decoded = try decode(type, response.body)
+        } catch {
             throw .undecodable
         }
-        store.write(Snapshot(body: response.body, etag: response.etag), for: screen.key)
-        return response.body
+        let wrote = inFlight.writeIfCurrent(generation: generation, isMember: isMember) {
+            store.write(Snapshot(body: response.body, etag: response.etag), for: screen.key)
+        }
+        if !wrote {
+            throw .api(.transport(.cancelled))
+        }
+        return decoded
     }
 
     private func decode<Value: Decodable>(_ type: Value.Type, _ data: Data) throws -> Value {

@@ -221,4 +221,25 @@ struct SeriesMutationsTests {
         #expect(model.liveSeriesMe[136315]?.lists.favourite == wasFav)
         #expect(model.lastMutation?.stage == .reverted)
     }
+
+    @Test func optimisticMarkClampsToAiredCountAndPreservesSkippedInScope() throws {
+        var me = try JSONDecoder().decode(SeriesMe.self, from: Contract.data("app/series-me/partway.json"))
+        let aired = me.airedCount
+        SeriesMutations.apply(.markEpisodes([
+            .init(ref: Episode.Ref(seasonNumber: 3, episodeNumber: 5), when: .now),
+        ]), to: &me, newWatchedCount: 0)
+        #expect(me.watchedCount == 21)
+
+        SeriesMutations.apply(.markEpisodes(
+            (1...aired + 10).map { .init(ref: Episode.Ref(seasonNumber: 1, episodeNumber: $0), when: .now) }
+        ), to: &me)
+        #expect(me.watchedCount == aired)
+
+        var season = try JSONDecoder().decode(Season.self, from: Contract.data("app/season/next-up.json"))
+        let focusCode = try #require(season.focus?.episode.code)
+        let focusNum = try #require(season.focus?.episode.episodeNumber)
+        season.setSkipped(true, codes: [focusCode])
+        season.setMarkForAllAired(.watched)
+        #expect(season.episode(numbered: focusNum)?.mark == .skipped)
+    }
 }

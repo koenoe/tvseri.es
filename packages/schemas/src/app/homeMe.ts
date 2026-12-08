@@ -81,6 +81,8 @@ export const AppHomeMeSchema = v.strictObject({
   pickOne: v.nullable(v.array(AppHomeTileSchema)),
   /** Series id (stringified) -> personalised Spotlight hook line */
   spotlightLines: v.record(v.string(), v.string()),
+  /** Series ids whose "Seen it before?" prompt is done (watched, in progress, stopped, skipped, or answered; excludes watchlist-only) */
+  startedIds: v.array(v.number()),
   thisWeek: v.array(AppThisWeekItemSchema),
   versusLine: v.nullable(v.string()),
   watchedIds: v.array(v.number()),

@@ -348,6 +348,14 @@ export async function answerHomeMe(
     ...inProgressIds,
     ...(library?.stopped ?? []),
   ]);
+  const startedIds = [
+    ...new Set([
+      ...watchedIds,
+      ...inProgressIds,
+      ...(library?.started ?? []),
+      ...(library?.stopped ?? []),
+    ]),
+  ].sort((a, b) => a - b);
 
   return {
     becauseYouWatched,
@@ -361,6 +369,7 @@ export async function answerHomeMe(
     moreGenre,
     pickOne,
     spotlightLines,
+    startedIds,
     thisWeek,
     versusLine: VERSUS_LINE.signedIn,
     watchedIds,

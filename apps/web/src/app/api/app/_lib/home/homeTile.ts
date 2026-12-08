@@ -27,6 +27,7 @@ export const tile = (
   backdrop: series.backdropImage ?? '',
   color: '',
   facts: [],
+  hasAired: series.hasAired,
   id: series.id,
   label: '',
   line: '',

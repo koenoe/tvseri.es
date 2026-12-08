@@ -38,8 +38,35 @@ describe('GET /api/app/home/me', () => {
     expect(Array.isArray(body.watchedIds)).toBe(true);
     expect(Array.isArray(body.watchlistIds)).toBe(true);
     expect(Array.isArray(body.hiddenIds)).toBe(true);
+    expect(Array.isArray(body.startedIds)).toBe(true);
     expect(body.pickOne === null || Array.isArray(body.pickOne)).toBe(true);
     await expectContract('home-me', 'member', body);
+  });
+
+  it('includes library.started and excludes watchlist-only series from startedIds', async () => {
+    const stub = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const url = new URL(String(input));
+      if (url.pathname === '/me/library-ids') {
+        return Response.json({
+          favorites: [],
+          inProgress: [136315],
+          started: [900004],
+          stopped: [],
+          watched: [34307],
+          watchlist: [76331],
+        });
+      }
+      return (
+        stub?.(input, init) ??
+        Promise.reject(new Error('unexpected unmocked fetch'))
+      );
+    });
+    const res = await GET(appRequest('/home/me'), undefined);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.startedIds).toEqual([34307, 136315, 900004]);
+    expect(body.startedIds).not.toContain(76331);
   });
 
   it('requires a signed-in viewer', async () => {

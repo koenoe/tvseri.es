@@ -49,6 +49,7 @@ describe('GET /api/app/search', () => {
     });
     expect(body.people[2].role).toBe('Producer');
     expect(body.series[0]).toEqual({
+      hasAired: true,
       id: 70726,
       poster:
         'https://image.tmdb.org/t/p/w300_and_h450_bestv2/kzD9FAuLpTodatDYcPZmMTwHgIw.jpg',

@@ -2,6 +2,7 @@ import * as v from 'valibot';
 
 /** A series result: the poster tile the search sheet draws */
 const AppSearchSeriesSchema = v.strictObject({
+  hasAired: v.boolean(),
   id: v.number(),
   /** TMDB's poster URL, '' without one */
   poster: v.string(),

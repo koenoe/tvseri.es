@@ -78,19 +78,6 @@ export function AppsAccordion({
   return <AccordionContext value={value}>{children}</AccordionContext>;
 }
 
-/**
- * Whether this app's card is open, and a way to open it: for a part of the
- * card that sends the viewer into its body (the closed card's Sync now)
- */
-export function useAppOpen(app: AppBrand): Readonly<{
-  open: boolean;
-  show: () => void;
-}> {
-  const { choose, open } = useOpen();
-  const show = useCallback(() => choose(app), [app, choose]);
-  return { open: open === app, show };
-}
-
 const TOGGLE = cn(APP_TOGGLE_CLASS, APP_TOGGLE_REACH_CLASS);
 
 /** The toggle's id: where focus goes when the card's own content leaves */

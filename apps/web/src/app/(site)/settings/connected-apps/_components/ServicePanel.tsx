@@ -10,14 +10,13 @@ import useExtension from '@/lib/extension/useExtension';
 import { appSurface } from '../../_lib/appState';
 import { serviceCardPill } from '../../_lib/cardPill';
 import { serviceLook, serviceStateFrom } from '../../_lib/serviceState';
-import { isSyncing, syncStopped } from '../../_lib/serviceSync';
+import { syncStopped } from '../../_lib/serviceSync';
 import { connectedService } from '../../_lib/services';
 import type { ServiceCardStatus } from '../_lib/serviceCard';
 import AppCard from './AppCard';
 import AppHeader from './AppHeader';
 import { StatePill } from './AppPill';
 import { AppBody, AppToggle } from './AppsAccordion';
-import HeaderSyncNow from './HeaderSyncNow';
 import { BODY_STACK_CLASS } from './layout';
 import { type ManualSync, ManualSyncContext } from './ManualSyncContext';
 import ManualSyncPill from './ManualSyncPill';
@@ -37,8 +36,8 @@ const FIRST_SYNC_RING = 'rounded-20 motion-reduce:hidden';
 
 /**
  * Colour means data is flowing, so a fresh link stays neutral until the first
- * sync. A manual-sync service (Disney+) says so, and its Sync now, on the
- * closed card too, goes through the extension (`ManualSyncContext`).
+ * sync. A manual-sync service (Disney+) says so, and its Sync now goes through
+ * the extension (`ManualSyncContext`).
  */
 export default function ServicePanel({
   activity = null,
@@ -94,19 +93,10 @@ export default function ServicePanel({
   // heading
   const pill = serviceCardPill(state, status?.sync ?? null);
   const sync = status?.sync ?? null;
-  // The closed card's main action, once linked: the first sync's waits for
-  // How far back in the open card
-  const first = status?.lastSyncedAt === null && sync === null;
-  const running = isSyncing(sync);
-  const headerSync =
-    manual && landed ? (
-      <HeaderSyncNow app={id} first={first} syncing={running} />
-    ) : null;
   const pills = (
     <>
       <StatePill brand={id} pill={pill} />
       {manual ? <ManualSyncPill brand={id} /> : null}
-      {headerSync}
     </>
   );
   // The line and the pill read the same check

@@ -11,10 +11,12 @@ import {
   withSummaries,
 } from './data/personal';
 import { getViewerRows } from './data/viewer';
-import { PAGE_COLUMN } from './frame';
 import BecauseYouWatchedRow from './personal/BecauseYouWatchedRow';
 import ContinueWatching from './personal/ContinueWatching';
-import { STANDALONE_SYNC_NOTE } from './personal/continueLayout';
+import {
+  STANDALONE_SYNC_FRAME,
+  STANDALONE_SYNC_NOTE,
+} from './personal/continueLayout';
 import GetStarted from './personal/GetStarted';
 import HomeHint from './personal/HomeHint';
 import MoreGenreRow from './personal/MoreGenreRow';
@@ -54,7 +56,7 @@ export async function ContinueOrGetStarted() {
     return (
       <>
         <GetStarted status={status} username={viewer.user.username} />
-        <HomeHint slot="get-started" />
+        <HomeHint slot="get-started" syncNote={false} />
       </>
     );
   }
@@ -68,15 +70,16 @@ export async function ContinueOrGetStarted() {
         username: viewer.user.username,
       })
     : null;
+  const hasSyncNote = summary === null ? undefined : Boolean(syncNote);
   if (!data) {
     return (
       <>
         {syncNote ? (
-          <div className={PAGE_COLUMN} data-slot="continue-sync-only">
+          <div className={STANDALONE_SYNC_FRAME} data-slot="continue-sync-only">
             <SyncNoteLink className={STANDALONE_SYNC_NOTE} note={syncNote} />
           </div>
         ) : null}
-        <HomeHint slot="none" />
+        <HomeHint slot="none" syncNote={hasSyncNote} />
       </>
     );
   }
@@ -85,6 +88,7 @@ export async function ContinueOrGetStarted() {
     <ContinueWatching
       count={data.count}
       first={data.first}
+      hasSyncNote={hasSyncNote}
       items={data.items}
       now={now}
       second={data.second}

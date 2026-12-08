@@ -22,6 +22,10 @@ import type { HintKey } from './hintStorage';
  *   (454px), Get started (232px) or nothing (an empty Up next). The server
  *   picks by the account's age and the Up next, which the library alone
  *   doesn't tell. Without a hint, as the library says (`new`: Get started).
+ * - `data-home-sync` on Home, for a signed-in viewer: present when
+ *   Continue watching's slot had a sync note on their last visit (`SLOT_HINT_KEY`
+ *   carries `y: 1`), so its ghost reserves the note on desktop before the
+ *   stream lands.
  * - `data-show-prompt="no"` on a show route when this browser knows the
  *   first-tracking prompt ("Seen The Bear before?", part of the static shell
  *   for everyone) is not for this viewer: signed in, the show is in their
@@ -84,7 +88,7 @@ export const PLEX_HINT_VERSION = 1;
 export const WEEK_HINT_KEY = 'tvseries:week-hint';
 export const WEEK_HINT_VERSION = 2;
 
-/** What Home's Continue watching slot drew last, `{ v, u, s }` (`persistHomeHint`), one entry per browser. */
+/** What Home's Continue watching slot drew last, `{ v, u, s, y? }` (`persistHomeHint`), one entry per browser. */
 export const SLOT_HINT_KEY = 'tvseries:home-slot-hint';
 export const SLOT_HINT_VERSION = 1;
 
@@ -177,6 +181,7 @@ export function applyHtmlHints({
     for (const name of [
       'home',
       'home-slot',
+      'home-sync',
       'home-week',
       'show-prompt',
       'show-circle',
@@ -248,7 +253,8 @@ export function applyHtmlHints({
         : newAccount;
       root.setAttribute('data-home', fresh ? 'new' : 'member');
       // the slot as it was drawn last here, else as the library says
-      const slot = read(keys.slot, user)?.s;
+      const slotHint = read(keys.slot, user);
+      const slot = slotHint?.s;
       root.setAttribute(
         'data-home-slot',
         ['continue', 'get-started', 'none'].indexOf(slot) > -1
@@ -257,6 +263,9 @@ export function applyHtmlHints({
             ? 'get-started'
             : 'continue',
       );
+      if (slotHint?.y) {
+        root.setAttribute('data-home-sync', '');
+      }
       // the tickets the week drew last here, 4 and more alike; else nothing
       const week = ['none', '1', '2', '3', '4+'][read(keys.week, user)?.n];
       if (week) {

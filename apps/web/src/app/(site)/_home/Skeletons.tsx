@@ -11,7 +11,9 @@ import ArchiveGhost from './feature/archive/ArchiveGhost';
 import BingeGhost from './feature/binge/BingeGhost';
 import DidYouKnowGhost from './feature/didYouKnow/DidYouKnowGhost';
 import StillsGhost from './feature/stills/StillsGhost';
-import ContinueGhost from './personal/ContinueGhost';
+import ContinueGhost, {
+  SyncNoteStandaloneGhost,
+} from './personal/ContinueGhost';
 import GetStartedGhost from './personal/GetStartedGhost';
 import ThisWeekGhost from './personal/ThisWeekGhost';
 import PickGhost from './pick/PickGhost';
@@ -181,6 +183,9 @@ export function ContinueSkeleton() {
       </div>
       <div className="hidden [html[data-home-slot=get-started]_&]:block">
         <GetStartedGhost />
+      </div>
+      <div className="hidden [html[data-home-slot=none][data-home-sync]_&]:md:block">
+        <SyncNoteStandaloneGhost />
       </div>
     </>
   );

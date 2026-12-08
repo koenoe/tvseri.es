@@ -9,15 +9,15 @@ import {
 import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
 import type { HomeSyncNote, SyncProblemKind } from '@/lib/home/syncNote';
+import { SYNC_NOTE_BOX, SYNC_NOTE_ICON } from './continueLayout';
 import SyncClock from './SyncClock';
 
 const BASE = cn(
-  'relative inline-flex min-w-0 max-w-full shrink items-center whitespace-nowrap rounded-full font-medium',
+  'relative min-w-0 max-w-full shrink items-center whitespace-nowrap rounded-full font-medium text-body-sm',
   'transition-[background-color,color,scale] duration-150 ease-out active:scale-[0.96]',
   'focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2',
-  // Phone (.syl.p): 32px visible, 44px touch target; Desktop (.syl): 36px overhanging the 32px row
-  '-mr-2 h-8 gap-1.5 px-2 text-meta after:absolute after:inset-x-0 after:-inset-y-1.5',
-  'md:-my-1.5 md:-mr-1 md:h-9 md:gap-2 md:px-3 md:text-body-sm md:after:-inset-y-0.5',
+  'after:absolute after:inset-x-0 after:-inset-y-0.5',
+  SYNC_NOTE_BOX,
 );
 
 const TONE_NEED = 'text-white hover:bg-white/6';
@@ -104,43 +104,10 @@ function desktopLabel(note: HomeSyncNote): ReactNode {
   }
 }
 
-function phoneLabel(note: HomeSyncNote): ReactNode {
-  switch (note.kind) {
-    case 'multiple-need-you':
-      return <Strong>{note.count} need you</Strong>;
-    case 'problem':
-      if (note.problem === 'signed-out') {
-        return <Strong>Reconnect {note.serviceName}</Strong>;
-      }
-      if (note.problem === 'profile-changed') {
-        return <Strong>Check {note.serviceName}</Strong>;
-      }
-      return <Strong>{note.serviceName} stopped</Strong>;
-    case 'synced-and-review':
-      return (
-        <>
-          <Strong>{formatGrouped(note.writtenTotal)} new</Strong>
-          {SEP}
-          <Strong>{formatGrouped(note.reviewTotal)} to review</Strong>
-        </>
-      );
-    case 'synced':
-      return (
-        <>
-          <Strong>{formatGrouped(note.writtenTotal)} new</Strong> last night
-        </>
-      );
-    case 'review':
-      return <Strong>{formatGrouped(note.reviewTotal)} to review</Strong>;
-    case 'nothing-new':
-      return 'Nothing new';
-  }
-}
-
 /**
  * Last night's sync link inside Home's Continue watching title row (or alone in
- * its slot when the viewer has nothing in progress). Takes no extra height, so
- * placeholders match with zero layout shift.
+ * its slot when the viewer has nothing in progress) on desktop (`md` and up).
+ * Takes no extra height, so placeholders match with zero layout shift.
  */
 export default function SyncNoteLink({
   className,
@@ -152,25 +119,13 @@ export default function SyncNoteLink({
   const isNeed = note.tone === 'need';
   const linkClass = cn(BASE, isNeed ? TONE_NEED : TONE_CALM, className);
   const leadingGlyph = isNeed ? warningGlyph : refreshGlyph;
-  const desktop = desktopLabel(note);
-  const phone = phoneLabel(note);
+  const label = desktopLabel(note);
 
   return (
     <Link className={linkClass} data-slot="sync-note" href={note.href}>
-      <Icon
-        className="size-[15px] shrink-0 md:size-4"
-        glyph={leadingGlyph}
-        size={16}
-      />
-      <span className="min-w-0 truncate tabular-nums">
-        <span className="max-md:hidden">{desktop}</span>
-        <span className="md:hidden">{phone}</span>
-      </span>
-      <Icon
-        className="shrink-0 max-md:hidden"
-        glyph={chevronRightGlyph}
-        size={14}
-      />
+      <Icon className={SYNC_NOTE_ICON} glyph={leadingGlyph} size={16} />
+      <span className="min-w-0 truncate tabular-nums">{label}</span>
+      <Icon className="shrink-0" glyph={chevronRightGlyph} size={14} />
     </Link>
   );
 }

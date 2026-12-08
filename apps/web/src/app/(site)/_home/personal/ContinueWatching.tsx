@@ -35,6 +35,8 @@ const TILE_LAYER = 'grid grid-cols-[minmax(0,1fr)]';
 type Props = Readonly<{
   /** the first item's show art (backdrop, logo), null when it failed */
   first: UpNextArt | null;
+  /** Whether the viewer had a sync note on this render (undefined if connections failed) */
+  hasSyncNote?: boolean;
   /** the second item's, for when the first leaves (caught up after a mark) */
   second?: UpNextArt | null;
   /** the viewer's Up next, most recent first (at most 8) */
@@ -66,6 +68,7 @@ type Props = Readonly<{
 export default function ContinueWatching({
   count: serverCount,
   first,
+  hasSyncNote,
   items: serverItems,
   now,
   second = null,
@@ -85,7 +88,7 @@ export default function ContinueWatching({
             {syncNote}
           </div>
         ) : null}
-        <HomeHint slot="none" />
+        <HomeHint slot="none" syncNote={hasSyncNote} />
       </>
     );
   }
@@ -115,7 +118,7 @@ export default function ContinueWatching({
       className={CONTINUE_SECTION}
       data-slot="continue"
     >
-      <HomeHint slot="continue" />
+      <HomeHint slot="continue" syncNote={hasSyncNote} />
       <div className={CONTINUE_HEAD}>
         <h2 className={CONTINUE_TITLE} id="continue-watching-title">
           {HOME_TITLE['continue-watching']}

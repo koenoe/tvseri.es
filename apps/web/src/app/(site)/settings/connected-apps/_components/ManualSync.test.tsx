@@ -12,8 +12,7 @@ import ServicePanel from './ServicePanel';
  * which renews the sign-in in the member's browser.
  */
 
-const { open, refresh, showToast } = vi.hoisted(() => ({
-  open: { value: false },
+const { refresh, showToast } = vi.hoisted(() => ({
   refresh: vi.fn(),
   showToast: vi.fn(),
 }));
@@ -21,7 +20,6 @@ vi.mock('../actions', () => ({ disconnectConnection: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 vi.mock('@/components/ui/toast/showToast', () => ({ showToast }));
 
-const openCard = vi.fn();
 /** The accordion the card needs: bodies always shown, the card closed */
 vi.mock('./AppsAccordion', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./AppsAccordion')>()),
@@ -33,7 +31,6 @@ vi.mock('./AppsAccordion', async (importOriginal) => ({
       Open Disney+
     </button>
   ),
-  useAppOpen: () => ({ open: open.value, show: openCard }),
 }));
 
 const SYNCED_AT = 1_763_100_000_000;
@@ -158,12 +155,10 @@ beforeEach(() => {
   // midnight the retry time read "Again Dec 7 at 00:08", the next day's wording
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(Date.UTC(2026, 11, 4, 12));
-  open.value = false;
   fetchMock.mockReset();
   refresh.mockReset();
   sendMessage.mockReset();
   showToast.mockReset();
-  openCard.mockReset();
   vi.stubGlobal('fetch', fetchMock);
   withExtension();
   serve();
@@ -198,15 +193,8 @@ describe('a manual-sync card', () => {
     expect(screen.getByText('Never synced · Robin')).toBeTruthy();
   });
 
-  it('offers Sync now on the closed card and in the open one', async () => {
+  it('offers Sync now inside the open card only (not in the closed card’s header)', async () => {
     await show(SYNCED);
-    expect(syncButtons()).toHaveLength(2);
-  });
-
-  it('hides the closed card’s Sync now while the card is open', async () => {
-    open.value = true;
-    await show(SYNCED);
-    // Hidden, its room kept: the open card's own Sync now is the one
     expect(syncButtons()).toHaveLength(1);
   });
 
@@ -226,7 +214,7 @@ describe('a manual-sync card', () => {
 });
 
 describe('Sync now through the extension', () => {
-  it('mints a code that runs the sync and hands it over as a sync, from the closed card', async () => {
+  it('mints a code that runs the sync and hands it over as a sync', async () => {
     await show(SYNCED);
     await press(syncButtons()[0]);
     const [mint] = fetchMock.mock.calls;
@@ -238,7 +226,6 @@ describe('Sync now through the extension', () => {
     expect(handedOver()).toEqual([
       { code: '4829', service: 'disney', type: 'sync' },
     ]);
-    expect(openCard).not.toHaveBeenCalled();
   });
 
   it('shows no code while the extension syncs without asking, only Sync now busy', async () => {
@@ -309,17 +296,10 @@ describe('Sync now through the extension', () => {
     ).toBeTruthy();
   });
 
-  // How far back is the open card's: the closed card opens on it
-  it('opens the card for the first sync rather than syncing from the closed one', async () => {
-    await show(NEVER_SYNCED);
-    await press(syncButtons()[0]);
-    expect(openCard).toHaveBeenCalled();
-    expect(handedOver()).toEqual([]);
-  });
-
+  // How far back is the open card's: Sync now runs from the day chosen
   it('syncs the first sync from the open card, from the day chosen', async () => {
     await show(NEVER_SYNCED);
-    await press(syncButtons()[1]);
+    await press(syncButtons()[0]);
     const body = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
     expect(body.sync.since).toEqual(expect.any(Number));
   });
@@ -336,9 +316,9 @@ describe('Sync now through the extension', () => {
     expect(
       screen.getByRole('link', { name: 'Update the extension' }),
     ).toBeTruthy();
-    // The closed card's Sync now opens the card on that
-    await press(syncButtons()[0]);
-    expect(openCard).toHaveBeenCalled();
+    expect(
+      syncButtons().filter((button) => !button.hasAttribute('disabled')),
+    ).toHaveLength(0);
     expect(handedOver()).toEqual([]);
   });
 
@@ -364,7 +344,7 @@ describe('Sync now through the extension', () => {
   it('waits ten minutes after a sync, saying when it can go again', async () => {
     const lastSyncedAt = Date.now() - 60_000;
     await show({ ...SYNCED, lastSyncedAt });
-    const [header, body] = syncButtons();
+    const [body] = syncButtons();
     expect(body?.getAttribute('aria-disabled')).toBe('true');
     // Under the button it explains, and named as its description
     const why = document.getElementById(
@@ -372,9 +352,6 @@ describe('Sync now through the extension', () => {
     );
     expect(why?.textContent).toMatch(/^Again (today )?at \d\d:\d\d$/);
     expect(screen.queryByText(/^Sync again /)).toBeNull();
-    // The closed card's opens the card on why
-    await press(header);
-    expect(openCard).toHaveBeenCalled();
     await press(body);
     expect(fetchMock).not.toHaveBeenCalled();
   });

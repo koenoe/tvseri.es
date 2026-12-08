@@ -1,16 +1,22 @@
+import * as v from 'valibot';
+
 import { browserStorage } from '@/lib/browserStorage';
-import { writeHint } from '@/lib/viewer/hintStorage';
+import { readHint, writeHint } from '@/lib/viewer/hintStorage';
 import { HINT_KEYS } from '@/lib/viewer/htmlHints';
 
 /** What Continue watching's slot drew (`ContinueOrGetStarted`) */
 export type HomeSlot = 'continue' | 'get-started' | 'none';
 
 export type HomeHintValue = Readonly<
-  { slot: HomeSlot } | { weekCount: number }
+  { slot: HomeSlot; syncNote?: boolean } | { weekCount: number }
 >;
 
 /** Four tickets and more draw the same placeholder: three and the fold pill */
 const WEEK_COUNT_CAP = 4;
+
+const SlotSyncSchema = v.object({
+  y: v.optional(v.literal(1)),
+});
 
 /**
  * Keeps one of Home's hints current for the next first paint
@@ -28,7 +34,18 @@ export function persistHomeHint(
   }
   const storage = browserStorage();
   if ('slot' in hint) {
-    writeHint(storage, HINT_KEYS.slot, { s: hint.slot }, username);
+    const keepSync =
+      hint.syncNote === undefined
+        ? Boolean(
+            readHint(storage, HINT_KEYS.slot, SlotSyncSchema, username)?.y,
+          )
+        : hint.syncNote;
+    writeHint(
+      storage,
+      HINT_KEYS.slot,
+      keepSync ? { s: hint.slot, y: 1 } : { s: hint.slot },
+      username,
+    );
   } else {
     const n = Math.min(hint.weekCount, WEEK_COUNT_CAP);
     writeHint(storage, HINT_KEYS.week, { n }, username);

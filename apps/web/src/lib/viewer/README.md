@@ -9,6 +9,7 @@ Pages are cached (Cache Components), so the server HTML is the same for every vi
   - `applyHtmlHints` (`htmlHints.ts`) on `<html>`:
     - `data-home`: Home's new or member layout;
     - `data-home-slot`: what Continue watching's slot drew on the viewer's last visit here (Continue watching, Get started or nothing), so its placeholder matches;
+    - `data-home-sync`: whether Continue watching's slot showed a sync note on the viewer's last visit here, so its desktop ghost reserves it;
     - `data-home-week`: how many tickets Home's This week for you drew on the viewer's last visit here (`none`, `1`, `2`, `3`, `4+`): nothing held when empty, and on a phone that many ticket placeholders;
     - `data-show-prompt`: whether the "Seen it before?" prompt applies;
     - `data-show-circle`: on a series page, whether this browser's circle hint has the series, so Your circle's line is reserved;

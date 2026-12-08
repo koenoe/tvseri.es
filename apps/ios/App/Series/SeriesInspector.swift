@@ -255,7 +255,7 @@ struct SeriesInspector: View {
                 Color(ink: series.art.backdropColor)
             case .history:
                 ZStack {
-                    PanelMaterialFill()
+                    CardLiquidGlassFill()
                     Color(ink: series.art.backdropColor)
                         .mix(with: .white, by: 0.03, in: .device)
                         .opacity(expanded ? 1 : 0)
@@ -265,13 +265,13 @@ struct SeriesInspector: View {
                 Color.white
             case .credits, .circle:
                 ZStack {
-                    PanelMaterialFill()
+                    CardLiquidGlassFill()
                     Color(ink: series.art.backdropColor)
                         .opacity(expanded ? 1 : 0)
                 }
                 .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: expanded)
             case .storyline, .upTo, .season:
-                PanelMaterialFill()
+                CardLiquidGlassFill()
             }
         }
     }
@@ -308,7 +308,7 @@ struct SeriesInspector: View {
             }
         case .upTo:
             // Pure body with NO nested `NavigationStack` — matches `Synopsis`
-            // `.fit` sizing & `PanelMaterialFill` cleanly on Closed Duo.
+            // `.fit` sizing & `CardLiquidGlassFill()` cleanly on Closed Duo.
             let body = UpToPanelBody(
                 page: page,
                 series: series,

@@ -18,7 +18,6 @@ struct SeasonLine: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var previewEpisode: EpisodeTile?
     @State private var toggleTick = 0
     @State private var rowWidth: CGFloat = 0
@@ -122,14 +121,7 @@ struct SeasonLine: View {
                     .lineLimit(1)
                     .padding(.horizontal, Spacing.s12)
                     .padding(.vertical, Spacing.s4)
-                    .background {
-                        if reduceTransparency {
-                            Capsule().fill(PanelGlass.solid)
-                        } else {
-                            Capsule().fill(.ultraThinMaterial)
-                        }
-                    }
-                    .overlay { Capsule().strokeBorder(.white.opacity(0.18), lineWidth: 1) }
+                    .glassEffect(.regular, in: .capsule)
                     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { tooltipWidth = $0 }
                     .offset(x: clampedX, y: -30)
                     .allowsHitTesting(false)

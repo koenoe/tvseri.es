@@ -14,7 +14,6 @@ struct PlaceDetail: View {
 
     @Environment(\.pose) private var pose
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         if !place.shows.isEmpty {
@@ -67,13 +66,7 @@ struct PlaceDetail: View {
         .padding(.leading, 10)
         .padding(.trailing, Spacing.s12)
         .frame(minHeight: Spacing.s32)
-        .background {
-            if reduceTransparency {
-                Capsule().fill(Color(.sRGB, red: 15 / 255, green: 20 / 255, blue: 20 / 255))
-            } else {
-                Capsule().fill(.ultraThinMaterial)
-            }
-        }
+        .glassEffect(.regular, in: .capsule)
         .padding(.top, Spacing.s12)
         .padding(.leading, Spacing.s12)
         // Leave room for the top-right arrows (`ARROWS_ROOM`) when multiple series exist.

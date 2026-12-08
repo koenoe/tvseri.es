@@ -109,7 +109,6 @@ struct ToastOverlay: View {
     @Environment(\.kitWide) private var kitWide
     @Environment(\.leadingPane) private var leadingPane
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var dragY: CGFloat = 0
@@ -178,14 +177,8 @@ struct ToastOverlay: View {
 
     @ViewBuilder
     private func toastSurface(_ content: some View, shape: AnyShape) -> some View {
-        if reduceTransparency {
-            content
-                .background(PanelGlass.solid, in: shape)
-                .overlay { shape.stroke(.white.opacity(0.15), lineWidth: 1) }
-        } else {
-            content
-                .glassEffect(.regular, in: shape)
-        }
+        content
+            .glassEffect(.regular, in: shape)
     }
 
     @ViewBuilder

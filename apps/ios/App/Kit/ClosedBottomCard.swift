@@ -96,7 +96,7 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
                     ) : nil)
                     .background { background(item, expanded) }
                     .overlay {
-                        shape.strokeBorder(isLight ? Color.rkLine : .white.opacity(0.18), lineWidth: 0.5)
+                        shape.strokeBorder(isLight ? Color.rkLine : .white.opacity(0.12), lineWidth: 0.5)
                             .allowsHitTesting(false)
                     }
                     .clipShape(shape)
@@ -324,33 +324,21 @@ private struct HorizontalSafeAreaBypass: ViewModifier {
     }
 }
 
-/// Standard dark glass panel background for `ClosedBottomCard` and
-/// `SeriesInspector`, honouring Reduce Transparency.
+/// Genuine iOS 27 Liquid Glass panel fill for Open Wide `SeriesInspector`.
 struct PanelMaterialFill: View {
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
     var body: some View {
-        if reduceTransparency {
-            Color(.sRGB, red: 42 / 255, green: 47 / 255, blue: 48 / 255)
-        } else {
-            Rectangle().fill(.regularMaterial)
-        }
+        Color.clear
+            .glassEffect(.regular, in: .rect)
     }
 }
 
-/// Native iOS 27 Liquid Glass card fill for short floating cards, honouring
-/// Reduce Transparency.
+/// Native iOS 27 Liquid Glass card fill for Closed Duo `ClosedBottomCard` modals.
 struct CardLiquidGlassFill: View {
     var cornerRadius: CGFloat = 34
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        if reduceTransparency {
-            Color(.sRGB, red: 42 / 255, green: 47 / 255, blue: 48 / 255)
-        } else {
-            Color.clear
-                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: cornerRadius))
-        }
+        Color.clear
+            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: cornerRadius))
     }
 }
 

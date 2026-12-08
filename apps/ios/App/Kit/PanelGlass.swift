@@ -28,14 +28,13 @@ struct PanelGlass: ViewModifier {
 
     @Environment(\.panelGlassLook) private var look
     @Environment(\.panelGlassBackdrop) private var backdrop
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
         content.background { fill }
     }
 
     @ViewBuilder private var fill: some View {
-        switch reduceTransparency ? Look.solid : look {
+        switch look {
         case .automatic:
             if let hero = backdrop, hero.frame.width > 0 {
                 GeometryReader { proxy in
@@ -46,10 +45,9 @@ struct PanelGlass: ViewModifier {
                         HeroShade(kind: .show, backdrop: hero.backdrop, color: hero.color, height: hero.height)
                     }
                     .frame(width: hero.frame.width, height: coverHeight, alignment: .top)
-                    .blur(radius: 14, opaque: true)
+                    .blur(radius: 14)
                     .offset(x: hero.frame.minX - local.minX, y: hero.frame.minY - local.minY)
                 }
-                .drawingGroup(opaque: true)
                 .overlay(shape.fill(.white.opacity(0.09)))
                 .clipShape(shape)
                 .allowsHitTesting(false)

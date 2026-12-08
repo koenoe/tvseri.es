@@ -6,8 +6,6 @@ import SwiftUI
 struct WatchedBadge: View {
     var compact = false
 
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: "eye")
@@ -22,15 +20,9 @@ struct WatchedBadge: View {
         .padding(.horizontal, compact ? 0 : 8)
         .frame(minWidth: 22, minHeight: 22)
         .background {
-            if reduceTransparency {
-                Capsule()
-                    .fill(PanelGlass.solid)
-                    .overlay { Capsule().strokeBorder(.white.opacity(0.15), lineWidth: 1) }
-            } else {
-                Capsule()
-                    .fill(.ultraThinMaterial)
-                    .overlay { Capsule().fill(Color.ink.opacity(0.55)) }
-            }
+            Capsule()
+                .fill(.ultraThinMaterial)
+                .overlay { Capsule().fill(Color.ink.opacity(0.55)) }
         }
         .accessibilityLabel("Watched")
     }

@@ -144,7 +144,6 @@ struct EyePill: View {
     @Environment(AppModel.self) private var model
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @Environment(\.pose) private var pose
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var markedTick = 0
 
     var body: some View {
@@ -168,26 +167,14 @@ struct EyePill: View {
                 } label: {
                     GlyphIcon(systemName: "eye.fill", fitting: Glyph.eye20.drawn(at: 20))
                         .foregroundStyle(.white)
-                        .frame(width: 40, height: 40)
-                        .background {
-                            if reduceTransparency {
-                                Circle().fill(PanelGlass.solid)
-                            } else {
-                                Circle()
-                                    .fill(.ultraThinMaterial)
-                                    .overlay { Circle().fill(Color(.sRGB, red: 15 / 255, green: 20 / 255, blue: 20 / 255, opacity: 0.62)) }
-                            }
-                        }
-                        .overlay {
-                            Circle()
-                                .strokeBorder(.white, lineWidth: 2)
-                                .allowsHitTesting(false)
-                        }
-                        .padding(Spacing.s2)
-                        .contentShape(.circle)
-                        .padding(-Spacing.s2)
                 }
-                .buttonStyle(PressScale())
+                .buttonStyle(.glassCircle(40, roomy: false))
+                .overlay {
+                    Circle()
+                        .strokeBorder(.white, lineWidth: 2)
+                        .frame(width: 40, height: 40)
+                        .allowsHitTesting(false)
+                }
             } else {
                 Button {
                     if signedIn {
@@ -210,16 +197,7 @@ struct EyePill: View {
                     .padding(.leading, s.leading)
                     .padding(.trailing, s.trailing)
                     .frame(height: s.height)
-                    .background {
-                        if variant != .compact {
-                            if reduceTransparency {
-                                Capsule().fill(PanelGlass.solid)
-                            } else {
-                                Capsule().fill(.ultraThinMaterial)
-                            }
-                        }
-                    }
-                    .background(reduceTransparency ? Color.clear : tint(isPrimary: isPrimary, isWatched: isWatched), in: .capsule)
+                    .modifier(EyePillSurface(variant: variant, tintColor: tint(isPrimary: isPrimary, isWatched: isWatched)))
                     .overlay { Capsule().strokeBorder(edge(isPrimary: isPrimary, isWatched: isWatched), lineWidth: 2) }
                     .padding(.vertical, reach)
                     .contentShape(.rect)
@@ -269,6 +247,19 @@ struct EyePill: View {
         if isPrimary { return .cyan }
         if isWatched { return .white.opacity(0.75) }
         return .white.opacity(0.2)
+    }
+}
+
+private struct EyePillSurface: ViewModifier {
+    let variant: EyePill.Variant
+    let tintColor: Color
+
+    func body(content: Content) -> some View {
+        if variant == .compact {
+            content.background(tintColor, in: .capsule)
+        } else {
+            content.glassEffect(.regular.tint(tintColor).interactive(), in: .capsule)
+        }
     }
 }
 

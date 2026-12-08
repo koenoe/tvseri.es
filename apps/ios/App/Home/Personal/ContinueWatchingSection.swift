@@ -27,7 +27,6 @@ struct ContinueWatchingSection: View {
     @Environment(\.kitWide) private var kitWide
     @Environment(\.leadingPane) private var leadingPane
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         if let getStarted {
@@ -394,32 +393,25 @@ struct ContinueWatchingSection: View {
         item: HomeMe.ContinueItem,
         cardSize: CGSize
     ) -> some View {
-        Group {
-            if reduceTransparency {
-                shape.fill(Color(.groundDeep).opacity(0.92))
-            } else {
-                GeometryReader { proxy in
-                    let local = proxy.frame(in: .named(Self.cardGlassSpace))
-                    upNextBackdrop(item: item, size: cardSize)
-                        .blur(radius: 12, opaque: true)
-                        .offset(x: -local.minX, y: -local.minY)
-                }
-                .drawingGroup(opaque: true)
-                .overlay(shape.fill(.white.opacity(tintOpacity)))
-                .overlay {
-                    // Web `GLASS` top inner sheen (`inset 0 7px 14px white/0.03`)
-                    shape.fill(
-                        LinearGradient(
-                            stops: [
-                                .init(color: .white.opacity(0.06), location: 0),
-                                .init(color: .clear, location: 0.35),
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-                }
-            }
+        GeometryReader { proxy in
+            let local = proxy.frame(in: .named(Self.cardGlassSpace))
+            upNextBackdrop(item: item, size: cardSize)
+                .blur(radius: 12)
+                .offset(x: -local.minX, y: -local.minY)
+        }
+        .overlay(shape.fill(.white.opacity(tintOpacity)))
+        .overlay {
+            // Web `GLASS` top inner sheen (`inset 0 7px 14px white/0.03`)
+            shape.fill(
+                LinearGradient(
+                    stops: [
+                        .init(color: .white.opacity(0.06), location: 0),
+                        .init(color: .clear, location: 0.35),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
         }
         .clipShape(shape)
         .overlay {
@@ -749,7 +741,6 @@ struct ContinueWatchingGhost: View {
     @Environment(\.kitWide) private var kitWide
     @Environment(\.leadingPane) private var leadingPane
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         let rows = kitWide ? 3 : 1

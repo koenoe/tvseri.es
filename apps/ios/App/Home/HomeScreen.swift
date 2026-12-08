@@ -216,7 +216,7 @@ struct HomeScreen: View {
             )
         } background: { target, expanded in
             ZStack {
-                PanelMaterialFill()
+                CardLiquidGlassFill()
                 Color(ink: target.resolvedSeries.art.backdropColor)
                     .mix(with: .white, by: 0.03, in: .device)
                     .opacity(expanded ? 1 : 0)

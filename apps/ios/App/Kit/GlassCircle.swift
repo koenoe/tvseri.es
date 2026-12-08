@@ -33,15 +33,7 @@ private struct GlassCircleSurface: ViewModifier {
         if enabled {
             content.glassEffect(.regular.interactive(), in: .circle)
         } else {
-            // Disabled circles drop live Liquid Glass (which ignores outer
-            // opacity and keeps specular highlights) for a muted, inert circle.
-            content
-                .background(.white.opacity(0.08), in: .circle)
-                .overlay {
-                    Circle()
-                        .strokeBorder(.white.opacity(0.12), lineWidth: 0.5)
-                        .allowsHitTesting(false)
-                }
+            content.glassEffect(.regular, in: .circle)
         }
     }
 }

@@ -162,10 +162,10 @@ struct ShellView: View {
             } background: { target, expanded in
                 switch target {
                 case .settings:
-                    PanelMaterialFill()
+                    CardLiquidGlassFill()
                 case let .history(historyTarget):
                     ZStack {
-                        PanelMaterialFill()
+                        CardLiquidGlassFill()
                         Color(ink: historyTarget.resolvedSeries.art.backdropColor)
                             .mix(with: .white, by: 0.03, in: .device)
                             .opacity(expanded ? 1 : 0)

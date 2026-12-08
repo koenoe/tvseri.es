@@ -1,3 +1,4 @@
+import Artwork
 import Core
 import Foundation
 import Testing
@@ -37,6 +38,22 @@ struct BuildTests {
 
     @Test func enablesProMotionFrameRates() {
         #expect(Bundle.main.object(forInfoDictionaryKey: "CADisableMinimumFrameDurationOnPhone") as? Bool == true)
+    }
+
+    @Test @MainActor func splashPrewarmSelectsCriticalHeroAndBackgroundItems() async throws {
+        let model = DemoServices.model(.signedIn)
+        let home = try await model.load(.home)
+        await model.homeViewer.load(model: model)
+        let me = model.homeViewer.resolvedHomeMe(model: model)
+
+        let critical = LaunchSplashPrewarm.criticalItems(home: home, me: me, displayScale: 3)
+        let background = LaunchSplashPrewarm.backgroundItems(home: home, me: me, displayScale: 3)
+
+        #expect(critical.contains { $0.slot == .hero })
+        #expect(critical.contains { $0.slot == .ambient })
+        #expect(!background.isEmpty)
+        #expect(LaunchSplashPrewarm.criticalItems(home: .placeholder, me: nil, displayScale: 3).isEmpty)
+        #expect(LaunchSplashPrewarm.backgroundItems(home: nil, me: nil, displayScale: 3).isEmpty)
     }
 
     @Test func everyBuildSettingTheAppReadsIsFilledIn() throws {

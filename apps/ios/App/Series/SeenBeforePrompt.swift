@@ -26,11 +26,9 @@ struct SeenBeforePrompt: View {
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @Environment(\.kitWide) private var kitWide
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.redactionReasons) private var redaction
     @AppStorage("promptDismissed") private var dismissed = ""
 
     var body: some View {
-        let awaitingMe = model.phase == .signedIn && me == nil && redaction.isEmpty
         if shouldShow {
             VStack(alignment: .leading, spacing: 0) {
                 if useWideRow {
@@ -51,7 +49,6 @@ struct SeenBeforePrompt: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .panelGlass(in: Self.shape)
             .background { PromptCardEdge(shape: Self.shape) }
-            .modifier(ConditionalPlaceholder(active: awaitingMe))
             .padding(.top, topPadding)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(prompt.label)
@@ -61,12 +58,9 @@ struct SeenBeforePrompt: View {
 
     private var shouldShow: Bool {
         if model.phase == .signedIn {
-            if let me {
-                return me.askFirstTracking
-            }
-            // Match web's `data-show-prompt`: suppress when library is unknown
-            // or the show is already tracked/answered, avoiding pop-in or collapse.
-            return !model.homeViewer.isPromptSuppressed(seriesID) && !isDismissed
+            // Never fall back to `isDismissed` or render while `me == nil`:
+            // `SeriesHero` renders `PromptGhost` when `hint == .show`.
+            return me?.askFirstTracking == true
         }
         return !isDismissed
     }

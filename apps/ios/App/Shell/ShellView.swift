@@ -109,8 +109,8 @@ struct ShellView: View {
                             openYou(.overview)
                         }
                     }
-                ) { id, title, poster, year in
-                    openFromSearch(id: id, title: title, poster: poster, year: year)
+                ) { id, title, poster, year, hasAired in
+                    openFromSearch(id: id, title: title, poster: poster, year: year, hasAired: hasAired)
                 }
                 .environment(\.toastCenter, shellToast)
                 .environment(\.openSeriesHistory, { seriesID in
@@ -337,8 +337,8 @@ struct ShellView: View {
         }
     }
 
-    private func openFromSearch(id: Int, title: String, poster: String, year: String) {
-        let route = SeriesRoute(id: id, source: "search", zoom: false)
+    private func openFromSearch(id: Int, title: String, poster: String, year: String, hasAired: Bool = true) {
+        let route = SeriesRoute(id: id, source: "search", hasAired: hasAired, zoom: false)
         switch tab {
         case .home, .search:
             let prior = homePath.count

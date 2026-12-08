@@ -15,7 +15,7 @@ struct CountdownBody: View {
 
     var body: some View {
         let days = RelativeDate.daysTo(airDate: premiere.airDate, now: now) ?? 0
-        let route = SeriesRoute(id: premiere.id, source: "\(source)-\(premiere.id)", color: premiere.color)
+        let route = SeriesRoute(id: premiere.id, source: "\(source)-\(premiere.id)", color: premiere.color, hasAired: premiere.inferredHasAired())
         VStack(alignment: .leading, spacing: Spacing.s16) {
             count(days)
                 .foregroundStyle(.white)

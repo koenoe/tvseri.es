@@ -41,6 +41,7 @@ public struct Home: Decodable, Sendable, Equatable {
         public var color: String
         /// The meta line: "2026–", "1 season", "Comedy"; "Fri Dec 4", "Full season".
         public var facts: [String]
+        public var hasAired: Bool?
         public var id: Int
         /// "#1 trending this week", "Season 9 premiere"; '' for none.
         public var label: String
@@ -55,6 +56,35 @@ public struct Home: Decodable, Sendable, Equatable {
         public var meta: [Fact]?
         public var poster: String
         public var title: String
+
+        private enum CodingKeys: String, CodingKey {
+            case airDate, backdrop, color, facts, hasAired, id, label, line, logo, logoRatio, meta, poster, title
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            airDate = try c.decode(String.self, forKey: .airDate)
+            backdrop = try c.decode(String.self, forKey: .backdrop)
+            color = try c.decode(String.self, forKey: .color)
+            facts = try c.decode([String].self, forKey: .facts)
+            hasAired = try c.decodeIfPresent(Bool.self, forKey: .hasAired)
+            id = try c.decode(Int.self, forKey: .id)
+            label = try c.decode(String.self, forKey: .label)
+            line = try c.decode(String.self, forKey: .line)
+            logo = try c.decode(String.self, forKey: .logo)
+            logoRatio = try c.decodeIfPresent(Double.self, forKey: .logoRatio)
+            meta = try c.decodeIfPresent([Fact].self, forKey: .meta)
+            poster = try c.decode(String.self, forKey: .poster)
+            title = try c.decode(String.self, forKey: .title)
+        }
+
+        public func inferredHasAired(now: Date = .now) -> Bool {
+            if let hasAired { return hasAired }
+            if !airDate.isEmpty, let days = RelativeDate.daysTo(airDate: airDate, now: now) {
+                return days <= 0
+            }
+            return true
+        }
 
         /// "Tonight", "3 Days", "5 Weeks": a premiere's stub, by the web's rule.
         public func countdown(now: Date) -> RelativeDate.Countdown? {

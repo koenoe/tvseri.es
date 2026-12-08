@@ -69,7 +69,7 @@ struct WhatsOnScreen: View {
     }
 
     private var foot: some View {
-        let route = SeriesRoute(id: channel.show.id, source: "whats-on", color: channel.show.color)
+        let route = SeriesRoute(id: channel.show.id, source: "whats-on", color: channel.show.color, hasAired: channel.show.inferredHasAired())
         return VStack(alignment: .leading, spacing: Spacing.s12) {
             NavigationLink(value: route) {
                 TitleArt(

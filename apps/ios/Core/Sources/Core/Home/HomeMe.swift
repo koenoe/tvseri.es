@@ -145,6 +145,14 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         public var title: String
         public var waiting: Bool
 
+        public func inferredHasAired(now: Date = .now) -> Bool {
+            if season > 1 || episode > 1 { return true }
+            if !airDate.isEmpty, let days = RelativeDate.daysTo(airDate: airDate, now: now) {
+                return days <= 0
+            }
+            return true
+        }
+
         private enum CodingKeys: String, CodingKey {
             case airDate, backdrop, code, color, episode, facts, isFinale, kind
             case label, logo, logoRatio, meta, note, onWatchlist, poster
@@ -249,6 +257,7 @@ public struct HomeMe: Decodable, Sendable, Equatable {
     public var moreGenre: MoreGenre?
     public var pickOne: [Home.Tile]?
     public var spotlightLines: [String: String]
+    public var startedIds: [Int]?
     public var thisWeek: [ThisWeekItem]
     public var versusLine: String?
     public var watchedIds: [Int]
@@ -256,7 +265,7 @@ public struct HomeMe: Decodable, Sendable, Equatable {
 
     private enum CodingKeys: String, CodingKey {
         case becauseYouWatched, connectedBy, continueWatching, day, getStarted, hiddenIds
-        case ifYouLiked, inProgressIds, moreGenre, pickOne, spotlightLines, thisWeek
+        case ifYouLiked, inProgressIds, moreGenre, pickOne, spotlightLines, startedIds, thisWeek
         case versusLine, watchedIds, watchlistIds
     }
 
@@ -273,6 +282,7 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         moreGenre = try c.decodeIfPresent(MoreGenre.self, forKey: .moreGenre)
         pickOne = try c.decodeIfPresent([Home.Tile].self, forKey: .pickOne)
         spotlightLines = try c.decode([String: String].self, forKey: .spotlightLines)
+        startedIds = try c.decodeIfPresent([Int].self, forKey: .startedIds)
         thisWeek = try c.decode([ThisWeekItem].self, forKey: .thisWeek)
         versusLine = try c.decodeIfPresent(String.self, forKey: .versusLine)
         watchedIds = try c.decode([Int].self, forKey: .watchedIds)
@@ -283,6 +293,7 @@ public struct HomeMe: Decodable, Sendable, Equatable {
     public var watchlistSet: Set<Int> { Set(watchlistIds) }
     public var hiddenSet: Set<Int> { Set(hiddenIds) }
     public var inProgressSet: Set<Int> { Set(inProgressIds) }
+    public var startedSet: Set<Int> { Set(startedIds ?? []) }
 }
 
 extension Screen where Value == HomeMe {

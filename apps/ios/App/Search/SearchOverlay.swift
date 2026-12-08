@@ -85,7 +85,7 @@ struct SearchOverlay: View {
     var leadingBarInset: CGFloat = 0
     var trailingBarInset: CGFloat = 0
     var onOpenYou: () -> Void = {}
-    let onOpenSeries: (Int, String, String, String) -> Void
+    let onOpenSeries: (Int, String, String, String, Bool) -> Void
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
@@ -141,7 +141,7 @@ struct SearchOverlay: View {
             search.syncAuthScope(signedIn: model.phase == .signedIn)
             search.session.onEnterAheadMatch = { first in
                 fieldFocused = false
-                onOpenSeries(first.id, first.title, first.poster, first.year)
+                onOpenSeries(first.id, first.title, first.poster, first.year, first.inferredHasAired())
             }
             if search.shouldFocusOnOpen {
                 fieldFocused = true
@@ -205,9 +205,9 @@ struct SearchOverlay: View {
                         fieldFocused = false
                         onOpenYou()
                     },
-                    onOpenSeries: { id, title, poster, year in
+                    onOpenSeries: { id, title, poster, year, hasAired in
                         fieldFocused = false
-                        onOpenSeries(id, title, poster, year)
+                        onOpenSeries(id, title, poster, year, hasAired)
                     },
                     onRetry: { search.retry(model: model) }
                 )
@@ -268,7 +268,7 @@ struct SearchOverlay: View {
                 .onSubmit {
                     if let first = search.topSeriesResult {
                         fieldFocused = false
-                        onOpenSeries(first.id, first.title, first.poster, first.year)
+                        onOpenSeries(first.id, first.title, first.poster, first.year, first.inferredHasAired())
                     } else {
                         search.submitImmediately(model: model, openTopOnArrive: true)
                         fieldFocused = false

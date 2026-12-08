@@ -14,6 +14,7 @@ struct HeroCircles: View {
     var hasAired: Bool = true
     var me: SeriesMe? = nil
     var loading: Bool = false
+    var pulseLoading: Bool? = nil
     var locked: Bool = false
     var onToggleWholeSeries: (() -> Void)? = nil
     var onToggleFavourite: (() -> Void)? = nil
@@ -95,7 +96,7 @@ struct HeroCircles: View {
             }
         }
         .opacity(loading ? 0.45 : 1)
-        .modifier(GhostPulseModifier(active: loading))
+        .modifier(GhostPulseModifier(active: pulseLoading ?? loading))
         .disabled(model.isSigningIn || loading)
     }
 

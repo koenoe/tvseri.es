@@ -11,6 +11,10 @@ struct SeriesRoute: Hashable {
     var backdrop = ""
     var season: Int?
     var episode: Int?
+    /// `true` when the opening tile's series has already aired (or is unknown);
+    /// `false` for known unreleased series so the loading skeleton never reserves
+    /// a `PromptGhost`.
+    var hasAired = true
     /// `true` uses the zoom-from-tile transition (tiles, posters, cards, and
     /// open buttons); `false` uses the standard navigation push/pop (full-bleed
     /// Spotlight slides).
@@ -26,6 +30,8 @@ extension EnvironmentValues {
     /// The opening tile's backdrop URL (when the source already drew it, e.g.
     /// Spotlight), so the hero art stays continuous on frame 0 of a push.
     @Entry var seriesBackdropHint = ""
+    /// Whether the opening tile's series has aired (`true` when unknown).
+    @Entry var seriesHasAiredHint = true
 }
 
 extension View {
@@ -54,6 +60,7 @@ private struct SeriesNavigation: ViewModifier {
                     .environment(\.seriesZoom, zoom)
                     .environment(\.seriesGroundHint, route.color)
                     .environment(\.seriesBackdropHint, route.backdrop)
+                    .environment(\.seriesHasAiredHint, route.hasAired)
                 if route.zoom {
                     // Tiles, posters, cards and open buttons grow out of their
                     // source and shrink back into it.

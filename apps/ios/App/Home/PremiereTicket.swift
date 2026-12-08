@@ -13,7 +13,7 @@ struct PremiereTicket: View {
     @Environment(\.pose) private var pose
 
     var body: some View {
-        let route = SeriesRoute(id: tile.id, source: Self.source, color: tile.color)
+        let route = SeriesRoute(id: tile.id, source: Self.source, color: tile.color, hasAired: tile.inferredHasAired())
         NavigationLink(value: route) {
             VStack(alignment: .leading, spacing: 0) {
                 TileArt(backdrop: tile.backdrop, logo: tile.logo, title: tile.title, style: .ticket)

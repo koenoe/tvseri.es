@@ -31,6 +31,7 @@ struct SpotlightSlide: View {
             source: "spotlight-\(index)",
             color: tile.color,
             backdrop: tile.backdrop,
+            hasAired: tile.inferredHasAired(),
             zoom: false
         )
         let alignment: Alignment = pose.spotlightCentred ? .bottom : .bottomLeading

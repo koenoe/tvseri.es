@@ -4,10 +4,20 @@ import Testing
 
 @MainActor
 struct HomeViewerTests {
-    private func sampleHomeMeJSON(hiddenIds: [Int], watchlistIds: [Int] = [], watchedIds: [Int] = [], versusLine: String? = "Pick your vibe") -> Data {
+    private func sampleHomeMeJSON(
+        hiddenIds: [Int],
+        watchlistIds: [Int] = [],
+        watchedIds: [Int] = [],
+        startedIds: [Int]? = [],
+        versusLine: String? = "Pick your vibe"
+    ) -> Data {
         let hidden = hiddenIds.map(String.init).joined(separator: ",")
         let watchlist = watchlistIds.map(String.init).joined(separator: ",")
         let watched = watchedIds.map(String.init).joined(separator: ",")
+        let startedField = startedIds.map { ids in
+            let joined = ids.map(String.init).joined(separator: ",")
+            return #""startedIds": [\#(joined)],"#
+        } ?? ""
         let versus = versusLine.map { #""\#($0)""# } ?? "null"
         return Data("""
         {
@@ -40,6 +50,7 @@ struct HomeViewerTests {
           "day": "2026-06-10",
           "hiddenIds": [\(hidden)],
           "spotlightLines": { "136315": "Season 1 · Episode 5 next" },
+          \(startedField)
           "thisWeek": [],
           "versusLine": \(versus),
           "watchedIds": [\(watched)],
@@ -279,11 +290,12 @@ struct HomeViewerTests {
         // Unknown library before HomeMe loads: suppress prompt so it never pops in then collapses.
         let coldViewer = HomeViewer(defaults: defaults)
         #expect(!coldViewer.hasLibraryHint)
+        #expect(!coldViewer.hasPromptLibrary)
         #expect(coldViewer.isPromptSuppressed(66788))
 
         let h = Harness()
         try await h.signIn()
-        let homeMeBody = sampleHomeMeJSON(hiddenIds: [136315], watchlistIds: [76331])
+        let homeMeBody = sampleHomeMeJSON(hiddenIds: [136315, 76331], watchlistIds: [76331], startedIds: [136315])
         await h.server.answerAPI { request in
             switch request.url?.path() {
             case "/api/app/home/me": return (200, [:], homeMeBody)
@@ -293,10 +305,13 @@ struct HomeViewerTests {
         let model = AppModel(services: h.services, defaults: defaults)
         await model.homeViewer.load(model: model, region: "GB")
 
-        // Library known: tracked series stay suppressed, untracked unanswered series show the prompt.
+        // Prompt library known: started series stay suppressed, while watchlist-only & untracked series show prompt.
         #expect(model.homeViewer.hasLibraryHint)
+        #expect(model.homeViewer.hasPromptLibrary)
+        #expect(model.homeViewer.isPromptDone(136315))
         #expect(model.homeViewer.isPromptSuppressed(136315))
-        #expect(model.homeViewer.isPromptSuppressed(76331))
+        #expect(!model.homeViewer.isPromptDone(76331))
+        #expect(!model.homeViewer.isPromptSuppressed(76331))
         #expect(!model.homeViewer.isPromptSuppressed(66788))
 
         // Answering or confirming askFirstTracking == false suppresses 66788 immediately & across relaunch.
@@ -305,9 +320,62 @@ struct HomeViewerTests {
 
         let relaunched = HomeViewer(defaults: defaults)
         #expect(relaunched.hasLibraryHint)
+        #expect(relaunched.hasPromptLibrary)
         #expect(relaunched.isPromptSuppressed(136315))
         #expect(relaunched.isPromptSuppressed(66788))
+        #expect(!relaunched.isPromptSuppressed(76331))
         #expect(!relaunched.isPromptSuppressed(99999))
+    }
+
+    @Test func failedHomeMeAndLegacyPayloadKeepPromptLibraryUnknown() async throws {
+        let suiteName = "es.tvseri.HomeViewerTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let h = Harness()
+        try await h.signIn()
+        await h.server.answerAPI { _ in (503, [:], Data()) }
+
+        let model = AppModel(services: h.services, defaults: defaults)
+        await model.homeViewer.load(model: model, region: "GB")
+
+        #expect(model.homeViewer.loadedOnce)
+        #expect(!model.homeViewer.hasPromptLibrary)
+        #expect(model.homeViewer.isPromptSuppressed(66788))
+
+        // Legacy server without startedIds also keeps hasPromptLibrary false.
+        let legacyBody = sampleHomeMeJSON(hiddenIds: [136315], watchlistIds: [], startedIds: nil)
+        await h.server.answerAPI { _ in (200, [:], legacyBody) }
+        await model.homeViewer.load(model: model, region: "GB")
+
+        #expect(model.homeViewer.loadedOnce)
+        #expect(!model.homeViewer.hasPromptLibrary)
+        #expect(model.homeViewer.isPromptSuppressed(66788))
+    }
+
+    @Test func recordSeriesMePersistsSuppressionAndClearsStaleSuppression() async throws {
+        let suiteName = "es.tvseri.HomeViewerTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let h = Harness()
+        try await h.signIn()
+        let homeMeBody = sampleHomeMeJSON(hiddenIds: [], watchlistIds: [], startedIds: [])
+        await h.server.answerAPI { _ in (200, [:], homeMeBody) }
+
+        let model = AppModel(services: h.services, defaults: defaults)
+        await model.homeViewer.load(model: model, region: "GB")
+
+        var me = try JSONDecoder().decode(SeriesMe.self, from: Contract.data("app/series-me/new.json"))
+        me.askFirstTracking = false
+        model.recordSeriesMe(me, for: 66788)
+        #expect(model.homeViewer.isPromptDone(66788))
+        #expect(HomeViewer(defaults: defaults).isPromptSuppressed(66788))
+
+        me.askFirstTracking = true
+        model.recordSeriesMe(me, for: 66788)
+        #expect(!model.homeViewer.isPromptDone(66788))
+        #expect(!HomeViewer(defaults: defaults).isPromptSuppressed(66788))
     }
 
     @Test func signOutDuringInFlightLoadNeverRepopulatesViewerOrSlotHint() async throws {

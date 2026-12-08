@@ -99,7 +99,13 @@ struct ThisWeekSection: View {
     }
 
     private func thisWeekTicket(_ item: HomeMe.ThisWeekItem) -> some View {
-        let route = SeriesRoute(id: item.seriesId, source: "this-week", color: item.color, season: item.season)
+        let route = SeriesRoute(
+            id: item.seriesId,
+            source: "this-week",
+            color: item.color,
+            season: item.season,
+            hasAired: item.inferredHasAired()
+        )
         let days = RelativeDate.daysTo(airDate: item.airDate, now: .now)
         let isPast = (days ?? 0) < 0
         let countdown = days.flatMap { $0 >= 0 ? RelativeDate.countdownOf(daysToGo: $0) : nil }
@@ -341,7 +347,12 @@ struct MoreGenreSection: View {
 
             EdgeRow {
                 ForEach(data.items) { tile in
-                    let route = SeriesRoute(id: tile.id, source: "more-genre", color: tile.color)
+                    let route = SeriesRoute(
+                        id: tile.id,
+                        source: "more-genre",
+                        color: tile.color,
+                        hasAired: tile.inferredHasAired()
+                    )
                     let lengthItems = tile.metaItems + (tile.line.isEmpty
                         ? []
                         : [MetaItem(text: tile.line, glyph: .clock13, color: .white.opacity(0.8))])

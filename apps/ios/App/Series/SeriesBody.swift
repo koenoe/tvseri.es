@@ -29,6 +29,8 @@ struct SeriesBody: View {
     @Binding var seasonPopoverOpen: Bool
     /// The loading page: the season block's ghosts hold the wall's place.
     var loading = false
+    /// Tri-state prompt visibility computed once per visit in `SeriesContent`.
+    var promptHint: PromptHint = .show
     /// Disables scrolling behind open overlays (`ClosedBottomCard`, `SeriesInspector`).
     var scrollDisabled = false
 
@@ -52,6 +54,7 @@ struct SeriesBody: View {
                     firstScreen: resolvedFirstScreen,
                     synopsisColumn: $synopsisColumn,
                     loading: loading,
+                    promptHint: promptHint,
                     onReadMore: { onOpenSheet(.storyline) },
                     onRetryMe: {
                         if let page { Task { await page.retryMe() } }

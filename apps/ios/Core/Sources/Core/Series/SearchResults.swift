@@ -9,11 +9,41 @@ public struct SearchResults: Decodable, Sendable, Equatable {
     }
 
     public struct SeriesResult: Decodable, Sendable, Equatable, Identifiable {
+        public var hasAired: Bool?
         public var id: Int
         public var poster: String
         public var title: String
         /// The first air year, '' when unknown.
         public var year: String
+
+        private enum CodingKeys: String, CodingKey {
+            case hasAired, id, poster, title, year
+        }
+
+        public init(id: Int, poster: String, title: String, year: String, hasAired: Bool? = nil) {
+            self.hasAired = hasAired
+            self.id = id
+            self.poster = poster
+            self.title = title
+            self.year = year
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            hasAired = try c.decodeIfPresent(Bool.self, forKey: .hasAired)
+            id = try c.decode(Int.self, forKey: .id)
+            poster = try c.decode(String.self, forKey: .poster)
+            title = try c.decode(String.self, forKey: .title)
+            year = try c.decode(String.self, forKey: .year)
+        }
+
+        public func inferredHasAired(now: Date = .now) -> Bool {
+            if let hasAired { return hasAired }
+            if let releaseYear = Int(year), releaseYear > Calendar.current.component(.year, from: now) {
+                return false
+            }
+            return true
+        }
     }
 
     public struct PersonResult: Decodable, Sendable, Equatable, Identifiable {

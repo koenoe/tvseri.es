@@ -18,7 +18,7 @@ struct ArchiveCard: View {
 
     var body: some View {
         let show = archive.show
-        let route = SeriesRoute(id: show.id, source: Self.source, color: show.color)
+        let route = SeriesRoute(id: show.id, source: Self.source, color: show.color, hasAired: show.inferredHasAired())
         NavigationLink(value: route) {
             words
                 .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: (pose == .wide && !typeSize.isAccessibilitySize) ? Self.height : nil, alignment: .bottomLeading)

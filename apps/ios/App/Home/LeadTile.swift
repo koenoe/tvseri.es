@@ -13,7 +13,7 @@ struct LeadTile: View {
     @Environment(AppModel.self) private var model: AppModel?
 
     var body: some View {
-        let route = SeriesRoute(id: tile.id, source: NewThisWeekRow.source, color: tile.color)
+        let route = SeriesRoute(id: tile.id, source: NewThisWeekRow.source, color: tile.color, hasAired: tile.inferredHasAired())
         let watched = model?.phase == .signedIn && (model?.homeViewer.watchedIds.contains(tile.id) == true)
         // The web's caption stack gap (`gap-2.5`, 10, off the scale).
         VStack(alignment: .leading, spacing: 10) {

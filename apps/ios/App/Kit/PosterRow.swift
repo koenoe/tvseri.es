@@ -12,6 +12,7 @@ struct PosterRow: View {
         let title: String
         /// The series' colour, the ground its page zooms in on ('' for none).
         var color = ""
+        var hasAired = true
     }
 
     let items: [Item]
@@ -24,7 +25,14 @@ struct PosterRow: View {
     var body: some View {
         EdgeRow {
             ForEach(items) { item in
-                PosterTile(id: item.id, poster: item.poster, title: item.title, source: source, color: item.color)
+                PosterTile(
+                    id: item.id,
+                    poster: item.poster,
+                    title: item.title,
+                    source: source,
+                    color: item.color,
+                    hasAired: item.hasAired
+                )
             }
         }
         .onAppear {
@@ -43,12 +51,13 @@ struct PosterTile: View {
     let title: String
     let source: String
     var color = ""
+    var hasAired = true
 
     @Environment(\.pose) private var pose
     @Environment(AppModel.self) private var model: AppModel?
 
     var body: some View {
-        let route = SeriesRoute(id: id, source: source, color: color)
+        let route = SeriesRoute(id: id, source: source, color: color, hasAired: hasAired)
         let isWatched = model?.homeViewer.watchedIds.contains(id) == true
         NavigationLink(value: route) {
             Picture(poster, .poster, radius: pose.posterRadius, title: title)

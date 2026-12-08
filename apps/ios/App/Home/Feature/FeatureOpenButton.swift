@@ -17,7 +17,7 @@ struct FeatureOpenButton: View {
 
     var body: some View {
         let resolved: CapsuleSize = fill ? .lg : size
-        let route = SeriesRoute(id: show.id, source: source, color: show.color)
+        let route = SeriesRoute(id: show.id, source: source, color: show.color, hasAired: show.inferredHasAired())
         NavigationLink(value: route) {
             CapsuleLabel(verbatim: words ?? "Open \(show.title)", glyph: .arrowRight16, size: resolved)
                 .frame(maxWidth: fill ? .infinity : nil)

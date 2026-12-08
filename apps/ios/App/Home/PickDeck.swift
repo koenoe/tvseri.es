@@ -41,7 +41,7 @@ struct PickDeck: View {
         let pose = phase == .shuffle
             ? PickDeckPose.shuffle(card: index, seed: seed)
             : PickDeckPose.rest(pick: pick, card: index, count: items.count, fanSpread: fanSpread)
-        let route = SeriesRoute(id: tile.id, source: Self.source, color: tile.color, backdrop: tile.backdrop)
+        let route = SeriesRoute(id: tile.id, source: Self.source, color: tile.color, backdrop: tile.backdrop, hasAired: tile.inferredHasAired())
         return NavigationLink(value: route) {
             Picture(tile.poster, .poster, radius: 12, title: tile.title)
                 .frame(width: Self.posterWidth)

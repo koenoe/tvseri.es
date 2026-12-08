@@ -15,6 +15,7 @@ struct SeriesHero: View {
     let firstScreen: CGFloat
     @Binding var synopsisColumn: SynopsisColumn?
     var loading = false
+    var promptHint: PromptHint = .show
     let onReadMore: () -> Void
     var onRetryMe: (() -> Void)? = nil
     var onOpenCircle: (() -> Void)? = nil
@@ -39,6 +40,8 @@ struct SeriesHero: View {
                 series: series,
                 me: me,
                 meFailed: meFailed,
+                loading: loading,
+                promptHint: promptHint,
                 synopsisColumn: $synopsisColumn,
                 onReadMore: onReadMore,
                 onRetryMe: onRetryMe,
@@ -102,6 +105,8 @@ private struct HeroBlock: View {
     let series: Series
     let me: SeriesMe?
     let meFailed: Bool
+    let loading: Bool
+    let promptHint: PromptHint
     @Binding var synopsisColumn: SynopsisColumn?
     let onReadMore: () -> Void
     let onRetryMe: (() -> Void)?
@@ -120,11 +125,22 @@ private struct HeroBlock: View {
     @Environment(\.leadingPane) private var leadingPane
     @Environment(\.kitWide) private var kitWide
     @Environment(AppModel.self) private var model
+    @AppStorage("promptDismissed") private var visitorDismissed = ""
     @State private var contentWidth: CGFloat = 0
 
     var body: some View {
         let signedIn = model.phase == .signedIn
-        let showsPromptCard = signedIn && (me?.askFirstTracking == true) && series.prompt != nil
+        let isVisitorDismissed = visitorDismissed.split(separator: ",").contains { Int($0) == series.id }
+        let promptState = PromptVisibility.presentation(
+            signedIn: signedIn,
+            seriesLoading: loading,
+            hasPrompt: loading ? (promptHint != .hide) : (series.prompt != nil),
+            me: me,
+            meFailed: meFailed,
+            hint: promptHint,
+            visitorDismissed: isVisitorDismissed
+        )
+        let showsPromptCard = promptState == .card && signedIn && me != nil
         let compact = pose == .closed
         let metaTop = compact ? Spacing.s16 : Spacing.s24
         let progressTop = compact ? Spacing.s16 : Spacing.s20
@@ -165,7 +181,7 @@ private struct HeroBlock: View {
                     Ghost(shape: Capsule()).frame(width: 170, height: 14)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .ghostPulse()
+                .ghostPulse(!loading)
                 .accessibilityHidden(true)
                 .padding(.top, progressTop)
                 .frame(maxWidth: promptWidth, alignment: .leading)
@@ -187,20 +203,28 @@ private struct HeroBlock: View {
                     .frame(maxWidth: promptWidth, alignment: .leading)
             }
 
-            if let prompt = series.prompt, !(signedIn && meFailed && me == nil) {
-                SeenBeforePrompt(
-                    seriesID: series.id,
-                    title: series.title,
-                    prompt: prompt,
-                    me: me,
-                    topPadding: blockTop,
-                    onStarting: onPromptStarting,
-                    onUpTo: onOpenUpTo,
-                    onFinished: onPromptFinished,
-                    onNotNow: onPromptNotNow,
-                    onOpenCircle: onOpenCircle
-                )
-                .frame(maxWidth: promptWidth, alignment: .leading)
+            switch promptState {
+            case .ghost:
+                PromptGhost(topPadding: blockTop, pulse: !loading)
+                    .frame(maxWidth: promptWidth, alignment: .leading)
+            case .card:
+                if let prompt = series.prompt {
+                    SeenBeforePrompt(
+                        seriesID: series.id,
+                        title: series.title,
+                        prompt: prompt,
+                        me: me,
+                        topPadding: blockTop,
+                        onStarting: onPromptStarting,
+                        onUpTo: onOpenUpTo,
+                        onFinished: onPromptFinished,
+                        onNotNow: onPromptNotNow,
+                        onOpenCircle: onOpenCircle
+                    )
+                    .frame(maxWidth: promptWidth, alignment: .leading)
+                }
+            case .hidden:
+                EmptyView()
             }
 
             if !series.description.isEmpty {
@@ -234,6 +258,7 @@ private struct HeroBlock: View {
                 hasAired: series.prompt != nil,
                 me: me,
                 loading: model.phase == .signedIn && me == nil && !meFailed,
+                pulseLoading: !loading && model.phase == .signedIn && me == nil && !meFailed,
                 locked: model.phase == .signedIn && meFailed && me == nil,
                 onToggleWholeSeries: onToggleWholeSeries,
                 onToggleFavourite: onToggleFavourite,

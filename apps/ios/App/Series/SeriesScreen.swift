@@ -67,6 +67,9 @@ private struct SeriesContent: View {
 
     @Environment(\.seriesGroundHint) private var groundHint
     @Environment(\.seriesBackdropHint) private var backdropHint
+    @Environment(\.seriesHasAiredHint) private var hasAiredHint
+    @AppStorage("promptDismissed") private var visitorDismissed = ""
+    @State private var latchedPromptHint: PromptHint?
     @State private var presentation = DuoPresentationCoordinator<SeriesSheet>(
         surface: { target, pose, wide in
             Self.surface(for: target, pose: pose, wide: wide)
@@ -117,10 +120,16 @@ private struct SeriesContent: View {
                     page?.syncExternalMutation(mutation)
                 }
             }
-            .onChange(of: page?.me?.askFirstTracking) { _, ask in
-                if model.phase == .signedIn, ask == false {
-                    model.homeViewer.markPromptAnswered(id)
+            .onAppear {
+                if latchedPromptHint == nil {
+                    latchedPromptHint = computePromptHint()
                 }
+            }
+            .onChange(of: id) { _, _ in
+                latchedPromptHint = computePromptHint()
+            }
+            .onChange(of: model.phase) { _, _ in
+                latchedPromptHint = computePromptHint()
             }
             .sheet(item: $presentation.sheetTarget, onDismiss: {
                 presentation.onSheetDismissed()
@@ -268,9 +277,24 @@ private struct SeriesContent: View {
                 synopsisColumn: $synopsisColumn,
                 seasonPopoverOpen: $seasonPopoverOpen,
                 loading: loading,
+                promptHint: latchedPromptHint ?? computePromptHint(),
                 scrollDisabled: presentation.inPageTarget != nil
             )
         }
+    }
+
+    private func computePromptHint() -> PromptHint {
+        let signedIn = model.phase == .signedIn
+        let cachedMe = signedIn ? (page?.me ?? model.liveSeriesMe[id] ?? model.stored(.seriesMe(id, region: region))) : nil
+        let isDismissed = visitorDismissed.split(separator: ",").contains { Int($0) == id }
+        return PromptVisibility.initialHint(
+            signedIn: signedIn,
+            hasAiredHint: hasAiredHint,
+            cachedMe: cachedMe,
+            hasPromptLibrary: model.homeViewer.hasPromptLibrary,
+            isPromptDone: model.homeViewer.isPromptDone(id),
+            visitorDismissed: isDismissed
+        )
     }
 
     private func syncPresentationLayout() {

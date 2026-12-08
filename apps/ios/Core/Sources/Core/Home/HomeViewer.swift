@@ -23,6 +23,10 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
     public var hasLibrary: Bool
     /// Series IDs where the signed-in member already answered or has `askFirstTracking == false`.
     public var promptAnsweredIds: [Int]
+    /// Series IDs where the Seen-before prompt is already satisfied (`watched ∪ inProgress ∪ started ∪ promptAnswered`).
+    public var promptSuppressedIds: [Int]
+    /// True only once `/home/me` has supplied `startedIds` (never from a failed `/home/me`).
+    public var hasPromptLibrary: Bool
 
     public static let defaultsKey = "tvseries.homeSlotHint.v1"
 
@@ -34,7 +38,9 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
         hasIfYouLiked: Bool = false,
         trackedIds: [Int] = [],
         hasLibrary: Bool = false,
-        promptAnsweredIds: [Int] = []
+        promptAnsweredIds: [Int] = [],
+        promptSuppressedIds: [Int] = [],
+        hasPromptLibrary: Bool = false
     ) {
         self.topSlot = topSlot
         self.thisWeekCount = thisWeekCount
@@ -44,11 +50,13 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
         self.trackedIds = trackedIds
         self.hasLibrary = hasLibrary
         self.promptAnsweredIds = promptAnsweredIds
+        self.promptSuppressedIds = promptSuppressedIds
+        self.hasPromptLibrary = hasPromptLibrary
     }
 
     private enum CodingKeys: String, CodingKey {
         case topSlot, thisWeekCount, hasBecauseYouWatched, hasMoreGenre, hasIfYouLiked
-        case trackedIds, hasLibrary, promptAnsweredIds
+        case trackedIds, hasLibrary, promptAnsweredIds, promptSuppressedIds, hasPromptLibrary
     }
 
     public init(from decoder: any Decoder) throws {
@@ -61,6 +69,8 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
         trackedIds = try c.decode([Int].self, forKey: .trackedIds)
         hasLibrary = try c.decodeIfPresent(Bool.self, forKey: .hasLibrary) ?? !trackedIds.isEmpty
         promptAnsweredIds = try c.decodeIfPresent([Int].self, forKey: .promptAnsweredIds) ?? []
+        promptSuppressedIds = try c.decodeIfPresent([Int].self, forKey: .promptSuppressedIds) ?? []
+        hasPromptLibrary = try c.decodeIfPresent(Bool.self, forKey: .hasPromptLibrary) ?? false
     }
 
     public static func load(from defaults: UserDefaults = .standard) -> HomeSlotHint {
@@ -98,6 +108,8 @@ public final class HomeViewer {
         let watchlistIds: Set<Int>
         let watchedIds: Set<Int>
         let hiddenIds: Set<Int>
+        let startedIds: Set<Int>
+        let promptAnsweredIds: Set<Int>
     }
 
     public private(set) var homeMe: HomeMe?
@@ -107,6 +119,7 @@ public final class HomeViewer {
     public private(set) var watchlistIds: Set<Int> = []
     public private(set) var watchedIds: Set<Int> = []
     public private(set) var inProgressIds: Set<Int> = []
+    public private(set) var startedIds: Set<Int> = []
     public private(set) var hiddenIds: Set<Int> = []
     public private(set) var spotlightLines: [String: String] = [:]
     public private(set) var togglingWatchlist: Set<Int> = []
@@ -158,18 +171,80 @@ public final class HomeViewer {
             || slotHint.trackedIds.contains(seriesID)
     }
 
+    /// True only once `/home/me` has returned `startedIds` (matches web's `data-show-prompt` library check).
+    public var hasPromptLibrary: Bool {
+        (homeMe?.startedIds != nil) || slotHint.hasPromptLibrary
+    }
+
+    /// True when the member has already started/stopped/watched this series or answered its prompt.
+    /// Deliberately excludes watchlist-only series so unstarted watchlist shows keep their prompt.
+    public func isPromptDone(_ seriesID: Int) -> Bool {
+        watchedIds.contains(seriesID)
+            || inProgressIds.contains(seriesID)
+            || startedIds.contains(seriesID)
+            || promptAnsweredIds.contains(seriesID)
+            || slotHint.promptSuppressedIds.contains(seriesID)
+    }
+
     /// Matches web's `data-show-prompt`: suppresses `SeenBeforePrompt` before
-    /// `/series/:id/me` lands when the viewer's library isn't known yet (`unknown`),
-    /// the series is already tracked (`no`), or they already answered/dismissed it.
+    /// `/series/:id/me` lands when the prompt library isn't known yet (`unknown`),
+    /// the series is already started/watched/stopped, or the viewer already answered it.
     public func isPromptSuppressed(_ seriesID: Int) -> Bool {
-        !hasLibraryHint || isTrackedHint(seriesID) || promptAnsweredIds.contains(seriesID)
+        !hasPromptLibrary || isPromptDone(seriesID)
+    }
+
+    /// Records the latest `SeriesMe` prompt verdict so future visits reserve the
+    /// right prompt state on frame 0 without waiting for `/series/:id/me`.
+    public func recordSeriesMe(_ me: SeriesMe, for seriesID: Int) {
+        let wasAnswered = promptAnsweredIds
+        let wasStarted = startedIds
+        var hintChanged = false
+
+        if !me.askFirstTracking {
+            promptAnsweredIds.insert(seriesID)
+            if me.started || me.allWatched || me.remote.stop.latched {
+                startedIds.insert(seriesID)
+            }
+            var suppressed = Set(slotHint.promptSuppressedIds)
+            if suppressed.insert(seriesID).inserted {
+                slotHint.promptSuppressedIds = suppressed.sorted()
+                hintChanged = true
+            }
+        } else {
+            promptAnsweredIds.remove(seriesID)
+            startedIds.remove(seriesID)
+            if slotHint.promptSuppressedIds.contains(seriesID) {
+                slotHint.promptSuppressedIds.removeAll { $0 == seriesID }
+                hintChanged = true
+            }
+        }
+
+        let sortedAnswered = promptAnsweredIds.sorted()
+        if slotHint.promptAnsweredIds != sortedAnswered {
+            slotHint.promptAnsweredIds = sortedAnswered
+            hintChanged = true
+        }
+        if hintChanged || promptAnsweredIds != wasAnswered || startedIds != wasStarted {
+            slotHint.save(to: defaults)
+        }
     }
 
     /// Records that a signed-in member answered or no longer needs `SeenBeforePrompt` for `seriesID`.
     public func markPromptAnswered(_ seriesID: Int) {
-        guard promptAnsweredIds.insert(seriesID).inserted else { return }
-        slotHint.promptAnsweredIds = promptAnsweredIds.sorted()
-        slotHint.save(to: defaults)
+        var changed = promptAnsweredIds.insert(seriesID).inserted
+        var suppressed = Set(slotHint.promptSuppressedIds)
+        if suppressed.insert(seriesID).inserted {
+            slotHint.promptSuppressedIds = suppressed.sorted()
+            changed = true
+        }
+        let sortedAnswered = promptAnsweredIds.sorted()
+        if slotHint.promptAnsweredIds != sortedAnswered {
+            slotHint.promptAnsweredIds = sortedAnswered
+            changed = true
+        }
+        if changed {
+            slotHint.save(to: defaults)
+        }
     }
 
     public func load(model: AppModel, region: String = Locale.current.region?.identifier ?? "US") async {
@@ -192,6 +267,8 @@ public final class HomeViewer {
             guard model.phase == .signedIn, !Task.isCancelled, token == loadToken else { return }
             personalFailed = (homeMe == nil)
         }
+        // Marks the initial /home/me attempt complete so Home/Spotlight settle out of
+        // loading skeletons on failure; `hasPromptLibrary` stays false until `startedIds` lands.
         loadedOnce = true
     }
 
@@ -204,6 +281,7 @@ public final class HomeViewer {
         watchlistIds = []
         watchedIds = []
         inProgressIds = []
+        startedIds = []
         hiddenIds = []
         spotlightLines = [:]
         togglingWatchlist = []
@@ -293,7 +371,9 @@ public final class HomeViewer {
                 homeMe: homeMe,
                 watchlistIds: watchlistIds,
                 watchedIds: watchedIds,
-                hiddenIds: hiddenIds
+                hiddenIds: hiddenIds,
+                startedIds: startedIds,
+                promptAnsweredIds: promptAnsweredIds
             )
             SeriesMutations.apply(
                 mutation.command,
@@ -303,8 +383,22 @@ public final class HomeViewer {
                 watchlistIds: &watchlistIds,
                 hiddenIds: &hiddenIds
             )
+            switch mutation.command {
+            case .markScope, .markEpisodes, .markNext:
+                startedIds.insert(mutation.seriesID)
+            case let .prefs(patch):
+                if patch.firstTrackingAnswered == true {
+                    promptAnsweredIds.insert(mutation.seriesID)
+                }
+                if case .some("stop") = patch.paused {
+                    startedIds.insert(mutation.seriesID)
+                }
+            case .unmarkScope, .unmarkEpisodes, .setInList:
+                break
+            }
         case let .committed(updatedMe):
             rollbackSnapshots.removeValue(forKey: mutation.id)
+            recordSeriesMe(updatedMe, for: mutation.seriesID)
             if updatedMe.lists.watchlist {
                 watchlistIds.insert(mutation.seriesID)
                 hiddenIds.insert(mutation.seriesID)
@@ -331,6 +425,8 @@ public final class HomeViewer {
                 watchlistIds = prior.watchlistIds
                 watchedIds = prior.watchedIds
                 hiddenIds = prior.hiddenIds
+                startedIds = prior.startedIds
+                promptAnsweredIds = prior.promptAnsweredIds
             }
         }
     }
@@ -362,6 +458,7 @@ public final class HomeViewer {
         watchlistIds = me.watchlistSet
         watchedIds = me.watchedSet
         inProgressIds = me.inProgressSet
+        startedIds = me.startedSet
         hiddenIds = me.hiddenSet
         spotlightLines = me.spotlightLines
 
@@ -372,6 +469,8 @@ public final class HomeViewer {
         } else {
             .none
         }
+        let hasPromptLib = (me.startedIds != nil) || slotHint.hasPromptLibrary
+        let suppressed = watchedIds.union(inProgressIds).union(startedIds).union(promptAnsweredIds).sorted()
         let nextHint = HomeSlotHint(
             topSlot: topSlot,
             thisWeekCount: min(me.thisWeek.count, 3),
@@ -380,7 +479,9 @@ public final class HomeViewer {
             hasIfYouLiked: me.ifYouLiked != nil,
             trackedIds: me.hiddenIds,
             hasLibrary: true,
-            promptAnsweredIds: promptAnsweredIds.sorted()
+            promptAnsweredIds: promptAnsweredIds.sorted(),
+            promptSuppressedIds: suppressed,
+            hasPromptLibrary: hasPromptLib
         )
         if nextHint != slotHint {
             slotHint = nextHint

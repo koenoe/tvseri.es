@@ -19,7 +19,7 @@ struct PlaceDetail: View {
         if !place.shows.isEmpty {
             let safeStep = min(max(0, step), place.shows.count - 1)
             let show = place.shows[safeStep]
-            let route = SeriesRoute(id: show.id, source: "where-set", color: show.color)
+            let route = SeriesRoute(id: show.id, source: "where-set", color: show.color, hasAired: show.inferredHasAired())
             NavigationLink(value: route) {
                 Picture(show.backdrop, .hero, slot: .still)
                     .background(Color(red: 20 / 255, green: 24 / 255, blue: 26 / 255))

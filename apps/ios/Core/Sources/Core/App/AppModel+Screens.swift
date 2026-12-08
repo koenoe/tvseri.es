@@ -18,9 +18,13 @@ extension AppModel {
         }
     }
 
-    /// Records the latest known `SeriesMe` in the reactive in-memory cache.
+    /// Records the latest known `SeriesMe` in the reactive in-memory cache and
+    /// syncs the viewer's prompt suppression state when signed in.
     public func recordSeriesMe(_ me: SeriesMe, for seriesID: Int) {
         liveSeriesMe[seriesID] = me
+        if phase == .signedIn {
+            homeViewer.recordSeriesMe(me, for: seriesID)
+        }
     }
 
     /// Single mutation seam for every surface (`SeriesPage`, `SeriesContextMenu`,

@@ -16,7 +16,8 @@ struct StillTile: View {
             source: "\(StillsCard.source)-\(still.episodeNumber)",
             color: show.color,
             season: seasonNumber,
-            episode: still.episodeNumber
+            episode: still.episodeNumber,
+            hasAired: show.inferredHasAired()
         )
         NavigationLink(value: route) {
             Picture(still.image, .hero, slot: .still)

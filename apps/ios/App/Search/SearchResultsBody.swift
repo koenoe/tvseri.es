@@ -10,7 +10,7 @@ struct SearchResultsBody: View {
     let search: SearchState
     let desktopLayout: Bool
     var onOpenYou: () -> Void = {}
-    let onOpenSeries: (Int, String, String, String) -> Void
+    let onOpenSeries: (Int, String, String, String, Bool) -> Void
     let onRetry: () -> Void
 
     @Environment(AppModel.self) private var model
@@ -98,7 +98,7 @@ struct SearchResultsBody: View {
             FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s8) {
                 ForEach(search.recent) { item in
                     Button {
-                        onOpenSeries(item.id, item.title, item.poster, item.year)
+                        onOpenSeries(item.id, item.title, item.poster, item.year, true)
                     } label: {
                         HStack(spacing: Spacing.s12) {
                             searchThumb(item.poster)
@@ -209,7 +209,7 @@ struct SearchResultsBody: View {
             LazyVGrid(columns: columns, alignment: .leading, spacing: Spacing.s24) {
                 ForEach(shown) { item in
                     Button {
-                        onOpenSeries(item.id, item.title, item.poster, item.year)
+                        onOpenSeries(item.id, item.title, item.poster, item.year, item.inferredHasAired())
                     } label: {
                         SearchSeriesCell(
                             item: item,

@@ -15,7 +15,7 @@ struct PickResult: View {
     var body: some View {
         VStack(alignment: stacked ? .center : .leading, spacing: Spacing.s8) {
             VStack(alignment: stacked ? .center : .leading, spacing: Spacing.s8) {
-                NavigationLink(value: SeriesRoute(id: tile.id, source: PickDeck.source, color: tile.color, backdrop: tile.backdrop)) {
+                NavigationLink(value: SeriesRoute(id: tile.id, source: PickDeck.source, color: tile.color, backdrop: tile.backdrop, hasAired: tile.inferredHasAired())) {
                     Text(verbatim: tile.title)
                         .kitFont(.title1)
                         .foregroundStyle(.white)

@@ -319,6 +319,30 @@ const ConnectionSyncSummarySchema = v.object({
   stalled: v.boolean(),
 });
 
+const ConnectionSummarySyncSchema = v.object({
+  ...ConnectionSyncSummarySchema.entries,
+  /** Queued by the nightly cron, not Sync now */
+  nightly: v.optional(v.boolean(), false),
+});
+
+/** One linked service's summary for Home (`GET /me/connections`) */
+export const ConnectionSummarySchema = v.object({
+  lastSyncedAt: v.nullable(v.number()),
+  profileName: v.nullable(v.string()),
+  service: ConnectionServiceSchema,
+  status: v.picklist(CONNECTION_STATUSES),
+  sync: v.nullable(ConnectionSummarySyncSchema),
+  unresolvedCount: v.number(),
+});
+export type ConnectionSummary = v.InferOutput<typeof ConnectionSummarySchema>;
+
+export const ConnectionSummaryListSchema = v.object({
+  connections: v.array(ConnectionSummarySchema),
+});
+export type ConnectionSummaryList = v.InferOutput<
+  typeof ConnectionSummaryListSchema
+>;
+
 /** What a service's card in Connected apps shows */
 export const ConnectionStatusSchema = v.object({
   connected: v.boolean(),

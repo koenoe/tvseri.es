@@ -1,6 +1,7 @@
-import type { UpNextItem } from '@tvseri.es/schemas';
-import { formatRuntime, hasAiredAt, todayUtc } from '@tvseri.es/utils';
+import { serviceOfSource, type UpNextItem } from '@tvseri.es/schemas';
+import { DAY_MS, formatRuntime, hasAiredAt, todayUtc } from '@tvseri.es/utils';
 
+import { APP_NAMES } from '@/components/brand/appNames';
 import { formatAirWeekdayDate } from '@/lib/format/airDate';
 import { formatMonthYear } from '@/lib/format/date';
 import { formatWhen } from '@/lib/format/when';
@@ -80,11 +81,47 @@ export const itemLabel = (item: UpNextItem) =>
     ? `${item.title}, ${item.code} ${item.episodeTitle}`
     : `${item.title}, ${item.code}`;
 
-/** "Last watched S02E01 yesterday" / "… Oct 26"; a visitor reads "today", not hours */
-export function lastWatchedLabel(
-  item: Pick<UpNextItem, 'lastWatchedAt' | 'lastWatchedCode'>,
+export const RECENT_SYNC_TILE_MS = 7 * DAY_MS;
+
+/**
+ * Synced watches name their service ("S02E04 · Netflix, last night" /
+ * "S02E04 · Netflix, today" / "S02E04 · Netflix, Oct 26"); manual/CSV watches
+ * stay plain in `lastWatchedLabel`.
+ */
+export function lastWatchedSyncLabel(
+  item: Pick<
+    UpNextItem,
+    'lastWatchedAt' | 'lastWatchedCode' | 'lastWatchedSource'
+  >,
   now: number,
 ): string | null {
+  const service = item.lastWatchedSource
+    ? serviceOfSource(item.lastWatchedSource)
+    : null;
+  if (
+    item.lastWatchedAt === null ||
+    item.lastWatchedCode === null ||
+    service === null
+  ) {
+    return null;
+  }
+  const when = formatWhen(item.lastWatchedAt, now, { capital: false });
+  const syncedWhen = when === 'yesterday' ? 'last night' : when;
+  return `${item.lastWatchedCode} · ${APP_NAMES[service]}, ${syncedWhen}`;
+}
+
+/** "Last watched S02E01 yesterday" / "… Oct 26"; synced watches lead with their service */
+export function lastWatchedLabel(
+  item: Pick<
+    UpNextItem,
+    'lastWatchedAt' | 'lastWatchedCode' | 'lastWatchedSource'
+  >,
+  now: number,
+): string | null {
+  const synced = lastWatchedSyncLabel(item, now);
+  if (synced) {
+    return synced;
+  }
   if (item.lastWatchedAt === null || item.lastWatchedCode === null) {
     return null;
   }

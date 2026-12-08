@@ -3,9 +3,11 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import type { UpNextItem } from '@tvseri.es/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { HomeSyncNote } from '@/lib/home/syncNote';
 import MarkingProvider from '@/lib/marking/MarkingProvider';
 
 import ContinueWatching from './ContinueWatching';
+import SyncNoteLink from './SyncNoteLink';
 
 const { culmination, live } = vi.hoisted(() => ({
   culmination: vi.fn<(seriesId: number) => number | null>(() => null),
@@ -56,13 +58,17 @@ const bear = show(1, 'The Bear');
 const dark = show(2, 'Dark');
 const silo = show(3, 'Silo');
 
-const row = (items: ReadonlyArray<UpNextItem>) => (
+const row = (
+  items: ReadonlyArray<UpNextItem>,
+  syncNote: HomeSyncNote | null = null,
+) => (
   <MarkingProvider>
     <ContinueWatching
       count={items.length}
       first={null}
       items={items}
       now={NOW}
+      syncNote={syncNote ? <SyncNoteLink note={syncNote} /> : null}
       username="nina"
     />
   </MarkingProvider>
@@ -144,5 +150,89 @@ describe('Continue watching after your mark finishes the show on the tile', () =
     act(() => vi.advanceTimersByTime(500));
     expect(within(lane()).queryByText('Dark')).toBe(null);
     expect(within(lane()).getByText('Silo')).toBeTruthy();
+  });
+});
+
+describe('Continue watching’s sync note and synced lane meta', () => {
+  afterEach(cleanup);
+
+  it('draws the sync note link in the title row for problems and synced episodes', () => {
+    live.mockImplementation((items) => items);
+    const { rerender } = render(
+      row([bear], {
+        href: '/settings/connected-apps?app=bbc',
+        kind: 'problem',
+        problem: 'sync-stopped',
+        serviceName: 'BBC iPlayer',
+        tone: 'need',
+      }),
+    );
+
+    const headerLink = screen
+      .getByRole('heading', { name: 'Continue watching' })
+      .parentElement?.querySelector('a[data-slot="sync-note"]');
+    expect(headerLink?.getAttribute('href')).toBe(
+      '/settings/connected-apps?app=bbc',
+    );
+    expect(headerLink?.textContent).toContain('BBC iPlayer sync stopped');
+
+    rerender(
+      row([bear], {
+        href: '/settings/connected-apps?app=netflix',
+        kind: 'synced-and-review',
+        reviewTotal: 1,
+        serviceNames: 'Netflix and Prime Video',
+        tone: 'calm',
+        writtenTotal: 8,
+      }),
+    );
+    expect(headerLink?.getAttribute('href')).toBe(
+      '/settings/connected-apps?app=netflix',
+    );
+    expect(headerLink?.textContent).toContain('8 episodes');
+    expect(headerLink?.textContent).toContain('Netflix and Prime Video');
+    expect(headerLink?.textContent).toContain('1 to review');
+  });
+
+  it('falls back to the standalone sync note when Continue watching catches up', () => {
+    live.mockImplementation(() => []);
+    const { container } = render(
+      row([], {
+        href: '/u/nina/history?from=netflix-sync',
+        kind: 'synced',
+        serviceNames: 'Netflix',
+        tone: 'calm',
+        writtenTotal: 2,
+      }),
+    );
+
+    const standalone = container.querySelector(
+      '[data-slot="continue-sync-only"]',
+    );
+    expect(standalone).toBeTruthy();
+    const link = standalone?.querySelector('a[data-slot="sync-note"]');
+    expect(link?.getAttribute('href')).toBe(
+      '/u/nina/history?from=netflix-sync',
+    );
+  });
+
+  it('shows the synced source caption on In progress lane rows only within 7 days', () => {
+    live.mockImplementation((items) => items);
+    render(
+      row([
+        bear,
+        { ...dark, lastWatchedSource: 'netflix-sync' },
+        {
+          ...silo,
+          lastWatchedAt: NOW - 8 * 86_400_000,
+          lastWatchedSource: 'prime-sync',
+        },
+      ]),
+    );
+
+    expect(
+      within(lane()).getByText('S01E05 · Netflix, last night'),
+    ).toBeTruthy();
+    expect(within(lane()).queryByText(/Prime Video/)).toBeNull();
   });
 });

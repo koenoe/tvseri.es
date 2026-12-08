@@ -1,9 +1,9 @@
 'use client';
 
+import { useLoadedNow } from '@/lib/format/useLoadedNow';
 import { viewerTimeZone } from '@/lib/format/viewerZone';
 
 import { formatMoment, type MomentStyle } from '../_lib/relativeTime';
-import { useLoadedNow } from './useLoadedNow';
 
 const NOON = Date.UTC(2026, 0, 1, 12, 0);
 

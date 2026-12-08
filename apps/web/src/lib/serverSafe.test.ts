@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
  */
 const MODULES = {
   'components/remote/keys': () => import('@/components/remote/keys'),
+  'lib/connections/syncState': () => import('@/lib/connections/syncState'),
   'lib/home/archiveLine': () => import('@/lib/home/archiveLine'),
   'lib/home/bingeChoices': () => import('@/lib/home/bingeChoices'),
   'lib/home/bingeCopy': () => import('@/lib/home/bingeCopy'),
@@ -30,6 +31,7 @@ const MODULES = {
   'lib/home/slide': () => import('@/lib/home/slide'),
   'lib/home/spotlightLineText': () => import('@/lib/home/spotlightLineText'),
   'lib/home/stillsCopy': () => import('@/lib/home/stillsCopy'),
+  'lib/home/syncNote': () => import('@/lib/home/syncNote'),
   'lib/home/thisWeek': () => import('@/lib/home/thisWeek'),
   'lib/home/versusCopy': () => import('@/lib/home/versusCopy'),
   'lib/home/versusRows': () => import('@/lib/home/versusRows'),

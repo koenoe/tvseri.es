@@ -22,6 +22,7 @@ export function lastWatched(view: SeriesBase) {
   return {
     at: last?.watchedAt ?? null,
     code: last ? episodeCode(last) : null,
+    source: last?.source,
   };
 }
 
@@ -64,6 +65,7 @@ const PLACE_KEYS = [
   'isLatest',
   'lastWatchedAt',
   'lastWatchedCode',
+  'lastWatchedSource',
   'seasonDone',
   'seasonFinale',
   'seasonTotal',
@@ -77,7 +79,8 @@ const PLACE_KEYS = [
  */
 const says = (
   item: UpNextItem,
-  live: UpNextPlace & Pick<UpNextItem, 'lastWatchedAt' | 'lastWatchedCode'>,
+  live: UpNextPlace &
+    Pick<UpNextItem, 'lastWatchedAt' | 'lastWatchedCode' | 'lastWatchedSource'>,
 ) =>
   PLACE_KEYS.every(
     (key) =>
@@ -120,6 +123,11 @@ export function liveUpNext(
   }
   const last = lastWatched(view);
   const sameEpisode = place.code === item.code;
+  const sameLastWatch =
+    last.at === item.lastWatchedAt && last.code === item.lastWatchedCode;
+  const lastWatchedSource = sameLastWatch
+    ? (last.source ?? item.lastWatchedSource)
+    : last.source;
   const live = {
     ...place,
     // marks never change which episode aired last; the overview may know
@@ -127,6 +135,7 @@ export function liveUpNext(
     isLatest: sameEpisode ? item.isLatest : place.isLatest,
     lastWatchedAt: last.at,
     lastWatchedCode: last.code,
+    lastWatchedSource,
   };
   if (says(item, live)) {
     return item;
@@ -142,12 +151,18 @@ export function liveUpNext(
   // The season's first number is the next episode's season's (absent: 1).
   // The comeback ("All 10 out today") stays while the wait it ended is
   // still kept for that season: a watch in it ends the wait (`waitEndedBy`)
-  const { allOutOn, firstEpisodeNumber: _, ...rest } = item;
+  const {
+    allOutOn,
+    firstEpisodeNumber: _,
+    lastWatchedSource: _source,
+    ...rest
+  } = item;
   const back = view.prefs?.waitSeason?.season === place.season;
   return {
     ...rest,
     ...(allOutOn && back && { allOutOn }),
     ...live,
+    ...(lastWatchedSource && { lastWatchedSource }),
     // the episode's own date and title, while it is still the one
     airDate: sameEpisode ? item.airDate : undefined,
     episodeTitle: sameEpisode ? item.episodeTitle : undefined,

@@ -9,8 +9,8 @@ import { Segmented, SegmentedItem } from '@/components/ui/button/Segmented';
 import { clampToViewport, type Point } from '@/components/ui/dialog/atPoint';
 import { calendarGlyph } from '@/components/ui/icon/glyphs';
 import cn from '@/lib/cn';
+import { useLoadedNow } from '@/lib/format/useLoadedNow';
 
-import { useLoadedNow } from '../../_components/useLoadedNow';
 import { MD_BUTTON } from '../../_lib/appButtons';
 import {
   defaultSince,

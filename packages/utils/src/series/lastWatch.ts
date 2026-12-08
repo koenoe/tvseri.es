@@ -1,9 +1,12 @@
+import type { WatchSource } from '@tvseri.es/schemas';
+
 type Watch = Readonly<{
   seasonNumber: number;
   episodeNumber: number;
   watchedAt: number;
   /** "I don't remember": `watchedAt` is when it was marked, not watched */
   dateUnknown?: boolean;
+  source?: WatchSource;
 }>;
 
 type LastWatch = Readonly<{
@@ -11,6 +14,7 @@ type LastWatch = Readonly<{
   episodeNumber: number;
   /** null when every regular watch is undated */
   watchedAt: number | null;
+  source?: WatchSource;
 }>;
 
 const isLater = (a: Watch, b: Watch) =>
@@ -44,6 +48,7 @@ export const lastWatchOf = (watched: Iterable<Watch>): LastWatch | null => {
     ? {
         episodeNumber: last.episodeNumber,
         seasonNumber: last.seasonNumber,
+        ...(last.source && { source: last.source }),
         watchedAt: dated ? dated.watchedAt : null,
       }
     : null;

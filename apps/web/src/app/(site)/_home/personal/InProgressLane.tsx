@@ -22,10 +22,12 @@ const DOT = <Dot tone="cyan" />;
 export default function InProgressLane({
   count,
   items,
+  now,
 }: Readonly<{
   /** every show in progress, the ones not drawn too */
   count: number;
   items: ReadonlyArray<UpNextItem>;
+  now?: number;
 }>) {
   const rows = items.slice(1, 1 + LANE_ROWS);
   // it rolls as marks here move it, as the profile's counts do
@@ -47,6 +49,7 @@ export default function InProgressLane({
               className={phoneHidden}
               item={item}
               key={item.seriesId}
+              now={now}
             />
           );
         })}

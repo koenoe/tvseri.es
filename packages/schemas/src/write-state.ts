@@ -10,6 +10,7 @@ import { IsoDateSchema } from './discover';
 import { LibraryCountsSchema, LibraryOnSchema } from './library-page';
 import { EpisodeCodeSchema } from './series-prefs';
 import { SeriesViewerStateSchema } from './series-states';
+import { WatchSourceSchema } from './watch-source';
 
 const count = v.pipe(v.number(), v.integer(), v.minValue(0));
 const number = v.pipe(v.number(), v.integer());
@@ -31,6 +32,7 @@ export const UpNextItemSchema = v.object({
   isLatest: v.boolean(),
   lastWatchedAt: v.nullable(v.number()),
   lastWatchedCode: v.nullable(EpisodeCodeSchema),
+  lastWatchedSource: v.optional(WatchSourceSchema),
   nextSeasonTba: v.boolean(),
   nextToAir: v.nullable(
     v.pipe(

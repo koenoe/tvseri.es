@@ -59,6 +59,9 @@ export const buildUpNext = (states: ReadonlyArray<ShowState>): UpNextItem[] =>
           }),
         lastWatchedAt: state.lastWatchedAt,
         lastWatchedCode: state.lastWatched ? codeOf(state.lastWatched) : null,
+        ...(state.lastWatchedSource && {
+          lastWatchedSource: state.lastWatchedSource,
+        }),
         nextSeasonTba: place.seasonFinale && !upcoming && !isOver(state.facts),
         nextToAir: upcoming?.airDate
           ? {

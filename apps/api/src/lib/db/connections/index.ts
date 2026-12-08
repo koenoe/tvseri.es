@@ -8,9 +8,11 @@ import {
 } from '@aws-sdk/client-dynamodb';
 import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
 import {
+  CONNECTION_SERVICES,
   CONNECTION_STATUSES,
   type ConnectionService,
   ConnectionServiceSchema,
+  type ConnectionSummary,
   ConnectionSyncRunSchema,
   ConnectionUnresolvedSchema,
 } from '@tvseri.es/schemas';
@@ -20,7 +22,15 @@ import * as v from 'valibot';
 import { batchGet } from '../batch';
 import client from '../client';
 import { writeIf } from '../conditional';
-import { connectionKey, connectionsPk, resumeSk, syncKey } from './keys';
+import { queryAll } from '../query';
+import {
+  connectionKey,
+  connectionsPk,
+  resumeSk,
+  SERVICE_PREFIX,
+  syncKey,
+} from './keys';
+import { isSyncStalled } from './sync';
 
 /**
  * A viewer's linked streaming services and their link codes, kept apart from
@@ -496,3 +506,100 @@ export async function* linkedConnections(): AsyncGenerator<LinkedConnection> {
     yield { ...parsed.output, ...(sync && { sync }) };
   }
 }
+
+const SummaryServiceRowSchema = v.object({
+  lastSyncedAt: v.optional(v.nullable(v.number()), null),
+  profileName: v.optional(v.nullable(v.string()), null),
+  service: ConnectionServiceSchema,
+  status: v.picklist(CONNECTION_STATUSES),
+});
+
+const UNRESOLVED_COUNT_PREFIX = 'UNRESOLVEDCOUNT#';
+const SYNC_PREFIX = 'SYNC#';
+
+/**
+ * Every linked service of the viewer in two small DynamoDB queries (`SERVICE#`
+ * + `SYNC#` without `secret`, and `UNRESOLVEDCOUNT#`), sorted in
+ * `CONNECTION_SERVICES` order.
+ */
+export const listConnectionSummaries = async (
+  userId: string,
+): Promise<ReadonlyArray<ConnectionSummary>> => {
+  const pk = connectionsPk(userId);
+  const [rows, countRows] = await Promise.all([
+    queryAll<Record<string, unknown>>({
+      ExpressionAttributeNames: { '#status': 'status' },
+      ExpressionAttributeValues: marshall({
+        ':from': SERVICE_PREFIX,
+        ':pk': pk,
+        ':to': `${SYNC_PREFIX}~`,
+      }),
+      KeyConditionExpression: 'pk = :pk AND sk BETWEEN :from AND :to',
+      ProjectionExpression:
+        'sk, service, #status, lastSyncedAt, profileName, sync',
+      TableName: table(),
+    }),
+    queryAll<{ sk?: unknown; open?: unknown }>({
+      ExpressionAttributeNames: { '#open': 'open' },
+      ExpressionAttributeValues: marshall({
+        ':pk': pk,
+        ':prefix': UNRESOLVED_COUNT_PREFIX,
+      }),
+      KeyConditionExpression: 'pk = :pk AND begins_with(sk, :prefix)',
+      ProjectionExpression: 'sk, #open',
+      TableName: table(),
+    }),
+  ]);
+
+  const counts = new Map<ConnectionService, number>();
+  for (const row of countRows) {
+    if (typeof row.sk !== 'string') continue;
+    const service = row.sk.slice(UNRESOLVED_COUNT_PREFIX.length);
+    if (v.is(ConnectionServiceSchema, service)) {
+      counts.set(service, Math.max(0, Number(row.open) || 0));
+    }
+  }
+
+  const runs = new Map<ConnectionService, StoredSync>();
+  const services = new Map<
+    ConnectionService,
+    v.InferOutput<typeof SummaryServiceRowSchema>
+  >();
+  for (const row of rows) {
+    const sk = typeof row.sk === 'string' ? row.sk : '';
+    if (sk.startsWith(SYNC_PREFIX)) {
+      const service = sk.slice(SYNC_PREFIX.length);
+      const parsed = v.safeParse(SyncItemSchema, row);
+      if (v.is(ConnectionServiceSchema, service) && parsed.success) {
+        runs.set(service, parsed.output.sync);
+      }
+    } else if (sk.startsWith(SERVICE_PREFIX)) {
+      const parsed = v.safeParse(SummaryServiceRowSchema, row);
+      if (parsed.success) {
+        services.set(parsed.output.service, parsed.output);
+      }
+    }
+  }
+
+  return CONNECTION_SERVICES.flatMap((service): ConnectionSummary[] => {
+    const row = services.get(service);
+    if (!row) return [];
+    const sync = runs.get(service);
+    return [
+      {
+        lastSyncedAt: row.lastSyncedAt,
+        profileName: row.profileName,
+        service,
+        status: row.status,
+        sync: sync
+          ? {
+              ...v.parse(ConnectionSyncRunSchema, sync),
+              nightly: Boolean(sync.nightly),
+              stalled: isSyncStalled(sync),
+            }
+          : null,
+        unresolvedCount: counts.get(service) ?? 0,
+      },
+    ];
+  });
+};

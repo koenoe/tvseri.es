@@ -21,14 +21,23 @@ export const CONTINUE_SECTION = cn(
   'flex flex-col gap-[22px] md:gap-6',
 );
 
-export const CONTINUE_HEAD = 'flex min-h-8 items-center gap-5';
+export const CONTINUE_HEAD = 'flex min-h-8 items-center gap-2 md:gap-3';
 
-export const CONTINUE_TITLE = 'truncate text-title-2 text-white';
+export const CONTINUE_TITLE =
+  'truncate text-title-2 text-white max-md:shrink-0';
 
 export const PROFILE_LABEL = 'Your profile';
 
 /** The title row's "Your profile" (from md; the phone has it under the grid) */
-export const PROFILE_BUTTON_HEAD = '-my-1.5 ml-auto max-md:hidden';
+export const PROFILE_BUTTON_HEAD = '-my-1.5 shrink-0 max-md:hidden';
+
+/** Standalone sync note when Continue watching is empty: aligns icon flush left with no negative vertical overhang */
+export const STANDALONE_SYNC_NOTE = '-ml-2 mr-0 md:my-0 md:-ml-3 md:mr-0';
+
+export const STANDALONE_SYNC_SLOT = cn(
+  PAGE_COLUMN,
+  '[&>a]:-ml-2 [&>a]:mr-0 md:[&>a]:my-0 md:[&>a]:-ml-3 md:[&>a]:mr-0',
+);
 
 /** Its count drops live as shows leave: equal-width digits */
 export const PROFILE_BUTTON_PHONE = 'justify-self-start tabular-nums md:hidden';

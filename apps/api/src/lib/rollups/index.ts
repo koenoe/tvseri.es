@@ -1,6 +1,9 @@
 import { PutItemCommand } from '@aws-sdk/client-dynamodb';
 import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
+import { WatchSourceSchema, watchSourceOf } from '@tvseri.es/schemas';
+import { lastWatchOf } from '@tvseri.es/utils';
 import { Resource } from 'sst';
+import * as v from 'valibot';
 
 import { batchGet } from '@/lib/db/batch';
 import client from '@/lib/db/client';
@@ -61,22 +64,26 @@ const toRecord = (
   seriesId: number,
   items: ShowItems,
   asOf: number,
-) =>
-  items.length > MAX_ITEMS
-    ? {
-        ...keyOf(userId, `${ROLLUP_SHOW_PREFIX}${seriesId}`),
-        asOf,
-        overflow: true,
-      }
-    : {
-        ...keyOf(userId, `${ROLLUP_SHOW_PREFIX}${seriesId}`),
-        asOf,
-        c: items.map(code),
-        r: items.map((item) => item.runtime ?? 0),
-        t: items.map((item) =>
-          item.dateUnknown ? -item.watchedAt : item.watchedAt,
-        ),
-      };
+) => {
+  if (items.length > MAX_ITEMS) {
+    return {
+      ...keyOf(userId, `${ROLLUP_SHOW_PREFIX}${seriesId}`),
+      asOf,
+      overflow: true,
+    };
+  }
+  const lastSource = lastWatchOf(items)?.source;
+  return {
+    ...keyOf(userId, `${ROLLUP_SHOW_PREFIX}${seriesId}`),
+    asOf,
+    c: items.map(code),
+    ...(lastSource && { ls: lastSource }),
+    r: items.map((item) => item.runtime ?? 0),
+    t: items.map((item) =>
+      item.dateUnknown ? -item.watchedAt : item.watchedAt,
+    ),
+  };
+};
 
 const fromRecord = (record: Record<string, unknown>): ShowRollup => {
   if (record.overflow) {
@@ -85,7 +92,7 @@ const fromRecord = (record: Record<string, unknown>): ShowRollup => {
   const codes = (record.c ?? []) as number[];
   const times = (record.t ?? []) as number[];
   const runtimes = (record.r ?? []) as number[];
-  return codes.map((value, index) => {
+  const items: CalendarInput[] = codes.map((value, index) => {
     const time = times[index] ?? 0;
     const runtime = runtimes[index] ?? 0;
     return {
@@ -96,6 +103,26 @@ const fromRecord = (record: Record<string, unknown>): ShowRollup => {
       watchedAt: Math.abs(time),
     };
   });
+  const lastSource = record.ls;
+  if (v.is(WatchSourceSchema, lastSource) && items.length > 0) {
+    const last = lastWatchOf(items);
+    if (last) {
+      const target = items.find(
+        (item) =>
+          item.seasonNumber === last.seasonNumber &&
+          item.episodeNumber === last.episodeNumber &&
+          (last.watchedAt === null
+            ? Boolean(item.dateUnknown)
+            : !item.dateUnknown && item.watchedAt === last.watchedAt),
+      );
+      if (target) {
+        return items.map((item) =>
+          item === target ? { ...item, source: lastSource } : item,
+        );
+      }
+    }
+  }
+  return items;
 };
 
 /**
@@ -238,6 +265,11 @@ const sameItems = (a: ShowRollup | undefined, b: ShowItems) => {
   if (a === 'overflow') {
     return b.length > MAX_ITEMS;
   }
+  if (
+    (lastWatchOf(a ?? [])?.source ?? null) !== (lastWatchOf(b)?.source ?? null)
+  ) {
+    return false;
+  }
   const key = (items: ShowItems) =>
     JSON.stringify(
       items
@@ -316,16 +348,30 @@ export const readShowItems = async (
   const fallback = await Promise.all(
     missing.map((id) =>
       limit(async () => {
-        const items = await getAllWatchedForTvSeries({
+        const raw = await getAllWatchedForTvSeries({
           attributes: [
             'seasonNumber',
             'episodeNumber',
             'watchedAt',
             'dateUnknown',
             'runtime',
+            'source',
+            'importId',
+            'watchProviderName',
           ],
           tvSeriesId: id,
           userId,
+        });
+        const items: CalendarInput[] = raw.map((row) => {
+          const source = watchSourceOf(row);
+          return {
+            ...(row.dateUnknown && { dateUnknown: true }),
+            episodeNumber: row.episodeNumber,
+            ...(row.runtime !== undefined && { runtime: row.runtime }),
+            seasonNumber: row.seasonNumber,
+            ...(source && { source }),
+            watchedAt: row.watchedAt,
+          };
         });
         return [id, items as ShowItems] as const;
       }),

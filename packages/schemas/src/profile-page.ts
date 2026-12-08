@@ -2,6 +2,7 @@ import * as v from 'valibot';
 
 import type { ListItem } from './list';
 import { readonlyArray, readonlyObject } from './readonly';
+import { WatchSourceSchema } from './watch-source';
 
 /** A ticket's stub: a premiere leads, then a finale, else an episode */
 export const TicketKindSchema = v.picklist([
@@ -311,6 +312,8 @@ const UpNextItemSchema = readonlyObject({
   lastWatchedAt: v.nullable(v.number()),
   /** `S02E01` */
   lastWatchedCode: v.nullable(v.string()),
+  /** Where the last regular watch came from (sync, Plex, import, here), when known */
+  lastWatchedSource: v.optional(WatchSourceSchema),
   nextSeasonTba: v.boolean(),
   /** The next episode still to air: "Next Sun Nov 15", else "Next season TBA" when `nextSeasonTba` */
   nextToAir: v.nullable(

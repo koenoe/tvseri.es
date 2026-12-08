@@ -4,6 +4,7 @@ import {
   type ConnectionStatus,
   type WebhookStatus,
 } from '@tvseri.es/schemas';
+import { syncStopped } from '@/lib/connections/syncState';
 import { type PlexState, plexStateOf } from './plexState';
 import { connectedService } from './services';
 
@@ -24,6 +25,16 @@ type AppLine = Readonly<{ broken: boolean; name: string; words: string }>;
 function serviceLine(name: string, status: ConnectionStatus): AppLine {
   if (status.status === 'signed-out') {
     return { broken: true, name, words: `${name} signed out` };
+  }
+  if (syncStopped(status.sync)) {
+    return {
+      broken: true,
+      name,
+      words:
+        status.sync?.error === 'profile-changed'
+          ? `${name} needs you`
+          : `${name} sync stopped`,
+    };
   }
   return {
     broken: false,

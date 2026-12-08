@@ -1224,3 +1224,160 @@ describe('the stored secret', () => {
     );
   });
 });
+
+describe('GET /me/connections', () => {
+  it('returns an empty list when nothing is connected, and refuses anonymous requests', async () => {
+    const anon = await request('/me/connections');
+    expect(anon.status).toBe(401);
+
+    const response = await request('/me/connections', { as: USER_ID });
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ connections: [] });
+  });
+
+  it('lists every connected service in CONNECTION_SERVICES order with sync state, stalled, nightly and review counts, without secret', async () => {
+    const now = Date.now();
+    db.seed('Connections', [
+      {
+        createdAt: now - 10_000,
+        lastSyncedAt: now - 5_000,
+        latestEpisodeTitle: null,
+        latestTitle: null,
+        latestWatchedAt: null,
+        pk: `USER#${USER_ID}`,
+        profileId: 'default',
+        profileName: null,
+        secret: 'TOP_SECRET_SEALED_SESSION',
+        service: 'bbc',
+        sk: 'SERVICE#bbc',
+        status: 'ok',
+        total: 10,
+        userAgent: null,
+        userId: USER_ID,
+        via: 'extension',
+      },
+      {
+        pk: `USER#${USER_ID}`,
+        service: 'bbc',
+        sk: 'SYNC#bbc',
+        sync: {
+          error: 'failed',
+          films: 0,
+          finishedAt: now - 1_000,
+          heartbeatAt: now - 1_000,
+          newest: null,
+          nightly: true,
+          notThisShow: 0,
+          page: 0,
+          requestedAt: now - 2_000,
+          runId: 'run-bbc',
+          skipped: 0,
+          state: 'failed',
+          stopBefore: null,
+          strikes: 0,
+          unresolved: 0,
+          unresolvedOverflow: 0,
+          written: 0,
+        },
+        userId: USER_ID,
+      },
+      {
+        createdAt: now - 20_000,
+        lastSyncedAt: now - 1_000,
+        latestEpisodeTitle: null,
+        latestTitle: null,
+        latestWatchedAt: null,
+        pk: `USER#${USER_ID}`,
+        profileId: 'p1',
+        profileName: 'Alex',
+        secret: 'ANOTHER_SECRET',
+        service: 'netflix',
+        sk: 'SERVICE#netflix',
+        status: 'ok',
+        total: 100,
+        userAgent: null,
+        userId: USER_ID,
+        via: 'extension',
+      },
+      {
+        pk: `USER#${USER_ID}`,
+        service: 'netflix',
+        sk: 'SYNC#netflix',
+        sync: {
+          error: null,
+          films: 0,
+          finishedAt: now - 1_000,
+          heartbeatAt: now - 1_000,
+          newest: now - 3_000,
+          nightly: false,
+          notThisShow: 0,
+          page: 1,
+          requestedAt: now - 5_000,
+          runId: 'run-nflx',
+          skipped: 2,
+          state: 'ok',
+          stopBefore: null,
+          strikes: 0,
+          unresolved: 1,
+          unresolvedOverflow: 0,
+          written: 6,
+        },
+        userId: USER_ID,
+      },
+      {
+        open: 3,
+        pk: `USER#${USER_ID}`,
+        sk: 'UNRESOLVEDCOUNT#netflix',
+      },
+    ]);
+
+    const response = await request('/me/connections', { as: USER_ID });
+    expect(response.status).toBe(200);
+    const rawText = await response.text();
+    expect(rawText).not.toContain('TOP_SECRET_SEALED_SESSION');
+    expect(rawText).not.toContain('ANOTHER_SECRET');
+
+    const body = JSON.parse(rawText) as {
+      connections: Array<{
+        service: string;
+        profileName: string | null;
+        status: string;
+        unresolvedCount: number;
+        sync: {
+          state: string;
+          error: string | null;
+          nightly: boolean;
+          stalled: boolean;
+          written: number;
+        } | null;
+      }>;
+    };
+    expect(body.connections.map((c) => c.service)).toEqual(['netflix', 'bbc']);
+    expect(body.connections[0]).toMatchObject({
+      profileName: 'Alex',
+      service: 'netflix',
+      status: 'ok',
+      sync: {
+        error: null,
+        nightly: false,
+        stalled: false,
+        state: 'ok',
+        written: 6,
+      },
+      unresolvedCount: 3,
+    });
+    expect(body.connections[1]).toMatchObject({
+      profileName: null,
+      service: 'bbc',
+      status: 'ok',
+      sync: {
+        error: 'failed',
+        nightly: true,
+        stalled: false,
+        state: 'failed',
+        written: 0,
+      },
+      unresolvedCount: 0,
+    });
+  });
+});

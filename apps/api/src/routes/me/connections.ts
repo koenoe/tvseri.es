@@ -6,6 +6,7 @@ import {
   ConnectionDismissRequestSchema,
   ConnectionResolveRequestSchema,
   type ConnectionStatus,
+  type ConnectionSummaryList,
   ConnectionSyncRequestSchema,
   ConnectionSyncRunSchema,
   canSyncNow,
@@ -26,7 +27,11 @@ import { readShow } from '@/lib/catalogue';
 import { READERS } from '@/lib/connections/readers';
 import { queueSync, scopeOf } from '@/lib/connections/request';
 import { syncTag } from '@/lib/connections/sync';
-import { deleteConnection, getConnection } from '@/lib/db/connections';
+import {
+  deleteConnection,
+  getConnection,
+  listConnectionSummaries,
+} from '@/lib/db/connections';
 import { mintLinkCode, revokeLinkCode } from '@/lib/db/connections/linkCode';
 import {
   forgetNotThisShow,
@@ -49,6 +54,13 @@ import { SERVICE_PARAM, serviceParam } from '@/routes/serviceParam';
 
 // Mounted under /me, behind its requireAuth()
 const app = new Hono<{ Variables: SignedInVariables }>();
+
+app.get('/', async (c) => {
+  const { user } = c.get('auth');
+  return c.json({
+    connections: [...(await listConnectionSummaries(user.id))],
+  } satisfies ConnectionSummaryList);
+});
 
 /**
  * A manual-sync service's Sync now waits ten minutes after its last full

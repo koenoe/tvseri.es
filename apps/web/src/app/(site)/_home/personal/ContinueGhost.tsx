@@ -99,6 +99,7 @@ export default function ContinueGhost() {
     >
       <div className={CONTINUE_HEAD}>
         <h2 className={CONTINUE_TITLE}>{HOME_TITLE['continue-watching']}</h2>
+        <span className="min-w-0 flex-1" />
         <ButtonFace className={PROFILE_BUTTON_HEAD} icon={userGlyph}>
           {PROFILE_LABEL}
         </ButtonFace>

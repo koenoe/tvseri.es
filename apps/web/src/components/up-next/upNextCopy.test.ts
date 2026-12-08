@@ -6,6 +6,7 @@ import {
   allOutTodayLabel,
   itemLabel,
   lastWatchedLabel,
+  lastWatchedSyncLabel,
   ownerFacts,
   progressLabel,
   watchedPercent,
@@ -271,5 +272,48 @@ describe('itemLabel: the card link’s name', () => {
     expect(itemLabel({ ...base, episodeTitle: undefined })).toBe(
       'Dexter, S02E02',
     );
+  });
+});
+
+describe('lastWatchedSyncLabel & lastWatchedLabel', () => {
+  it('formats a synced watch with its service and relative day', () => {
+    expect(
+      lastWatchedSyncLabel({ ...base, lastWatchedSource: 'netflix-sync' }, NOW),
+    ).toBe('S02E01 · Netflix, last night');
+    expect(
+      lastWatchedLabel({ ...base, lastWatchedSource: 'netflix-sync' }, NOW),
+    ).toBe('S02E01 · Netflix, last night');
+
+    expect(
+      lastWatchedSyncLabel(
+        {
+          ...base,
+          lastWatchedAt: NOW - 3_600_000,
+          lastWatchedSource: 'netflix-sync',
+        },
+        NOW,
+      ),
+    ).toBe('S02E01 · Netflix, today');
+
+    expect(
+      lastWatchedSyncLabel(
+        {
+          ...base,
+          lastWatchedAt: NOW - 4 * 86_400_000,
+          lastWatchedSource: 'prime-sync',
+        },
+        NOW,
+      ),
+    ).toBe('S02E01 · Prime Video, Sun');
+  });
+
+  it('keeps manual, CSV, Plex, and unsourced watches plain in lastWatchedLabel', () => {
+    for (const source of [undefined, 'here', 'csv', 'plex'] as const) {
+      const candidate = { ...base, lastWatchedSource: source };
+      expect(lastWatchedSyncLabel(candidate, NOW)).toBeNull();
+      expect(lastWatchedLabel(candidate, NOW)).toBe(
+        'Last watched S02E01 yesterday',
+      );
+    }
   });
 });

@@ -3,7 +3,7 @@
 import { manualSyncAgainAt } from '@tvseri.es/schemas';
 import { useEffect, useState } from 'react';
 
-import { useLoadedNow } from '../../_components/useLoadedNow';
+import { useLoadedNow } from '@/lib/format/useLoadedNow';
 
 /**
  * When a manual-sync service may sync again (ten minutes after its last

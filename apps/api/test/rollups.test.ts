@@ -1,6 +1,6 @@
 import { marshall } from '@aws-sdk/util-dynamodb';
 import type { SQSEvent } from 'aws-lambda';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { handler as nightly } from '@/lambdas/validateWatchedStatusQueue';
 import { handler as stream } from '@/lambdas/watched';
@@ -297,5 +297,57 @@ describe('per-show summaries', () => {
     expect(
       db.dump('Lists').filter((item) => String(item.sk).startsWith('AGG#')),
     ).toEqual([]);
+  });
+
+  it('stores ls for the last regular watch’s source, recovers it on read, and heals legacy rollups without ls', async () => {
+    seedUser();
+    setupShows();
+
+    const show = SHOWS[0]!;
+    await markEpisode({
+      episode: 1,
+      show,
+      watchedAt: Date.UTC(2025, 0, 1),
+    });
+    await runNightly(); // marks summaries complete
+
+    const syncedAt = Date.UTC(2025, 0, 2);
+    db.seed('Watched', [
+      watchedItem(show, 1, 2, syncedAt, { source: 'netflix-sync' }),
+    ]);
+    // Write a legacy rollup (both episodes present, but without ls)
+    await writeRollup(
+      USER_ID,
+      show,
+      [
+        { episodeNumber: 1, seasonNumber: 1, watchedAt: Date.UTC(2025, 0, 1) },
+        { episodeNumber: 2, seasonNumber: 1, watchedAt: syncedAt },
+      ],
+      Date.now(),
+    );
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    await runNightly();
+    expect(log).toHaveBeenCalledWith(`[ROLLUP-DRIFT] ${USER_ID} | 1`);
+
+    const record = db
+      .dump('Lists')
+      .find((row) => row.sk === `AGG#SHOW#${show}`);
+    expect(record?.ls).toBe('netflix-sync');
+
+    const loaded = (await readShowItems(USER_ID, [show])).get(show) ?? [];
+    expect(loaded.find((item) => item.episodeNumber === 2)?.source).toBe(
+      'netflix-sync',
+    );
+    expect(
+      loaded.find((item) => item.episodeNumber === 1)?.source,
+    ).toBeUndefined();
+
+    // Subsequent nightly run sees no drift
+    log.mockClear();
+    await runNightly();
+    expect(log).not.toHaveBeenCalledWith(
+      expect.stringContaining(`[ROLLUP-DRIFT] ${USER_ID}`),
+    );
+    log.mockRestore();
   });
 });

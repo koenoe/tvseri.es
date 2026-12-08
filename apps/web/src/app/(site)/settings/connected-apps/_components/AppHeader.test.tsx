@@ -28,6 +28,7 @@ describe('a card’s header row', () => {
     const pills = screen.getByText('Connected').parentElement as HTMLElement;
     const row = pills.parentElement as HTMLElement;
     expect(row.className).toContain('md:flex');
+    expect(pills.className).toContain('items-center');
     expect(pills.className).not.toContain('max-xl:');
     // on a phone, in the toggle's row (which is there anyway)
     expect(pills.className).toContain('max-md:row-start-2');

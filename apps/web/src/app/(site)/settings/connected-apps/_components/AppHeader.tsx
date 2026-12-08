@@ -47,7 +47,7 @@ export default function AppHeader({
         <b className="text-title-3">{name}</b>
         {status}
       </span>
-      <span className="flex flex-wrap gap-1.5 max-md:col-span-2 max-md:row-start-2 md:ml-auto">
+      <span className="flex flex-wrap items-center gap-1.5 max-md:col-span-2 max-md:row-start-2 md:ml-auto">
         {pills}
       </span>
       {children}

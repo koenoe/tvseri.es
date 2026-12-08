@@ -265,6 +265,120 @@ test.describe('at 1440', () => {
       );
     }
   });
+
+  test('sync note skeleton shows before paint only once a visit has a sync note', async ({
+    page,
+  }) => {
+    const syncGhost = placeholder(page).locator(
+      '[data-placeholder="sync-note"]',
+    );
+
+    await stubFault('kit', {
+      delayMs: 2500,
+      includes: OVERVIEW,
+      mode: 'slow',
+      times: 1,
+    });
+    await page.goto('/', { waitUntil: 'commit' });
+    await expect(placeholder(page)).toBeVisible();
+    await expect(syncGhost).toBeHidden();
+    await expect(row(page)).toBeVisible();
+
+    const now = Date.now();
+    await stubFault('kit', {
+      body: {
+        connections: [
+          {
+            lastSyncedAt: now - 86_400_000,
+            profileName: null,
+            service: 'bbc',
+            status: 'ok',
+            sync: {
+              error: 'failed',
+              films: 0,
+              finishedAt: now - 3_600_000,
+              nightly: true,
+              notThisShow: 0,
+              requestedAt: now - 3_601_000,
+              skipped: 0,
+              stalled: false,
+              state: 'failed',
+              unresolved: 0,
+              unresolvedOverflow: 0,
+              written: 0,
+            },
+            unresolvedCount: 0,
+          },
+        ],
+      },
+      mode: 'answer',
+      path: '/me/connections',
+    });
+
+    await page.reload();
+    await expect(row(page).locator('[data-slot="sync-note"]')).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          window.localStorage.getItem('tvseries:home-slot-hint'),
+        ),
+      )
+      .toContain('"y":1');
+
+    await stubFault('kit', {
+      delayMs: 2500,
+      includes: OVERVIEW,
+      mode: 'slow',
+      times: 1,
+    });
+    await page.reload({ waitUntil: 'commit' });
+    await expect(placeholder(page)).toBeVisible();
+    await expect(syncGhost).toBeVisible();
+    await expect(row(page).locator('[data-slot="sync-note"]')).toBeVisible();
+  });
+});
+
+test.describe('at 390', () => {
+  test.use({ viewport: { height: 844, width: 390 } });
+
+  test('hides the sync note link on mobile', async ({ context, page }) => {
+    const now = Date.now();
+    await signInAs(context, 'kit');
+    await setLibraryHint(context, 'kit', [136315]);
+    await stubFault('kit', {
+      body: {
+        connections: [
+          {
+            lastSyncedAt: now - 86_400_000,
+            profileName: null,
+            service: 'bbc',
+            status: 'ok',
+            sync: {
+              error: 'failed',
+              films: 0,
+              finishedAt: now - 3_600_000,
+              nightly: true,
+              notThisShow: 0,
+              requestedAt: now - 3_601_000,
+              skipped: 0,
+              stalled: false,
+              state: 'failed',
+              unresolved: 0,
+              unresolvedOverflow: 0,
+              written: 0,
+            },
+            unresolvedCount: 0,
+          },
+        ],
+      },
+      mode: 'answer',
+      path: '/me/connections',
+    });
+
+    await page.goto('/');
+    await expect(row(page)).toBeVisible();
+    await expect(row(page).locator('[data-slot="sync-note"]')).toBeHidden();
+  });
 });
 
 // The row waited forever on a read that never answered. Home's one hang

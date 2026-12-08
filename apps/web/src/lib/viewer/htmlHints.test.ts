@@ -382,8 +382,11 @@ describe('Home hint', () => {
 });
 
 describe('Continue watching slot hint', () => {
-  const slot = (drawn: string, u = 'kit') =>
-    JSON.stringify({ s: drawn, u, v: SLOT_HINT_VERSION });
+  const slot = (
+    drawn: string,
+    u = 'kit',
+    extra: Record<string, unknown> = {},
+  ) => JSON.stringify({ s: drawn, u, v: SLOT_HINT_VERSION, ...extra });
 
   it('holds what the slot drew on this viewer’s last visit, whatever the library says', () => {
     // a member whose Up next was empty: nothing held
@@ -417,6 +420,42 @@ describe('Continue watching slot hint', () => {
         'data-home-slot'
       ],
     ).toBe('continue');
+  });
+
+  it('sets data-home-sync only when Home’s slot kept y: 1 for this viewer', () => {
+    expect(
+      run('/', { slot: slot('continue', 'kit', { y: 1 }), stored: hint() })
+        .attributes,
+    ).toEqual({
+      'data-home': 'member',
+      'data-home-slot': 'continue',
+      'data-home-sync': '',
+    });
+    expect(
+      run('/', { slot: slot('none', 'kit', { y: 1 }), stored: hint() })
+        .attributes,
+    ).toEqual({
+      'data-home': 'member',
+      'data-home-slot': 'none',
+      'data-home-sync': '',
+    });
+    expect(
+      run('/', { slot: slot('continue', 'rae', { y: 1 }), stored: hint() })
+        .attributes['data-home-sync'],
+    ).toBeUndefined();
+    expect(
+      run('/', {
+        cookie: '',
+        slot: slot('continue', 'kit', { y: 1 }),
+        stored: hint(),
+      }).attributes['data-home-sync'],
+    ).toBeUndefined();
+    expect(
+      run('/discover', {
+        slot: slot('continue', 'kit', { y: 1 }),
+        stored: hint(),
+      }).attributes['data-home-sync'],
+    ).toBeUndefined();
   });
 });
 

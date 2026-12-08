@@ -15,7 +15,7 @@ import SwiftUI
 ///   - **In progress** lane (`white/5`, `r12`, `• In progress` + count badge): `48×72` poster,
 ///     title + `N to go` on row 1, 6 pt segment bar on row 2, `S02E02` code pill + time-to-finish
 ///     fact on row 3, trailing `⋯` menu circle
-///   - Bordered `Your profile · N in progress` capsule below
+///   - Bordered `Your profile` capsule button on the header row
 struct ContinueWatchingSection: View {
     let getStarted: HomeMe.GetStarted?
     let continueWatching: HomeMe.ContinueWatching?
@@ -119,9 +119,9 @@ struct ContinueWatchingSection: View {
     private func continueSection(head: HomeMe.ContinueItem, data: HomeMe.ContinueWatching) -> some View {
         let rest = Array(data.items.dropFirst().prefix(kitWide ? 3 : 1))
         return VStack(alignment: .leading, spacing: kitWide ? Spacing.s24 : 22) {
-            // Align "Your profile · N in progress" on the "Continue watching"
-            // header line; automatically hide it when the width is too tight
-            // (e.g. Duo Closed or accessibility text sizes).
+            // Align "Your profile" on the "Continue watching" header line;
+            // automatically hide it when the width is too tight (e.g. Duo
+            // Closed or accessibility text sizes).
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .center, spacing: Spacing.s16) {
                     Text(verbatim: "Continue watching")
@@ -131,7 +131,7 @@ struct ContinueWatchingSection: View {
                         .fixedSize(horizontal: true, vertical: false)
                         .accessibilityAddTraits(.isHeader)
                     Spacer(minLength: Spacing.s8)
-                    profileLink(count: data.count)
+                    profileLink
                         .fixedSize(horizontal: true, vertical: false)
                 }
 
@@ -670,19 +670,13 @@ struct ContinueWatchingSection: View {
         }
     }
 
-    private func profileLink(count: Int) -> some View {
+    private var profileLink: some View {
         Button {
             onOpenYou(.overview)
         } label: {
-            HStack(spacing: Spacing.s8) {
-                Image(systemName: "person")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.8))
-                Text("Your profile · \(count) in progress")
-                    .monospacedDigit()
-            }
+            ContinueWatchingProfileLabel()
         }
-        .buttonStyle(.borderedCapsule(.md))
+        .buttonStyle(.borderedCapsule(.sm))
     }
 
     @ViewBuilder
@@ -729,7 +723,7 @@ struct ContinueWatchingGhost: View {
                         .fixedSize(horizontal: true, vertical: false)
                         .accessibilityAddTraits(.isHeader)
                     Spacer(minLength: Spacing.s8)
-                    profileFace
+                    ContinueWatchingProfileGhost()
                         .fixedSize(horizontal: true, vertical: false)
                 }
                 Text(verbatim: "Continue watching")
@@ -761,24 +755,6 @@ struct ContinueWatchingGhost: View {
             .accessibilityHidden(true)
         }
         .padding(.horizontal, Spacing.page)
-    }
-
-    private var profileFace: some View {
-        HStack(spacing: Spacing.s8) {
-            Image(systemName: "person")
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(.white.opacity(0.6))
-            Text(verbatim: "Your profile")
-                .kitFont(.bodySm, weight: .medium)
-                .foregroundStyle(.white.opacity(0.6))
-        }
-        .padding(.horizontal, Spacing.s16)
-        .frame(height: 40)
-        .background(.white.opacity(0.05), in: .capsule)
-        .overlay {
-            Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 1)
-        }
-        .accessibilityHidden(true)
     }
 
     private var upNextCardGhost: some View {
@@ -943,5 +919,42 @@ struct ContinueWatchingGhost: View {
                 .fill(.white.opacity(0.08))
                 .frame(width: 40, height: 40)
         }
+    }
+}
+
+/// Shared `"Your profile"` button label used by both `ContinueWatchingSection`
+/// and `ContinueWatchingProfileGhost` so loaded and skeleton capsules share
+/// exact width, height, padding, and border.
+struct ContinueWatchingProfileLabel: View {
+    var body: some View {
+        HStack(spacing: Spacing.s8) {
+            Image(systemName: "person")
+                .font(.system(size: 13, weight: .medium))
+            Text(verbatim: "Your profile")
+        }
+    }
+}
+
+struct ContinueWatchingProfileGhost: View {
+    var body: some View {
+        Button {} label: {
+            ContinueWatchingProfileLabel()
+                .opacity(0)
+                .overlay {
+                    HStack(spacing: Spacing.s8) {
+                        Circle()
+                            .fill(.white.opacity(0.14))
+                            .frame(width: 13, height: 13)
+                        Capsule()
+                            .fill(.white.opacity(0.14))
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 11)
+                    }
+                    .ghostPulse()
+                }
+        }
+        .buttonStyle(.borderedCapsule(.sm))
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

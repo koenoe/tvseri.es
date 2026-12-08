@@ -250,6 +250,20 @@ struct ClosedBottomCardTests {
         #expect(natural.height >= 32)
     }
 
+    @Test func continueWatchingProfileGhostMatchesLoadedButtonSize() {
+        let loaded = UIHostingController(
+            rootView: Button {} label: { ContinueWatchingProfileLabel() }
+                .buttonStyle(.borderedCapsule(.sm))
+        )
+        let ghost = UIHostingController(rootView: ContinueWatchingProfileGhost())
+        let bounds = CGSize(width: 400, height: 100)
+        let loadedSize = loaded.sizeThatFits(in: bounds)
+        let ghostSize = ghost.sizeThatFits(in: bounds)
+
+        #expect(abs(loadedSize.width - ghostSize.width) < 0.5, "width \(ghostSize.width) != \(loadedSize.width)")
+        #expect(abs(loadedSize.height - ghostSize.height) < 0.5, "height \(ghostSize.height) != \(loadedSize.height)")
+    }
+
     private func hasNavigationController(in controller: UIViewController) -> Bool {
         if controller is UINavigationController { return true }
         return controller.children.contains(where: hasNavigationController(in:))

@@ -20,16 +20,19 @@ struct CircleRow: View {
     @Environment(\.kitWide) private var kitWide
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    private static let circleIconBox = CGSize(width: 19, height: 12)
+
     var body: some View {
         let people = me.knownCircle
         if !people.isEmpty {
             let maxNamed = kitWide ? 2 : 1
             let naming = me.namedCircle(maxNamed: maxNamed)
+            let hitPad: CGFloat = variant == .line ? (naming.rest > 0 ? 7 : 12) : 6
             Button(action: onOpenCircle) {
                 if typeSize.isAccessibilitySize {
                     VStack(alignment: .leading, spacing: Spacing.s8) {
                         HStack(spacing: Spacing.s8) {
-                            GlyphIcon(systemName: "person.2", size: 13, textStyle: .footnote, weight: .medium)
+                            GlyphIcon(systemName: "person.2", fitting: Self.circleIconBox, textStyle: .footnote, weight: .medium)
                                 .foregroundStyle(.white.opacity(0.6))
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: Spacing.s4) {
@@ -46,7 +49,7 @@ struct CircleRow: View {
                     .contentShape(.rect)
                 } else {
                     HStack(spacing: Spacing.s8 + Spacing.s2) {
-                        GlyphIcon(systemName: "person.2", size: 13, textStyle: .footnote, weight: .medium)
+                        GlyphIcon(systemName: "person.2", fitting: Self.circleIconBox, textStyle: .footnote, weight: .medium)
                             .foregroundStyle(.white.opacity(0.6))
                             .accessibilityHidden(true)
 
@@ -70,8 +73,10 @@ struct CircleRow: View {
                             restView(naming.rest)
                         }
                     }
-                    .frame(maxWidth: .infinity, minHeight: variant == .card ? 32 : 44, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: variant == .card ? 24 : 20, alignment: .leading)
+                    .padding(.vertical, hitPad)
                     .contentShape(.rect)
+                    .padding(.vertical, -hitPad)
                 }
             }
             .buttonStyle(.plain)

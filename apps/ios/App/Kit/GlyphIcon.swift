@@ -137,11 +137,11 @@ struct GlyphIcon: View {
         self.baseWeight = weight
     }
 
-    init(systemName: String, fitting box: CGSize, weight: Font.Weight = .regular) {
+    init(systemName: String, fitting box: CGSize, textStyle: Font.TextStyle? = nil, weight: Font.Weight = .regular) {
         self.symbol = systemName
         self.glyph = nil
         self.size = max(box.width, box.height)
-        self.textStyle = nil
+        self.textStyle = textStyle
         self.box = box
         self.baseWeight = weight
     }

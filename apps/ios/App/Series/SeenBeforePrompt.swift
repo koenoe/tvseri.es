@@ -43,7 +43,7 @@ struct SeenBeforePrompt: View {
                         .padding(.horizontal, useWideRow ? Spacing.s20 : Spacing.cardPad)
                     CircleRow(me: me, variant: .card, onOpenCircle: onOpenCircle)
                         .padding(.horizontal, useWideRow ? Spacing.s20 : Spacing.cardPad)
-                        .padding(.vertical, Spacing.s8)
+                        .padding(.vertical, Spacing.s12)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

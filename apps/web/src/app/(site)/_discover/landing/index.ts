@@ -34,12 +34,12 @@
  * folder; facts only through `getLandingFacts`.
  */
 
-export { END_LINE, INDEX_END_LINE } from './endLines';
+export { END_LINE, INDEX_END_LINE } from '@/lib/discover/endLines';
 export {
   formatSeasons,
   formatShows,
   keywordLabel,
-} from './format';
+} from '@/lib/discover/format';
 export { default as LandingChipRow } from './LandingChipRow';
 export { default as LandingEndCard } from './LandingEndCard';
 export {

@@ -9,16 +9,16 @@ import {
   isUnavailable,
   type Unavailable,
 } from '@/lib/cache/unavailable';
+import { formatSeasons } from '@/lib/discover/format';
+import { genreNameById } from '@/lib/discover/genreNames';
+import { shortOverview, spotlightKicker } from '@/lib/discover/network/kicker';
 import { loadSeries } from '@/lib/series/loaders';
 
 import {
   discoverQueryString,
   getDiscoverShows,
 } from '../../_discover/data/discover';
-import { genreNameById } from '../../_discover/data/genreNames';
 import type { TileShow } from '../../_discover/data/tileShow';
-import { formatSeasons } from '../../_discover/landing/format';
-import { shortOverview, spotlightKicker } from './kicker';
 
 /** The network's recommendation tile, trimmed to what it draws */
 export type NetworkSpotlight = Readonly<{

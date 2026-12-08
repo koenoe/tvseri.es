@@ -10,6 +10,7 @@ import {
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import { isUnavailable } from '@/lib/cache/unavailable';
+import { mostlyLine } from '@/lib/discover/theme/themeCopy';
 import { loadSeriesStates } from '@/lib/marking/server/seriesStates';
 import landingPath from '@/lib/routing/landingPath';
 
@@ -27,7 +28,6 @@ import {
   SpotlightSkeleton,
 } from '../../_discover/landing';
 import { getThemeSpotlight } from '../_data/rows';
-import { mostlyLine } from '../_data/themeCopy';
 import { themeForSlug } from './themeSlug';
 
 const TITLE_ID = 'theme-title';

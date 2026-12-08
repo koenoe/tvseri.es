@@ -1,4 +1,4 @@
-/** One rotating Sign-In scene shared by web and the native apps. */
+/** One rotating Sign-In scene shared with the native apps. */
 type SignInScene = Readonly<{
   backdrop: string | null;
   body: string;
@@ -11,21 +11,6 @@ type SignInScene = Readonly<{
   show: string;
   title: string;
 }>;
-
-/** Metadata for one bundled error still (`stills.ts` attaches `StaticImageData` on web). */
-export type ErrorStillSpec = Readonly<{
-  credit: string;
-  ground: string;
-  id: string;
-  phonePosition: string;
-  position: string;
-  quote: string | null;
-}>;
-
-export type NotFoundStillSpec = ErrorStillSpec &
-  Readonly<{
-    headline: string;
-  }>;
 
 const SIGN_IN_SCENES = [
   {
@@ -185,99 +170,10 @@ const SIGN_IN_SCENES = [
   },
 ] as const satisfies ReadonlyArray<SignInScene>;
 
-/** Canonical error and sign-in scenes shared by web error pages and iOS. */
-export const ERROR_SCENES = {
-  dataDown: {
-    body: 'TMDB, where our series info comes from, isn’t answering. Your watch history is safe. Try again in a minute.',
-    code: 'S05E03',
-    kicker: 'Can’t load series',
-    still: {
-      credit: 'Friends · Ross, season 3',
-      ground: '#16110c',
-      id: 'friends',
-      phonePosition: '50% 60%',
-      position: 'center 60%',
-      quote: '“We were on a break!”',
-    },
-    title: 'Our series data is on a break.',
-  },
-  forbidden: {
-    body: 'It’s for admins only. Everything else is open to you.',
-    code: 'S04E03',
-    kicker: 'Not for you',
-    still: {
-      credit: 'Severance · S01E01 · Good News About Hell',
-      ground: '#0f2129',
-      id: 'severance',
-      phonePosition: '50% 50%',
-      position: 'center 50%',
-      quote: null,
-    },
-    title: 'This one isn’t yours to open.',
-  },
-  notFound: {
-    body: 'The link is broken, or the page has gone. Search for it.',
-    bodyWithPick:
-      'The link is broken, or the page has gone. Search for it, or let us pick a series for you.',
-    code: 'S04E04',
-    kicker: 'Page not found',
-    stills: [
-      {
-        credit: 'Lost · Jack, S03E22',
-        ground: '#121813',
-        headline: 'This page is lost.',
-        id: 'lost',
-        phonePosition: '52% 30%',
-        position: 'center 30%',
-        quote: '“We have to go back.”',
-      },
-      {
-        credit: 'The X-Files · the opening titles',
-        ground: '#161d14',
-        headline: 'The truth is out there. This page isn’t.',
-        id: 'xfiles',
-        phonePosition: '50% 40%',
-        position: 'center 40%',
-        quote: null,
-      },
-      {
-        credit: 'Stranger Things · S01E03 · Holly, Jolly',
-        ground: '#141315',
-        headline: 'This page went missing. We asked the lights.',
-        id: 'stranger',
-        phonePosition: '50% 40%',
-        position: 'center 40%',
-        quote: null,
-      },
-    ],
-  },
-  offline: {
-    body: 'No connection right now. Pages you opened before may still work, and this one retries when you’re back.',
-    code: 'Off air',
-    ground: '#141819',
-    id: 'test-card',
-    kicker: 'You’re offline',
-    title: 'You’re off air.',
-  },
-  serverError: {
-    body: 'Something broke on our side, not yours. Try again; if it keeps happening, we’re on it.',
-    code: 'S05E00',
-    kicker: 'Something broke',
-    still: {
-      credit: 'The IT Crowd · Roy, S01E01',
-      ground: '#1a1912',
-      id: 'itcrowd',
-      phonePosition: '58% 50%',
-      position: 'center 50%',
-      quote: null,
-    },
-    title: '“Have you tried turning it off and on again?”',
-  },
-  signIn: {
-    code: 'S04E01',
-    kicker: 'Sign in needed',
-    primaryAction: 'Sign in',
-    scenes: SIGN_IN_SCENES,
-    secondaryAction: 'Keep browsing',
-  },
+export const SIGN_IN_SCENE = {
+  code: 'S04E01',
+  kicker: 'Sign in needed',
+  primaryAction: 'Sign in',
+  scenes: SIGN_IN_SCENES,
+  secondaryAction: 'Keep browsing',
 } as const;

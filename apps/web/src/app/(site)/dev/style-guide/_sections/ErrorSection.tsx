@@ -2,10 +2,10 @@ import DataDownView from '@/components/ui/error/DataDownView';
 import ForbiddenView from '@/components/ui/error/ForbiddenView';
 import NotFoundView from '@/components/ui/error/NotFoundView';
 import type { NotFoundShow } from '@/components/ui/error/notFoundShow';
+import { NOT_FOUND_STILLS } from '@/components/ui/error/notFoundStills';
 import OfflineView from '@/components/ui/error/OfflineView';
 import RefreshButton from '@/components/ui/error/RefreshButton';
 import ServerErrorView from '@/components/ui/error/ServerErrorView';
-import { NOT_FOUND_STILLS } from '@/components/ui/error/stills';
 import UnauthorizedView from '@/components/ui/error/UnauthorizedView';
 
 import Section from './Section';

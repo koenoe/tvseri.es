@@ -1,5 +1,13 @@
-import type { LanguageName } from '../../../_discover/data/languageName';
-import type { TileShow } from '../../../_discover/data/tileShow';
+import type { LanguageName } from '../languageName';
+
+type TitleCardShow = Readonly<{
+  genreIds: ReadonlyArray<number>;
+  id: number;
+  originalTitle: string;
+  slug: string;
+  title: string;
+  year: number | null;
+}>;
 
 /**
  * A TMDB language code as an HTML `lang` (BCP 47). TMDB's codes are ISO
@@ -49,10 +57,7 @@ export const RULE_COLORS = [
  * romanised form (the API's, else the English title) and the English title; Animation or Live action from the genres.
  */
 export function toTitleCard(
-  show: Pick<
-    TileShow,
-    'genreIds' | 'id' | 'originalTitle' | 'slug' | 'title' | 'year'
-  >,
+  show: TitleCardShow,
   romanized: string | null | undefined,
 ): TitleCard {
   return {

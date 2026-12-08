@@ -3,6 +3,10 @@ import { Suspense } from 'react';
 import { calendarGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
+import {
+  DISCOVER_HUB_SUBTITLE,
+  DISCOVER_PAGE_TITLE,
+} from '@/lib/discover/hubCopy';
 
 import { META_ITEM_GHOST } from './metaGhost';
 import RegionLine from './RegionLine';
@@ -31,11 +35,10 @@ export default function HubTitle() {
       className="mx-auto flex w-full max-w-page flex-col gap-3 px-gutter"
     >
       <h1 className="font-display text-display" id="discover-title">
-        Discover
+        {DISCOVER_PAGE_TITLE}
       </h1>
       <p className="max-w-130 text-body-sm text-white/80 md:text-body">
-        Six ways into every series, and our all-time favourites. Every tile
-        opens its own page.
+        {DISCOVER_HUB_SUBTITLE}
       </p>
       <MetaRow className="min-h-6 flex-wrap gap-y-1.5 text-meta md:text-body-sm">
         <RegionLine />

@@ -13,10 +13,13 @@ import MetaRow from '@/components/ui/meta/MetaRow';
 import TileLink from '@/components/ui/tile/TileLink';
 import WatchedLabel from '@/components/ui/tile/WatchedLabel';
 import cn from '@/lib/cn';
+import {
+  cardTitles,
+  type Script,
+  type TitleCard,
+} from '@/lib/discover/language/language';
 import { useIsWatched } from '@/lib/marking/useWatched';
 import showPath from '@/lib/routing/showPath';
-
-import { cardTitles, type Script, type TitleCard } from '../_data/language';
 
 const OTHER_LINE = 'mt-1 block truncate text-meta text-white/60 md:mt-2';
 

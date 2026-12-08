@@ -1,7 +1,7 @@
 import { isUnavailable } from '@/lib/cache/unavailable';
 
-import { SECTION_GLYPHS } from '../../_data/hubTiles';
 import { getDurationHubTiles } from '../../_data/loaders';
+import { SECTION_GLYPHS } from '../sectionGlyphs';
 import HubTile from '../tile/HubTile';
 import DurationRow, {
   DURATION_TILE_HEIGHT,

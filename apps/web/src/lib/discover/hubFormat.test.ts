@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { updatedLine } from './format';
+import { updatedLine } from './hubFormat';
 
 describe('updatedLine', () => {
   it('reads naturally', () => {

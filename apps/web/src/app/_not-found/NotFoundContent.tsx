@@ -2,7 +2,7 @@ import { cacheLife } from 'next/cache';
 import type { ReactNode } from 'react';
 
 import NotFoundView from '@/components/ui/error/NotFoundView';
-import { NOT_FOUND_STILLS } from '@/components/ui/error/stills';
+import { NOT_FOUND_STILLS } from '@/components/ui/error/notFoundStills';
 
 import { loadTrending } from './trending';
 

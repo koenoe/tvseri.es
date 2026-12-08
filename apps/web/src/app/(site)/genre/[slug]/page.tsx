@@ -1,11 +1,11 @@
+import { genreLine } from '@tvseri.es/constants';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 
-import { genreNameBySlug } from '../../_discover/data/genreNames';
+import { genreNameBySlug } from '@/lib/discover/genreNames';
 import { NOT_FOUND_METADATA } from '../../_discover/landing/notFoundMetadata';
 import { everyLanding } from '../../_discover/landing/staticParams';
 import GenreLanding, { GenreLandingShell } from '../_components/GenreLanding';
-import { genreLine } from '../_data/genreLines';
 
 /** Every genre prerendered (`everyLanding`) */
 export const generateStaticParams = () => everyLanding('genre');

@@ -1,9 +1,9 @@
-import { ERROR_SCENES } from '@tvseri.es/constants';
+import { FORBIDDEN_SCENE } from '@tvseri.es/constants';
 import type { ReactNode } from 'react';
 
 import ErrorState from './ErrorState';
+import { FORBIDDEN_STILL } from './forbiddenStill';
 import HomeButton from './HomeButton';
-import { FORBIDDEN_STILL } from './stills';
 
 /** The 403. `forbidden()` renders it through `app/forbidden.tsx`. */
 export default function ForbiddenView({
@@ -13,12 +13,12 @@ export default function ForbiddenView({
   return (
     <ErrorState
       actions={actions}
-      body={ERROR_SCENES.forbidden.body}
-      code={ERROR_SCENES.forbidden.code}
+      body={FORBIDDEN_SCENE.body}
+      code={FORBIDDEN_SCENE.code}
       header={header}
-      kicker={ERROR_SCENES.forbidden.kicker}
+      kicker={FORBIDDEN_SCENE.kicker}
       still={FORBIDDEN_STILL}
-      title={ERROR_SCENES.forbidden.title}
+      title={FORBIDDEN_SCENE.title}
     />
   );
 }

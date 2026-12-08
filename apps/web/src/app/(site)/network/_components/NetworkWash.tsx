@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 
-import type { NetworkLook } from '../_data/look';
+import type { NetworkLook } from '@/lib/discover/network/look';
 
 type WashStyle = CSSProperties &
   Readonly<{ '--wash-desktop': string; '--wash-phone': string }>;

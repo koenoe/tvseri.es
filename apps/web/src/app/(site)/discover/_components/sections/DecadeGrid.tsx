@@ -4,7 +4,7 @@ import { calendarGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
 
-import { DECADE_TILES } from '../../_data/hubTiles';
+import { DECADE_TILES } from '@/lib/discover/hubTiles';
 import TileGhost from '../tile/TileGhost';
 import type { HubTileSize } from '../tile/tileStyles';
 import Ruler, { RULER_LABEL } from './Ruler';

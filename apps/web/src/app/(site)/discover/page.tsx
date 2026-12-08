@@ -8,6 +8,12 @@ import Icon from '@/components/ui/icon/Icon';
 import GuardedSection from '@/components/ui/row/GuardedSection';
 import RowLink from '@/components/ui/row/RowLink';
 import RowSkeleton from '@/components/ui/row/RowSkeleton';
+import {
+  DISCOVER_PAGE_DESCRIPTION,
+  DISCOVER_PAGE_TITLE,
+  DISCOVER_SECTIONS,
+} from '@/lib/discover/hubCopy';
+import { COUNTRY_TILES, LANGUAGE_TILES } from '@/lib/discover/hubTiles';
 import AllTimeFavourites from './_components/AllTimeFavourites';
 import GoDeeper, {
   GO_DEEPER_HEADING,
@@ -30,12 +36,10 @@ import NetworkTiles from './_components/sections/NetworkTiles';
 import ThemeTiles, { ThemeSkeleton } from './_components/sections/ThemeTiles';
 import { WhereSkeleton } from './_components/sections/WherePair';
 import WhereTiles from './_components/sections/WhereTiles';
-import { COUNTRY_TILES, LANGUAGE_TILES } from './_data/hubTiles';
 
 export const metadata: Metadata = {
-  description:
-    'Browse TV by how long it is, when it was made, where it’s from, its language, its network, its themes and its genre.',
-  title: 'Discover',
+  description: DISCOVER_PAGE_DESCRIPTION,
+  title: DISCOVER_PAGE_TITLE,
 };
 
 /** A section that isn't a row: its skeleton while it streams, and under the failed card */
@@ -66,7 +70,7 @@ function Streamed({
 const GENRE_NOTE = (
   <span className="flex items-center gap-1.5 text-meta text-white/60 max-md:hidden">
     <Icon glyph={rulerGlyph} size={13} />
-    Width follows the number of series (√), one scale for all fifteen
+    {DISCOVER_SECTIONS.genre.desktopNote}
   </span>
 );
 
@@ -100,17 +104,17 @@ export default function DiscoverPage() {
         <HubSection
           description={
             <PerBreakpoint
-              desktop="Four lengths on one ruler, shortest first; a wider tile is a longer watch. Ended series sit apart."
-              phone="Shortest first; a wider tile is a longer watch."
+              desktop={DISCOVER_SECTIONS.duration.desktop}
+              phone={DISCOVER_SECTIONS.duration.phone}
             />
           }
-          id="duration"
-          title="Duration"
+          id={DISCOVER_SECTIONS.duration.id}
+          title={DISCOVER_SECTIONS.duration.title}
         >
           <Streamed
             id="duration-tiles"
             skeleton={<DurationSkeleton />}
-            title="Duration"
+            title={DISCOVER_SECTIONS.duration.title}
           >
             <DurationTiles />
           </Streamed>
@@ -128,41 +132,45 @@ export default function DiscoverPage() {
         <HubSection
           description={
             <PerBreakpoint
-              desktop="By the decade a series first aired, oldest on the left. Before 1990 opens every older decade."
-              phone="By the decade a series first aired. Opens at now; swipe back in time."
+              desktop={DISCOVER_SECTIONS.decade.desktop}
+              phone={DISCOVER_SECTIONS.decade.phone}
             />
           }
-          id="decade"
-          title="Decade"
+          id={DISCOVER_SECTIONS.decade.id}
+          title={DISCOVER_SECTIONS.decade.title}
         >
           <Streamed
             id="decade-tiles"
             skeleton={<DecadeSkeleton />}
-            title="Decade"
+            title={DISCOVER_SECTIONS.decade.title}
           >
             <DecadeTiles />
           </Streamed>
         </HubSection>
         <HubSection
-          description="Where a series was made, and the language it was made in."
-          id="country-and-language"
-          title="Country and language"
+          description={DISCOVER_SECTIONS.countryAndLanguage.description}
+          id={DISCOVER_SECTIONS.countryAndLanguage.id}
+          title={DISCOVER_SECTIONS.countryAndLanguage.title}
         >
           <Streamed
             id="country-and-language-tiles"
             skeleton={where}
-            title="Country and language"
+            title={DISCOVER_SECTIONS.countryAndLanguage.title}
           >
             <WhereTiles />
           </Streamed>
         </HubSection>
         <HubSection
           actions={
-            <RowLink className="md:hidden" href="/network" label="All" />
+            <RowLink
+              className="md:hidden"
+              href="/network"
+              label={DISCOVER_SECTIONS.network.actionLabel}
+            />
           }
-          description="The channel or service that first showed it."
-          id="network"
-          title="Network"
+          description={DISCOVER_SECTIONS.network.description}
+          id={DISCOVER_SECTIONS.network.id}
+          title={DISCOVER_SECTIONS.network.title}
         >
           {/* today's Essentials fails on its own: the network tiles stay */}
           <Streamed
@@ -175,31 +183,37 @@ export default function DiscoverPage() {
           <Streamed
             id="network-tiles"
             skeleton={<NetworkSkeleton />}
-            title="Network"
+            title={DISCOVER_SECTIONS.network.title}
           >
             <NetworkTiles />
           </Streamed>
         </HubSection>
         <HubSection
-          description="Themes from TMDB’s keywords, five we keep coming back to."
-          id="theme"
-          title="Theme"
+          description={DISCOVER_SECTIONS.theme.description}
+          id={DISCOVER_SECTIONS.theme.id}
+          title={DISCOVER_SECTIONS.theme.title}
         >
-          <Streamed id="theme-tiles" skeleton={<ThemeSkeleton />} title="Theme">
+          <Streamed
+            id="theme-tiles"
+            skeleton={<ThemeSkeleton />}
+            title={DISCOVER_SECTIONS.theme.title}
+          >
             <ThemeTiles />
           </Streamed>
         </HubSection>
         <HubSection
           actions={GENRE_NOTE}
           description={
-            <span className="md:hidden">
-              The wider the tile, the more series.
-            </span>
+            <span className="md:hidden">{DISCOVER_SECTIONS.genre.phone}</span>
           }
-          id="genre"
-          title="Genre"
+          id={DISCOVER_SECTIONS.genre.id}
+          title={DISCOVER_SECTIONS.genre.title}
         >
-          <Streamed id="genre-tiles" skeleton={<GenreSkeleton />} title="Genre">
+          <Streamed
+            id="genre-tiles"
+            skeleton={<GenreSkeleton />}
+            title={DISCOVER_SECTIONS.genre.title}
+          >
             <GenreTiles />
           </Streamed>
         </HubSection>

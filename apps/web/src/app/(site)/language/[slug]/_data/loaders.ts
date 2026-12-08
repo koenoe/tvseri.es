@@ -12,6 +12,7 @@ import {
   tryApi,
   type Unavailable,
 } from '@/lib/cache/unavailable';
+import { type TitleCard, toTitleCard } from '@/lib/discover/language/language';
 
 import {
   discoverQueryString,
@@ -19,7 +20,6 @@ import {
 } from '../../../_discover/data/discover';
 import { discoverRowSource } from '../../../_discover/data/rowSources';
 import type { RowLoader } from '../../../_discover/landing/planRow';
-import { type TitleCard, toTitleCard } from './language';
 
 const START_SIZE = 5;
 /** The title wall's eight cards (two rows of four) */

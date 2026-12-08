@@ -16,13 +16,19 @@ import {
   isUnavailable,
   type Unavailable,
 } from '@/lib/cache/unavailable';
+import { genreNameById } from '@/lib/discover/genreNames';
+import {
+  pickSpotlight,
+  type SpotlightKind,
+  spotlightReason,
+  themeSeries,
+} from '@/lib/discover/theme/themeCopy';
 import { loadSeries } from '@/lib/series/loaders';
 
 import {
   discoverQueryString,
   getDiscoverShows,
 } from '../../_discover/data/discover';
-import { genreNameById } from '../../_discover/data/genreNames';
 import {
   bestRated,
   type ChipTab,
@@ -35,12 +41,6 @@ import {
 import { getShowSummaries, summaryIds } from '../../_discover/data/summaries';
 import type { TileShow } from '../../_discover/data/tileShow';
 import type { RowLoader } from '../../_discover/landing';
-import {
-  pickSpotlight,
-  type SpotlightKind,
-  spotlightReason,
-  themeSeries,
-} from './themeCopy';
 
 /** TMDB keywords of the Start here pick: an anthology, a miniseries */
 const ANTHOLOGY = { with_keywords: '9706' };

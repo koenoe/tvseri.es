@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { GENRE_TILES } from './hubTiles';
+import { GENRE_TILES } from '@/lib/discover/hubTiles';
 import { GENRE_MASONRY, type MasonryTile, packMasonry } from './masonry';
 
 /** TMDB's count stops at 20,000 ("20,000+") */

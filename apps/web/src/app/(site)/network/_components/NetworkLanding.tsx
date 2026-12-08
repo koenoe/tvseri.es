@@ -1,8 +1,9 @@
 import { networkBySlug } from '@tvseri.es/constants';
 import { notFound } from 'next/navigation';
 
+import { networkLook } from '@/lib/discover/network/look';
+
 import { LandingPage, LandingShell } from '../../_discover/landing';
-import { networkLook } from '../_data/look';
 import NetworkHero from './NetworkHero';
 import NetworkHeroSkeleton from './NetworkHeroSkeleton';
 import NetworkSections, { NetworkSectionsSkeleton } from './NetworkSections';

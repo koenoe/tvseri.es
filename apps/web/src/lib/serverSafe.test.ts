@@ -4,16 +4,44 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * The series page's and Home's rules and wording, which route handlers
- * (`/api/app/*`) compose into their answers as well as the pages. Each must
- * import in a server context: no `'use client'` file, no React, Next,
- * zustand or Motion, no component or stylesheet anywhere in what it imports
- * at runtime. Type imports are erased, so they don't count.
+ * The series page's, Home's, and Discover & landings' rules and wording, which
+ * route handlers (`/api/app/*`) compose into their answers as well as the
+ * pages. Each must import in a server context: no `'use client'` file, no
+ * React, Next, zustand or Motion, no component or stylesheet anywhere in what
+ * it imports at runtime. Type imports are erased, so they don't count.
  */
 const MODULES = {
   'components/remote/keys': () => import('@/components/remote/keys'),
   'lib/connections/syncState': () => import('@/lib/connections/syncState'),
+  'lib/discover/country/madeFor': () =>
+    import('@/lib/discover/country/madeFor'),
+  'lib/discover/countryNames': () => import('@/lib/discover/countryNames'),
+  'lib/discover/decade/reason': () => import('@/lib/discover/decade/reason'),
+  'lib/discover/endLines': () => import('@/lib/discover/endLines'),
+  'lib/discover/format': () => import('@/lib/discover/format'),
+  'lib/discover/genre/bestTitle': () =>
+    import('@/lib/discover/genre/bestTitle'),
+  'lib/discover/genre/genreHero': () =>
+    import('@/lib/discover/genre/genreHero'),
   'lib/discover/genreNames': () => import('@/lib/discover/genreNames'),
+  'lib/discover/hubCopy': () => import('@/lib/discover/hubCopy'),
+  'lib/discover/hubFormat': () => import('@/lib/discover/hubFormat'),
+  'lib/discover/hubTileModel': () => import('@/lib/discover/hubTileModel'),
+  'lib/discover/hubTiles': () => import('@/lib/discover/hubTiles'),
+  'lib/discover/indexCopy': () => import('@/lib/discover/indexCopy'),
+  'lib/discover/landingLook': () => import('@/lib/discover/landingLook'),
+  'lib/discover/language/language': () =>
+    import('@/lib/discover/language/language'),
+  'lib/discover/languageName': () => import('@/lib/discover/languageName'),
+  'lib/discover/network/bestOf': () => import('@/lib/discover/network/bestOf'),
+  'lib/discover/network/kicker': () => import('@/lib/discover/network/kicker'),
+  'lib/discover/network/look': () => import('@/lib/discover/network/look'),
+  'lib/discover/network/originals': () =>
+    import('@/lib/discover/network/originals'),
+  'lib/discover/network/sinceLine': () =>
+    import('@/lib/discover/network/sinceLine'),
+  'lib/discover/theme/themeCopy': () =>
+    import('@/lib/discover/theme/themeCopy'),
   'lib/home/archiveLine': () => import('@/lib/home/archiveLine'),
   'lib/home/bingeChoices': () => import('@/lib/home/bingeChoices'),
   'lib/home/bingeCopy': () => import('@/lib/home/bingeCopy'),

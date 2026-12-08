@@ -6,14 +6,14 @@ import RowSkeleton from '@/components/ui/row/RowSkeleton';
 import RankedTile from '@/components/ui/tile/RankedTile';
 import WatchedOverlay from '@/components/ui/tile/WatchedOverlay';
 import { isUnavailable } from '@/lib/cache/unavailable';
+import { DISCOVER_SECTIONS } from '@/lib/discover/hubCopy';
 import { getAllTimeFavourites } from '../_data/rows';
 
-const ID = 'all-time-favourites';
-const TITLE = 'All-time favourites';
+const ID = DISCOVER_SECTIONS.allTimeFavourites.id;
 const HEADING = {
-  description: 'Our curated list, in order',
+  description: DISCOVER_SECTIONS.allTimeFavourites.description,
   descriptionGlyph: ruleGlyph,
-  title: TITLE,
+  title: DISCOVER_SECTIONS.allTimeFavourites.title,
 } as const;
 
 async function RankedRow() {

@@ -24,7 +24,7 @@ import {
   type HubTileView,
   type TileWordmark,
   wordmarkNetwork,
-} from './hubTileModel';
+} from '@/lib/discover/hubTileModel';
 import {
   COUNTRY_TILES,
   type CountSource,
@@ -34,7 +34,7 @@ import {
   type LinkTileEntry,
   NETWORK_TILES,
   THEME_TILES,
-} from './hubTiles';
+} from '@/lib/discover/hubTiles';
 
 /**
  * A missing count leaves that line out; the tile stays. Nothing here is

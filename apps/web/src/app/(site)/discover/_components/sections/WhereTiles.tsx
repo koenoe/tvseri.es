@@ -1,6 +1,6 @@
-import type { HubTileView } from '../../_data/hubTileModel';
-import { SECTION_GLYPHS } from '../../_data/hubTiles';
+import type { HubTileView } from '@/lib/discover/hubTileModel';
 import { getWhereHubTiles } from '../../_data/loaders';
+import { SECTION_GLYPHS } from '../sectionGlyphs';
 import HubTile from '../tile/HubTile';
 import WherePair, {
   WHERE_LEAD,

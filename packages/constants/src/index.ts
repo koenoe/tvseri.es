@@ -21,6 +21,13 @@ export {
   MIN_POSTERS,
   TMDB_COUNT_CAP,
 } from './discover';
+export { DURATION_TILES, type DurationTileEntry } from './durations';
+export { DATA_DOWN_SCENE } from './errorScenes/dataDown';
+export { FORBIDDEN_SCENE } from './errorScenes/forbidden';
+export { NOT_FOUND_SCENE } from './errorScenes/notFound';
+export { OFFLINE_SCENE } from './errorScenes/offline';
+export { SERVER_ERROR_SCENE } from './errorScenes/serverError';
+export { genreLine } from './genres';
 export { HOME_MOMENTS_VERSION } from './homeMoments';
 export { WHATS_ON_NETWORKS, WHERE_SET_PLACES } from './homeToys';
 export {
@@ -46,11 +53,6 @@ export { NETWORKS } from './networks';
 export { CATCHING_UP_MIN } from './overview';
 export { PAGE_COLOR_VERSION } from './pageColor';
 export {
-  ERROR_SCENES,
-  type ErrorStillSpec,
-  type NotFoundStillSpec,
-} from './scenes';
-export {
   APPLE_TV_WATCH_PROVIDER,
   BBC_IPLAYER_WATCH_PROVIDER,
   DISNEY_PLUS_WATCH_PROVIDER,
@@ -67,6 +69,7 @@ export {
   WEBHOOK_TOKEN_PATTERN_SOURCE,
 } from './scrobble';
 export { NETWORK_SECOND_SEASON_MONTHS } from './secondSeason';
+export { SIGN_IN_SCENE } from './signInScenes';
 export { MAX_TMDB_ID_DIGITS, TMDB_ID_PATTERN } from './tmdbId';
 export { MAX_EPISODES_PER_SERIES_MARK } from './watched';
 export { WEB_VITALS_SAMPLE_RATE } from './webVitals';

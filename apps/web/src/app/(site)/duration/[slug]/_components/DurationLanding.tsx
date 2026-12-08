@@ -1,4 +1,4 @@
-import { hasEnoughPosters } from '@tvseri.es/constants';
+import { DURATION_TILES, hasEnoughPosters } from '@tvseri.es/constants';
 import {
   DURATION_BUCKETS,
   type DurationBucket,
@@ -20,7 +20,6 @@ import {
   getDurationPage,
   getDurationTiles,
 } from '../../../_discover/data/duration';
-import { DURATION_TILES } from '../../../_discover/data/durationTiles';
 import {
   END_LINE,
   LandingCrumb,

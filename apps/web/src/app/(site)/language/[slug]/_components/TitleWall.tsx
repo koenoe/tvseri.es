@@ -3,9 +3,10 @@
 import { PAGE_COLUMN } from '@/components/ui/page/pageColumn';
 import RowHeader from '@/components/ui/row/RowHeader';
 
+import type { Script, TitleCard } from '@/lib/discover/language/language';
+
 import { usePressedTab } from '../../../_discover/landing/LandingSwitch';
 import SeenNote from '../../../_discover/landing/SeenNote';
-import type { Script, TitleCard } from '../_data/language';
 import TitleWallCard from './TitleCard';
 import { SCRIPT_SWITCH, WALL_ID } from './wallIds';
 

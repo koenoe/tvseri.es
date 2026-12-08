@@ -1,8 +1,8 @@
-import { ERROR_SCENES } from '@tvseri.es/constants';
+import { OFFLINE_SCENE } from '@tvseri.es/constants';
 import type { ReactNode } from 'react';
 
 import ErrorState from './ErrorState';
-import { TEST_CARD } from './stills';
+import { TEST_CARD } from './offlineStill';
 
 /**
  * Offline: on the CSS test card (the still couldn't load). The error boundary
@@ -15,12 +15,12 @@ export default function OfflineView({
   return (
     <ErrorState
       actions={retry}
-      body={ERROR_SCENES.offline.body}
-      code={ERROR_SCENES.offline.code}
+      body={OFFLINE_SCENE.body}
+      code={OFFLINE_SCENE.code}
       header={header}
-      kicker={ERROR_SCENES.offline.kicker}
+      kicker={OFFLINE_SCENE.kicker}
       still={TEST_CARD}
-      title={ERROR_SCENES.offline.title}
+      title={OFFLINE_SCENE.title}
     />
   );
 }

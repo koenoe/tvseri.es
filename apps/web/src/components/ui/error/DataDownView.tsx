@@ -1,9 +1,8 @@
-import { ERROR_SCENES } from '@tvseri.es/constants';
-
+import { DATA_DOWN_SCENE } from '@tvseri.es/constants';
+import { DATA_DOWN_STILL } from './dataDownStill';
 import ErrorState from './ErrorState';
 import HomeButton from './HomeButton';
 import RefreshButton from './RefreshButton';
-import { DATA_DOWN_STILL } from './stills';
 
 /**
  * Data down: the API or TMDB isn't answering. A page renders it itself, so Try
@@ -19,11 +18,11 @@ export default function DataDownView() {
   return (
     <ErrorState
       actions={actions}
-      body={ERROR_SCENES.dataDown.body}
-      code={ERROR_SCENES.dataDown.code}
-      kicker={ERROR_SCENES.dataDown.kicker}
+      body={DATA_DOWN_SCENE.body}
+      code={DATA_DOWN_SCENE.code}
+      kicker={DATA_DOWN_SCENE.kicker}
       still={DATA_DOWN_STILL}
-      title={ERROR_SCENES.dataDown.title}
+      title={DATA_DOWN_SCENE.title}
     />
   );
 }

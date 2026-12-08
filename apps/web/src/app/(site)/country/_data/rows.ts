@@ -8,6 +8,7 @@ import {
   isUnavailable,
   type Unavailable,
 } from '@/lib/cache/unavailable';
+import type { SecondRow } from '@/lib/discover/country/madeFor';
 
 import {
   type DiscoverShows,
@@ -21,7 +22,6 @@ import {
   whereToStartSource,
 } from '../../_discover/data/rowSources';
 import { type RowLoader, toRowShow } from '../../_discover/landing';
-import type { SecondRow } from './madeFor';
 
 /** "Best from": rated by TMDB voters, 50 votes or more */
 const BEST_VOTES = 50;

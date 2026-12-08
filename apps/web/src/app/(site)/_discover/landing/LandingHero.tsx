@@ -6,6 +6,7 @@ import ChipCloud from '@/components/ui/button/ChipCloud';
 import { chevronRightGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
+import type { LandingFact } from '@/lib/discover/types';
 
 type HeroProps = Readonly<{
   /**
@@ -189,8 +190,6 @@ export function LandingLine({ children }: Readonly<{ children: ReactNode }>) {
     </p>
   );
 }
-
-export type LandingFact = Readonly<{ value: string; caption: string }>;
 
 /** The facts' grid, shared with the skeleton */
 export const FACTS_GRID =

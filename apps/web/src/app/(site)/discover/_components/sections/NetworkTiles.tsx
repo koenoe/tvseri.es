@@ -1,5 +1,5 @@
-import { SECTION_GLYPHS } from '../../_data/hubTiles';
 import { getNetworkHubTiles } from '../../_data/loaders';
+import { SECTION_GLYPHS } from '../sectionGlyphs';
 import HubTile from '../tile/HubTile';
 import NetworkGrid, { NETWORK_TILE_HEIGHT, NetworkLogo } from './NetworkGrid';
 

@@ -2,9 +2,9 @@ import 'server-only';
 
 import RowError from '@/components/ui/row/RowError';
 import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
+import { keywordLabel } from '@/lib/discover/format';
 
 import type { ChipTab } from '../data/rowSources';
-import { keywordLabel } from './format';
 import LandingRow from './LandingRow';
 import type { RowLoader } from './planRow';
 

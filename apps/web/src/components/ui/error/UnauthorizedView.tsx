@@ -4,9 +4,10 @@ import { statsGlyph } from '@/components/ui/icon/glyphs';
 import statsPath from '@/lib/routing/statsPath';
 
 import ErrorState from './ErrorState';
+import { PROFILE_STILL } from './forbiddenStill';
 import HomeButton from './HomeButton';
 import LoginButton from './LoginButton';
-import { PROFILE_STILL, SIGN_IN_STILL } from './stills';
+import { SIGN_IN_STILL } from './signInStill';
 
 type Props = Readonly<{ header?: ReactNode }> &
   (

@@ -16,8 +16,8 @@ import {
   tryApi,
   type Unavailable,
 } from '@/lib/cache/unavailable';
+import { GENRE_TILES } from '@/lib/discover/hubTiles';
 import { type RankedShow, rankedShows } from './allTime';
-import { GENRE_TILES } from './hubTiles';
 
 /**
  * The same API read (and CDN key) as Home's pick deck; `short` like it and the

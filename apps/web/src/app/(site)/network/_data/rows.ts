@@ -3,6 +3,7 @@ import 'server-only';
 import type { NetworkLandingFacts } from '@tvseri.es/schemas';
 
 import { isUnavailable } from '@/lib/cache/unavailable';
+import type { BestOf } from '@/lib/discover/network/bestOf';
 
 import { discoverQueryString } from '../../_discover/data/discover';
 import {
@@ -12,7 +13,6 @@ import {
 } from '../../_discover/data/rowSources';
 import { toTileShow } from '../../_discover/data/tileShow';
 import { type RowLoader, toRowShow } from '../../_discover/landing';
-import type { BestOf } from './bestOf';
 import { getNetworkSpotlight } from './spotlight';
 
 /** "The best of": rated by TMDB voters, with enough votes to mean something */

@@ -1,13 +1,12 @@
 import 'server-only';
 
 import { isUnavailable } from '@/lib/cache/unavailable';
-import { loadSeriesOrNull } from '@/lib/series/loaders';
-
 import {
   type LandingLook,
   landingLook,
   pickLeadColour,
-} from '../landing/landingLook';
+} from '@/lib/discover/landingLook';
+import { loadSeriesOrNull } from '@/lib/series/loaders';
 import { getDiscoverShows } from './discover';
 
 /**

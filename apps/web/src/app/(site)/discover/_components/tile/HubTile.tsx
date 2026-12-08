@@ -3,7 +3,7 @@ import Link from 'next/link';
 import type { Glyph } from '@/components/ui/icon/types';
 import cn from '@/lib/cn';
 
-import type { HubTileView } from '../../_data/hubTileModel';
+import type { HubTileView } from '@/lib/discover/hubTileModel';
 import HubTileBody from './HubTileBody';
 import type { DeckSize } from './TileDeck';
 import { type HubTileSize, hubTileStyles } from './tileStyles';

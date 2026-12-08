@@ -1,7 +1,7 @@
 import 'server-only';
 
+import type { LandingLook } from '@/lib/discover/landingLook';
 import { getDiscoverLook } from '../../../_discover/data/leadColour';
-import type { LandingLook } from '../../../_discover/landing/landingLook';
 import { languageQuery } from './loaders';
 
 /** The language landing's ground: before a colour is known, or without one */

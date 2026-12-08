@@ -1,7 +1,7 @@
+import { DURATION_TILES } from '@tvseri.es/constants';
 import type { DurationBucket } from '@tvseri.es/schemas';
 import { DURATION_BUCKETS } from '@tvseri.es/schemas';
 import type { ReactNode } from 'react';
-import { DURATION_TILES } from '@/app/(site)/_discover/data/durationTiles';
 import {
   checkGlyph,
   chevronRightGlyph,

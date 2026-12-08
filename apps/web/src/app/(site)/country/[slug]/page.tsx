@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { countryNames } from '../../_discover/data/countryNames';
+import { countryNames } from '@/lib/discover/countryNames';
 import { NOT_FOUND_METADATA } from '../../_discover/landing/notFoundMetadata';
 import CountryLanding, {
   CountryLandingShell,

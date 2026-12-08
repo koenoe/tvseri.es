@@ -48,7 +48,7 @@ const spotlightTile = (
  * The pick's why names a premiere's date rather than its day from today
  * ("tonight"): the app may show the answer on another day
  */
-const pickTile = (series: TvSeries, day: string): AppHomeTile => {
+export const pickTile = (series: TvSeries, day: string): AppHomeTile => {
   const meta = pickMeta(series);
   return tile(series, {
     ...factsOf(

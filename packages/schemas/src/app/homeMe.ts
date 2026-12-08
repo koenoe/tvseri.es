@@ -157,6 +157,7 @@ export const AppHomeMeSchema = v.strictObject({
       title: v.string(),
     }),
   ),
+  pickOne: v.nullable(v.array(AppHomeTileSchema)),
   /** Series id (stringified) -> personalised Spotlight hook line */
   spotlightLines: v.record(v.string(), v.string()),
   thisWeek: v.array(AppThisWeekItemSchema),

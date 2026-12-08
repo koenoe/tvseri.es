@@ -57,6 +57,7 @@ import {
 } from '@/lib/series/summaries';
 
 import { connectedByOf } from './homeMoments';
+import { pickTile } from './homeSections';
 import { factsOf, tile } from './homeTile';
 
 const CONTINUE_LIMIT = 8;
@@ -288,11 +289,13 @@ export async function answerHomeMe(
     thisWeek: Promise.resolve(thisWeek.map((item) => item.seriesId)),
   });
 
-  const [plannedBecause, plannedToySlot, plannedMoreGenre] = await Promise.all([
-    plan.becauseYouWatched.catch(() => null),
-    plan.toy.catch(() => null),
-    plan.moreGenre.catch(() => null),
-  ]);
+  const [plannedBecause, plannedToySlot, plannedMoreGenre, plannedPick] =
+    await Promise.all([
+      plan.becauseYouWatched.catch(() => null),
+      plan.toy.catch(() => null),
+      plan.moreGenre.catch(() => null),
+      plan.pick.catch(() => null),
+    ]);
 
   const plannedLiked =
     !isUnavailable(plannedToySlot) && plannedToySlot?.kind === 'if-you-liked'
@@ -399,6 +402,11 @@ export async function answerHomeMe(
         }
       : null;
 
+  const pickOne: AppHomeMe['pickOne'] =
+    plannedPick && !isUnavailable(plannedPick) && plannedPick.length > 0
+      ? plannedPick.map((series) => pickTile(series, day))
+      : null;
+
   const spotlightLines: Record<string, string> = {};
   if (spotlightRaw?.lines) {
     for (const [id, line] of Object.entries(spotlightRaw.lines)) {
@@ -428,6 +436,7 @@ export async function answerHomeMe(
     ifYouLiked,
     inProgressIds,
     moreGenre,
+    pickOne,
     spotlightLines,
     thisWeek,
     versusLine: VERSUS_LINE.signedIn,

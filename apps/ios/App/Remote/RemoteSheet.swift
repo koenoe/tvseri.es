@@ -75,7 +75,7 @@ struct RemoteContent: View {
 }
 
 /// Shared Closed Duo Remote card host (leading Close `×`, centred title,
-/// key-hugging `CappedHeightLayout + ViewThatFits`, `.compactSheet` density)
+/// key-hugging `CappedScroll`, `.compactSheet` density)
 /// used by both `HomeScreen` and `SeriesInspector`.
 struct ClosedRemoteCard<Item: Equatable>: View {
     let item: Item?
@@ -122,15 +122,8 @@ struct ClosedRemoteCard<Item: Equatable>: View {
             .environment(\.remoteDensity, .compactSheet)
             .tint(Color(.ink))
 
-            CappedHeightLayout(maxHeight: maxHeight) {
-                ViewThatFits(in: .vertical) {
-                    keys
-                    ScrollView {
-                        keys
-                    }
-                    .scrollIndicators(.hidden)
-                    .scrollBounceBehavior(.basedOnSize)
-                }
+            CappedScroll(maxHeight: maxHeight) {
+                keys
             }
         } background: { _, _ in
             Color.white
@@ -332,14 +325,8 @@ struct RemotePopoverOverlay<Item: Equatable>: View {
 
                         // Never overflow the viewport in open landscape: hug content
                         // when it fits, cap at `maxCardHeight` and scroll inside if taller.
-                        // One scroll view, measured once: a `ViewThatFits` built the
-                        // content twice, so its state (the stop confirmation) could reset.
-                        CappedHeightLayout(maxHeight: maxCardHeight) {
-                            ScrollView {
-                                content
-                            }
-                            .scrollIndicators(.hidden)
-                            .scrollBounceBehavior(.basedOnSize)
+                        CappedScroll(maxHeight: maxCardHeight) {
+                            content
                         }
                         .frame(width: cardWidth)
                         .background(.white, in: shape)

@@ -54,7 +54,7 @@ struct ClosedBottomCardTests {
         #expect(size.height > 220 && size.height < 340, "Expected hugged Remote height < 340, got \(size.height)")
     }
 
-    @Test func viewThatFitsWithScrollFallbackHugsShortContent() {
+    @Test func cappedScrollHugsShortContent() {
         let model = DemoServices.model(.signedOut)
         let keys = RemoteKeys()
             .padding(.horizontal, Spacing.s16)
@@ -64,11 +64,8 @@ struct ClosedBottomCardTests {
         let card = CappedHeightLayout(maxHeight: 620) {
             VStack(spacing: 0) {
                 Color.clear.frame(height: 65)
-                CappedHeightLayout(maxHeight: 548) {
-                    ViewThatFits(in: .vertical) {
-                        keys
-                        ScrollView { keys }
-                    }
+                CappedScroll(maxHeight: 548) {
+                    keys
                 }
             }
         }
@@ -77,7 +74,18 @@ struct ClosedBottomCardTests {
         let host = UIHostingController(rootView: card)
         let size = host.sizeThatFits(in: CGSize(width: 384, height: 678))
 
-        #expect(size.height > 240 && size.height < 360, "Expected ViewThatFits Remote card < 360, got \(size.height)")
+        #expect(size.height > 240 && size.height < 360, "Expected CappedScroll Remote card < 360, got \(size.height)")
+    }
+
+    @Test func cappedScrollCapsTallContentAtMaxHeight() {
+        let scroll = CappedScroll(maxHeight: 300) {
+            Color.clear.frame(height: 900)
+        }
+
+        let host = UIHostingController(rootView: scroll)
+        let size = host.sizeThatFits(in: CGSize(width: 384, height: 678))
+
+        #expect(abs(size.height - 300) < 0.5, "Expected capped height 300, got \(size.height)")
     }
 
     @Test func watchHistoryOverlayAvoidsNestedNavigationController() {

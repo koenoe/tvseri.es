@@ -291,16 +291,9 @@ struct SeriesInspector: View {
                 .padding(.top, Spacing.s16)
                 .padding(.bottom, Spacing.s24 + Spacing.s4)
                 .fixedSize(horizontal: false, vertical: true)
-            CappedHeightLayout(maxHeight: maxHeight) {
-                ViewThatFits(in: .vertical) {
-                    ClosedCardDragSurface {
-                        paragraphs
-                    }
-                    ScrollView {
-                        paragraphs
-                    }
-                    .scrollIndicators(.hidden)
-                    .scrollBounceBehavior(.basedOnSize)
+            CappedScroll(maxHeight: maxHeight) {
+                ClosedCardDragSurface {
+                    paragraphs
                 }
             }
         case .circle:
@@ -320,15 +313,8 @@ struct SeriesInspector: View {
                 toast: toast,
                 onClose: onClose
             )
-            CappedHeightLayout(maxHeight: maxHeight) {
-                ViewThatFits(in: .vertical) {
-                    body
-                    ScrollView {
-                        body
-                    }
-                    .scrollIndicators(.hidden)
-                    .scrollBounceBehavior(.basedOnSize)
-                }
+            CappedScroll(maxHeight: maxHeight) {
+                body
             }
         case .season:
             SeasonPanelBody(
@@ -355,15 +341,8 @@ struct SeriesInspector: View {
             .padding(.bottom, Spacing.s20)
             .environment(\.remoteDensity, .compactSheet)
             .tint(Color(.ink))
-            CappedHeightLayout(maxHeight: maxHeight) {
-                ViewThatFits(in: .vertical) {
-                    keys
-                    ScrollView {
-                        keys
-                    }
-                    .scrollIndicators(.hidden)
-                    .scrollBounceBehavior(.basedOnSize)
-                }
+            CappedScroll(maxHeight: maxHeight) {
+                keys
             }
         case let .episode(ref):
             EpisodeSheet(
@@ -496,14 +475,17 @@ struct SeriesInspector: View {
     }
 }
 
+/// Swipe-down on a closed card's content while it fits; once it scrolls
+/// (`CappedScroll` turns scrolling on), a drag scrolls it instead.
 private struct ClosedCardDragSurface<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     @Environment(\.closedCardDrag) private var closedCardDrag
+    @Environment(\.cappedScrollFits) private var fits
 
     var body: some View {
         content()
             .contentShape(.rect)
-            .closedCardHeaderDrag(closedCardDrag)
+            .closedCardHeaderDrag(fits ? closedCardDrag : nil)
     }
 }

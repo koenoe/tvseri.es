@@ -110,14 +110,8 @@ struct SeasonPanelBody: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onMeasureHeight?($0) }
 
         if let maxScrollHeight {
-            // One scroll view, measured once (a `ViewThatFits` built the
-            // content twice): hugs it when it fits, scrolls past the cap.
-            CappedHeightLayout(maxHeight: maxScrollHeight) {
-                ScrollView {
-                    content
-                }
-                .scrollIndicators(.hidden)
-                .scrollBounceBehavior(.basedOnSize)
+            CappedScroll(maxHeight: maxScrollHeight) {
+                content
             }
         } else {
             ScrollView {

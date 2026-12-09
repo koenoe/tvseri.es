@@ -6,21 +6,31 @@ import type {
   AppProfileSocialPage,
   CirclePeople,
   CircleRow,
-  TvSeries,
 } from '@tvseri.es/schemas';
 import type { ViewerContext } from '@/auth/viewerContext';
 import { apiFetch } from '@/lib/api/client';
-import { LEVELS } from '@/lib/circle/levels';
-import { CIRCLE_COPY, proofLine, visitorCopy } from '@/lib/profile/circleCopy';
+import { LEVELS, sharedSeries } from '@/lib/circle/levels';
+import {
+  CIRCLE_COPY,
+  circleCounts,
+  followNobodyLine,
+  proofLine,
+  relationTags,
+  visitorCopy,
+} from '@/lib/profile/circleCopy';
 import { readCount } from '@/lib/profile/counts';
 import { loadFollowPage } from '@/lib/profile/pages';
 
 import { AppNotFound } from '../appRoute';
 import { optionalProfileRead, requireAppProfile } from './profileUser';
 
+type Copy = AppProfileCircle['copy'];
+
+/** "Follows you" on a mutual follow in your following list: the followers' heading says it there */
 function mapOwnerRow(
   row: CircleRow,
 ): AppProfileCircle['ownerFollowing'][number] {
+  const mutual = row.followsYou && row.following;
   return {
     following: row.following,
     followsYou: row.followsYou,
@@ -29,6 +39,8 @@ function mapOwnerRow(
     levelWord: row.match.level ? `${LEVELS[row.match.level].word} match` : null,
     proofLine: proofLine(row.match),
     sharedCount: row.match.sharedCount,
+    sharedLine: sharedSeries(row.match.sharedCount),
+    tags: mutual ? [CIRCLE_COPY.followsYou] : [],
     username: row.username,
     watching: row.watching
       ? {
@@ -48,6 +60,7 @@ function mapVisitorRow(
     isFollower: row.isFollower,
     isFollowing: row.isFollowing,
     isMe: row.isMe,
+    tags: [...relationTags(row)],
     username: row.username,
     watching: row.watching
       ? {
@@ -56,6 +69,72 @@ function mapVisitorRow(
           title: row.watching.title,
         }
       : null,
+  };
+}
+
+/**
+ * Your own Circle's words: following nobody, no "closest taste first" line
+ * and no match key, and one calm card that counts who already follows you;
+ * nobody to follow back, that section goes
+ */
+function ownerCopy(circle: CirclePeople): Copy {
+  const nobody = circle.following.length === 0;
+  return {
+    capped: circle.capped ? CIRCLE_COPY.capped : null,
+    counts: circleCounts({
+      followers: circle.followerCount,
+      following: circle.followingCount,
+    }),
+    description: nobody ? null : CIRCLE_COPY.ownerDescription,
+    followers:
+      circle.followers.length > 0
+        ? {
+            count: circle.followers.length,
+            empty: null,
+            title: CIRCLE_COPY.followsYou,
+          }
+        : null,
+    following: {
+      count: circle.followingCount,
+      empty: {
+        line: followNobodyLine(circle.followers.length),
+        title: CIRCLE_COPY.followNobody,
+      },
+      title: CIRCLE_COPY.following,
+    },
+    matchKey: nobody
+      ? null
+      : { text: CIRCLE_COPY.matchKeyText, title: CIRCLE_COPY.matchKeyTitle },
+    title: 'Circle',
+  };
+}
+
+/**
+ * Someone else's Circle's words, by their name; no match key (your match
+ * with each person lives on their profile). Counts that didn't load leave
+ * the titles bare.
+ */
+function visitorCircleCopy(
+  username: string,
+  counts: Readonly<{ followers: number; following: number }> | null,
+): Copy {
+  const copy = visitorCopy(username);
+  return {
+    capped: null,
+    counts: counts ? circleCounts(counts) : null,
+    description: copy.description,
+    followers: {
+      count: counts?.followers ?? null,
+      empty: { line: null, title: copy.followersEmpty },
+      title: copy.followers,
+    },
+    following: {
+      count: counts?.following ?? null,
+      empty: { line: null, title: copy.followingEmpty },
+      title: copy.following,
+    },
+    matchKey: null,
+    title: copy.title,
   };
 }
 
@@ -72,6 +151,7 @@ export async function answerProfileCircle(
     });
     return {
       capped: circle.capped,
+      copy: ownerCopy(circle),
       followerCount: circle.followerCount,
       followingCount: circle.followingCount,
       isOwner: true,
@@ -98,13 +178,14 @@ export async function answerProfileCircle(
       optionalProfileRead(readCount(user.id, 'followers')),
     ]);
 
-  // Keep reference to copy helper verified
-  void CIRCLE_COPY;
-  void visitorCopy;
-  void ({} as TvSeries | null);
+  const counts =
+    followerCount === null || followingCount === null
+      ? null
+      : { followers: followerCount, following: followingCount };
 
   return {
     capped: false,
+    copy: visitorCircleCopy(user.username, counts),
     followerCount: followerCount ?? followersPage.items.length,
     followingCount: followingCount ?? followingPage.items.length,
     isOwner: false,

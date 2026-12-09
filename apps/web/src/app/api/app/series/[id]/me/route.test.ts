@@ -51,6 +51,8 @@ describe('GET /api/app/series/:id/me', () => {
     expect(
       body.circle.map((person: { username: string }) => person.username),
     ).toEqual(['juno', 'tamsin', 'oskar', 'bea']);
+    // the count beside the level, worded as the web's circle sheet does
+    expect(body.circle[0].sharedLine).toBe('34 shared series');
     expect(body.remote.next).toMatchObject({
       disabled: false,
       episode: { episodeNumber: 5, seasonNumber: 3 },

@@ -385,6 +385,7 @@
         "id": "01STUBJUNO0000000000000000",
         "level": "super",
         "sharedCount": 34,
+        "sharedLine": "34 shared series",
         "state": "favourite",
         "stopped": null,
         "username": "juno"
@@ -393,6 +394,7 @@
         "id": "01STUBTAMSIN00000000000000",
         "level": "very-high",
         "sharedCount": 27,
+        "sharedLine": "27 shared series",
         "state": "watching",
         "stopped": null,
         "username": "tamsin"
@@ -401,6 +403,7 @@
         "id": "01STUBOSKAR000000000000000",
         "level": "high",
         "sharedCount": 19,
+        "sharedLine": "19 shared series",
         "state": "finished",
         "stopped": null,
         "username": "oskar"
@@ -409,6 +412,7 @@
         "id": "01STUBBEA00000000000000000",
         "level": "medium",
         "sharedCount": 12,
+        "sharedLine": "12 shared series",
         "state": "wants",
         "stopped": null,
         "username": "bea"

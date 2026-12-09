@@ -22,6 +22,7 @@ import {
 import type { RemoteEpisode } from '@/components/remote/types';
 import { ApiError } from '@/lib/api/client';
 import { isUnavailable } from '@/lib/cache/unavailable';
+import { sharedSeries } from '@/lib/circle/levels';
 import { estimateNote } from '@/lib/format/returnEstimate';
 import { shouldAskFirstTracking } from '@/lib/marking/firstTracking';
 import { nextEpisode, progressOf } from '@/lib/marking/progress';
@@ -105,6 +106,7 @@ function circlePeopleOf(circle: SeriesCircle | null): AppSeriesMe['circle'] {
     id: person.id,
     level: person.level,
     sharedCount: person.sharedCount,
+    sharedLine: sharedSeries(person.sharedCount),
     state: person.state,
     stopped: person.stopped ?? null,
     username: person.username,

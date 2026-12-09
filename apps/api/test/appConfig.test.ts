@@ -21,6 +21,19 @@ const store = createAppConfigStore({
  * build gate): its code defaults until the record is edited via IAM
  */
 
+/** A record as read back: a builds-only one gets the default settings */
+const read = (builds: unknown) => ({
+  builds,
+  settings: APP_CONFIG_DEFAULTS.settings,
+});
+
+const EDITED_LINK = {
+  id: 'import',
+  path: '/settings/import',
+  subtitle: 'Your watch history, from a CSV file',
+  title: 'Import',
+};
+
 const saved = (value: unknown, version = 1) =>
   db.seed('Connections', [
     { pk: 'CONFIG#app', sk: 'CONFIG', updatedAt: 1, value, version },
@@ -37,12 +50,22 @@ describe('GET /config', () => {
     );
   });
 
-  it('answers the edited record', async () => {
+  it('answers a record saved before settings existed with its own builds and the default settings', async () => {
     saved({ builds: { ios: { minimum: 3, recommended: 5 } } });
 
-    expect(await (await request('/config')).json()).toEqual({
+    expect(await (await request('/config')).json()).toEqual(
+      read({ ios: { minimum: 3, recommended: 5 } }),
+    );
+  });
+
+  it('answers the edited settings', async () => {
+    const edited = {
       builds: { ios: { minimum: 3, recommended: 5 } },
-    });
+      settings: { webLinks: [EDITED_LINK] },
+    };
+    saved(edited);
+
+    expect(await (await request('/config')).json()).toEqual(edited);
   });
 
   it('keeps fields a newer writer saved out of the answer, and still reads it', async () => {
@@ -54,9 +77,9 @@ describe('GET /config', () => {
       flags: { x: true },
     });
 
-    expect(await (await request('/config')).json()).toEqual({
-      builds: { ios: { minimum: 2, recommended: 2 } },
-    });
+    expect(await (await request('/config')).json()).toEqual(
+      read({ ios: { minimum: 2, recommended: 2 } }),
+    );
   });
 
   it('answers the code defaults when the record is broken, so the apps never stop on it', async () => {
@@ -88,7 +111,7 @@ describe('appConfigStore', () => {
     expect(written).toEqual({
       invalid: false,
       updatedAt: 1_000,
-      value: { builds: { ios: { minimum: 10, recommended: 12 } } },
+      value: read({ ios: { minimum: 10, recommended: 12 } }),
       version: 1,
     });
 
@@ -158,8 +181,26 @@ describe('appConfigStore', () => {
 
     const current = await store.read(client, 'Connections');
     expect(current.version).toBe(1);
-    expect(current.value).toEqual({
-      builds: { ios: { minimum: 2, recommended: 2 } },
-    });
+    expect(current.value).toEqual(
+      read({ ios: { minimum: 2, recommended: 2 } }),
+    );
   });
+
+  it.each(['https://evil.example/import', '//evil.example', 'settings/import'])(
+    'refuses a web link to %j: the app opens only our own site',
+    async (path) => {
+      saved({ builds: { ios: { minimum: 2, recommended: 2 } } }, 1);
+
+      await expect(
+        store.write(client, 'Connections', {
+          expectedVersion: 1,
+          value: {
+            builds: { ios: { minimum: 2, recommended: 2 } },
+            settings: { webLinks: [{ ...EDITED_LINK, path }] },
+          },
+        }),
+      ).rejects.toBeInstanceOf(AppConfigValidationError);
+      expect((await store.read(client, 'Connections')).version).toBe(1);
+    },
+  );
 });

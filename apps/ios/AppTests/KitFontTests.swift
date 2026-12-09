@@ -29,6 +29,21 @@ struct KitFontTests {
         #expect(weightValue(of: boldTextSemibold) == 700)
     }
 
+    /// Fonts are built once per key: a change of text size or Bold Text must
+    /// still give the new font, never the one cached before it.
+    @Test
+    func theCacheFollowsTextSizeAndBoldText() {
+        let font = { (typeSize: DynamicTypeSize, legibility: LegibilityWeight?) in
+            KitFont.uiFont(face: .inter, size: 14, weight: .regular, textStyle: .subheadline, typeSize: typeSize, legibility: legibility)
+        }
+        let large = font(.large, nil)
+
+        #expect(font(.large, nil) === large)
+        #expect(font(.xxxLarge, nil).pointSize > large.pointSize)
+        #expect(weightValue(of: font(.large, .bold)) == 600)
+        #expect((weightValue(of: font(.large, nil)) ?? 400) == 400)
+    }
+
     @Test
     func glyphIconFitsToDrawnBoxEvenWithTextStyle() {
         let swap = UIHostingController(

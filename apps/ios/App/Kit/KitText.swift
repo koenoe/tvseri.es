@@ -1,4 +1,5 @@
 import CoreText
+import Synchronization
 import SwiftUI
 import UIKit
 
@@ -14,9 +15,18 @@ extension View {
     /// Type, the web's line height and tracking, and Bold Text honoured.
     /// `weight` replaces the token's own where the web does (labels at 500).
     /// `lineHeight` replaces the token's line box where the web sets its own
-    /// (`text-caption/none`, `leading-5`), scaling with it.
-    func kitFont(_ token: KitFont, weight: Font.Weight? = nil, lineHeight: CGFloat? = nil) -> some View {
-        modifier(KitText(token: token, weight: weight, lineHeight: lineHeight))
+    /// (`text-caption/none`, `leading-5`), scaling with it. `size` and
+    /// `tracking` (em) replace the token's where the web sets an arbitrary
+    /// value (`text-[15px]`, `tracking-[-0.03em]`); the token keeps its
+    /// face and text style.
+    func kitFont(
+        _ token: KitFont,
+        weight: Font.Weight? = nil,
+        size: CGFloat? = nil,
+        lineHeight: CGFloat? = nil,
+        tracking: CGFloat? = nil
+    ) -> some View {
+        modifier(KitText(token: token, weight: weight, size: size, lineHeight: lineHeight, tracking: tracking))
     }
 }
 
@@ -24,8 +34,36 @@ extension KitFont {
     /// Builds a real variable-axis `UIFont` for Inter (`wght` + `opsz`) or the
     /// static Plus Jakarta Sans display face, scaled for Dynamic Type. Driving
     /// `kCTFontVariationAttribute` directly ensures SwiftUI never drops custom
-    /// variable weights back to Regular 400 on iOS.
+    /// variable weights back to Regular 400 on iOS. Built once per key: the
+    /// key holds the Dynamic Type size and Bold Text, so a change to either
+    /// builds the new font.
     static func uiFont(
+        face: Face,
+        size: CGFloat,
+        weight: Font.Weight,
+        textStyle: Font.TextStyle?,
+        typeSize: DynamicTypeSize,
+        legibility: LegibilityWeight?
+    ) -> UIFont {
+        let key = FontKey(face: face, size: size, weight: weight, textStyle: textStyle, typeSize: typeSize, legibility: legibility)
+        if let cached = fonts.withLock({ $0[key] }) { return cached }
+        let font = makeUIFont(face: face, size: size, weight: weight, textStyle: textStyle, typeSize: typeSize, legibility: legibility)
+        fonts.withLock { $0[key] = font }
+        return font
+    }
+
+    private struct FontKey: Hashable {
+        let face: Face
+        let size: CGFloat
+        let weight: Font.Weight
+        let textStyle: Font.TextStyle?
+        let typeSize: DynamicTypeSize
+        let legibility: LegibilityWeight?
+    }
+
+    private static let fonts = Mutex<[FontKey: UIFont]>([:])
+
+    private static func makeUIFont(
         face: Face,
         size: CGFloat,
         weight: Font.Weight,
@@ -73,38 +111,87 @@ extension KitFont {
 private struct KitText: ViewModifier {
     let token: KitFont
     let weight: Font.Weight?
+    let size: CGFloat?
     let lineHeight: CGFloat?
+    let tracking: CGFloat?
 
     @Environment(\.kitWide) private var wide
     @Environment(\.legibilityWeight) private var legibility
     @Environment(\.dynamicTypeSize) private var typeSize
 
     func body(content: Content) -> some View {
-        let spec = token.spec(wide: wide)
-        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
-        let metrics = UIFontMetrics(forTextStyle: spec.textStyle.uiKit)
-        let resolvedFont = KitFont.uiFont(
-            face: spec.face,
-            size: spec.size,
-            weight: weight ?? spec.weight,
-            textStyle: spec.textStyle,
-            typeSize: typeSize,
-            legibility: legibility
+        let style = Style.resolve(
+            Style.Key(
+                token: token,
+                wide: wide,
+                weight: weight,
+                size: size,
+                lineHeight: lineHeight,
+                tracking: tracking,
+                typeSize: typeSize,
+                legibility: legibility
+            )
         )
-        // The web's line box (CSS line-height): the leading is split above
-        // and below every line, so one line of `body` is 28 tall as on the
-        // boards, not the face's own 19; between lines it's line spacing.
-        // Jakarta's display face is taller than its 48 line: as in CSS, the
-        // box is the line height and the glyphs overhang it (a negative
-        // half-leading; line spacing can't go below 0).
-        let targetLineHeight = metrics.scaledValue(for: lineHeight ?? spec.lineHeight, compatibleWith: traits)
-        let tracking = spec.tracking * metrics.scaledValue(for: spec.size, compatibleWith: traits)
-        let leading = targetLineHeight - resolvedFont.lineHeight
         content
-            .font(Font(resolvedFont))
-            .tracking(tracking)
-            .lineSpacing(max(0, leading))
-            .padding(.vertical, leading / 2)
+            .font(style.font)
+            .tracking(style.tracking)
+            .lineSpacing(max(0, style.leading))
+            .padding(.vertical, style.leading / 2)
+    }
+
+    /// One token's font and line box at one width, text size and Bold Text,
+    /// worked out once: `body` runs on every redraw of every text.
+    private struct Style: Sendable {
+        struct Key: Hashable {
+            let token: KitFont
+            let wide: Bool
+            let weight: Font.Weight?
+            let size: CGFloat?
+            let lineHeight: CGFloat?
+            let tracking: CGFloat?
+            let typeSize: DynamicTypeSize
+            let legibility: LegibilityWeight?
+        }
+
+        let font: Font
+        let tracking: CGFloat
+        let leading: CGFloat
+
+        private static let cache = Mutex<[Key: Style]>([:])
+
+        static func resolve(_ key: Key) -> Style {
+            if let cached = cache.withLock({ $0[key] }) { return cached }
+            let style = make(key)
+            cache.withLock { $0[key] = style }
+            return style
+        }
+
+        private static func make(_ key: Key) -> Style {
+            let spec = key.token.spec(wide: key.wide)
+            let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(key.typeSize))
+            let metrics = UIFontMetrics(forTextStyle: spec.textStyle.uiKit)
+            let size = key.size ?? spec.size
+            let resolvedFont = KitFont.uiFont(
+                face: spec.face,
+                size: size,
+                weight: key.weight ?? spec.weight,
+                textStyle: spec.textStyle,
+                typeSize: key.typeSize,
+                legibility: key.legibility
+            )
+            // The web's line box (CSS line-height): the leading is split above
+            // and below every line, so one line of `body` is 28 tall as on the
+            // boards, not the face's own 19; between lines it's line spacing.
+            // Jakarta's display face is taller than its 48 line: as in CSS, the
+            // box is the line height and the glyphs overhang it (a negative
+            // half-leading; line spacing can't go below 0).
+            let targetLineHeight = metrics.scaledValue(for: key.lineHeight ?? spec.lineHeight, compatibleWith: traits)
+            return Style(
+                font: Font(resolvedFont),
+                tracking: (key.tracking ?? spec.tracking) * metrics.scaledValue(for: size, compatibleWith: traits),
+                leading: targetLineHeight - resolvedFont.lineHeight
+            )
+        }
     }
 }
 

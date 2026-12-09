@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// The description (the web's `ReadMoreText` in the hero): three lines in
-/// every pose, five at the accessibility text sizes (`synopsis`, 16/22 on
-/// phones and 16/28 open wide), with Read more under them when the words
+/// every pose, five at the accessibility text sizes (`synopsis`, 14/22 at
+/// white/85 on phones and 16/28 at white/80 open wide, the web's
+/// `HERO_DESCRIPTION_TEXT`), with Read more under them when the words
 /// don't fit. Truncation is measured synchronously inside `HeroDescriptionLayout`
 /// so "Read more" never pops in a frame late and shifts the hero.
 struct HeroDescription: View {
@@ -10,6 +11,7 @@ struct HeroDescription: View {
     let onReadMore: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.kitWide) private var wide
     @State private var clampedHeight: CGFloat = 0
     @State private var fullHeight: CGFloat = 0
 
@@ -22,7 +24,7 @@ struct HeroDescription: View {
         HeroDescriptionLayout {
             Text(text)
                 .kitFont(.synopsis)
-                .foregroundStyle(.white.opacity(0.8))
+                .foregroundStyle(.white.opacity(wide ? 0.8 : 0.85))
                 .lineLimit(lines)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { clampedHeight = $0 }
 

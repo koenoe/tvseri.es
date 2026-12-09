@@ -8,6 +8,8 @@ struct MetaItem: View {
     let glyph: Glyph?
     var color: Color = .white.opacity(0.6)
     var weight: Font.Weight? = nil
+    /// The web's own line box where a place sets one (the countdown's 18).
+    var lineHeight: CGFloat? = nil
 
     var body: some View {
         HStack(spacing: Spacing.iconGap) {
@@ -18,7 +20,7 @@ struct MetaItem: View {
                     .accessibilityHidden(true)
             }
             Text(text)
-                .kitFont(.meta, weight: weight)
+                .kitFont(.meta, weight: weight, lineHeight: lineHeight)
                 .lineLimit(1)
         }
         .foregroundStyle(color)

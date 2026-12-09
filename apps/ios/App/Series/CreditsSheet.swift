@@ -217,7 +217,8 @@ private struct PeopleSection: View {
 }
 
 /// A person row: 44 pt face closed/tall, 56 pt open wide, subtle 1 pt white/10
-/// rim, `tileTitle` white name and `caption` (`meta` open wide) white/60 role.
+/// rim, the web's `SHEET_FACE` type: a white 14/20 name (15/22 open wide) and
+/// a white/60 12/16 role (13/18 open wide).
 private struct PersonRow: View {
     let person: Person
     let wide: Bool
@@ -230,11 +231,11 @@ private struct PersonRow: View {
                 .overlay(Circle().strokeBorder(.white.opacity(0.1), lineWidth: 1))
             VStack(alignment: .leading, spacing: Spacing.s2) {
                 Text(person.name)
-                    .kitFont(.tileTitle)
+                    .kitFont(.tileTitle, size: wide ? 15 : nil, lineHeight: wide ? 22 : nil)
                     .foregroundStyle(.white)
                 if !person.role.isEmpty {
                     Text(person.role)
-                        .kitFont(wide ? .meta : .caption)
+                        .kitFont(wide ? .meta : .caption, lineHeight: wide ? 18 : 16)
                         .foregroundStyle(.white.opacity(0.6))
                 }
             }

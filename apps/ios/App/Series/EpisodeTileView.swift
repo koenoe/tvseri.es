@@ -31,10 +31,11 @@ struct EpisodeTileView: View {
                 if upcoming {
                     Countdown(airDate: episode.airDate)
                 }
-                EpisodeTitle(code: episode.shortCode, title: episode.title)
+                // The web's `TileTitle`: body 600 (16 / 28) on a wall tile.
+                EpisodeTitle(code: episode.shortCode, title: episode.title, token: .body, weight: .semibold)
                 if !upcoming, !episode.description.isEmpty {
                     Text(episode.description)
-                        .kitFont(.meta)
+                        .kitFont(.bodySm)
                         .foregroundStyle(.white.opacity(0.8))
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
@@ -56,21 +57,31 @@ struct EpisodeTileView: View {
     }
 }
 
-/// "Fri · in 7 days" in pink-light, 13 pt semibold, with the calendar icon
-/// (the web's `UpcomingTile`).
+/// "Fri · in 7 days" in pink-light, 13 pt semibold on an 18 line, with the
+/// calendar icon (the web's `UpcomingTile`).
 private struct Countdown: View {
     let airDate: String
 
     var body: some View {
-        MetaItem(text: RelativeDate.countdown(airDate: airDate, now: .now), glyph: .calendar13, color: .pinkLight, weight: .semibold)
+        MetaItem(
+            text: RelativeDate.countdown(airDate: airDate, now: .now),
+            glyph: .calendar13,
+            color: .pinkLight,
+            weight: .semibold,
+            lineHeight: 18
+        )
     }
 }
 
-/// "E02  Blind Rooster" on one line: the code in `tileTitle` white/60, the
-/// title white, 8 apart, the title giving way with an ellipsis.
+/// "E02  Blind Rooster" on one line: the code white/60, the title white, 8
+/// apart, the title giving way with an ellipsis. `tileTitle` (14 semibold)
+/// in the compact rows, as the web's `WallCompact`; a wall tile passes its
+/// larger type.
 struct EpisodeTitle: View {
     let code: String
     let title: String
+    var token: KitFont = .tileTitle
+    var weight: Font.Weight? = nil
 
     var body: some View {
         HStack(spacing: Spacing.s8) {
@@ -80,7 +91,7 @@ struct EpisodeTitle: View {
             Text(title)
                 .foregroundStyle(.white)
         }
-        .kitFont(.tileTitle)
+        .kitFont(token, weight: weight)
         .lineLimit(1)
     }
 }

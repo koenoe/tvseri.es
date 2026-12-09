@@ -392,6 +392,7 @@ public final class HomeViewer {
         let suppressed = baseWatched.union(baseInProgress).union(baseStarted).union(promptAnsweredIds).sorted()
         let nextHint = HomeSlotHint(
             topSlot: topSlot,
+            continueCount: min(me.continueWatching?.items.count ?? 0, 4),
             // 4 stands for "4 and more" (the web's `data-home-week="4+"`): a
             // phone's ghost then holds the "N more" pill's place.
             thisWeekCount: min(me.thisWeek.count, 4),

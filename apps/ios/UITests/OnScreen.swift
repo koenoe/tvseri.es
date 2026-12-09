@@ -16,18 +16,41 @@ extension XCUIElement {
         return app.windows.firstMatch.frame.contains(frame)
     }
 
-    /// Swipes `app` up until the element is on screen, at most `swipes` times.
+    /// Scrolls `app` until the element's whole frame is in the window, at
+    /// most `steps` drags, and says whether it is.
+    ///
+    /// Each drag moves the element's middle towards the window's (at most
+    /// half a window at a time) and holds before lifting, so the page never
+    /// glides on: a fling (`swipeUp`) carried a tile that started just below
+    /// the fold past the top before it settled, and the next fling only took
+    /// it further away. The drag runs down the leading margin, clear of the
+    /// rows' tiles and the side bar.
     @MainActor
     @discardableResult
-    func swipeOnScreen(in app: XCUIApplication, swipes: Int = 5) -> Bool {
-        for _ in 0..<swipes where !isOnScreen(in: app) {
-            app.swipeUp()
+    func scrollOnScreen(in app: XCUIApplication, steps: Int = 10) -> Bool {
+        let window = app.windows.firstMatch.frame
+        let reach = window.height / 2
+        for _ in 0..<steps where !isOnScreen(in: app) {
+            // Not built yet (a lazy row further down): scroll on by the most.
+            let distance = exists && !frame.isEmpty ? frame.midY - window.midY : reach
+            let step = min(max(distance, -reach), reach)
+            let origin = app.coordinate(withNormalizedOffset: .zero)
+            let start = origin.withOffset(CGVector(dx: 16, dy: window.height / 2 + step / 2))
+            let end = origin.withOffset(CGVector(dx: 16, dy: window.height / 2 - step / 2))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .default, thenHoldForDuration: 0.3)
+            settle()
         }
-        settle()
         return isOnScreen(in: app)
     }
 
-    /// Waits for a swipe's momentum to end: a touch on a row still gliding
+    /// The element's frame against the window's, for a failure message.
+    @MainActor
+    func placement(in app: XCUIApplication) -> String {
+        let window = app.windows.firstMatch.frame
+        return exists ? "frame \(frame) in window \(window)" : "not in the tree (window \(window))"
+    }
+
+    /// Waits for the page to stop moving: a touch on a row still gliding
     /// only stops it.
     @MainActor
     func settle() {

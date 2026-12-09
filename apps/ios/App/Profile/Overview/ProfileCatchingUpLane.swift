@@ -16,7 +16,9 @@ struct ProfileCatchingUpLane: View {
     @Environment(\.pose) private var pose
 
     @State private var expanded = false
-    @State private var markedThroughBySeries: [Int: Int] = [:]
+    /// The episode each series was marked through here, not a chip index:
+    /// the reloaded lane's chips start after it, so none of them is lit.
+    @State private var marks = LaneMarks()
     @State private var busyIDs: Set<Int> = []
 
     var body: some View {
@@ -112,13 +114,14 @@ struct ProfileCatchingUpLane: View {
         let visibleCap = pose == .tall ? 4 : 3
         let chips = Array(item.chips.prefix(visibleCap))
         let hiddenOverflow = max(item.overflowCount, item.chips.count - chips.count)
-        let markedThrough = markedThroughBySeries[item.seriesId] ?? -1
+        let refs = chips.map { item.ref(of: $0) }
+        let anyMarked = refs.contains { marks.covers(item.seriesId, $0) }
         let isOut = item.runway?.kind == .outNow
 
         return HStack(spacing: Spacing.s8) {
             HStack(spacing: Spacing.s6) {
                 ForEach(Array(chips.enumerated()), id: \.element.id) { index, chip in
-                    let active = index <= markedThrough || (markedThrough < 0 && index == 0)
+                    let active = marks.covers(item.seriesId, refs[index]) || (!anyMarked && index == 0)
                     Button {
                         markThroughChip(item, throughIndex: index)
                     } label: {
@@ -178,10 +181,12 @@ struct ProfileCatchingUpLane: View {
     }
 
     private func nextUpLine(_ item: ProfileOverview.CatchingUpItem) -> some View {
-        let markedThrough = markedThroughBySeries[item.seriesId] ?? -1
-        let nextText: String = if markedThrough >= 0,
-            markedThrough + 1 < item.chips.count {
-            "\(item.chips[markedThrough + 1].code) · \(item.chips[markedThrough + 1].label)"
+        // The first chip after the ones marked here, while this answer still lists them.
+        let nextChip = marks.marked(item.seriesId).flatMap { last in
+            item.chips.first { item.ref(of: $0) > last }
+        }
+        let nextText: String = if let nextChip, item.chips.contains(where: { marks.covers(item.seriesId, item.ref(of: $0)) }) {
+            "\(nextChip.code) · \(nextChip.label)"
         } else if !item.nextTitle.isEmpty {
             "\(item.nextCode) \(item.nextTitle)"
         } else {
@@ -225,12 +230,12 @@ struct ProfileCatchingUpLane: View {
 
     private func markThroughChip(_ item: ProfileOverview.CatchingUpItem, throughIndex: Int) {
         guard !busyIDs.contains(item.seriesId), throughIndex < item.chips.count else { return }
-        let prior = markedThroughBySeries[item.seriesId]
+        let prior = marks.marked(item.seriesId)
         let slice = Array(item.chips.prefix(throughIndex + 1))
-        let refs = slice.map { Episode.Ref(seasonNumber: item.season, episodeNumber: $0.episode) }
-        let marks = refs.map { SeriesMarkCommand.EpisodeMarkItem(ref: $0, when: .now) }
+        let refs = slice.map { item.ref(of: $0) }
+        let episodeMarks = refs.map { SeriesMarkCommand.EpisodeMarkItem(ref: $0, when: .now) }
         busyIDs.insert(item.seriesId)
-        markedThroughBySeries[item.seriesId] = throughIndex
+        marks.set(item.seriesId, through: refs.last)
 
         let label = slice.last?.code ?? item.nextCode
         Task {
@@ -239,14 +244,10 @@ struct ProfileCatchingUpLane: View {
                 _ = try await model.applyMutation(
                     item.seriesId,
                     region: session.region,
-                    command: .markEpisodes(marks)
+                    command: .markEpisodes(episodeMarks)
                 )
                 toast.show("Watched \(item.title) up to \(label)", undoLabel: "Undo") {
-                    if let prior {
-                        markedThroughBySeries[item.seriesId] = prior
-                    } else {
-                        markedThroughBySeries.removeValue(forKey: item.seriesId)
-                    }
+                    marks.set(item.seriesId, through: prior)
                     _ = try? await model.applyMutation(
                         item.seriesId,
                         region: session.region,
@@ -254,13 +255,15 @@ struct ProfileCatchingUpLane: View {
                     )
                 }
             } catch {
-                if let prior {
-                    markedThroughBySeries[item.seriesId] = prior
-                } else {
-                    markedThroughBySeries.removeValue(forKey: item.seriesId)
-                }
+                marks.set(item.seriesId, through: prior)
                 toast.show("Couldn’t mark \(item.title) watched.", isError: true)
             }
         }
+    }
+}
+
+private extension ProfileOverview.CatchingUpItem {
+    func ref(of chip: ProfileOverview.CatchingUpChip) -> Episode.Ref {
+        Episode.Ref(seasonNumber: season, episodeNumber: chip.episode)
     }
 }

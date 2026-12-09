@@ -16,12 +16,13 @@ struct ProfileAlmostDoneLane: View {
     @Environment(\.kitWide) private var kitWide
 
     @State private var expanded = false
-    @State private var watchedIDs: Set<Int> = []
+    /// Keyed by episode: after the reload, the series' next episode isn't watched.
+    @State private var marks = LaneMarks()
     @State private var busyIDs: Set<Int> = []
 
     var body: some View {
         let items = almostDone.items
-        let remaining = items.filter { !watchedIDs.contains($0.seriesId) }
+        let remaining = items.filter { !marks.covers($0.seriesId, $0.ref) }
         let limit = expanded ? items.count : 2
         let shown = Array(items.prefix(limit))
 
@@ -64,7 +65,7 @@ struct ProfileAlmostDoneLane: View {
             season: item.season,
             episode: item.episode
         )
-        let isWatched = watchedIDs.contains(item.seriesId)
+        let isWatched = marks.covers(item.seriesId, item.ref)
         let toGoText = "\(item.toGo) to go"
         let done = item.seasonDone + (isWatched ? 1 : 0)
 
@@ -129,14 +130,11 @@ struct ProfileAlmostDoneLane: View {
     private func toggleEpisodeWatched(_ item: ProfileOverview.AlmostDoneItem, currentlyWatched: Bool) {
         guard !busyIDs.contains(item.seriesId) else { return }
         busyIDs.insert(item.seriesId)
-        let ref = Episode.Ref(seasonNumber: item.season, episodeNumber: item.episode)
+        let ref = item.ref
+        let prior = marks.marked(item.seriesId)
         let markCmd: SeriesMarkCommand = .markEpisodes([.init(ref: ref, when: .now)])
         let unmarkCmd: SeriesMarkCommand = .unmarkEpisodes([ref])
-        if currentlyWatched {
-            watchedIDs.remove(item.seriesId)
-        } else {
-            watchedIDs.insert(item.seriesId)
-        }
+        marks.set(item.seriesId, through: currentlyWatched ? nil : ref)
 
         Task {
             defer { busyIDs.remove(item.seriesId) }
@@ -148,18 +146,18 @@ struct ProfileAlmostDoneLane: View {
                 )
                 if !currentlyWatched {
                     toast.show("Marked \(item.code) watched", undoLabel: "Undo") {
-                        watchedIDs.remove(item.seriesId)
+                        marks.set(item.seriesId, through: prior)
                         _ = try? await model.applyMutation(item.seriesId, region: session.region, command: unmarkCmd)
                     }
                 }
             } catch {
-                if currentlyWatched {
-                    watchedIDs.insert(item.seriesId)
-                } else {
-                    watchedIDs.remove(item.seriesId)
-                }
+                marks.set(item.seriesId, through: currentlyWatched ? ref : prior)
                 toast.show("Couldn’t update \(item.code).", isError: true)
             }
         }
     }
+}
+
+private extension ProfileOverview.AlmostDoneItem {
+    var ref: Episode.Ref { Episode.Ref(seasonNumber: season, episodeNumber: episode) }
 }

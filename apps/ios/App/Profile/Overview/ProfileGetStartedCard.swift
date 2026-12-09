@@ -258,27 +258,44 @@ struct ProfileGetStartedCard: View {
         }
     }
 
+    /// The web's "Seen it" (`markSeen`, `lib/marking/showActions.ts`): marks
+    /// what is open with no date, so this year's Stats and History stay
+    /// untouched, and never unmarks. It decides from the series' own state
+    /// first; Undo takes back only what this press marked, which the app
+    /// knows only when nothing was watched before it.
     private func markAlreadySeen(_ show: ProfileOverview.GetStarted.Show) {
         guard !seenSeriesIDs.contains(show.seriesId) else { return }
         seenSeriesIDs.insert(show.seriesId)
+        let region = session.region
         Task {
+            let prior = try? await model.load(.seriesMe(show.seriesId, region: region))
+            if prior?.allWatched == true {
+                toast.show(MarkingCopy.seenMessage)
+                return
+            }
             do {
                 _ = try await model.applyMutation(
                     show.seriesId,
-                    region: session.region,
-                    command: .markScope(seasonNumber: nil, when: .now)
+                    region: region,
+                    command: .markScope(seasonNumber: nil, when: .unknown)
                 )
-                toast.show("Marked \(show.title) watched", undoLabel: "Undo") {
-                    seenSeriesIDs.remove(show.seriesId)
-                    _ = try? await model.applyMutation(
-                        show.seriesId,
-                        region: session.region,
-                        command: .unmarkScope(seasonNumber: nil)
-                    )
-                }
             } catch {
                 seenSeriesIDs.remove(show.seriesId)
                 toast.show("Couldn’t mark \(show.title) watched.", isError: true)
+                return
+            }
+            let message = MarkingCopy.seenMessage(title: show.title)
+            guard let prior, prior.watchedCount == 0 else {
+                toast.show(message)
+                return
+            }
+            toast.show(message, undoLabel: "Undo") {
+                seenSeriesIDs.remove(show.seriesId)
+                _ = try? await model.applyMutation(
+                    show.seriesId,
+                    region: region,
+                    command: .unmarkScope(seasonNumber: nil)
+                )
             }
         }
     }

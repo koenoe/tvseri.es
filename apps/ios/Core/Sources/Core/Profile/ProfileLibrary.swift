@@ -2,7 +2,7 @@ import Foundation
 
 /// `GET /api/app/u/[username]/library`: Library shelf grid, counts, sorts,
 /// filters, A-Z index, empty-state suggestions, and bulk actions.
-public struct ProfileLibrary: Decodable, Sendable, Equatable {
+public struct ProfileLibrary: Sendable, Equatable {
     public enum Shelf: String, OpenEnum, CaseIterable, Hashable {
         case watching
         case upToDate = "up-to-date"
@@ -181,7 +181,9 @@ public struct ProfileLibrary: Decodable, Sendable, Equatable {
 
     public var before: Int
     public var bulkAction: BulkAction?
-    public var counts: Counts
+    /// nil: the shelf counts didn't decode; the chips show without counts,
+    /// as the web's do when its summary read fails.
+    public var counts: Counts?
     public var defaultShelf: Shelf
     public var description: String
     public var earlierLabel: String?
@@ -205,6 +207,47 @@ public struct ProfileLibrary: Decodable, Sendable, Equatable {
     public var visitorFilters: VisitorFilters?
     public var watchingFilters: WatchingFilters?
     public var withFilter: WithFilter?
+}
+
+extension ProfileLibrary: Decodable {
+    private enum CodingKeys: String, CodingKey {
+        case before, bulkAction, counts, defaultShelf, description, earlierLabel, empty, episodesCount, filter,
+             finishedCount, fromLetter, isOwner, items, letters, nextCursor, prevCursor, q, shelf, sort, sorts,
+             title, total, username, visitorFilters, watchingFilters, withFilter
+    }
+
+    /// The page and its query are the frame and decode strictly; every other
+    /// part on its own (`section`), and a tile that doesn't decode is skipped,
+    /// so one bad field never blanks the shelf.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        before = try c.decode(Int.self, forKey: .before)
+        defaultShelf = try c.decode(Shelf.self, forKey: .defaultShelf)
+        description = try c.decode(String.self, forKey: .description)
+        earlierLabel = try c.decodeIfPresent(String.self, forKey: .earlierLabel)
+        episodesCount = try c.decode(Int.self, forKey: .episodesCount)
+        filter = try c.decodeIfPresent(WatchingFilter.self, forKey: .filter)
+        finishedCount = try c.decode(Int.self, forKey: .finishedCount)
+        fromLetter = try c.decodeIfPresent(String.self, forKey: .fromLetter)
+        isOwner = try c.decode(Bool.self, forKey: .isOwner)
+        nextCursor = try c.decodeIfPresent(String.self, forKey: .nextCursor)
+        prevCursor = try c.decodeIfPresent(String.self, forKey: .prevCursor)
+        q = try c.decode(String.self, forKey: .q)
+        shelf = try c.decode(Shelf.self, forKey: .shelf)
+        sort = try c.decode(String.self, forKey: .sort)
+        title = try c.decode(String.self, forKey: .title)
+        total = try c.decode(Int.self, forKey: .total)
+        username = try c.decode(String.self, forKey: .username)
+        withFilter = try c.decodeIfPresent(WithFilter.self, forKey: .withFilter)
+        items = c.lossySection([Tile].self, forKey: .items) ?? []
+        letters = c.lossySection([String].self, forKey: .letters) ?? []
+        sorts = c.lossySection([SortOption].self, forKey: .sorts) ?? []
+        counts = c.section(Counts.self, forKey: .counts)
+        bulkAction = c.section(BulkAction.self, forKey: .bulkAction)
+        empty = c.section(EmptyState.self, forKey: .empty)
+        visitorFilters = c.section(VisitorFilters.self, forKey: .visitorFilters)
+        watchingFilters = c.section(WatchingFilters.self, forKey: .watchingFilters)
+    }
 }
 
 /// `POST /api/app/me/library/bulk` response payload.

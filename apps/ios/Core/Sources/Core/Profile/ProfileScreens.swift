@@ -4,7 +4,7 @@ extension Screen where Value == ProfileOverview {
     /// Personal or visitor profile Overview screen (`GET /api/app/u/[username]/overview`).
     public static func profileOverview(
         username: String,
-        region: String = Locale.current.region?.identifier ?? "GB"
+        region: String = Locale.appRegion
     ) -> Screen<ProfileOverview> {
         let handle = normalizedHandle(username)
         let code = region.uppercased()

@@ -1,7 +1,7 @@
 import Foundation
 
 /// `GET /api/app/u/[username]/stats/[year]`: Public yearly Stats page payload.
-public struct ProfileStats: Decodable, Sendable, Equatable {
+public struct ProfileStats: Sendable, Equatable {
     public struct YearSummary: Decodable, Sendable, Equatable, Identifiable {
         public var id: Int { year }
         public var episodeCount: Int
@@ -56,7 +56,8 @@ public struct ProfileStats: Decodable, Sendable, Equatable {
         public var slug: String
         public var status: Status
         public var title: String
-        public var totalMinutes: Int
+        /// Fractional runtimes add up to fractional minutes.
+        public var totalMinutes: Double
     }
 
     public struct Moment: Decodable, Sendable, Equatable {
@@ -242,24 +243,61 @@ public struct ProfileStats: Decodable, Sendable, Equatable {
         public var weekdays: [Int]
     }
 
+    // Each section decodes on its own (`section`): nil is one this build
+    // couldn't read, drawn as its failed block. `biggestNight` and
+    // `newOrBack` are nil by design too, so a failed one just hides.
     public var biggestNight: BiggestNight?
-    public var countries: Countries
+    public var countries: Countries?
     public var empty: Bool
-    public var everyDay: EveryDay
-    public var finished: Finished
-    public var firstAndLast: FirstAndLast
-    public var genres: [GenreRow]
-    public var glance: Glance
+    public var everyDay: EveryDay?
+    public var finished: Finished?
+    public var firstAndLast: FirstAndLast?
+    public var genres: [GenreRow]?
+    public var glance: Glance?
     public var hasShareCard: Bool
+    /// The page's frame (with `year`): the parts that fail the whole answer.
     public var identity: ProfileIdentity
     public var isCurrentYear: Bool
     public var latestNonEmptyYear: Int?
     public var newOrBack: NewOrBack?
-    public var popularUnwatched: [PopularUnwatched]
-    public var services: Services
+    public var popularUnwatched: [PopularUnwatched]?
+    public var services: Services?
     public var shareCardPath: String?
-    public var shows: Shows
-    public var when: When
+    public var shows: Shows?
+    public var when: When?
     public var year: Int
+    /// The year picker's years; a year that doesn't decode is skipped.
     public var years: [YearSummary]
+}
+
+extension ProfileStats: Decodable {
+    private enum CodingKeys: String, CodingKey {
+        case biggestNight, countries, empty, everyDay, finished, firstAndLast, genres, glance, hasShareCard,
+             identity, isCurrentYear, latestNonEmptyYear, newOrBack, popularUnwatched, services, shareCardPath,
+             shows, when, year, years
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        identity = try c.decode(ProfileIdentity.self, forKey: .identity)
+        year = try c.decode(Int.self, forKey: .year)
+        isCurrentYear = try c.decode(Bool.self, forKey: .isCurrentYear)
+        empty = c.section(Bool.self, forKey: .empty) ?? false
+        hasShareCard = c.section(Bool.self, forKey: .hasShareCard) ?? false
+        shareCardPath = c.section(String.self, forKey: .shareCardPath)
+        latestNonEmptyYear = c.section(Int.self, forKey: .latestNonEmptyYear)
+        years = c.lossySection([YearSummary].self, forKey: .years) ?? []
+        biggestNight = c.section(BiggestNight.self, forKey: .biggestNight)
+        countries = c.section(Countries.self, forKey: .countries)
+        everyDay = c.section(EveryDay.self, forKey: .everyDay)
+        finished = c.section(Finished.self, forKey: .finished)
+        firstAndLast = c.section(FirstAndLast.self, forKey: .firstAndLast)
+        genres = c.lossySection([GenreRow].self, forKey: .genres)
+        glance = c.section(Glance.self, forKey: .glance)
+        newOrBack = c.section(NewOrBack.self, forKey: .newOrBack)
+        popularUnwatched = c.lossySection([PopularUnwatched].self, forKey: .popularUnwatched)
+        services = c.section(Services.self, forKey: .services)
+        shows = c.section(Shows.self, forKey: .shows)
+        when = c.section(When.self, forKey: .when)
+    }
 }

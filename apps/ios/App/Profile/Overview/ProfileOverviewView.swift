@@ -33,25 +33,33 @@ struct ProfileOverviewView: View {
                     visitorMain(visitor: visitor, identity: overview.identity)
                 }
 
-                ProfileFavouritesSection(
-                    session: session,
-                    favourites: overview.favourites,
-                    isOwner: isOwner,
-                    isDayZero: isDayZero,
-                    username: overview.identity.username,
-                    toast: toast,
-                    onOpenFavourites: {
-                        onOpenLibrary(.favourites, isOwner ? nil : .new)
-                    },
-                    onOpenRemote: onOpenRemote
-                )
+                if let favourites = overview.favourites {
+                    ProfileFavouritesSection(
+                        session: session,
+                        favourites: favourites,
+                        isOwner: isOwner,
+                        isDayZero: isDayZero,
+                        username: overview.identity.username,
+                        toast: toast,
+                        onOpenFavourites: {
+                            onOpenLibrary(.favourites, isOwner ? nil : .new)
+                        },
+                        onOpenRemote: onOpenRemote
+                    )
+                } else {
+                    failed("Favourites")
+                }
 
-                ProfileRecentlyWatchedSection(
-                    stacks: overview.recentlyWatched,
-                    isOwner: isOwner,
-                    username: overview.identity.username,
-                    onOpenHistory: { onSelectSection(.history) }
-                )
+                if let recentlyWatched = overview.recentlyWatched {
+                    ProfileRecentlyWatchedSection(
+                        stacks: recentlyWatched,
+                        isOwner: isOwner,
+                        username: overview.identity.username,
+                        onOpenHistory: { onSelectSection(.history) }
+                    )
+                } else {
+                    failed("Recently watched")
+                }
 
                 tailRow(overview: overview, isOwner: isOwner)
             }
@@ -71,81 +79,121 @@ struct ProfileOverviewView: View {
         }
     }
 
+    /// A part of the answer this build couldn't read: the web's failed block
+    /// in its place (`ProfileOverview`'s sections decode one by one).
+    private func failed(_ title: String) -> some View {
+        ProfileFailedBlock(title: title, minHeight: 120) {
+            Task { await session.loadOverview(model: model, force: true) }
+        }
+    }
+
     @ViewBuilder
     private func ownerMain(
         owner: ProfileOverview.Owner,
         isDayZero: Bool,
         sectionGap: CGFloat
     ) -> some View {
-        let hasUpNext = !owner.upNext.items.isEmpty
+        let hasUpNext = !(owner.upNext?.items.isEmpty ?? true)
 
         VStack(alignment: .leading, spacing: Spacing.s48) {
             if let getStarted = owner.getStarted {
                 ProfileGetStartedCard(session: session, getStarted: getStarted, toast: toast)
             }
 
-            ProfileOwnerUpNextSection(
-                upNext: owner.upNext,
-                onOpenRemote: onOpenRemote,
-                onOpenRemoteFromMenu: onOpenRemoteFromMenu,
-                onOpenHistory: onOpenHistory
-            )
+            if let upNext = owner.upNext {
+                ProfileOwnerUpNextSection(
+                    upNext: upNext,
+                    onOpenRemote: onOpenRemote,
+                    onOpenRemoteFromMenu: onOpenRemoteFromMenu,
+                    onOpenHistory: onOpenHistory
+                )
+            } else {
+                failed("Up next")
+            }
         }
 
         FoldPanes(stackSpacing: Spacing.s20) {
             VStack(alignment: .leading, spacing: Spacing.s20) {
-                ProfileAlmostDoneLane(
-                    session: session,
-                    almostDone: owner.almostDone,
-                    hasUpNext: hasUpNext,
-                    isDayZero: isDayZero,
-                    toast: toast,
-                    onAllInProgress: { onOpenLibrary(.watching, nil) }
-                )
+                if let almostDone = owner.almostDone {
+                    ProfileAlmostDoneLane(
+                        session: session,
+                        almostDone: almostDone,
+                        hasUpNext: hasUpNext,
+                        isDayZero: isDayZero,
+                        toast: toast,
+                        onAllInProgress: { onOpenLibrary(.watching, nil) }
+                    )
+                } else {
+                    failed("Almost done")
+                }
 
-                ProfileSeasonLedgerLane(
-                    session: session,
-                    ledger: owner.seasonLedger,
-                    isDayZero: isDayZero,
-                    toast: toast,
-                    onOpenHistory: onOpenHistory
-                )
+                if let ledger = owner.seasonLedger {
+                    ProfileSeasonLedgerLane(
+                        session: session,
+                        ledger: ledger,
+                        isDayZero: isDayZero,
+                        toast: toast,
+                        onOpenHistory: onOpenHistory
+                    )
+                } else {
+                    failed("Season ledger")
+                }
 
-                ProfilePausedLane(
-                    session: session,
-                    items: owner.paused.items,
-                    isDayZero: isDayZero,
-                    toast: toast
-                )
+                if let paused = owner.paused {
+                    ProfilePausedLane(
+                        session: session,
+                        items: paused.items,
+                        isDayZero: isDayZero,
+                        toast: toast
+                    )
+                } else {
+                    failed("Paused")
+                }
             }
         } trailing: {
             VStack(alignment: .leading, spacing: Spacing.s20) {
-                ProfileOutNowLane(
-                    session: session,
-                    outNow: owner.outNow,
-                    toast: toast,
-                    onOpenRemote: onOpenRemote
-                )
+                if let outNow = owner.outNow {
+                    ProfileOutNowLane(
+                        session: session,
+                        outNow: outNow,
+                        toast: toast,
+                        onOpenRemote: onOpenRemote
+                    )
+                } else {
+                    failed("Out now")
+                }
 
-                ProfileCatchingUpLane(
-                    session: session,
-                    catchingUp: owner.catchingUp,
-                    isDayZero: isDayZero,
-                    toast: toast,
-                    onOpenRemote: onOpenRemote
-                )
+                if let catchingUp = owner.catchingUp {
+                    ProfileCatchingUpLane(
+                        session: session,
+                        catchingUp: catchingUp,
+                        isDayZero: isDayZero,
+                        toast: toast,
+                        onOpenRemote: onOpenRemote
+                    )
+                } else {
+                    failed("Catching up")
+                }
 
-                ProfileComingUpLane(comingUp: owner.comingUp) {
-                    onSelectSection(.calendar)
+                if let comingUp = owner.comingUp {
+                    ProfileComingUpLane(comingUp: comingUp) {
+                        onSelectSection(.calendar)
+                    }
+                } else {
+                    failed("Coming up")
                 }
             }
         }
 
-        ProfileFromCircleSection(
-            circle: owner.circle,
-            isDayZero: isDayZero,
-            onOpenRemote: onOpenRemote
-        )
+        if let circle = owner.circle {
+            ProfileFromCircleSection(
+                circle: circle,
+                isDayZero: isDayZero,
+                onOpenRemote: onOpenRemote
+            )
+        } else {
+            failed("From your circle")
+        }
     }
 
     @ViewBuilder
@@ -170,23 +218,35 @@ struct ProfileOverviewView: View {
         )
 
         FoldPanes(stackSpacing: Spacing.s20) {
-            ProfileBothWatchLane(
-                bothWatch: visitor.bothWatch,
-                matchLevel: visitor.match?.level,
-                onAllShared: { onOpenLibrary(.all, .shared) }
-            )
+            if let bothWatch = visitor.bothWatch {
+                ProfileBothWatchLane(
+                    bothWatch: bothWatch,
+                    matchLevel: visitor.match?.level,
+                    onAllShared: { onOpenLibrary(.all, .shared) }
+                )
+            } else {
+                failed("You both watch")
+            }
         } trailing: {
             VStack(alignment: .leading, spacing: Spacing.s20) {
-                ProfileAlsoWatchingLane(
-                    session: session,
-                    alsoWatching: visitor.alsoWatching,
-                    username: identity.username,
-                    hasWatchingNow: visitor.watchingNow != nil,
-                    toast: toast,
-                    onAllInProgress: { onOpenLibrary(.watching, nil) }
-                )
+                if let alsoWatching = visitor.alsoWatching {
+                    ProfileAlsoWatchingLane(
+                        session: session,
+                        alsoWatching: alsoWatching,
+                        username: identity.username,
+                        hasWatchingNow: visitor.watchingNow != nil,
+                        toast: toast,
+                        onAllInProgress: { onOpenLibrary(.watching, nil) }
+                    )
+                } else {
+                    failed("Also watching")
+                }
 
-                ProfileTasteSplitLane(tasteSplit: visitor.tasteSplit)
+                if let tasteSplit = visitor.tasteSplit {
+                    ProfileTasteSplitLane(tasteSplit: tasteSplit)
+                } else {
+                    failed("Where your tastes split")
+                }
             }
         }
     }
@@ -195,17 +255,25 @@ struct ProfileOverviewView: View {
     private func tailRow(overview: ProfileOverview, isOwner: Bool) -> some View {
         FoldPanes(stackSpacing: Spacing.s32) {
             if let owner = overview.owner {
-                ProfilePickOneSection(
-                    pickOne: owner.pickOne,
-                    region: session.region,
-                    toast: toast,
-                    onOpenWatchlist: { onOpenLibrary(.watchlist, nil) }
-                )
+                if let pickOne = owner.pickOne {
+                    ProfilePickOneSection(
+                        pickOne: pickOne,
+                        region: session.region,
+                        toast: toast,
+                        onOpenWatchlist: { onOpenLibrary(.watchlist, nil) }
+                    )
+                } else {
+                    failed("Pick one")
+                }
             } else if let visitor = overview.visitor {
-                ProfileVisitorWatchlistSection(
-                    watchlist: visitor.watchlist,
-                    onOpenWatchlist: { onOpenLibrary(.watchlist, nil) }
-                )
+                if let watchlist = visitor.watchlist {
+                    ProfileVisitorWatchlistSection(
+                        watchlist: watchlist,
+                        onOpenWatchlist: { onOpenLibrary(.watchlist, nil) }
+                    )
+                } else {
+                    failed("Watchlist")
+                }
             }
         } trailing: {
             if let yearSoFar = overview.yearSoFar {

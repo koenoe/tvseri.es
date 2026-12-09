@@ -335,7 +335,7 @@ struct ProfileOverlayHost: ViewModifier {
 
     @ViewBuilder
     private func statsYearsSheetView(asSheet: Bool) -> some View {
-        if let stats = session.stats {
+        if let stats = session.anyStats {
             ProfileStatsYearsSheet(
                 years: stats.years,
                 selectedYear: session.selectedStatsYear,

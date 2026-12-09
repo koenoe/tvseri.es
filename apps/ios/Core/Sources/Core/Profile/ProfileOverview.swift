@@ -23,7 +23,7 @@ public struct ProfileWatchProvidersResult: Decodable, Sendable, Equatable {
 }
 
 /// `GET /api/app/u/[username]/overview`: Complete owner or visitor Overview page.
-public struct ProfileOverview: Decodable, Sendable, Equatable {
+public struct ProfileOverview: Sendable, Equatable {
     public struct Favourites: Decodable, Sendable, Equatable {
         public var items: [FavouriteSlice]
         public var suggestions: [FavouriteSlice]
@@ -48,7 +48,8 @@ public struct ProfileOverview: Decodable, Sendable, Equatable {
         public var id: String { "\(season)-\(episode)-\(watchedAt ?? 0)" }
         public var code: String
         public var episode: Int
-        public var runtime: Int
+        /// Minutes; a Double, as a runtime can arrive fractional (66.2 took Home down on 7 Dec).
+        public var runtime: Double
         public var season: Int
         public var watchedAt: Double?
     }
@@ -220,7 +221,8 @@ public struct ProfileOverview: Decodable, Sendable, Equatable {
         public var code: String
         public var episode: Int
         public var label: String
-        public var runtime: Int?
+        /// Minutes; fractional runtimes decode.
+        public var runtime: Double?
     }
 
     public struct CatchingUpRunway: Decodable, Sendable, Equatable {
@@ -339,17 +341,20 @@ public struct ProfileOverview: Decodable, Sendable, Equatable {
         public var watchlistCount: Int
     }
 
-    public struct Owner: Decodable, Sendable, Equatable {
-        public var almostDone: AlmostDone
-        public var catchingUp: CatchingUp
-        public var circle: Circle
-        public var comingUp: ComingUp
+    /// The owner's lanes, each decoded on its own (`section`): nil is a lane
+    /// this build couldn't read, drawn as its failed block. `getStarted` is
+    /// nil by design once it's done, so a failed one just hides.
+    public struct Owner: Sendable, Equatable {
+        public var almostDone: AlmostDone?
+        public var catchingUp: CatchingUp?
+        public var circle: Circle?
+        public var comingUp: ComingUp?
         public var getStarted: GetStarted?
-        public var outNow: OutNow
-        public var paused: Paused
-        public var pickOne: PickOne
-        public var seasonLedger: SeasonLedger
-        public var upNext: UpNext
+        public var outNow: OutNow?
+        public var paused: Paused?
+        public var pickOne: PickOne?
+        public var seasonLedger: SeasonLedger?
+        public var upNext: UpNext?
     }
 
     public struct AlsoWatchingItem: Decodable, Sendable, Equatable, Identifiable {
@@ -472,19 +477,77 @@ public struct ProfileOverview: Decodable, Sendable, Equatable {
         public var posters: [WatchlistPoster]
     }
 
-    public struct Visitor: Decodable, Sendable, Equatable {
-        public var alsoWatching: AlsoWatching
-        public var bothWatch: BothWatch
+    /// A visitor's lanes, each decoded on its own like `Owner`'s; `match`
+    /// and `watchingNow` are nil by design too, so a failed one hides.
+    public struct Visitor: Sendable, Equatable {
+        public var alsoWatching: AlsoWatching?
+        public var bothWatch: BothWatch?
         public var match: Match?
-        public var tasteSplit: TasteSplit
+        public var tasteSplit: TasteSplit?
         public var watchingNow: WatchingNow?
-        public var watchlist: Watchlist
+        public var watchlist: Watchlist?
     }
 
-    public var favourites: Favourites
+    /// nil: Favourites didn't decode (its failed block shows).
+    public var favourites: Favourites?
+    /// The page's frame: the one part that fails the whole answer.
     public var identity: ProfileIdentity
     public var owner: Owner?
-    public var recentlyWatched: [RecentStack]
+    /// nil: the list didn't decode; a stack that doesn't is skipped.
+    public var recentlyWatched: [RecentStack]?
     public var visitor: Visitor?
+    /// nil by design (no year yet) or when it didn't decode: either hides.
     public var yearSoFar: YearSoFar?
+}
+
+extension ProfileOverview: Decodable {
+    private enum CodingKeys: String, CodingKey {
+        case favourites, identity, owner, recentlyWatched, visitor, yearSoFar
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        identity = try c.decode(ProfileIdentity.self, forKey: .identity)
+        favourites = c.section(Favourites.self, forKey: .favourites)
+        owner = c.section(Owner.self, forKey: .owner)
+        recentlyWatched = c.lossySection([RecentStack].self, forKey: .recentlyWatched)
+        visitor = c.section(Visitor.self, forKey: .visitor)
+        yearSoFar = c.section(YearSoFar.self, forKey: .yearSoFar)
+    }
+}
+
+extension ProfileOverview.Owner: Decodable {
+    private enum CodingKeys: String, CodingKey {
+        case almostDone, catchingUp, circle, comingUp, getStarted, outNow, paused, pickOne, seasonLedger, upNext
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        almostDone = c.section(ProfileOverview.AlmostDone.self, forKey: .almostDone)
+        catchingUp = c.section(ProfileOverview.CatchingUp.self, forKey: .catchingUp)
+        circle = c.section(ProfileOverview.Circle.self, forKey: .circle)
+        comingUp = c.section(ProfileOverview.ComingUp.self, forKey: .comingUp)
+        getStarted = c.section(ProfileOverview.GetStarted.self, forKey: .getStarted)
+        outNow = c.section(ProfileOverview.OutNow.self, forKey: .outNow)
+        paused = c.section(ProfileOverview.Paused.self, forKey: .paused)
+        pickOne = c.section(ProfileOverview.PickOne.self, forKey: .pickOne)
+        seasonLedger = c.section(ProfileOverview.SeasonLedger.self, forKey: .seasonLedger)
+        upNext = c.section(ProfileOverview.UpNext.self, forKey: .upNext)
+    }
+}
+
+extension ProfileOverview.Visitor: Decodable {
+    private enum CodingKeys: String, CodingKey {
+        case alsoWatching, bothWatch, match, tasteSplit, watchingNow, watchlist
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        alsoWatching = c.section(ProfileOverview.AlsoWatching.self, forKey: .alsoWatching)
+        bothWatch = c.section(ProfileOverview.BothWatch.self, forKey: .bothWatch)
+        match = c.section(ProfileOverview.Match.self, forKey: .match)
+        tasteSplit = c.section(ProfileOverview.TasteSplit.self, forKey: .tasteSplit)
+        watchingNow = c.section(ProfileOverview.WatchingNow.self, forKey: .watchingNow)
+        watchlist = c.section(ProfileOverview.Watchlist.self, forKey: .watchlist)
+    }
 }

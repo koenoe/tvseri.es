@@ -1,30 +1,33 @@
 import Artwork
+import AuthenticationServices
 import Core
 import SwiftUI
 
 /// Web `PopularUnwatched` (`popular/PopularUnwatched.tsx`): `3-col` (`< md`) /
-/// `5-col` (`>= md`) poster grid with live `32×32` watchlist circle buttons.
+/// `5-col` (`>= md`) poster grid with live `32×32` watchlist circle buttons:
+/// the viewer's own watchlist (`HomeViewer`, as `WatchlistCapsule` reads it),
+/// toggled the same way; signed out, a press asks to sign in.
 struct ProfileStatsPopularUnwatchedSection: View {
-    @Bindable var session: ProfileSession
     let items: [ProfileStats.PopularUnwatched]
     let toast: ToastCenter
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
-    @State private var watchlistIDs: Set<Int> = []
-    @State private var busyIDs: Set<Int> = []
+    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
 
     var body: some View {
         let colCount = kitWide ? 5 : 3
         let gap: CGFloat = kitWide ? Spacing.s16 : Spacing.s12
         let columns = Array(repeating: GridItem(.flexible(), spacing: gap, alignment: .top), count: colCount)
+        let signedIn = model.phase == .signedIn
+        let viewer = model.homeViewer
 
         VStack(alignment: .leading, spacing: Spacing.s24) {
             ProfileSectionHead(title: "Popular unwatched")
 
             LazyVGrid(columns: columns, spacing: gap) {
                 ForEach(items) { item in
-                    let onWatchlist = watchlistIDs.contains(item.seriesId)
+                    let onWatchlist = signedIn && viewer.watchlistIds.contains(item.seriesId)
                     let route = SeriesRoute(id: item.seriesId, source: "profile-stats-unwatched", color: item.backdropColor)
 
                     VStack(alignment: .leading, spacing: 10) {
@@ -45,12 +48,12 @@ struct ProfileStatsPopularUnwatchedSection: View {
                                 activeGlyph: .check16,
                                 isActive: onWatchlist,
                                 size: 32,
-                                isDisabled: busyIDs.contains(item.seriesId),
+                                isDisabled: model.isSigningIn || (signedIn && viewer.togglingWatchlist.contains(item.seriesId)),
                                 accessibilityLabel: onWatchlist
                                     ? "Remove \(item.title) from watchlist"
                                     : "Add \(item.title) to watchlist"
                             ) {
-                                toggleWatchlist(item, currentlyOn: onWatchlist)
+                                toggleWatchlist(item.seriesId, currentlyOn: onWatchlist)
                             }
                             .padding(Spacing.s8)
                         }
@@ -74,29 +77,24 @@ struct ProfileStatsPopularUnwatchedSection: View {
         }
     }
 
-    private func toggleWatchlist(_ item: ProfileStats.PopularUnwatched, currentlyOn: Bool) {
-        guard !busyIDs.contains(item.seriesId) else { return }
-        _ = busyIDs.insert(item.seriesId)
-        if currentlyOn {
-            _ = watchlistIDs.remove(item.seriesId)
-        } else {
-            _ = watchlistIDs.insert(item.seriesId)
+    private func toggleWatchlist(_ seriesID: Int, currentlyOn: Bool) {
+        guard model.phase == .signedIn else {
+            Task { await model.signIn(with: webAuthenticationSession) }
+            return
         }
-        Task {
-            defer { _ = busyIDs.remove(item.seriesId) }
-            do {
-                _ = try await model.applyMutation(
-                    item.seriesId,
-                    region: session.region,
-                    command: .setInList(list: .watchlist, value: !currentlyOn)
-                )
-            } catch {
-                if currentlyOn {
-                    _ = watchlistIDs.insert(item.seriesId)
-                } else {
-                    _ = watchlistIDs.remove(item.seriesId)
-                }
-                toast.show("Couldn’t update watchlist.", isError: true)
+        let viewer = model.homeViewer
+        let plan = SeriesAction.toggleWatchlist(
+            currentlyOn: currentlyOn,
+            started: viewer.inProgressIds.contains(seriesID) || viewer.watchedIds.contains(seriesID),
+            allWatched: viewer.watchedIds.contains(seriesID),
+            quiet: true
+        ).plan()
+        switch plan {
+        case .blocked(let message):
+            toast.show(message)
+        case .run:
+            viewer.toggleWatchlist(seriesID: seriesID, model: model) {
+                toast.show(MarkingCopy.errorMessage, isError: true)
             }
         }
     }

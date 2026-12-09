@@ -18,6 +18,8 @@ struct ProfileShellView: View {
     @State private var toast = ToastCenter()
     @FocusState private var pageFieldFocused: Bool
     @State private var keyboardHeight: CGFloat = 0
+    /// The reload a write asked for, waiting for the writes to stop coming.
+    @State private var writeReload: Task<Void, Never>?
     @State private var presentation = DuoPresentationCoordinator<ProfileOverlay>(
         surface: { target, pose, wide in
             switch target {
@@ -122,7 +124,18 @@ struct ProfileShellView: View {
             Task { await loadActiveSection(force: false) }
         }
         .onChange(of: model.profileStore.mutationGeneration) { _, _ in
-            Task { await loadActiveSection(force: true) }
+            // A run of writes (marking episode after episode) reloads once,
+            // after the last, as Home does; never joining a read already out,
+            // which may predate the write.
+            writeReload?.cancel()
+            writeReload = Task {
+                try? await Task.sleep(for: HomeViewer.writeReloadDelay)
+                guard !Task.isCancelled else { return }
+                await loadActiveSection(force: true)
+            }
+        }
+        .onDisappear {
+            writeReload?.cancel()
         }
     }
 
@@ -213,6 +226,7 @@ struct ProfileShellView: View {
         }
     }
 
+    /// `force` is a reload after a write: it never joins a read in flight.
     private func loadActiveSection(force: Bool) async {
         // The header's identity rides on Overview's answer: a subpage starts
         // its own read beside that one, never after it.
@@ -226,19 +240,20 @@ struct ProfileShellView: View {
     }
 
     private func loadSection(force: Bool) async {
+        let joining = !force
         switch section {
-        case .overview: await session.loadOverview(model: model, force: force)
-        case .calendar: await session.loadCalendar(model: model, force: force)
+        case .overview: await session.loadOverview(model: model, force: force, joining: joining)
+        case .calendar: await session.loadCalendar(model: model, force: force, joining: joining)
         case .library:
-            if force || session.library == nil {
-                await session.loadLibrary(model: model)
+            if force || session.library == nil || session.isStale(.library, model: model) {
+                await session.loadLibrary(model: model, joining: joining)
             }
         case .history:
-            if force || session.history == nil {
-                await session.loadHistory(model: model)
+            if force || session.history == nil || session.isStale(.history, model: model) {
+                await session.loadHistory(model: model, joining: joining)
             }
-        case .circle: await session.loadCircle(model: model, force: force)
-        case .stats: await session.loadStats(model: model, force: force)
+        case .circle: await session.loadCircle(model: model, force: force, joining: joining)
+        case .stats: await session.loadStats(model: model, force: force, joining: joining)
         }
     }
 

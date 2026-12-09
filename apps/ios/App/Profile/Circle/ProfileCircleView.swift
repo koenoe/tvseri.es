@@ -12,7 +12,6 @@ struct ProfileCircleView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var visitorKind = ProfileSocialKind.following
-    @State private var busyUsernames: Set<String> = []
 
     private var glideAnimation: Animation? {
         reduceMotion ? nil : .spring(duration: 0.28, bounce: 0)
@@ -92,11 +91,11 @@ struct ProfileCircleView: View {
 
                     LazyVStack(spacing: Spacing.s12) {
                         ForEach(circle.ownerFollowing) { person in
-                            let liveFollowing = model.profileStore.followState(for: person.username)?.following ?? person.following
+                            let liveFollowing = model.profileStore.isFollowing(person.username, fallback: person.following)
                             ProfileCirclePersonRow(
                                 ownerRow: person,
                                 isFollowing: liveFollowing,
-                                isBusy: busyUsernames.contains(person.username),
+                                isBusy: model.profileStore.isFollowPending(person.username),
                                 showFollowsYouBadge: true
                             ) {
                                 Task { await toggleFollow(username: person.username, currentlyFollowing: liveFollowing) }
@@ -121,11 +120,11 @@ struct ProfileCircleView: View {
 
                     LazyVStack(spacing: Spacing.s12) {
                         ForEach(circle.ownerFollowers) { person in
-                            let liveFollowing = model.profileStore.followState(for: person.username)?.following ?? person.following
+                            let liveFollowing = model.profileStore.isFollowing(person.username, fallback: person.following)
                             ProfileCirclePersonRow(
                                 ownerRow: person,
                                 isFollowing: liveFollowing,
-                                isBusy: busyUsernames.contains(person.username),
+                                isBusy: model.profileStore.isFollowPending(person.username),
                                 showFollowsYouBadge: false
                             ) {
                                 Task { await toggleFollow(username: person.username, currentlyFollowing: liveFollowing) }
@@ -186,11 +185,11 @@ struct ProfileCircleView: View {
                 } else {
                     LazyVStack(spacing: Spacing.s12) {
                         ForEach(page.items) { person in
-                            let liveFollowing = model.profileStore.followState(for: person.username)?.following ?? person.isFollowing
+                            let liveFollowing = model.profileStore.isFollowing(person.username, fallback: person.isFollowing)
                             ProfileCirclePersonRow(
                                 person: person,
                                 isFollowing: liveFollowing,
-                                isBusy: busyUsernames.contains(person.username)
+                                isBusy: model.profileStore.isFollowPending(person.username)
                             ) {
                                 Task { await toggleFollow(username: person.username, currentlyFollowing: liveFollowing) }
                             }
@@ -239,17 +238,8 @@ struct ProfileCircleView: View {
     }
 
     private func toggleFollow(username: String, currentlyFollowing: Bool) async {
-        guard !busyUsernames.contains(username) else { return }
-        busyUsernames.insert(username)
-        defer { busyUsernames.remove(username) }
-        do {
-            let result = if currentlyFollowing {
-                try await model.unfollow(username: username)
-            } else {
-                try await model.follow(username: username)
-            }
-            model.profileStore.recordFollow(result, username: username)
-        } catch {
+        let ok = await session.toggleFollow(username, currentlyFollowing: currentlyFollowing, model: model)
+        if !ok {
             toast.show("Couldn’t update follow.", isError: true)
         }
     }

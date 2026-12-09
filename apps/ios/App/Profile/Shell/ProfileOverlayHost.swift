@@ -44,6 +44,7 @@ struct ProfileOverlayHost: ViewModifier {
                     ProfileSocialSheet(
                         session: session,
                         initialKind: kind,
+                        toast: toast,
                         asSheet: true,
                         onClose: {
                             presentation.close()
@@ -197,6 +198,7 @@ struct ProfileOverlayHost: ViewModifier {
             ProfileSocialSheet(
                 session: session,
                 initialKind: kind,
+                toast: toast,
                 asSheet: false,
                 onClose: {
                     withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {

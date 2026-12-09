@@ -281,7 +281,7 @@ extension WindowSuites {
             for asSheet in [true, false] {
                 let model = DemoServices.model(.signedIn)
                 let session = ProfileSession(username: "alex", region: "GB")
-                let root = ProfileSocialSheet(session: session, initialKind: .following, asSheet: asSheet)
+                let root = ProfileSocialSheet(session: session, initialKind: .following, toast: ToastCenter(), asSheet: asSheet)
                     .environment(model)
                     .environment(MemberNavigator { _ in })
 

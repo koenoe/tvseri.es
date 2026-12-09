@@ -1,0 +1,168 @@
+import Core
+import Foundation
+import Synchronization
+import Testing
+
+/// How profile pages follow writes: each page keeps its own write
+/// generation, read before its request (F8); follows flip at once and back
+/// (architecture #6); a diary row split by a page keeps both halves' facts.
+@MainActor
+struct ProfileSessionWriteTests {
+    /// Reads per path.
+    private final class Reads: Sendable {
+        private let paths = Mutex<[String: Int]>([:])
+        func add(_ path: String) { paths.withLock { $0[path, default: 0] += 1 } }
+        func count(_ path: String) -> Int { paths.withLock { $0[path] ?? 0 } }
+    }
+
+    private static let overviewPath = "/api/app/u/juno/overview"
+    private static let calendarPath = "/api/app/u/juno/calendar"
+
+    private func answering(_ h: Harness, reads: Reads, follow: @escaping @Sendable () -> Int = { 200 }) async throws {
+        let overview = try Contract.data("app/profile-overview/visitor.json")
+        let calendar = try Contract.data("app/profile-calendar/visitor.json")
+        let followed = try Contract.data("app/profile-follow/following.json")
+        await h.server.answerAPI { request in
+            let path = request.url?.path() ?? ""
+            reads.add(path)
+            switch path {
+            case Self.overviewPath: return (200, [:], overview)
+            case Self.calendarPath: return (200, [:], calendar)
+            case "/api/app/u/kai/follow", "/api/app/u/juno/follow":
+                let status = follow()
+                return (status, [:], status == 200 ? followed : Data())
+            default: return (404, [:], Data())
+            }
+        }
+    }
+
+    // MARK: F8
+
+    @Test func eachPageKeepsItsOwnWriteGeneration() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let reads = Reads()
+        try await answering(h, reads: reads)
+        let model = h.model()
+        let session = ProfileSession(username: "juno", region: "GB")
+
+        await session.loadOverview(model: model)
+        await session.loadCalendar(model: model)
+        model.profileStore.notifyLibraryChanged()
+
+        // Overview reloads and takes the new generation...
+        await session.loadOverview(model: model)
+        #expect(reads.count(Self.overviewPath) == 2)
+        // ...which never marks the calendar's older answer as seen.
+        await session.loadCalendar(model: model)
+        #expect(reads.count(Self.calendarPath) == 2)
+        // Both current now: no more reads.
+        await session.loadOverview(model: model)
+        await session.loadCalendar(model: model)
+        #expect(reads.count(Self.overviewPath) == 2)
+        #expect(reads.count(Self.calendarPath) == 2)
+    }
+
+    @Test func aWriteLandingWhileAReadIsOutIsNotSeenByIt() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let reads = Reads()
+        try await answering(h, reads: reads)
+        let model = h.model()
+        let session = ProfileSession(username: "juno", region: "GB")
+        let gate = ManualGate()
+
+        await h.server.onAPIRequest { await gate.wait() }
+        async let first: Void = session.loadOverview(model: model)
+        await gate.waitUntilEntered()
+        model.profileStore.notifyLibraryChanged()
+        await h.server.onAPIRequest {}
+        await gate.release()
+        await first
+
+        #expect(session.isStale(.overview, model: model))
+        await session.loadOverview(model: model)
+        #expect(reads.count(Self.overviewPath) == 2)
+    }
+
+    // MARK: Follow
+
+    @Test func aFollowFlipsEveryPlaceAtOnceAndBackWhenItFails() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let reads = Reads()
+        let status = Mutex(502)
+        try await answering(h, reads: reads) { status.withLock { $0 } }
+        let model = h.model()
+        let session = ProfileSession(username: "juno", region: "GB")
+        await session.loadOverview(model: model)
+        let gate = ManualGate()
+        await h.server.onAPIPath { path in
+            if path == "/api/app/u/kai/follow" { await gate.wait() }
+        }
+
+        async let result = session.toggleFollow("kai", currentlyFollowing: false, model: model)
+        await gate.waitUntilEntered()
+        #expect(model.profileStore.isFollowing("kai", fallback: false))
+        #expect(model.profileStore.isFollowPending("kai"))
+        await gate.release()
+
+        #expect(await result == false)
+        #expect(!model.profileStore.isFollowing("kai", fallback: false))
+        #expect(!model.profileStore.isFollowPending("kai"))
+        // A row knows no follower count: none is made up for it.
+        #expect(model.profileStore.followState(for: "kai") == nil)
+    }
+
+    @Test func theHeaderCountMovesByOneWhileItsFollowIsOut() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let reads = Reads()
+        try await answering(h, reads: reads)
+        let model = h.model()
+        let session = ProfileSession(username: "juno", region: "GB")
+        await session.loadOverview(model: model)
+        let before = try #require(session.identity)
+        let gate = ManualGate()
+        await h.server.onAPIPath { path in
+            if path == "/api/app/u/juno/follow" { await gate.wait() }
+        }
+
+        async let result = session.toggleFollow(model: model)
+        await gate.waitUntilEntered()
+        #expect(session.identity?.following == !(before.following ?? false))
+        #expect(session.identity?.followersCount == before.followersCount + ((before.following ?? false) ? -1 : 1))
+        #expect(session.isTogglingFollow)
+        await gate.release()
+
+        #expect(await result)
+        #expect(!session.isTogglingFollow)
+    }
+
+    // MARK: History rows split by a page
+
+    @Test func aSplitRowFromTwoSourcesKeepsEachEpisodesSource() throws {
+        let history = try JSONSerialization.jsonObject(with: Contract.data("app/profile-history/owner.json")) as? [String: Any]
+        let months = try #require(history?["months"] as? [[String: Any]])
+        let days = try #require(months.first?["days"] as? [[String: Any]])
+        var rowObject = try #require((days.first?["rows"] as? [[String: Any]])?.first)
+        let head = try JSONDecoder().decode(ProfileHistory.Row.self, from: JSONSerialization.data(withJSONObject: rowObject))
+
+        var episode = try #require((rowObject["episodes"] as? [[String: Any]])?.first)
+        episode["episode"] = 0
+        episode["code"] = "S02E00"
+        episode["key"] = "2:0:1794430000000"
+        rowObject["episodes"] = [episode]
+        rowObject["source"] = ["label": "Prime Video sync", "logo": "", "name": "Prime Video"]
+        let tail = try JSONDecoder().decode(ProfileHistory.Row.self, from: JSONSerialization.data(withJSONObject: rowObject))
+
+        let merged = head.merging(tail)
+
+        #expect(merged.source == nil)
+        #expect(merged.episodes.map(\.code) == ["S02E00", "S02E01"])
+        #expect(merged.episodes.map { $0.source?.name } == ["Prime Video", "Netflix"])
+        // Two watch times: not one bulk mark.
+        #expect(!merged.bulk)
+        #expect(merged.runtimeText == "1h 56m")
+    }
+}

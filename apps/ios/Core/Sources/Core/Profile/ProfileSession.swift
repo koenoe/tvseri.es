@@ -79,10 +79,17 @@ public final class ProfileSession {
     public var selectedStatsYear: Int
 
     // Mutation busy flags
-    public private(set) var isTogglingFollow = false
+    /// The header's follow write is in flight.
+    public var isTogglingFollow: Bool {
+        boundModel?.profileStore.isFollowPending(username) ?? false
+    }
     public private(set) var isApplyingBulk = false
     public private(set) var isSavingProviders = false
-    @ObservationIgnored private var seenMutationGeneration = 0
+    /// Per page, the write generation (`ProfileStore.mutationGeneration`)
+    /// its last answer had seen: a page reloads on its next appearance after
+    /// a write landed elsewhere. Stats keeps one per year.
+    @ObservationIgnored private var seenGeneration: [ProfileSection: Int] = [:]
+    @ObservationIgnored private var seenStatsGeneration: [Int: Int] = [:]
     @ObservationIgnored private var libraryRequestID = 0
     @ObservationIgnored private var historyRequestID = 0
     @ObservationIgnored private var statsRequestID = 0
@@ -160,7 +167,18 @@ public final class ProfileSession {
             base.following = liveFollow.following
             base.followersCount = liveFollow.followerCount
         }
+        // A press in flight shows at once, its count moved by one.
+        if let pending = boundModel?.profileStore.pendingFollow[username],
+           pending != (base.following ?? false) {
+            base.followersCount = max(0, base.followersCount + (pending ? 1 : -1))
+            base.following = pending
+        }
         return base
+    }
+
+    /// Whether this page's answer predates the latest write.
+    public func isStale(_ section: ProfileSection, model: AppModel) -> Bool {
+        seenGeneration[section] != model.profileStore.mutationGeneration
     }
 
     @ObservationIgnored private weak var boundModel: AppModel?
@@ -185,27 +203,30 @@ public final class ProfileSession {
 
     // MARK: - Overview
 
-    public func loadOverview(model: AppModel, force: Bool = false) async {
+    /// `joining: false` after a write: a read already in flight may predate it.
+    public func loadOverview(model: AppModel, force: Bool = false, joining: Bool = true) async {
         boundModel = model
         if overview == nil, let cached = model.stored(.profileOverview(username: username, region: region)) {
             overview = cached
             activeLedger = activeLedger ?? cached.owner?.seasonLedger?.active
         }
-        if !force, overview != nil, seenMutationGeneration == model.profileStore.mutationGeneration {
+        if !force, overview != nil, !isStale(.overview, model: model) {
             return
         }
+        // Read before the request: a write landing while it's out isn't seen.
+        let generation = model.profileStore.mutationGeneration
         loadingOverview = true
         overviewError = nil
         defer { loadingOverview = false }
         do throws(LoadError) {
-            let fresh = try await model.load(.profileOverview(username: username, region: region))
+            let fresh = try await model.load(.profileOverview(username: username, region: region), joining: joining)
             overview = fresh
             if let ledger = fresh.owner?.seasonLedger?.active {
                 activeLedger = ledger
             } else if fresh.owner?.seasonLedger?.shows.isEmpty == true {
                 activeLedger = nil
             }
-            seenMutationGeneration = model.profileStore.mutationGeneration
+            seenGeneration[.overview] = generation
         } catch {
             if overview == nil {
                 overviewError = error
@@ -232,36 +253,32 @@ public final class ProfileSession {
 
     // MARK: - Follow Toggle
 
+    /// Follows or unfollows this profile's member from its header.
     public func toggleFollow(model: AppModel) async -> Bool {
         boundModel = model
-        guard !isTogglingFollow, let current = identity, !current.isOwner else { return false }
-        let wasFollowing = current.following ?? false
-        let optimistic = ProfileFollowResult(
-            followerCount: max(0, current.followersCount + (wasFollowing ? -1 : 1)),
-            following: !wasFollowing
-        )
-        let priorOverride = model.profileStore.followState(for: username)
-        model.profileStore.recordFollow(optimistic, username: username)
-        isTogglingFollow = true
-        defer { isTogglingFollow = false }
+        guard let current = identity, !current.isOwner else { return false }
+        return await toggleFollow(username, currentlyFollowing: current.following ?? false, model: model)
+    }
 
+    /// Follows or unfollows `target` (the header, a Circle row, a Social
+    /// sheet row): every place showing them flips at once
+    /// (`ProfileStore.pendingFollow`) and flips back if the write fails.
+    /// True unless the write failed.
+    public func toggleFollow(_ target: String, currentlyFollowing: Bool, model: AppModel) async -> Bool {
+        boundModel = model
+        let store = model.profileStore
+        guard !store.isFollowPending(target) else { return true }
+        store.beginFollow(target, following: !currentlyFollowing)
+        defer { store.endFollow(target) }
         do {
-            let confirmed = if wasFollowing {
-                try await model.unfollow(username: username)
+            let confirmed = if currentlyFollowing {
+                try await model.unfollow(username: target)
             } else {
-                try await model.follow(username: username)
+                try await model.follow(username: target)
             }
-            model.profileStore.recordFollow(confirmed, username: username)
+            store.recordFollow(confirmed, username: target)
             return true
         } catch {
-            if let priorOverride {
-                model.profileStore.recordFollow(priorOverride, username: username)
-            } else {
-                model.profileStore.recordFollow(
-                    ProfileFollowResult(followerCount: current.followersCount, following: wasFollowing),
-                    username: username
-                )
-            }
             return false
         }
     }
@@ -297,7 +314,8 @@ public final class ProfileSession {
         withFilter: ProfileLibrary.WithFilter? = nil,
         clearFilter: Bool = false,
         clearLetter: Bool = false,
-        clearWithFilter: Bool = false
+        clearWithFilter: Bool = false,
+        joining: Bool = true
     ) async {
         boundModel = model
         if let shelf { libraryShelf = shelf }
@@ -335,6 +353,7 @@ public final class ProfileSession {
         }
         libraryRequestID += 1
         let requestID = libraryRequestID
+        let generation = model.profileStore.mutationGeneration
         // A page still loading for the old query lands nowhere (its id is
         // stale), so it mustn't hold back the new query's first page.
         loadingMoreLibrary = false
@@ -346,10 +365,11 @@ public final class ProfileSession {
             }
         }
         do throws(LoadError) {
-            let page = try await model.load(screen)
+            let page = try await model.load(screen, joining: joining)
             guard requestID == libraryRequestID else { return }
             library = page
             syncLibraryQuery(from: page)
+            seenGeneration[.library] = generation
         } catch {
             guard requestID == libraryRequestID else { return }
             if library == nil {
@@ -449,20 +469,22 @@ public final class ProfileSession {
 
     // MARK: - Calendar
 
-    public func loadCalendar(model: AppModel, force: Bool = false) async {
+    public func loadCalendar(model: AppModel, force: Bool = false, joining: Bool = true) async {
         boundModel = model
         if calendar == nil, let cached = model.stored(.profileCalendar(username: username)) {
             applyCalendar(cached)
         }
-        if !force, calendar != nil, seenMutationGeneration == model.profileStore.mutationGeneration {
+        if !force, calendar != nil, !isStale(.calendar, model: model) {
             return
         }
+        let generation = model.profileStore.mutationGeneration
         loadingCalendar = true
         calendarError = nil
         defer { loadingCalendar = false }
         do throws(LoadError) {
-            let fresh = try await model.load(.profileCalendar(username: username))
+            let fresh = try await model.load(.profileCalendar(username: username), joining: joining)
             applyCalendar(fresh)
+            seenGeneration[.calendar] = generation
         } catch {
             if calendar == nil {
                 calendarError = error
@@ -477,7 +499,8 @@ public final class ProfileSession {
         from: ProfileWatchSource? = nil,
         clearSource: Bool = false,
         month: String? = nil,
-        clearMonth: Bool = false
+        clearMonth: Bool = false,
+        joining: Bool = true
     ) async {
         boundModel = model
         if clearSource {
@@ -501,6 +524,7 @@ public final class ProfileSession {
         }
         historyRequestID += 1
         let requestID = historyRequestID
+        let generation = model.profileStore.mutationGeneration
         loadingMoreHistory = false
         loadingHistory = true
         historyError = nil
@@ -508,9 +532,10 @@ public final class ProfileSession {
             if requestID == historyRequestID { loadingHistory = false }
         }
         do throws(LoadError) {
-            let fresh = try await model.load(screen)
+            let fresh = try await model.load(screen, joining: joining)
             guard requestID == historyRequestID else { return }
             history = fresh
+            seenGeneration[.history] = generation
         } catch {
             guard requestID == historyRequestID else { return }
             if history == nil {
@@ -545,20 +570,22 @@ public final class ProfileSession {
 
     // MARK: - Circle & Social
 
-    public func loadCircle(model: AppModel, force: Bool = false) async {
+    public func loadCircle(model: AppModel, force: Bool = false, joining: Bool = true) async {
         boundModel = model
         if circle == nil, let cached = model.stored(.profileCircle(username: username)) {
             circle = cached
         }
-        if !force, circle != nil, seenMutationGeneration == model.profileStore.mutationGeneration {
+        if !force, circle != nil, !isStale(.circle, model: model) {
             return
         }
+        let generation = model.profileStore.mutationGeneration
         loadingCircle = true
         circleError = nil
         defer { loadingCircle = false }
         do throws(LoadError) {
-            let fresh = try await model.load(.profileCircle(username: username))
+            let fresh = try await model.load(.profileCircle(username: username), joining: joining)
             circle = fresh
+            seenGeneration[.circle] = generation
             if let followers = fresh.visitorFollowers {
                 socialPages[.followers] = followers
             }
@@ -603,7 +630,7 @@ public final class ProfileSession {
 
     // MARK: - Stats
 
-    public func loadStats(year: Int? = nil, model: AppModel, force: Bool = false) async {
+    public func loadStats(year: Int? = nil, model: AppModel, force: Bool = false, joining: Bool = true) async {
         boundModel = model
         let targetYear = year ?? selectedStatsYear
         selectedStatsYear = targetYear
@@ -611,9 +638,11 @@ public final class ProfileSession {
         if statsByYear[targetYear] == nil, let cached = model.stored(screen) {
             storeStats(cached)
         }
-        if !force, statsByYear[targetYear] != nil, seenMutationGeneration == model.profileStore.mutationGeneration {
+        if !force, statsByYear[targetYear] != nil,
+           seenStatsGeneration[targetYear] == model.profileStore.mutationGeneration {
             return
         }
+        let generation = model.profileStore.mutationGeneration
         statsRequestID += 1
         let requestID = statsRequestID
         loadingStats = true
@@ -625,7 +654,8 @@ public final class ProfileSession {
         }
         do throws(LoadError) {
             // Kept under its own year even when another year was picked meanwhile.
-            storeStats(try await model.load(screen))
+            storeStats(try await model.load(screen, joining: joining))
+            seenStatsGeneration[targetYear] = generation
         } catch {
             if statsByYear[targetYear] == nil {
                 statsErrors[targetYear] = error

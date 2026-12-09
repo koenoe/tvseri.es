@@ -9,6 +9,9 @@ import Observation
 @Observable
 public final class ProfileStore {
     public private(set) var liveFollow: [String: ProfileFollowResult] = [:]
+    /// A follow press's value while its write is in flight: what every row
+    /// and the header show at once, before the server answers.
+    public private(set) var pendingFollow: [String: Bool] = [:]
     public private(set) var liveWatchesOn: ProfileWatchProvidersResult?
     public private(set) var mutationGeneration = 0
 
@@ -22,6 +25,26 @@ public final class ProfileStore {
     /// Reads the latest follow state for `username`, if mutated during this session.
     public func followState(for username: String) -> ProfileFollowResult? {
         liveFollow[Self.key(username)]
+    }
+
+    /// Whether the viewer follows `username`: a press in flight, then the
+    /// last confirmed answer this session, then the row's own (`fallback`).
+    public func isFollowing(_ username: String, fallback: Bool) -> Bool {
+        let key = Self.key(username)
+        return pendingFollow[key] ?? liveFollow[key]?.following ?? fallback
+    }
+
+    /// A follow write for `username` is in flight.
+    public func isFollowPending(_ username: String) -> Bool {
+        pendingFollow[Self.key(username)] != nil
+    }
+
+    func beginFollow(_ username: String, following: Bool) {
+        pendingFollow[Self.key(username)] = following
+    }
+
+    func endFollow(_ username: String) {
+        pendingFollow[Self.key(username)] = nil
     }
 
     /// Records updated streaming providers saved from the Get Started or Settings pickers.
@@ -46,6 +69,7 @@ public final class ProfileStore {
 
     public func reset() {
         liveFollow.removeAll()
+        pendingFollow.removeAll()
         liveWatchesOn = nil
         mutationGeneration = 0
     }

@@ -6,6 +6,7 @@ import SwiftUI
 struct ProfileSocialSheet: View {
     @Bindable var session: ProfileSession
     let initialKind: ProfileSocialKind
+    let toast: ToastCenter
     var asSheet = true
     var onClose: () -> Void = {}
 
@@ -13,17 +14,18 @@ struct ProfileSocialSheet: View {
     @Environment(MemberNavigator.self) private var memberNavigator: MemberNavigator?
     @Environment(\.closedCardDrag) private var closedCardDrag
     @State private var kind: ProfileSocialKind
-    @State private var busyUsernames: Set<String> = []
     @State private var detent: PresentationDetent = .medium
 
     init(
         session: ProfileSession,
         initialKind: ProfileSocialKind,
+        toast: ToastCenter,
         asSheet: Bool = true,
         onClose: @escaping () -> Void = {}
     ) {
         self.session = session
         self.initialKind = initialKind
+        self.toast = toast
         self.asSheet = asSheet
         self.onClose = onClose
         self._kind = State(initialValue: initialKind)
@@ -48,6 +50,8 @@ struct ProfileSocialSheet: View {
                             SheetClose(action: onClose)
                         }
                 }
+                // The page's toast sits under the sheet: a failure shows here.
+                .overlay { ToastOverlay(center: toast) }
                 .presentationDetents([.medium, .large], selection: $detent)
                 .presentationDragIndicator(.visible)
                 .duoSheetPlacement()
@@ -101,11 +105,11 @@ struct ProfileSocialSheet: View {
                         .padding(.top, Spacing.s24)
                     } else if let page {
                         ForEach(page.items) { person in
-                            let liveFollowing = model.profileStore.followState(for: person.username)?.following ?? person.isFollowing
+                            let liveFollowing = model.profileStore.isFollowing(person.username, fallback: person.isFollowing)
                             ProfileCirclePersonRow(
                                 person: person,
                                 isFollowing: liveFollowing,
-                                isBusy: busyUsernames.contains(person.username),
+                                isBusy: model.profileStore.isFollowPending(person.username),
                                 onOpenProfile: {
                                     onClose()
                                     memberNavigator?.open(MemberRoute(username: person.username))
@@ -142,18 +146,9 @@ struct ProfileSocialSheet: View {
     }
 
     private func toggleFollow(_ person: ProfileSocialPage.Person, currentlyFollowing: Bool) async {
-        guard !busyUsernames.contains(person.username) else { return }
-        busyUsernames.insert(person.username)
-        defer { busyUsernames.remove(person.username) }
-        do {
-            let result = if currentlyFollowing {
-                try await model.unfollow(username: person.username)
-            } else {
-                try await model.follow(username: person.username)
-            }
-            model.profileStore.recordFollow(result, username: person.username)
-        } catch {
-            // Keep prior state on transient failure.
+        let ok = await session.toggleFollow(person.username, currentlyFollowing: currentlyFollowing, model: model)
+        if !ok {
+            toast.show("Couldn’t update follow.", isError: true)
         }
     }
 }

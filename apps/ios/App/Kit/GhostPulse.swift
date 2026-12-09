@@ -23,16 +23,17 @@ extension View {
 
 /// Applies `placeholderState()` only when `active` is true, keeping an
 /// enclosing page's background ink and hero backdrop solid while its text
-/// blocks load.
+/// blocks load. One branch, so the content keeps its identity (and state)
+/// when its answer lands instead of being rebuilt.
 struct ConditionalPlaceholder: ViewModifier {
     let active: Bool
 
     func body(content: Content) -> some View {
-        if active {
-            content.placeholderState()
-        } else {
-            content
-        }
+        content
+            .redacted(reason: active ? .placeholder : [])
+            .ghostPulse(active)
+            .allowsHitTesting(!active)
+            .accessibilityHidden(active)
     }
 }
 

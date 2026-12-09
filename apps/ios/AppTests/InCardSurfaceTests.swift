@@ -48,19 +48,20 @@ extension WindowSuites {
             #expect(red < 0.01)
         }
 
-        /// The app has no CSV import (the web's alone): Came from lists every
-        /// other source the answer gives, never "CSV import".
-        @Test func cameFromNeverListsTheCsvImport() async throws {
+        /// Came from lists an imported CSV like any other source, as the web
+        /// does (`WATCH_SOURCES` holds `csv`); the import itself is the web's
+        /// alone, the episodes it brought are the member's history.
+        @Test func cameFromListsTheCsvImportLikeAnyOtherSource() async throws {
             let json = try #require(try JSONSerialization.jsonObject(with: Data(DemoProfileData.historyOwner.utf8)) as? [String: Any])
             let cameFrom = try #require(json["cameFrom"] as? [String: Any])
             var sources = try #require(cameFrom["sources"] as? [[String: Any]])
-            sources.removeAll { $0["id"] as? String == "csv" }
+            sources.removeAll { $0["id"] as? String == "csv" || $0["id"] as? String == "plex" }
 
             let base = try await Self.listHeight(Self.cameFrom(json, cameFrom: cameFrom, sources: sources))
             let withAnother = try await Self.listHeight(Self.cameFrom(json, cameFrom: cameFrom, sources: sources + [Self.source("plex")]))
             let withCsv = try await Self.listHeight(Self.cameFrom(json, cameFrom: cameFrom, sources: sources + [Self.source("csv")]))
             #expect(withAnother > base + 20, "A new source drew no row (\(base) → \(withAnother)): the check can't see one")
-            #expect(abs(withCsv - base) < 0.5, "CSV import drew a row (\(base) → \(withCsv))")
+            #expect(abs(withCsv - withAnother) < 0.5, "CSV import's row (\(base) → \(withCsv)) isn't another source's (\(base) → \(withAnother))")
         }
 
         // MARK: - Fixtures

@@ -19,13 +19,14 @@ struct HeroVeil: View {
     let recipe: HeroShadeRecipe
     let ink: HeroInk
 
+    @Environment(\.pose) private var pose
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The last copy shown, so a picture the cache lets go of stays veiled.
     @State private var held: CGImage?
 
     var body: some View {
         GeometryReader { proxy in
-            let address = Picture.address(ambient, slot: .ambient, displayScale: 1)
+            let address = Picture.address(ambient, slot: .ambient, pose: pose, displayScale: 1)
             let key = address.map { Self.key($0, recipe: recipe, width: proxy.size.width) }
             let veil = key.flatMap { Self.veil($0, address: address, recipe: recipe, width: proxy.size.width) } ?? held
             layers(veil)

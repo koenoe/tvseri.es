@@ -22,18 +22,6 @@ public struct Home: Decodable, Sendable, Equatable {
     /// A series as a Home row draws it: every row reads the fields it draws,
     /// the rest are empty.
     public struct Tile: Decodable, Sendable, Equatable, Identifiable {
-        /// One fact of the meta line with what it is, so its icon follows
-        /// the fact, not its place: a date, seasons (also a premiere's "Full
-        /// season"), genres.
-        public struct Fact: Decodable, Sendable, Equatable {
-            public enum Kind: String, OpenEnum {
-                case date, seasons, genres, keyword, network, recommendation, unknown
-            }
-
-            public var kind: Kind
-            public var text: String
-        }
-
         /// `YYYY-MM-DD`: the day a premiere counts down to; '' for none.
         public var airDate: String
         public var backdrop: String
@@ -52,8 +40,8 @@ public struct Home: Decodable, Sendable, Equatable {
         /// box is right on the first frame; nil without a logo, a known
         /// shape, or from a server that predates it.
         public var logoRatio: Double?
-        /// `facts` with their kinds; nil from a server that predates it.
-        public var meta: [Fact]?
+        /// `facts` with each one's kind and icon.
+        public var meta: [Series.MetaFact]
         public var poster: String
         public var title: String
 
@@ -73,7 +61,7 @@ public struct Home: Decodable, Sendable, Equatable {
             line = try c.decode(String.self, forKey: .line)
             logo = try c.decode(String.self, forKey: .logo)
             logoRatio = try c.decodeIfPresent(Double.self, forKey: .logoRatio)
-            meta = try c.decodeIfPresent([Fact].self, forKey: .meta)
+            meta = try c.decode([Series.MetaFact].self, forKey: .meta)
             poster = try c.decode(String.self, forKey: .poster)
             title = try c.decode(String.self, forKey: .title)
         }
@@ -119,15 +107,24 @@ public struct Home: Decodable, Sendable, Equatable {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         day = try container.decode(String.self, forKey: .day)
-        // A kind this build doesn't know, a feature or toy of one, or a
-        // section whose shape it can't read is skipped: the page leaves out
-        // what it can't draw, and one section never takes Home down.
-        sections = try container.decode(Lossy<Section>.self, forKey: .sections).elements.filter { section in
-            switch section.kind {
-            case .unknown: false
-            case .feature: section.feature.map { $0.kind != .unknown } ?? false
-            case .toy: section.toy.map { $0.kind != .unknown } ?? false
-            default: true
+        sections = try container.decode(Sections.self, forKey: .sections).drawable
+    }
+
+    /// A list of sections as this build reads it, for `/home` and
+    /// `/home/me` alike: a kind it doesn't know, a feature or toy of one, or
+    /// a section whose shape it can't read is skipped, so the page leaves
+    /// out what it can't draw and one section never takes Home down.
+    struct Sections: Decodable {
+        var drawable: [Section]
+
+        init(from decoder: any Decoder) throws {
+            drawable = try Lossy<Section>(from: decoder).elements.filter { section in
+                switch section.kind {
+                case .unknown: false
+                case .feature: section.feature.map { $0.kind != .unknown } ?? false
+                case .toy: section.toy.map { $0.kind != .unknown } ?? false
+                default: true
+                }
             }
         }
     }

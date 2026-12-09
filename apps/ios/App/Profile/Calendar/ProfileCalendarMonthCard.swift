@@ -15,6 +15,15 @@ struct ProfileCalendarMonthCard: View {
     var onJumpToday: () -> Void
     var onSelectDay: (String, CGRect) -> Void
     var onOpenNextMonth: (String) -> Void
+    /// The Library's Calendar moves ‹ › and Today to the system toolbar.
+    var showsNavigation = true
+    /// The closed Library Calendar's week strip: only this day's week row.
+    var weekOf: String? = nil
+    /// The Library Calendar's week strip title opens the month panel.
+    var onTapTitle: (() -> Void)? = nil
+    /// The Library Calendar's month panel: Today beside ‹ › in every pose,
+    /// and the grid alone, no legend.
+    var inPanel = false
 
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
@@ -58,6 +67,8 @@ struct ProfileCalendarMonthCard: View {
         case .wide: 8
         }
         let rowCount = cells.count / 7
+        let weekRow = weekOf.flatMap { iso in cells.firstIndex { $0.iso == iso } }.map { $0 / 7 }
+        let rows = weekRow.map { [$0] } ?? Array(0..<rowCount)
 
         VStack(alignment: .leading, spacing: kitWide ? 18 : Spacing.s12) {
             if let currentMonth {
@@ -78,7 +89,7 @@ struct ProfileCalendarMonthCard: View {
                     }
 
                     VStack(spacing: gap) {
-                        ForEach(0..<rowCount, id: \.self) { row in
+                        ForEach(rows, id: \.self) { row in
                             HStack(spacing: gap) {
                                 ForEach(0..<7, id: \.self) { col in
                                     let cell = cells[row * 7 + col]
@@ -117,7 +128,9 @@ struct ProfileCalendarMonthCard: View {
                         }
                     }
 
-                    legendRow(showsPosters: showsPosters, monthHasHeld: monthHasHeld)
+                    if weekRow == nil && !inPanel {
+                        legendRow(showsPosters: showsPosters, monthHasHeld: monthHasHeld)
+                    }
                 }
                 .id(activeMonth)
                 .transition(slideTransition)
@@ -162,7 +175,11 @@ struct ProfileCalendarMonthCard: View {
         nextMonth: ProfileCalendar.Month?,
         slideTransition: AnyTransition
     ) -> some View {
-        HStack(alignment: .center, spacing: Spacing.s12) {
+        // The panel's narrow card: Today and ‹ › go under the month's name.
+        let layout = inPanel
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s8))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.s12))
+        return layout {
             ZStack(alignment: .leading) {
                 VStack(alignment: .leading, spacing: Spacing.s2) {
                     HStack(alignment: .firstTextBaseline, spacing: Spacing.s6) {
@@ -180,6 +197,12 @@ struct ProfileCalendarMonthCard: View {
                             )
                             .monospacedDigit()
                             .foregroundStyle(.white.opacity(0.6))
+
+                        if onTapTitle != nil {
+                            GlyphIcon(glyph: .chevronDown16, size: 14)
+                                .foregroundStyle(.white.opacity(0.6))
+                                .accessibilityHidden(true)
+                        }
                     }
                     .lineLimit(1)
 
@@ -199,42 +222,58 @@ struct ProfileCalendarMonthCard: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .clipped()
-
-            HStack(spacing: kitWide ? Spacing.s4 : Spacing.s8) {
-                if kitWide {
-                    Button("Today") {
-                        let todayMonth = String(calendar.today.prefix(7))
-                        let targetMonth = calendar.months.contains(where: { $0.key == todayMonth })
-                            ? todayMonth
-                            : (calendar.months.first?.key ?? activeMonth)
-                        if targetMonth != activeMonth {
-                            stepDirection = targetMonth >= activeMonth ? 1 : -1
-                            stepped = true
-                        }
-                        onJumpToday()
+            .overlay {
+                if let onTapTitle {
+                    Button(action: onTapTitle) {
+                        Color.clear.contentShape(.rect)
                     }
-                    .buttonStyle(.borderedCapsule(.xs, leadingIcon: false))
-                    .padding(.trailing, Spacing.s4)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(month.label) \(String(month.year))")
+                    .accessibilityHint("Opens the months")
                 }
+            }
 
-                navButton(
-                    glyph: .chevronLeft16,
-                    label: "Previous month",
-                    disabled: prevMonth == nil
-                ) {
-                    if let prevMonth { stepToMonth(prevMonth.key) }
-                }
-
-                navButton(
-                    glyph: .chevronRight16,
-                    label: "Next month",
-                    disabled: nextMonth == nil
-                ) {
-                    if let nextMonth { stepToMonth(nextMonth.key) }
-                }
+            if showsNavigation {
+                navigation(prevMonth: prevMonth, nextMonth: nextMonth)
             }
         }
         .padding(.horizontal, kitWide ? 10 : Spacing.s4)
+    }
+
+    private func navigation(prevMonth: ProfileCalendar.Month?, nextMonth: ProfileCalendar.Month?) -> some View {
+        HStack(spacing: kitWide ? Spacing.s4 : Spacing.s8) {
+            if kitWide || inPanel {
+                Button("Today") {
+                    let todayMonth = String(calendar.today.prefix(7))
+                    let targetMonth = calendar.months.contains(where: { $0.key == todayMonth })
+                        ? todayMonth
+                        : (calendar.months.first?.key ?? activeMonth)
+                    if targetMonth != activeMonth {
+                        stepDirection = targetMonth >= activeMonth ? 1 : -1
+                        stepped = true
+                    }
+                    onJumpToday()
+                }
+                .buttonStyle(.borderedCapsule(.xs, leadingIcon: false))
+                .padding(.trailing, Spacing.s4)
+            }
+
+            navButton(
+                glyph: .chevronLeft16,
+                label: "Previous month",
+                disabled: prevMonth == nil
+            ) {
+                if let prevMonth { stepToMonth(prevMonth.key) }
+            }
+
+            navButton(
+                glyph: .chevronRight16,
+                label: "Next month",
+                disabled: nextMonth == nil
+            ) {
+                if let nextMonth { stepToMonth(nextMonth.key) }
+            }
+        }
     }
 
     private func navButton(

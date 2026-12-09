@@ -1,5 +1,28 @@
 {
   "capped": false,
+  "copy": {
+    "capped": null,
+    "counts": "2 following · 1 follower",
+    "description": "Who juno follows, and who follows them. Your own match with each person is on their profile.",
+    "followers": {
+      "count": 1,
+      "empty": {
+        "line": null,
+        "title": "Nobody follows juno yet"
+      },
+      "title": "Follows juno"
+    },
+    "following": {
+      "count": 2,
+      "empty": {
+        "line": null,
+        "title": "juno doesn’t follow anyone yet"
+      },
+      "title": "juno follows"
+    },
+    "matchKey": null,
+    "title": "juno’s circle"
+  },
   "followerCount": 1,
   "followingCount": 2,
   "isOwner": false,
@@ -14,6 +37,9 @@
         "isFollower": false,
         "isFollowing": false,
         "isMe": true,
+        "tags": [
+          "It’s you"
+        ],
         "username": "alex",
         "watching": {
           "seriesId": 990003,
@@ -26,6 +52,7 @@
         "isFollower": false,
         "isFollowing": true,
         "isMe": false,
+        "tags": [],
         "username": "ivo",
         "watching": {
           "seriesId": 990019,
@@ -43,6 +70,9 @@
         "isFollower": false,
         "isFollowing": false,
         "isMe": true,
+        "tags": [
+          "It’s you"
+        ],
         "username": "alex",
         "watching": {
           "seriesId": 990003,

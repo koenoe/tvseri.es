@@ -13,6 +13,7 @@ public struct RemoteImage<Loading: View>: View {
     private let slot: DecodeSlot
     private let contentMode: SwiftUI.ContentMode
     private let alignment: Alignment
+    private let fades: Bool
     private let onLoad: ((CGSize) -> Void)?
     private let onFailure: () -> Void
     private let loading: Loading
@@ -25,13 +26,17 @@ public struct RemoteImage<Loading: View>: View {
         .timingCurve(0.23, 1, 0.32, 1, duration: 0.6)
     }
 
-    /// - Parameter alignment: where a fitted picture sits in its frame (title
-    ///   art sits bottom-leading).
+    /// - Parameters:
+    ///   - alignment: where a fitted picture sits in its frame (title art
+    ///     sits bottom-leading).
+    ///   - fades: false where `loading` already shows this picture (at
+    ///     another size), so it gives way at once.
     public init(
         _ url: URL,
         slot: DecodeSlot,
         contentMode: SwiftUI.ContentMode = .fill,
         alignment: Alignment = .center,
+        fades: Bool = true,
         onLoad: ((CGSize) -> Void)? = nil,
         onFailure: @escaping () -> Void,
         @ViewBuilder loading: () -> Loading
@@ -40,22 +45,25 @@ public struct RemoteImage<Loading: View>: View {
         self.slot = slot
         self.contentMode = contentMode
         self.alignment = alignment
+        self.fades = fades
         self.onLoad = onLoad
         self.onFailure = onFailure
         self.loading = loading()
+        ArtworkMemory.configure()
     }
 
     public var body: some View {
         let placeholder = self.loading
         Color.clear
             .overlay(alignment: alignment) {
+                // `DecodeSlot.options(on:)`, as setters: `KFImage` takes no list.
                 KFImage(url)
                     .setProcessor(slot.processor)
                     .scaleFactor(slot.scale(on: displayScale))
-                    .backgroundDecode()
+                    .serialize(by: DecodingCacheSerializer.shared)
                     // Memory hits draw on frame 1 without fading; only fresh
                     // loads fade in over 600 ms.
-                    .loadTransition(reduceMotion ? AnyTransition.identity : .opacity, animation: reduceMotion ? nil : Self.fade)
+                    .loadTransition(fades && !reduceMotion ? .opacity : AnyTransition.identity, animation: fades && !reduceMotion ? Self.fade : nil)
                     .placeholder { placeholder }
                     .onSuccess { result in
                         let image = result.image

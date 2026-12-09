@@ -323,10 +323,12 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "Sat Nov 14"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "Weekly"
             }
@@ -357,10 +359,12 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "Wed Nov 18"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "Full season"
             }
@@ -391,10 +395,12 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "Wed Nov 18"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "Weekly until Dec 9"
             }
@@ -425,6 +431,7 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "Thu Nov 26"
             }
@@ -452,10 +459,12 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "Wed Dec 2"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "Season finale"
             }
@@ -1139,6 +1148,22 @@
           "dripFact": null,
           "episode": 2,
           "episodeTitle": "Fallen",
+          "facts": [
+            {
+              "highlight": false,
+              "icon": "clock",
+              "kind": "runtime",
+              "text": "58m",
+              "wideOnly": false
+            },
+            {
+              "highlight": false,
+              "icon": "sparkle",
+              "kind": "rating",
+              "text": "8.4",
+              "wideOnly": false
+            }
+          ],
           "hasMoreAiredSeasons": false,
           "isLatest": true,
           "lastWatchedAt": 1794427200000,
@@ -1177,6 +1202,7 @@
           "dripFact": null,
           "episode": 2,
           "episodeTitle": "Episode 2",
+          "facts": [],
           "hasMoreAiredSeasons": false,
           "isLatest": true,
           "lastWatchedAt": 1793908800000,
@@ -1215,6 +1241,7 @@
           "dripFact": null,
           "episode": 6,
           "episodeTitle": "Episode 6",
+          "facts": [],
           "hasMoreAiredSeasons": false,
           "isLatest": false,
           "lastWatchedAt": 1794081600000,
@@ -1249,6 +1276,7 @@
           "dripFact": null,
           "episode": 5,
           "episodeTitle": "The Last Supper, Part 1",
+          "facts": [],
           "hasMoreAiredSeasons": true,
           "isLatest": false,
           "lastWatchedAt": 1793476800000,
@@ -1287,6 +1315,7 @@
           "dripFact": null,
           "episode": 2,
           "episodeTitle": "Episode with a long title that has to be clamped",
+          "facts": [],
           "hasMoreAiredSeasons": false,
           "isLatest": false,
           "lastWatchedAt": 1793304000000,
@@ -1321,6 +1350,7 @@
           "dripFact": null,
           "episode": 3,
           "episodeTitle": "Episode with a long title that has to be clamped",
+          "facts": [],
           "hasMoreAiredSeasons": false,
           "isLatest": false,
           "lastWatchedAt": 1792785600000,
@@ -1355,6 +1385,7 @@
           "dripFact": null,
           "episode": 4,
           "episodeTitle": "Episode with a long title that has to be clamped",
+          "facts": [],
           "hasMoreAiredSeasons": false,
           "isLatest": false,
           "lastWatchedAt": 1792267200000,
@@ -1389,6 +1420,7 @@
           "dripFact": null,
           "episode": 5,
           "episodeTitle": "Episode with a long title that has to be clamped",
+          "facts": [],
           "hasMoreAiredSeasons": false,
           "isLatest": false,
           "lastWatchedAt": 1791748800000,
@@ -1423,6 +1455,7 @@
           "dripFact": null,
           "episode": 6,
           "episodeTitle": "Episode with a long title that has to be clamped",
+          "facts": [],
           "hasMoreAiredSeasons": false,
           "isLatest": false,
           "lastWatchedAt": 1791230400000,
@@ -1457,6 +1490,7 @@
           "dripFact": null,
           "episode": 7,
           "episodeTitle": "Episode with a long title that has to be clamped",
+          "facts": [],
           "hasMoreAiredSeasons": false,
           "isLatest": false,
           "lastWatchedAt": 1790712000000,

@@ -46,7 +46,7 @@ extension WindowSuites {
             let fixture = Fixture(shade: .show, pose: pose)
             let recipe = HeroShadeRecipe(.show, height: fixture.height, window: pose.size)
             let wrong = HeroShadeRecipe(.spotlight, height: fixture.height, window: pose.size)
-            let address = try #require(Picture.address(HeroShade.ambientSource(PairShots.artURL), slot: .ambient, displayScale: 1))
+            let address = try #require(Picture.address(HeroShade.ambientSource(PairShots.artURL), slot: .ambient, pose: Pose(pose.size), displayScale: 1))
             let ambient = try #require(ArtworkCache.inMemory(address, slot: .ambient))
             let key = HeroVeil.key(address, recipe: recipe, width: fixture.width)
             ArtworkCache.storeMade(try #require(HeroVeil.bake(ambient, recipe: wrong, width: fixture.width)), forKey: key.cacheKey)

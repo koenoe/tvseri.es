@@ -123,7 +123,7 @@ extension WindowSuites {
             return host.sizeThatFits(in: CGSize(width: width, height: 4000)).height
         }
 
-        private static let tileJSON = #"{"airDate":"2022-11-20","airDateText":"Nov 20, 2022","code":"S01E02","description":"Dwight builds his crew in Tulsa while his old family in New York starts to wonder what he is really up to out west, and whether he will ever come home.","episodeNumber":2,"mark":"open","record":null,"runtime":"38m","seasonNumber":1,"still":"","title":"Center of the Universe"}"#
+        private static let tileJSON = #"{"airDate":"2022-11-20","airDateText":"Nov 20, 2022","code":"S01E02","description":"Dwight builds his crew in Tulsa while his old family in New York starts to wonder what he is really up to out west, and whether he will ever come home.","episodeNumber":2,"mark":"open","record":null,"runtime":"38m","runtimeMinutes":38,"seasonNumber":1,"still":"","title":"Center of the Universe"}"#
 
         private static func home(_ mode: DemoServices.Mode, pose: SnapshotWindow.Pose) -> some View {
             HomeRoot()

@@ -4,7 +4,7 @@ import Synchronization
 
 /// Holds the signed-in viewer's personal Home overlay (`/api/app/home/me`),
 /// live optimistic watchlist toggles, watched IDs (for Watched poster badges),
-/// hidden IDs (for discovery filtering), personalised Spotlight lines, and the
+/// tracked IDs (the library hint), personalised Spotlight lines, and the
 /// persisted pre-paint `HomeSlotHint` so nothing shifts when `/home/me` lands.
 @MainActor
 @Observable
@@ -15,20 +15,17 @@ public final class HomeViewer {
     public private(set) var personalFailed = false
     public private(set) var slotHint: HomeSlotHint
     /// The lanes' sets as `/home/me` answered them; the public ones draw
-    /// the store's newer shelves on them.
-    var base = Sets()
+    /// the store's newer shelves on them. Five properties, not one `Sets`:
+    /// observation then tells a set's readers only of a change to that set.
+    private(set) var baseWatchlist: Set<Int> = []
+    private(set) var baseWatched: Set<Int> = []
+    private(set) var baseInProgress: Set<Int> = []
+    private(set) var baseStarted: Set<Int> = []
+    private(set) var baseHidden: Set<Int> = []
     public private(set) var spotlightLines: [String: String] = [:]
     public private(set) var promptAnsweredIds: Set<Int> = []
     /// The viewer's series: their writes move them between lanes.
     @ObservationIgnored weak var store: SeriesStore?
-
-    struct Sets: Equatable {
-        var watchlist: Set<Int> = []
-        var watched: Set<Int> = []
-        var inProgress: Set<Int> = []
-        var started: Set<Int> = []
-        var hidden: Set<Int> = []
-    }
 
     private struct ActiveLoad {
         let id: UUID
@@ -43,6 +40,17 @@ public final class HomeViewer {
     @ObservationIgnored private var lastRegion: String?
     @ObservationIgnored private var pendingWriteReload: Task<Void, Never>?
     @ObservationIgnored private let defaults: UserDefaults
+    /// When the server last answered, for which region and session: a load
+    /// within `freshness` of it keeps what Home has (`load`).
+    @ObservationIgnored private var answered: (at: ContinuousClock.Instant, region: String, generation: UInt64)?
+
+    /// How long an answer stands for Home's own reloads (a pop back to Home,
+    /// a return to the app). The store draws every write on it meanwhile,
+    /// and a write that needs the lanes read again forces it
+    /// (`scheduleReloadAfterWrite`).
+    public static let freshness: Duration = .seconds(120)
+    @ObservationIgnored var freshness: Duration = HomeViewer.freshness
+    @ObservationIgnored var now: () -> ContinuousClock.Instant = { ContinuousClock.now }
 
     /// How long a bulk write's reload waits for the next one, so a run of
     /// them reloads `/home/me` once.
@@ -57,7 +65,7 @@ public final class HomeViewer {
     }
 
     /// Synchronously hydrates disk-cached `HomeMe` on launch when signed in so
-    /// discovery filtering, Watched badges, Watchlist pills, and Spotlight
+    /// the viewer's sections, Watched badges, Watchlist pills, and Spotlight
     /// lines are populated on frame 0 without shifting one frame later.
     public func hydrateCached(model: AppModel, region: String = Locale.appRegion) {
         guard model.phase == .signedIn, answer == nil else { return }
@@ -67,12 +75,12 @@ public final class HomeViewer {
         }
     }
 
-    /// Synchronously resolves cached `HomeMe` on frame 0 if present on disk,
-    /// avoiding a 1-frame skeleton flash on warm launches.
+    /// The member's Home overlay for a body: the answer, else the kept copy
+    /// in memory (`hydrateCached` read it before the first frame).
     public func resolvedHomeMe(model: AppModel, region: String = Locale.appRegion) -> HomeMe? {
         if answer != nil { return homeMe }
         guard model.phase == .signedIn else { return nil }
-        return model.stored(Screen<HomeMe>.homeMe(region: region))
+        return model.cached(Screen<HomeMe>.homeMe(region: region))
     }
 
     /// True once the member's library hint is known for this account.
@@ -113,56 +121,65 @@ public final class HomeViewer {
 
     /// Records the latest `SeriesMe` prompt verdict so future visits reserve the
     /// right prompt state on frame 0 without waiting for `/series/:id/me`.
+    /// Runs on every series answer and mark, so it writes only what changed:
+    /// observation tells readers of every write (an `insert` of a present id
+    /// too), equal or not.
     public func recordSeriesMe(_ me: SeriesMe, for seriesID: Int) {
-        let wasAnswered = promptAnsweredIds
-        let wasStarted = base.started
-        var hintChanged = false
-
+        var changed = false
         if !me.askFirstTracking {
-            promptAnsweredIds.insert(seriesID)
-            if me.started || me.allWatched || me.remote.stop.latched {
-                base.started.insert(seriesID)
+            if !promptAnsweredIds.contains(seriesID) {
+                promptAnsweredIds.insert(seriesID)
+                changed = true
             }
-            var suppressed = Set(slotHint.promptSuppressedIds)
-            if suppressed.insert(seriesID).inserted {
-                slotHint.promptSuppressedIds = suppressed.sorted()
-                hintChanged = true
+            if me.started || me.allWatched || me.remote.stop.latched, !baseStarted.contains(seriesID) {
+                baseStarted.insert(seriesID)
+                changed = true
+            }
+            if !slotHint.promptSuppressedIds.contains(seriesID) {
+                slotHint.promptSuppressedIds = (slotHint.promptSuppressedIds + [seriesID]).sorted()
+                changed = true
             }
         } else {
-            promptAnsweredIds.remove(seriesID)
-            base.started.remove(seriesID)
+            if promptAnsweredIds.contains(seriesID) {
+                promptAnsweredIds.remove(seriesID)
+                changed = true
+            }
+            if baseStarted.contains(seriesID) {
+                baseStarted.remove(seriesID)
+                changed = true
+            }
             if slotHint.promptSuppressedIds.contains(seriesID) {
                 slotHint.promptSuppressedIds.removeAll { $0 == seriesID }
-                hintChanged = true
+                changed = true
             }
         }
-
-        let sortedAnswered = promptAnsweredIds.sorted()
-        if slotHint.promptAnsweredIds != sortedAnswered {
-            slotHint.promptAnsweredIds = sortedAnswered
-            hintChanged = true
-        }
-        if hintChanged || promptAnsweredIds != wasAnswered || base.started != wasStarted {
+        if syncAnsweredHint() || changed {
             slotHint.save(to: defaults)
         }
     }
 
     /// Records that a signed-in member answered or no longer needs `SeenBeforePrompt` for `seriesID`.
     public func markPromptAnswered(_ seriesID: Int) {
-        var changed = promptAnsweredIds.insert(seriesID).inserted
-        var suppressed = Set(slotHint.promptSuppressedIds)
-        if suppressed.insert(seriesID).inserted {
-            slotHint.promptSuppressedIds = suppressed.sorted()
+        var changed = false
+        if !promptAnsweredIds.contains(seriesID) {
+            promptAnsweredIds.insert(seriesID)
             changed = true
         }
-        let sortedAnswered = promptAnsweredIds.sorted()
-        if slotHint.promptAnsweredIds != sortedAnswered {
-            slotHint.promptAnsweredIds = sortedAnswered
+        if !slotHint.promptSuppressedIds.contains(seriesID) {
+            slotHint.promptSuppressedIds = (slotHint.promptSuppressedIds + [seriesID]).sorted()
             changed = true
         }
-        if changed {
+        if syncAnsweredHint() || changed {
             slotHint.save(to: defaults)
         }
+    }
+
+    /// The hint's answered ids follow `promptAnsweredIds`; true when they moved.
+    private func syncAnsweredHint() -> Bool {
+        let sorted = promptAnsweredIds.sorted()
+        guard slotHint.promptAnsweredIds != sorted else { return false }
+        slotHint.promptAnsweredIds = sorted
+        return true
     }
 
     public func load(model: AppModel, region: String = Locale.appRegion, force: Bool = false) async {
@@ -183,6 +200,12 @@ public final class HomeViewer {
             apply(cached, markLoaded: false)
         }
         let gen = sessionGeneration
+        // Within `freshness` of the last answer Home keeps it: never apply a
+        // kept copy again, whose read predates placements the store draws.
+        if !force, let answered, answered.region == normalizedRegion, answered.generation == gen,
+           answered.at.duration(to: now()) < freshness {
+            return
+        }
         if !force,
            let existing = activeLoad,
            existing.region == normalizedRegion,
@@ -209,6 +232,7 @@ public final class HomeViewer {
                     return
                 }
                 self.apply(fresh, since: since)
+                self.answered = (self.now(), normalizedRegion, gen)
             } catch {
                 guard let self,
                       model.phase == .signedIn,
@@ -216,10 +240,10 @@ public final class HomeViewer {
                       self.loadSequence == seq else {
                     return
                 }
-                self.personalFailed = (self.answer == nil)
+                self.update(\.personalFailed, to: self.answer == nil)
                 // Marks the initial /home/me attempt complete so Home/Spotlight settle out of
                 // loading skeletons on failure; `hasPromptLibrary` stays false until `startedIds` lands.
-                self.loadedOnce = true
+                self.update(\.loadedOnce, to: true)
             }
         }
         activeLoad = ActiveLoad(id: id, region: normalizedRegion, generation: gen, task: created)
@@ -281,15 +305,29 @@ public final class HomeViewer {
         }
     }
 
-    /// A write's answer: a series now with an Up next that Continue watching
-    /// doesn't show (and has room to) needs the lane read again; every
-    /// other move is drawn from the store.
+    /// A write's answer: a series one of the viewer's planned rows draws
+    /// needs them read again, as the server leaves out what they finished,
+    /// watchlisted or started and refills the row; a series now with an Up
+    /// next that Continue watching doesn't show (and has room to) needs the
+    /// lane read again. Every other move is drawn from the store.
     func noteAnswer(_ answer: SeriesMarkResult, series id: Int, model: AppModel) {
+        if plannedRowsDraw(id) {
+            scheduleReloadAfterWrite(model: model)
+            return
+        }
         guard answer.placement?.series.upNext != nil, answer.placement?.series.stopped == false else { return }
         let lane = self.answer?.continueWatching
         let shown = lane?.items.contains { $0.seriesId == id } ?? false
         let hasRoom = lane.map { $0.items.count >= $0.count } ?? true
         if !shown, hasRoom { scheduleReloadAfterWrite(model: model) }
+    }
+
+    /// The rows the viewer's plan filters by their library.
+    private func plannedRowsDraw(_ id: Int) -> Bool {
+        let planned: Set<Home.Kind> = [.topPicks, .pickOne, .hiddenGems]
+        return answer?.sections?.contains { section in
+            planned.contains(section.kind) && section.items.contains { $0.id == id }
+        } ?? false
     }
 
     /// The reload a settled write scheduled, finished (tests).
@@ -304,10 +342,15 @@ public final class HomeViewer {
         activeLoad = nil
         pendingWriteReload?.cancel()
         pendingWriteReload = nil
+        answered = nil
         answer = nil
         loadedOnce = false
         personalFailed = false
-        base = Sets()
+        baseWatchlist = []
+        baseWatched = []
+        baseInProgress = []
+        baseStarted = []
+        baseHidden = []
         spotlightLines = [:]
         promptAnsweredIds = []
         slotHint = HomeSlotHint()
@@ -315,9 +358,11 @@ public final class HomeViewer {
     }
 
     /// Takes an answer, read when the store's clock said `since` (the
-    /// device's copy: before any write of this launch).
+    /// device's copy: before any write of this launch). Every launch, return
+    /// to the app and reload runs it, mostly with what Home already has, so
+    /// it assigns only what changed (`update`).
     func apply(_ me: HomeMe, markLoaded: Bool = true, since: UInt64 = 0) {
-        answer = me
+        update(\.answer, to: me)
         if let store {
             // Placements made before this read are in it.
             store.lanesAnswered(at: since)
@@ -326,18 +371,15 @@ public final class HomeViewer {
             }
         }
         if markLoaded {
-            loadedOnce = true
+            update(\.loadedOnce, to: true)
         }
-        personalFailed = false
-        let sets = Sets(
-            watchlist: me.watchlistSet,
-            watched: me.watchedSet,
-            inProgress: me.inProgressSet,
-            started: me.startedSet,
-            hidden: me.hiddenSet
-        )
-        if sets != base { base = sets }
-        spotlightLines = me.spotlightLines
+        update(\.personalFailed, to: false)
+        update(\.baseWatchlist, to: me.watchlistSet)
+        update(\.baseWatched, to: me.watchedSet)
+        update(\.baseInProgress, to: me.inProgressSet)
+        update(\.baseStarted, to: me.startedSet)
+        update(\.baseHidden, to: me.hiddenSet)
+        update(\.spotlightLines, to: me.spotlightLines)
 
         let topSlot: HomeSlotHint.TopSlot = if me.getStarted != nil {
             .getStarted
@@ -347,7 +389,7 @@ public final class HomeViewer {
             .none
         }
         let hasPromptLib = (me.startedIds != nil) || slotHint.hasPromptLibrary
-        let suppressed = base.watched.union(base.inProgress).union(base.started).union(promptAnsweredIds).sorted()
+        let suppressed = baseWatched.union(baseInProgress).union(baseStarted).union(promptAnsweredIds).sorted()
         let nextHint = HomeSlotHint(
             topSlot: topSlot,
             // 4 stands for "4 and more" (the web's `data-home-week="4+"`): a
@@ -365,6 +407,14 @@ public final class HomeViewer {
         if nextHint != slotHint {
             slotHint = nextHint
             nextHint.save(to: defaults)
+        }
+    }
+
+    /// Assigns only a different value: observation tells readers of every
+    /// assignment, an equal one too.
+    private func update<Value: Equatable>(_ property: ReferenceWritableKeyPath<HomeViewer, Value>, to value: Value) {
+        if self[keyPath: property] != value {
+            self[keyPath: property] = value
         }
     }
 }

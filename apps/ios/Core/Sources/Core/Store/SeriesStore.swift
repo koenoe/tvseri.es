@@ -102,11 +102,13 @@ public final class SeriesStore {
         let entry = entry(id)
         guard let backend else { return Task { PressResult(outcome: .failed(savedSome: false)) } }
         guard !entry.isSaving(plan) else { return Task { PressResult(outcome: .refused) } }
+        let drawing = PerfSignposts.begin(PerfSignposts.mark)
         entry.beginSaving(plan)
         let press = UUID()
         let sent = plan.inputs.map { input in
             entry.enqueue(input, press: press, clock: { [weak self] in self?.tick() ?? 0 }, backend: backend)
         }
+        PerfSignposts.endAfterNextFrame(PerfSignposts.mark, drawing)
         return Task { @MainActor in
             defer {
                 entry.endSaving(plan)

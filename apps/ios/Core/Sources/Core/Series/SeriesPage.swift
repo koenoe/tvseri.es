@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 
 /// One series page: the series, and which season its wall shows. The
 /// member's parts (`me`, the seasons with their marks, the history) are the
@@ -38,20 +39,51 @@ public final class SeriesPage {
     @ObservationIgnored private let model: AppModel
     /// Seasons answered by the server on this visit.
     @ObservationIgnored private var fresh: Set<Int> = []
+    /// `PerfSignposts.seriesContent`, open from `load` until the wall shows.
+    @ObservationIgnored private var showing: OSSignpostIntervalState?
 
-    public init(id: Int, region: String, model: AppModel) {
+    /// `season`: the one the opening tile names (an episode's), else the
+    /// wall follows Up next. Paints only what memory holds, never the disk:
+    /// the press that opened it restored the device's copies off the main
+    /// thread (`prefetch`), and `load` restores the rest.
+    public init(id: Int, region: String, model: AppModel, season: Int? = nil) {
         self.id = id
         self.region = region
         self.model = model
+        pickedSeason = season
         entry = model.seriesStore.entry(id)
         entry.region = region
-        series = model.stored(.series(id, region: region))
+        series = model.cached(.series(id, region: region))
         if model.phase == .signedIn {
-            model.seriesStore.seed(id, me: model.stored(.seriesMe(id, region: region)))
+            model.seriesStore.seed(id, me: model.cached(.seriesMe(id, region: region)))
         }
         if let number = selectedSeason {
-            model.seriesStore.seed(id, season: model.stored(Self.season(number, of: id, model: model)), number: number)
+            model.seriesStore.seed(id, season: model.cached(Self.season(number, of: id, model: model)), number: number)
         }
+    }
+
+    /// A press on a series' tile, before the page opens: the device's
+    /// copies come into memory off the main thread, so the page paints them
+    /// on its first frame, and the series' public read starts, for the page
+    /// to join. The member's reads wait for the page: a press that turns
+    /// into a scroll asks the server nothing of theirs. Cancelled, it stops
+    /// the read unless the page joined it.
+    public static func prefetch(_ id: Int, region: String, model: AppModel) async {
+        async let kept: Void = restoreKept(id, region: region, model: model)
+        _ = try? await model.load(.series(id, region: region))
+        await kept
+    }
+
+    /// The device's copies of the series, the member's state and the season
+    /// the wall opens on, read into memory off the main thread.
+    private static func restoreKept(_ id: Int, region: String, model: AppModel) async {
+        let signedIn = model.phase == .signedIn
+        async let series = model.restore(.series(id, region: region))
+        async let me: SeriesMe? = signedIn ? model.restore(.seriesMe(id, region: region)) : nil
+        let upNext = await me?.season
+        let first = await series?.firstSeason
+        guard let number = upNext ?? first else { return }
+        _ = await model.restore(Self.season(number, of: id, model: model))
     }
 
     // MARK: What the page draws
@@ -85,8 +117,12 @@ public final class SeriesPage {
 
     // MARK: Loads
 
-    /// Loads the series (and `/me` in parallel when signed in), then the season the wall opens on.
+    /// Loads the series, `/me` and the member's history at once, and the
+    /// season the wall opens on alongside them when it's already known (the
+    /// opening tile's, or Up next or the first season as the device kept
+    /// them); else once the series and `/me` say which.
     public func load() async {
+        showing = showing ?? PerfSignposts.begin(PerfSignposts.seriesContent)
         let signedIn = model.phase == .signedIn
         if !signedIn {
             meFailed = false
@@ -95,6 +131,11 @@ public final class SeriesPage {
 
         async let seriesTask: Result<Series, LoadError> = loadSeriesResult()
         async let meTask: Bool = loadMe(signedIn)
+        async let historyLoad: Void = loadMembersHistory()
+
+        await paintKept(signedIn)
+        let known = selectedSeason
+        async let knownSeason: Void = select(knownSeason: known)
 
         let seriesResult = await seriesTask
         let meLoaded = await meTask
@@ -103,6 +144,7 @@ public final class SeriesPage {
         case let .success(loaded):
             series = loaded
             failure = nil
+            noteShown()
         case let .failure(error):
             if series == nil || error == .api(.notFound) {
                 series = nil
@@ -117,10 +159,35 @@ public final class SeriesPage {
             historyIsFresh = false
         }
 
-        guard let number = selectedSeason else { return }
-        async let historyLoad: Void = loadMembersHistory()
-        await select(season: number, revalidate: true)
+        await knownSeason
+        if let number = selectedSeason, number != known {
+            await select(season: number, revalidate: true)
+        }
         await historyLoad
+    }
+
+    /// The device's copies the first frame didn't have (no press restored
+    /// them), read off the main thread.
+    private func paintKept(_ signedIn: Bool) async {
+        if series == nil, let kept = await model.restore(.series(id, region: region)) {
+            series = kept
+        }
+        if signedIn, entry.me == nil {
+            model.seriesStore.seed(id, me: await model.restore(.seriesMe(id, region: region)))
+        }
+        noteShown()
+    }
+
+    private func select(knownSeason number: Int?) async {
+        guard let number else { return }
+        await select(season: number, revalidate: true)
+    }
+
+    /// Ends `PerfSignposts.seriesContent` once the wall has its season.
+    private func noteShown() {
+        guard let interval = showing, series != nil, season != nil else { return }
+        showing = nil
+        PerfSignposts.endAfterNextFrame(PerfSignposts.seriesContent, interval)
     }
 
     /// Reloads `/me` and the current season when the user signs in or out mid-visit.
@@ -129,7 +196,7 @@ public final class SeriesPage {
         historyIsFresh = false
         meFailed = false
         if model.phase == .signedIn {
-            model.seriesStore.seed(id, me: model.stored(.seriesMe(id, region: region)))
+            model.seriesStore.seed(id, me: await model.restore(.seriesMe(id, region: region)))
             let loaded = await loadMe(true)
             guard model.phase == .signedIn else { return }
             meFailed = !loaded && entry.me == nil
@@ -165,7 +232,7 @@ public final class SeriesPage {
     /// dropped by the store: it keeps what the write drew.
     @discardableResult
     public func loadHistory(force: Bool = false) async throws(LoadError) -> SeriesHistory {
-        if !force, entry.history == nil, let cached = model.stored(.seriesHistory(id)) {
+        if !force, entry.history == nil, let cached = await model.restore(.seriesHistory(id)) {
             model.seriesStore.seed(id, history: cached)
             historyIsFresh = false
         }
@@ -255,7 +322,8 @@ public final class SeriesPage {
     private func select(season number: Int, revalidate: Bool) async {
         if fresh.contains(number), !revalidate { return }
         if seasons[number] == nil {
-            model.seriesStore.seed(id, season: model.stored(Self.season(number, of: id, model: model)), number: number)
+            model.seriesStore.seed(id, season: await model.restore(Self.season(number, of: id, model: model)), number: number)
+            noteShown()
         }
         failedSeasons.remove(number)
         let stamp = entry.readStamp
@@ -266,6 +334,7 @@ public final class SeriesPage {
             if model.seriesStore.receive(id, season: loaded, number: number, stamp: stamp) {
                 fresh.insert(number)
             }
+            noteShown()
         } catch {
             if seasons[number] == nil { failedSeasons.insert(number) }
         }

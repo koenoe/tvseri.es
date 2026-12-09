@@ -109,7 +109,7 @@ struct HomeContractTests {
     /// field took all of Home down: a section the build can't read is now
     /// skipped, and the runtime reads as a Double.
     @Test func aSectionItCantReadIsSkippedNotFatal() throws {
-        let tile = #"{"airDate":"","backdrop":"","color":"","facts":[],"id":1,"label":"","line":"","logo":"","poster":"","title":"A"}"#
+        let tile = #"{"airDate":"","backdrop":"","color":"","facts":[],"id":1,"label":"","line":"","logo":"","meta":[],"poster":"","title":"A"}"#
         let json = #"""
         {"day":"2026-12-07","sections":[
         {"failed":false,"items":[\#(tile)],"kind":"top-picks","subtitle":"","title":"Top Picks"},

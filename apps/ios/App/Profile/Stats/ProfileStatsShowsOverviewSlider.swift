@@ -4,11 +4,13 @@ import SwiftUI
 /// Web `Overview` + `OverviewSlider` (`shows/Overview.tsx`, `shows/OverviewSlider.tsx`):
 /// full-year `2 pt` miniature barcode of the phone's visible rows topped by a
 /// draggable & tappable zoom window synced 1:1 with the horizontal quarter scroller.
+/// The zoom window alone follows the scroller frame by frame
+/// (`OverviewZoomWindow`); the rest redraws when its window of weeks moves.
 struct ProfileStatsShowsOverviewSlider: View {
     let rows: [ProfileStats.ShowRow]
     let year: Int
     let viewportWidth: CGFloat
-    let scrollOffsetX: CGFloat
+    let scroll: StatsGanttScroll
     let maxScroll: CGFloat
     var onScrub: (CGFloat) -> Void
     var onTapJump: (CGFloat) -> Void
@@ -26,9 +28,6 @@ struct ProfileStatsShowsOverviewSlider: View {
         let windowWidth: CGFloat = scale > 0
             ? max(24, min(overviewWidth, max(1, viewportWidth) * scale))
             : 0
-        let windowX: CGFloat = scale > 0
-            ? max(0, min(overviewWidth - windowWidth, scrollOffsetX * scale))
-            : 0
 
         ZStack(alignment: .leading) {
             MinimapBarcodeCanvas(rows: rows, trackHeight: trackHeight)
@@ -37,15 +36,14 @@ struct ProfileStatsShowsOverviewSlider: View {
                 .padding(.vertical, Spacing.s6)
 
             if overviewWidth > 0, windowWidth > 0 {
-                RoundedRectangle(cornerRadius: 6)
-                    .fill(.white.opacity(isDragging ? 0.11 : 0.06))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 6)
-                            .strokeBorder(Color.white, lineWidth: 1.5)
-                    }
-                    .frame(width: windowWidth, height: stripHeight)
-                    .offset(x: windowX)
-                    .allowsHitTesting(false)
+                OverviewZoomWindow(
+                    scroll: scroll,
+                    scale: scale,
+                    windowWidth: windowWidth,
+                    overviewWidth: overviewWidth,
+                    height: stripHeight,
+                    isDragging: isDragging
+                )
             }
         }
         .frame(maxWidth: .infinity)
@@ -81,7 +79,8 @@ struct ProfileStatsShowsOverviewSlider: View {
                         activeGrabOffset = CGFloat(
                             StatsTimelineMath.grabOffset(
                                 pointerX: Double(value.startLocation.x),
-                                windowLeft: Double(windowX),
+                                // Read now: this body doesn't follow the scroll.
+                                windowLeft: Double(Self.windowX(scroll.x, scale: scale, windowWidth: windowWidth, overviewWidth: overviewWidth)),
                                 windowWidth: Double(windowWidth)
                             )
                         )
@@ -123,10 +122,36 @@ struct ProfileStatsShowsOverviewSlider: View {
     }
 
     private var accessibleMonthsLabel: String {
-        let weekPx = CGFloat(StatsTimelineMath.phoneWeekWidth)
-        let fromWeek = Double(scrollOffsetX / weekPx)
-        let toWeek = Double((scrollOffsetX + max(1, viewportWidth)) / weekPx)
-        return StatsTimelineMath.monthsInView(fromWeek: fromWeek, toWeek: toWeek, year: year)
+        StatsTimelineMath.monthsInView(scroll.window, year: year)
+    }
+
+    /// The zoom window's leading edge on the minimap for the scroller at `offset`.
+    static func windowX(_ offset: Double, scale: CGFloat, windowWidth: CGFloat, overviewWidth: CGFloat) -> CGFloat {
+        scale > 0 ? max(0, min(overviewWidth - windowWidth, CGFloat(offset) * scale)) : 0
+    }
+}
+
+/// The minimap's zoom window, the one view that reads the scroller's offset:
+/// it moves every scroll frame, alone.
+private struct OverviewZoomWindow: View {
+    let scroll: StatsGanttScroll
+    let scale: CGFloat
+    let windowWidth: CGFloat
+    let overviewWidth: CGFloat
+    let height: CGFloat
+    let isDragging: Bool
+
+    var body: some View {
+        let x = ProfileStatsShowsOverviewSlider.windowX(scroll.x, scale: scale, windowWidth: windowWidth, overviewWidth: overviewWidth)
+        RoundedRectangle(cornerRadius: 6)
+            .fill(.white.opacity(isDragging ? 0.11 : 0.06))
+            .overlay {
+                RoundedRectangle(cornerRadius: 6)
+                    .strokeBorder(Color.white, lineWidth: 1.5)
+            }
+            .frame(width: windowWidth, height: height)
+            .offset(x: x)
+            .allowsHitTesting(false)
     }
 }
 

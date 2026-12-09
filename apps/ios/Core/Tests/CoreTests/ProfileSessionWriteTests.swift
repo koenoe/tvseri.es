@@ -153,7 +153,7 @@ struct ProfileSessionWriteTests {
         episode["code"] = "S02E00"
         episode["key"] = "2:0:1794430000000"
         rowObject["episodes"] = [episode]
-        rowObject["source"] = ["label": "Prime Video sync", "logo": "", "name": "Prime Video"]
+        rowObject["source"] = ["id": "prime-sync", "label": "Prime Video sync", "logo": "", "name": "Prime Video"]
         let tail = try JSONDecoder().decode(ProfileHistory.Row.self, from: JSONSerialization.data(withJSONObject: rowObject))
 
         let merged = head.merging(tail)
@@ -164,5 +164,35 @@ struct ProfileSessionWriteTests {
         // Two watch times: not one bulk mark.
         #expect(!merged.bulk)
         #expect(merged.runtimeText == "1h 56m")
+    }
+
+    /// A day split by a page adds up the server's minutes of the episodes
+    /// it joins, each once, never the rows' words.
+    @Test func aSplitRowAddsUpItsEpisodesMinutesOnce() throws {
+        let history = try JSONSerialization.jsonObject(with: Contract.data("app/profile-history/owner.json")) as? [String: Any]
+        let months = try #require(history?["months"] as? [[String: Any]])
+        let days = try #require(months.first?["days"] as? [[String: Any]])
+        var rowObject = try #require((days.first?["rows"] as? [[String: Any]])?.first)
+        let head = try JSONDecoder().decode(ProfileHistory.Row.self, from: JSONSerialization.data(withJSONObject: rowObject))
+        #expect(head.runtimeMinutes == 58)
+
+        let same = try #require((rowObject["episodes"] as? [[String: Any]])?.first)
+        var earlier = same
+        earlier["episode"] = 0
+        earlier["code"] = "S02E00"
+        earlier["key"] = "2:0:1794434400000"
+        earlier["runtimeText"] = "about an hour"
+        earlier["runtimeMinutes"] = 61
+        // The tail repeats the head's episode: it joins once.
+        rowObject["episodes"] = [earlier, same]
+        rowObject["runtimeText"] = "words the app doesn't read"
+        rowObject["runtimeMinutes"] = 119
+        let tail = try JSONDecoder().decode(ProfileHistory.Row.self, from: JSONSerialization.data(withJSONObject: rowObject))
+
+        let merged = head.merging(tail)
+
+        #expect(merged.episodes.map(\.code) == ["S02E00", "S02E01"])
+        #expect(merged.runtimeMinutes == 119)
+        #expect(merged.runtimeText == "1h 59m")
     }
 }

@@ -1,0 +1,44 @@
+import Foundation
+import Kingfisher
+
+/// The decoded pictures kept in memory: one budget for posters, stills, heroes
+/// and the glass bakes, held until it's full or iOS warns about memory.
+/// Kingfisher's defaults are a quarter of RAM (4 GB on a 16 GB Duo, past what
+/// the app should ever hold) and a 300 s expiry, which sent a poster seen five
+/// minutes ago back to disk and its fade.
+public enum ArtworkMemory {
+    private static let mebibyte = 1 << 20
+
+    /// A sixteenth of the device's memory, between 256 MB and 1 GB: 1 GB on
+    /// the 16 GB Duo, room for Home scrolled through and a few series pages.
+    public static func budget(physicalMemory: UInt64) -> Int {
+        let share = Int(clamping: physicalMemory / 16)
+        return min(max(share, 256 * mebibyte), 1024 * mebibyte)
+    }
+
+    /// The memory cache's limit in bytes, as configured.
+    public static var costLimit: Int {
+        configure()
+        return ImageCache.default.memoryStorage.config.totalCostLimit
+    }
+
+    /// Whether a picture in memory is dropped after a while, as configured.
+    public static var expires: Bool {
+        configure()
+        if case .never = ImageCache.default.memoryStorage.config.expiration { return false }
+        return true
+    }
+
+    /// Sets the shared cache up once, before anything is stored in it: every
+    /// entry point of the package calls this first.
+    static func configure() {
+        _ = configured
+    }
+
+    private static let configured: Void = {
+        var config = ImageCache.default.memoryStorage.config
+        config.totalCostLimit = budget(physicalMemory: ProcessInfo.processInfo.physicalMemory)
+        config.expiration = .never
+        ImageCache.default.memoryStorage.config = config
+    }()
+}

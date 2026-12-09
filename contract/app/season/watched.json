@@ -94,6 +94,7 @@
                 "source": null
               },
               "runtime": "30m",
+              "runtimeMinutes": 30,
               "seasonNumber": 2,
               "still": "https://assets.test/img/ep_s2e1.jpg",
               "title": "Beef"
@@ -118,6 +119,7 @@
                 "source": null
               },
               "runtime": "31m",
+              "runtimeMinutes": 31,
               "seasonNumber": 2,
               "still": "https://assets.test/img/ep_s2e2.jpg",
               "title": "Pasta"
@@ -143,6 +145,7 @@
                 "source": null
               },
               "runtime": "27m",
+              "runtimeMinutes": 27,
               "seasonNumber": 2,
               "still": "https://assets.test/img/ep_s2e3.jpg",
               "title": "Sundae"
@@ -167,6 +170,7 @@
                 "source": null
               },
               "runtime": "30m",
+              "runtimeMinutes": 30,
               "seasonNumber": 2,
               "still": "https://assets.test/img/ep_s2e4.jpg",
               "title": "Honeydew"
@@ -191,6 +195,7 @@
             "source": null
           },
           "runtime": "34m",
+          "runtimeMinutes": 34,
           "seasonNumber": 2,
           "still": "https://assets.test/img/ep_s2e5.jpg",
           "title": "Pop"
@@ -222,12 +227,14 @@
                   "importId": "netflix-sync:5d0c1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b"
                 },
                 "source": {
+                  "id": "netflix-sync",
                   "label": "Netflix sync",
                   "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
                   "name": "Netflix"
                 }
               },
               "runtime": "1h 7m",
+              "runtimeMinutes": 67,
               "seasonNumber": 2,
               "still": "https://assets.test/img/ep_s2e6.jpg",
               "title": "Fishes"
@@ -250,12 +257,14 @@
                   "source": "plex"
                 },
                 "source": {
+                  "id": "plex",
                   "label": "Plex",
                   "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                   "name": "Plex"
                 }
               },
               "runtime": "36m",
+              "runtimeMinutes": 36,
               "seasonNumber": 2,
               "still": "https://assets.test/img/ep_s2e7.jpg",
               "title": "Forks"
@@ -278,12 +287,14 @@
                   "source": "plex"
                 },
                 "source": {
+                  "id": "plex",
                   "label": "Plex",
                   "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                   "name": "Plex"
                 }
               },
               "runtime": "33m",
+              "runtimeMinutes": 33,
               "seasonNumber": 2,
               "still": "https://assets.test/img/ep_s2e8.jpg",
               "title": "Bolognese"
@@ -306,12 +317,14 @@
                   "source": "plex"
                 },
                 "source": {
+                  "id": "plex",
                   "label": "Plex",
                   "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                   "name": "Plex"
                 }
               },
               "runtime": "40m",
+              "runtimeMinutes": 40,
               "seasonNumber": 2,
               "still": "https://assets.test/img/ep_s2e9.jpg",
               "title": "Omelette"
@@ -334,12 +347,14 @@
                   "source": "plex"
                 },
                 "source": {
+                  "id": "plex",
                   "label": "Plex",
                   "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                   "name": "Plex"
                 }
               },
               "runtime": "41m",
+              "runtimeMinutes": 41,
               "seasonNumber": 2,
               "still": "https://assets.test/img/ep_s2e10.jpg",
               "title": "The Bear"

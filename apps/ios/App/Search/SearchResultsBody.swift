@@ -261,7 +261,7 @@ struct SearchResultsBody: View {
         }
     }
 
-    // MARK: - Static Ghosts (no shimmer, matching SearchSeriesCell & SearchPersonCell geometry)
+    // MARK: - Static Ghosts (no pulse, as the web's `GhostResults`; SearchSeriesCell & SearchPersonCell geometry)
 
     @ViewBuilder
     private var ghostResults: some View {
@@ -269,13 +269,11 @@ struct SearchResultsBody: View {
         let columns = Array(repeating: GridItem(.flexible(), spacing: spacing, alignment: .top), count: seriesColumns)
         if isHandleQuery {
             VStack(alignment: .leading, spacing: Spacing.s12) {
-                Capsule()
-                    .fill(Color.rkLine)
+                Ghost(shape: Capsule(), fill: .rkLine)
                     .frame(width: 44, height: 8)
                 FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s8) {
                     ForEach([136, 112], id: \.self) { width in
-                        RoundedRectangle(cornerRadius: 12)
-                            .fill(Color.rkLine)
+                        Ghost(shape: RoundedRectangle(cornerRadius: 12), fill: .rkLine)
                             .frame(width: CGFloat(width), height: 48)
                     }
                 }
@@ -284,23 +282,19 @@ struct SearchResultsBody: View {
         } else {
             VStack(alignment: .leading, spacing: Spacing.s24) {
                 VStack(alignment: .leading, spacing: Spacing.s12) {
-                    Capsule()
-                        .fill(Color.rkLine)
+                    Ghost(shape: Capsule(), fill: .rkLine)
                         .frame(width: 44, height: 8)
                     LazyVGrid(columns: columns, spacing: Spacing.s24) {
                         ForEach(0..<seriesCap, id: \.self) { _ in
                             VStack(alignment: .leading, spacing: 0) {
-                                RoundedRectangle(cornerRadius: 10)
-                                    .fill(Color.rkLine)
+                                Ghost(shape: RoundedRectangle(cornerRadius: 10), fill: .rkLine)
                                     .aspectRatio(2 / 3, contentMode: .fit)
-                                Capsule()
-                                    .fill(Color.rkLine)
+                                Ghost(shape: Capsule(), fill: .rkLine)
                                     .frame(height: 10)
                                     .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
                                     .padding(.trailing, Spacing.s16)
                                     .padding(.top, Spacing.s12)
-                                Capsule()
-                                    .fill(Color.rkLine)
+                                Ghost(shape: Capsule(), fill: .rkLine)
                                     .frame(width: 48, height: 8)
                                     .frame(minHeight: 18, alignment: .leading)
                                     .padding(.top, Spacing.s4)
@@ -310,8 +304,7 @@ struct SearchResultsBody: View {
                 }
 
                 VStack(alignment: .leading, spacing: Spacing.s12) {
-                    Capsule()
-                        .fill(Color.rkLine)
+                    Ghost(shape: Capsule(), fill: .rkLine)
                         .frame(width: 44, height: 8)
                     if desktopLayout {
                         let personCols = Array(repeating: GridItem(.flexible(), spacing: Spacing.s16, alignment: .top), count: 4)
@@ -342,22 +335,18 @@ struct SearchResultsBody: View {
     private func personGhostCell(desktop: Bool) -> some View {
         let faceSize: CGFloat = desktop ? 72 : 64
         return VStack(spacing: 0) {
-            Circle()
-                .fill(Color.rkLine)
+            Ghost(shape: Circle(), fill: .rkLine)
                 .frame(width: faceSize, height: faceSize)
-            Capsule()
-                .fill(Color.rkLine)
+            Ghost(shape: Capsule(), fill: .rkLine)
                 .frame(width: desktop ? 84 : 68, height: 10)
                 .frame(minHeight: 18)
                 .padding(.top, Spacing.s8)
-            Capsule()
-                .fill(Color.rkLine)
+            Ghost(shape: Capsule(), fill: .rkLine)
                 .frame(width: 52, height: 8)
                 .frame(minHeight: 16)
                 .padding(.top, Spacing.s2)
             if desktop {
-                Capsule()
-                    .fill(Color.rkLine)
+                Ghost(shape: Capsule(), fill: .rkLine)
                     .frame(width: 96, height: 8)
                     .frame(minHeight: 16)
                     .padding(.top, Spacing.s4)

@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Home's Watchlist (a Premieres ticket, Pick one, Versus): the bordered sm
 /// capsule. Signed out it opens sign-in; signed in it reflects live watchlist
-/// state (`On watchlist` / `Watchlist`), a ghost until the library is known,
+/// state (`On watchlist` / `Watchlist`), a flat ghost until the library is known,
 /// and toggles through the shared press (`AppModel.press`).
 struct WatchlistCapsule: View {
     let seriesID: Int
@@ -38,7 +38,8 @@ struct WatchlistCapsule: View {
         .buttonStyle(.borderedCapsule(active: isOn, minWidth: Self.smMinWidth, fullWidth: fullWidth))
         .opacity(state.isBusy ? 0.6 : 1)
         .disabled(model.isSigningIn || state.isBusy)
-        .placeholderState(state.isOn == nil)
+        // A flat ghost in the capsule's own box until the library is known.
+        .ghostFace(Capsule(), active: state.isOn == nil)
         .sensoryFeedback(.selection, trigger: tapTick)
         .accessibilityLabel(isOn ? Text("On watchlist") : Text(.watchlist))
         .accessibilityHint(Text(verbatim: title))

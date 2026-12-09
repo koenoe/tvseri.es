@@ -54,12 +54,9 @@ struct TicketStub: View {
         }
         VStack(spacing: Spacing.s4) {
             if isPlaceholder {
-                Capsule()
-                    .fill(.white.opacity(0.08))
-                    .frame(width: 20, height: 18)
-                Capsule()
-                    .fill(.white.opacity(0.06))
-                    .frame(width: 32, height: 10)
+                // The count and its unit in their own line boxes (`TicketGhost`).
+                GhostLine(isThisWeek ? .title3 : .title2, width: .points(20))
+                GhostLine(.overline, width: .points(32))
             } else if isThisWeek && isPast {
                 Text("AIRED")
                     .kitFont(.overline)

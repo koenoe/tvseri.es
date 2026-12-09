@@ -84,6 +84,13 @@
               "record": {
                 "at": 1689801120000,
                 "text": "Watched {when}",
+                "restore": {
+                  "kind": "restore",
+                  "watchedAt": 1689801120000,
+                  "runtime": 30,
+                  "provider": "Disney+",
+                  "source": "here"
+                },
                 "source": null
               },
               "runtime": "30m",
@@ -101,6 +108,13 @@
               "record": {
                 "at": 1689803100000,
                 "text": "Watched {when}",
+                "restore": {
+                  "kind": "restore",
+                  "watchedAt": 1689803100000,
+                  "runtime": 31,
+                  "provider": "Disney+",
+                  "source": "here"
+                },
                 "source": null
               },
               "runtime": "31m",
@@ -118,6 +132,14 @@
               "record": {
                 "at": null,
                 "text": "Watched · don’t remember when",
+                "restore": {
+                  "kind": "restore",
+                  "watchedAt": 1794337200000,
+                  "runtime": 27,
+                  "dateUnknown": true,
+                  "provider": "Disney+",
+                  "source": "here"
+                },
                 "source": null
               },
               "runtime": "27m",
@@ -135,6 +157,13 @@
               "record": {
                 "at": 1689886680000,
                 "text": "Watched {when}",
+                "restore": {
+                  "kind": "restore",
+                  "watchedAt": 1689886680000,
+                  "runtime": 30,
+                  "provider": "Disney+",
+                  "source": "here"
+                },
                 "source": null
               },
               "runtime": "30m",
@@ -158,6 +187,7 @@
           "record": {
             "at": null,
             "text": "Skipped",
+            "restore": null,
             "source": null
           },
           "runtime": "34m",
@@ -183,6 +213,14 @@
               "record": {
                 "at": 1689891000000,
                 "text": "Watched {when}",
+                "restore": {
+                  "kind": "restore",
+                  "watchedAt": 1689891000000,
+                  "runtime": 67,
+                  "provider": "Netflix",
+                  "source": "netflix-sync",
+                  "importId": "netflix-sync:5d0c1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b"
+                },
                 "source": {
                   "label": "Netflix sync",
                   "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
@@ -204,6 +242,13 @@
               "record": {
                 "at": 1735333380000,
                 "text": "Watched {when}",
+                "restore": {
+                  "kind": "restore",
+                  "watchedAt": 1735333380000,
+                  "runtime": 36,
+                  "provider": "Plex",
+                  "source": "plex"
+                },
                 "source": {
                   "label": "Plex",
                   "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
@@ -225,6 +270,13 @@
               "record": {
                 "at": 1735335660000,
                 "text": "Watched {when}",
+                "restore": {
+                  "kind": "restore",
+                  "watchedAt": 1735335660000,
+                  "runtime": 33,
+                  "provider": "Plex",
+                  "source": "plex"
+                },
                 "source": {
                   "label": "Plex",
                   "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
@@ -246,6 +298,13 @@
               "record": {
                 "at": 1735419120000,
                 "text": "Watched {when}",
+                "restore": {
+                  "kind": "restore",
+                  "watchedAt": 1735419120000,
+                  "runtime": 40,
+                  "provider": "Plex",
+                  "source": "plex"
+                },
                 "source": {
                   "label": "Plex",
                   "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
@@ -267,6 +326,13 @@
               "record": {
                 "at": 1735421700000,
                 "text": "Watched {when}",
+                "restore": {
+                  "kind": "restore",
+                  "watchedAt": 1735421700000,
+                  "runtime": 41,
+                  "provider": "Plex",
+                  "source": "plex"
+                },
                 "source": {
                   "label": "Plex",
                   "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",

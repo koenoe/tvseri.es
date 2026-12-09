@@ -4,9 +4,14 @@ import { episodeCode } from '@tvseri.es/schemas';
 import { formatDuration } from '@tvseri.es/utils';
 
 import { airDay } from '@/lib/format/airDate';
+import { restoreOf } from '@/lib/marking/restore';
 import type { WatchRecord } from '@/lib/marking/types';
 import { formatAirDate } from '@/lib/series/episodes/format';
-import type { EpisodeMark, MarkedEpisode } from '@/lib/series/episodes/marks';
+import {
+  type EpisodeMark,
+  isWatchedMark,
+  type MarkedEpisode,
+} from '@/lib/series/episodes/marks';
 import { recordWords } from '@/lib/series/episodes/wall';
 import {
   isElsewhere,
@@ -36,6 +41,16 @@ export const recordSourceOf = (source: WatchRecord['source'] | undefined) =>
       }
     : null;
 
+/**
+ * A watched episode's full record (source, import, service, minutes, date or
+ * undated) for the app to post back as it was, so an undo never rebuilds it
+ * from the words; null for the rest
+ */
+export const restoreFor = (
+  mark: EpisodeMark,
+  record: WatchRecord | undefined,
+) => (record && isWatchedMark(mark) ? restoreOf(record) : null);
+
 /** One episode's viewer record with its external watch source when marked elsewhere */
 export function appRecordOf(
   mark: EpisodeMark,
@@ -45,11 +60,8 @@ export function appRecordOf(
   if (!words) {
     return null;
   }
-  const source =
-    mark === 'watched' || mark === 'unknown'
-      ? recordSourceOf(record?.source)
-      : null;
-  return { ...words, source };
+  const source = isWatchedMark(mark) ? recordSourceOf(record?.source) : null;
+  return { ...words, restore: restoreFor(mark, record), source };
 }
 
 /** An episode as a tile or row of the wall draws it, with the viewer's mark */

@@ -1,8 +1,6 @@
 import {
   type EpisodeRef,
-  MAX_EPISODE_RUNTIME,
   MAX_EPISODES_PER_MARK_ACTION,
-  type RestoreWhen,
 } from '@tvseri.es/schemas';
 import { chunk } from '@tvseri.es/utils';
 import { unstable_isUnrecognizedActionError } from 'next/navigation';
@@ -12,9 +10,10 @@ import type { ActionResult } from '@/lib/actions/result';
 import type * as Actions from './actions';
 import type * as NotThisShowActions from './notThisShowActions';
 import { codeOf, parseCode } from './progress';
+import { restoreOf } from './restore';
 import type { ProgressItem } from './server/api';
 import { recordsFrom } from './state';
-import type { EpisodeCode, MarkingOp, WatchRecord } from './types';
+import type { EpisodeCode, MarkingOp } from './types';
 
 /**
  * The request side of the marking commands: the server calls that make the
@@ -142,20 +141,6 @@ export const markCalls = (
   chunk(episodes, MAX_EPISODES_PER_MARK_ACTION).map(
     (part) => () => actions.markEpisodes({ episodes: part, seriesId }),
   );
-
-const restoreOf = (record: WatchRecord): RestoreWhen => ({
-  kind: 'restore',
-  watchedAt: record.watchedAt,
-  // A scope mark stores TMDB's runtime unbounded; the restore takes at most
-  // what a batch write stores, or one long record refuses the whole Undo
-  ...(record.runtime > 0
-    ? { runtime: Math.min(record.runtime, MAX_EPISODE_RUNTIME) }
-    : {}),
-  ...(record.dateUnknown ? { dateUnknown: true } : {}),
-  ...(record.provider ? { provider: record.provider } : {}),
-  ...(record.source ? { source: record.source } : {}),
-  ...(record.importId ? { importId: record.importId } : {}),
-});
 
 /** Server calls that make the API match `ops` (Undo, picker, toggles). */
 export function callsFor(

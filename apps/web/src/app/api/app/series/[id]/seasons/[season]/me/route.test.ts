@@ -88,19 +88,41 @@ describe('GET /api/app/series/:id/seasons/:season/me', () => {
     expect(first.stack.title).toBe('E01–E04 · watched');
     expect(skipped.episode.record).toEqual({
       at: null,
+      restore: null,
       source: null,
       text: 'Skipped',
     });
     expect(last.stack.title).toBe('E06–E10 · watched');
+    // Each watch carries the whole record to post back: undated stays undated
     expect(first.stack.episodes[2].record).toEqual({
       at: null,
+      restore: {
+        dateUnknown: true,
+        kind: 'restore',
+        provider: 'Disney+',
+        runtime: 27,
+        source: 'here',
+        watchedAt: Date.parse('2026-11-10T19:00:00.000Z'),
+      },
       source: null,
       text: 'Watched · don’t remember when',
     });
     expect(first.stack.episodes[0].record).toEqual({
-      at: expect.any(Number),
+      at: Date.parse('2023-07-19T21:12:00.000Z'),
+      restore: {
+        kind: 'restore',
+        provider: 'Disney+',
+        runtime: 30,
+        source: 'here',
+        watchedAt: Date.parse('2023-07-19T21:12:00.000Z'),
+      },
       source: null,
       text: 'Watched {when}',
+    });
+    // A sync's tag rides along, so a restored mark rejoins its sync
+    expect(last.stack.episodes[0].record.restore).toMatchObject({
+      importId: 'netflix-sync:5d0c1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b',
+      source: 'netflix-sync',
     });
     expect(body.focus).toBeNull();
     expect(body.open).toEqual([]);

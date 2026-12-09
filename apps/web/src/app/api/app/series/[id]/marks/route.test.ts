@@ -16,6 +16,7 @@ vi.mock('next/cache', () => ({
 }));
 
 const { POST } = await import('./route');
+const history = await import('../history/route');
 
 const post = (id: string, body: unknown, viewer?: string | null) =>
   POST(
@@ -26,6 +27,16 @@ const post = (id: string, body: unknown, viewer?: string | null) =>
     }),
     paramsOf({ id }),
   );
+
+/** S02E06's restore as the history answer carries it */
+const restoreOfS2E6 = async () => {
+  const res = await history.GET(
+    appRequest('/series/136315/history', {}),
+    paramsOf({ id: '136315' }),
+  );
+  const body = await res.json();
+  return body.seasons[1].episodes[5].restore;
+};
 
 beforeEach(async () => {
   await useStubApi();
@@ -51,6 +62,30 @@ describe('POST /api/app/series/:id/marks', () => {
     const unmarked = await unmarkRes.json();
     expect(unmarked.watchedCount).toBe(21);
     expect(unmarked.nextUp).toEqual({ episodeNumber: 5, seasonNumber: 3 });
+  });
+
+  it('puts an unmarked sync record back as it was from the restore the answer carried', async () => {
+    // alex's S02E06 was written by a Netflix sync
+    const restore = await restoreOfS2E6();
+    expect(restore).toMatchObject({
+      importId: expect.stringMatching(/^netflix-sync:/),
+      provider: 'Netflix',
+      source: 'netflix-sync',
+    });
+    const ref = { episodeNumber: 6, seasonNumber: 2 };
+    const unmarkRes = await post('136315', {
+      episodes: [ref],
+      kind: 'unmark-episodes',
+    });
+    expect((await unmarkRes.json()).watchedCount).toBe(20);
+
+    const restoreRes = await post('136315', {
+      episodes: [{ ...ref, when: restore }],
+      kind: 'mark-episodes',
+    });
+    expect(restoreRes.status).toBe(200);
+    expect((await restoreRes.json()).watchedCount).toBe(21);
+    expect(await restoreOfS2E6()).toEqual(restore);
   });
 
   it('toggles favourites and updates per-series preferences', async () => {

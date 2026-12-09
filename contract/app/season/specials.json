@@ -59,6 +59,13 @@
           "record": {
             "at": 1671915600000,
             "text": "Watched {when}",
+            "restore": {
+              "kind": "restore",
+              "watchedAt": 1671915600000,
+              "runtime": 62,
+              "provider": "Disney+",
+              "source": "here"
+            },
             "source": null
           },
           "runtime": "1h 2m",
@@ -80,6 +87,13 @@
           "record": {
             "at": 1703536200000,
             "text": "Watched {when}",
+            "restore": {
+              "kind": "restore",
+              "watchedAt": 1703536200000,
+              "runtime": 75,
+              "provider": "Disney+",
+              "source": "here"
+            },
             "source": null
           },
           "runtime": "1h 15m",

@@ -1,5 +1,7 @@
 import * as v from 'valibot';
 
+import { RestoreWhenSchema } from '../marking';
+
 import { AppEpisodeMarkSchema, AppRecordSourceSchema } from './parts';
 
 /** One episode chip in the Watch History and "I'm up to…" sheets */
@@ -10,6 +12,8 @@ const AppHistoryEpisodeSchema = v.strictObject({
   dateUnknown: v.boolean(),
   episodeNumber: v.number(),
   mark: AppEpisodeMarkSchema,
+  /** The record to post back (`mark-episodes`) to restore it as it was; null unless watched */
+  restore: v.nullable(RestoreWhenSchema),
   /** Episode runtime in minutes, 0 when unknown */
   runtime: v.number(),
   source: v.nullable(AppRecordSourceSchema),

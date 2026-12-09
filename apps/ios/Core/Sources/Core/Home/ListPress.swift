@@ -74,7 +74,7 @@ extension AppModel {
     }
 
     /// The one press for a series' watchlist or favourites control: the
-    /// shared plan (`SeriesAction`), then the write through `applyMutation`,
+    /// shared plan (`SeriesAction`), then its writes through `SeriesWriter`,
     /// sending the value the control showed. The control shows the new value
     /// at once (`listState`) and the old one again if the write fails.
     @discardableResult
@@ -99,16 +99,17 @@ extension AppModel {
         case .favorites:
             SeriesAction.toggleFavourite(currentlyOn: isOn, quiet: true).plan()
         }
-        guard case let .run(command, _, _) = plan else {
+        guard case let .run(markPlan) = plan else {
             if case let .blocked(message) = plan { return .blocked(message) }
             return .ignored
         }
         let key = ListKey(list, seriesID)
         homeViewer.beginListWrite(key, value: !isOn)
+        let writer = SeriesWriter(model: self, id: seriesID, region: region)
         Task {
             defer { homeViewer.endListWrite(key) }
-            do {
-                _ = try await applyMutation(seriesID, region: region, command: command)
+            do throws(MarkingFailure) {
+                try await writer.applyAll(markPlan.commands)
             } catch {
                 onError()
             }

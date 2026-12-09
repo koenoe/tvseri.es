@@ -19,12 +19,13 @@ struct SeriesUndoTests {
         _ mark: EpisodeMark,
         at: Int64? = nil,
         source: WatchRecord.Source? = nil,
-        runtime: Int = 0
+        runtime: Int = 0,
+        restore: RestoreWhen? = nil
     ) -> SeriesHistory.EpisodeItem {
         .init(
             airDate: "2024-01-01", airDateText: "Jan 1", code: ref(season, episode).code,
             dateUnknown: mark == .undated, episodeNumber: episode, mark: mark,
-            runtime: runtime, source: source, title: "E\(episode)", watchedAt: at
+            restore: restore, runtime: runtime, source: source, title: "E\(episode)", watchedAt: at
         )
     }
 
@@ -73,8 +74,8 @@ struct SeriesUndoTests {
         let done = history([
             (0, [item(0, 1, .watched, at: 1_600_000_000_000)]),
             (1, [
-                item(1, 1, .watched, at: 1_700_000_000_000, source: netflix, runtime: 50),
-                item(1, 2, .undated, source: plex),
+                item(1, 1, .watched, at: 1_700_000_000_000, source: netflix, runtime: 50, restore: netflixRestore),
+                item(1, 2, .undated, source: plex, restore: plexUndated),
                 item(1, 3, .skipped),
                 item(1, 4, .watched, at: 1_700_000_500_000),
             ]),
@@ -88,8 +89,8 @@ struct SeriesUndoTests {
         #expect(plan.commands == [.unmarkScope(seasonNumber: nil)])
         // Specials sit outside the whole series; the skipped one stays skipped.
         #expect(plan.undo == [.markEpisodes([
-            .init(ref: ref(1, 1), when: .restore(.init(watchedAt: 1_700_000_000_000, source: "netflix-sync", runtime: 50))),
-            .init(ref: ref(1, 2), when: .restore(.init(watchedAt: 1_780_000_000_000, dateUnknown: true, source: "plex"))),
+            .init(ref: ref(1, 1), when: .restore(netflixRestore)),
+            .init(ref: ref(1, 2), when: .restore(plexUndated)),
             .init(ref: ref(1, 4), when: .restore(.init(watchedAt: 1_700_000_500_000))),
         ])])
         #expect(plan.message == "The whole series unmarked")
@@ -99,7 +100,7 @@ struct SeriesUndoTests {
 
     @Test func aConfirmedUnmarkAllUnmarksAPartlyWatchedSeriesAndUndoRestoresOnlyTheWatched() {
         let partly = history([(1, [
-            item(1, 1, .watched, at: 1_700_000_000_000, source: plex),
+            item(1, 1, .watched, at: 1_700_000_000_000, source: plex, restore: plexDated),
             item(1, 2, .open),
             item(1, 3, .skipped),
         ])])
@@ -111,7 +112,7 @@ struct SeriesUndoTests {
 
         #expect(plan.commands == [.unmarkScope(seasonNumber: nil)])
         #expect(plan.undo == [.markEpisodes([
-            .init(ref: ref(1, 1), when: .restore(.init(watchedAt: 1_700_000_000_000, source: "plex"))),
+            .init(ref: ref(1, 1), when: .restore(plexDated)),
         ])])
         // The eye on the same series marks what is open instead.
         guard case let .run(toggle) = partly.scopePlan(season: nil, now: now) else {
@@ -146,41 +147,106 @@ struct SeriesUndoTests {
         #expect(plan.message == "Marked the whole series · Release dates")
     }
 
-    // MARK: Restore (#2)
+    // MARK: Restore (#2): the server's record, sent back untouched
 
-    @Test func restoreEncodesAsTheServersRestoreWhen() throws {
-        let command = SeriesMarkCommand.markEpisodes([
-            .init(ref: ref(2, 6), when: .restore(.init(watchedAt: 1_689_891_000_000, source: "netflix-sync", runtime: 2000))),
-            .init(ref: ref(2, 3), when: .restore(.init(watchedAt: 1_780_000_000_000, dateUnknown: true))),
-            .init(ref: ref(2, 7), when: .restore(.init(watchedAt: 1_735_333_380_000, source: "plex"))),
-        ])
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = .sortedKeys
-        let json = try #require(String(data: encoder.encode(command), encoding: .utf8))
+    /// A Netflix sync's record as the answer carries it (`restoreOf`): its
+    /// tag and provider are what make the restored mark rejoin the sync.
+    private static let netflixRestoreJSON = #"{"kind":"restore","watchedAt":1700000000000,"runtime":50,"provider":"Netflix","source":"netflix-sync","importId":"netflix-sync:6f1c2a3e-8b0d-4c7e-9a51-2d4e6f8a0b1c"}"#
 
-        #expect(json == #"{"episodes":[{"episodeNumber":6,"seasonNumber":2,"when":{"kind":"restore","runtime":1440,"source":"netflix-sync","watchedAt":1689891000000}},{"episodeNumber":3,"seasonNumber":2,"when":{"dateUnknown":true,"kind":"restore","watchedAt":1780000000000}},{"episodeNumber":7,"seasonNumber":2,"when":{"kind":"restore","provider":"Plex","source":"plex","watchedAt":1735333380000}}],"kind":"mark-episodes"}"#)
-    }
-
-    @Test func aSourceIsSentBackByItsWireValue() {
-        #expect(netflix.wireValue == "netflix-sync")
-        #expect(plex.wireValue == "plex")
-        #expect(WatchRecord.Source(label: "Imported CSV", logo: nil, name: "Imported CSV").wireValue == "csv")
-        #expect(WatchRecord.Source(label: "BBC iPlayer sync", logo: nil, name: "BBC iPlayer").wireValue == "bbc-sync")
-        #expect(WatchRecord.Source(label: "Someday sync", logo: nil, name: "Someday").wireValue == nil)
-    }
-
-    @Test func undoOfAnUnmarkPutsTheTileBackWithItsDateAndSource() {
-        let state = EpisodeState(
-            ref: ref(2, 7),
-            mark: .watched,
-            record: WatchRecord(at: 1_735_333_380_000, source: plex, text: "Watched {when}").restore(undated: false, now: now)
+    private var netflixRestore: RestoreWhen {
+        RestoreWhen(
+            watchedAt: 1_700_000_000_000, source: "netflix-sync", runtime: 50,
+            provider: "Netflix", importId: "netflix-sync:6f1c2a3e-8b0d-4c7e-9a51-2d4e6f8a0b1c"
         )
+    }
 
-        let plan = MarkPlan.toggle(state, title: "Bolognese", openBefore: [], neverAskBefore: false)
+    private var plexDated: RestoreWhen {
+        RestoreWhen(watchedAt: 1_700_000_000_000, source: "plex", runtime: 30, provider: "Plex")
+    }
 
-        #expect(plan.commands == [.unmarkEpisodes([ref(2, 7)])])
-        #expect(plan.undo == [.markEpisodes([.init(ref: ref(2, 7), when: .restore(.init(watchedAt: 1_735_333_380_000, source: "plex")))])])
-        #expect(plan.message == "S02E07 Bolognese unmarked")
+    private var plexUndated: RestoreWhen {
+        RestoreWhen(watchedAt: 1_780_000_000_000, dateUnknown: true, source: "plex", provider: "Plex")
+    }
+
+    private func object(_ data: Data) throws -> NSDictionary {
+        try #require(JSONSerialization.jsonObject(with: data) as? NSDictionary)
+    }
+
+    /// The `when` of the first episode an encoded mark-episodes command sends.
+    private func sentWhen(_ command: SeriesMarkCommand) throws -> NSDictionary {
+        let body = try object(JSONEncoder().encode(command))
+        let episodes = try #require(body["episodes"] as? [NSDictionary])
+        return try #require(episodes.first?["when"] as? NSDictionary)
+    }
+
+    @Test func aTilesRecordAndAHistoryRowCarryTheServersRestore() throws {
+        let season = try JSONDecoder().decode(Season.self, from: Contract.data("app/season/next-up.json"))
+        #expect(season.episode(numbered: 1)?.record?.restore == RestoreWhen(
+            watchedAt: 1_751_489_880_000, source: "plex", runtime: 37, provider: "Plex"
+        ))
+        // A skip has no record to put back.
+        let history = try JSONDecoder().decode(SeriesHistory.self, from: Contract.data("app/series-history/partway.json"))
+        let rows = history.seasons.flatMap(\.episodes)
+        #expect(rows.filter(\.isWatched).allSatisfy { $0.restore != nil })
+        #expect(rows.filter { !$0.isWatched }.allSatisfy { $0.restore == nil })
+    }
+
+    @Test func undoOfAnUnmarkSendsTheTilesRestoreExactlyAsTheServerWroteIt() throws {
+        let season = try JSONDecoder().decode(Season.self, from: Contract.data("app/season/next-up.json"))
+        let tile = try #require(season.episode(numbered: 1))
+
+        let plan = MarkPlan.toggle(tile.state(now: now), title: "Tomorrow", openBefore: [], neverAskBefore: false)
+
+        #expect(plan.commands == [.unmarkEpisodes([tile.ref])])
+        let undo = try #require(plan.undo.first)
+        #expect(plan.undo.count == 1)
+        let wire = try sentWhen(undo)
+        #expect(wire == ["kind": "restore", "watchedAt": 1_751_489_880_000, "runtime": 37, "provider": "Plex", "source": "plex"])
+    }
+
+    @Test func aNetflixSyncsRecordGoesBackWithItsTagAndProvider() throws {
+        let record = try JSONDecoder().decode(WatchRecord.self, from: Data(#"{"at":1700000000000,"text":"Watched {when}","restore":\#(Self.netflixRestoreJSON),"source":{"label":"Netflix sync","logo":null,"name":"Netflix"}}"#.utf8))
+        #expect(record.restore == netflixRestore)
+        let state = EpisodeState(ref: ref(2, 6), mark: .watched, drawn: record, now: now)
+
+        let plan = MarkPlan.toggle(state, title: nil, openBefore: [], neverAskBefore: false)
+
+        let undo = try #require(plan.undo.first)
+        #expect(try sentWhen(undo) == object(Data(Self.netflixRestoreJSON.utf8)))
+    }
+
+    @Test func anUndatedRecordGoesBackUndatedWithTheServersInstant() throws {
+        let season = try JSONDecoder().decode(Season.self, from: Contract.data("app/season/next-up.json"))
+        let tile = try #require(season.episode(numbered: 3))
+        #expect(tile.mark == .undated)
+
+        #expect(tile.state(now: now).record == RestoreWhen(watchedAt: 1_794_337_200_000, dateUnknown: true, source: "plex", runtime: 30, provider: "Plex"))
+    }
+
+    @Test func aRecordRewrittenSinceTheAnswerGoesBackAsRewrittenNotAsTheServerSaid() throws {
+        // Re-dated on the wall: the tile's restore is the new date's, not the answer's.
+        var season = try JSONDecoder().decode(Season.self, from: Contract.data("app/season/next-up.json"))
+        let ref1 = Episode.Ref(seasonNumber: 3, episodeNumber: 1)
+        SeriesMutations.apply(.markEpisodes([.init(ref: ref1, when: .date(1_760_000_000_000))]), to: &season)
+        #expect(season.episode(numbered: 1)?.state(now: now).record == RestoreWhen(watchedAt: 1_760_000_000_000))
+
+        // Undo putting a record back shows it with its source until the server answers.
+        SeriesMutations.apply(.markEpisodes([.init(ref: ref1, when: .restore(plexDated))]), to: &season)
+        #expect(season.episode(numbered: 1)?.state(now: now).record == plexDated)
+
+        // The history alike: a row re-dated or unmarked drops the answer's restore.
+        var history = self.history([(1, [
+            item(1, 1, .watched, at: 1_700_000_000_000, restore: plexDated),
+            item(1, 2, .watched, at: 1_700_000_000_000, restore: plexDated),
+        ])])
+        SeriesMutations.apply(.markEpisodes([.init(ref: ref(1, 1), when: .unknown)]), to: &history, now: now)
+        SeriesMutations.apply(.unmarkEpisodes([ref(1, 2)]), to: &history, now: now)
+        let rows = history.seasons[0].episodes
+        #expect(rows[0].state(season: 1, now: now).record == RestoreWhen(watchedAt: Int64(now.timeIntervalSince1970 * 1000), dateUnknown: true))
+        #expect(rows[1].restore == nil)
+
+        SeriesMutations.apply(.markEpisodes([.init(ref: ref(1, 2), when: .restore(netflixRestore))]), to: &history, now: now)
+        #expect(history.seasons[0].episodes[1].state(season: 1, now: now).record == netflixRestore)
     }
 
     // MARK: The stop or wait a press ended

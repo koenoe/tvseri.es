@@ -1,6 +1,8 @@
 import * as v from 'valibot';
 
 import { LibraryShelfSchema, WatchingFilterSchema } from '../library-page';
+import { BULK_LIBRARY_OPS, bulkLibraryList } from '../marking';
+import { PositiveIdSchema } from '../positive-id';
 import { AppProfileRelationKindSchema } from './profileParts';
 
 const AppLibraryCountsSchema = v.strictObject({
@@ -85,8 +87,10 @@ const AppProfileBulkActionSchema = v.picklist([
 ]);
 
 export const AppProfileBulkInputSchema = v.strictObject({
-  action: AppProfileBulkActionSchema,
-  seriesIds: v.array(v.number()),
+  /** The web's bulk ops, so the app's Undo of a stop (`unstop`) goes through */
+  action: v.picklist(BULK_LIBRARY_OPS),
+  /** The web's bulk command's limits (`BulkLibraryInputSchema`) */
+  seriesIds: bulkLibraryList(PositiveIdSchema),
 });
 
 export const AppProfileBulkResultSchema = v.strictObject({

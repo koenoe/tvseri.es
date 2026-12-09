@@ -23,18 +23,27 @@ public struct EpisodeState: Sendable, Equatable {
     /// An episode a screen marked a moment ago and holds no record for (a
     /// Profile lane's eye): watched now, so taking it back has an Undo.
     public static func justMarked(_ ref: Episode.Ref, now: Date = .now) -> EpisodeState {
-        EpisodeState(ref: ref, mark: .watched, record: RestoreWhen(watchedAt: Int64(now.timeIntervalSince1970 * 1000)))
+        EpisodeState(ref: ref, mark: .watched, record: .markedHere(at: Int64(now.timeIntervalSince1970 * 1000), now: now))
+    }
+}
+
+extension RestoreWhen {
+    /// A mark this app made since the last answer, which carries no restore
+    /// yet: its date, or none ("don't remember", stamped `now` as the server
+    /// stamps one).
+    static func markedHere(at ms: Int64?, now: Date) -> RestoreWhen {
+        RestoreWhen(watchedAt: ms ?? Int64(now.timeIntervalSince1970 * 1000), dateUnknown: ms == nil)
     }
 }
 
 extension EpisodeState {
-    /// An episode as a surface draws it (its mark and the record's words),
-    /// its record ready for Undo.
+    /// An episode as a surface draws it, with the restore its answer carried.
     init(ref: Episode.Ref, mark: EpisodeMark, drawn record: WatchRecord?, now: Date) {
+        let undated = mark == .undated || record?.at == nil
         self.init(
             ref: ref,
             mark: mark,
-            record: mark.isWatched ? (record ?? WatchRecord(text: "")).restore(undated: mark == .undated, now: now) : nil
+            record: record?.restore ?? .markedHere(at: undated ? nil : record?.at.map { Int64($0) }, now: now)
         )
     }
 }
@@ -54,22 +63,11 @@ extension Episode {
 }
 
 extension SeriesHistory.EpisodeItem {
-    /// This history row before a press, with its runtime so a record TMDB no
-    /// longer lists comes back whole.
+    /// This history row before a press, with the restore its answer carried.
     public func state(season: Int, now: Date = .now) -> EpisodeState {
         let ref = Episode.Ref(seasonNumber: season, episodeNumber: episodeNumber)
         guard isWatched else { return EpisodeState(ref: ref, mark: mark) }
-        let dated = dateUnknown ? nil : watchedAt
-        return EpisodeState(
-            ref: ref,
-            mark: mark,
-            record: RestoreWhen(
-                watchedAt: dated ?? Int64(now.timeIntervalSince1970 * 1000),
-                dateUnknown: dated == nil,
-                source: source?.wireValue,
-                runtime: runtime > 0 ? runtime : nil
-            )
-        )
+        return EpisodeState(ref: ref, mark: mark, record: restore ?? .markedHere(at: dateUnknown ? nil : watchedAt, now: now))
     }
 }
 

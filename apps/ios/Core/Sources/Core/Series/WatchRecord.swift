@@ -17,39 +17,19 @@ public struct WatchRecord: Decodable, Sendable, Equatable {
             self.logo = logo
             self.name = name
         }
-
-        /// The `WatchSource` wire value Undo sends back ("netflix-sync",
-        /// "plex", "csv"). The app's answer carries the words, not the id, so
-        /// it is read from the names the server words them with
-        /// (`watchSource/look.ts`, `APP_NAMES`); nil for anything this build
-        /// doesn't know, which restores the record untagged.
-        public var wireValue: String? {
-            switch label {
-            case "Imported CSV": return "csv"
-            case "Plex": return "plex"
-            default: return Self.syncServices[name].map { "\($0)-sync" }
-            }
-        }
-
-        private static let syncServices: [String: String] = [
-            "Apple TV+": "appletv",
-            "BBC iPlayer": "bbc",
-            "Disney+": "disney",
-            "HBO Max": "hbomax",
-            "Netflix": "netflix",
-            "Paramount+": "paramount",
-            "Prime Video": "prime",
-        ]
     }
 
     /// Epoch ms of the watch; nil when the words are whole.
     public var at: Double?
+    /// The record as Undo posts it back; nil unless watched.
+    public var restore: RestoreWhen?
     /// Where a watch from elsewhere came from; nil when marked here.
     public var source: Source?
     public var text: String
 
-    public init(at: Double? = nil, source: Source? = nil, text: String) {
+    public init(at: Double? = nil, restore: RestoreWhen? = nil, source: Source? = nil, text: String) {
         self.at = at
+        self.restore = restore
         self.source = source
         self.text = text
     }
@@ -59,18 +39,6 @@ public struct WatchRecord: Decodable, Sendable, Equatable {
         guard let at, let range = text.range(of: "{when}") else { return text }
         let when = RelativeDate.when(Date(timeIntervalSince1970: at / 1000), now: now, capital: range.lowerBound == text.startIndex)
         return text.replacingCharacters(in: range, with: when)
-    }
-
-    /// This record as Undo puts it back. A record without a day has no time
-    /// in the answer; it goes back undated, stamped `now` as a fresh
-    /// "don't remember" mark is.
-    public func restore(undated: Bool, now: Date = .now) -> RestoreWhen {
-        let dated = undated ? nil : at
-        return RestoreWhen(
-            watchedAt: Int64(dated ?? now.timeIntervalSince1970 * 1000),
-            dateUnknown: dated == nil,
-            source: source?.wireValue
-        )
     }
 
     /// Which quick-pick in `InlineDatePanel` currently matches this record.

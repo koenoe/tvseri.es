@@ -48,6 +48,12 @@
               "mark": "watched",
               "record": {
                 "at": 1689801120000,
+                "restore": {
+                  "kind": "restore",
+                  "runtime": 30,
+                  "source": "here",
+                  "watchedAt": 1689801120000
+                },
                 "source": null,
                 "text": "Watched {when}"
               },
@@ -65,6 +71,12 @@
               "mark": "watched",
               "record": {
                 "at": 1689803100000,
+                "restore": {
+                  "kind": "restore",
+                  "runtime": 30,
+                  "source": "here",
+                  "watchedAt": 1689803100000
+                },
                 "source": null,
                 "text": "Watched {when}"
               },
@@ -82,6 +94,13 @@
               "mark": "unknown",
               "record": {
                 "at": null,
+                "restore": {
+                  "dateUnknown": true,
+                  "kind": "restore",
+                  "runtime": 30,
+                  "source": "here",
+                  "watchedAt": 1794337200000
+                },
                 "source": null,
                 "text": "Watched · don’t remember when"
               },
@@ -99,6 +118,12 @@
               "mark": "watched",
               "record": {
                 "at": 1689886680000,
+                "restore": {
+                  "kind": "restore",
+                  "runtime": 30,
+                  "source": "here",
+                  "watchedAt": 1689886680000
+                },
                 "source": null,
                 "text": "Watched {when}"
               },
@@ -125,6 +150,7 @@
           },
           "record": {
             "at": null,
+            "restore": null,
             "source": null,
             "text": "Skipped"
           },
@@ -150,6 +176,12 @@
               "mark": "watched",
               "record": {
                 "at": 1689891000000,
+                "restore": {
+                  "kind": "restore",
+                  "runtime": 30,
+                  "source": "here",
+                  "watchedAt": 1689891000000
+                },
                 "source": null,
                 "text": "Watched {when}"
               },
@@ -167,6 +199,12 @@
               "mark": "watched",
               "record": {
                 "at": 1735333380000,
+                "restore": {
+                  "kind": "restore",
+                  "runtime": 30,
+                  "source": "here",
+                  "watchedAt": 1735333380000
+                },
                 "source": null,
                 "text": "Watched {when}"
               },
@@ -184,6 +222,12 @@
               "mark": "watched",
               "record": {
                 "at": 1735335660000,
+                "restore": {
+                  "kind": "restore",
+                  "runtime": 30,
+                  "source": "here",
+                  "watchedAt": 1735335660000
+                },
                 "source": null,
                 "text": "Watched {when}"
               },
@@ -201,6 +245,12 @@
               "mark": "watched",
               "record": {
                 "at": 1735419120000,
+                "restore": {
+                  "kind": "restore",
+                  "runtime": 30,
+                  "source": "here",
+                  "watchedAt": 1735419120000
+                },
                 "source": null,
                 "text": "Watched {when}"
               },
@@ -218,6 +268,12 @@
               "mark": "watched",
               "record": {
                 "at": 1735421700000,
+                "restore": {
+                  "kind": "restore",
+                  "runtime": 30,
+                  "source": "here",
+                  "watchedAt": 1735421700000
+                },
                 "source": null,
                 "text": "Watched {when}"
               },

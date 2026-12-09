@@ -1,18 +1,9 @@
 import Foundation
 
 /// Social relationship tab filter (`followers` or `following`).
-public enum ProfileSocialKind: String, Sendable, CaseIterable, Hashable, Identifiable {
+public enum ProfileSocialKind: String, Sendable, Hashable {
     case following
     case followers
-
-    public var id: Self { self }
-
-    public var label: String {
-        switch self {
-        case .following: "Following"
-        case .followers: "Followers"
-        }
-    }
 }
 
 /// `GET /api/app/u/[username]/social/[type]`: Paginated social member rows.

@@ -10,11 +10,11 @@ import type { ViewerContext } from '@/auth/viewerContext';
 import { ApiError } from '@/lib/api/client';
 import { nextEpisode, progressOf } from '@/lib/marking/progress';
 import { formatAirDate } from '@/lib/series/episodes/format';
-import { markEpisodes } from '@/lib/series/episodes/marks';
+import { isWatchedMark, markEpisodes } from '@/lib/series/episodes/marks';
 import { seasonName } from '@/lib/series/episodes/panelRows';
 import { loadWallEpisodes } from '@/lib/series/pageLoaders';
 import { historySeasons, toShowSummary } from '@/lib/series/showSummary';
-import { recordSourceOf } from './tiles';
+import { recordSourceOf, restoreFor } from './tiles';
 import { viewerViewOf } from './viewerView';
 
 /**
@@ -56,7 +56,7 @@ export async function answerSeriesHistory(
       if (mark !== 'unaired') {
         airedCount += 1;
       }
-      if (mark === 'watched' || mark === 'unknown') {
+      if (isWatchedMark(mark)) {
         watchedCount += 1;
       } else if (mark === 'skipped') {
         skippedCount += 1;
@@ -72,11 +72,9 @@ export async function answerSeriesHistory(
         dateUnknown: record?.dateUnknown === true,
         episodeNumber: episode.episodeNumber,
         mark,
+        restore: restoreFor(mark, record),
         runtime: episode.runtime,
-        source:
-          mark === 'watched' || mark === 'unknown'
-            ? recordSourceOf(record?.source)
-            : null,
+        source: isWatchedMark(mark) ? recordSourceOf(record?.source) : null,
         title: episode.title || `Episode ${episode.episodeNumber}`,
         watchedAt: record && !record.dateUnknown ? record.watchedAt : null,
       };

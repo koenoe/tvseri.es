@@ -74,6 +74,7 @@ const MODULES = {
   'lib/marking/history/chips': () => import('@/lib/marking/history/chips'),
   'lib/marking/history/status': () => import('@/lib/marking/history/status'),
   'lib/marking/recordStubText': () => import('@/lib/marking/recordStubText'),
+  'lib/marking/restore': () => import('@/lib/marking/restore'),
   'lib/marking/upNext': () => import('@/lib/marking/upNext'),
   'lib/marking/upTo': () => import('@/lib/marking/upTo'),
   'lib/profile/almostDoneCopy': () => import('@/lib/profile/almostDoneCopy'),

@@ -143,20 +143,22 @@ public enum SeriesMutations {
         for when: MarkWhen,
         now: Date = .now
     ) -> (mark: EpisodeMark, record: WatchRecord) {
+        let nowMs = Int64(now.timeIntervalSince1970 * 1000)
         switch when {
         case .now:
-            return (.watched, WatchRecord(at: now.timeIntervalSince1970 * 1000, text: "Watched {when}"))
+            return (.watched, WatchRecord(at: Double(nowMs), restore: .init(watchedAt: nowMs), text: "Watched {when}"))
         case let .date(ms):
-            return (.watched, WatchRecord(at: Double(ms), text: "Watched {when}"))
+            return (.watched, WatchRecord(at: Double(ms), restore: .init(watchedAt: ms), text: "Watched {when}"))
         case .release:
+            // The air day is the server's to pick: its answer brings the restore.
             return (.watched, WatchRecord(text: "Watched on release day"))
         case .unknown:
-            return (.undated, WatchRecord(text: "Watched · don’t remember when"))
+            return (.undated, WatchRecord(restore: .init(watchedAt: nowMs, dateUnknown: true), text: "Watched · don’t remember when"))
         case let .restore(record):
-            // Where it came from shows again once the server answers.
+            // Where it came from shows again once the server answers; Undo keeps it now.
             return record.dateUnknown
-                ? (.undated, WatchRecord(text: "Watched · don’t remember when"))
-                : (.watched, WatchRecord(at: Double(record.watchedAt), text: "Watched {when}"))
+                ? (.undated, WatchRecord(restore: record, text: "Watched · don’t remember when"))
+                : (.watched, WatchRecord(at: Double(record.watchedAt), restore: record, text: "Watched {when}"))
         }
     }
 
@@ -347,6 +349,7 @@ public enum SeriesMutations {
                     ep.mark = record.dateUnknown ? .undated : .watched
                     ep.dateUnknown = record.dateUnknown
                     ep.watchedAt = record.dateUnknown ? nil : record.watchedAt
+                    ep.restore = record
                 case .now, .release:
                     ep.mark = .watched
                     ep.dateUnknown = false
@@ -573,8 +576,14 @@ public enum SeriesMutations {
             var seasonWatched = 0
             var seasonSkipped = 0
             for eIdx in history.seasons[sIdx].episodes.indices {
+                let before = history.seasons[sIdx].episodes[eIdx]
                 body(sNum, &history.seasons[sIdx].episodes[eIdx])
                 let ep = history.seasons[sIdx].episodes[eIdx]
+                // A record rewritten here is no longer the one the answer's restore puts back.
+                if ep.restore == before.restore,
+                   ep.mark != before.mark || ep.watchedAt != before.watchedAt || ep.dateUnknown != before.dateUnknown {
+                    history.seasons[sIdx].episodes[eIdx].restore = nil
+                }
                 if ep.isWatched { seasonWatched += 1 }
                 if ep.mark == .skipped { seasonSkipped += 1 }
             }

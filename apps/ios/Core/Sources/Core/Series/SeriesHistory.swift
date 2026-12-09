@@ -10,6 +10,8 @@ public struct SeriesHistory: Decodable, Sendable, Equatable {
         public var dateUnknown: Bool
         public var episodeNumber: Int
         public var mark: EpisodeMark
+        /// The record as Undo posts it back; nil unless watched.
+        public var restore: RestoreWhen?
         public var runtime: Int
         public var source: WatchRecord.Source?
         public var title: String
@@ -17,7 +19,7 @@ public struct SeriesHistory: Decodable, Sendable, Equatable {
 
         private enum CodingKeys: String, CodingKey {
             case airDate, airDateText, code, dateUnknown, episodeNumber
-            case mark, runtime, source, title, watchedAt
+            case mark, restore, runtime, source, title, watchedAt
         }
 
         public init(
@@ -27,6 +29,7 @@ public struct SeriesHistory: Decodable, Sendable, Equatable {
             dateUnknown: Bool,
             episodeNumber: Int,
             mark: EpisodeMark,
+            restore: RestoreWhen? = nil,
             runtime: Int = 0,
             source: WatchRecord.Source? = nil,
             title: String,
@@ -38,6 +41,7 @@ public struct SeriesHistory: Decodable, Sendable, Equatable {
             self.dateUnknown = dateUnknown
             self.episodeNumber = episodeNumber
             self.mark = mark
+            self.restore = restore
             self.runtime = runtime
             self.source = source
             self.title = title
@@ -52,6 +56,7 @@ public struct SeriesHistory: Decodable, Sendable, Equatable {
             dateUnknown = try c.decode(Bool.self, forKey: .dateUnknown)
             episodeNumber = try c.decode(Int.self, forKey: .episodeNumber)
             mark = try c.decode(EpisodeMark.self, forKey: .mark)
+            restore = try c.decodeIfPresent(RestoreWhen.self, forKey: .restore)
             runtime = try c.decodeIfPresent(Int.self, forKey: .runtime) ?? 0
             source = c.section(WatchRecord.Source.self, forKey: .source)
             title = try c.decode(String.self, forKey: .title)

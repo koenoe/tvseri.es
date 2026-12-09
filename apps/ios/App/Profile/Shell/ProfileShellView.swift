@@ -29,7 +29,7 @@ struct ProfileShellView: View {
                 case .closed: .card
                 case .wide: wide ? .panel : .card
                 }
-            case .social, .libraryStatus, .historyCameFrom, .historyJump, .statsYears:
+            case .libraryStatus, .historyCameFrom, .historyJump, .statsYears:
                 pose == .closed ? .card : .sheet
             }
         },

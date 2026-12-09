@@ -116,6 +116,7 @@ export function toAppEpisode({
     record: signedIn
       ? (appRecordOf(mark, marked?.record) ?? {
           at: null,
+          restore: null,
           source: null,
           text: NOT_WATCHED,
         })

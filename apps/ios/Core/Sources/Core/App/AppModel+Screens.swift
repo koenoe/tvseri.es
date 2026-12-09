@@ -193,6 +193,7 @@ extension AppModel {
         case .watchlistRemove: .setInList(list: .watchlist, value: false)
         case .stop: .prefs(.init(paused: .some("stop")))
         case .resume: .prefs(.init(paused: .some("keep")))
+        case .unstop: .prefs(.init(paused: .null))
         case .unknown: nil
         }
         for id in seriesIds {

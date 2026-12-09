@@ -2,8 +2,7 @@ import Core
 import SwiftUI
 
 /// Web `PersonRow` (`components/circle/PersonRow.tsx`): unified member card
-/// (`bg-white/3.5 r-16`) reused across Owner Circle, Visitor Circle, and
-/// `ProfileSocialSheet`. `< md` uses a 2-row stack + `36×36` chevron circle;
+/// (`bg-white/3.5 r-16`) reused across Owner Circle and Visitor Circle. `< md` uses a 2-row stack + `36×36` chevron circle;
 /// `>= md` expands to a 3-column row (`text | FollowButton | 36×36 chevron`).
 struct ProfileCirclePersonRow: View {
     let username: String

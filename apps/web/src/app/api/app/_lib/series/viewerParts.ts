@@ -13,7 +13,12 @@ import { isSnoozed, isStopped } from '@tvseri.es/utils';
 
 import { isAccountGone } from '@/auth/me';
 import type { ViewerContext } from '@/auth/viewerContext';
-import { bigKey, stopKey, waitKey } from '@/components/remote/keys';
+import {
+  bigKey,
+  snoozeOffReason,
+  stopKey,
+  waitKey,
+} from '@/components/remote/keys';
 import type { RemoteEpisode } from '@/components/remote/types';
 import { ApiError } from '@/lib/api/client';
 import { isUnavailable } from '@/lib/cache/unavailable';
@@ -42,6 +47,8 @@ import { viewerViewOf } from './viewerView';
 type Facts = Readonly<{
   binge: AiringBinge | null;
   runtimes: SeriesRuntimes;
+  /** The runtimes didn't load: a public answer built from them is kept briefly */
+  degraded: boolean;
 }>;
 
 /** What the line and the menu read besides the marks: the page's cached reads */
@@ -52,6 +59,7 @@ export async function seriesFactsOf(series: SeriesDetails): Promise<Facts> {
   ]);
   return {
     binge,
+    degraded: isUnavailable(runtimes),
     runtimes: isUnavailable(runtimes) ? NO_RUNTIMES : runtimes,
   };
 }
@@ -144,22 +152,11 @@ function remoteOf(
     stopped,
   });
 
-  let snoozeDisabled = false;
-  let snoozeMeta = '';
-  if (stopped) {
-    snoozeDisabled = true;
-    snoozeMeta = 'You stopped this series';
-  } else if (!snoozed) {
-    if (!keep) {
-      snoozeDisabled = true;
-      snoozeMeta = 'Nothing watched yet';
-    } else if (nextUp === null) {
-      snoozeDisabled = true;
-      snoozeMeta = finished
-        ? 'Finished: nothing left to snooze'
-        : 'All caught up';
-    }
-  }
+  // The app words the back day itself (`snoozedUntil`): only the reason S
+  // is off rides in the answer
+  const snoozeOff = snoozed
+    ? null
+    : snoozeOffReason({ finished, keep, nextEpisode: nextUp, stopped });
 
   const waiting = waitingIn(facts.binge, view.prefs?.waitSeason);
   const waitModel = facts.binge
@@ -203,10 +200,10 @@ function remoteOf(
       still: nextModel.still,
     },
     snooze: {
-      disabled: snoozeDisabled,
+      disabled: snoozeOff !== null,
       label: snoozed ? 'Back to watching' : 'Snooze',
       latched: snoozed,
-      meta: snoozeMeta,
+      meta: snoozeOff ?? '',
       snoozedUntil,
     },
     stop: {

@@ -71,7 +71,7 @@ struct ProfileLibraryBulkBar: View {
     private var actionGlyph: Glyph {
         switch action.kind {
         case .favouritesAdd, .favouritesRemove: .heart16
-        case .resume: .play16
+        case .resume, .unstop: .play16
         case .stop: .stop16
         case .watchlistRemove: .bookmark20
         case .unknown: .check16

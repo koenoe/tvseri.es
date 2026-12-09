@@ -48,6 +48,8 @@ public struct ProfileLibrary: Sendable, Equatable {
         case favouritesRemove = "favourites-remove"
         case resume
         case stop
+        /// Undo of a stop: the pref as before. Only the app sends it.
+        case unstop
         case watchlistRemove = "watchlist-remove"
         case unknown
     }

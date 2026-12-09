@@ -201,7 +201,7 @@ struct ProfileCircleView: View {
                             title: "Load more",
                             isLoading: session.loadingSocialKind == visitorKind
                         ) {
-                            Task { await session.loadSocialPage(kind: visitorKind, model: model, more: true) }
+                            Task { await session.loadMoreSocial(kind: visitorKind, model: model) }
                         }
                     }
                 }

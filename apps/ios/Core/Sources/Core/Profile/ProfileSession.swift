@@ -599,32 +599,21 @@ public final class ProfileSession {
         }
     }
 
-    public func loadSocialPage(
-        kind: ProfileSocialKind,
-        model: AppModel,
-        more: Bool = false
-    ) async {
+    /// The Circle's next page of a visitor's following or followers; the
+    /// first rides with the Circle's own answer.
+    public func loadMoreSocial(kind: ProfileSocialKind, model: AppModel) async {
         boundModel = model
-        let existing = socialPages[kind]
-        if more, existing?.nextCursor == nil { return }
+        guard var current = socialPages[kind], let cursor = current.nextCursor else { return }
         loadingSocialKind = kind
         defer { loadingSocialKind = nil }
         do {
-            let page = try await model.loadSocialPage(
-                username: username,
-                kind: kind,
-                cursor: more ? existing?.nextCursor : nil
-            )
-            if more, var current = existing {
-                let seen = Set(current.items.map(\.id))
-                current.items.append(contentsOf: page.items.filter { !seen.contains($0.id) })
-                current.nextCursor = page.nextCursor
-                socialPages[kind] = current
-            } else {
-                socialPages[kind] = page
-            }
+            let page = try await model.loadSocialPage(username: username, kind: kind, cursor: cursor)
+            let seen = Set(current.items.map(\.id))
+            current.items.append(contentsOf: page.items.filter { !seen.contains($0.id) })
+            current.nextCursor = page.nextCursor
+            socialPages[kind] = current
         } catch {
-            // Leave existing sheet list intact on transient failure.
+            // Leave the list as it is on a transient failure.
         }
     }
 

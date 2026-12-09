@@ -277,24 +277,6 @@ extension WindowSuites {
             }
         }
 
-        @Test func socialSheetRendersInSheetAndClosedCardModes() async throws {
-            for asSheet in [true, false] {
-                let model = DemoServices.model(.signedIn)
-                let session = ProfileSession(username: "alex", region: "GB")
-                let root = ProfileSocialSheet(session: session, initialKind: .following, toast: ToastCenter(), asSheet: asSheet)
-                    .environment(model)
-                    .environment(MemberNavigator { _ in })
-
-                let pose = asSheet ? SnapshotWindow.wide : SnapshotWindow.closed
-                let window = try SnapshotWindow.show(root, in: pose)
-                defer { window.isHidden = true }
-                try await Task.sleep(for: .milliseconds(300))
-
-                let image = SnapshotWindow.draw(window)
-                #expect(image.pngData()?.isEmpty == false)
-            }
-        }
-
         @Test func foldingProfileShellDoesNotReloadOverview() async throws {
             let log = RequestLog()
             let model = AppModel(services: DemoServices.services(.signedIn, log: log))

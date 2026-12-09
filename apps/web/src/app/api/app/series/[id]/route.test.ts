@@ -166,6 +166,31 @@ describe('GET /api/app/series/:id', () => {
     expect(body.provider).toBeNull();
   });
 
+  it.each([
+    'content-rating',
+    'watch-providers',
+    'credits',
+    'keywords',
+    'rating',
+    'recommendations',
+    'runtimes',
+  ])(
+    'keeps the page only for the outage life when its %s can’t be read',
+    async (part) => {
+      const stub = vi.mocked(fetch).getMockImplementation();
+      vi.mocked(fetch).mockImplementation((input, init) =>
+        new URL(String(input)).pathname.endsWith(`/${part}`)
+          ? Promise.resolve(Response.json({}, { status: 503 }))
+          : (stub?.(input, init) ?? Promise.reject(new Error('no stub'))),
+      );
+      const res = await inRegion('136315', 'GB');
+      expect(res.status).toBe(200);
+      expect(res.headers.get('cache-control')).toBe(
+        'public, s-maxage=30, stale-while-revalidate=86400',
+      );
+    },
+  );
+
   it('answers the series’ size in the progress line’s place with the empty bar, as the web draws it signed out', async () => {
     const body = await (await get('136315')).json();
     expect(body.progress).toEqual({

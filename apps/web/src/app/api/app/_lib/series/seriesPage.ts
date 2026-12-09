@@ -3,7 +3,11 @@ import 'server-only';
 import type { AppSeries, SeriesDetails } from '@tvseri.es/schemas';
 import { formatGrouped, plural } from '@tvseri.es/utils';
 
-import { isUnavailable } from '@/lib/cache/unavailable';
+import {
+  isUnavailable,
+  UNAVAILABLE,
+  type Unavailable,
+} from '@/lib/cache/unavailable';
 import { formatScore, formatVotes, ratedLabel } from '@/lib/format/rating';
 import { seriesSeasons } from '@/lib/format/status';
 import {
@@ -29,6 +33,7 @@ import {
 import { nextAirOf, visitorLine } from '@/lib/series/progress/progressLine';
 import { toShowSummary } from '@/lib/series/showSummary';
 
+import { degradedIf } from '../appRoute';
 import { seriesFactsOf } from './viewerParts';
 
 /**
@@ -161,27 +166,30 @@ type RatingAndWhere = Awaited<ReturnType<typeof loadRatingAndWhere>>;
 /**
  * The meta row's age rating and service as a visitor sees them in
  * `region` (`RatingAndProvider`, no services of their own); both null when
- * they can't be read, as the web draws nothing then
+ * they can't be read, as the web draws nothing then (`Unavailable`, so the
+ * answer is kept only briefly)
  */
 const ratingAndWhereIn = (
   seriesId: number,
   region: string,
-): Promise<RatingAndWhere | null> =>
+): Promise<RatingAndWhere | Unavailable> =>
   loadRatingAndWhere(seriesId, region, []).catch((error: unknown) => {
     console.error('[app series] age rating and where to watch failed', error);
-    return null;
+    return UNAVAILABLE;
   });
 
 function contentRatingOf(
-  found: RatingAndWhere | null,
+  found: RatingAndWhere | Unavailable,
 ): AppSeries['contentRating'] {
-  return found?.rating
+  return !isUnavailable(found) && found.rating
     ? { label: ratedLabel(found.rating), value: found.rating }
     : null;
 }
 
-function providerOf(found: RatingAndWhere | null): AppSeries['provider'] {
-  const where = found?.where;
+function providerOf(
+  found: RatingAndWhere | Unavailable,
+): AppSeries['provider'] {
+  const where = isUnavailable(found) ? null : found.where;
   return where
     ? {
         kind: where.kind,
@@ -195,7 +203,8 @@ function providerOf(found: RatingAndWhere | null): AppSeries['provider'] {
 /**
  * The series page for everyone in a region (the age rating's and the
  * service's), from the page's own cached reads, all at once. A part that
- * didn't load is empty; the page still answers.
+ * didn't load is empty; the page still answers, marked degraded so the CDN
+ * keeps it only for the outage life.
  */
 export async function toAppSeries(
   series: SeriesDetails,
@@ -213,7 +222,12 @@ export async function toAppSeries(
   const meta = metaOf(series);
   // the visitor's view: the seasons, nothing watched (`getViewerSeed`)
   const view = seedToBase({ ...seedFactsOf(series), seriesId: series.id });
-  return {
+  const degraded =
+    facts.degraded ||
+    [cast, keywords, rating, recommendations, ratingAndWhere].some(
+      isUnavailable,
+    );
+  const answer: AppSeries = {
     art: {
       backdrop: series.backdropImage ?? '',
       backdropColor: series.backdropColor,
@@ -253,4 +267,5 @@ export async function toAppSeries(
       : null,
     website: externalHref(series.website),
   };
+  return degradedIf(answer, degraded);
 }

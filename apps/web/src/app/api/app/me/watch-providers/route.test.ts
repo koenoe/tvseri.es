@@ -22,6 +22,15 @@ beforeEach(async () => {
 });
 
 describe('PUT /api/app/me/watch-providers', () => {
+  const saves = () =>
+    vi
+      .mocked(fetch)
+      .mock.calls.filter(
+        ([url, init]) =>
+          new URL(String(url)).pathname === '/me/watch-providers' &&
+          init?.method === 'PUT',
+      );
+
   it('saves streaming services and returns formatted icons', async () => {
     const res = await PUT(
       appRequest('/me/watch-providers', {
@@ -31,9 +40,42 @@ describe('PUT /api/app/me/watch-providers', () => {
       undefined,
     );
     expect(res.status).toBe(200);
+    expect(saves()).toHaveLength(1);
     const body = await res.json();
     expect(body.watchesOn.length).toBeGreaterThanOrEqual(1);
     await expectContract('profile-watch-providers', 'updated', body);
+  });
+
+  it('502s without saving when the region’s services can’t be read', async () => {
+    const stub = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation((input, init) =>
+      new URL(String(input)).pathname === '/discover/watch-providers'
+        ? Promise.resolve(Response.json({}, { status: 503 }))
+        : (stub?.(input, init) ?? Promise.reject(new Error('no stub'))),
+    );
+    const res = await PUT(
+      appRequest('/me/watch-providers', {
+        body: JSON.stringify({ providerIds: [8, 337] }),
+        method: 'PUT',
+      }),
+      undefined,
+    );
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: 'Failed' });
+    expect(saves()).toEqual([]);
+  });
+
+  it('502s without saving a part of the list when a picked service can’t be named', async () => {
+    const res = await PUT(
+      appRequest('/me/watch-providers', {
+        body: JSON.stringify({ providerIds: [8, 987654] }),
+        method: 'PUT',
+      }),
+      undefined,
+    );
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: 'Failed' });
+    expect(saves()).toEqual([]);
   });
 
   it('400s invalid JSON and 401s signed out', async () => {

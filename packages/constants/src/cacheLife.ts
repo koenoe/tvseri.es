@@ -32,8 +32,9 @@ export const CACHE_LIFE = {
   },
   /**
    * `GET /config` at CloudFront (API only): kept at the edge for 1 year and
-   * purged on edit via `pnpm app-config edit`, never kept by browsers, 24 h
-   * SWR/stale-if-error so upstream wobbles never drop the edge copy.
+   * purged on edit via `pnpm app-config edit` (or alone, `pnpm app-config
+   * purge`), never kept by browsers, 24 h SWR/stale-if-error so upstream
+   * wobbles never drop the edge copy.
    */
   configOrigin: {
     maxAge: 0,

@@ -214,8 +214,8 @@ struct ProfilePausedLane: View {
     }
 
     /// The Library's bulk stop, as the web's Stop all (`usePausedAnswers`):
-    /// one write for up to `LibrarySelection.max` series, one reload, one Undo. The app's
-    /// bulk route has no `unstop`, so Undo clears each stop on its own.
+    /// one write for up to `LibrarySelection.max` series, one reload, and one
+    /// Undo, a bulk `unstop`.
     private func stopAll(_ visible: [ProfileOverview.PausedItem]) {
         let targets = Array(visible.filter { !busyIDs.contains($0.seriesId) }.prefix(LibrarySelection.max))
         guard !targets.isEmpty, !session.isApplyingBulk else { return }
@@ -235,21 +235,10 @@ struct ProfilePausedLane: View {
                 toast.show("\(ids.count - result.updatedCount) couldn’t be stopped", isError: true)
                 return
             }
-            let region = session.region
             toast.show("Stopped \(ids.count) series", undoLabel: "Undo") {
                 dismissedIDs.subtract(ids)
-                // Side by side, not one after another; any that fails says so.
-                let writes = ids.map { id in
-                    Task { @MainActor in
-                        let writer = SeriesWriter(model: model, id: id, region: region)
-                        return (try? await writer.applyAll([.prefs(.init(paused: .null))])) != nil
-                    }
-                }
-                var failed = false
-                for write in writes {
-                    if await !write.value { failed = true }
-                }
-                if failed { toast.show(MarkingCopy.errorMessage, isError: true) }
+                let undone = await session.applyBulk(action: .unstop, seriesIds: ids, model: model)
+                if undone?.updatedCount != ids.count { toast.show(MarkingCopy.errorMessage, isError: true) }
             }
         }
     }

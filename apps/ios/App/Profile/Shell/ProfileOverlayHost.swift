@@ -1,7 +1,7 @@
 import Core
 import SwiftUI
 
-/// Presents series Remote, WatchHistorySheet, and Profile Social lists from any
+/// Presents series Remote, WatchHistorySheet, and the Profile pickers from any
 /// Profile screen across all 3 Duo poses (`ClosedBottomCard`, `.sheet`,
 /// `RemotePopoverOverlay`, and `WideModalOverlay`).
 struct ProfileOverlayHost: ViewModifier {
@@ -40,16 +40,6 @@ struct ProfileOverlayHost: ViewModifier {
                     ) {
                         presentation.close()
                     }
-                case let .social(kind):
-                    ProfileSocialSheet(
-                        session: session,
-                        initialKind: kind,
-                        toast: toast,
-                        asSheet: true,
-                        onClose: {
-                            presentation.close()
-                        }
-                    )
                 case let .calendarDay(target):
                     calendarDaySheet(target)
                 case .libraryStatus:
@@ -65,7 +55,6 @@ struct ProfileOverlayHost: ViewModifier {
             .overlay { if pose == .closed { closedRemoteOverlay } }
             .overlay { if pose == .wide { wideRemoteOverlay } }
             .overlay { if pose == .closed { closedHistoryOverlay } }
-            .overlay { if pose == .closed { closedSocialOverlay } }
             .overlay { if pose == .closed { closedPickerOverlay } }
             .overlay { if pose == .wide { wideHistoryOverlay } }
             .overlay { if pose == .closed { closedCalendarDayOverlay } }
@@ -162,66 +151,13 @@ struct ProfileOverlayHost: ViewModifier {
         }
     }
 
-    @ViewBuilder private var closedSocialOverlay: some View {
-        let target: ProfileSocialKind? = if case let .social(kind) = presentation.cardTarget { kind } else { nil }
-        ClosedBottomCard(
-            item: target,
-            sizing: { _ in .expandable },
-            overlayGrabber: { _ in false },
-            onClose: {
-                withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                    presentation.close()
-                }
-            }
-        ) { kind in
-            VStack(spacing: 0) {
-                ZStack {
-                    Text(kind.label)
-                        .kitFont(.body, weight: .semibold)
-                        .foregroundStyle(.white)
-                    HStack {
-                        CloseCircleButton {
-                            withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                                presentation.close()
-                            }
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.leading, Spacing.s16)
-                }
-                .frame(height: 60)
-                Rectangle()
-                    .fill(.white.opacity(0.08))
-                    .frame(height: 0.5)
-            }
-        } content: { kind, _ in
-            ProfileSocialSheet(
-                session: session,
-                initialKind: kind,
-                toast: toast,
-                asSheet: false,
-                onClose: {
-                    withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                        presentation.close()
-                    }
-                }
-            )
-        } background: { _, expanded in
-            ZStack {
-                CardLiquidGlassFill()
-                Color(.ground).opacity(expanded ? 1 : 0)
-            }
-            .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: expanded)
-        }
-    }
-
     @ViewBuilder private var closedPickerOverlay: some View {
         let target: ProfilePickerOverlayTarget? = switch presentation.cardTarget {
         case .libraryStatus: .libraryStatus
         case .historyCameFrom: .historyCameFrom
         case .historyJump: .historyJump
         case .statsYears: .statsYears
-        case .remote, .history, .social, .calendarDay, nil: nil
+        case .remote, .history, .calendarDay, nil: nil
         }
 
         ClosedBottomCard(

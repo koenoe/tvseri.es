@@ -30,6 +30,9 @@ describe('GET /api/app/u/[username]/stats/[year]', () => {
     );
     expect(res.status).toBe(200);
     expect(res.headers.get('vary')).toBe('x-client-platform, x-client-version');
+    expect(res.headers.get('cache-control')).toBe(
+      'public, s-maxage=86400, stale-while-revalidate=604800',
+    );
     const body = await res.json();
     expect(body.year).toBe(2025);
     expect(body.isCurrentYear).toBe(false);
@@ -42,9 +45,76 @@ describe('GET /api/app/u/[username]/stats/[year]', () => {
       paramsOf({ username: 'lena', year: '2026' }),
     );
     expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe(
+      'public, s-maxage=300, stale-while-revalidate=86400',
+    );
     const body = await res.json();
     expect(body.isCurrentYear).toBe(true);
     await expectContract('profile-stats', 'current', body);
+  });
+
+  it.each([
+    ['a section', /\/stats\/2025\/genres$/],
+    ['the years', /\/stats\/years$/],
+    ['another year’s weeks', /\/stats\/2024\/weekly$/],
+    ['a series’ art', /^\/series\/\d+$/],
+  ])(
+    'keeps the answer only for the outage life when %s can’t be read',
+    async (_read, failing) => {
+      const stub = vi.mocked(fetch).getMockImplementation();
+      vi.mocked(fetch).mockImplementation((input, init) =>
+        failing.test(new URL(String(input)).pathname)
+          ? Promise.resolve(Response.json({}, { status: 503 }))
+          : (stub?.(input, init) ?? Promise.reject(new Error('no stub'))),
+      );
+      const res = await GET(
+        appRequest('/u/lena/stats/2025', { viewer: null }),
+        paramsOf({ username: 'lena', year: '2025' }),
+      );
+      expect(res.status).toBe(200);
+      expect(res.headers.get('cache-control')).toBe(
+        'public, s-maxage=30, stale-while-revalidate=86400',
+      );
+    },
+  );
+
+  it('leaves out backdated years before 2000, whose reads the API refuses with a 400', async () => {
+    const stub = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const { pathname } = new URL(String(input));
+      if (/\/stats\/1999\//.test(pathname)) {
+        return Response.json({ message: 'Invalid year' }, { status: 400 });
+      }
+      const res = await (stub?.(input, init) ??
+        Promise.reject(new Error('no stub')));
+      if (!pathname.endsWith('/stats/years')) {
+        return res;
+      }
+      const years = await res.json();
+      return Response.json({
+        ...years,
+        years: [
+          ...years.years,
+          {
+            episodes: 12,
+            months: Array.from({ length: 12 }, () => ({
+              episodes: 1,
+              minutes: 40,
+            })),
+            year: 1999,
+          },
+        ],
+      });
+    });
+    const res = await GET(
+      appRequest('/u/lena/stats/2025', { viewer: null }),
+      paramsOf({ username: 'lena', year: '2025' }),
+    );
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.years.map(({ year }: { year: number }) => year)).toEqual([
+      2026, 2025, 2024,
+    ]);
   });
 
   it('404s unknown username or invalid year', async () => {

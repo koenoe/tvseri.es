@@ -408,15 +408,32 @@ export function snoozeKey({
       meta: backOn(snoozedUntil),
     };
   }
-  if (stopped) return off(STOPPED_META);
-  if (!keep) return off('Nothing watched yet');
-  if (nextEpisode === null) {
-    return off(finished ? 'Finished: nothing left to snooze' : 'All caught up');
-  }
+  const reason = snoozeOffReason({ finished, keep, nextEpisode, stopped });
+  if (reason) return off(reason);
   return {
     disabled: false,
     label,
     latched: false,
     meta: backOn(now + SNOOZE_MS),
   };
+}
+
+/**
+ * Why S is off on a series that isn't snoozed, null when it may snooze:
+ * shared with the app's answer (`viewerParts`), which words S the same way
+ */
+export function snoozeOffReason({
+  finished,
+  keep,
+  nextEpisode,
+  stopped,
+}: Pick<StopKeyInput, 'finished' | 'keep' | 'nextEpisode' | 'stopped'>):
+  | string
+  | null {
+  if (stopped) return STOPPED_META;
+  if (!keep) return 'Nothing watched yet';
+  if (nextEpisode === null) {
+    return finished ? 'Finished: nothing left to snooze' : 'All caught up';
+  }
+  return null;
 }

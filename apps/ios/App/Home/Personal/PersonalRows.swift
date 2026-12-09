@@ -17,43 +17,20 @@ struct ThisWeekSection: View {
     var body: some View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.headGap) {
-                VStack(alignment: .leading, spacing: Spacing.s4) {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .center, spacing: Spacing.s16) {
-                            Text(verbatim: "This week for you")
-                                .kitFont(.title2)
-                                .foregroundStyle(.white)
-                                .lineLimit(1)
-                                .fixedSize(horizontal: true, vertical: false)
-                                .accessibilityAddTraits(.isHeader)
-                            Spacer(minLength: Spacing.s8)
-                            calendarButton
-                                .fixedSize(horizontal: true, vertical: false)
-                        }
-                        VStack(alignment: .leading, spacing: Spacing.s8) {
-                            Text(verbatim: "This week for you")
-                                .kitFont(.title2)
-                                .foregroundStyle(.white)
-                                .accessibilityAddTraits(.isHeader)
-                            calendarButton
-                        }
-                    }
-                    HStack(spacing: Spacing.iconGap) {
-                        GlyphIcon(glyph: .calendar13, textStyle: .footnote)
-                            .foregroundStyle(.white.opacity(0.6))
-                            .accessibilityHidden(true)
-                        Text(verbatim: "From the series you follow")
-                            .kitFont(.meta)
-                            .foregroundStyle(.white.opacity(0.6))
-                            .lineLimit(1)
-                    }
+                SectionHeader(
+                    verbatim: "This week for you",
+                    subtitle: "From the series you follow",
+                    subtitleGlyph: .calendar13
+                ) {
+                    calendarButton
                 }
                 .padding(.horizontal, Spacing.page)
 
                 if pose == .closed {
                     let visible = phoneExpanded ? items : Array(items.prefix(Self.phoneShown))
                     let rest = items.count - Self.phoneShown
-                    VStack(spacing: Spacing.s8) {
+                    // The web phone's 12 between tickets, and 12 above the pill.
+                    VStack(spacing: Spacing.s12) {
                         ForEach(visible) { item in
                             ScheduleTicketView(item: item)
                         }
@@ -73,7 +50,6 @@ struct ThisWeekSection: View {
                                 .frame(height: CapsuleSize.sm.height)
                             }
                             .buttonStyle(DashedCapsuleStyle())
-                            .padding(.top, Spacing.s4)
                         }
                     }
                     .padding(.horizontal, Spacing.page)
@@ -109,43 +85,19 @@ struct ThisWeekGhost: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.headGap) {
-            VStack(alignment: .leading, spacing: Spacing.s4) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .center, spacing: Spacing.s16) {
-                        Text(verbatim: "This week for you")
-                            .kitFont(.title2)
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                            .accessibilityAddTraits(.isHeader)
-                        Spacer(minLength: Spacing.s8)
-                        ThisWeekCalendarGhost()
-                            .fixedSize(horizontal: true, vertical: false)
-                    }
-                    VStack(alignment: .leading, spacing: Spacing.s8) {
-                        Text(verbatim: "This week for you")
-                            .kitFont(.title2)
-                            .foregroundStyle(.white)
-                            .accessibilityAddTraits(.isHeader)
-                        ThisWeekCalendarGhost()
-                    }
-                }
-                HStack(spacing: Spacing.iconGap) {
-                    GlyphIcon(glyph: .calendar13, textStyle: .footnote)
-                        .foregroundStyle(.white.opacity(0.6))
-                        .accessibilityHidden(true)
-                    Text(verbatim: "From the series you follow")
-                        .kitFont(.meta)
-                        .foregroundStyle(.white.opacity(0.6))
-                        .lineLimit(1)
-                }
+            SectionHeader(
+                verbatim: "This week for you",
+                subtitle: "From the series you follow",
+                subtitleGlyph: .calendar13
+            ) {
+                ThisWeekCalendarGhost()
             }
             .padding(.horizontal, Spacing.page)
 
             Group {
                 if pose == .closed {
                     let visibleCount = min(max(count, 1), Self.phoneShown)
-                    VStack(spacing: Spacing.s8) {
+                    VStack(spacing: Spacing.s12) {
                         ForEach(0..<visibleCount, id: \.self) { _ in
                             ScheduleTicketGhost()
                         }
@@ -155,7 +107,6 @@ struct ThisWeekGhost: View {
                         if count > Self.phoneShown {
                             Ghost(shape: Capsule())
                                 .frame(width: 144, height: CapsuleSize.sm.height)
-                                .padding(.top, Spacing.s4)
                         }
                     }
                     .padding(.horizontal, Spacing.page)
@@ -270,7 +221,7 @@ struct MoreGenreSection: View {
     @Environment(\.pose) private var pose
 
     var body: some View {
-        let cardWidth: CGFloat = pose == .closed ? 260 : 320
+        let cardWidth = pose.backdropWidth
         VStack(alignment: .leading, spacing: Spacing.headGap) {
             SectionHeader(
                 verbatim: data.title,

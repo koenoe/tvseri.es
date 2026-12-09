@@ -1051,9 +1051,10 @@ extension WindowSuites {
         }
 
         @Test func homePersonalLoadingGhostsNeverOverflowClosedDuoHorizontalWidth() async throws {
+            let continueWatching = try #require(HomeMe.placeholderFull.continueWatching)
             let root = ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.s24) {
-                    ContinueWatchingGhost()
+                    ContinueWatchingGhost(data: continueWatching)
                     ThisWeekGhost(count: 3)
                 }
             }

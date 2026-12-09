@@ -170,8 +170,8 @@ extension HomeScreen {
                 .zIndex(1)
             }
             if let me, hasTopHeroCard {
-                if personalLoading && !placeholder && me.continueWatching != nil {
-                    ContinueWatchingGhost()
+                if personalLoading && !placeholder, let continueWatching = me.continueWatching {
+                    ContinueWatchingGhost(data: continueWatching)
                         .padding(.top, pose.spotlightToSection)
                         .zIndex(1)
                 } else {

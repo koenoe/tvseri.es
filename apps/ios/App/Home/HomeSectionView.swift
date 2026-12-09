@@ -12,26 +12,11 @@ struct HomeSectionView: View {
     let retry: () -> Void
 
     var body: some View {
-        if section.kind == .feature {
+        if section.kind.headsItself {
             if section.failed {
                 selfHeadedRetry
-            } else if let feature = section.feature {
-                FeatureCard(feature: feature)
-            }
-        } else if section.kind == .toy {
-            if section.failed {
-                selfHeadedRetry
-            } else if let toy = section.toy {
-                ToyCard(toy: toy)
-            }
-        } else if section.kind == .pickOne {
-            if section.failed {
-                selfHeadedRetry
-            } else if !section.items.isEmpty {
-                PickOneCard(items: section.items)
-                    .padding(.horizontal, Spacing.page)
-                    .accessibilityElement(children: .contain)
-                    .accessibilityLabel(section.title)
+            } else {
+                Self.selfHeadedCard(section)
             }
         } else if section.failed || !section.items.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.headGap) {
@@ -52,23 +37,57 @@ struct HomeSectionView: View {
         }
     }
 
-    private var selfHeadedRetry: some View {
-        ZStack {
-            Ghost(shape: RoundedRectangle(cornerRadius: 14), look: .failed)
-                .frame(height: failedReserveHeight)
-            RetryLine(message: .homeSectionUnavailable(section.title), retry: retry)
-                .padding(.horizontal, Spacing.s16)
+    /// The Pick one card, the day's feature or toy: each heads itself.
+    @ViewBuilder private static func selfHeadedCard(_ section: Home.Section) -> some View {
+        switch section.kind {
+        case .feature:
+            if let feature = section.feature {
+                FeatureCard(feature: feature)
+            }
+        case .toy:
+            if let toy = section.toy {
+                ToyCard(toy: toy)
+            }
+        case .pickOne:
+            if !section.items.isEmpty {
+                PickOneCard(items: section.items)
+                    .padding(.horizontal, Spacing.page)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel(section.title)
+            }
+        default:
+            EmptyView()
         }
-        .padding(.horizontal, Spacing.page)
     }
 
-    /// Holds the approximate height of the failed section so retries never shift
+    /// As tall as the kind's skeleton: the loading page's own card
+    /// (`Home.placeholder`) sizes the box unseen, so a retry that lands
+    /// moves the page below as little as a first load does.
+    private var selfHeadedRetry: some View {
+        let skeleton = Home.placeholder.sections.first { $0.kind == section.kind }
+        return Group {
+            if let skeleton {
+                Self.selfHeadedCard(skeleton)
+            }
+        }
+        .hidden()
+        .frame(maxWidth: .infinity)
+        .overlay {
+            ZStack {
+                Ghost(shape: RoundedRectangle(cornerRadius: 14), look: .failed)
+                RetryLine(message: .homeSectionUnavailable(section.title), retry: retry)
+                    .padding(.horizontal, Spacing.s16)
+            }
+            .padding(.horizontal, Spacing.page)
+        }
+    }
+
+    /// Holds the approximate height of a failed row so retries never shift
     /// the rows below (`SectionError` over `RowGhosts` on web).
     private var failedReserveHeight: CGFloat {
         switch section.kind {
         case .premieres: 112
         case .newThisWeek: 240
-        case .feature, .toy, .pickOne: 260
         default: 220
         }
     }
@@ -89,5 +108,13 @@ struct HomeSectionView: View {
         case .premieres: .calendar13
         default: nil
         }
+    }
+}
+
+extension Home.Kind {
+    /// Pick one, the feature and the toy: cards with their own heading, no
+    /// row header over them.
+    var headsItself: Bool {
+        self == .pickOne || self == .feature || self == .toy
     }
 }

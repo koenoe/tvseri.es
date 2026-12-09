@@ -113,7 +113,9 @@ public struct Home: Decodable, Sendable, Equatable {
     /// A list of sections as this build reads it, for `/home` and
     /// `/home/me` alike: a kind it doesn't know, a feature or toy of one, or
     /// a section whose shape it can't read is skipped, so the page leaves
-    /// out what it can't draw and one section never takes Home down.
+    /// out what it can't draw and one section never takes Home down. A
+    /// failed feature or toy has no card to judge and keeps its place, as a
+    /// failed row does.
     struct Sections: Decodable {
         var drawable: [Section]
 
@@ -121,8 +123,8 @@ public struct Home: Decodable, Sendable, Equatable {
             drawable = try Lossy<Section>(from: decoder).elements.filter { section in
                 switch section.kind {
                 case .unknown: false
-                case .feature: section.feature.map { $0.kind != .unknown } ?? false
-                case .toy: section.toy.map { $0.kind != .unknown } ?? false
+                case .feature: section.failed || section.feature.map { $0.kind != .unknown } ?? false
+                case .toy: section.failed || section.toy.map { $0.kind != .unknown } ?? false
                 default: true
                 }
             }

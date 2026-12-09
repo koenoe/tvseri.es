@@ -161,8 +161,8 @@ struct ClosedBottomCardTests {
     }
 
     @Test(arguments: [true, false])
-    func continueWatchingGhostMeasuresCleanly(wide: Bool) {
-        let ghost = ContinueWatchingGhost()
+    func continueWatchingGhostMeasuresCleanly(wide: Bool) throws {
+        let ghost = ContinueWatchingGhost(data: try #require(HomeMe.placeholderFull.continueWatching))
             .environment(\.kitWide, wide)
             .environment(\.leadingPane, wide ? 440 : nil)
         let host = UIHostingController(rootView: ghost)

@@ -96,6 +96,67 @@ extension WindowSuites {
             #expect(abs(real - ghost) <= FrameParity.tolerance, "\(poseName): ghost \(ghost) vs real \(real)")
         }
 
+        /// Continue watching against its ghost for one series (the card
+        /// alone), two (a one-row lane) and the placeholder's full lane, the
+        /// ghost drawn as a cold launch draws it (the saved hint's
+        /// placeholder): neither the card nor the lane moves when the
+        /// answer lands.
+        @Test(arguments: ["closed", "tall", "wide"])
+        func continueWatchingLandsWhereItsGhostWas(_ poseName: String) async throws {
+            let pose = try #require(Self.poses.first { $0.name == poseName })
+            let full = try #require(HomeMe.placeholderFull.continueWatching)
+            for count in [1, 2, full.items.count] {
+                var data = full
+                data.items = Array(full.items.prefix(count))
+                let loaded = try await FrameParity.frames(
+                    of: Self.section(ContinueWatchingSection(getStarted: nil, continueWatching: data)),
+                    in: pose
+                )
+                let hint = HomeSlotHint(topSlot: .continueWatching, continueCount: count)
+                let ghost = try #require(HomeMe.placeholder(for: hint).continueWatching)
+                let loading = try await FrameParity.frames(of: Self.section(ContinueWatchingGhost(data: ghost)), in: pose)
+                let keys = Set(loaded.keys).union(loading.keys).sorted()
+                let misses = FrameParity.misses(loading: loading, loaded: loaded, keys: keys, y: Set(keys))
+                #expect(keys.contains("section"), "\(poseName), \(count) series: no frames recorded")
+                #expect(misses.isEmpty, "\(poseName), \(count) series: \(misses.joined(separator: "; "))")
+            }
+        }
+
+        /// A failed Pick one, feature or toy keeps the box its skeleton card
+        /// takes on the loading page, per kind and pose, so a retry that
+        /// lands moves the page below no more than a first load does.
+        @Test(arguments: ["closed", "tall", "wide"])
+        func aFailedCardKeepsItsSkeletonsHeight(_ poseName: String) async throws {
+            let pose = try #require(Self.poses.first { $0.name == poseName })
+            for kind: Home.Kind in [.pickOne, .feature, .toy] {
+                let skeleton = try #require(Home.placeholder.sections.first { $0.kind == kind })
+                var failed = skeleton
+                failed.failed = true
+                failed.items = []
+                failed.feature = nil
+                failed.toy = nil
+                let drawn = try await FrameParity.frames(of: Self.section(HomeSectionView(section: skeleton, retry: {})), in: pose)
+                let failing = try await FrameParity.frames(of: Self.section(HomeSectionView(section: failed, retry: {})), in: pose)
+                let card = try #require(drawn["section"], "\(poseName) \(kind): no card")
+                let box = try #require(failing["section"], "\(poseName) \(kind): no failed box")
+                #expect(card.height > 100, "\(poseName) \(kind): the card is \(card.height) tall")
+                #expect(abs(card.height - box.height) <= FrameParity.tolerance, "\(poseName) \(kind): failed \(box.height) vs card \(card.height)")
+            }
+        }
+
+        /// This week's tickets stack 12 apart closed, the web's phone
+        /// (`WEEK_ITEM`'s 12 inside each ticket): a second ticket adds its
+        /// own height and the gap.
+        @Test func thisWeekStacksItsTicketsTwelveApart() throws {
+            let week = HomeMe.placeholderFull.thisWeek
+            let model = DemoServices.model(.signedIn)
+            let width = 382.0
+            let one = Self.height(of: AnyView(ThisWeekSection(items: Array(week.prefix(1)))), width: width, pose: .closed, model: model)
+            let two = Self.height(of: AnyView(ThisWeekSection(items: Array(week.prefix(2)))), width: width, pose: .closed, model: model)
+            let ticket = Self.height(of: AnyView(ScheduleTicketView(item: week[1])), width: width - 2 * Spacing.page, pose: .closed, model: model)
+            #expect(abs(two - one - ticket - Spacing.s12) < 0.5, "one \(one), two \(two), ticket \(ticket)")
+        }
+
         /// A block below the screen is told it's off screen, so its pulse
         /// never runs there (`GhostPulse` starts as on screen).
         @Test func aBlockBelowTheScreenIsToldItIsOffScreen() async throws {
@@ -124,6 +185,16 @@ extension WindowSuites {
         }
 
         private static let tileJSON = #"{"airDate":"2022-11-20","airDateText":"Nov 20, 2022","code":"S01E02","description":"Dwight builds his crew in Tulsa while his old family in New York starts to wonder what he is really up to out west, and whether he will ever come home.","episodeNumber":2,"mark":"open","record":null,"runtime":"38m","runtimeMinutes":38,"seasonNumber":1,"still":"","title":"Center of the Universe"}"#
+
+        /// One Home section from the window's top, its frame recorded as
+        /// `section`, on the signed-in demo.
+        private static func section(_ view: some View) -> some View {
+            VStack(spacing: 0) {
+                view.recordsSnapshotFrame("section")
+                Spacer(minLength: 0)
+            }
+            .environment(DemoServices.model(.signedIn))
+        }
 
         private static func home(_ mode: DemoServices.Mode, pose: SnapshotWindow.Pose) -> some View {
             HomeRoot()

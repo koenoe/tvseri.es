@@ -26,7 +26,6 @@ struct ContinueWatchingSection: View {
 
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
-    @Environment(\.leadingPane) private var leadingPane
 
     var body: some View {
         if let getStarted {
@@ -123,77 +122,36 @@ struct ContinueWatchingSection: View {
 
     private func continueSection(head: HomeMe.ContinueItem, data: HomeMe.ContinueWatching) -> some View {
         let rest = Array(data.items.dropFirst().prefix(kitWide ? 3 : 1))
+        let sideBySide = kitWide && !rest.isEmpty
         return VStack(alignment: .leading, spacing: kitWide ? Spacing.s24 : 22) {
-            if pose == .closed {
-                SectionHeader(verbatim: "Continue watching", style: .row)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                // Align "Your profile · N in progress" on the "Continue watching"
-                // header line when wide enough; fall back gracefully at large text sizes.
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .center, spacing: Spacing.s16) {
-                        Text(verbatim: "Continue watching")
-                            .kitFont(.title2)
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                            .accessibilityAddTraits(.isHeader)
-                        Spacer(minLength: Spacing.s8)
-                        profileLink()
-                            .fixedSize(horizontal: true, vertical: false)
-                    }
-
-                    VStack(alignment: .leading, spacing: Spacing.s8) {
-                        SectionHeader(verbatim: "Continue watching", style: .row)
-                        profileLink()
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            ContinueWatchingHeader(showsLink: pose != .closed) {
+                profileLink()
             }
 
-            if kitWide && !rest.isEmpty {
-                HStack(alignment: .top, spacing: Spacing.foldGap) {
+            ContinueWatchingPanes(
+                sideBySide: sideBySide,
+                card: {
                     UpNextCardView(
                         item: head,
-                        stretchToRow: true,
+                        stretchToRow: sideBySide,
                         onOpenRemote: onOpenRemote,
                         onOpenRemoteFromMenu: onOpenRemoteFromMenu,
                         onOpenHistory: onOpenHistory
                     )
-                        .frame(width: leadingPane)
-                        .frame(maxHeight: .infinity, alignment: .top)
-                    InProgressLane(
-                        count: data.count,
-                        rows: rest,
-                        onOpenRemote: onOpenRemote,
-                        onOpenRemoteFromMenu: onOpenRemoteFromMenu,
-                        onOpenHistory: onOpenHistory
-                    )
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                }
-                .fixedSize(horizontal: false, vertical: true)
-            } else {
-                VStack(alignment: .leading, spacing: Spacing.s12) {
-                    UpNextCardView(
-                        item: head,
-                        onOpenRemote: onOpenRemote,
-                        onOpenRemoteFromMenu: onOpenRemoteFromMenu,
-                        onOpenHistory: onOpenHistory
-                    )
-                    if !rest.isEmpty {
-                        InProgressLane(
-                            count: data.count,
-                            rows: rest,
-                            onOpenRemote: onOpenRemote,
-                            onOpenRemoteFromMenu: onOpenRemoteFromMenu,
-                            onOpenHistory: onOpenHistory
-                        )
-                    }
+                },
+                lane: rest.isEmpty ? nil : InProgressLane(
+                    count: data.count,
+                    rows: rest,
+                    onOpenRemote: onOpenRemote,
+                    onOpenRemoteFromMenu: onOpenRemoteFromMenu,
+                    onOpenHistory: onOpenHistory
+                ),
+                footer: {
                     if pose == .closed {
                         profileLink(count: rest.isEmpty ? nil : data.count)
                     }
                 }
-            }
+            )
         }
         .padding(.horizontal, Spacing.page)
     }
@@ -214,63 +172,24 @@ struct ContinueWatchingSection: View {
 struct ContinueWatchingGhost: View {
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
-    @Environment(\.leadingPane) private var leadingPane
 
     var body: some View {
         let rows = kitWide ? 3 : 1
         VStack(alignment: .leading, spacing: kitWide ? Spacing.s24 : 22) {
-            if pose == .closed {
-                Text(verbatim: "Continue watching")
-                    .kitFont(.title2)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .accessibilityAddTraits(.isHeader)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .center, spacing: Spacing.s16) {
-                        Text(verbatim: "Continue watching")
-                            .kitFont(.title2)
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                            .accessibilityAddTraits(.isHeader)
-                        Spacer(minLength: Spacing.s8)
-                        ContinueWatchingProfileGhost(showCount: false)
-                            .fixedSize(horizontal: true, vertical: false)
-                    }
-                    VStack(alignment: .leading, spacing: Spacing.s8) {
-                        Text(verbatim: "Continue watching")
-                            .kitFont(.title2)
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                            .accessibilityAddTraits(.isHeader)
-                        ContinueWatchingProfileGhost(showCount: false)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            ContinueWatchingHeader(showsLink: pose != .closed) {
+                ContinueWatchingProfileGhost(showCount: false)
             }
 
-            Group {
-                if kitWide {
-                    HStack(alignment: .top, spacing: Spacing.foldGap) {
-                        upNextCardGhost
-                            .frame(width: leadingPane)
-                            .frame(maxHeight: .infinity, alignment: .top)
-                        inProgressLaneGhost(rows: rows)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    VStack(alignment: .leading, spacing: Spacing.s12) {
-                        upNextCardGhost
-                        inProgressLaneGhost(rows: rows)
-                        if pose == .closed {
-                            ContinueWatchingProfileGhost(showCount: true)
-                        }
+            ContinueWatchingPanes(
+                sideBySide: kitWide,
+                card: { upNextCardGhost },
+                lane: inProgressLaneGhost(rows: rows),
+                footer: {
+                    if pose == .closed {
+                        ContinueWatchingProfileGhost(showCount: true)
                     }
                 }
-            }
+            )
             .ghostPulse()
             .accessibilityHidden(true)
         }

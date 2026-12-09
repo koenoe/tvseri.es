@@ -228,8 +228,10 @@ struct BecauseYouWatchedSection: View {
     let data: HomeMe.BecauseYouWatched
 
     @Environment(\.pose) private var pose
+    @Environment(AppModel.self) private var model: AppModel?
 
     var body: some View {
+        let watched = model?.homeViewer.watchedIds ?? []
         VStack(alignment: .leading, spacing: Spacing.headGap) {
             SectionHeader(verbatim: data.title, subtitle: data.subtitle, style: .row)
                 .padding(.horizontal, Spacing.page)
@@ -242,7 +244,8 @@ struct BecauseYouWatchedSection: View {
                             poster: tile.poster,
                             title: tile.title,
                             source: "because-you-watched",
-                            color: tile.color
+                            color: tile.color,
+                            isWatched: watched.contains(tile.id)
                         )
                         if !tile.metaItems.isEmpty {
                             MetaRow(items: tile.metaItems)
@@ -365,7 +368,7 @@ struct IfYouLikedCard: View {
 
                         if !data.source.meta.isEmpty {
                             let items = data.source.meta.map { fact in
-                                MetaItem(text: fact.text, glyph: HeroFact(kind: fact.kind, text: fact.text).glyph)
+                                MetaItem(text: fact.text, glyph: fact.icon.glyph)
                             }
                             MetaRow(items: items)
                                 .frame(width: posterWidth, alignment: .leading)

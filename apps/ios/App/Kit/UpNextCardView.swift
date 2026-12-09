@@ -103,37 +103,15 @@ struct UpNextCardView: View {
         }
     }
 
+    /// The server's facts line; the highlighted fact reads white.
     private var ownerFactsRow: some View {
-        let quiet = !item.isLatest && !item.seasonFinale
-        return FlowLayout(spacing: Spacing.s12, lineSpacing: Spacing.s4) {
-            if quiet, !item.airDate.isEmpty, let monthYear = WatchDateCalendar.formatMonthYear(item.airDate) {
-                MetaItem(text: "Aired \(monthYear)", glyph: .calendar13)
-            }
-            if item.runtime > 0 {
-                MetaItem(text: DurationFormat.minutes(Int(item.runtime.rounded())), glyph: .clock13)
-            }
-            if item.isLatest && kitWide {
-                MetaItem(text: "Latest episode", glyph: .trending13, color: .white)
-            }
-            if item.seasonFinale && kitWide {
-                MetaItem(text: "Season finale", glyph: .star13, color: .cyan)
-            }
-            if let next = item.nextToAir,
-               next.season == item.season,
-               let days = RelativeDate.daysTo(airDate: next.airDate, now: .now),
-               days > 0,
-               let formatted = WatchDateCalendar.formatAirWeekdayDate(next.airDate) {
-                MetaItem(text: "Next \(formatted)", glyph: .calendar13)
-            } else if item.nextToAir == nil, item.nextSeasonTba {
-                MetaItem(text: "Next season TBA", glyph: .calendar13)
-            }
-            if quiet, item.toWatch > 1 {
-                let leftText: String = if let mins = item.timeLeftMinutes, mins > 0 {
-                    "\(item.toWatch) left · \(DurationFormat.minutes(mins))"
+        FlowLayout(spacing: Spacing.s12, lineSpacing: Spacing.s4) {
+            ForEach(item.facts(wide: kitWide), id: \.kind) { fact in
+                if fact.highlight {
+                    MetaItem(text: fact.text, glyph: fact.icon.glyph, color: .white)
                 } else {
-                    "\(item.toWatch) left"
+                    MetaItem(text: fact.text, glyph: fact.icon.glyph)
                 }
-                MetaItem(text: leftText, glyph: .season13)
             }
         }
     }

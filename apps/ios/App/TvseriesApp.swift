@@ -29,7 +29,8 @@ struct TvseriesApp: App {
     }
 
     private static func makeModel() -> AppModel? {
-        #if DEBUG
+        PerfSignposts.nextFrame = NextFrame.wait
+        #if DEMO
         if let demo = DemoServices.fromLaunchArguments() {
             return AppModel(services: demo)
         }

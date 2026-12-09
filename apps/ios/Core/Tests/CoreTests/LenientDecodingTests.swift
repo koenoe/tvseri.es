@@ -22,7 +22,7 @@ struct LenientDecodingTests {
         me["becauseYouWatched"] = ["items": 3]
         me["thisWeek"] = 42
         me["spotlightLines"] = [1, 2]
-        me["versusLine"] = ["not": "a string"]
+        me["sections"] = ["not": "a list"]
         me["inProgressIds"] = "x"
 
         let decoded = try decode(HomeMe.self, me)
@@ -31,7 +31,7 @@ struct LenientDecodingTests {
         #expect(decoded.becauseYouWatched == nil)
         #expect(decoded.thisWeek.isEmpty)
         #expect(decoded.spotlightLines.isEmpty)
-        #expect(decoded.versusLine == nil)
+        #expect(decoded.sections == nil)
         #expect(decoded.inProgressIds.isEmpty)
         #expect(!decoded.watchlistIds.isEmpty)
     }

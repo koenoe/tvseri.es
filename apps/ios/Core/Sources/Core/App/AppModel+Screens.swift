@@ -1,9 +1,21 @@
 import Foundation
 
 extension AppModel {
-    /// A screen's last answer kept on the device, for its first frame.
+    /// A screen's last answer kept on the device, read on the caller's
+    /// thread: only before the first frame (`ScreenLoader.stored(_:)`).
     public func stored<Value>(_ screen: Screen<Value>) -> Value? {
         services.screens.stored(screen)
+    }
+
+    /// A screen's last answer if it's in memory: for a view's body.
+    public func cached<Value>(_ screen: Screen<Value>) -> Value? {
+        services.screens.cached(screen)
+    }
+
+    /// A screen's last answer kept on the device, read off the main thread
+    /// and kept in memory for `cached(_:)`.
+    public func restore<Value>(_ screen: Screen<Value>) async -> Value? {
+        await services.screens.restore(screen)
     }
 
     /// A screen's current answer. A 426 or an ended session reaches the

@@ -60,9 +60,7 @@ struct HomeFeatureSnapshotTests {
                 pictures += stills.stills.map { ($0.image, DecodeSlot.still) }
             }
         }
-        let scale = UITraitCollection.current.displayScale
-        let addresses = Set(pictures.compactMap { Picture.address($0.0, slot: $0.1, displayScale: scale) })
-        await ArtworkCache.load(Array(addresses), timeout: .seconds(20))
+        await SnapshotArtwork.load(pictures)
     }
 
     /// The shared pose window (`SnapshotWindow`), drawn once settled.

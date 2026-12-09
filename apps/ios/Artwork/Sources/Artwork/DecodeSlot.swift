@@ -50,9 +50,26 @@ public enum DecodeSlot: Hashable, Sendable, CaseIterable {
         self == .ambient ? 1 : displayScale
     }
 
-    /// The width in pixels to ask the image server for.
-    public func pixelWidth(on displayScale: CGFloat) -> Int {
-        Int((points.width * scale(on: displayScale)).rounded(.up))
+    /// The width in pixels to ask the image server for: the box's, or less
+    /// where the caller knows the slot never draws that wide (`drawnUpTo`, in
+    /// points). The decode keeps the box, and a smaller file is never
+    /// enlarged, so the processor and its cache entries stay the same.
+    public func pixelWidth(on displayScale: CGFloat, drawnUpTo width: CGFloat? = nil) -> Int {
+        Int((min(width ?? points.width, points.width) * scale(on: displayScale)).rounded(.up))
+    }
+
+    /// How every fetch for this slot asks Kingfisher (the view, a prefetch,
+    /// a warm, a bake's decode), so all of them land on one cache entry: the
+    /// slot's decode at the screen's scale, read back from disk decoded.
+    /// No `.backgroundDecode`: the downsample already hands back a decoded
+    /// bitmap, and redrawing it made a second one (`DecodingCacheSerializer`).
+    func options(on displayScale: CGFloat) -> KingfisherOptionsInfo {
+        ArtworkMemory.configure()
+        return [
+            .processor(processor),
+            .scaleFactor(scale(on: displayScale)),
+            .cacheSerializer(DecodingCacheSerializer.shared),
+        ]
     }
 
     /// The decode: downsampled to the slot's box; `.ambient` also pre-bakes

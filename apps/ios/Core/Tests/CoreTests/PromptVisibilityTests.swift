@@ -237,6 +237,7 @@ struct PromptVisibilityTests {
           "label": "",
           "line": "",
           "logo": "",
+          "meta": [],
           "poster": "",
           "title": "Future"
         }
@@ -255,6 +256,7 @@ struct PromptVisibilityTests {
           "label": "",
           "line": "",
           "logo": "",
+          "meta": [],
           "poster": "",
           "title": "Unreleased"
         }

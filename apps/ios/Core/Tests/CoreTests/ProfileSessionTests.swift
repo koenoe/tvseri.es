@@ -98,8 +98,10 @@ struct ProfileSessionTests {
         earlier["code"] = "S02E00"
         earlier["key"] = "2:0:1794434400000"
         earlier["runtimeText"] = "1h 2m"
+        earlier["runtimeMinutes"] = 62
         row["episodes"] = [earlier]
         row["runtimeText"] = "1h 2m"
+        row["runtimeMinutes"] = 62
         row["range"] = "S02E00"
         day["rows"] = [row]
         month["days"] = [day]
@@ -126,6 +128,7 @@ struct ProfileSessionTests {
         #expect(merged.countText == "2 episodes")
         #expect(merged.episodeTitle == nil)
         #expect(merged.range == "S02E00–E01")
+        #expect(merged.runtimeMinutes == 120)
         #expect(merged.runtimeText == "2h")
         #expect(merged.bulk)
         #expect(session.history?.nextCursor == nil)
@@ -410,14 +413,6 @@ struct ProfileSessionTests {
         await backend.fail()
         _ = await press.value
         #expect(!store.isWatched(marked, of: 990001))
-    }
-
-    @Test func durationsRoundTrip() {
-        for minutes in [0, 7, 58, 60, 62, 120, 190, 1000] {
-            #expect(DurationFormat.parseMinutes(DurationFormat.minutes(minutes)) == minutes)
-        }
-        #expect(DurationFormat.parseMinutes("") == nil)
-        #expect(DurationFormat.parseMinutes("2 days") == nil)
     }
 }
 

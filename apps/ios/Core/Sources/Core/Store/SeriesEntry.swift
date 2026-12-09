@@ -36,7 +36,9 @@ public final class SeriesEntry {
         case unknown
         /// Nothing aired left, or set aside: out of Continue watching.
         case none
-        case item(UpNext)
+        /// With its card's facts line as the server words it (nil: keep the
+        /// card's own).
+        case item(UpNext, facts: [UpNextFact]?)
     }
 
     // MARK: Base and pending
@@ -309,7 +311,7 @@ public final class SeriesEntry {
         if let placement = answer.placement {
             let series = placement.series
             base.library = LibraryPatch(series.library)
-            base.upNext = if let item = series.upNext { .item(item) } else if series.factsKnown { .none } else { .unknown }
+            base.upNext = if let item = series.upNext { .item(item, facts: placement.upNextFacts) } else if series.factsKnown { .none } else { .unknown }
             placedAt = clock
         }
         redraw()

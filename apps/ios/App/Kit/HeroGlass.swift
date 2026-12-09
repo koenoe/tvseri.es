@@ -36,7 +36,7 @@ struct HeroGlass: View {
     static func plan(_ hero: PanelGlass.Backdrop, window: CGSize, displayScale: CGFloat, blur: GlassBake.Blur) -> Plan {
         let recipe = HeroShadeRecipe(.show, height: hero.height, window: window)
         let size = bakeSize(width: hero.frame.width, height: hero.height, recipe: recipe)
-        let addresses = addresses(hero, displayScale: displayScale)
+        let addresses = addresses(hero, pose: Pose(window), displayScale: displayScale)
         return Plan(
             key: key(hero, recipe: recipe, size: size, blur: blur),
             size: size,
@@ -63,10 +63,10 @@ struct HeroGlass: View {
     }
 
     /// The sharp art's and the ambient's addresses, as `HeroShade` asks.
-    static func addresses(_ hero: PanelGlass.Backdrop, displayScale: CGFloat) -> (sharp: URL?, ambient: URL?) {
+    static func addresses(_ hero: PanelGlass.Backdrop, pose: Pose, displayScale: CGFloat) -> (sharp: URL?, ambient: URL?) {
         (
-            Picture.address(hero.backdrop, slot: .hero, displayScale: displayScale),
-            Picture.address(HeroShade.ambientSource(hero.backdrop), slot: .ambient, displayScale: displayScale)
+            Picture.address(hero.backdrop, slot: .hero, pose: pose, displayScale: displayScale),
+            Picture.address(HeroShade.ambientSource(hero.backdrop), slot: .ambient, pose: pose, displayScale: displayScale)
         )
     }
 

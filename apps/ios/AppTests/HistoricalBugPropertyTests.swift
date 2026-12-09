@@ -166,7 +166,7 @@ struct HistoricalBugPropertyTests {
 
     @Test func duoPresentationCoordinatorNeverHoldsTwoSurfacesAcrossRandomTransitions() {
         enum Target: String, Identifiable, Equatable {
-            case remote, history, social
+            case remote, history, picker
             var id: String { rawValue }
         }
 
@@ -178,7 +178,7 @@ struct HistoricalBugPropertyTests {
                 case .closed: .card
                 case .wide: wide ? .panel : .card
                 }
-            case .social:
+            case .picker:
                 pose == .closed ? .card : .sheet
             }
         }
@@ -189,7 +189,7 @@ struct HistoricalBugPropertyTests {
             return Int((state >> 32) % UInt64(upper))
         }
 
-        let targets: [Target] = [.remote, .history, .social]
+        let targets: [Target] = [.remote, .history, .picker]
         let poses: [(Pose, Bool)] = [(.closed, false), (.tall, false), (.wide, true), (.wide, false)]
 
         for _ in 0..<80 {
@@ -504,7 +504,6 @@ struct HistoricalBugPropertyTests {
             "History/ProfileHistoryCameFromSheet.swift",
             "History/ProfileHistoryJumpSheet.swift",
             "Stats/ProfileStatsYearsSheet.swift",
-            "Shell/ProfileSocialSheet.swift",
             "Shell/ProfileOverlayHost.swift",
             "Calendar/ProfileCalendarDayPopoverOverlay.swift",
         ]
@@ -724,7 +723,6 @@ struct HistoricalBugPropertyTests {
         // Sheet-first dual-mode views: `.sheetChrome()` and `NavigationStack` must stay in the `if asSheet` branch only.
         for relative in [
             "Series/WatchHistorySheet.swift",
-            "Profile/Shell/ProfileSocialSheet.swift",
             "Profile/Library/ProfileLibraryStatusSheet.swift",
             "Profile/History/ProfileHistoryCameFromSheet.swift",
             "Profile/History/ProfileHistoryJumpSheet.swift",

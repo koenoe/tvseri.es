@@ -5,7 +5,6 @@ import Foundation
 enum ProfileOverlay: Identifiable, Equatable {
     case remote(ProfileRemoteTarget)
     case history(ProfileHistoryTarget)
-    case social(ProfileSocialKind)
     case calendarDay(ProfileCalendarDayTarget)
     case libraryStatus
     case historyCameFrom
@@ -16,7 +15,6 @@ enum ProfileOverlay: Identifiable, Equatable {
         switch self {
         case let .remote(target): "remote-\(target.id.uuidString)"
         case let .history(target): "history-\(target.id.uuidString)"
-        case let .social(kind): "social-\(kind.rawValue)"
         case let .calendarDay(target): "calendar-\(target.date)"
         case .libraryStatus: "library-status"
         case .historyCameFrom: "history-came-from"

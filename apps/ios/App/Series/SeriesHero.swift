@@ -134,6 +134,7 @@ private struct HeroBlock: View {
     @Environment(\.kitWide) private var kitWide
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppModel.self) private var model
+    @Environment(\.seriesHasAiredHint) private var hasAiredHint
     @AppStorage("promptDismissed") private var visitorDismissed = ""
     @State private var contentWidth: CGFloat = 0
     /// Answered on this page: the card stays away whatever `me` says.
@@ -304,6 +305,11 @@ private struct HeroBlock: View {
         visitorDismissed = visitorDismissed.isEmpty ? "\(series.id)" : "\(visitorDismissed),\(series.id)"
     }
 
+    /// While loading, `series` is the placeholder: the opening tile's word stands.
+    private var hasAired: Bool {
+        Series.hasAired(loading ? nil : series, me: me, hint: hasAiredHint)
+    }
+
     private var ratingAndCircles: some View {
         HStack(spacing: kitWide ? Spacing.s48 : Spacing.s16) {
             if let imdb = series.imdb {
@@ -312,7 +318,7 @@ private struct HeroBlock: View {
             }
             HeroCircles(
                 seriesTitle: series.title,
-                hasAired: series.prompt != nil,
+                hasAired: hasAired,
                 me: me,
                 loading: model.phase == .signedIn && me == nil && !meFailed,
                 locked: model.phase == .signedIn && meFailed && me == nil,

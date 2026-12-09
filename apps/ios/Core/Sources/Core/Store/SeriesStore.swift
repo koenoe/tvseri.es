@@ -34,8 +34,11 @@ public final class SeriesStore {
         for entry in entries.values { entry.backend = backend }
     }
 
-    /// The series' entry, made on first ask.
+    /// The series' entry, made on first ask. Skeletons draw placeholder
+    /// series with ids of 0 and below: theirs is a blank entry kept nowhere,
+    /// so nothing written to it is read back and no lane sees it.
     public func entry(_ id: Int) -> SeriesEntry {
+        guard id > 0 else { return SeriesEntry(id: id) }
         if let entry = entries[id] { return entry }
         let entry = SeriesEntry(id: id)
         entry.backend = backend
@@ -99,6 +102,7 @@ public final class SeriesStore {
     /// control that must show its new state on the same frame.
     @discardableResult
     public func start(_ id: Int, _ plan: MarkPlan, undoing: Bool = false) -> Task<PressResult, Never> {
+        guard id > 0 else { return Task { PressResult(outcome: .refused) } }
         let entry = entry(id)
         guard let backend else { return Task { PressResult(outcome: .failed(savedSome: false)) } }
         guard !entry.isSaving(plan) else { return Task { PressResult(outcome: .refused) } }

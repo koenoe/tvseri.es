@@ -269,13 +269,6 @@ struct SearchOverlay: View {
                 .autocorrectionDisabled()
                 .submitLabel(.search)
                 .focused($fieldFocused)
-                // The focused field takes ⌘K before the shell's ⌘K / ⌘F
-                // toggle hears it (⌘F gets through), so it closes Search here.
-                .onKeyPress(keys: ["k"], phases: .down) { press in
-                    guard press.modifiers == .command else { return .ignored }
-                    dismiss()
-                    return .handled
-                }
                 .onSubmit {
                     if let first = search.topSeriesResult {
                         fieldFocused = false

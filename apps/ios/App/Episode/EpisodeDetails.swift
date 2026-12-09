@@ -56,7 +56,7 @@ struct EpisodeDetails: View {
                     .scrollBounceBehavior(.basedOnSize)
                     .defaultScrollAnchor(.bottom)
                     CreditsRoll(credits: displayCredits, wide: true)
-                        .modifier(ConditionalPlaceholder(active: loadingExtras))
+                        .placeholderState(loadingExtras)
                 }
                 .padding(.horizontal, Spacing.s24)
                 .frame(maxHeight: .infinity)
@@ -65,14 +65,14 @@ struct EpisodeDetails: View {
                     EpisodeLayout(split: nil, lead: Self.stillRoom, gap: Spacing.s16, minCredits: Self.minCredits) {
                         facts(record: false)
                         CreditsRoll(credits: displayCredits, wide: false)
-                            .modifier(ConditionalPlaceholder(active: loadingExtras))
+                            .placeholderState(loadingExtras)
                     }
                     ScrollView {
                         VStack(alignment: .leading, spacing: Spacing.s32) {
                             facts(record: false)
                                 .padding(.top, Self.stillRoom)
                             CreditBlocks(credits: displayCredits, wide: false)
-                                .modifier(ConditionalPlaceholder(active: loadingExtras))
+                                .placeholderState(loadingExtras)
                         }
                     }
                     .scrollIndicators(.hidden)

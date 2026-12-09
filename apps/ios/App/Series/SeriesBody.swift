@@ -101,7 +101,7 @@ struct SeriesBody: View {
                     LowerBand(series: series)
                         .padding(.top, pose.sectionGap)
                 }
-                .modifier(ConditionalPlaceholder(active: loading))
+                .placeholderState(loading)
             }
         }
         // The art runs to the top edge, under the status bar and Back.

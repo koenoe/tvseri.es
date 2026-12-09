@@ -325,13 +325,13 @@ struct HomeScreen: View {
                    !visibleSections.contains(where: { $0.kind == .toy }),
                    let ifYouLiked = me?.ifYouLiked {
                     IfYouLikedCard(data: ifYouLiked)
-                        .modifier(ConditionalPlaceholder(active: personalLoading && !placeholder))
+                        .placeholderState(personalLoading && !placeholder)
                         .padding(.top, pose.sectionGap)
                         .zIndex(1)
                 }
                 if signedIn, let moreGenre = me?.moreGenre {
                     MoreGenreSection(data: moreGenre)
-                        .modifier(ConditionalPlaceholder(active: personalLoading && !placeholder))
+                        .placeholderState(personalLoading && !placeholder)
                         .padding(.top, pose.sectionGap)
                         .zIndex(1)
                 }
@@ -388,7 +388,7 @@ struct HomeScreen: View {
             )
         } else if section.kind == .toy, signedIn, let ifYouLiked = me?.ifYouLiked {
             IfYouLikedCard(data: ifYouLiked)
-                .modifier(ConditionalPlaceholder(active: personalLoading && !placeholder))
+                .placeholderState(personalLoading && !placeholder)
                 .padding(.top, gap(before: index, in: sections, hasTopPersonal: topPersonalPresent))
                 .zIndex(1)
         } else {
@@ -405,7 +405,7 @@ struct HomeScreen: View {
         // More {genre} sits at the very end after Toy/If you liked.
         if signedIn, index == becauseAnchor, let because = me?.becauseYouWatched {
             BecauseYouWatchedSection(data: because)
-                .modifier(ConditionalPlaceholder(active: personalLoading && !placeholder))
+                .placeholderState(personalLoading && !placeholder)
                 .padding(.top, pose.sectionGap)
                 .zIndex(1)
         }
@@ -475,7 +475,7 @@ struct HomeScreen: View {
                         },
                         onOpenHistory: { openContinueHistory($0, fromContextMenu: true) }
                     )
-                    .modifier(ConditionalPlaceholder(active: personalLoading && !placeholder))
+                    .placeholderState(personalLoading && !placeholder)
                     .padding(.top, pose.spotlightToSection)
                     .zIndex(1)
                 }
@@ -490,7 +490,7 @@ struct HomeScreen: View {
                         items: me.thisWeek,
                         onOpenCalendar: { onOpenYou(.calendar) }
                     )
-                    .modifier(ConditionalPlaceholder(active: personalLoading && !placeholder))
+                    .placeholderState(personalLoading && !placeholder)
                     .padding(.top, hasTopHeroCard ? pose.sectionGap : pose.spotlightToSection)
                     .zIndex(1)
                 }

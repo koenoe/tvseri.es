@@ -56,7 +56,7 @@ struct SeriesHero: View {
                 onToggleWatchlist: onToggleWatchlist,
                 onMarkWholeUndated: onMarkWholeUndated
             )
-            .modifier(ConditionalPlaceholder(active: loading))
+            .placeholderState(loading)
         }
         .padding(.horizontal, Spacing.page)
         .padding(.bottom, pose == .tall ? Spacing.s24 : Spacing.s32)

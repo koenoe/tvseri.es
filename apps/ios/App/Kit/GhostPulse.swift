@@ -12,28 +12,26 @@ extension View {
     }
 
     /// A loading state: the real components on placeholder answers, redacted,
-    /// pulsing, untouchable and silent to VoiceOver.
-    func placeholderState() -> some View {
-        redacted(reason: .placeholder)
-            .ghostPulse()
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+    /// pulsing, untouchable and silent to VoiceOver. `active: false` draws
+    /// the content as it is, in the same branch, so it keeps its identity
+    /// (and state) when its answer lands instead of being rebuilt, and an
+    /// enclosing page's background ink and hero backdrop stay solid while
+    /// only its text blocks load.
+    func placeholderState(_ active: Bool = true) -> some View {
+        redacted(reason: active ? .placeholder : [])
+            .ghostPulse(active)
+            .allowsHitTesting(!active)
+            .accessibilityHidden(active)
     }
 }
 
-/// Applies `placeholderState()` only when `active` is true, keeping an
-/// enclosing page's background ink and hero backdrop solid while its text
-/// blocks load. One branch, so the content keeps its identity (and state)
-/// when its answer lands instead of being rebuilt.
+/// `placeholderState(active)` as a modifier, for `EpisodeFacts`, which
+/// another branch is changing; it moves to `placeholderState(_:)` there.
 struct ConditionalPlaceholder: ViewModifier {
     let active: Bool
 
     func body(content: Content) -> some View {
-        content
-            .redacted(reason: active ? .placeholder : [])
-            .ghostPulse(active)
-            .allowsHitTesting(!active)
-            .accessibilityHidden(active)
+        content.placeholderState(active)
     }
 }
 

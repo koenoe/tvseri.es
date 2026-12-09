@@ -12,14 +12,14 @@ struct LibraryRoot: View {
     var onOpenSettings: () -> Void = {}
 
     @Environment(AppModel.self) private var model
-    @State private var presenter: ProfilePresenter?
+    /// Unnamed until the member is known: the Library draws its own tree on
+    /// placeholder answers from the first frame, never an empty ground.
+    @State private var presenter = ProfilePresenter(session: ProfileSession(username: ""))
 
     var body: some View {
         Group {
             if model.phase == .signedIn {
-                if let presenter {
-                    LibrarySplitView(navigation: navigation, presenter: presenter, onOpenSettings: onOpenSettings)
-                }
+                LibrarySplitView(navigation: navigation, presenter: presenter, onOpenSettings: onOpenSettings)
             } else {
                 NavigationStack {
                     signedOut
@@ -45,12 +45,9 @@ struct LibraryRoot: View {
     }
 
     /// One session (and host) per member: a new member starts afresh.
-    /// Before the member is known the Library draws its own tree on
-    /// placeholder answers (an unnamed session that reads nothing), so the
-    /// first frame is the real page, never an empty ground.
     private func ensurePresenter() {
-        let username = model.me?.username ?? ""
-        if presenter == nil || (!username.isEmpty && presenter?.session.username != username.lowercased()) {
+        guard let username = model.me?.username, !username.isEmpty else { return }
+        if presenter.session.username != username.lowercased() {
             presenter = ProfilePresenter(session: ProfileSession(username: username))
         }
     }

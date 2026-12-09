@@ -64,7 +64,9 @@ struct LibrarySplitView: View {
         .modifier(LibrarySplitStyle(slideOver: layout == .slideOver))
         .environment(\.horizontalSizeClass, collapsed ? .compact : .regular)
         .onAppear { navigation.adopt(layout) }
-        .onChange(of: layout) { _, next in navigation.adopt(next) }
+        // Again once the split view has laid out (and on each turn): its
+        // first layout can show the menu held tall over the page.
+        .task(id: layout) { navigation.adopt(layout) }
         .environment(navigation)
         .profilePresenter(presenter)
         .task(id: session.username) {

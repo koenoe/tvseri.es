@@ -2,7 +2,7 @@ import Core
 import Foundation
 
 /// The one overlay a profile screen shows at a time, in every Duo pose.
-enum ProfileOverlay: DuoOverlay {
+enum ProfileOverlay: @MainActor DuoOverlay {
     case series(SeriesOverlay)
     case calendarDay(ProfileCalendarDayTarget)
     case libraryStatus

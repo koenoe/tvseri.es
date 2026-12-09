@@ -1,7 +1,7 @@
 import Core
 
 /// The one sheet a series page shows at a time (HIG Sheets).
-enum SeriesSheet: Hashable, DuoOverlay {
+enum SeriesSheet: Hashable, @MainActor DuoOverlay {
     /// The episode modal, zoomed from its tile.
     case episode(Episode.Ref)
     /// Cast and crew, from the faces.

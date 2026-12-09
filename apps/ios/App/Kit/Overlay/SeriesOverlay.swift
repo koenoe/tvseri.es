@@ -18,7 +18,7 @@ struct SeriesOverlayTarget: Identifiable, Equatable {
 }
 
 /// A series' Remote or watch history, opened away from its page.
-enum SeriesOverlay: DuoOverlay {
+enum SeriesOverlay: @MainActor DuoOverlay {
     case remote(SeriesOverlayTarget)
     case history(SeriesOverlayTarget)
 

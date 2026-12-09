@@ -1,7 +1,7 @@
 import Foundation
 
 /// The one overlay the shell shows at a time (HIG Sheets: one overlay at a time).
-enum ShellSheet: DuoOverlay {
+enum ShellSheet: @MainActor DuoOverlay {
     case settings
     /// A series' watch history, asked for from Search.
     case series(SeriesOverlay)

@@ -43,6 +43,100 @@ describe('GET /api/app/home/me', () => {
     await expectContract('home-me', 'member', body);
   });
 
+  it('answers Home’s sections as the viewer’s own plan draws them', async () => {
+    const stub = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const url = new URL(String(input));
+      if (url.pathname === '/me/library-ids') {
+        // finished Severance (Top Picks), Eric on the watchlist (Hidden gems)
+        return Response.json({
+          favorites: [],
+          inProgress: [],
+          started: [],
+          stopped: [],
+          watched: [95396],
+          watchlist: [241554],
+        });
+      }
+      return (
+        stub?.(input, init) ??
+        Promise.reject(new Error('unexpected unmocked fetch'))
+      );
+    });
+    const body = await (await GET(appRequest('/home/me'), undefined)).json();
+    const own = (kind: string) =>
+      body.sections.find((section: { kind: string }) => section.kind === kind);
+    const ids = (kind: string) =>
+      own(kind)?.items.map((tile: { id: number }) => tile.id);
+
+    expect(ids('top-picks')?.slice(0, 3)).toEqual([249042, 125988, 245703]);
+    expect(ids('top-picks')).not.toContain(95396);
+    expect(own('top-picks').title).toBe('Top Picks for November');
+    expect(ids('hidden-gems')?.slice(0, 2)).toEqual([60866, 99966]);
+    // in the page's order, the viewer's own rows left to their own fields
+    expect(
+      body.sections.map((section: { kind: string }) => section.kind),
+    ).toEqual([
+      'spotlight',
+      'top-picks',
+      'pick-one',
+      'hidden-gems',
+      'feature',
+      'new-this-week',
+      'premieres',
+    ]);
+  });
+
+  it('words a Versus toy for the viewer: its pairs are ones they haven’t seen', async () => {
+    const stub = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const url = new URL(String(input));
+      if (url.pathname === '/home/toy') {
+        url.searchParams.set('kind', 'versus');
+      }
+      return (
+        stub?.(url.href, init) ??
+        Promise.reject(new Error('unexpected unmocked fetch'))
+      );
+    });
+    const body = await (await GET(appRequest('/home/me'), undefined)).json();
+    const toy = body.sections.find(
+      (section: { kind: string }) => section.kind === 'toy',
+    );
+    expect(toy?.toy.versus.line).toBe(
+      'Similar, and you haven’t seen either. Which first?',
+    );
+  });
+
+  it('leaves out a row the viewer’s plan draws nothing in', async () => {
+    const stub = vi.mocked(fetch).getMockImplementation();
+    const topPicks = [
+      95396, 249042, 125988, 245703, 194764, 202555, 87917, 113988, 95480,
+      133956, 56570, 84958,
+    ];
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const url = new URL(String(input));
+      if (url.pathname === '/me/library-ids') {
+        return Response.json({
+          favorites: [],
+          inProgress: [],
+          started: [],
+          stopped: [],
+          watched: topPicks,
+          watchlist: [],
+        });
+      }
+      return (
+        stub?.(input, init) ??
+        Promise.reject(new Error('unexpected unmocked fetch'))
+      );
+    });
+    const body = await (await GET(appRequest('/home/me'), undefined)).json();
+    expect(
+      body.sections.map((section: { kind: string }) => section.kind),
+    ).not.toContain('top-picks');
+  });
+
   it('words each Continue watching card’s facts line as the web’s card does', async () => {
     const res = await GET(appRequest('/home/me'), undefined);
     const body = await res.json();

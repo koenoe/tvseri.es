@@ -377,7 +377,7 @@ const AppHomeToySchema = v.strictObject({
   ),
 });
 
-const AppHomeSectionSchema = v.strictObject({
+export const AppHomeSectionSchema = v.strictObject({
   /** Its read failed: no items, the web's failed row in its place */
   failed: v.boolean(),
   /** For `feature`; null otherwise */

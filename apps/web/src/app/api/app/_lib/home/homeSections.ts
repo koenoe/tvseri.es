@@ -120,6 +120,7 @@ const ready = <T>(
 function fillingOf(
   section: HomeSection,
   day: string,
+  signedIn: boolean,
 ): Filling | null | undefined {
   switch (section.kind) {
     case 'spotlight':
@@ -150,7 +151,7 @@ function fillingOf(
       if (isUnavailable(section.data)) {
         return null;
       }
-      const toy = appToy(section.data);
+      const toy = appToy(section.data, signedIn);
       return toy ? { toy } : undefined;
     }
     default:
@@ -159,13 +160,17 @@ function fillingOf(
   }
 }
 
-/** The kinds the app's answer carries, in the page's order */
+/**
+ * The kinds the app's answer carries, in the page's order; `signedIn`: a
+ * viewer's own plan (`/home/me`), whose words may speak to them
+ */
 export function appSections(
   sections: ReadonlyArray<HomeSection>,
   day: string,
+  signedIn: boolean,
 ): ReadonlyArray<AppHomeSection> {
   return sections.flatMap((section) => {
-    const filling = fillingOf(section, day);
+    const filling = fillingOf(section, day, signedIn);
     return filling === undefined
       ? []
       : [sectionOf(section.kind as Kind, day, filling)];

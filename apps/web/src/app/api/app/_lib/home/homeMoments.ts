@@ -242,7 +242,7 @@ export const connectedByOf = (paths: ReadonlyArray<ConnectedPath>) => ({
   })),
 });
 
-function toyParts(toy: Toy): ToyParts | null {
+function toyParts(toy: Toy, signedIn: boolean): ToyParts | null {
   switch (toy.kind) {
     case 'connected-by':
       return toy.paths.length > 0
@@ -252,14 +252,15 @@ function toyParts(toy: Toy): ToyParts | null {
           }
         : null;
     case 'versus':
-      // signed out: the deck is everyone's, so the line can't say "you haven't seen either"
+      // signed in, the deck is only series new to the viewer, so the line
+      // can say "you haven't seen either"; signed out it is everyone's
       return toy.pairs.length > 0
         ? {
             ...NO_TOY,
             versus: {
               another: ANOTHER_PAIR_LABEL,
               hint: VERSUS_HINT,
-              line: VERSUS_LINE.signedOut,
+              line: signedIn ? VERSUS_LINE.signedIn : VERSUS_LINE.signedOut,
               pairs: toy.pairs.map((pair) => ({
                 left: versusSide(pair.left),
                 right: versusSide(pair.right),
@@ -311,8 +312,9 @@ function toyParts(toy: Toy): ToyParts | null {
 }
 
 /** Today's toy as the app draws it; null when the web draws nothing */
-export function appToy(toy: Toy): AppHomeToy | null {
-  const parts = toyParts(toy);
+/** `signedIn`: the toy of a viewer's own plan (`/home/me`) */
+export function appToy(toy: Toy, signedIn: boolean): AppHomeToy | null {
+  const parts = toyParts(toy, signedIn);
   return parts
     ? { ...parts, kind: toy.kind, label: TOY_TITLE[toy.kind] }
     : null;

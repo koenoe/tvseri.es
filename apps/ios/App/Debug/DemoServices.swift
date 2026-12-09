@@ -22,13 +22,15 @@ enum DemoServices {
 
     /// - Parameter latency: how long every answer takes (AppTests: an
     ///   answer that lands after the splash's ceiling).
+    /// - Parameter hanging: paths whose answers never arrive (a page's
+    ///   skeleton while the rest has loaded).
     @MainActor
-    static func model(_ mode: Mode, latency: Duration = .zero) -> AppModel {
-        AppModel(services: services(mode, latency: latency))
+    static func model(_ mode: Mode, latency: Duration = .zero, hanging: Set<String> = []) -> AppModel {
+        AppModel(services: services(mode, latency: latency, hanging: hanging))
     }
 
     /// - Parameter log: records every request the app sends (AppTests).
-    static func services(_ mode: Mode, log: RequestLog? = nil, latency: Duration = .zero) -> AppServices {
+    static func services(_ mode: Mode, log: RequestLog? = nil, latency: Duration = .zero, hanging: Set<String> = []) -> AppServices {
         let tokens = InMemoryTokenStore(
             mode == .signedOut || mode == .loading ? nil : Tokens(accessToken: "demo", refreshToken: "demo", expiresAt: .distantFuture)
         )
@@ -43,7 +45,7 @@ enum DemoServices {
             tokens: tokens,
             snapshots: FileSnapshotStore(directory: URL.temporaryDirectory.appending(path: "demo-snapshots-\(UUID().uuidString)")),
             traces: SessionTraces(urlCache: URLCache(memoryCapacity: 0, diskCapacity: 0), notifications: NoNotifications(), consoleLog: nil),
-            transport: DemoTransport(update: mode == .update, hangs: mode == .loading, latency: latency, log: log)
+            transport: DemoTransport(update: mode == .update, hangs: mode == .loading, latency: latency, log: log, hanging: hanging)
         )
     }
 }
@@ -59,11 +61,12 @@ private struct DemoTransport: HTTPTransport {
     var hangs = false
     var latency: Duration = .zero
     var log: RequestLog?
+    var hanging: Set<String> = []
 
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         guard let url = request.url else { throw URLError(.badURL) }
         log?.record(url.path())
-        if hangs {
+        if hangs || hanging.contains(url.path()) {
             try await Task.sleep(for: .seconds(3600))
         }
         if latency > .zero {
@@ -78,6 +81,16 @@ private struct DemoTransport: HTTPTransport {
         case ("GET", "/api/app/me"):
             let body = #"{"email":"alex@example.com","id":"01STUBALEX0000000000000000","name":"Alex Example","region":"GB","username":"alex"}"#
             return (Data(body.utf8), Self.response(url, 200))
+        case ("PUT", "/api/app/me"):
+            return (DemoSettingsData.profile(request.httpBody), Self.response(url, 200))
+        case ("GET", "/api/app/me/username-check"):
+            return (DemoSettingsData.usernameCheck(url), Self.response(url, 200))
+        case ("GET", "/api/app/me/watch-providers"):
+            return (DemoSettingsData.services(), Self.response(url, 200))
+        case ("PUT", "/api/app/me/region"):
+            return (DemoSettingsData.region(request.httpBody), Self.response(url, 200))
+        case ("GET", "/api/app/me/counts"):
+            return (Data(DemoSettingsData.counts.utf8), Self.response(url, 200))
         case ("DELETE", "/api/app/me"), ("POST", "/revoke"):
             return (Data(), Self.response(url, 200))
         case ("GET", "/api/app/home"):
@@ -97,7 +110,7 @@ private struct DemoTransport: HTTPTransport {
         case let ("DELETE", path) where path.hasPrefix("/api/app/u/") && path.hasSuffix("/follow"):
             return (Data(DemoProfileData.followResult(following: false).utf8), Self.response(url, 200))
         case ("PUT", "/api/app/me/watch-providers"):
-            return (Data(DemoProfileData.watchProvidersUpdated.utf8), Self.response(url, 200))
+            return (DemoSettingsData.saved(request.httpBody), Self.response(url, 200))
         case ("POST", "/api/app/me/library/bulk"):
             return (Data(DemoProfileData.bulkResult.utf8), Self.response(url, 200))
         case let ("POST", path) where path.hasSuffix("/marks"):

@@ -19,7 +19,8 @@ extension Glyph {
             .heart13, .heart16, .heartFilled16, .history13, .inbox16, .onAir13,
             .pauseCircle16, .play16, .progress13, .ring13, .show13, .sort16,
             .sparkle10, .sparkle13, .stop13, .stop16, .undo13, .users13, .users16,
-            .database18, .downloadLine18, .info18, .plug18, .share18, .shield18, .userRound18, .logOut16, .external16, .trash16: nil
+            .database18, .downloadLine18, .info18, .plug18, .share18, .shield18, .userRound18, .logOut16, .external16, .trash16,
+            .tv18, .lock16, .grip16, .moveTop16, .arrowUp16, .arrowDown16, .moveBottom16, .search16: nil
         case .calendar13, .calendar22: "calendar"
         case .clock13: "clock"
         case .eye13, .eye20, .eye24: "eye"
@@ -52,7 +53,7 @@ extension Glyph {
         case .chevronRight16: "chevron.right"
         case .chevronLeft16: "chevron.left"
         case .arrowRight16: "arrow.right"
-        case .tv16: "tv"
+        case .tv13, .tv16: "tv"
         case .pin16: "mappin"
         case .info14: "info.circle"
         case .variantFilmStrip14: "film"
@@ -66,12 +67,13 @@ extension Glyph {
         switch self {
         case .sparkle10: 10
         case .plus12, .trending12: 12
-        case .binge13, .network13, .bookmark13, .calendar13, .check13, .chevronRight13, .clock13, .complete13, .eye13, .external13, .flag13, .heart13, .history13, .onAir13, .progress13, .ring13, .season13, .show13, .skipped13, .sparkle13, .star13, .stop13, .tag13, .trending13, .undo13, .user13, .users13, .variantBurst13: 13
+        case .binge13, .network13, .bookmark13, .calendar13, .check13, .chevronRight13, .clock13, .complete13, .eye13, .external13, .flag13, .heart13, .history13, .onAir13, .progress13, .ring13, .season13, .show13, .skipped13, .sparkle13, .star13, .stop13, .tag13, .trending13, .tv13, .undo13, .user13, .users13, .variantBurst13: 13
         case .info14, .variantFilmStrip14, .variantHourglass14: 14
         case .chevronDown15, .pencil15, .userCheck15, .userPlus15, .users15: 15
-        case .plus16, .variantDice16, .swap16, .shuffle16, .link16, .chevronRight16, .chevronLeft16, .chevronDown16, .arrowRight16, .tv16, .pin16, .check16, .close16, .complete16, .eye16, .eyeFilled16, .flag16, .heart16, .heartFilled16, .inbox16, .pauseCircle16, .play16, .sort16, .stop16, .users16, .logOut16, .external16, .trash16: 16
+        case .plus16, .variantDice16, .swap16, .shuffle16, .link16, .chevronRight16, .chevronLeft16, .chevronDown16, .arrowRight16, .tv16, .pin16, .check16, .close16, .complete16, .eye16, .eyeFilled16, .flag16, .heart16, .heartFilled16, .inbox16, .pauseCircle16, .play16, .sort16, .stop16, .users16, .logOut16, .external16, .trash16,
+            .lock16, .grip16, .moveTop16, .arrowUp16, .arrowDown16, .moveBottom16, .search16: 16
         case .calendarDays18, .history18, .library18, .overview18, .refresh18, .stats18, .users18,
-            .database18, .downloadLine18, .info18, .plug18, .share18, .shield18, .userRound18: 18
+            .database18, .downloadLine18, .info18, .plug18, .share18, .shield18, .userRound18, .tv18: 18
         case .bookmark20, .calendarDays20, .eye20, .heart20, .history20, .library20, .overview20, .stats20, .users20: 20
         case .calendar22, .filter22, .layoutGrid22, .home22, .library22, .more22, .search22, .settings22, .share22, .userRound22: 22
         case .bookmark24, .bookmarkFilled24, .eye24, .heart24, .heartFilled24: 24

@@ -158,16 +158,25 @@ extension AppModel {
     }
 
     /// Saves the owner's streaming services (`PUT /api/app/me/watch-providers`).
-    public func saveWatchProviders(_ providerIds: [Int]) async throws(LoadError) -> ProfileWatchProvidersResult {
+    public func saveWatchProviders(
+        _ providerIds: [Int],
+        region: String = Locale.appRegion
+    ) async throws(LoadError) -> ProfileWatchProvidersResult {
         struct Payload: Encodable {
             let providerIds: [Int]
         }
-        return try await sendProfileRequest(ProfileWatchProvidersResult.self) {
+        // Where the phone is: with no saved country, the server names the
+        // picks from that region's list, the one the screens listed them from
+        let code = Locale.regionCode(region)
+        let result = try await sendProfileRequest(ProfileWatchProvidersResult.self) {
             try await services.client.put(
                 "/api/app/me/watch-providers",
+                query: ["region": code],
                 json: Payload(providerIds: providerIds)
             )
         }
+        recordSavedServices(result, region: code)
+        return result
     }
 
     /// Loads one series' Season ledger (`GET /api/app/me/ledger/[id]`).
@@ -192,7 +201,7 @@ extension AppModel {
         }
     }
 
-    private func sendProfileRequest<Value: Decodable>(
+    func sendProfileRequest<Value: Decodable>(
         _ type: Value.Type,
         _ work: () async throws -> APIResponse
     ) async throws(LoadError) -> Value {

@@ -1,5 +1,19 @@
 {
   "futureField": true,
+  "services": [
+    {
+      "connection": "netflix",
+      "id": 8,
+      "logo": "https://assets.test/img/st_prov_netflix.png",
+      "name": "Netflix"
+    },
+    {
+      "connection": "disney",
+      "id": 337,
+      "logo": "https://assets.test/img/pp_prov_disney.png",
+      "name": "Disney+"
+    }
+  ],
   "watchesOn": [
     {
       "logo": "https://assets.test/img/st_prov_netflix.png",

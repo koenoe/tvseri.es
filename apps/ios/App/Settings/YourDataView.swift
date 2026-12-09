@@ -1,13 +1,14 @@
 import Core
 import SwiftUI
 
-/// Your data: account deletion, as the web's settings page (App Store
-/// 5.1.1(v)). The card's button asks first in an alert where the member
-/// types their username, as the web's dialog; the account goes only when it
-/// matches.
+/// Your data: the member's numbers, then account deletion, as the web's
+/// settings page (App Store 5.1.1(v)). The card's button asks first in an
+/// alert where the member types their username, as the web's dialog; the
+/// account goes only when it matches.
 struct YourDataView: View {
     /// The member's episodes, for the alert's count; nil until known.
     let episodes: Int?
+    let data: SettingsData
 
     @Environment(AppModel.self) private var model
     @State private var isConfirming = false
@@ -18,6 +19,7 @@ struct YourDataView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s24) {
             SettingsPageHeader(title: String(localized: .yourData), lede: String(localized: .yourDataLede))
+            stats
             VStack(alignment: .leading, spacing: Spacing.s8) {
                 DeleteAccountCard(isDeleting: isDeleting) { isConfirming = true }
                 if let refusal, refusal != .deleted {
@@ -48,6 +50,23 @@ struct YourDataView: View {
             } else {
                 Text(.deleteAccountMessage)
             }
+        }
+    }
+
+    /// The numbers fail on their own: the delete card never waits on them.
+    @ViewBuilder
+    private var stats: some View {
+        if let counts = data.counts {
+            YourDataStats(counts: counts)
+                .recordsSnapshotFrame("settings-stats")
+        } else if data.countsFailed {
+            ProfileFailedBlock(title: String(localized: .yourData)) {
+                Task { await data.loadCounts(model) }
+            }
+        } else {
+            YourDataStats(counts: .placeholder)
+                .recordsSnapshotFrame("settings-stats")
+                .placeholderState()
         }
     }
 

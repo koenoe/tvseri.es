@@ -19,6 +19,7 @@ struct SettingsModal: View {
     @Environment(\.webAuthenticationSession) private var authSession
     @State private var loadedIdentity: ProfileIdentity?
     @State private var identityFailed = false
+    @State private var data = SettingsData()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -34,7 +35,10 @@ struct SettingsModal: View {
                 stackedBody
             }
         }
+        // Before the first frame, so the answers kept in memory paint at once.
+        .onAppear { data.paint(model) }
         .task(id: model.me?.username) { await loadIdentity() }
+        .task(id: model.phase) { await data.load(model) }
     }
 
     // MARK: Forms
@@ -96,6 +100,7 @@ struct SettingsModal: View {
             shown: shown,
             identity: identity,
             identityFailed: identityFailed,
+            data: data,
             onOpen: { section in move { navigation.open(section) } },
             onSignIn: { Task { await model.signIn(with: authSession) } }
         )
@@ -104,7 +109,9 @@ struct SettingsModal: View {
     private func pageView(_ page: SettingsNavigation.Page) -> some View {
         SettingsPageView(
             page: page,
-            episodes: identity?.episodesCount,
+            identity: identity,
+            identityFailed: identityFailed,
+            data: data,
             onOpenLicence: { item in move { navigation.openLicence(item.id) } }
         )
     }

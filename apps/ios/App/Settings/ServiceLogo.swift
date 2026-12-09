@@ -1,0 +1,32 @@
+import Core
+import SwiftUI
+
+/// A streaming service's logo at one of the board's sizes (`svc s24`,
+/// `s36`, `s56`): the provider's own square, rounded to its size, or its
+/// first letter on white/8 when the logo can't be drawn.
+struct ServiceLogo: View {
+    let service: StreamingService
+    let size: CGFloat
+
+    var body: some View {
+        LogoMark(url: service.logo) {
+            Text(verbatim: String(service.name.prefix(1)))
+                .kitFont(.caption, weight: .semibold, size: size * 0.36, lineHeight: size * 0.36)
+                .foregroundStyle(.white.opacity(0.8))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(.white.opacity(0.08))
+        }
+        .frame(width: size, height: size)
+        .clipShape(.rect(cornerRadius: Self.radius(size)))
+        .accessibilityHidden(true)
+    }
+
+    /// The board's corners: 6 at 24, 9 at 36, 14 at 56.
+    private static func radius(_ size: CGFloat) -> CGFloat {
+        switch size {
+        case ..<30: 6
+        case ..<48: 9
+        default: 14
+        }
+    }
+}

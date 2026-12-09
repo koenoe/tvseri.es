@@ -1,6 +1,6 @@
 /// `GET /api/app/me`: the signed-in member. Unknown keys are ignored, so the
 /// server can add fields without breaking this build.
-public struct Me: Decodable, Sendable, Equatable {
+public struct Me: Codable, Sendable, Equatable {
     public var id: String
     public var username: String
     public var name: String?

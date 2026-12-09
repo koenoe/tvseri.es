@@ -23,11 +23,7 @@ struct AcknowledgementsView: View {
             }
             .padding(.horizontal, Spacing.cardPad)
             .padding(.vertical, Spacing.s4)
-            .background(.white.opacity(0.035), in: .rect(cornerRadius: 16))
-            .overlay {
-                RoundedRectangle(cornerRadius: 16)
-                    .strokeBorder(.white.opacity(0.06), lineWidth: 1)
-            }
+            .settingsCard()
         }
     }
 

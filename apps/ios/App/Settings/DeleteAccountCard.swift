@@ -44,6 +44,9 @@ struct DeleteAccountCard: View {
                 }
                 .buttonStyle(DangerCapsule())
                 .disabled(isDeleting)
+                // Beside the text the label never truncates: the text wraps
+                // instead. Stacked, the card's width bounds it.
+                .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false)
             }
             .padding(.vertical, Spacing.s12)
         }

@@ -15,10 +15,13 @@ public struct ProfileFollowResult: Decodable, Sendable, Equatable {
 public struct ProfileWatchProvidersResult: Decodable, Sendable, Equatable {
     public var watchesOn: [ProfileProviderIcon]
     public var watchesOnExtra: Int
+    /// The list the API kept, in order: Settings' shelf takes it as saved.
+    public var services: [StreamingService]
 
-    public init(watchesOn: [ProfileProviderIcon], watchesOnExtra: Int) {
+    public init(watchesOn: [ProfileProviderIcon], watchesOnExtra: Int, services: [StreamingService] = []) {
         self.watchesOn = watchesOn
         self.watchesOnExtra = watchesOnExtra
+        self.services = services
     }
 }
 

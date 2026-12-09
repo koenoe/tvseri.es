@@ -18,5 +18,7 @@ public enum AppErrorCode: String, OpenEnum {
     case invalidRequest = "InvalidRequest"
     /// 400: Delete account's typed username did not match.
     case usernameMismatch = "UsernameMismatch"
+    /// 409: Profile's new username is someone else's.
+    case usernameTaken = "UsernameTaken"
     case unknown
 }

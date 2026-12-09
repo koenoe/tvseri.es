@@ -4,21 +4,27 @@ import SwiftUI
 /// Settings in each of the shell's overlay forms (`DuoOverlayHost`): held
 /// tall the sheet, closed the card's body on its glass, open wide the
 /// full-width card over the page. All three draw one `SettingsModal` on the
-/// same navigation state.
+/// same navigation state. Its toasts are the shell's: the card shows them
+/// under the shell's overlay, the sheet and the panel (which cover it)
+/// inside themselves.
 struct SettingsForms {
     let navigation: Binding<SettingsNavigation>
     var leadingBarInset: CGFloat = 0
     var trailingBarInset: CGFloat = 0
+    let toast: ToastCenter
     let onClose: () -> Void
 
     func sheet() -> some View {
         SettingsModal(navigation: navigation, split: false, onClose: onClose)
+            .environment(\.toastCenter, toast)
+            .overlay { ToastOverlay(center: toast) }
             .presentationDragIndicator(.visible)
             .duoSheetPlacement()
     }
 
     func cardBody() -> some View {
         SettingsModal(navigation: navigation, split: false, onClose: onClose)
+            .environment(\.toastCenter, toast)
     }
 
     func cardFill() -> some View {
@@ -34,6 +40,8 @@ struct SettingsForms {
             onClose: onClose
         ) { _ in
             SettingsModal(navigation: navigation, split: true, onClose: onClose)
+                .environment(\.toastCenter, toast)
+                .overlay { ToastOverlay(center: toast) }
         } background: { _ in
             PanelMaterialFill()
         }

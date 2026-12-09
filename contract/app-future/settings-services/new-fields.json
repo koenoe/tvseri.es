@@ -1,0 +1,47 @@
+{
+  "countries": [
+    {
+      "code": "AF",
+      "name": "Afghanistan"
+    },
+    {
+      "code": "AX",
+      "name": "Åland Islands"
+    },
+    {
+      "code": "AL",
+      "name": "Albania"
+    }
+  ],
+  "providers": [
+    {
+      "colour": "#e50914",
+      "connection": "netflix",
+      "id": 8,
+      "logo": "https://assets.test/img/st_prov_netflix.png",
+      "name": "Netflix"
+    },
+    {
+      "connection": "bbc",
+      "id": 38,
+      "logo": "https://assets.test/img/st_prov_iplayer.png",
+      "name": "BBC iPlayer"
+    }
+  ],
+  "region": {
+    "code": "GB",
+    "flag": "🇬🇧",
+    "inSentence": "the United Kingdom",
+    "line": "Detected from your location · decides which services and release dates you see",
+    "name": "United Kingdom"
+  },
+  "selected": [
+    {
+      "connection": "netflix",
+      "id": 8,
+      "logo": "https://assets.test/img/st_prov_netflix.png",
+      "name": "Netflix"
+    }
+  ],
+  "syncs": ["netflix"]
+}

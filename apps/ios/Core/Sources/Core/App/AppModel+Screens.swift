@@ -44,6 +44,12 @@ extension AppModel {
         }
     }
 
+    /// Reads the server's config again; on a failure the last one stays.
+    public func refreshConfig() async {
+        guard let fresh = try? await load(.config), fresh != config else { return }
+        config = fresh
+    }
+
     /// What `seriesID`'s page reserves for Your circle before the member's
     /// answer (`CircleRowHint`): nothing signed out or for another member.
     public func circleRowReserve(seriesID: Int) -> CircleRowHint.Reserve {

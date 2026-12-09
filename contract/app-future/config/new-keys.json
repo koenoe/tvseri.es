@@ -1,0 +1,21 @@
+{
+  "settings": {
+    "webLinks": [
+      {
+        "badge": "New",
+        "id": "connected-apps",
+        "path": "/settings/connected-apps",
+        "subtitle": "Sync what you watch automatically, with the tvseri.es browser extension",
+        "title": "Connect streaming services"
+      },
+      {
+        "id": "watch-parties",
+        "path": "/settings/watch-parties",
+        "subtitle": "Watch along with your circle",
+        "title": "Watch parties"
+      }
+    ],
+    "rows": []
+  },
+  "switches": {}
+}

@@ -1297,12 +1297,12 @@ struct WatchHistorySheet: View {
 
     private func runMarkScope(season: Int?, when: ScopeMarkWhen) {
         guard let history else { return }
-        pressScope(history.scopePlan(season: season, when: when))
+        pressScope(history.scopePlan(season: season, when: when, intent: .mark))
     }
 
     private func runUnmarkScope(season: Int?) {
         guard let history else { return }
-        pressScope(history.scopePlan(season: season))
+        pressScope(history.scopePlan(season: season, intent: .unmark))
     }
 
     private func loadHistory(force: Bool = false) async {

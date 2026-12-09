@@ -94,7 +94,32 @@ struct SeriesUndoTests {
         ])])
         #expect(plan.message == "The whole series unmarked")
         // "I don't remember when" only marks: a finished series stays as it is.
-        #expect(done.scopePlan(season: nil, when: .unknown, toggles: false) == .blocked(message: "You’ve already seen this series"))
+        #expect(done.scopePlan(season: nil, when: .unknown, intent: .mark) == .blocked(message: "You’ve already seen this series"))
+    }
+
+    @Test func aConfirmedUnmarkAllUnmarksAPartlyWatchedSeriesAndUndoRestoresOnlyTheWatched() {
+        let partly = history([(1, [
+            item(1, 1, .watched, at: 1_700_000_000_000, source: plex),
+            item(1, 2, .open),
+            item(1, 3, .skipped),
+        ])])
+
+        guard case let .run(plan) = partly.scopePlan(season: nil, intent: .unmark, now: now) else {
+            Issue.record("expected an unmark")
+            return
+        }
+
+        #expect(plan.commands == [.unmarkScope(seasonNumber: nil)])
+        #expect(plan.undo == [.markEpisodes([
+            .init(ref: ref(1, 1), when: .restore(.init(watchedAt: 1_700_000_000_000, source: "plex"))),
+        ])])
+        // The eye on the same series marks what is open instead.
+        guard case let .run(toggle) = partly.scopePlan(season: nil, now: now) else {
+            Issue.record("expected a mark")
+            return
+        }
+        #expect(toggle.commands == [.markScope(seasonNumber: nil, when: .now)])
+        #expect(toggle.undo == [.unmarkEpisodes([ref(1, 2)])])
     }
 
     @Test func aWholeSeriesWithEverythingAiredSkippedIsBlocked() {
@@ -127,12 +152,13 @@ struct SeriesUndoTests {
         let command = SeriesMarkCommand.markEpisodes([
             .init(ref: ref(2, 6), when: .restore(.init(watchedAt: 1_689_891_000_000, source: "netflix-sync", runtime: 2000))),
             .init(ref: ref(2, 3), when: .restore(.init(watchedAt: 1_780_000_000_000, dateUnknown: true))),
+            .init(ref: ref(2, 7), when: .restore(.init(watchedAt: 1_735_333_380_000, source: "plex"))),
         ])
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
         let json = try #require(String(data: encoder.encode(command), encoding: .utf8))
 
-        #expect(json == #"{"episodes":[{"episodeNumber":6,"seasonNumber":2,"when":{"kind":"restore","runtime":1440,"source":"netflix-sync","watchedAt":1689891000000}},{"episodeNumber":3,"seasonNumber":2,"when":{"dateUnknown":true,"kind":"restore","watchedAt":1780000000000}}],"kind":"mark-episodes"}"#)
+        #expect(json == #"{"episodes":[{"episodeNumber":6,"seasonNumber":2,"when":{"kind":"restore","runtime":1440,"source":"netflix-sync","watchedAt":1689891000000}},{"episodeNumber":3,"seasonNumber":2,"when":{"dateUnknown":true,"kind":"restore","watchedAt":1780000000000}},{"episodeNumber":7,"seasonNumber":2,"when":{"kind":"restore","provider":"Plex","source":"plex","watchedAt":1735333380000}}],"kind":"mark-episodes"}"#)
     }
 
     @Test func aSourceIsSentBackByItsWireValue() {

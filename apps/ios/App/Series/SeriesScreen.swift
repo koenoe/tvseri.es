@@ -448,33 +448,36 @@ private struct SeriesContent: View {
 
     /// The hero's eye: marks everything open, or unmarks it all when done.
     private func toggleWholeSeries() {
-        pressWholeSeries(when: .now, toggles: true)
+        pressWholeSeries(when: .now, intent: .toggle)
     }
 
     /// The eye's long press, "I don't remember when": marks only.
     private func markWholeSeriesUndated() {
-        pressWholeSeries(when: .unknown, toggles: false)
+        pressWholeSeries(when: .unknown, intent: .mark)
     }
 
     /// Matches web `answerFirstTracking(seriesId, 'finished')`: saves the answer
     /// and marks every open aired episode "I don't remember", as two writes so a
-    /// failed mark never takes the answer back.
+    /// failed mark never takes the answer back. Both wait for the history, so
+    /// when it can't load nothing changes, the answer included.
     private func finishWholeSeriesUnknown() {
-        runMark(.prefs(.init(firstTrackingAnswered: true)), message: nil)
-        pressWholeSeries(when: .unknown, toggles: false)
+        pressWholeSeries(when: .unknown, intent: .mark, answering: true)
     }
 
     /// A whole-series press plans from the history fresh from the server, so
     /// its Undo puts back exactly the episodes it changed. Without that
     /// history nothing is written (the web's `refuseUnavailable`).
-    private func pressWholeSeries(when: ScopeMarkWhen, toggles: Bool) {
+    private func pressWholeSeries(when: ScopeMarkWhen, intent: ScopeIntent, answering: Bool = false) {
         guard let page else { return }
         Task {
-            guard let history = try? await page.freshHistory() else {
+            guard !page.meFailed, let history = try? await page.freshHistory() else {
                 toast.show(MarkingCopy.unavailableMessage, isError: true)
                 return
             }
-            switch history.scopePlan(season: nil, when: when, toggles: toggles) {
+            if answering {
+                runMark(.prefs(.init(firstTrackingAnswered: true)), message: nil)
+            }
+            switch history.scopePlan(season: nil, when: when, intent: intent) {
             case let .run(plan):
                 await page.press(plan, toast: toast)
             case let .blocked(message):

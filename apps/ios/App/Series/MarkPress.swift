@@ -16,6 +16,11 @@ extension SeriesPage {
         willUndo: (@MainActor () -> Void)? = nil,
         afterUndo: (@MainActor () async -> Void)? = nil
     ) async -> Bool {
+        // Nothing writes against a guessed state (the web's refuseUnavailable).
+        if meFailed {
+            toast?.show(MarkingCopy.unavailableMessage, isError: true)
+            return false
+        }
         do {
             guard try await run(plan) else { return false }
         } catch {

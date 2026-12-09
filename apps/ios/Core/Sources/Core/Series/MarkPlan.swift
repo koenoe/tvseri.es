@@ -136,6 +136,16 @@ public struct MarkPlan: Sendable, Equatable {
     }
 }
 
+/// What a scope press asks for.
+public enum ScopeIntent: Sendable, Equatable {
+    /// The eye and "Mark all": marks what is open, or unmarks it all when nothing is.
+    case toggle
+    /// "I don't remember when", "Finished it all": marks only; a finished series stays as it is.
+    case mark
+    /// A confirmed "Unmark all" / "Unmark season": unmarks whatever is open.
+    case unmark
+}
+
 /// A press that may have nothing to do: `blocked` says why in a toast.
 public enum MarkPlanOutcome: Sendable, Equatable {
     case run(MarkPlan)
@@ -150,17 +160,20 @@ extension SeriesHistory {
     /// left skipped; with nothing open and something watched, unmarks it all.
     /// Undo touches only what the press changed, so a mark's Undo keeps what
     /// was watched before it and an unmark's Undo restores each record as it
-    /// was. `toggles: false` only marks (the web's `markSeen` and "Finished it
-    /// all"): a finished series is left as it is and says so.
-    public func scopePlan(season: Int?, when: ScopeMarkWhen = .now, toggles: Bool = true, now: Date = .now) -> MarkPlanOutcome {
+    /// was. `.mark` only marks (the web's `markSeen` and "Finished it all"): a
+    /// finished series is left as it is and says so; `.unmark` only unmarks.
+    public func scopePlan(season: Int?, when: ScopeMarkWhen = .now, intent: ScopeIntent = .toggle, now: Date = .now) -> MarkPlanOutcome {
         let what = season.map { "Season \($0)" } ?? MarkingCopy.wholeShow
         let groups = seasons.filter { group in season.map { group.seasonNumber == $0 } ?? (group.seasonNumber > 0) }
         let prior = groups.flatMap { group in group.episodes.map { $0.state(season: group.seasonNumber, now: now) } }
         let open = prior.filter { $0.mark.isOpen }
         let watched = prior.filter { $0.mark.isWatched }
-        if open.isEmpty {
-            if !watched.isEmpty, !toggles {
-                return .blocked(message: MarkingCopy.seenMessage)
+        let skippedOnly: MarkPlanOutcome = prior.contains { $0.mark == .skipped }
+            ? .blocked(message: MarkingCopy.allSkippedMessage(season: season.map { "Season \($0)" }))
+            : .nothing
+        if intent == .unmark || open.isEmpty {
+            if !watched.isEmpty, intent == .mark {
+                return season == nil ? .blocked(message: MarkingCopy.seenMessage) : .nothing
             }
             if !watched.isEmpty {
                 return .run(MarkPlan(
@@ -169,9 +182,7 @@ extension SeriesHistory {
                     message: MarkingCopy.unmarkedMessage(what)
                 ))
             }
-            return prior.contains { $0.mark == .skipped }
-                ? .blocked(message: MarkingCopy.allSkippedMessage(season: season.map { "Season \($0)" }))
-                : .nothing
+            return intent == .unmark ? .nothing : skippedOnly
         }
         let whenText: String
         let offersRelease: Bool

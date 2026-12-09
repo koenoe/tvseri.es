@@ -76,8 +76,14 @@ public struct RestoreWhen: Sendable, Hashable, Encodable {
         self.runtime = runtime
     }
 
+    /// The provider the server keeps on a restore (it stores none it doesn't
+    /// know). Only Plex's is certain from the answer: its source names it.
+    var provider: String? {
+        source == "plex" ? "Plex" : nil
+    }
+
     private enum CodingKeys: String, CodingKey {
-        case dateUnknown, kind, runtime, source, watchedAt
+        case dateUnknown, kind, provider, runtime, source, watchedAt
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -87,6 +93,7 @@ public struct RestoreWhen: Sendable, Hashable, Encodable {
         // `dateUnknown` is `literal(true)` on the server: never send false.
         if dateUnknown { try c.encode(true, forKey: .dateUnknown) }
         if let source { try c.encode(source, forKey: .source) }
+        if let provider { try c.encode(provider, forKey: .provider) }
         if let runtime, runtime > 0 { try c.encode(min(runtime, Self.maxRuntime), forKey: .runtime) }
     }
 }

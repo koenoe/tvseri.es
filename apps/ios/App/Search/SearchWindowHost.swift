@@ -36,6 +36,19 @@ struct SearchWindowHost<Content: View>: UIViewRepresentable {
         coordinator.teardown()
     }
 
+    /// The overlay window's root controller. The keyboard stays out of its
+    /// safe area: `SearchOverlay` already pads the card by the keyboard's
+    /// overlap, and SwiftUI's own avoidance moved its root up on top of that
+    /// (the card floated ~140 pt above the keyboard with Recent up), even
+    /// through `.ignoresSafeArea(.all)`.
+    static func makeHostingController(_ content: Content) -> UIHostingController<Content> {
+        let controller = UIHostingController(rootView: content)
+        controller.safeAreaRegions = .container
+        controller.view.backgroundColor = .clear
+        controller.view.isOpaque = false
+        return controller
+    }
+
     @MainActor
     final class HostAnchorView: UIView {
         var onMoveToWindow: ((UIWindow?) -> Void)?
@@ -132,9 +145,7 @@ struct SearchWindowHost<Content: View>: UIViewRepresentable {
                     overlayWindow.makeKeyAndVisible()
                 }
             } else {
-                let controller = UIHostingController(rootView: content)
-                controller.view.backgroundColor = .clear
-                controller.view.isOpaque = false
+                let controller = SearchWindowHost.makeHostingController(content)
 
                 let window = UIWindow(windowScene: scene)
                 window.frame = mainWindow.frame

@@ -187,7 +187,7 @@ New icons come from the app's own glyph set (`Assets.xcassets/Glyphs`, the web's
 | share | `square.and.arrow.up` | Share |
 | home · layout-grid · library | the web's line glyphs (`Glyph`, 22 pt, template) | Tabs: the boards' own icons, the one exception to SF Symbols (owner, 6 Dec); outline in both states, the system's white-on-lighter pill marks the selected tab; icons only in the side bar, icon + label in the floating bar held tall |
 | settings | `gearshape` | Settings |
-| sort · more | `Glyph.sort16` (the web's Library control mark; the set has no funnel) · `Glyph.more22` (Select inside with the check-circle glyph) | The Library pages' toolbar (`LibraryFilterButton` + ⋯): plain items in one `ToolbarItemGroup`, one glass group, each with its label; icons only from `Glyph` (owner, 9 Dec) |
+| filter · more | `Glyph.filter22` (the set's `filter.svg`: three lines, shortening; iOS only for now) · `Glyph.more22` (Select inside with the check-circle glyph) | The Library pages' toolbar (`LibraryFilterButton` + ⋯): plain items in one `ToolbarItemGroup`, one glass group, each with its label; icons only from `Glyph` (owner, 9 Dec) |
 | library | `books.vertical` | Library |
 | trending | `chart.line.uptrend.xyaxis` | The Spotlight's rank pill |
 | variant-dice | `dice` | Roll again |

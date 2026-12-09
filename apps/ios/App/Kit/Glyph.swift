@@ -40,6 +40,8 @@ enum Glyph: CaseIterable {
     case history20
     /// `calendar.svg` at 22 pt
     case calendar22
+    /// `filter.svg` at 22 pt
+    case filter22
     /// `home.svg` at 22 pt
     case home22
     /// `layout-grid.svg` at 22 pt
@@ -225,6 +227,7 @@ enum Glyph: CaseIterable {
         case .heart20: "glyph.heart.20"
         case .history20: "glyph.history.20"
         case .calendar22: "glyph.calendar.22"
+        case .filter22: "glyph.filter.22"
         case .home22: "glyph.home.22"
         case .layoutGrid22: "glyph.layout-grid.22"
         case .library22: "glyph.library.22"

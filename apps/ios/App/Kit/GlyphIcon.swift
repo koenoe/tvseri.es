@@ -10,7 +10,7 @@ extension Glyph {
     /// The SF Symbol for this icon, or `nil` where only the web's mark fits.
     var symbol: String? {
         switch self {
-        case .binge13, .network13, .skipped13,
+        case .binge13, .network13, .skipped13, .filter22,
             .plus12, .pencil15, .userCheck15, .userPlus15, .users15,
             .calendarDays18, .history18, .library18, .overview18, .stats18, .users18,
             .calendarDays20, .library20, .overview20, .stats20, .users20,
@@ -71,7 +71,7 @@ extension Glyph {
         case .plus16, .variantDice16, .swap16, .shuffle16, .link16, .chevronRight16, .chevronLeft16, .chevronDown16, .arrowRight16, .tv16, .pin16, .check16, .close16, .complete16, .eye16, .eyeFilled16, .flag16, .heart16, .heartFilled16, .inbox16, .pauseCircle16, .play16, .sort16, .stop16, .users16: 16
         case .calendarDays18, .history18, .library18, .overview18, .refresh18, .stats18, .users18: 18
         case .bookmark20, .calendarDays20, .eye20, .heart20, .history20, .library20, .overview20, .stats20, .users20: 20
-        case .calendar22, .layoutGrid22, .home22, .library22, .more22, .search22, .settings22, .share22, .userRound22: 22
+        case .calendar22, .filter22, .layoutGrid22, .home22, .library22, .more22, .search22, .settings22, .share22, .userRound22: 22
         case .bookmark24, .bookmarkFilled24, .eye24, .heart24, .heartFilled24: 24
         }
     }

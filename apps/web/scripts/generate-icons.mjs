@@ -37,8 +37,9 @@ export const target = path.join(
 // Drawings in the design set that no screen uses yet: exporting them would
 // trip knip's unused-export check.
 // compass and settings: the iOS app's Discover tab and You's gear (Lucide),
-// kept out of the web's set until the web uses them.
-const SKIP = new Set(['compass', 'layout-grid', 'pause', 'settings']);
+// kept out of the web's set until the web uses them; filter: the iOS
+// Library's Filter item (three lines, shortening), likewise.
+const SKIP = new Set(['compass', 'filter', 'layout-grid', 'pause', 'settings']);
 
 // The doc comment above a glyph, keyed by its file; a line break starts a
 // new line of a block comment.
@@ -203,8 +204,9 @@ const IOS_GLYPHS = [
   ['eye', 20],
   ['heart', 20],
   ['history', 20],
-  // Tabs, the bar's Share and ⋯.
+  // Tabs, the bar's Share and ⋯, the Library's Filter.
   ['calendar', 22],
+  ['filter', 22],
   ['home', 22],
   ['layout-grid', 22],
   ['library', 22],

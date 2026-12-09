@@ -47,7 +47,7 @@ struct SeriesPageOverlays {
         case .upTo:
             UpToSheet(page: page, series: series, initialTarget: upToInitialTarget, toast: toast, onClose: onClose)
         case .season:
-            SeasonSheet(page: page, series: series, selected: page.selectedSeason ?? 1, onSelect: selectSeason, onClose: onClose)
+            SeasonSheet(page: page, series: series, selected: page.selectedSeason ?? 1, onSelect: { selectSeason($0) }, onClose: onClose)
         case let .history(season):
             WatchHistorySheet(page: page, series: series, initialSeason: season, toast: toast, asSheet: true, onClose: onClose)
         }

@@ -20,6 +20,8 @@ struct LibraryUpNextPage: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollIndicators(.hidden)
+        // Search's keyboard comes up over the page, never into it (DESIGN.md).
+        .ignoresSafeArea(.keyboard)
         .background(Color(.ground))
         .navigationTitle(LibraryDestination.upNext.title)
         .toolbarTitleDisplayMode(.inline)

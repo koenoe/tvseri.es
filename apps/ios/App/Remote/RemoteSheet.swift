@@ -1,8 +1,8 @@
 import Core
 import SwiftUI
 
-/// The Remote as a sheet held tall (closed uses `ClosedBottomCard`; open wide
-/// uses `RemotePopoverOverlay`): the web's white Remote, key for key, hugging
+/// The Remote as a sheet held tall (closed its `ClosedBottomCard` with
+/// `RemoteCardKeys`; open wide `RemotePopoverOverlay`): the web's white Remote, key for key, hugging
 /// its keys at one measured detent.
 struct RemoteSheet: View {
     let series: Series
@@ -74,61 +74,39 @@ struct RemoteContent: View {
     }
 }
 
-/// Shared Closed Duo Remote card host (leading Close `×`, centred title,
-/// key-hugging `CappedScroll`, `.compactSheet` density)
-/// used by both `HomeScreen` and `SeriesInspector`.
-struct ClosedRemoteCard<Item: Equatable>: View {
-    let item: Item?
-    let title: (Item) -> String
-    let series: (Item) -> Series
-    var page: (Item) -> SeriesPage? = { _ in nil }
-    var toast: ToastCenter? = nil
-    var onOpenHistory: ((Item) -> Void)? = nil
+/// Closed, the Remote's keys in its white card (`ClosedCardStyle.remote`),
+/// at the compact sheet's density, hugging them up to the card's cap.
+struct RemoteCardKeys: View {
+    let series: Series
+    var page: SeriesPage?
+    var toast: ToastCenter?
+    var onOpenHistory: (() -> Void)?
     let onClose: () -> Void
+    let maxHeight: CGFloat
 
     var body: some View {
-        ClosedBottomCard(
-            item: item,
-            sizing: { _ in .fit },
-            lightSurface: { _ in true },
-            overlayGrabber: { _ in false },
+        let keys = RemoteContent(
+            series: series,
+            page: page,
+            toast: toast,
+            onOpenHistory: onOpenHistory,
             onClose: onClose
-        ) { target in
-            ZStack {
-                Text(title(target))
-                    .kitFont(.body, weight: .semibold)
-                    .foregroundStyle(Color.rkText)
-                    .lineLimit(1)
-                    .padding(.horizontal, 68)
+        )
+        .padding(.horizontal, Spacing.s16)
+        .padding(.top, Spacing.s4)
+        .padding(.bottom, Spacing.s20)
+        .environment(\.remoteDensity, .compactSheet)
+        .tint(Color(.ink))
 
-                HStack {
-                    CloseCircleButton(surface: .lightCard, action: onClose)
-                    Spacer(minLength: 0)
-                }
-                .padding(.leading, Spacing.s16)
-            }
-            .frame(height: 56)
-        } content: { target, maxHeight in
-            let keys = RemoteContent(
-                series: series(target),
-                page: page(target),
-                toast: toast,
-                onOpenHistory: onOpenHistory.map { open in { open(target) } },
-                onClose: onClose
-            )
-            .padding(.horizontal, Spacing.s16)
-            .padding(.top, Spacing.s4)
-            .padding(.bottom, Spacing.s20)
-            .environment(\.remoteDensity, .compactSheet)
-            .tint(Color(.ink))
-
-            CappedScroll(maxHeight: maxHeight) {
-                keys
-            }
-        } background: { _, _ in
-            Color.white
+        CappedScroll(maxHeight: maxHeight) {
+            keys
         }
     }
+}
+
+extension ClosedCardStyle {
+    /// The Remote closed: white, hugging its keys.
+    static let remote = ClosedCardStyle(sizing: .fit, lightSurface: true)
 }
 
 /// Computed container-local placement and morph transition anchor for

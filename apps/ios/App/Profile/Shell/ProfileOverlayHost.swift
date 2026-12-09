@@ -1,209 +1,85 @@
-import Core
-import SwiftUI
-
-/// Presents series Remote, WatchHistorySheet, and the Profile pickers from any
-/// Profile screen across all 3 Duo poses (`ClosedBottomCard`, `.sheet`,
-/// `RemotePopoverOverlay`, and `WideModalOverlay`).
+/// A profile screen's overlays (a series' Remote and watch history, a
+/// calendar day, the pickers) through the shared `DuoOverlayHost`.
 struct ProfileOverlayHost: ViewModifier {
-    @Bindable var presentation: DuoPresentationCoordinator<ProfileOverlay>
+    let presentation: OverlayPresenter<ProfileOverlay>
     let session: ProfileSession
     let toast: ToastCenter
     let onOpenHistory: (SeriesPage, Series) -> Void
 
     @Environment(AppModel.self) private var model
-    @Environment(\.pose) private var pose
-    @Environment(\.kitWide) private var kitWide
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
+        let forms = seriesForms
         content
             .environment(\.toastCenter, toast)
-            .sheet(item: $presentation.sheetTarget, onDismiss: {
-                presentation.onSheetDismissed()
-            }) { sheet in
-                switch sheet {
-                case let .remote(target):
-                    RemoteSheet(
-                        series: target.resolvedSeries,
-                        page: target.page,
-                        toast: toast,
-                        onOpenHistory: {
-                            onOpenHistory(target.page, target.resolvedSeries)
-                        }
-                    )
-                case let .history(target):
-                    WatchHistorySheet(
-                        page: target.page,
-                        series: target.resolvedSeries,
-                        toast: toast,
-                        asSheet: true
-                    ) {
-                        presentation.close()
-                    }
-                case let .calendarDay(target):
-                    calendarDaySheet(target)
-                case .libraryStatus:
-                    libraryStatusSheetView(asSheet: true)
-                case .historyCameFrom:
-                    historyCameFromSheetView(asSheet: true)
-                case .historyJump:
-                    historyJumpSheetView(asSheet: true)
-                case .statsYears:
-                    statsYearsSheetView(asSheet: true)
+            .duoOverlays(presentation, toast: toast) { overlay in
+                switch overlay {
+                case let .series(series): forms.sheet(series)
+                case let .calendarDay(target): calendarDaySheet(target)
+                case .libraryStatus: libraryStatusSheetView(asSheet: true)
+                case .historyCameFrom: historyCameFromSheetView(asSheet: true)
+                case .historyJump: historyJumpSheetView(asSheet: true)
+                case .statsYears: statsYearsSheetView(asSheet: true)
                 }
-            }
-            .overlay { if pose == .closed { closedRemoteOverlay } }
-            .overlay { if pose == .wide { wideRemoteOverlay } }
-            .overlay { if pose == .closed { closedHistoryOverlay } }
-            .overlay { if pose == .closed { closedPickerOverlay } }
-            .overlay { if pose == .wide { wideHistoryOverlay } }
-            .overlay { if pose == .closed { closedCalendarDayOverlay } }
-            .overlay { if pose == .wide { wideCalendarDayOverlay } }
-            .overlay {
-                let showsHistoryOverlay: Bool = if case .history = presentation.inPageTarget { true } else { false }
-                if presentation.sheetTarget == nil && !showsHistoryOverlay {
-                    ToastOverlay(center: toast)
+            } cardHeader: { overlay in
+                switch overlay {
+                case let .series(series): forms.cardHeader(series)
+                case let .calendarDay(target): calendarDayCardHeader(target)
+                case .libraryStatus, .historyCameFrom, .historyJump, .statsYears:
+                    OverlayHeader(title: overlay.pickerTitle, onClose: { presentation.close() })
                 }
+            } cardBody: { overlay, maxContentHeight in
+                switch overlay {
+                case let .series(series): forms.cardBody(series, maxContentHeight: maxContentHeight)
+                case let .calendarDay(target): calendarDayCardBody(target, maxContentHeight: maxContentHeight)
+                case .libraryStatus: libraryStatusSheetView(asSheet: false)
+                case .historyCameFrom: historyCameFromSheetView(asSheet: false)
+                case .historyJump: historyJumpSheetView(asSheet: false)
+                case .statsYears: statsYearsSheetView(asSheet: false)
+                }
+            } cardFill: { overlay, expanded in
+                switch overlay {
+                case let .series(series): forms.cardFill(series, expanded: expanded)
+                case .calendarDay: CardLiquidGlassFill()
+                case .libraryStatus, .historyCameFrom, .historyJump, .statsYears:
+                    ExpandingCardFill(expanded: expanded, ground: Color(.ground))
+                }
+            } panels: { overlay in
+                let series: SeriesOverlay? = if case let .series(series) = overlay { series } else { nil }
+                let day: ProfileCalendarDayTarget? = if case let .calendarDay(target) = overlay { target } else { nil }
+                forms.panels(series)
+                ProfileCalendarDayPopoverOverlay(
+                    target: day,
+                    calendar: session.calendar,
+                    selectedDate: selectedDay(default: day?.date ?? ""),
+                    onNavigate: { presentation.close() },
+                    onClose: { presentation.close() }
+                )
             }
-            .onAppear { syncPresentationLayout() }
-            .onChange(of: pose) { _, _ in syncPresentationLayout() }
-            .onChange(of: kitWide) { _, _ in syncPresentationLayout() }
-            .onDisappear { presentation.cancelTasks() }
+            // However a calendar day closes (Close, the scrim, a swipe, a
+            // tap through to a series), the day it showed is forgotten.
+            .onChange(of: calendarDayOpen) { _, open in
+                if !open { session.selectedCalendarDay = nil }
+            }
     }
 
-    private func syncPresentationLayout() {
-        withAnimation(reduceMotion ? nil : .snappy(duration: 0.24)) {
-            presentation.syncLayout(pose: pose, wide: kitWide)
-        }
-    }
-
-    @ViewBuilder private var closedRemoteOverlay: some View {
-        let target: ProfileRemoteTarget? = if case let .remote(item) = presentation.cardTarget { item } else { nil }
-        ClosedRemoteCard(
-            item: target,
-            title: \.title,
-            series: \.resolvedSeries,
-            page: \.page,
+    private var seriesForms: SeriesOverlayForms {
+        SeriesOverlayForms(
             toast: toast,
-            onOpenHistory: { target in
-                onOpenHistory(target.page, target.resolvedSeries)
-            },
-            onClose: {
-                withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
-                    presentation.close()
-                }
-            }
+            onOpenHistory: { onOpenHistory($0.page, $0.series) },
+            onClose: { presentation.close() }
         )
     }
 
-    @ViewBuilder private var wideRemoteOverlay: some View {
-        let target: ProfileRemoteTarget? = if case let .remote(item) = presentation.panelTarget { item } else { nil }
-        RemotePopoverOverlay(
-            item: target,
-            series: \.resolvedSeries,
-            page: \.page,
-            toast: toast,
-            anchorFrame: \.anchorFrame,
-            onOpenHistory: { item in
-                onOpenHistory(item.page, item.resolvedSeries)
-            },
-            onClose: {
-                withAnimation(reduceMotion ? .none : .spring(response: 0.25, dampingFraction: 0.88)) {
-                    presentation.close()
-                }
-            }
+    private var calendarDayOpen: Bool {
+        if case .calendarDay = presentation.activeTarget { true } else { false }
+    }
+
+    private func selectedDay(default date: String) -> Binding<String> {
+        Binding(
+            get: { session.selectedCalendarDay ?? date },
+            set: { session.selectedCalendarDay = $0 }
         )
-    }
-
-    @ViewBuilder private var closedHistoryOverlay: some View {
-        let target: ProfileHistoryTarget? = if case let .history(item) = presentation.cardTarget { item } else { nil }
-        ClosedBottomCard(
-            item: target,
-            sizing: { _ in .expandable },
-            overlayGrabber: { _ in true },
-            onClose: {
-                withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                    presentation.close()
-                }
-            }
-        ) { _ in
-            EmptyView()
-        } content: { target, _ in
-            WatchHistorySheet(
-                page: target.page,
-                series: target.resolvedSeries,
-                toast: toast,
-                asSheet: false,
-                onClose: {
-                    withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                        presentation.close()
-                    }
-                }
-            )
-        } background: { target, expanded in
-            ZStack {
-                CardLiquidGlassFill()
-                Color(ink: target.resolvedSeries.art.backdropColor)
-                    .mix(with: .white, by: 0.03, in: .device)
-                    .opacity(expanded ? 1 : 0)
-            }
-            .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: expanded)
-        }
-    }
-
-    @ViewBuilder private var closedPickerOverlay: some View {
-        let target: ProfilePickerOverlayTarget? = switch presentation.cardTarget {
-        case .libraryStatus: .libraryStatus
-        case .historyCameFrom: .historyCameFrom
-        case .historyJump: .historyJump
-        case .statsYears: .statsYears
-        case .remote, .history, .calendarDay, nil: nil
-        }
-
-        ClosedBottomCard(
-            item: target,
-            sizing: { item in
-                item == .libraryStatus ? .fit : .expandable
-            },
-            overlayGrabber: { _ in false },
-            onClose: { closeAnimated() }
-        ) { item in
-            VStack(spacing: 0) {
-                ZStack {
-                    Text(item.title)
-                        .kitFont(.body, weight: .semibold)
-                        .foregroundStyle(.white)
-                    HStack {
-                        CloseCircleButton {
-                            closeAnimated()
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.leading, Spacing.s16)
-                }
-                .frame(height: 60)
-                Rectangle()
-                    .fill(.white.opacity(0.08))
-                    .frame(height: 0.5)
-            }
-        } content: { item, _ in
-            switch item {
-            case .libraryStatus:
-                libraryStatusSheetView(asSheet: false)
-            case .historyCameFrom:
-                historyCameFromSheetView(asSheet: false)
-            case .historyJump:
-                historyJumpSheetView(asSheet: false)
-            case .statsYears:
-                statsYearsSheetView(asSheet: false)
-            }
-        } background: { _, expanded in
-            ZStack {
-                CardLiquidGlassFill()
-                Color(.ground).opacity(expanded ? 1 : 0)
-            }
-            .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: expanded)
-        }
     }
 
     @ViewBuilder
@@ -214,7 +90,7 @@ struct ProfileOverlayHost: ViewModifier {
                 active: session.libraryFilter ?? session.library?.filter,
                 asSheet: asSheet,
                 onPick: { nextFilter in
-                    closeAnimated()
+                    presentation.close()
                     session.libraryFilter = nextFilter
                     Task {
                         await session.loadLibrary(
@@ -224,7 +100,7 @@ struct ProfileOverlayHost: ViewModifier {
                         )
                     }
                 },
-                onClose: { closeAnimated() }
+                onClose: { presentation.close() }
             )
         }
     }
@@ -236,7 +112,7 @@ struct ProfileOverlayHost: ViewModifier {
                 cameFrom: cameFrom,
                 asSheet: asSheet,
                 onPick: { picked in
-                    closeAnimated()
+                    presentation.close()
                     Task {
                         if let picked {
                             await session.loadHistory(model: model, from: picked)
@@ -245,7 +121,7 @@ struct ProfileOverlayHost: ViewModifier {
                         }
                     }
                 },
-                onClose: { closeAnimated() }
+                onClose: { presentation.close() }
             )
         }
     }
@@ -259,14 +135,14 @@ struct ProfileOverlayHost: ViewModifier {
                 isOwner: history.isOwner,
                 asSheet: asSheet,
                 onJumpLatest: {
-                    closeAnimated()
+                    presentation.close()
                     Task { await session.loadHistory(model: model, clearMonth: true) }
                 },
                 onSelectMonth: { monthKey in
-                    closeAnimated()
+                    presentation.close()
                     Task { await session.loadHistory(model: model, month: monthKey) }
                 },
-                onClose: { closeAnimated() }
+                onClose: { presentation.close() }
             )
         }
     }
@@ -279,168 +155,69 @@ struct ProfileOverlayHost: ViewModifier {
                 selectedYear: session.selectedStatsYear,
                 asSheet: asSheet,
                 onPickYear: { year in
-                    closeAnimated()
+                    presentation.close()
                     session.selectedStatsYear = year
                     Task { await session.loadStats(year: year, model: model) }
                 },
-                onClose: { closeAnimated() }
+                onClose: { presentation.close() }
             )
         }
     }
 
-    private func closeAnimated() {
-        withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-            presentation.close()
-        }
+    private func calendarDaySheet(_ target: ProfileCalendarDayTarget) -> some View {
+        ProfileCalendarDaySheetView(
+            session: session,
+            target: target,
+            activeDate: selectedDay(default: target.date),
+            onClose: { presentation.close() }
+        )
     }
 
-    @ViewBuilder private var wideHistoryOverlay: some View {
-        let target: ProfileHistoryTarget? = if case let .history(item) = presentation.panelTarget { item } else { nil }
-        WideModalOverlay(
-            item: target,
-            onClose: {
-                withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                    presentation.close()
-                }
-            }
-        ) { target in
-            WatchHistorySheet(
-                page: target.page,
-                series: target.resolvedSeries,
-                toast: toast,
-                asSheet: false,
-                onClose: {
-                    withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                        presentation.close()
+    private func calendarDayCardHeader(_ target: ProfileCalendarDayTarget) -> some View {
+        let date = session.selectedCalendarDay ?? target.date
+        let day = session.calendar?.days.first { $0.date == date }
+        return VStack(spacing: 0) {
+            HStack(alignment: .center, spacing: Spacing.s12) {
+                CloseCircleButton(action: { presentation.close() })
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(ProfileCalendarDayContent.longHeading(date))
+                        .kitFont(.body, weight: .semibold)
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                    if let summary = day?.summary, !summary.isEmpty {
+                        Text(summary)
+                            .kitFont(.caption)
+                            .foregroundStyle(.white.opacity(0.6))
+                            .lineLimit(1)
                     }
                 }
-            )
-        } background: { target in
-            Color(ink: target.resolvedSeries.art.backdropColor).mix(with: .white, by: 0.03, in: .device)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, Spacing.s16)
+            .padding(.vertical, Spacing.s12)
+            Rectangle()
+                .fill(.white.opacity(0.08))
+                .frame(height: 0.5)
         }
     }
 
     @ViewBuilder
-    private func calendarDaySheet(_ target: ProfileCalendarDayTarget) -> some View {
-        let activeDate = Binding(
-            get: { session.selectedCalendarDay ?? target.date },
-            set: { session.selectedCalendarDay = $0 }
-        )
-
-        ProfileCalendarDaySheetView(
-            session: session,
-            target: target,
-            activeDate: activeDate,
-            onClose: {
-                presentation.close()
-                session.selectedCalendarDay = nil
-            }
-        )
-        .onDisappear {
-            if presentation.sheetTarget == nil && presentation.inPageTarget == nil {
-                session.selectedCalendarDay = nil
-            }
+    private func calendarDayCardBody(_ target: ProfileCalendarDayTarget, maxContentHeight: CGFloat) -> some View {
+        if let calendar = session.calendar {
+            ProfileCalendarDayContent(
+                calendar: calendar,
+                selectedDate: selectedDay(default: target.date),
+                showHeader: false,
+                asSheet: false,
+                maxScrollHeight: max(180, maxContentHeight - Spacing.s16),
+                onNavigate: { presentation.close() },
+                onDismiss: { presentation.close() }
+            )
+            .padding(.top, Spacing.s12)
+            .padding(.horizontal, Spacing.s16)
+            .padding(.bottom, Spacing.s16)
         }
-    }
-
-    @ViewBuilder private var closedCalendarDayOverlay: some View {
-        let target: ProfileCalendarDayTarget? = if case let .calendarDay(item) = presentation.cardTarget { item } else { nil }
-        let activeDate = Binding(
-            get: { session.selectedCalendarDay ?? target?.date ?? "" },
-            set: { session.selectedCalendarDay = $0 }
-        )
-
-        ClosedBottomCard(
-            item: target,
-            sizing: { _ in .fit },
-            overlayGrabber: { _ in false },
-            onClose: {
-                session.selectedCalendarDay = nil
-                withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                    presentation.close()
-                }
-            }
-        ) { item in
-            let day = session.calendar?.days.first { $0.date == (session.selectedCalendarDay ?? item.date) }
-            VStack(spacing: 0) {
-                HStack(alignment: .center, spacing: Spacing.s12) {
-                    CloseCircleButton {
-                        session.selectedCalendarDay = nil
-                        withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                            presentation.close()
-                        }
-                    }
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(ProfileCalendarDayContent.longHeading(session.selectedCalendarDay ?? item.date))
-                            .kitFont(.body, weight: .semibold)
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                        if let summary = day?.summary, !summary.isEmpty {
-                            Text(summary)
-                                .kitFont(.caption)
-                                .foregroundStyle(.white.opacity(0.6))
-                                .lineLimit(1)
-                        }
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, Spacing.s16)
-                .padding(.vertical, Spacing.s12)
-                Rectangle()
-                    .fill(.white.opacity(0.08))
-                    .frame(height: 0.5)
-            }
-        } content: { _, maxContentHeight in
-            if let calendar = session.calendar {
-                ProfileCalendarDayContent(
-                    calendar: calendar,
-                    selectedDate: activeDate,
-                    showHeader: false,
-                    asSheet: false,
-                    maxScrollHeight: max(180, maxContentHeight - Spacing.s16),
-                    onNavigate: {
-                        session.selectedCalendarDay = nil
-                        presentation.close()
-                    },
-                    onDismiss: {
-                        session.selectedCalendarDay = nil
-                        presentation.close()
-                    }
-                )
-                .padding(.top, Spacing.s12)
-                .padding(.horizontal, Spacing.s16)
-                .padding(.bottom, Spacing.s16)
-            }
-        } background: { _, _ in
-            CardLiquidGlassFill()
-        }
-    }
-
-    @ViewBuilder private var wideCalendarDayOverlay: some View {
-        let target: ProfileCalendarDayTarget? = if case let .calendarDay(item) = presentation.panelTarget { item } else { nil }
-        let activeDate = Binding(
-            get: { session.selectedCalendarDay ?? target?.date ?? "" },
-            set: { session.selectedCalendarDay = $0 }
-        )
-
-        ProfileCalendarDayPopoverOverlay(
-            target: target,
-            calendar: session.calendar,
-            selectedDate: activeDate,
-            onNavigate: {
-                session.selectedCalendarDay = nil
-                withAnimation(reduceMotion ? .none : .spring(response: 0.25, dampingFraction: 0.88)) {
-                    presentation.close()
-                }
-            },
-            onClose: {
-                session.selectedCalendarDay = nil
-                withAnimation(reduceMotion ? .none : .spring(response: 0.25, dampingFraction: 0.88)) {
-                    presentation.close()
-                }
-            }
-        )
     }
 }
 
@@ -501,21 +278,5 @@ private struct ProfileCalendarDaySheetView: View {
         .presentationDetents([.height(410), .medium, .large], selection: $detent)
         .presentationDragIndicator(.visible)
         .duoSheetPlacement()
-    }
-}
-
-private enum ProfilePickerOverlayTarget: Equatable {
-    case libraryStatus
-    case historyCameFrom
-    case historyJump
-    case statsYears
-
-    var title: String {
-        switch self {
-        case .libraryStatus: "Status"
-        case .historyCameFrom: "Came from"
-        case .historyJump: "Jump to"
-        case .statsYears: "Years"
-        }
     }
 }

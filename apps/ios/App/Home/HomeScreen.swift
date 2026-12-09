@@ -22,111 +22,30 @@ struct HomeScreen: View {
     /// out taller than the screen).
     @State private var screenHeight: CGFloat = 0
     @State private var toast = ToastCenter()
-    /// Continue Watching `⋯` & Watch History sheets/panels across all 3 Duo poses.
-    @State private var presentation = DuoPresentationCoordinator<HomeOverlay>(
-        asyncTransition: { updates in
-            withAnimation(.snappy(duration: 0.25), updates)
-        }
-    )
+    /// Continue watching's Remote and watch history, in every pose.
+    @State private var overlays = OverlayPresenter<SeriesOverlay>()
     @Environment(\.spotlightScreenHeight) private var hostScreenHeight
     @Environment(\.homeStackCovered) private var stackCovered
     @Environment(\.searchKeyboardLocked) private var searchKeyboardLocked
     @Environment(\.pose) private var pose
-    @Environment(\.kitWide) private var kitWide
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
-    private enum HomeOverlay: Identifiable, Equatable {
-        case remote(HomeRemoteTarget)
-        case history(HomeHistoryTarget)
-
-        var id: UUID {
-            switch self {
-            case let .remote(target): target.id
-            case let .history(target): target.id
-            }
-        }
-    }
-
-    private struct HomeRemoteTarget: Identifiable, Equatable {
-        let id = UUID()
-        let seriesID: Int
-        let title: String
-        let color: String
-        let page: SeriesPage
-        let anchorFrame: CGRect
-
-        static func == (lhs: HomeRemoteTarget, rhs: HomeRemoteTarget) -> Bool {
-            lhs.id == rhs.id
-        }
-
-        var resolvedSeries: Series {
-            if let loaded = page.series { return loaded }
-            var stub = Series.placeholder(ground: color, id: seriesID)
-            stub.title = title
-            return stub
-        }
-    }
-
-    private struct HomeHistoryTarget: Identifiable, Equatable {
-        let id = UUID()
-        let page: SeriesPage
-        let fallbackSeries: Series
-
-        var resolvedSeries: Series { page.series ?? fallbackSeries }
-
-        static func == (lhs: HomeHistoryTarget, rhs: HomeHistoryTarget) -> Bool {
-            lhs.id == rhs.id
-        }
-    }
-
     var body: some View {
-        @Bindable var presentation = presentation
+        let forms = overlayForms
         content
             .environment(\.toastCenter, toast)
             .environment(\.openSeriesHistory, { seriesID in
                 openHistoryByID(seriesID)
             })
-            .sheet(item: $presentation.sheetTarget, onDismiss: {
-                presentation.onSheetDismissed()
-            }) { sheet in
-                switch sheet {
-                case let .remote(target):
-                    RemoteSheet(
-                        series: target.resolvedSeries,
-                        page: target.page,
-                        toast: toast,
-                        onOpenHistory: {
-                            openRemoteHistory(page: target.page, series: target.resolvedSeries)
-                        }
-                    )
-                case let .history(target):
-                    WatchHistorySheet(
-                        page: target.page,
-                        series: target.resolvedSeries,
-                        toast: toast,
-                        asSheet: true
-                    ) {
-                        presentation.close()
-                    }
-                }
-            }
-            .overlay { closedRemoteOverlay }
-            .overlay { wideRemoteOverlay }
-            .overlay { closedHistoryOverlay }
-            .overlay { wideHistoryOverlay }
-            .overlay {
-                let showsHistoryOverlay: Bool = if case .history = presentation.inPageTarget { true } else { false }
-                if presentation.sheetTarget == nil && !showsHistoryOverlay {
-                    ToastOverlay(center: toast)
-                }
-            }
-            .onAppear { syncPresentationLayout() }
-            .onChange(of: pose) { _, _ in syncPresentationLayout() }
-            .onChange(of: kitWide) { _, _ in syncPresentationLayout() }
-            .onDisappear {
-                presentation.cancelTasks()
-            }
+            .duoOverlays(
+                overlays,
+                toast: toast,
+                sheet: { forms.sheet($0) },
+                cardHeader: { forms.cardHeader($0) },
+                cardBody: { forms.cardBody($0, maxContentHeight: $1) },
+                cardFill: { forms.cardFill($0, expanded: $1) },
+                panels: { forms.panels($0) }
+            )
             .task { await load() }
             .onChange(of: scenePhase) { _, newPhase in
                 switch newPhase {
@@ -152,104 +71,14 @@ struct HomeScreen: View {
             #endif
     }
 
-    @ViewBuilder private var closedRemoteOverlay: some View {
-        let target: HomeRemoteTarget? = if case let .remote(item) = presentation.cardTarget { item } else { nil }
-        ClosedRemoteCard(
-            item: target,
-            title: \.title,
-            series: \.resolvedSeries,
-            page: \.page,
+    private var overlayForms: SeriesOverlayForms {
+        SeriesOverlayForms(
             toast: toast,
             onOpenHistory: { target in
-                openRemoteHistory(page: target.page, series: target.resolvedSeries)
+                openHistory(page: target.page, series: target.series)
             },
-            onClose: {
-                withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
-                    presentation.close()
-                }
-            }
+            onClose: { overlays.close() }
         )
-    }
-
-    @ViewBuilder private var wideRemoteOverlay: some View {
-        let target: HomeRemoteTarget? = if case let .remote(item) = presentation.panelTarget { item } else { nil }
-        RemotePopoverOverlay(
-            item: target,
-            series: \.resolvedSeries,
-            page: \.page,
-            toast: toast,
-            anchorFrame: \.anchorFrame,
-            onOpenHistory: { item in
-                openRemoteHistory(page: item.page, series: item.resolvedSeries)
-            },
-            onClose: {
-                withAnimation(reduceMotion ? .none : .spring(response: 0.25, dampingFraction: 0.88)) {
-                    presentation.close()
-                }
-            }
-        )
-    }
-
-    @ViewBuilder private var closedHistoryOverlay: some View {
-        let target: HomeHistoryTarget? = if case let .history(item) = presentation.cardTarget { item } else { nil }
-        ClosedBottomCard(
-            item: target,
-            sizing: { _ in .expandable },
-            overlayGrabber: { _ in true },
-            onClose: {
-                withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                    presentation.close()
-                }
-            }
-        ) { _ in
-            EmptyView()
-        } content: { target, _ in
-            WatchHistorySheet(
-                page: target.page,
-                series: target.resolvedSeries,
-                toast: toast,
-                asSheet: false,
-                onClose: {
-                    withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                        presentation.close()
-                    }
-                }
-            )
-        } background: { target, expanded in
-            ZStack {
-                CardLiquidGlassFill()
-                Color(ink: target.resolvedSeries.art.backdropColor)
-                    .mix(with: .white, by: 0.03, in: .device)
-                    .opacity(expanded ? 1 : 0)
-            }
-            .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: expanded)
-        }
-    }
-
-    @ViewBuilder private var wideHistoryOverlay: some View {
-        let target: HomeHistoryTarget? = if case let .history(item) = presentation.panelTarget { item } else { nil }
-        WideModalOverlay(
-            item: target,
-            onClose: {
-                withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                    presentation.close()
-                }
-            }
-        ) { target in
-            WatchHistorySheet(
-                page: target.page,
-                series: target.resolvedSeries,
-                toast: toast,
-                asSheet: false,
-                onClose: {
-                    withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                        presentation.close()
-                    }
-                }
-            )
-        } background: { target in
-            Color(ink: target.resolvedSeries.art.backdropColor).mix(with: .white, by: 0.03, in: .device)
-        }
     }
 
     @ViewBuilder private var content: some View {
@@ -341,7 +170,7 @@ struct HomeScreen: View {
         .ignoresSafeArea(.keyboard)
         .clipShape(TopEdgeClip(topInset: insets.top > 0 ? insets.top : 120))
         .scrollIndicators(.hidden)
-        .scrollDisabled(presentation.inPageTarget != nil)
+        .scrollDisabled(overlays.inPageTarget != nil)
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: {
             guard !searchKeyboardLocked else { return }
             insets = $0
@@ -460,12 +289,12 @@ struct HomeScreen: View {
                         continueWatching: me.continueWatching,
                         onOpenYou: onOpenYou,
                         onOpenRemote: { item, anchor in
-                            openContinueRemote(item, anchor: anchor, fromContextMenu: false)
+                            openContinueRemote(item, anchor: anchor)
                         },
                         onOpenRemoteFromMenu: { item in
-                            openContinueRemote(item, anchor: .zero, fromContextMenu: true)
+                            openContinueRemote(item, anchor: .zero)
                         },
-                        onOpenHistory: { openContinueHistory($0, fromContextMenu: true) }
+                        onOpenHistory: { openContinueHistory($0) }
                     )
                     .placeholderState(personalLoading && !placeholder)
                     .padding(.top, pose.spotlightToSection)
@@ -497,69 +326,36 @@ struct HomeScreen: View {
         return (afterSpotlight && !hasTopPersonal) ? pose.spotlightToSection : pose.sectionGap
     }
 
-    private func syncPresentationLayout() {
-        withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-            presentation.syncLayout(pose: pose, wide: kitWide)
-        }
+    private func openContinueRemote(_ item: HomeMe.ContinueItem, anchor: CGRect) {
+        let page = SeriesPage(id: item.seriesId, region: Locale.appRegion, model: model)
+        Task { await page.load() }
+        let target = SeriesOverlayTarget(page: page, fallbackSeries: stub(for: item), anchorFrame: anchor)
+        overlays.open(.remote(target))
     }
 
-    private func openContinueRemote(_ item: HomeMe.ContinueItem, anchor: CGRect, fromContextMenu: Bool = false) {
+    private func openHistory(page: SeriesPage, series: Series) {
+        overlays.open(.history(SeriesOverlayTarget(page: page, fallbackSeries: series)))
+    }
+
+    private func openContinueHistory(_ item: HomeMe.ContinueItem) {
         let region = Locale.appRegion
         let page = SeriesPage(id: item.seriesId, region: region, model: model)
         Task { await page.load() }
-        let target = HomeRemoteTarget(
-            seriesID: item.seriesId,
-            title: item.title,
-            color: item.backdropColor,
-            page: page,
-            anchorFrame: anchor
-        )
-        let spring: Animation? = if reduceMotion {
-            nil
-        } else if pose == .wide {
-            .spring(response: 0.34, dampingFraction: 0.80)
-        } else {
-            .snappy(duration: 0.26)
-        }
-        withAnimation(spring) {
-            presentation.open(
-                .remote(target),
-                after: fromContextMenu ? .milliseconds(180) : .zero
-            )
-        }
-    }
-
-    private func openRemoteHistory(page: SeriesPage, series: Series, fromContextMenu: Bool = false) {
-        let target = HomeHistoryTarget(page: page, fallbackSeries: series)
-        let hadRemotePanel: Bool = if case .remote = presentation.inPageTarget { true } else { false }
-        withAnimation(reduceMotion ? .none : .snappy(duration: 0.26)) {
-            presentation.open(
-                .history(target),
-                dismissFirst: hadRemotePanel,
-                after: fromContextMenu ? .milliseconds(180) : .zero
-            )
-        }
-    }
-
-    private func openContinueHistory(_ item: HomeMe.ContinueItem, fromContextMenu: Bool = false) {
-        let region = Locale.appRegion
-        let page = SeriesPage(id: item.seriesId, region: region, model: model)
-        let cached = model.stored(.series(item.seriesId, region: region))
-        let resolved: Series = cached ?? {
-            var stub = Series.placeholder(ground: item.backdropColor, id: item.seriesId)
-            stub.title = item.title
-            return stub
-        }()
-        Task { await page.load() }
-        openRemoteHistory(page: page, series: resolved, fromContextMenu: fromContextMenu)
+        openHistory(page: page, series: model.stored(.series(item.seriesId, region: region)) ?? stub(for: item))
     }
 
     private func openHistoryByID(_ seriesID: Int) {
         let region = Locale.appRegion
         let page = SeriesPage(id: seriesID, region: region, model: model)
-        let resolved = model.stored(.series(seriesID, region: region)) ?? Series.untitled(id: seriesID)
         Task { await page.load() }
-        openRemoteHistory(page: page, series: resolved, fromContextMenu: true)
+        openHistory(page: page, series: model.stored(.series(seriesID, region: region)) ?? Series.untitled(id: seriesID))
+    }
+
+    /// The row's series until its page answers: its title on its colour.
+    private func stub(for item: HomeMe.ContinueItem) -> Series {
+        var stub = Series.placeholder(ground: item.backdropColor, id: item.seriesId)
+        stub.title = item.title
+        return stub
     }
 
     private func load() async {

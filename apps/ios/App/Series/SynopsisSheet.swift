@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The full synopsis from Read more (Overlays · Panels): a fitted sheet closed
 /// and held tall (16 pt top, 28 pt bottom, sized snugly to its paragraphs up
-/// to `.large`), and `SynopsisPanelBody` inside `SeriesInspector` open wide.
+/// to `.large`), and `SynopsisPanelBody` inside `SeriesWidePanels` open wide.
 /// The paragraphs run in the page's readable column, at its left inset and
 /// width (owner's call), so the pre-measured height is the sheet's height.
 struct SynopsisSheet: View {

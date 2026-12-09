@@ -10,6 +10,19 @@ nonisolated enum ClosedBottomCardSizing: Equatable, Sendable {
     case large
 }
 
+/// How one overlay sits in the closed card: its height behaviour, its
+/// surface (the Remote's white or glass) and its grabber.
+nonisolated struct ClosedCardStyle: Equatable, Sendable {
+    var sizing: ClosedBottomCardSizing
+    /// The Remote's white surface: a dark grabber, light colour scheme.
+    var lightSurface = false
+    /// Content runs under the grabber to the card's top edge (full-bleed
+    /// cards: Episode, Watch history) instead of below a grabber strip.
+    var overlayGrabber = false
+    /// The grabber and swipe-down-to-dismiss.
+    var allowsDragDismiss = true
+}
+
 /// Resolution of a release gesture on a `ClosedBottomCard`.
 nonisolated enum ClosedCardDragOutcome: Equatable, Sendable {
     case dismiss
@@ -82,15 +95,7 @@ final class ClosedCardMotion {
 /// slides with the card.
 struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background: View>: View {
     let item: Item?
-    let sizing: (Item) -> ClosedBottomCardSizing
-    var lightSurface: (Item) -> Bool = { _ in false }
-    /// Whether the grabber and swipe-down-to-dismiss gesture are enabled for
-    /// `item`.
-    var allowsDragDismiss: (Item) -> Bool = { _ in true }
-    /// When true, `content` extends under the grabber to the card's top edge
-    /// (for full-bleed backdrop cards like Episode) instead of sitting below a
-    /// solid grabber strip.
-    var overlayGrabber: (Item) -> Bool = { _ in false }
+    let style: (Item) -> ClosedCardStyle
     /// When hosted outside a `TabView` (e.g. `ShellView`), pass the measured
     /// trailing bar inset so horizontal safe areas are applied once without
     /// double-counting. Leave `nil` when hosted inside a tab's content view
@@ -123,10 +128,11 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
 
                 if let item {
                     let shape = RoundedRectangle(cornerRadius: 34)
-                    let isLight = lightSurface(item)
-                    let itemSizing = sizing(item)
-                    let dragEnabled = allowsDragDismiss(item)
-                    let grabberOverlaid = overlayGrabber(item)
+                    let itemStyle = style(item)
+                    let isLight = itemStyle.lightSurface
+                    let itemSizing = itemStyle.sizing
+                    let dragEnabled = itemStyle.allowsDragDismiss
+                    let grabberOverlaid = itemStyle.overlayGrabber
 
                     ClosedCardDragTransform(motion: motion) {
                         cardBody(
@@ -429,7 +435,7 @@ private struct OptionalDragGesture<G: Gesture>: ViewModifier {
     }
 }
 
-private struct HorizontalSafeAreaBypass: ViewModifier {
+struct HorizontalSafeAreaBypass: ViewModifier {
     let enabled: Bool
 
     func body(content: Content) -> some View {
@@ -441,7 +447,7 @@ private struct HorizontalSafeAreaBypass: ViewModifier {
     }
 }
 
-/// Genuine iOS 27 Liquid Glass panel fill for Open Wide `SeriesInspector`.
+/// Genuine iOS 27 Liquid Glass panel fill for Open Wide `SeriesWidePanels`.
 struct PanelMaterialFill: View {
     var body: some View {
         Color.clear
@@ -456,62 +462,5 @@ struct CardLiquidGlassFill: View {
     var body: some View {
         Color.clear
             .glassEffect(.regular, in: RoundedRectangle(cornerRadius: cornerRadius))
-    }
-}
-
-/// Shared bar-clearing full-modal overlay for wide/landscape iPhone Duo
-/// layouts (`HomeScreen` and `SeriesInspector`). Kept continuously mounted and
-/// driven by `item` so scrim and scale/opacity transitions animate in and out
-/// cleanly without UIKit `.sheet` width limits.
-struct WideModalOverlay<Item: Equatable, Content: View, Background: View>: View {
-    let item: Item?
-    var cornerRadius: CGFloat = 34
-    var leadingBarInset: CGFloat = 0
-    var trailingBarInset: CGFloat = 0
-    let onClose: () -> Void
-    @ViewBuilder let content: (Item) -> Content
-    @ViewBuilder let background: (Item) -> Background
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius)
-
-        ZStack {
-            if item != nil {
-                Color.black.opacity(0.36)
-                    .ignoresSafeArea()
-                    .contentShape(.rect)
-                    .onTapGesture { onClose() }
-                    .accessibilityHidden(true)
-                    .transition(.opacity)
-                    .zIndex(0)
-            }
-
-            if let item {
-                content(item)
-                    .background { background(item) }
-                    .overlay {
-                        shape.strokeBorder(.white.opacity(0.18), lineWidth: 0.5)
-                            .allowsHitTesting(false)
-                    }
-                    .clipShape(shape)
-                    .shadow(color: .black.opacity(0.42), radius: 28, y: 12)
-                    .padding(.vertical, Spacing.s8)
-                    .padding(.leading, max(Spacing.s8, leadingBarInset + Spacing.s8))
-                    .padding(.trailing, max(Spacing.s8, trailingBarInset + Spacing.s8))
-                    .modifier(HorizontalSafeAreaBypass(enabled: leadingBarInset > 0 || trailingBarInset > 0))
-                    .accessibilityAddTraits(.isModal)
-                    .accessibilityAction(.escape) { onClose() }
-                    .transition(
-                        reduceMotion
-                            ? .opacity
-                            : .scale(scale: 0.96).combined(with: .opacity)
-                    )
-                    .zIndex(1)
-            }
-        }
-        .ignoresSafeArea(.container, edges: .bottom)
-        .allowsHitTesting(item != nil)
     }
 }

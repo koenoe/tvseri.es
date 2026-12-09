@@ -36,7 +36,7 @@ struct CircleSheet: View {
 }
 
 /// Shared scrollable body for Held Tall `CircleSheet`, Closed Duo
-/// `ClosedBottomCard`, and Open Wide `SeriesInspector`.
+/// `ClosedBottomCard`, and Open Wide `SeriesWidePanels`.
 struct CirclePanelBody: View {
     let me: SeriesMe
     let inInspector: Bool

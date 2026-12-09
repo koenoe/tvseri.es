@@ -70,23 +70,7 @@ private struct SeriesContent: View {
     @Environment(\.seriesHasAiredHint) private var hasAiredHint
     @AppStorage("promptDismissed") private var visitorDismissed = ""
     @State private var latchedPromptHint: PromptHint?
-    @State private var presentation = DuoPresentationCoordinator<SeriesSheet>(
-        surface: { target, pose, wide in
-            Self.surface(for: target, pose: pose, wide: wide)
-        },
-        asyncTransition: { updates in
-            withAnimation(.snappy(duration: 0.25), updates)
-        }
-    )
-
-    private static func surface(for target: SeriesSheet, pose: Pose, wide: Bool) -> DuoPresentationSurface? {
-        switch pose {
-        case .tall: .sheet
-        case .closed: .card
-        case .wide:
-            if target == .season, wide { nil } else { wide ? .panel : .card }
-        }
-    }
+    @State private var presentation = OverlayPresenter<SeriesSheet>()
     /// Tracks the live episode ref inside an open EpisodeSheet so pose
     /// hand-offs (`.tall` ↔ `.wide` / `.closed`) keep the stepped episode.
     @State private var activeEpisodeRef: Episode.Ref?
@@ -101,14 +85,12 @@ private struct SeriesContent: View {
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     #if DEBUG
     @Environment(\.launchOptions) private var launchOptions
     #endif
 
     var body: some View {
-        @Bindable var presentation = presentation
         content
             .onChange(of: remoteTrigger) { _, _ in
                 if page?.series != nil {
@@ -126,72 +108,59 @@ private struct SeriesContent: View {
             .onChange(of: model.phase) { _, _ in
                 latchedPromptHint = computePromptHint()
             }
-            .sheet(item: $presentation.sheetTarget, onDismiss: {
-                presentation.onSheetDismissed()
-            }) { sheet in
-                sheetContent(sheet)
+            // Scrolling inside an overlay never pops the page.
+            .background {
+                NavigationPopLock(locked: presentation.inPageTarget != nil)
+                    .frame(width: 0, height: 0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
-            .overlay {
+            .duoOverlays(presentation, toast: toast, carry: { liveEpisode($0) }) { sheet in
+                if let overlays { overlays.sheet(sheet) }
+            } cardHeader: { sheet in
+                if let overlays { overlays.cardHeader(sheet) }
+            } cardBody: { sheet, maxContentHeight in
+                if let overlays { overlays.cardBody(sheet, maxContentHeight: maxContentHeight) }
+            } cardFill: { sheet, expanded in
+                if let overlays { overlays.cardFill(sheet, expanded: expanded) }
+            } panels: { panel in
                 if let page, let series = page.series {
-                    SeriesInspector(
+                    SeriesWidePanels(
                         page: page,
                         series: series,
                         toast: toast,
-                        panel: presentation.inPageTarget,
+                        panel: panel,
                         remoteAnchor: moreButtonFrame,
                         upToInitialTarget: upToInitialTarget,
                         episodeStartWithDate: episodeStartWithDate,
                         onEpisodeStep: { activeEpisodeRef = $0 },
-                        onOpenHistory: { season in
-                            open(.history(season: season))
-                        }
-                    ) {
-                        let closingRemote = kitWide && presentation.panelTarget == .remote
-                        let animation: Animation? = if reduceMotion {
-                            nil
-                        } else if closingRemote {
-                            .spring(response: 0.25, dampingFraction: 0.88)
-                        } else {
-                            .snappy(duration: 0.25)
-                        }
-                        withAnimation(animation) {
-                            presentation.close()
-                            upToInitialTarget = nil
-                            episodeStartWithDate = false
-                        }
-                    }
+                        onOpenHistory: { open(.history(season: $0)) },
+                        onClose: { presentation.close() }
+                    )
                 }
             }
             .environment(\.toastCenter, toast)
-            .overlay {
-                let showsFullModal = presentation.inPageTarget?.isFullModal ?? false
-                if presentation.sheetTarget == nil && !showsFullModal {
-                    ToastOverlay(center: toast)
+            .onChange(of: presentation.activeTarget == nil) { _, closed in
+                if closed {
+                    upToInitialTarget = nil
+                    episodeStartWithDate = false
                 }
             }
             .onChange(of: model.phase) { _, _ in
                 guard let page else { return }
                 Task { await page.reloadForPhaseChange() }
             }
-            .onAppear { syncPresentationLayout() }
-            // Hand off open overlays/sheets cleanly across Duo pose changes.
-            .onChange(of: pose) { _, _ in syncPresentationLayout() }
             .onChange(of: kitWide) { wasWide, isWide in
+                // The season menu's popover becomes its card when the window
+                // narrows, re-formed for the new width first.
                 if wasWide, !isWide, seasonPopoverOpen {
                     seasonPopoverOpen = false
+                    presentation.syncLayout(pose: pose, wide: isWide, carry: { liveEpisode($0) })
                     open(.season)
                 }
-                syncPresentationLayout()
             }
             .onChange(of: seasonPopoverOpen) { _, isOpen in
-                if isOpen, presentation.activeTarget != nil {
-                    withAnimation(reduceMotion ? .none : .snappy(duration: 0.22)) {
-                        presentation.close()
-                    }
-                }
-            }
-            .onDisappear {
-                presentation.cancelTasks()
+                if isOpen { presentation.close() }
             }
             .task(id: page?.series?.id) {
                 guard page?.series != nil, !openedInitialEpisode,
@@ -213,6 +182,31 @@ private struct SeriesContent: View {
                 }
             }
             #endif
+    }
+
+    /// The page's overlays, once the series is in.
+    private var overlays: SeriesPageOverlays? {
+        guard let page, let series = page.series else { return nil }
+        return SeriesPageOverlays(
+            page: page,
+            series: series,
+            toast: toast,
+            synopsisColumn: synopsisColumn,
+            upToInitialTarget: upToInitialTarget,
+            episodeStartWithDate: episodeStartWithDate,
+            episodes: episodes,
+            onEpisodeStep: { activeEpisodeRef = $0 },
+            onOpenHistory: { open(.history(season: $0)) },
+            onClose: { presentation.close() }
+        )
+    }
+
+    /// An open episode carries the one the viewer stepped to across a pose change.
+    private func liveEpisode(_ target: SeriesSheet) -> SeriesSheet {
+        if case .episode = target, let live = activeEpisodeRef {
+            return .episode(live)
+        }
+        return target
     }
 
     @ViewBuilder private var content: some View {
@@ -288,17 +282,6 @@ private struct SeriesContent: View {
         )
     }
 
-    private func syncPresentationLayout() {
-        withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-            presentation.syncLayout(pose: pose, wide: kitWide) { target in
-                if case .episode = target, let live = activeEpisodeRef {
-                    return .episode(live)
-                }
-                return target
-            }
-        }
-    }
-
     private func open(_ target: SeriesSheet) {
         seasonPopoverOpen = false
         if case let .episode(ref) = target {
@@ -312,100 +295,8 @@ private struct SeriesContent: View {
                 moreButtonFrame = measured
             }
         }
-        if case .history = target, pose != .tall, presentation.inPageTarget != nil {
-            withAnimation(reduceMotion ? .none : .snappy(duration: 0.2)) {
-                upToInitialTarget = nil
-                episodeStartWithDate = false
-                presentation.open(target, dismissFirst: true)
-            }
-            return
-        }
-
-        let closingRemote = target == .remote && kitWide && presentation.activeTarget == .remote
-        let animation: Animation? = if reduceMotion {
-            nil
-        } else if target == .remote, pose != .tall, kitWide {
-            closingRemote
-                ? .spring(response: 0.25, dampingFraction: 0.88)
-                : .spring(response: 0.34, dampingFraction: 0.80)
-        } else if target.isFullModal, pose != .tall, kitWide {
-            .spring(response: 0.30, dampingFraction: 0.86)
-        } else {
-            .snappy(duration: 0.28)
-        }
-
-        withAnimation(animation) {
-            presentation.open(
-                target,
-                toggleIfActive: target == .remote && pose != .tall,
-                dismissFirst: false
-            )
-        }
-    }
-
-    @ViewBuilder private func sheetContent(_ sheet: SeriesSheet) -> some View {
-        if let page, let series = page.series {
-            switch sheet {
-            case let .episode(ref):
-                EpisodeSheet(
-                    series: series,
-                    start: ref,
-                    startWithDatePicker: episodeStartWithDate,
-                    page: page,
-                    toast: toast,
-                    onStep: { activeEpisodeRef = $0 },
-                    onOpenHistory: { open(.history(season: $0)) }
-                )
-                .navigationTransition(.zoom(sourceID: SeriesSheet.episode(ref), in: episodes))
-            case .credits:
-                CreditsSheet(series: series) { presentation.close() }
-            case .storyline:
-                SynopsisSheet(series: series, column: synopsisColumn) { presentation.close() }
-            case .circle:
-                if let me = page.me {
-                    CircleSheet(series: series, me: me) { presentation.close() }
-                }
-            case .remote:
-                RemoteSheet(
-                    series: series,
-                    page: page,
-                    toast: toast,
-                    onOpenHistory: { open(.history(season: nil)) }
-                )
-            case .upTo:
-                UpToSheet(
-                    page: page,
-                    series: series,
-                    initialTarget: upToInitialTarget,
-                    toast: toast
-                ) {
-                    upToInitialTarget = nil
-                    presentation.close()
-                }
-            case .season:
-                SeasonSheet(
-                    page: page,
-                    series: series,
-                    selected: page.selectedSeason ?? 1,
-                    onSelect: { number in
-                        guard number != page.selectedSeason else { return }
-                        Task { await page.select(season: number) }
-                    }
-                ) {
-                    presentation.close()
-                }
-            case let .history(season):
-                WatchHistorySheet(
-                    page: page,
-                    series: series,
-                    initialSeason: season,
-                    toast: toast,
-                    asSheet: true
-                ) {
-                    presentation.close()
-                }
-            }
-        }
+        // The bar's ⋯ closes the Remote it opened, closed and open wide.
+        presentation.open(target, toggle: target == .remote && pose != .tall)
     }
 
     private func paintSeasonRun(_ tiles: [EpisodeTile], unmark: Bool) {

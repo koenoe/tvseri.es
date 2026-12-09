@@ -162,26 +162,31 @@ struct HistoricalBugPropertyTests {
         #expect(abs(size.height - 60) <= 0.5)
     }
 
-    // MARK: - DuoPresentationCoordinator PRNG state-machine invariant fuzz
+    // MARK: - OverlayPresenter PRNG state-machine fuzz
 
-    @Test func duoPresentationCoordinatorNeverHoldsTwoSurfacesAcrossRandomTransitions() {
-        enum Target: String, Identifiable, Equatable {
+    /// Random opens, closes, folds, sheet dismissals and finished
+    /// animations: never two forms at once, and once every dismissal has
+    /// finished, the last request is up (or nothing, after a close).
+    @Test func overlayPresenterShowsOneFormAndLandsOnTheLastRequest() {
+        enum Target: String, DuoOverlay {
             case remote, history, picker
             var id: String { rawValue }
+            var wideForm: DuoWideForm {
+                switch self {
+                case .remote: .popover
+                case .history: .modal
+                case .picker: .sheet
+                }
+            }
+            var cardStyle: ClosedCardStyle { ClosedCardStyle(sizing: .fit) }
         }
 
-        let coordinator = DuoPresentationCoordinator<Target>(pose: .closed, wide: false, timing: .immediate) { target, pose, wide in
-            switch target {
-            case .remote, .history:
-                switch pose {
-                case .tall: .sheet
-                case .closed: .card
-                case .wide: wide ? .panel : .card
-                }
-            case .picker:
-                pose == .closed ? .card : .sheet
-            }
-        }
+        var pending: [@MainActor () -> Void] = []
+        let presenter = OverlayPresenter<Target>(transitions: OverlayTransitions { _, change, done in
+            change()
+            if let done { pending.append(done) }
+        })
+        presenter.syncLayout(pose: .closed, wide: false)
 
         var state: UInt64 = 0x5EED_CAFE_BABE_1234
         func nextInt(_ upper: Int) -> Int {
@@ -191,28 +196,55 @@ struct HistoricalBugPropertyTests {
 
         let targets: [Target] = [.remote, .history, .picker]
         let poses: [(Pose, Bool)] = [(.closed, false), (.tall, false), (.wide, true), (.wide, false)]
+        var expected: Target?
 
-        for _ in 0..<80 {
-            switch nextInt(5) {
-            case 0:
-                coordinator.open(targets[nextInt(targets.count)], toggleIfActive: nextInt(2) == 0)
-            case 1:
-                coordinator.close()
+        /// What UIKit and SwiftUI do in the end: the sheet appears or goes,
+        /// every animation finishes.
+        func settleEverything() {
+            for _ in 0..<8 {
+                if presenter.sheetTarget != nil { presenter.sheetDidAppear() }
+                if presenter.isDismissing { presenter.sheetDidDismiss() }
+                let done = pending
+                pending = []
+                done.forEach { $0() }
+            }
+        }
+
+        for step in 0..<400 {
+            switch nextInt(6) {
+            case 0, 1:
+                let target = targets[nextInt(targets.count)]
+                let toggle = nextInt(2) == 0
+                if toggle, presenter.activeTarget == target {
+                    expected = nil
+                } else if presenter.activeTarget != target {
+                    expected = target
+                }
+                presenter.open(target, toggle: toggle)
             case 2:
-                let (pose, wide) = poses[nextInt(poses.count)]
-                coordinator.syncLayout(pose: pose, wide: wide)
+                presenter.close()
+                expected = nil
             case 3:
-                coordinator.onSheetDismissed()
+                let (pose, wide) = poses[nextInt(poses.count)]
+                presenter.syncLayout(pose: pose, wide: wide)
+            case 4:
+                if presenter.sheetTarget != nil { presenter.sheetDidAppear() }
+                presenter.sheetDidDismiss()
             default:
-                coordinator.cancelTasks()
+                let done = pending
+                pending = []
+                done.forEach { $0() }
             }
 
-            let visibleCount = [
-                coordinator.sheetTarget != nil,
-                coordinator.cardTarget != nil,
-                coordinator.panelTarget != nil,
-            ].count(where: { $0 })
-            #expect(visibleCount <= 1, "Multiple presentation surfaces open simultaneously")
+            let forms = [presenter.sheetTarget, presenter.cardTarget, presenter.panelTarget].compactMap(\.self)
+            #expect(forms.count <= 1, "step \(step): two forms up at once")
+
+            if step % 25 == 24 {
+                settleEverything()
+                #expect(!presenter.isDismissing, "step \(step): a dismissal never finished")
+                #expect(presenter.activeTarget == expected, "step \(step): \(String(describing: presenter.activeTarget)) up, \(String(describing: expected)) asked for")
+                expected = presenter.activeTarget
+            }
         }
     }
 
@@ -704,7 +736,7 @@ struct HistoricalBugPropertyTests {
         #expect(!settingsCardBranch.contains("toolbarVerticalBehavior"), "SettingsSheet card branch must not alter toolbarVerticalBehavior")
 
         let closedCardText = nonCommentLines(
-            try String(contentsOf: appRoot.appending(path: "Kit/ClosedBottomCard.swift"), encoding: .utf8)
+            try String(contentsOf: appRoot.appending(path: "Kit/Overlay/ClosedBottomCard.swift"), encoding: .utf8)
         )
         #expect(!closedCardText.contains(".sheetChrome()"))
         #expect(!closedCardText.contains("toolbarVerticalBehavior"))
@@ -722,7 +754,7 @@ struct HistoricalBugPropertyTests {
 
         // Sheet-first dual-mode views: `.sheetChrome()` and `NavigationStack` must stay in the `if asSheet` branch only.
         for relative in [
-            "Series/WatchHistorySheet.swift",
+            "Series/WatchHistory/WatchHistorySheet.swift",
             "Profile/Library/ProfileLibraryStatusSheet.swift",
             "Profile/History/ProfileHistoryCameFromSheet.swift",
             "Profile/History/ProfileHistoryJumpSheet.swift",
@@ -893,15 +925,21 @@ struct HistoricalBugPropertyTests {
             #expect(text.contains("WebBackdropGlass("), "\(path) must use shared WebBackdropGlass")
         }
 
-        let closedCardText = try String(contentsOf: appRoot.appending(path: "Kit/ClosedBottomCard.swift"), encoding: .utf8)
+        let closedCardText = try String(contentsOf: appRoot.appending(path: "Kit/Overlay/ClosedBottomCard.swift"), encoding: .utf8)
         #expect(closedCardText.contains("value: item != nil"))
 
-        let profileShellText = try String(contentsOf: appRoot.appending(path: "Profile/Shell/ProfileShellView.swift"), encoding: .utf8)
-        #expect(profileShellText.contains("asyncTransition:"))
-        #expect(!profileShellText.contains("frame == .zero ? .milliseconds(180)"))
-
-        let homeText = try String(contentsOf: appRoot.appending(path: "Home/HomeScreen.swift"), encoding: .utf8)
-        #expect(!homeText.contains("anchor == .zero ? .milliseconds(180)"))
+        // Overlays hand over on real completion, never after a wait.
+        for path in [
+            "Profile/Shell/ProfileShellView.swift",
+            "Home/HomeScreen.swift",
+            "Shell/ShellView.swift",
+            "Kit/Overlay/OverlayPresenter.swift",
+            "Kit/Overlay/DuoOverlayHost.swift",
+        ] {
+            let text = nonCommentLines(try String(contentsOf: appRoot.appending(path: path), encoding: .utf8))
+            #expect(!text.contains(".milliseconds(180)"), "\(path) waits on a timer")
+            #expect(!text.contains("Task.sleep"), "\(path) waits on a timer")
+        }
 
         let ganttText = try String(contentsOf: appRoot.appending(path: "Profile/Stats/ProfileStatsShowsGanttSection.swift"), encoding: .utf8)
         #expect(ganttText.contains("StatsTimelineMath.visibleRows"))
@@ -958,7 +996,7 @@ struct HistoricalBugPropertyTests {
             .appending(path: "App")
 
         let closedCardText = nonCommentLines(
-            try String(contentsOf: appRoot.appending(path: "Kit/ClosedBottomCard.swift"), encoding: .utf8)
+            try String(contentsOf: appRoot.appending(path: "Kit/Overlay/ClosedBottomCard.swift"), encoding: .utf8)
         )
         #expect(closedCardText.contains("coordinateSpace: .global"))
         #expect(!closedCardText.contains("@State private var dragOffset"))
@@ -973,7 +1011,7 @@ struct HistoricalBugPropertyTests {
         )
 
         for path in [
-            "Series/WatchHistorySheet.swift",
+            "Series/WatchHistory/WatchHistorySheet.swift",
             "Settings/SettingsSheet.swift",
             "Episode/EpisodeSheet.swift",
         ] {
@@ -990,7 +1028,7 @@ struct HistoricalBugPropertyTests {
         #expect(searchText.contains("DragGesture(minimumDistance: 12, coordinateSpace: .global)"))
 
         let inspectorText = nonCommentLines(
-            try String(contentsOf: appRoot.appending(path: "Series/SeriesInspector.swift"), encoding: .utf8)
+            try String(contentsOf: appRoot.appending(path: "Series/Overlays/SeriesWidePanels.swift"), encoding: .utf8)
         )
         #expect(inspectorText.contains("DragGesture(minimumDistance: 16, coordinateSpace: .global)"))
 
@@ -1081,19 +1119,17 @@ struct HistoricalBugPropertyTests {
             .appending(path: "App")
 
         let closedCardText = nonCommentLines(
-            try String(contentsOf: appRoot.appending(path: "Kit/ClosedBottomCard.swift"), encoding: .utf8)
+            try String(contentsOf: appRoot.appending(path: "Kit/Overlay/ClosedBottomCard.swift"), encoding: .utf8)
         )
         #expect(closedCardText.contains(".frame(height: expanded ? maxHeight : mediumHeight, alignment: .top)"))
 
+        // The day's card hugs its tickets, scrolling past the card's cap.
+        #expect(ProfileOverlay.calendarDay(ProfileCalendarDayTarget(date: "2026-12-09", anchorFrame: .zero)).cardStyle.sizing == .fit)
         let overlayHostText = nonCommentLines(
             try String(contentsOf: appRoot.appending(path: "Profile/Shell/ProfileOverlayHost.swift"), encoding: .utf8)
         )
-        let dayRange = try #require(overlayHostText.range(of: "private var closedCalendarDayOverlay"))
-        let afterDay = String(overlayHostText[dayRange.upperBound...])
-        let wideRange = try #require(afterDay.range(of: "private var wideCalendarDayOverlay"))
-        let daySection = String(afterDay[..<wideRange.lowerBound])
-        #expect(daySection.contains("sizing: { _ in .fit }"))
-        #expect(daySection.contains("maxScrollHeight:"))
+        let dayRange = try #require(overlayHostText.range(of: "private func calendarDayCardBody"))
+        #expect(String(overlayHostText[dayRange.upperBound...]).contains("maxScrollHeight:"))
 
         let ticketText = nonCommentLines(
             try String(contentsOf: appRoot.appending(path: "Kit/ScheduleTicketView.swift"), encoding: .utf8)

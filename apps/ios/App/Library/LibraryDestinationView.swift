@@ -2,10 +2,14 @@ import Core
 import SwiftUI
 
 /// The one map from a destination to its page. The split view's detail column
-/// and the pushed stack (closed and held tall) both draw through it, so a page
+/// draws through it in every pose (collapsed, it's the pushed page), so a page
 /// looks the same however it was reached. Pages read the owner's
-/// `ProfileSession` passed in here; the hub's toast and presentation host
-/// (Remote, sheets) come from the environment (`LibraryPresenter`).
+/// `ProfileSession` passed in here and two things from the environment:
+/// - `ProfilePresenter`: the toast and every overlay (`openRemote`,
+///   `openHistory`, `open(.historyCameFrom)`, `openCalendarDay` …), one host
+///   for the whole Library, as the member profile shell has its own;
+/// - `LibraryNavigation`: `select(_:)` to go to another destination (Calendar's
+///   "History" link, say) and `push(_:)` for a route over the page.
 struct LibraryDestinationView: View {
     let destination: LibraryDestination
     let session: ProfileSession

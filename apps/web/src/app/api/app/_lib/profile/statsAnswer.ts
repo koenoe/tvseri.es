@@ -19,7 +19,7 @@ import type {
 import {
   formatDuration,
   formatRuntime,
-  isKnownColor,
+  knownColorOrEmpty,
   plural,
   yearWeekIndex,
 } from '@tvseri.es/utils';
@@ -88,9 +88,6 @@ import {
 import { AppNotFound, degradedIf } from '../appRoute';
 import { formatWatchesOn } from './profileUser';
 
-const safeColor = (color: string | null | undefined) =>
-  isKnownColor(color) ? color.toLowerCase() : '';
-
 const statusWord = (
   kind: 'synced' | 'listed' | 'unlisted',
   username: string,
@@ -110,6 +107,11 @@ const statusShortWord = (kind: 'synced' | 'listed' | 'unlisted') =>
  */
 const artOf = (id: number) => getSeriesArt(id).catch(() => UNAVAILABLE);
 
+/**
+ * The genre landing's slug (`sci-fi-fantasy`, as `GENRES` in
+ * @tvseri.es/constants names them). Not `toSlug`: slugify spells `&` as
+ * "and" (`sci-fi-and-fantasy`), a landing that doesn't exist.
+ */
 const slugifyGenre = (name: string) =>
   name
     .toLowerCase()
@@ -390,7 +392,7 @@ export async function answerProfileStats(
     const card = spotlightCard(item);
     return {
       backdrop: card.backdrop ?? '',
-      backdropColor: safeColor(card.color),
+      backdropColor: knownColorOrEmpty(card.color),
       code: card.code,
       dateText: card.date,
       episodeTitle: card.episodeTitle,
@@ -444,7 +446,7 @@ export async function answerProfileStats(
           ) ?? null)
         : null,
       backdrop: resolvedArt?.backdropImage ?? '',
-      backdropColor: safeColor(resolvedArt?.backdropColor),
+      backdropColor: knownColorOrEmpty(resolvedArt?.backdropColor),
       bingeText: bingeShow
         ? bingeText(bingeShow, bingeResolved?.seasons ?? null)
         : null,
@@ -543,7 +545,7 @@ export async function answerProfileStats(
         const resolvedArt = isUnavailable(art) ? null : art;
         return {
           backdrop: resolvedArt?.backdropImage ?? '',
-          backdropColor: safeColor(resolvedArt?.backdropColor),
+          backdropColor: knownColorOrEmpty(resolvedArt?.backdropColor),
           facts: finishedFacts(tile).map((f) => f.text),
           finishedDateText: tile.finished,
           logo: resolvedArt?.titleTreatmentImage ?? '',

@@ -11,10 +11,9 @@ import {
 } from '@tvseri.es/schemas';
 import { formatRuntime, isIfYouLikedDay, plural } from '@tvseri.es/utils';
 
-import { isAccountGone } from '@/auth/me';
 import type { ViewerContext } from '@/auth/viewerContext';
 import { loadUpNextArt } from '@/components/up-next/loadUpNextArt';
-import { ApiError, apiFetch } from '@/lib/api/client';
+import { apiFetch } from '@/lib/api/client';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { getOwnPaths } from '@/lib/home/connectedByData';
 import { apiDate } from '@/lib/home/day';
@@ -54,24 +53,13 @@ import {
   summaryIds,
 } from '@/lib/series/summaries';
 
+import { optionalProfileRead } from '../profile/profileUser';
 import { connectedByOf } from './homeMoments';
 import { pickTile } from './homeSections';
 import { factsOf, tile } from './homeTile';
 import { continueItemOf, thisWeekItemOf } from './itemMappers';
 
 const CONTINUE_LIMIT = 8;
-
-function optional<T>(read: Promise<T>): Promise<T | null> {
-  return read.catch((error: unknown) => {
-    if (
-      isAccountGone(error) ||
-      (error instanceof ApiError && error.status === 401)
-    ) {
-      throw error;
-    }
-    return null;
-  });
-}
 
 function getStartedOf(
   status: GetStartedStatus | null,
@@ -115,32 +103,32 @@ export async function answerHomeMe(
     spotlightRaw,
   ] = await Promise.all([
     checkGetStarted
-      ? optional(
+      ? optionalProfileRead(
           apiFetch('/me/get-started', {
             accessToken: viewer.accessToken,
             schema: GetStartedStatusSchema,
           }),
         )
       : Promise.resolve(null),
-    optional(
+    optionalProfileRead(
       apiFetch<Overview>('/me/overview', {
         accessToken: viewer.accessToken,
         query: { region },
       }),
     ),
-    optional(
+    optionalProfileRead(
       apiFetch<BecauseYouWatched>('/me/home/because-you-watched', {
         accessToken: viewer.accessToken,
         query: { date: apiDate(day) },
       }),
     ),
-    optional(
+    optionalProfileRead(
       apiFetch<MoreGenre>('/me/home/more-genre', {
         accessToken: viewer.accessToken,
       }),
     ),
     isIfYouLikedDay(day)
-      ? optional(
+      ? optionalProfileRead(
           apiFetch<BecauseYouWatched>('/me/home/if-you-liked', {
             accessToken: viewer.accessToken,
             query: { date: apiDate(day) },
@@ -148,7 +136,7 @@ export async function answerHomeMe(
         )
       : Promise.resolve(null),
     fetchLibraryIds(viewer.accessToken),
-    optional(
+    optionalProfileRead(
       apiFetch<SpotlightLines>('/me/home/spotlight-lines', {
         accessToken: viewer.accessToken,
       }),
@@ -183,7 +171,7 @@ export async function answerHomeMe(
   const thisWeek = thisWeekOf(overviewRaw?.comingUp ?? []).map(thisWeekItemOf);
 
   const shared = homeSources(day);
-  const ownPaths = optional(
+  const ownPaths = optionalProfileRead(
     shared.toy.then((toy) =>
       !isUnavailable(toy) && toy?.kind === 'connected-by'
         ? getOwnPaths(
@@ -254,7 +242,7 @@ export async function answerHomeMe(
   let moreGenreSummaries: Readonly<Record<number, ShowSummary>> = {};
   const moreGenreSlice = plannedMoreGenre?.items.slice(0, 20) ?? [];
   if (plannedMoreGenre?.genre && moreGenreSlice.length > 0) {
-    const rawSummaries = await optional(
+    const rawSummaries = await optionalProfileRead(
       getShowSummaries(summaryIds(moreGenreSlice.map((show) => show.id))),
     );
     if (rawSummaries && !isUnavailable(rawSummaries)) {

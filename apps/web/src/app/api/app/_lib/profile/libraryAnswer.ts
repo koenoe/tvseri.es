@@ -13,7 +13,7 @@ import {
   type TvSeries,
   type WatchingFilter,
 } from '@tvseri.es/schemas';
-import { isKnownColor } from '@tvseri.es/utils';
+import { knownColorOrEmpty } from '@tvseri.es/utils';
 import * as v from 'valibot';
 import { isAccountGone } from '@/auth/me';
 import type { ViewerContext } from '@/auth/viewerContext';
@@ -42,9 +42,6 @@ import {
   readTrendingOrNull,
   requireAppProfile,
 } from './profileUser';
-
-const safeColor = (color: string | null | undefined) =>
-  isKnownColor(color) ? color.toLowerCase() : '';
 
 function toCounts(summary: LibrarySummary['counts']) {
   return {
@@ -231,7 +228,7 @@ export async function answerProfileLibrary(
           .filter((s: TvSeries) => !known.has(s.id) && s.posterImage)
           .slice(0, 10)
           .map((s) => ({
-            backdropColor: safeColor(s.backdropColor),
+            backdropColor: knownColorOrEmpty(s.backdropColor),
             inFavourites: false,
             onWatchlist: false,
             poster: s.posterImage,
@@ -264,7 +261,7 @@ export async function answerProfileLibrary(
         const trending = (await readTrendingOrNull()) ?? [];
         suggestionsKind = 'seen';
         suggestions = trending.slice(0, 8).map((s) => ({
-          backdropColor: safeColor(s.backdropColor),
+          backdropColor: knownColorOrEmpty(s.backdropColor),
           inFavourites: false,
           onWatchlist: false,
           poster: s.posterImage,

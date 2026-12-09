@@ -14,6 +14,7 @@ export {
   hexChannels,
   hexWithAlpha,
   isKnownColor,
+  knownColorOrEmpty,
   type Rgb,
   UNKNOWN_COLOR,
 } from './color';

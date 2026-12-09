@@ -36,6 +36,13 @@ export const isKnownColor = (
 ): colour is string =>
   isHexColor(colour) && colour.toLowerCase() !== UNKNOWN_COLOR;
 
+/**
+ * A known colour in lower case, or `''` for none: for answers whose colour
+ * is a string, never null (the native apps' contract)
+ */
+export const knownColorOrEmpty = (colour: string | null | undefined): string =>
+  isKnownColor(colour) ? colour.toLowerCase() : '';
+
 /** One sRGB channel (0–255) as linear light (IEC 61966-2-1) */
 const linear = (channel: number) => {
   const value = channel / 255;

@@ -1,0 +1,512 @@
+{
+  "chips": [
+    {
+      "label": "ABC",
+      "target": {
+        "kind": "network",
+        "slug": "abc"
+      }
+    },
+    {
+      "label": "Adult Swim",
+      "target": {
+        "kind": "network",
+        "slug": "adult-swim"
+      }
+    },
+    {
+      "label": "AMC",
+      "target": {
+        "kind": "network",
+        "slug": "amc"
+      }
+    },
+    {
+      "label": "Antena 3",
+      "target": {
+        "kind": "network",
+        "slug": "antena-3"
+      }
+    },
+    {
+      "label": "Apple TV",
+      "target": {
+        "kind": "network",
+        "slug": "apple-tv"
+      }
+    },
+    {
+      "label": "ARTE",
+      "target": {
+        "kind": "network",
+        "slug": "arte"
+      }
+    },
+    {
+      "label": "BBC Four",
+      "target": {
+        "kind": "network",
+        "slug": "bbc-four"
+      }
+    },
+    {
+      "label": "BBC One",
+      "target": {
+        "kind": "network",
+        "slug": "bbc-one"
+      }
+    },
+    {
+      "label": "BBC Three",
+      "target": {
+        "kind": "network",
+        "slug": "bbc-three"
+      }
+    },
+    {
+      "label": "BBC Two",
+      "target": {
+        "kind": "network",
+        "slug": "bbc-two"
+      }
+    },
+    {
+      "label": "Canal+",
+      "target": {
+        "kind": "network",
+        "slug": "canal-plus"
+      }
+    },
+    {
+      "label": "Cartoon Network",
+      "target": {
+        "kind": "network",
+        "slug": "cartoon-network"
+      }
+    },
+    {
+      "label": "CBS",
+      "target": {
+        "kind": "network",
+        "slug": "cbs"
+      }
+    },
+    {
+      "label": "Channel 4",
+      "target": {
+        "kind": "network",
+        "slug": "channel-4"
+      }
+    },
+    {
+      "label": "Comedy Central",
+      "target": {
+        "kind": "network",
+        "slug": "comedy-central"
+      }
+    },
+    {
+      "label": "Crave",
+      "target": {
+        "kind": "network",
+        "slug": "crave"
+      }
+    },
+    {
+      "label": "Crunchyroll",
+      "target": {
+        "kind": "network",
+        "slug": "crunchyroll"
+      }
+    },
+    {
+      "label": "Das Erste",
+      "target": {
+        "kind": "network",
+        "slug": "das-erste"
+      }
+    },
+    {
+      "label": "Disney Channel",
+      "target": {
+        "kind": "network",
+        "slug": "disney-channel"
+      }
+    },
+    {
+      "label": "Disney+",
+      "target": {
+        "kind": "network",
+        "slug": "disney-plus"
+      }
+    },
+    {
+      "label": "DR1",
+      "target": {
+        "kind": "network",
+        "slug": "dr1"
+      }
+    },
+    {
+      "label": "DR2",
+      "target": {
+        "kind": "network",
+        "slug": "dr2"
+      }
+    },
+    {
+      "label": "Fox",
+      "target": {
+        "kind": "network",
+        "slug": "fox"
+      }
+    },
+    {
+      "label": "France 2",
+      "target": {
+        "kind": "network",
+        "slug": "france-2"
+      }
+    },
+    {
+      "label": "Fuji TV",
+      "target": {
+        "kind": "network",
+        "slug": "fuji-tv"
+      }
+    },
+    {
+      "label": "FX",
+      "target": {
+        "kind": "network",
+        "slug": "fx"
+      }
+    },
+    {
+      "label": "Globoplay",
+      "target": {
+        "kind": "network",
+        "slug": "globoplay"
+      }
+    },
+    {
+      "label": "HBO",
+      "target": {
+        "kind": "network",
+        "slug": "hbo"
+      }
+    },
+    {
+      "label": "History",
+      "target": {
+        "kind": "network",
+        "slug": "history"
+      }
+    },
+    {
+      "label": "Hulu",
+      "target": {
+        "kind": "network",
+        "slug": "hulu"
+      }
+    },
+    {
+      "label": "ITV1",
+      "target": {
+        "kind": "network",
+        "slug": "itv1"
+      }
+    },
+    {
+      "label": "JTBC",
+      "target": {
+        "kind": "network",
+        "slug": "jtbc"
+      }
+    },
+    {
+      "label": "KBS2",
+      "target": {
+        "kind": "network",
+        "slug": "kbs2"
+      }
+    },
+    {
+      "label": "MBC",
+      "target": {
+        "kind": "network",
+        "slug": "mbc"
+      }
+    },
+    {
+      "label": "Movistar Plus",
+      "target": {
+        "kind": "network",
+        "slug": "movistar-plus"
+      }
+    },
+    {
+      "label": "MTV",
+      "target": {
+        "kind": "network",
+        "slug": "mtv"
+      }
+    },
+    {
+      "label": "NBC",
+      "target": {
+        "kind": "network",
+        "slug": "nbc"
+      }
+    },
+    {
+      "label": "Netflix",
+      "target": {
+        "kind": "network",
+        "slug": "netflix"
+      }
+    },
+    {
+      "label": "NHK",
+      "target": {
+        "kind": "network",
+        "slug": "nhk"
+      }
+    },
+    {
+      "label": "Nickelodeon",
+      "target": {
+        "kind": "network",
+        "slug": "nickelodeon"
+      }
+    },
+    {
+      "label": "Nine Network",
+      "target": {
+        "kind": "network",
+        "slug": "nine-network"
+      }
+    },
+    {
+      "label": "Nippon TV",
+      "target": {
+        "kind": "network",
+        "slug": "nippon-tv"
+      }
+    },
+    {
+      "label": "NRK1",
+      "target": {
+        "kind": "network",
+        "slug": "nrk1"
+      }
+    },
+    {
+      "label": "Paramount+",
+      "target": {
+        "kind": "network",
+        "slug": "paramount-plus"
+      }
+    },
+    {
+      "label": "PBS",
+      "target": {
+        "kind": "network",
+        "slug": "pbs"
+      }
+    },
+    {
+      "label": "Peacock",
+      "target": {
+        "kind": "network",
+        "slug": "peacock"
+      }
+    },
+    {
+      "label": "Prime Video",
+      "target": {
+        "kind": "network",
+        "slug": "prime-video"
+      }
+    },
+    {
+      "label": "Rai 1",
+      "target": {
+        "kind": "network",
+        "slug": "rai-1"
+      }
+    },
+    {
+      "label": "RTL",
+      "target": {
+        "kind": "network",
+        "slug": "rtl"
+      }
+    },
+    {
+      "label": "SBS",
+      "target": {
+        "kind": "network",
+        "slug": "sbs"
+      }
+    },
+    {
+      "label": "Seven Network",
+      "target": {
+        "kind": "network",
+        "slug": "seven-network"
+      }
+    },
+    {
+      "label": "Showtime",
+      "target": {
+        "kind": "network",
+        "slug": "showtime"
+      }
+    },
+    {
+      "label": "Sky Atlantic",
+      "target": {
+        "kind": "network",
+        "slug": "sky-atlantic"
+      }
+    },
+    {
+      "label": "STARZ",
+      "target": {
+        "kind": "network",
+        "slug": "starz"
+      }
+    },
+    {
+      "label": "SVT1",
+      "target": {
+        "kind": "network",
+        "slug": "svt1"
+      }
+    },
+    {
+      "label": "SVT2",
+      "target": {
+        "kind": "network",
+        "slug": "svt2"
+      }
+    },
+    {
+      "label": "Syfy",
+      "target": {
+        "kind": "network",
+        "slug": "syfy"
+      }
+    },
+    {
+      "label": "TBS",
+      "target": {
+        "kind": "network",
+        "slug": "tbs"
+      }
+    },
+    {
+      "label": "Telecinco",
+      "target": {
+        "kind": "network",
+        "slug": "telecinco"
+      }
+    },
+    {
+      "label": "TF1",
+      "target": {
+        "kind": "network",
+        "slug": "tf1"
+      }
+    },
+    {
+      "label": "The CW",
+      "target": {
+        "kind": "network",
+        "slug": "the-cw"
+      }
+    },
+    {
+      "label": "TNT",
+      "target": {
+        "kind": "network",
+        "slug": "tnt"
+      }
+    },
+    {
+      "label": "TOKYO MX",
+      "target": {
+        "kind": "network",
+        "slug": "tokyo-mx"
+      }
+    },
+    {
+      "label": "TV 2",
+      "target": {
+        "kind": "network",
+        "slug": "tv-2"
+      }
+    },
+    {
+      "label": "tv asahi",
+      "target": {
+        "kind": "network",
+        "slug": "tv-asahi"
+      }
+    },
+    {
+      "label": "TV Tokyo",
+      "target": {
+        "kind": "network",
+        "slug": "tv-tokyo"
+      }
+    },
+    {
+      "label": "TV4",
+      "target": {
+        "kind": "network",
+        "slug": "tv4"
+      }
+    },
+    {
+      "label": "tvN",
+      "target": {
+        "kind": "network",
+        "slug": "tvn"
+      }
+    },
+    {
+      "label": "USA Network",
+      "target": {
+        "kind": "network",
+        "slug": "usa-network"
+      }
+    },
+    {
+      "label": "Viaplay",
+      "target": {
+        "kind": "network",
+        "slug": "viaplay"
+      }
+    },
+    {
+      "label": "ZDF",
+      "target": {
+        "kind": "network",
+        "slug": "zdf"
+      }
+    }
+  ],
+  "end": {
+    "line": "There are more ways to browse.",
+    "title": "That’s every network"
+  },
+  "failed": false,
+  "kind": "network",
+  "meta": {
+    "icon": "variantTv",
+    "text": "71 networks"
+  },
+  "title": "Networks"
+}

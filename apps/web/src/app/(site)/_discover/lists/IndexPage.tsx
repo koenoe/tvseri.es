@@ -1,19 +1,16 @@
 import { LANDING_SLUGS } from '@tvseri.es/constants';
-import { formatGrouped } from '@tvseri.es/utils';
 import type { Metadata } from 'next';
-import {
-  calendarGlyph,
-  globeGlyph,
-  languageGlyph,
-  variantTvGlyph,
-} from '@/components/ui/icon/glyphs';
-import type { Glyph } from '@/components/ui/icon/types';
+import { GLYPH_BY_NAME } from '@/components/ui/icon/glyphByName';
 import RowErrorBoundary from '@/components/ui/row/RowErrorBoundary';
 import { GHOST_LOOK } from '@/components/ui/row/RowGhosts';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
 import { countryNames } from '@/lib/discover/countryNames';
-import { INDEX_COPY, type IndexKind } from '@/lib/discover/indexCopy';
+import {
+  INDEX_COPY,
+  type IndexKind,
+  indexMeta,
+} from '@/lib/discover/indexCopy';
 import { languageName } from '@/lib/discover/languageName';
 import { decadeChips, networkChips } from '@/lib/discover/lists/indexChips';
 import { getIndexChips } from '@/lib/discover/lists/lists';
@@ -22,13 +19,6 @@ import LandingIndex, {
   LandingIndexChips,
   LandingIndexSkeleton,
 } from './LandingIndex';
-
-const INDEX_GLYPHS: Readonly<Record<IndexKind, Glyph>> = {
-  country: globeGlyph,
-  decade: calendarGlyph,
-  language: languageGlyph,
-  network: variantTvGlyph,
-};
 
 export const indexMetadata = (kind: IndexKind): Metadata => ({
   description: INDEX_COPY[kind].description,
@@ -61,7 +51,7 @@ async function Count({ kind }: Readonly<{ kind: ListKind }>) {
   if (isUnavailable(chips)) {
     return COUNT_GHOST;
   }
-  return `${formatGrouped(chips.length)} ${INDEX_COPY[kind].noun}`;
+  return indexMeta(kind, chips.length);
 }
 
 async function Chips({ kind }: Readonly<{ kind: ListKind }>) {
@@ -86,11 +76,11 @@ async function Chips({ kind }: Readonly<{ kind: ListKind }>) {
  */
 export default function IndexPage({ kind }: Readonly<{ kind: IndexKind }>) {
   const copy = INDEX_COPY[kind];
-  const glyph = INDEX_GLYPHS[kind];
+  const glyph = GLYPH_BY_NAME[copy.icon];
   const end = { line: INDEX_END_LINE, title: copy.end };
   if (kind === 'decade' || kind === 'network') {
     const chips = STATIC_CHIPS[kind]();
-    const meta = `${formatGrouped(chips.length)} ${copy.noun}`;
+    const meta = indexMeta(kind, chips.length);
     return (
       <LandingIndex end={end} meta={meta} metaGlyph={glyph} title={copy.title}>
         <LandingIndexChips chips={chips} />

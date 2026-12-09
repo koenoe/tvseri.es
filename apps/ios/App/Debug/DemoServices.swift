@@ -1,10 +1,10 @@
-#if DEBUG
+#if DEMO
 import Core
 import Foundation
 
 /// A signed-in or signed-out app with no network, for previews, screenshots
 /// and UI tests: the in-memory Keychain and a stub API answering as the
-/// contract's member. Debug builds only (`-TVSDemo signedIn|signedOut|update`).
+/// contract's member. Debug and Profile builds only (`-TVSDemo signedIn|signedOut|update`).
 enum DemoServices {
     enum Mode: String {
         case signedIn, signedOut, update
@@ -92,6 +92,12 @@ private struct DemoTransport: HTTPTransport {
             return (Data(DemoProfileData.watchProvidersUpdated.utf8), Self.response(url, 200))
         case ("POST", "/api/app/me/library/bulk"):
             return (Data(DemoProfileData.bulkResult.utf8), Self.response(url, 200))
+        case let ("POST", path) where path.hasSuffix("/marks"):
+            // No stored marks: the write fails, but late enough that the
+            // drawn mark shows first (the perf suite's mark latency), as
+            // over a real network, before it's taken back.
+            try await Task.sleep(for: .seconds(1.5))
+            return (Data(#"{"error":"Demo"}"#.utf8), Self.response(url, 503))
         default:
             return (Data(), Self.response(url, 404))
         }

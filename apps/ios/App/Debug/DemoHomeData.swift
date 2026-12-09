@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEMO
 import Foundation
 
 // The demo stack's Home: production's /api/app/home as recorded on 7 Dec

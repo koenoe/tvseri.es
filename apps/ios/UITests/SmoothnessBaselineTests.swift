@@ -1,22 +1,32 @@
 import XCTest
 
-/// Measurement only (local branch `ios/perf-baseline`, never pushed): the
-/// smoothness baseline on the owner's Duo, on the demo stack (`-TVSDemo
-/// signedOut`: stub API, real TMDB art). Every scenario measures hitches
-/// (`XCTHitchMetric`) for 3 iterations, plus the system signposts where they
-/// apply. Each logs the pose (window size) and the device's thermal state and
-/// Low Power Mode, either of which caps the frame rate.
+/// Measurement only: the smoothness baseline on the owner's Duo, on the demo
+/// stack (`-TVSDemo`: stub API, real TMDB art). Run it through the
+/// `tvseries-perf` scheme (`-only-testing:UITests/SmoothnessBaselineTests`),
+/// whose Profile configuration is Release's optimised build with the demo
+/// stack and none of Debug's recorders or console. Every
+/// scenario measures hitches (`XCTHitchMetric`) for 3 iterations, plus the
+/// system signposts where they apply and the app's own (`PerfSignposts`: a
+/// mark, a series page's content). Each logs the pose (window size) and the
+/// device's thermal state and Low Power Mode, either of which caps the
+/// frame rate.
+///
+/// Elements are reached by their frame in the window and pressed by
+/// coordinate, so a scenario never hangs on `isHittable` (the 9 Dec run
+/// held tall found the poster never hittable; why isn't known yet: each
+/// scroll step logs the tile's frame and hittability).
 ///
 /// `testF…` and `testTrace…` are manual: they run only with `PERF_MANUAL`
 /// (`TEST_RUNNER_PERF_MANUAL=1`), selected by `-only-testing`.
 final class SmoothnessBaselineTests: XCTestCase {
+    // XCTest runs both on the main thread.
     override func setUp() {
         continueAfterFailure = false
-        XCUIDevice.shared.orientation = .portrait
+        MainActor.assumeIsolated { XCUIDevice.shared.orientation = .portrait }
     }
 
     override func tearDown() {
-        XCUIDevice.shared.orientation = .portrait
+        MainActor.assumeIsolated { XCUIDevice.shared.orientation = .portrait }
     }
 
     // MARK: a. Cold launch to Home
@@ -63,8 +73,10 @@ final class SmoothnessBaselineTests: XCTestCase {
     func testB2HomeHorizontalRow() {
         let app = launchHome("b2-home-row")
         let tile = app.buttons["VisionQuest"]
-        bringIntoView(tile, in: app)
-        let row = tile.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        scrollIntoView(tile, in: app)
+        // From the window, once: the row's first drag takes the lazy tile away.
+        let frame = tile.frame
+        let row = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY))
         let left = row.withOffset(CGVector(dx: -300, dy: 0))
         measure(metrics: [XCTHitchMetric(application: app), XCTOSSignpostMetric.scrollingAndDecelerationMetric], options: manual()) {
             startMeasuring()
@@ -87,9 +99,9 @@ final class SmoothnessBaselineTests: XCTestCase {
             XCTOSSignpostMetric.navigationTransitionMetric,
             XCTOSSignpostMetric.scrollingAndDecelerationMetric,
         ], options: manual()) {
-            bringIntoView(tile, in: app)
+            scrollIntoView(tile, in: app)
             startMeasuring()
-            tile.tap()
+            press(tile)
             XCTAssertTrue(page.waitForExistence(timeout: 10))
             sleep(1)
             for _ in 0..<3 { app.windows.firstMatch.swipeUp(velocity: .fast) }
@@ -109,9 +121,9 @@ final class SmoothnessBaselineTests: XCTestCase {
         let tile = app.buttons["VisionQuest"]
         let page = app.buttons["More actions for The Bear"]
         measure(metrics: [XCTHitchMetric(application: app), XCTOSSignpostMetric.customNavigationTransitionMetric], options: manual()) {
-            bringIntoView(tile, in: app)
+            scrollIntoView(tile, in: app)
             startMeasuring()
-            tile.tap()
+            press(tile)
             XCTAssertTrue(page.waitForExistence(timeout: 10))
             sleep(1)
             edgeSwipeBack(app)
@@ -121,14 +133,76 @@ final class SmoothnessBaselineTests: XCTestCase {
         }
     }
 
+    /// Tile to wall: the app's `Series content` interval, from the page's
+    /// load to the frame that shows its wall. The first iteration is the
+    /// cold open (nothing kept on this launch), the others warm.
+    @MainActor
+    func testC3PushToContent() {
+        let app = launchHome("c3-push-to-content")
+        let tile = app.buttons["VisionQuest"]
+        let page = app.buttons["More actions for The Bear"]
+        measure(metrics: [
+            XCTOSSignpostMetric(subsystem: Self.subsystem, category: Self.category, name: "Series content"),
+            XCTHitchMetric(application: app),
+        ], options: manual()) {
+            scrollIntoView(tile, in: app)
+            startMeasuring()
+            press(tile)
+            XCTAssertTrue(page.waitForExistence(timeout: 10))
+            sleep(1)
+            stopMeasuring()
+            edgeSwipeBack(app)
+            XCTAssertTrue(page.waitForNonExistence(timeout: 5))
+            sleep(1)
+        }
+    }
+
+    // MARK: h. A mark on the wall, signed in
+
+    /// Tap to drawn: the app's `Mark` interval, from the press to the frame
+    /// that shows it. The demo's write fails 1.5 s later and the mark is
+    /// taken back, so every iteration marks the same episode.
+    @MainActor
+    func testH1MarkOnTheWall() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-TVSDemo", "signedIn"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 30))
+        sleep(4)
+        logDevice("h1-mark", app: app)
+        let tile = app.buttons["VisionQuest"]
+        scrollIntoView(tile, in: app)
+        press(tile)
+        XCTAssertTrue(app.buttons["More actions for The Bear"].waitForExistence(timeout: 10))
+        sleep(2)
+        // A pill is a toggle, not a button.
+        let pills = app.descendants(matching: .any)
+        let unwatched = pills.matching(NSPredicate(format: "label BEGINSWITH 'Mark '")).firstMatch
+        scrollIntoView(unwatched, in: app)
+        let key = unwatched.label
+        let pill = pills.matching(NSPredicate(format: "label == %@", key)).firstMatch
+        measure(metrics: [
+            XCTOSSignpostMetric(subsystem: Self.subsystem, category: Self.category, name: "Mark"),
+            XCTHitchMetric(application: app),
+        ], options: manual()) {
+            startMeasuring()
+            press(pill)
+            sleep(1)
+            stopMeasuring()
+            // Taken back once the demo's write fails.
+            XCTAssertTrue(pill.waitForExistence(timeout: 6), "\(key) never came back")
+            sleep(2)
+        }
+    }
+
     // MARK: d. Synopsis and the Remote
 
     @MainActor
     func testD1SynopsisAndRemoteSheets() {
         let app = launchHome("d1-sheets")
         let tile = app.buttons["VisionQuest"]
-        bringIntoView(tile, in: app)
-        tile.tap()
+        scrollIntoView(tile, in: app)
+        press(tile)
         let more = app.buttons["More actions for The Bear"]
         XCTAssertTrue(more.waitForExistence(timeout: 10))
         sleep(2)
@@ -169,8 +243,8 @@ final class SmoothnessBaselineTests: XCTestCase {
     func testE2RotateOnSeries() {
         let app = launchHome("e2-rotate-series")
         let tile = app.buttons["VisionQuest"]
-        bringIntoView(tile, in: app)
-        tile.tap()
+        scrollIntoView(tile, in: app)
+        press(tile)
         XCTAssertTrue(app.buttons["More actions for The Bear"].waitForExistence(timeout: 10))
         sleep(2)
         measure(metrics: [XCTHitchMetric(application: app)], options: manual()) {
@@ -250,6 +324,10 @@ final class SmoothnessBaselineTests: XCTestCase {
 
     // MARK: Helpers
 
+    /// `PerfSignposts`' log, in the app.
+    private static let subsystem = "es.tvseri.app"
+    private static let category = "Perf"
+
     @MainActor
     private func demoApp() -> XCUIApplication {
         let app = XCUIApplication()
@@ -280,12 +358,30 @@ final class SmoothnessBaselineTests: XCTestCase {
         return manual
     }
 
+    /// Brings `element` wholly into the window's middle with short held drags
+    /// (held, so no momentum carries it past), logging the frames each step.
+    /// A visible tile is the test, not `isHittable` (see the type's note).
     @MainActor
-    private func bringIntoView(_ element: XCUIElement, in app: XCUIApplication) {
-        for _ in 0..<6 where !element.isHittable {
-            app.windows.firstMatch.swipeUp()
+    private func scrollIntoView(_ element: XCUIElement, in app: XCUIApplication) {
+        XCTAssertTrue(element.waitForExistence(timeout: 10), "\(element) doesn't exist")
+        let window = app.windows.firstMatch.frame
+        let band = window.insetBy(dx: 0, dy: window.height * 0.12)
+        let grip = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5))
+        for step in 0..<12 {
+            let frame = element.frame
+            print("PERF scroll step=\(step) element=\(frame) window=\(window) hittable=\(element.isHittable)")
+            if band.minY <= frame.minY, frame.maxY <= band.maxY, !frame.isEmpty { return }
+            let distance = frame.isEmpty ? window.height * 0.35 : min(abs(frame.midY - window.midY), window.height * 0.35)
+            let up = frame.isEmpty || frame.midY > window.midY
+            grip.press(forDuration: 0.05, thenDragTo: grip.withOffset(CGVector(dx: 0, dy: up ? -distance : distance)), withVelocity: .slow, thenHoldForDuration: 0.3)
         }
-        XCTAssertTrue(element.isHittable, "\(element) never came into view")
+        XCTFail("\(element) never came wholly into view: \(element.frame) in \(window)")
+    }
+
+    /// A tap at the element's centre, which needs no hittability.
+    @MainActor
+    private func press(_ element: XCUIElement) {
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
     /// Back as the edge swipe: the vertical bar's Back has no stable label.

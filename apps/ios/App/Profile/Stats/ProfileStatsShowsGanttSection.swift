@@ -215,6 +215,12 @@ struct ProfileStatsShowsGanttSection: View {
         }
         .scrollIndicators(.hidden)
         .scrollPosition($scrollPosition)
+        // Open wide drops this scroller for the 12-month chart, and the one
+        // that comes back opens at the binding's last `scrollTo` (the opening
+        // quarter), which a drag doesn't update: hand it where this one was.
+        .onDisappear {
+            scrollPosition.scrollTo(x: CGFloat(scroll.x))
+        }
         .onScrollPhaseChange { _, phase in
             if phase == .interacting {
                 targetQuarter = nil

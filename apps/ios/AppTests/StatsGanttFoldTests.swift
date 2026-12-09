@@ -38,23 +38,34 @@ extension WindowSuites {
             let opening = min(StatsTimelineMath.quarterStartsPx(year: stats.year)[quarter], maxScroll)
             #expect(abs(scroller.contentOffset.x - opening) < 1, "opened at \(scroller.contentOffset.x), not the quarter's \(opening)")
 
+            // Where it opened, at the track's far end: a widening viewport
+            // must not pull it in on the way out.
+            let atOpening = try await Self.foldAndUnfold(window)
+            #expect(abs(atOpening.contentOffset.x - opening) < 1, "the scroller came back at \(atOpening.contentOffset.x), not the opening \(opening)")
+
             // Mid-quarter, nearer another quarter's start: the quarter switch
             // follows, the scroller stays where it was put.
             let target: CGFloat = 300
-            scroller.setContentOffset(CGPoint(x: target, y: 0), animated: false)
+            atOpening.setContentOffset(CGPoint(x: target, y: 0), animated: false)
             try await Task.sleep(for: .milliseconds(800))
-            #expect(abs(scroller.contentOffset.x - target) < 1, "moved on to \(scroller.contentOffset.x)")
+            #expect(abs(atOpening.contentOffset.x - target) < 1, "moved on to \(atOpening.contentOffset.x)")
 
+            let back = try await Self.foldAndUnfold(window)
+            #expect(abs(back.contentOffset.x - target) < 1, "the scroller came back at \(back.contentOffset.x), not \(target)")
+        }
+
+        /// Opens the window wide, where the 12-month chart replaces the
+        /// scroller, and folds it closed again: the scroller that comes back.
+        private static func foldAndUnfold(_ window: UIWindow) async throws -> UIScrollView {
             window.frame = CGRect(origin: .zero, size: SnapshotWindow.wide.size)
             window.layoutIfNeeded()
             try await Task.sleep(for: .seconds(1))
-            #expect(Self.track(in: window) == nil, "open wide still draws the phone scroller")
+            #expect(track(in: window) == nil, "open wide still draws the phone scroller")
 
             window.frame = CGRect(origin: .zero, size: SnapshotWindow.closed.size)
             window.layoutIfNeeded()
             try await Task.sleep(for: .seconds(1))
-            let back = try #require(Self.track(in: window), "no phone scroller after folding back")
-            #expect(abs(back.contentOffset.x - target) < 1, "the scroller came back at \(back.contentOffset.x), not \(target)")
+            return try #require(track(in: window), "no phone scroller after folding back")
         }
 
         /// The horizontal scroller as wide as the 53-week track.

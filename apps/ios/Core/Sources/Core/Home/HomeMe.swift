@@ -298,7 +298,7 @@ public struct HomeMe: Decodable, Sendable, Equatable {
 
 extension Screen where Value == HomeMe {
     public static func homeMe(
-        region: String = Locale.current.region?.identifier ?? "US"
+        region: String = Locale.appRegion
     ) -> Screen {
         let code = region.isEmpty ? "US" : region.uppercased()
         return Screen(

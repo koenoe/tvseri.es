@@ -512,7 +512,7 @@ struct HomeScreen: View {
     }
 
     private func openContinueRemote(_ item: HomeMe.ContinueItem, anchor: CGRect, fromContextMenu: Bool = false) {
-        let region = Locale.current.region?.identifier ?? "US"
+        let region = Locale.appRegion
         let page = SeriesPage(id: item.seriesId, region: region, model: model)
         Task { await page.load() }
         let target = HomeRemoteTarget(
@@ -550,7 +550,7 @@ struct HomeScreen: View {
     }
 
     private func openContinueHistory(_ item: HomeMe.ContinueItem, fromContextMenu: Bool = false) {
-        let region = Locale.current.region?.identifier ?? "US"
+        let region = Locale.appRegion
         let page = SeriesPage(id: item.seriesId, region: region, model: model)
         let cached = model.stored(.series(item.seriesId, region: region))
         let resolved: Series = cached ?? {
@@ -563,7 +563,7 @@ struct HomeScreen: View {
     }
 
     private func openHistoryByID(_ seriesID: Int) {
-        let region = Locale.current.region?.identifier ?? "US"
+        let region = Locale.appRegion
         let page = SeriesPage(id: seriesID, region: region, model: model)
         let resolved = model.stored(.series(seriesID, region: region)) ?? Series.placeholder(ground: "", id: seriesID)
         Task { await page.load() }

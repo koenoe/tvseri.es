@@ -5,6 +5,21 @@ import Testing
 /// The client's half of the session rules (the dashboard's `authorizedFetch`
 /// tests) and its typed answers.
 struct APIClientTests {
+    @Test func aBodyThatDoesNotEncodeIsNeverSentAsAnEmptyWrite() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let before = await h.server.apiCalls.count
+
+        await #expect(throws: APIError.unencodableBody) {
+            // JSON has no NaN.
+            _ = try await h.client.post("/api/app/series/1/marks", json: ["value": Double.nan])
+        }
+        await #expect(throws: APIError.unencodableBody) {
+            _ = try await h.client.put("/api/app/me/watch-providers", json: ["value": Double.infinity])
+        }
+        #expect(await h.server.apiCalls.count == before)
+    }
+
     @Test func concurrentUnauthorizedAnswersShareOneRefreshAndRetryWithTheNewToken() async throws {
         let h = Harness()
         // Not expired, but the API refuses it.

@@ -52,7 +52,7 @@ extension AppModel {
     @discardableResult
     public func applyMutation(
         _ id: Int,
-        region: String = Locale.current.region?.identifier ?? "US",
+        region: String = Locale.appRegion,
         mutationID: UUID = UUID(),
         newWatchedCount: Int? = nil,
         command: SeriesMarkCommand
@@ -92,7 +92,7 @@ extension AppModel {
     /// Low-level POST for one series mark command (saves the response snapshot).
     public func markSeries(
         _ id: Int,
-        region: String = Locale.current.region?.identifier ?? "US",
+        region: String = Locale.appRegion,
         command: SeriesMarkCommand
     ) async throws(LoadError) -> SeriesMe {
         do {

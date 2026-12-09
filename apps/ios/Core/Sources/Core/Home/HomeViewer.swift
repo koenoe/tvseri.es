@@ -157,7 +157,7 @@ public final class HomeViewer {
     /// Synchronously hydrates disk-cached `HomeMe` on launch when signed in so
     /// discovery filtering, Watched badges, Watchlist pills, and Spotlight
     /// lines are populated on frame 0 without shifting one frame later.
-    public func hydrateCached(model: AppModel, region: String = Locale.current.region?.identifier ?? "US") {
+    public func hydrateCached(model: AppModel, region: String = Locale.appRegion) {
         guard model.phase == .signedIn, homeMe == nil else { return }
         let screen = Screen<HomeMe>.homeMe(region: region)
         if let cached = model.stored(screen) {
@@ -167,7 +167,7 @@ public final class HomeViewer {
 
     /// Synchronously resolves cached `HomeMe` on frame 0 if present on disk,
     /// avoiding a 1-frame skeleton flash on warm launches.
-    public func resolvedHomeMe(model: AppModel, region: String = Locale.current.region?.identifier ?? "US") -> HomeMe? {
+    public func resolvedHomeMe(model: AppModel, region: String = Locale.appRegion) -> HomeMe? {
         if let homeMe { return homeMe }
         guard model.phase == .signedIn else { return nil }
         return model.stored(Screen<HomeMe>.homeMe(region: region))
@@ -263,7 +263,7 @@ public final class HomeViewer {
         }
     }
 
-    public func load(model: AppModel, region: String = Locale.current.region?.identifier ?? "US", force: Bool = false) async {
+    public func load(model: AppModel, region: String = Locale.appRegion, force: Bool = false) async {
         await load(model: model, region: region, force: force, joining: true)
     }
 
@@ -368,7 +368,7 @@ public final class HomeViewer {
     /// coming, in the region Home last loaded.
     private func scheduleReloadAfterWrite(model: AppModel) {
         pendingWriteReload?.cancel()
-        let region = lastRegion ?? Locale.current.region?.identifier ?? "US"
+        let region = lastRegion ?? Locale.appRegion
         pendingWriteReload = Task { [weak self] in
             try? await Task.sleep(for: Self.writeReloadDelay)
             guard !Task.isCancelled, let self else { return }

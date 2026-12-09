@@ -9,8 +9,6 @@ struct ThisWeekSection: View {
     var onOpenCalendar: () -> Void = {}
 
     @Environment(\.pose) private var pose
-    @Environment(\.kitWide) private var kitWide
-    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var phoneExpanded = false
 

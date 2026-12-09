@@ -27,7 +27,6 @@ struct ContinueWatchingSection: View {
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
     @Environment(\.leadingPane) private var leadingPane
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         if let getStarted {
@@ -350,7 +349,6 @@ struct ContinueWatchingGhost: View {
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
     @Environment(\.leadingPane) private var leadingPane
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let rows = kitWide ? 3 : 1

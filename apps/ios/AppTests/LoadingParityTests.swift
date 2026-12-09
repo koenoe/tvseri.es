@@ -96,6 +96,19 @@ extension WindowSuites {
             #expect(abs(real - ghost) <= FrameParity.tolerance, "\(poseName): ghost \(ghost) vs real \(real)")
         }
 
+        /// This week's tickets stack 12 apart closed, the web's phone
+        /// (`WEEK_ITEM`'s 12 inside each ticket): a second ticket adds its
+        /// own height and the gap.
+        @Test func thisWeekStacksItsTicketsTwelveApart() throws {
+            let week = HomeMe.placeholderFull.thisWeek
+            let model = DemoServices.model(.signedIn)
+            let width = 382.0
+            let one = Self.height(of: AnyView(ThisWeekSection(items: Array(week.prefix(1)))), width: width, pose: .closed, model: model)
+            let two = Self.height(of: AnyView(ThisWeekSection(items: Array(week.prefix(2)))), width: width, pose: .closed, model: model)
+            let ticket = Self.height(of: AnyView(ScheduleTicketView(item: week[1])), width: width - 2 * Spacing.page, pose: .closed, model: model)
+            #expect(abs(two - one - ticket - Spacing.s12) < 0.5, "one \(one), two \(two), ticket \(ticket)")
+        }
+
         /// A block below the screen is told it's off screen, so its pulse
         /// never runs there (`GhostPulse` starts as on screen).
         @Test func aBlockBelowTheScreenIsToldItIsOffScreen() async throws {

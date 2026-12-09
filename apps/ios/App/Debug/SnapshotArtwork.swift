@@ -70,10 +70,13 @@ enum SnapshotArtwork {
     }
 
     /// The files the screens will ask for: each picture at its slot's TMDB
-    /// size (`Picture.address`), at the simulator's scale.
-    private static func load(_ pictures: [(String, DecodeSlot)]) async {
+    /// size in every pose (`Picture.address`), at the simulator's scale.
+    static func load(_ pictures: [(String, DecodeSlot)]) async {
         let scale = UITraitCollection.current.displayScale
-        let addresses = Set(pictures.compactMap { Picture.address($0.0, slot: $0.1, displayScale: scale) })
+        let poses: [Pose] = [.closed, .tall, .wide]
+        let addresses = Set(poses.flatMap { pose in
+            pictures.compactMap { Picture.address($0.0, slot: $0.1, pose: pose, displayScale: scale) }
+        })
         await ArtworkCache.load(Array(addresses), timeout: .seconds(20))
     }
 }

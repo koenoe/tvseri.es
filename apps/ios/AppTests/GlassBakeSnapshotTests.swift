@@ -132,7 +132,7 @@ extension WindowSuites {
                 let art = CardArt(backdrop: artURL, poster: "", color: color, muted: kind == .pick)
                 let card = CardFixture(art: art, size: size, kitWide: kitWide, live: blur == nil)
                 if let blur {
-                    let address = Picture.address(art.picture, slot: .card, displayScale: displayScale)
+                    let address = Picture.address(art.picture, slot: .card, pose: Pose(pose.size), displayScale: displayScale)
                     let make = CardGlass.make(art, size: size, kitWide: kitWide, address: address, displayScale: displayScale, blur: blur)
                     _ = await GlassBake.bake(CardGlass.key(art, size: size, kitWide: kitWide, blur: blur), make: make)
                 }
@@ -149,7 +149,7 @@ extension WindowSuites {
                 if let blur {
                     let recipe = HeroShadeRecipe(.show, height: height, window: pose.size)
                     let size = HeroGlass.bakeSize(width: width, height: height, recipe: recipe)
-                    let make = HeroGlass.make(hero, recipe: recipe, width: width, addresses: HeroGlass.addresses(hero, displayScale: displayScale), displayScale: displayScale, blur: blur)
+                    let make = HeroGlass.make(hero, recipe: recipe, width: width, addresses: HeroGlass.addresses(hero, pose: Pose(pose.size), displayScale: displayScale), displayScale: displayScale, blur: blur)
                     _ = await GlassBake.bake(HeroGlass.key(hero, recipe: recipe, size: size, blur: blur), make: make)
                 }
                 let panel = PanelFixture(hero: hero, live: blur == nil)

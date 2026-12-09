@@ -20,12 +20,13 @@ struct PosterRow: View {
     let source: String
 
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.pose) private var pose
     @Environment(AppModel.self) private var model: AppModel?
-    @State private var prefetcher = ArtworkPrefetcher()
+    @State private var prefetch = RowPrefetch()
 
     var body: some View {
         let watched = model?.homeViewer.watchedIds ?? []
-        EdgeRow {
+        EdgeRow(onTilesShow: tilesShow) {
             ForEach(items) { item in
                 PosterTile(
                     id: item.id,
@@ -38,12 +39,20 @@ struct PosterRow: View {
                 )
             }
         }
-        .onAppear {
-            // The addresses the tiles will draw, at the poster slot's size.
-            let urls = items.compactMap { Picture.address($0.poster, slot: .poster, displayScale: displayScale) }
-            prefetcher.prefetch(urls, slot: .poster, displayScale: displayScale)
+        .onScrollVisibilityChange(threshold: 0.01) { shows in
+            prefetch.rowShows(shows, addresses: addresses, displayScale: displayScale)
         }
-        .onDisappear { prefetcher.stop() }
+        .onDisappear { prefetch.stop() }
+    }
+
+    private func tilesShow(_ ids: [Int]) {
+        let indices = ids.compactMap { id in items.firstIndex { $0.id == id } }
+        prefetch.tilesShow(indices, addresses: addresses, displayScale: displayScale)
+    }
+
+    /// The addresses the tiles will draw.
+    private var addresses: [URL?] {
+        items.map { Picture.address($0.poster, slot: .poster, pose: pose, displayScale: displayScale) }
     }
 }
 
@@ -61,22 +70,35 @@ struct PosterTile: View {
     var isWatched = false
 
     @Environment(\.pose) private var pose
+    @Environment(\.redactionReasons) private var redactionReasons
+    /// The poster or its placeholder art is drawn (opaque), so the shadow
+    /// shows; over the loading frame the live shadow fell on almost nothing.
+    @State private var artDrawn = false
 
     var body: some View {
         let route = SeriesRoute(id: id, source: source, color: color, hasAired: hasAired)
+        let size = CGSize(width: pose.posterWidth, height: pose.posterWidth * 3 / 2)
+        // A missing poster draws its placeholder art at once, unless the
+        // whole page is a redacted ghost.
+        let showsShadow = artDrawn || (poster.isEmpty && !redactionReasons.contains(.placeholder))
         NavigationLink(value: route) {
-            Picture(poster, .poster, radius: pose.posterRadius, title: title)
-                .frame(width: pose.posterWidth)
-                .overlay(alignment: .topLeading) {
-                    if isWatched {
-                        WatchedBadge(compact: pose.posterWidth < 120)
-                            .padding(Spacing.s8)
-                    }
+            Picture(
+                poster,
+                .poster,
+                radius: pose.posterRadius,
+                title: title,
+                onLoad: { _ in artDrawn = true },
+                onFailure: { artDrawn = true }
+            )
+            .frame(width: pose.posterWidth)
+            .overlay(alignment: .topLeading) {
+                if isWatched {
+                    WatchedBadge(compact: pose.posterWidth < 120)
+                        .padding(Spacing.s8)
                 }
-                // The web's soft tile shadow (`tile.css`: 0 10 15 −3 and
-                // 0 4 6 −4, black/10), not the deep one a few pages set.
-                .shadow(color: .black.opacity(0.1), radius: 7.5, y: 10)
-                .shadow(color: .black.opacity(0.1), radius: 3, y: 4)
+            }
+            // The web's soft tile shadow, not the deep one a few pages set.
+            .tileShadow(size: size, radius: pose.posterRadius, shows: showsShadow)
         }
         .buttonStyle(TileButton())
         .seriesZoomSource(route)

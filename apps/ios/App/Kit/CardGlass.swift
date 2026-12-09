@@ -13,10 +13,11 @@ struct CardGlass: View {
 
     @Environment(\.kitWide) private var kitWide
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.pose) private var pose
     @Environment(\.glassBlur) private var blur
 
     var body: some View {
-        let address = Picture.address(art.picture, slot: .card, displayScale: displayScale)
+        let address = Picture.address(art.picture, slot: .card, pose: pose, displayScale: displayScale)
         BakedGlassImage(
             key: Self.key(art, size: size, kitWide: kitWide, blur: blur),
             fades: address.map { !ArtworkCache.isInMemory($0, slot: .card) } ?? false,

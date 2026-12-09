@@ -47,6 +47,9 @@ struct ShellView: View {
     @State private var shellToast = ToastCenter()
     /// Settings, and a series' watch history asked for from Search.
     @State private var overlays = OverlayPresenter<ShellSheet>()
+    /// Where the viewer is in Settings, shared by its three forms so a fold
+    /// keeps it; each opening starts at the list.
+    @State private var settingsNavigation = SettingsNavigation()
     /// Watch history asked for from a Search result, waiting for Search's
     /// window to have gone.
     @State private var historyAfterSearch: SeriesOverlayTarget?
@@ -127,6 +130,7 @@ struct ShellView: View {
                                     search.close()
                                 }
                             }
+                            settingsNavigation = SettingsNavigation()
                             overlays.open(.settings)
                         }
                     )
@@ -209,7 +213,7 @@ struct ShellView: View {
         }
         .duoOverlays(overlays, toast: shellToast, trailingBarInset: tabTrailingInset) { overlay in
             switch overlay {
-            case .settings: SettingsSheet()
+            case .settings: settingsForms.sheet()
             case let .series(series): seriesForms.sheet(series)
             }
         } cardHeader: { overlay in
@@ -218,17 +222,20 @@ struct ShellView: View {
             }
         } cardBody: { overlay, maxContentHeight in
             switch overlay {
-            case .settings: SettingsSheet(onClose: { overlays.close() })
+            case .settings: settingsForms.cardBody()
             case let .series(series): seriesForms.cardBody(series, maxContentHeight: maxContentHeight)
             }
         } cardFill: { overlay, expanded in
             switch overlay {
-            case .settings: CardLiquidGlassFill()
+            case .settings: settingsForms.cardFill()
             case let .series(series): seriesForms.cardFill(series, expanded: expanded)
             }
         } panels: { overlay in
             let series: SeriesOverlay? = if case let .series(series) = overlay { series } else { nil }
-            seriesForms.panels(series, leadingBarInset: tabLeadingInset, trailingBarInset: tabTrailingInset)
+            ZStack {
+                seriesForms.panels(series, leadingBarInset: tabLeadingInset, trailingBarInset: tabTrailingInset)
+                settingsForms.panel(isOpen: overlay == .settings)
+            }
         }
         .sensoryFeedback(.selection, trigger: tab)
         .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.55), trigger: search.isOpen) { _, isOpen in isOpen }
@@ -245,7 +252,11 @@ struct ShellView: View {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
-        .task { await model.refreshScenes() }
+        .task {
+            async let scenes: Void = model.refreshScenes()
+            async let config: Void = model.refreshConfig()
+            _ = await (scenes, config)
+        }
         // Settings and Search history belong to the signed-in member: close with the session.
         .onChange(of: model.phase) { _, phase in
             search.syncAuthScope(signedIn: phase == .signedIn)
@@ -307,6 +318,15 @@ struct ShellView: View {
         .alert(Text(.accountDeletedTitle), isPresented: showsNotice) {} message: {
             Text(.accountDeletedBody)
         }
+    }
+
+    private var settingsForms: SettingsForms {
+        SettingsForms(
+            navigation: $settingsNavigation,
+            leadingBarInset: tabLeadingInset,
+            trailingBarInset: tabTrailingInset,
+            onClose: { overlays.close() }
+        )
     }
 
     private var seriesForms: SeriesOverlayForms {

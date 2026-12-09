@@ -36,7 +36,7 @@ extension WindowSuites {
             #expect(Self.hasNavigationController(try #require(window.rootViewController)))
         }
 
-        @Test(arguments: [Card.status, .cameFrom, .jump, .years])
+        @Test(arguments: [Card.settings, .status, .cameFrom, .jump, .years])
         func aCardLetsTheCardsGlassShowThrough(_ card: Card) async throws {
             let red = try await Self.redShare(try Self.view(card, asSheet: false))
             #expect(red > 0.3, "\(card) painted its own ground: \(red) of it shows the red under it")
@@ -72,7 +72,7 @@ extension WindowSuites {
             let view: AnyView
             switch card {
             case .settings:
-                view = AnyView(asSheet ? SettingsSheet() : SettingsSheet(onClose: {}))
+                view = AnyView(SettingsModal(navigation: .constant(SettingsNavigation()), split: false, onClose: {}))
             case .episode:
                 view = AnyView(EpisodeSheet(
                     series: .placeholder,

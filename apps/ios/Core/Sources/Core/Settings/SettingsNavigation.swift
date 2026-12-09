@@ -6,7 +6,7 @@ import Foundation
 /// open wide is the one pushed after folding.
 public struct SettingsNavigation: Equatable, Sendable {
     /// What fills the stacked modal, or the pane open wide.
-    public enum Page: Equatable, Sendable {
+    public enum Page: Hashable, Sendable {
         case section(SettingsSection)
         /// An acknowledgement's licence, over Acknowledgements.
         case licence(String)

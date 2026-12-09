@@ -87,7 +87,7 @@ final class LaunchTests: XCTestCase {
         shoot("settings")
 
         app.buttons["Your data"].tap()
-        app.buttons["Delete my account"].tap()
+        app.buttons["Delete account"].tap()
         let alert = app.alerts["Delete your account?"]
         XCTAssertTrue(alert.waitForExistence(timeout: 5))
         XCTAssertFalse(alert.buttons["Delete my account"].isEnabled)
@@ -112,7 +112,11 @@ final class LaunchTests: XCTestCase {
         app.buttons["You"].tap()
         app.buttons["Settings"].tap()
 
-        app.buttons["Sign out"].tap()
+        app.buttons["Sign out"].firstMatch.tap()
+        // Asks first (the Settings board).
+        let confirm = app.sheets.buttons["Sign out"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
 
         XCTAssertTrue(app.staticTexts["S04E01"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Sign in"].exists)

@@ -1,34 +1,17 @@
 import SwiftUI
 
-/// One licence's full text.
+/// One licence's full text, under its name.
 struct LicenceView: View {
     let item: Acknowledgement
-    var inCard = false
 
     var body: some View {
-        ScrollView {
+        VStack(alignment: .leading, spacing: Spacing.s24) {
+            SettingsPageHeader(title: item.name, lede: item.licence)
             Text(verbatim: item.text)
                 .font(.footnote.monospaced())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.white.opacity(0.6))
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding()
                 .textSelection(.enabled)
-        }
-        .modifier(LicenceNavChrome(inCard: inCard, title: item.name))
-    }
-}
-
-private struct LicenceNavChrome: ViewModifier {
-    let inCard: Bool
-    let title: String
-
-    func body(content: Content) -> some View {
-        if inCard {
-            content
-        } else {
-            content
-                .navigationTitle(Text(verbatim: title))
-                .toolbarTitleDisplayMode(.inline)
         }
     }
 }

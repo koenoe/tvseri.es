@@ -29,6 +29,7 @@ struct UpNextCardView: View {
         let toWatch = item.toWatch
         let watchedRatio = item.totalCount > 0 ? min(1, Double(item.seasonDone) / Double(item.totalCount)) : 0
         let cardHeight: CGFloat = kitWide ? 420 : 360
+        let art = CardArt(backdrop: item.backdrop, poster: item.poster, color: item.backdropColor)
 
         GeometryReader { cardProxy in
             let cardSize = cardProxy.size
@@ -36,7 +37,7 @@ struct UpNextCardView: View {
             ZStack(alignment: .top) {
                 NavigationLink(value: route) {
                     ZStack(alignment: .bottomLeading) {
-                        backdrop(size: cardSize)
+                        CardBackdrop(art: art, size: cardSize)
 
                         VStack(alignment: .leading, spacing: kitWide ? Spacing.s20 : Spacing.s12) {
                             TitleArt(
@@ -49,7 +50,7 @@ struct UpNextCardView: View {
 
                             ownerFactsRow
 
-                            progressBarCard(toWatch: toWatch, progress: watchedRatio, cardSize: cardSize)
+                            progressBarCard(toWatch: toWatch, progress: watchedRatio, art: art, cardSize: cardSize)
                         }
                         .padding(kitWide ? Spacing.s24 + Spacing.s4 : Spacing.s16)
                     }
@@ -82,7 +83,7 @@ struct UpNextCardView: View {
                 )
 
                 HStack(alignment: .center, spacing: Spacing.s8) {
-                    topLeftPill(cardSize: cardSize)
+                    topLeftPill(art: art, cardSize: cardSize)
                     Spacer(minLength: 0)
                     MoreCircleButton(accessibilityLabel: "More actions for \(item.title)") { frame in
                         onOpenRemote(item, frame)
@@ -138,7 +139,7 @@ struct UpNextCardView: View {
     }
 
     @ViewBuilder
-    private func topLeftPill(cardSize: CGSize) -> some View {
+    private func topLeftPill(art: CardArt, cardSize: CGSize) -> some View {
         if let allOut = item.allOutOn, RelativeDate.daysTo(airDate: allOut, now: .now) == 0 {
             HStack(spacing: Spacing.s6) {
                 GlyphIcon(glyph: .binge13, size: 12)
@@ -173,34 +174,15 @@ struct UpNextCardView: View {
                 WebBackdropGlass(
                     shape: Capsule(),
                     tintOpacity: WebGlass.pillTintOpacity,
+                    art: art,
                     cardSize: cardSize,
                     coordinateSpace: Self.cardGlassSpace
-                ) {
-                    backdrop(size: cardSize)
-                }
+                )
             }
         }
     }
 
-    private func backdrop(size: CGSize) -> some View {
-        ZStack {
-            WebGlass.cardShadeInk
-            if !item.backdrop.isEmpty {
-                Picture(item.backdrop, .hero, slot: .card)
-            } else if !item.poster.isEmpty {
-                Picture(item.poster, .hero, slot: .card)
-            } else {
-                Color(ink: item.backdropColor)
-            }
-        }
-        .frame(width: size.width, height: size.height)
-        .clipped()
-        .overlay {
-            WebCardHeroShade(size: size, kitWide: kitWide)
-        }
-    }
-
-    private func progressBarCard(toWatch: Int, progress: Double, cardSize: CGSize) -> some View {
+    private func progressBarCard(toWatch: Int, progress: Double, art: CardArt, cardSize: CGSize) -> some View {
         let barShape = RoundedRectangle(cornerRadius: 12)
         let episodeDisplayTitle = item.episodeTitle.isEmpty ? item.title : item.episodeTitle
         let airedShare = min(1, max(0, item.airedPercent / 100))
@@ -240,11 +222,10 @@ struct UpNextCardView: View {
             WebBackdropGlass(
                 shape: barShape,
                 tintOpacity: WebGlass.barTintOpacity,
+                art: art,
                 cardSize: cardSize,
                 coordinateSpace: Self.barGlassSpace
-            ) {
-                backdrop(size: cardSize)
-            }
+            )
         }
     }
 

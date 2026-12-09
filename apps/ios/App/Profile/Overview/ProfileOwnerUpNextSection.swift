@@ -97,13 +97,15 @@ struct ProfileOwnerUpNextSection: View {
             backdrop: pick.backdrop
         )
 
+        let art = CardArt(backdrop: pick.backdrop, poster: pick.poster, color: pick.backdropColor, muted: true)
+
         return GeometryReader { cardProxy in
             let cardSize = cardProxy.size
 
             ZStack(alignment: .top) {
                 NavigationLink(value: route) {
                     ZStack(alignment: .bottomLeading) {
-                        pickBackdrop(pick, size: cardSize)
+                        CardBackdrop(art: art, size: cardSize)
 
                         VStack(alignment: .leading, spacing: kitWide ? Spacing.s24 : Spacing.s12) {
                             TitleArt(
@@ -122,7 +124,7 @@ struct ProfileOwnerUpNextSection: View {
                                 }
                             }
 
-                            pickGlassBar(pick, cardSize: cardSize)
+                            pickGlassBar(pick, art: art, cardSize: cardSize)
                         }
                         .padding(kitWide ? Spacing.s32 + Spacing.s4 : Spacing.s16)
                     }
@@ -153,11 +155,10 @@ struct ProfileOwnerUpNextSection: View {
                         WebBackdropGlass(
                             shape: Capsule(),
                             tintOpacity: WebGlass.pillTintOpacity,
+                            art: art,
                             cardSize: cardSize,
                             coordinateSpace: Self.pickGlassSpace
-                        ) {
-                            pickBackdrop(pick, size: cardSize)
-                        }
+                        )
                     }
 
                     Spacer(minLength: 0)
@@ -188,25 +189,7 @@ struct ProfileOwnerUpNextSection: View {
         }
     }
 
-    private func pickBackdrop(_ pick: ProfileOverview.BorrowedPick, size: CGSize) -> some View {
-        ZStack {
-            WebGlass.cardShadeInk
-            if !pick.backdrop.isEmpty {
-                Picture(pick.backdrop, .hero, slot: .card)
-            } else if !pick.poster.isEmpty {
-                Picture(pick.poster, .hero, slot: .card)
-            } else {
-                Color(ink: pick.backdropColor)
-            }
-        }
-        .frame(width: size.width, height: size.height)
-        .overlay { Color.black.opacity(0.15) }
-        .saturation(0.7)
-        .clipped()
-        .overlay { WebCardHeroShade(size: size, kitWide: kitWide) }
-    }
-
-    private func pickGlassBar(_ pick: ProfileOverview.BorrowedPick, cardSize: CGSize) -> some View {
+    private func pickGlassBar(_ pick: ProfileOverview.BorrowedPick, art: CardArt, cardSize: CGSize) -> some View {
         let epTitle = pick.episodeTitle.isEmpty ? pick.title : pick.episodeTitle
         let countText = "Not started · \(pick.episodeCount) \(pick.episodeCount == 1 ? "episode" : "episodes")"
 
@@ -248,11 +231,10 @@ struct ProfileOwnerUpNextSection: View {
             WebBackdropGlass(
                 shape: RoundedRectangle(cornerRadius: 12),
                 tintOpacity: WebGlass.barTintOpacity,
+                art: art,
                 cardSize: cardSize,
                 coordinateSpace: Self.pickBarGlassSpace
-            ) {
-                pickBackdrop(pick, size: cardSize)
-            }
+            )
         }
     }
 }

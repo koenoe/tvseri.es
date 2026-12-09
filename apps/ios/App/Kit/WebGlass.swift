@@ -12,7 +12,11 @@ enum WebGlass {
     /// Web `GlassPill` / compact card pill: `bg-white/[0.06]`
     static let pillTintOpacity: Double = 0.06
     /// Web `GLASS`: `backdrop-blur-[12px]`
-    static let blurRadius: CGFloat = 12
+    nonisolated static let blurRadius: CGFloat = 12
+    /// `cardShadeInk` for the bakes.
+    nonisolated static var cardShadeCGColor: CGColor {
+        CGColor(srgbRed: 22 / 255, green: 27 / 255, blue: 29 / 255, alpha: 1)
+    }
 }
 
 /// Web `GLASS` surface chrome (tint + top inner sheen + top-lit specular hairline),
@@ -61,21 +65,21 @@ struct WebGlassChrome<S: InsettableShape>: View {
     }
 }
 
-/// Blurs the aligned card backdrop (`blur(radius: 12)`) behind a bar or pill inside
-/// the enclosing coordinate space and layers `WebGlassChrome` on top.
-struct WebBackdropGlass<S: InsettableShape, Backdrop: View>: View {
+/// A bar or pill of frosted glass over a card's art: the card's backdrop
+/// blurred 12 pt, baked once per picture and card size (`CardGlass`) and
+/// shown aligned to the card inside the enclosing coordinate space, under
+/// `WebGlassChrome`.
+struct WebBackdropGlass<S: InsettableShape>: View {
     let shape: S
     let tintOpacity: Double
+    let art: CardArt
     let cardSize: CGSize
     let coordinateSpace: String
-    @ViewBuilder let backdrop: () -> Backdrop
 
     var body: some View {
         GeometryReader { proxy in
             let local = proxy.frame(in: .named(coordinateSpace))
-            backdrop()
-                .frame(width: cardSize.width, height: cardSize.height)
-                .blur(radius: WebGlass.blurRadius)
+            CardGlass(art: art, size: cardSize)
                 .offset(x: -local.minX, y: -local.minY)
         }
         .background(WebGlass.cardShadeInk)
@@ -83,51 +87,39 @@ struct WebBackdropGlass<S: InsettableShape, Backdrop: View>: View {
             WebGlassChrome(shape: shape, tintOpacity: tintOpacity, includeDropShadow: false)
         }
         .clipShape(shape)
-        .shadow(color: .black.opacity(0.22), radius: 10, y: 6)
+        // The glass is opaque, so its shadow is its shape's: drawn from the
+        // shape alone rather than from the composited pane.
+        .background {
+            shape.fill(WebGlass.cardShadeInk)
+                .shadow(color: .black.opacity(0.22), radius: 10, y: 6)
+        }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 }
 
-/// Web `UpNextArt` / `HeroArt` backdrop gradient scrim (`rgb(22, 27, 29)`):
-/// shared by `UpNextCardView`, `ProfileOwnerUpNextSection`, and `ProfileVisitorWatchingNowSection`.
+/// Web `UpNextArt` / `HeroArt` backdrop gradient scrim (`rgb(22, 27, 29)`),
+/// drawn from `CardShade` like the glass bakes.
 struct WebCardHeroShade: View {
     let size: CGSize
     let kitWide: Bool
 
     var body: some View {
         let shade = WebGlass.cardShadeInk
-        if kitWide {
-            ZStack {
-                LinearGradient(
-                    stops: [
-                        .init(color: shade.opacity(0.7), location: 0),
-                        .init(color: shade.opacity(0.28), location: 0.5),
-                        .init(color: .clear, location: 1),
-                    ],
-                    startPoint: .leading,
-                    endPoint: .trailing
-                )
-                RadialGradient(
-                    stops: [
-                        .init(color: .clear, location: 0),
-                        .init(color: shade.opacity(0.7), location: 1),
-                    ],
-                    center: .center,
-                    startRadius: 80,
-                    endRadius: max(size.width, size.height) * 0.65
-                )
+        let layers = CardShade.layers(size: size, kitWide: kitWide)
+        ZStack {
+            ForEach(layers.indices, id: \.self) { index in
+                switch layers[index] {
+                case let .linear(stops, from, to):
+                    LinearGradient(stops: Self.stops(stops, shade), startPoint: from, endPoint: to)
+                case let .radial(stops, startRadius, endRadius):
+                    RadialGradient(stops: Self.stops(stops, shade), center: .center, startRadius: startRadius, endRadius: endRadius)
+                }
             }
-        } else {
-            LinearGradient(
-                stops: [
-                    .init(color: shade, location: 0),
-                    .init(color: shade.opacity(0.5), location: 0.45),
-                    .init(color: .clear, location: 1),
-                ],
-                startPoint: .bottom,
-                endPoint: .top
-            )
         }
+    }
+
+    private static func stops(_ stops: [GlassDrawing.Stop], _ shade: Color) -> [Gradient.Stop] {
+        stops.map { .init(color: shade.opacity($0.alpha), location: $0.at) }
     }
 }

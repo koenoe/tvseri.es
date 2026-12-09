@@ -286,13 +286,8 @@ struct HomeScreen: View {
         // and the feed below never shift when personal rows arrive.
         let personalLoading = signedIn && realMe == nil && !viewer.loadedOnce
         let me: HomeMe? = realMe ?? (personalLoading ? HomeMe.placeholder(for: viewer.slotHint) : nil)
-        let spotlightSlides = home.sections.first { $0.kind == .spotlight }?.items ?? []
-        let visibleSections: [Home.Section] = home.drawnSections.compactMap { section in
-            if section.kind == .spotlight { return section }
-            if section.kind == .toy, signedIn, me?.ifYouLiked != nil { return section }
-            let adapted = viewer.adapted(section, signedIn: signedIn, me: realMe)
-            return adapted.isDrawn ? adapted : nil
-        }
+        let visibleSections = home.drawnSections(for: realMe)
+        let spotlightSlides = visibleSections.first { $0.kind == .spotlight }?.items ?? []
         let topPersonalPresent = hasTopPersonal(signedIn: signedIn, me: me)
         let becauseAnchor = visibleSections.firstIndex { $0.kind == .pickOne }
             ?? visibleSections.firstIndex { $0.kind == .topPicks }

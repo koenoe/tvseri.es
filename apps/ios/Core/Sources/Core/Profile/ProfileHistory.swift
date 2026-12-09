@@ -22,6 +22,8 @@ public struct ProfileHistory: Sendable, Equatable {
         public var code: String
         public var episode: Int
         public var key: String
+        /// The minutes `runtimeText` words, 0 when unknown.
+        public var runtimeMinutes: Int
         public var runtimeText: String
         public var season: Int
         public var source: WatchRecord.Source?
@@ -40,6 +42,8 @@ public struct ProfileHistory: Sendable, Equatable {
         public var onWatchlist: Bool
         public var poster: String
         public var range: String
+        /// The row's minutes, its episodes' added up; 0 when unknown.
+        public var runtimeMinutes: Int
         public var runtimeText: String
         public var season: Int
         public var seriesId: Int
@@ -212,8 +216,8 @@ extension ProfileHistory.Row {
         row.season = all.last?.season ?? season
         // An episode's key ends in its watchedAt: one time for all is a bulk mark.
         row.bulk = Set(all.map { $0.key.split(separator: ":").last ?? "" }).count == 1
-        let minutes = (DurationFormat.parseMinutes(runtimeText) ?? 0) + (DurationFormat.parseMinutes(rest.runtimeText) ?? 0)
-        row.runtimeText = minutes > 0 ? DurationFormat.minutes(minutes) : ""
+        row.runtimeMinutes = all.reduce(0) { $0 + $1.runtimeMinutes }
+        row.runtimeText = row.runtimeMinutes > 0 ? DurationFormat.minutes(row.runtimeMinutes) : ""
         if source != rest.source {
             // Mixed sources: no head tag, each line its own (`runTags`).
             row.source = nil

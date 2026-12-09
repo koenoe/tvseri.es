@@ -233,7 +233,6 @@ struct ProfileStatsShowsGanttSection: View {
             if viewportWidth > 0 {
                 phonePinnedOverlay(
                     visible: visible,
-                    spanTextBySeriesID: prepared.spanTextBySeriesID,
                     rowHeight: rowHeight,
                     viewportWidth: viewportWidth,
                     maxScroll: maxScroll
@@ -257,7 +256,6 @@ struct ProfileStatsShowsGanttSection: View {
     /// pointers aligned 1:1 with the scrolling 53-week rows underneath.
     private func phonePinnedOverlay(
         visible: [ProfileStats.ShowRow],
-        spanTextBySeriesID: [Int: String],
         rowHeight: CGFloat,
         viewportWidth: CGFloat,
         maxScroll: CGFloat
@@ -300,7 +298,7 @@ struct ProfileStatsShowsGanttSection: View {
                     let endWeek = max(startWeek + 1, min(StatsTimelineMath.weeksCount, row.lastWeek))
                     let offLeft = fromWeek >= Double(endWeek)
                     let offRight = toWeek <= Double(startWeek)
-                    let spanText = spanTextBySeriesID[row.seriesId] ?? ""
+                    let spanText = row.months
 
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: Spacing.s8) {
@@ -510,7 +508,6 @@ private nonisolated struct TimelinePreparedData: Equatable, Sendable {
     let wideTopRows: [ProfileStats.ShowRow]
     let monthTicks: [StatsTimelineMath.MonthTick]
     let startsPx: [Double]
-    let spanTextBySeriesID: [Int: String]
 
     init(
         shows: ProfileStats.Shows,
@@ -541,16 +538,6 @@ private nonisolated struct TimelinePreparedData: Equatable, Sendable {
         self.startsPx = [0, 3, 6, 9].map { monthIndex in
             monthIndex == 0 ? 0 : ticks[monthIndex].fraction * StatsTimelineMath.phoneTrackWidth
         }
-        var spans: [Int: String] = [:]
-        spans.reserveCapacity(shows.items.count)
-        for row in shows.items {
-            spans[row.seriesId] = StatsTimelineMath.monthSpan(
-                firstWeek: row.firstWeek,
-                lastWeek: row.lastWeek,
-                year: year
-            )
-        }
-        self.spanTextBySeriesID = spans
     }
 }
 

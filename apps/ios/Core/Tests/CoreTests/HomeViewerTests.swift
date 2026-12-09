@@ -9,8 +9,7 @@ struct HomeViewerTests {
         hiddenIds: [Int],
         watchlistIds: [Int] = [],
         watchedIds: [Int] = [],
-        startedIds: [Int]? = [],
-        versusLine: String? = "Pick your vibe"
+        startedIds: [Int]? = []
     ) -> Data {
         let hidden = hiddenIds.map(String.init).joined(separator: ",")
         let watchlist = watchlistIds.map(String.init).joined(separator: ",")
@@ -19,7 +18,6 @@ struct HomeViewerTests {
             let joined = ids.map(String.init).joined(separator: ",")
             return #""startedIds": [\#(joined)],"#
         } ?? ""
-        let versus = versusLine.map { #""\#($0)""# } ?? "null"
         return Data("""
         {
           "continueWatching": {
@@ -32,6 +30,7 @@ struct HomeViewerTests {
                 "code": "S01E05",
                 "episode": 5,
                 "episodeTitle": "Sheridan",
+                "facts": [],
                 "lastWatchedAt": 1700000000000,
                 "logo": "",
                 "logoRatio": null,
@@ -53,7 +52,6 @@ struct HomeViewerTests {
           "spotlightLines": { "136315": "Season 1 · Episode 5 next" },
           \(startedField)
           "thisWeek": [],
-          "versusLine": \(versus),
           "watchedIds": [\(watched)],
           "watchlistIds": [\(watchlist)]
         }
@@ -87,33 +85,36 @@ struct HomeViewerTests {
         #expect(!coldViewer.isTrackedHint(42))
     }
 
-    @Test func adaptedFiltersHiddenDiscoveryItemsAndAllowsEmptySection() async throws {
-        let h = Harness()
-        try await h.signIn()
+    @Test func homeDrawsTheViewersPlannedSectionsAndSharedOnlyWhereTheirsFailed() throws {
         let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/signed-out.json"))
-        guard let topPicks = home.sections.first(where: { $0.kind == .topPicks }),
-              let first = topPicks.items.first else {
-            Issue.record("Home fixture must include topPicks")
-            return
+        let shared = try #require(home.sections.first { $0.kind == .topPicks })
+        let me = try Fixture.decode(HomeMe.self, "app/home-me/member.json") { object in
+            var sections = object["sections"] as? [[String: Any]] ?? []
+            // The viewer's plan emptied Hidden gems (left out) and failed to
+            // read Top Picks; its Pick one is its own.
+            sections.removeAll { $0["kind"] as? String == "hidden-gems" }
+            for index in sections.indices where sections[index]["kind"] as? String == "top-picks" {
+                sections[index]["failed"] = true
+                sections[index]["items"] = [] as [Any]
+            }
+            for index in sections.indices where sections[index]["kind"] as? String == "pick-one" {
+                var items = sections[index]["items"] as? [[String: Any]] ?? []
+                items[0]["id"] = 4242
+                sections[index]["items"] = items
+            }
+            object["sections"] = sections
         }
 
-        // Hide just the first item via watchedIds -> it is filtered out of topPicks.
-        let partialBody = sampleHomeMeJSON(hiddenIds: [first.id], watchedIds: [first.id])
-        await h.server.answerAPI { _ in (200, [:], partialBody) }
-        let model = h.model()
-        await model.homeViewer.load(model: model, region: "GB")
+        let drawn = home.sections(for: me)
 
-        let partial = model.homeViewer.adapted(topPicks, signedIn: true, me: model.homeViewer.homeMe)
-        #expect(!partial.items.contains(where: { $0.id == first.id }))
-        #expect(partial.items.count == topPicks.items.count - 1)
-
-        // Hide EVERY item -> section returns empty items so Home hides the emptied section cleanly.
-        let allHiddenBody = sampleHomeMeJSON(hiddenIds: topPicks.items.map(\.id), watchedIds: topPicks.items.map(\.id))
-        await h.server.answerAPI { _ in (200, [:], allHiddenBody) }
-        await model.homeViewer.load(model: model, region: "GB")
-
-        let emptied = model.homeViewer.adapted(topPicks, signedIn: true, me: model.homeViewer.homeMe)
-        #expect(emptied.items.isEmpty)
+        #expect(drawn.map(\.kind) == [.spotlight, .topPicks, .pickOne, .feature, .newThisWeek, .premieres])
+        #expect(drawn.first { $0.kind == .topPicks } == shared)
+        #expect(drawn.first { $0.kind == .pickOne }?.items.first?.id == 4242)
+        // Signed out, or a plan that didn't decode: `/home`'s own.
+        #expect(home.sections(for: nil) == home.sections)
+        var unread = me
+        unread.sections = nil
+        #expect(home.sections(for: unread) == home.sections)
     }
 
     @Test func failedHomeMeLoadSetsPersonalFailedWithoutCachedData() async throws {
@@ -219,68 +220,39 @@ struct HomeViewerTests {
         #expect(!model.homeViewer.watchedIds.contains(136315))
     }
 
-    @Test func adaptedPickOneUsesBackfilledHomeMePickOneAndFiltersLiveProgress() async throws {
+    @Test func aWriteOnASeriesAPlannedRowDrawsReadsTheViewersSectionsAgain() async throws {
         let h = Harness()
         try await h.signIn()
-        let personalTilesJSON = (1...7).map { id in
-            """
-            {"airDate":"","backdrop":"","color":"","facts":["2024","1 season","Drama"],"id":\(500 + id),"label":"","line":"Ended: 1 season","logo":"","poster":"https://image.tmdb.org/t/p/w300_and_h450_bestv2/p\(id).jpg","title":"Pick \(id)"}
-            """
-        }.joined(separator: ",")
-        let homeMeBody = Data("""
-        {
-          "becauseYouWatched": null,
-          "connectedBy": null,
-          "continueWatching": null,
-          "day": "2026-12-08",
-          "getStarted": null,
-          "hiddenIds": [136315],
-          "ifYouLiked": null,
-          "inProgressIds": [],
-          "moreGenre": null,
-          "pickOne": [\(personalTilesJSON)],
-          "spotlightLines": {},
-          "thisWeek": [],
-          "versusLine": null,
-          "watchedIds": [136315],
-          "watchlistIds": []
+        let planned = try Fixture.data("app/home-me/member.json") { object in
+            var sections = object["sections"] as? [[String: Any]] ?? []
+            for index in sections.indices where sections[index]["kind"] as? String == "top-picks" {
+                var items = sections[index]["items"] as? [[String: Any]] ?? []
+                items[0]["id"] = 136_315
+                sections[index]["items"] = items
+            }
+            object["sections"] = sections
         }
-        """.utf8)
+        let reads = Mutex(0)
+        let marked = try Contract.data("app/series-marks/mark-episodes.json")
         await h.server.answerAPI { request in
             switch request.url?.path() {
-            case "/api/app/home/me": return (200, [:], homeMeBody)
+            case "/api/app/home/me":
+                reads.withLock { $0 += 1 }
+                return (200, [:], planned)
+            case "/api/app/series/136315/marks": return (200, [:], marked)
             default: return (404, [:], Data())
             }
         }
-
         let model = h.model()
+        model.homeViewer.writeReloadDelay = .zero
         await model.homeViewer.load(model: model, region: "GB")
+        #expect(reads.withLock { $0 } == 1)
 
-        let sectionJSON = Data("""
-        {
-          "failed": false,
-          "items": [
-            {"airDate":"","backdrop":"","color":"","facts":[],"id":136315,"label":"","line":"","logo":"","poster":"","title":"Severance"}
-          ],
-          "kind": "pick-one",
-          "subtitle": "",
-          "title": "Can’t decide? Let us pick"
-        }
-        """.utf8)
-        let section = try JSONDecoder().decode(Home.Section.self, from: sectionJSON)
-        let adapted = model.homeViewer.adapted(section, signedIn: true, me: model.homeViewer.homeMe)
-        #expect(adapted.items.map(\.id) == Array(501...507))
+        // Watchlisted from Top Picks: the server leaves it out and refills the row.
+        _ = await model.seriesStore.press(136_315, MarkPlan(commands: [.setInList(list: .watchlist, value: true)]))
+        await model.homeViewer.writeReloadFinished()
 
-        // A whole-series mark in flight removes only the newly watched series without depleting the rest.
-        let gate = ManualGate()
-        await h.server.onAPIPath { path in
-            if path == "/api/app/series/503/marks" { await gate.wait() }
-        }
-        let press = Task { await model.seriesStore.press(503, MarkPlan(commands: [.markScope(seasonNumber: nil, when: .now)])) }
-        await gate.waitUntilEntered()
-        defer { Task { await gate.release(); _ = await press.value } }
-        let afterWatch = model.homeViewer.adapted(section, signedIn: true, me: model.homeViewer.homeMe)
-        #expect(afterWatch.items.map(\.id) == [501, 502, 504, 505, 506, 507])
+        #expect(reads.withLock { $0 } == 2)
     }
 
     @Test func promptSuppressionFollowsLibraryHintTrackedAndAnsweredStateAcrossReloads() async throws {

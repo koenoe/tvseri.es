@@ -365,7 +365,7 @@ struct IfYouLikedCard: View {
 
                         if !data.source.meta.isEmpty {
                             let items = data.source.meta.map { fact in
-                                MetaItem(text: fact.text, glyph: HeroFact(kind: fact.kind, text: fact.text).glyph)
+                                MetaItem(text: fact.text, glyph: fact.icon.glyph)
                             }
                             MetaRow(items: items)
                                 .frame(width: posterWidth, alignment: .leading)

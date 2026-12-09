@@ -1841,6 +1841,10 @@ extension WindowSuites {
               "code": "S02E08",
               "episode": 8,
               "episodeTitle": "Episode 8",
+              "facts": [
+                { "highlight": false, "icon": "clock", "kind": "runtime", "text": "59m", "wideOnly": false },
+                { "highlight": false, "icon": "calendar", "kind": "next", "text": "Next season TBA", "wideOnly": false }
+              ],
               "isLatest": false,
               "lastWatchedAt": 1733616000000,
               "lastWatchedCode": "S02E07",

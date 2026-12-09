@@ -32,11 +32,12 @@ extension SeriesMutations {
         }
     }
 
-    /// The card the server's Up next answers for it: its progress, the art its own.
-    public static func placing(_ upNext: UpNext, on item: HomeMe.ContinueItem) -> HomeMe.ContinueItem {
+    /// The card the server's Up next answers for it: its progress and facts
+    /// line, the art its own.
+    public static func placing(_ upNext: UpNext, facts: [UpNextFact]?, on item: HomeMe.ContinueItem) -> HomeMe.ContinueItem {
         var card = item
+        if let facts { card.facts = facts }
         let done = upNext.seasonDone ?? upNext.seasonWatched
-        card.airDate = upNext.airDate ?? ""
         card.airedCount = done
         card.allOutOn = upNext.allOutOn
         card.code = upNext.code
@@ -44,16 +45,11 @@ extension SeriesMutations {
         card.episodeTitle = upNext.episodeTitle ?? ""
         card.hasMoreAiredSeasons = (upNext.allOutSeasons ?? []).contains { $0 > upNext.season }
             || (upNext.nextToAir.map { $0.season > upNext.season } ?? false)
-        card.isLatest = upNext.isLatest
         card.lastWatchedAt = upNext.lastWatchedAt
         card.lastWatchedCode = upNext.lastWatchedCode
-        card.nextAirDate = upNext.nextToAir?.airDate ?? ""
-        card.nextSeasonTba = upNext.nextSeasonTba
-        card.nextToAir = upNext.nextToAir.map { .init(airDate: $0.airDate, episode: $0.episode, season: $0.season) }
         card.runtime = upNext.runtime ?? 0
         card.season = upNext.season
         card.seasonDone = done
-        card.seasonFinale = upNext.seasonFinale
         card.timeLeftMinutes = upNext.timeLeftMinutes.map { Int($0) }
         card.totalCount = upNext.seasonTotal
         card.toWatch = upNext.toWatch
@@ -96,7 +92,6 @@ extension SeriesMutations {
         item.episode += count
         item.code = Episode.Ref.formatCode(season: item.season, episode: item.episode)
         item.episodeTitle = "Episode \(item.episode)"
-        item.isLatest = false
         return item
     }
 }

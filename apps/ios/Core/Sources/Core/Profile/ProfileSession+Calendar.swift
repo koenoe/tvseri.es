@@ -4,6 +4,7 @@ extension ProfileSession {
     // MARK: - Calendar
 
     public func loadCalendar(model: AppModel, force: Bool = false, joining: Bool = true) async {
+        guard !isUnnamed else { return }
         boundModel = model
         if calendar == nil, let cached = model.stored(.profileCalendar(username: username)) {
             applyCalendar(cached)

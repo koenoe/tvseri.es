@@ -4,6 +4,7 @@ extension ProfileSession {
     // MARK: - Circle & Social
 
     public func loadCircle(model: AppModel, force: Bool = false, joining: Bool = true) async {
+        guard !isUnnamed else { return }
         boundModel = model
         if circle == nil, let cached = model.stored(.profileCircle(username: username)) {
             circle = cached

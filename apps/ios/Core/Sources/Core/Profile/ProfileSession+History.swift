@@ -11,6 +11,7 @@ extension ProfileSession {
         clearMonth: Bool = false,
         joining: Bool = true
     ) async {
+        guard !isUnnamed else { return }
         boundModel = model
         if clearSource {
             historyFrom = nil

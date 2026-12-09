@@ -70,10 +70,6 @@ struct LibraryListFilterSheet: View {
     }
 
     private func reset() {
-        session.libraryFilter = nil
-        session.libraryQuery = ""
-        Task {
-            await session.loadLibrary(model: model, q: "", clearFilter: true, clearLetter: true)
-        }
+        Task { await session.resetLibraryFilters(model: model) }
     }
 }

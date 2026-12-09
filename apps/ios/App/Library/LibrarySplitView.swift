@@ -48,8 +48,10 @@ struct LibrarySplitView: View {
                     }
                 }
             }
-            // Held tall, the menu covers about 60% of the page, as Mail's.
-            .navigationSplitViewColumnWidth(layout == .slideOver ? 400 : 431)
+            // Held tall, the menu covers about 60% of the page, as Mail's;
+            // open wide it fills the left display up to the fold. The
+            // balanced style ignores a single width, so it gets all three.
+            .navigationSplitViewColumnWidth(min: sidebarWidth(layout), ideal: sidebarWidth(layout), max: sidebarWidth(layout))
             .modifier(LibrarySidebarToggle(shown: layout == .slideOver))
         } detail: {
             NavigationStack(path: $navigation.path) {
@@ -81,6 +83,10 @@ struct LibrarySplitView: View {
         .onChange(of: model.profileStore.bulkGeneration) { _, _ in
             Task { await session.loadOverview(model: model, force: true) }
         }
+    }
+
+    private func sidebarWidth(_ layout: LibraryNavigation.Layout) -> CGFloat {
+        layout == .slideOver ? 400 : 431
     }
 
     static func layout(for pose: Pose) -> LibraryNavigation.Layout {

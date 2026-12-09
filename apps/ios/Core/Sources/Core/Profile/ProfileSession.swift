@@ -107,6 +107,10 @@ public final class ProfileSession {
 
     // MARK: - Synchronous Frame-0 Hydration
 
+    /// A session made before the member is known (the Library's first
+    /// frame): its pages draw their placeholder answers and it reads nothing.
+    public var isUnnamed: Bool { username.isEmpty }
+
     public func hydrateCached(model: AppModel) {
         for section in [ProfileSection.overview, .library, .calendar, .history, .circle, .stats] {
             hydrateSection(section, model: model)
@@ -205,6 +209,7 @@ public final class ProfileSession {
 
     /// `joining: false` after a write: a read already in flight may predate it.
     public func loadOverview(model: AppModel, force: Bool = false, joining: Bool = true) async {
+        guard !isUnnamed else { return }
         boundModel = model
         if overview == nil, let cached = model.stored(.profileOverview(username: username, region: region)) {
             overview = cached

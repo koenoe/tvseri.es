@@ -10,6 +10,12 @@ import SwiftUI
 ///   for the whole Library, as the member profile shell has its own;
 /// - `LibraryNavigation`: `select(_:)` to go to another destination (Calendar's
 ///   "History" link, say) and `push(_:)` for a route over the page.
+///
+/// Until the member is known the session is unnamed (`isUnnamed`): its loads
+/// return at once, so a page draws its placeholder answer, never a failure.
+/// A page's controls go in one system `ToolbarItemGroup` on the page (Filter,
+/// and Select where it has one); Filter opens the shared `LibraryFilterSheet`
+/// with the page's own sections, hosted by `ProfilePresenter` as an overlay.
 struct LibraryDestinationView: View {
     let destination: LibraryDestination
     let session: ProfileSession

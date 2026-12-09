@@ -4,6 +4,7 @@ extension ProfileSession {
     // MARK: - Stats
 
     public func loadStats(year: Int? = nil, model: AppModel, force: Bool = false, joining: Bool = true) async {
+        guard !isUnnamed else { return }
         boundModel = model
         let targetYear = year ?? selectedStatsYear
         selectedStatsYear = targetYear

@@ -18,6 +18,68 @@ struct ProfileSessionTests {
         try JSONSerialization.data(withJSONObject: object)
     }
 
+    // MARK: - Before the member is known
+
+    /// The Library draws its pages on an unnamed session until `me` lands:
+    /// it reads nothing (no `/u//…`), so no page shows a failed state.
+    @Test func anUnnamedSessionReadsNothing() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let model = h.model()
+        let paths = Mutex([String]())
+        await h.server.answerAPI { request in
+            paths.withLock { $0.append(request.url?.path() ?? "") }
+            return (404, [:], Data())
+        }
+
+        let session = ProfileSession(username: "", region: "GB")
+        #expect(session.isUnnamed)
+        await session.loadOverview(model: model)
+        await session.loadLibrary(model: model, shelf: .watching)
+        await session.selectShelf(.finished, model: model)
+        await session.loadCalendar(model: model)
+        await session.loadHistory(model: model)
+        await session.loadCircle(model: model)
+        await session.loadStats(model: model)
+
+        #expect(paths.withLock { $0 }.filter { $0.contains("/u/") }.isEmpty)
+        #expect(session.overviewError == nil)
+        #expect(session.libraryError == nil)
+    }
+
+    /// The Library's Filter sheet: Reset puts the shelf back as it opens,
+    /// on the same shelf, and reads it without a status, sort or query.
+    @Test func resetPutsTheShelfBackAsItOpens() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let model = h.model()
+        let answer = try Contract.data("app/profile-library/owner.json")
+        let queries = Mutex([String]())
+        await h.server.answerAPI { request in
+            guard request.url?.path() == "/api/app/u/alex/library" else { return (404, [:], Data()) }
+            queries.withLock { $0.append(request.url?.query() ?? "") }
+            return (200, [:], answer)
+        }
+
+        let session = ProfileSession(username: "alex", region: "GB")
+        await session.selectShelf(.watching, model: model)
+        await session.loadLibrary(model: model, filter: .snoozed, sort: "az", q: "bear")
+        #expect(session.libraryFilter == .snoozed)
+        #expect(session.librarySort == "az")
+        #expect(session.libraryQuery == "bear")
+
+        await session.resetLibraryFilters(model: model)
+        #expect(session.libraryShelf == .watching)
+        #expect(session.libraryFilter == nil)
+        #expect(session.librarySort == nil)
+        #expect(session.libraryQuery.isEmpty)
+        let last = try #require(queries.withLock { $0.last })
+        #expect(last.contains("shelf=watching"))
+        #expect(!last.contains("filter="))
+        #expect(!last.contains("sort="))
+        #expect(!last.contains("q="))
+    }
+
     // MARK: - History pages
 
     @Test func aDaySplitByThePageBoundaryBecomesOneRowWithBothHalves() async throws {

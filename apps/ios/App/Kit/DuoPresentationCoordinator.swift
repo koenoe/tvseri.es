@@ -263,10 +263,9 @@ final class DuoPresentationCoordinator<Target: Identifiable & Equatable> {
                 cardTarget = nil
                 panelTarget = nil
                 scheduleHandoff(after: timing.handoffDelay)
-            } else if pendingTarget != nil {
-                pendingTarget = mapped
-                scheduleHandoff(after: timing.handoffDelay)
             } else {
+                // `cancelTasks()` above dropped any handoff in flight, so
+                // whatever was pending presents in the page now.
                 presentInPage(mapped, on: destination)
             }
         }

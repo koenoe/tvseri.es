@@ -49,6 +49,38 @@ extension WindowSuites {
             }
         }
 
+        /// Held tall, the menu opened as soon as the page appears stays open:
+        /// nothing puts the pose's form back behind the viewer (9 Dec: a
+        /// re-adopt a beat after appearing closed it again).
+        @Test func heldTallOpeningTheMenuStraightAfterAppearingKeepsItOpen() async throws {
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            let navigation = LibraryNavigation(selection: .watching)
+            let window = try SnapshotWindow.show(LibraryRoot(navigation: navigation).environment(model), in: SnapshotWindow.tall)
+            defer { window.isHidden = true }
+            #expect(await SnapshotWindow.frames { navigation.layout == .slideOver })
+            navigation.columnVisibility = .all
+            await SnapshotWindow.frames(60)
+            #expect(navigation.isMenuOverPage)
+        }
+
+        /// Unfolding from closed to held tall shows the page with the menu
+        /// put away: the split view's compact-to-regular change writes
+        /// nothing that opens it.
+        @Test func unfoldingToHeldTallKeepsTheMenuPutAway() async throws {
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            let navigation = LibraryNavigation(selection: .upNext)
+            let window = try SnapshotWindow.show(LibraryRoot(navigation: navigation).environment(model), in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+            #expect(await SnapshotWindow.frames { navigation.layout == .collapsed })
+            window.frame = CGRect(origin: .zero, size: SnapshotWindow.tall.size)
+            #expect(await SnapshotWindow.frames { navigation.layout == .slideOver })
+            await SnapshotWindow.frames(60)
+            #expect(navigation.columnVisibility == .detailOnly)
+            #expect(!navigation.isMenuOverPage)
+        }
+
         /// Held tall, the system's toggle slides the menu over the page.
         @Test func heldTallTheMenuSlidesOverThePage() async throws {
             let model = DemoServices.model(.signedIn)

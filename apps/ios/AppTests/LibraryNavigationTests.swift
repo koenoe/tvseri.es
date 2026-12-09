@@ -75,6 +75,52 @@ struct LibraryNavigationTests {
         #expect(navigation.shown == .upNext)
     }
 
+    /// The split view reads the pose its body measured, before `adopt`
+    /// runs: held tall its first frame already has the menu put away.
+    @Test func theFirstFrameFollowsTheMeasuredPoseBeforeAdopting() {
+        let navigation = LibraryNavigation()
+        #expect(navigation.visibility(in: .slideOver) == .detailOnly)
+        #expect(navigation.visibility(in: .sideBySide) == .all)
+        #expect(navigation.visibility(in: .collapsed) == .all)
+    }
+
+    /// Open wide and closed the visibility is fixed: the split view's own
+    /// writes there (a collapse, a size-class change settling) change
+    /// nothing, and carry nothing into held tall.
+    @Test func openWideAndClosedTheSplitViewsWritesChangeNothing() {
+        let navigation = LibraryNavigation()
+        navigation.adopt(.sideBySide)
+        navigation.setVisibility(.detailOnly, in: .sideBySide)
+        #expect(navigation.columnVisibility == .all)
+        navigation.adopt(.collapsed)
+        navigation.setVisibility(.automatic, in: .collapsed)
+        navigation.setVisibility(.all, in: .collapsed)
+        #expect(navigation.columnVisibility == .all)
+        navigation.adopt(.slideOver)
+        #expect(navigation.columnVisibility == .detailOnly)
+        // Held tall, the style's own default is the page, never the menu.
+        navigation.setVisibility(.automatic, in: .slideOver)
+        #expect(!navigation.isMenuOverPage)
+        navigation.setVisibility(.doubleColumn, in: .slideOver)
+        #expect(navigation.isMenuOverPage)
+        navigation.setVisibility(.automatic, in: .slideOver)
+        #expect(!navigation.isMenuOverPage)
+    }
+
+    /// The viewer opens the menu as the page appears: the pose adopted
+    /// again (the same pose) keeps it open; a turn puts it away.
+    @Test func openingTheMenuStraightAfterAppearingKeepsItOpen() {
+        let navigation = LibraryNavigation()
+        navigation.adopt(.slideOver)
+        navigation.setVisibility(.all, in: .slideOver)
+        navigation.adopt(.slideOver)
+        #expect(navigation.isMenuOverPage)
+        #expect(navigation.visibility(in: .slideOver) == .all)
+        navigation.adopt(.sideBySide)
+        navigation.adopt(.slideOver)
+        #expect(!navigation.isMenuOverPage)
+    }
+
     @Test func heldTallTheToggleSlidesTheMenuOverAndAChoiceClosesIt() {
         let navigation = LibraryNavigation()
         navigation.adopt(.slideOver)

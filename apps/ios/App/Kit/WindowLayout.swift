@@ -65,7 +65,11 @@ extension View {
 }
 
 private struct WindowLayoutReader: ViewModifier {
-    @State private var layout = WindowLayout()
+    /// Nil until the window is measured: the content mounts with the real
+    /// pose, never a guessed closed one corrected a frame later (9 Dec: the
+    /// Library's split view mounted collapsed held tall, and its compact to
+    /// regular change could leave the menu open over the page).
+    @State private var layout: WindowLayout?
 
     func body(content: Content) -> some View {
         Color.clear
@@ -82,12 +86,18 @@ private struct WindowLayoutReader: ViewModifier {
                 return WindowLayout(size: proxy.size, insets: proxy.safeAreaInsets, foldBand: band)
             } action: { layout = $0 }
             .overlay {
-                content
-                    .environment(\.pose, layout.pose)
-                    .environment(\.kitWide, layout.wide)
-                    .environment(\.leadingPane, layout.leadingPane)
-                    .environment(\.windowSize, layout.size)
-                    .environment(\.windowSafeTop, layout.safeTop)
+                if let layout {
+                    measured(content, layout)
+                }
             }
+    }
+
+    private func measured(_ content: Content, _ layout: WindowLayout) -> some View {
+        content
+            .environment(\.pose, layout.pose)
+            .environment(\.kitWide, layout.wide)
+            .environment(\.leadingPane, layout.leadingPane)
+            .environment(\.windowSize, layout.size)
+            .environment(\.windowSafeTop, layout.safeTop)
     }
 }

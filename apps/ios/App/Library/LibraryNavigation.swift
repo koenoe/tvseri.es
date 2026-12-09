@@ -23,8 +23,10 @@ final class LibraryNavigation {
     private(set) var layout = Layout.sideBySide
     /// Collapsed: the root list or the chosen page.
     var compactColumn = NavigationSplitViewColumn.sidebar
-    /// Held tall the system's sidebar toggle sets this; open wide it's `.all`.
-    var columnVisibility = NavigationSplitViewVisibility.all
+    /// Held tall, whether the menu is slid over the page: only the viewer
+    /// opens it (the system's toggle or its edge swipe); a pose change and
+    /// a choice put it away.
+    private(set) var menuOverPage = false
     /// Series and members pushed over the destination.
     var path = NavigationPath()
     /// Open wide, the sidebar went back from a page's panel to the menu.
@@ -54,7 +56,7 @@ final class LibraryNavigation {
     /// A pick in the sidebar's panel: held tall the sidebar slides away to
     /// show it, as a menu choice does; open wide it stays beside the page.
     func panelPicked() {
-        if layout == .slideOver { columnVisibility = .detailOnly }
+        if layout == .slideOver { menuOverPage = false }
     }
 
     static func hasPanel(_ destination: LibraryDestination) -> Bool {
@@ -67,16 +69,38 @@ final class LibraryNavigation {
     }
 
     /// Whether the menu slides over the page now (held tall, toggled open).
-    var isMenuOverPage: Bool { layout == .slideOver && columnVisibility != .detailOnly }
+    var isMenuOverPage: Bool { layout == .slideOver && menuOverPage }
+
+    /// The split view's visibility for `layout`, the pose the body reads:
+    /// a function of the pose and the viewer's choice, so the first frame
+    /// is right before any `adopt`. Held tall the page shows with the menu
+    /// put away until the viewer opens it; open wide and collapsed, both
+    /// columns.
+    func visibility(in layout: Layout) -> NavigationSplitViewVisibility {
+        layout == .slideOver && !menuOverPage ? .detailOnly : .all
+    }
+
+    /// The split view's write through its binding: held tall, the viewer's
+    /// toggle or edge swipe opening or closing the menu. Only an explicit
+    /// column opens it: `.automatic` is the style's own default, the page.
+    /// Open wide and collapsed the visibility is fixed, so a write there (a
+    /// collapse or a size-class change settling) changes nothing.
+    func setVisibility(_ visibility: NavigationSplitViewVisibility, in layout: Layout) {
+        guard layout == .slideOver else { return }
+        menuOverPage = visibility == .all || visibility == .doubleColumn
+    }
+
+    /// The model's own view of the visibility, for actions and tests.
+    var columnVisibility: NavigationSplitViewVisibility {
+        get { visibility(in: layout) }
+        set { setVisibility(newValue, in: layout) }
+    }
 
     /// The window's pose changed: held tall starts on the page with the menu
     /// put away; open wide shows it beside the page.
     func adopt(_ next: Layout) {
+        if next != layout { menuOverPage = false }
         layout = next
-        switch next {
-        case .slideOver: columnVisibility = .detailOnly
-        case .sideBySide, .collapsed: columnVisibility = .all
-        }
     }
 
     /// A menu row or the root list's row: that page, with nothing pushed on
@@ -88,9 +112,7 @@ final class LibraryNavigation {
         selection = destination
         compactColumn = .detail
         menuPinned = false
-        if layout == .slideOver {
-            columnVisibility = .detailOnly
-        }
+        menuOverPage = false
     }
 
     /// A route pushed over the page (a series, a member): collapsed at the

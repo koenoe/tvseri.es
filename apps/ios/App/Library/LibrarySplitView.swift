@@ -27,8 +27,16 @@ struct LibrarySplitView: View {
             username: session.overview?.identity.username ?? session.username
         )
 
+        // The visibility follows the pose this body reads, so the split view
+        // never sees a form from before a turn; its own writes are the
+        // viewer's toggle or edge swipe held tall.
+        let visibility = Binding(
+            get: { navigation.visibility(in: layout) },
+            set: { navigation.setVisibility($0, in: layout) }
+        )
+
         NavigationSplitView(
-            columnVisibility: $navigation.columnVisibility,
+            columnVisibility: visibility,
             preferredCompactColumn: $navigation.compactColumn
         ) {
             Group {
@@ -73,19 +81,7 @@ struct LibrarySplitView: View {
         }
         .modifier(LibrarySplitStyle(slideOver: layout == .slideOver))
         .environment(\.horizontalSizeClass, collapsed ? .compact : .regular)
-        .onAppear { navigation.adopt(layout) }
-        // Again once the split view has laid out (and on each turn): its
-        // first layouts can write their own visibility back, the menu held
-        // tall over the page, a beat after it appears. Holding the pose's
-        // form through that beat keeps the page in front.
-        .task(id: layout) {
-            navigation.adopt(layout)
-            for beat in [150, 350] {
-                try? await Task.sleep(for: .milliseconds(beat))
-                guard !Task.isCancelled else { return }
-                navigation.adopt(layout)
-            }
-        }
+        .onChange(of: layout, initial: true) { _, layout in navigation.adopt(layout) }
         .environment(navigation)
         .profilePresenter(presenter)
         .task(id: session.username) {

@@ -60,7 +60,51 @@ enum SnapshotWindow {
         }
     }
 
+    /// Waits `count` screen frames: a number of layout passes, not a guess
+    /// at wall time.
+    static func frames(_ count: Int) async {
+        for _ in 0..<count {
+            await withCheckedContinuation { continuation in
+                OneFrame(continuation).start()
+            }
+        }
+    }
+
+    /// Waits frame by frame until `done`, at most `limit` frames; whether it
+    /// came true.
+    static func frames(until done: () -> Bool, limit: Int = 240) async -> Bool {
+        for _ in 0..<limit {
+            if done() { return true }
+            await frames(1)
+        }
+        return done()
+    }
+
     enum SnapshotError: Error {
         case noScene
+    }
+}
+
+/// One display-link tick, then it lets the waiting test go on.
+@MainActor
+private final class OneFrame: NSObject {
+    private var continuation: CheckedContinuation<Void, Never>?
+    private var link: CADisplayLink?
+
+    init(_ continuation: CheckedContinuation<Void, Never>) {
+        self.continuation = continuation
+    }
+
+    func start() {
+        let link = CADisplayLink(target: self, selector: #selector(tick))
+        link.add(to: .main, forMode: .common)
+        self.link = link
+    }
+
+    @objc private func tick() {
+        link?.invalidate()
+        link = nil
+        continuation?.resume()
+        continuation = nil
     }
 }

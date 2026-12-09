@@ -67,6 +67,12 @@ public enum ArtworkCache {
         "es.tvseri.made:\(key)"
     }
 
+    /// The slot's decode of `url`, if it's in memory: for a bake small
+    /// enough to make on the spot (`HeroVeil`).
+    public static func inMemory(_ url: URL, slot: DecodeSlot) -> CGImage? {
+        ImageCache.default.retrieveImageInMemoryCache(forKey: url.absoluteString, options: [.processor(slot.processor)])?.cgImage
+    }
+
     /// Whether the slot's decode of `url` is in memory, so `RemoteImage`
     /// draws it at once without fading.
     public static func isInMemory(_ url: URL, slot: DecodeSlot) -> Bool {

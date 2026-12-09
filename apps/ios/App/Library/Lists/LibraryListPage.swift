@@ -5,7 +5,7 @@ import SwiftUI
 /// the active filter under it, and the shelf's grid. Its two controls sit in
 /// the system toolbar as one group, so the Duo moves them to its vertical
 /// bar: Filter (one sheet of Find, Status on Watching, and Sort) and ⋯
-/// (Select for the bulk bar, Settings). Each tile's ⋯ opens the Remote.
+/// (Select for the bulk bar). Each tile's ⋯ opens the Remote.
 struct LibraryListPage: View {
     let destination: LibraryDestination
     @Bindable var session: ProfileSession
@@ -14,7 +14,6 @@ struct LibraryListPage: View {
     @Environment(ProfilePresenter.self) private var presenter
     @Environment(\.kitWide) private var kitWide
     @Environment(\.legibilityWeight) private var legibility
-    @Environment(\.openLibrarySettings) private var openSettings
     @State private var controls = ProfileLibraryControls()
     @FocusState private var findFocused: Bool
 
@@ -125,8 +124,10 @@ struct LibraryListPage: View {
     }
 
     /// Plain system items in one group, as Mail's: Filter and ⋯ (Select,
-    /// then Settings), so iOS draws one glass group and the Duo moves it,
-    /// glyph and label, into its vertical bar. Select mode swaps ⋯ for Done.
+    /// on a shelf with a bulk bar; no ⋯ where there's nothing to put in it),
+    /// so iOS draws one glass group and the Duo moves it, glyph and label,
+    /// into its vertical bar. Select mode swaps ⋯ for Done. Settings stays
+    /// the menu column's gear.
     @ToolbarContentBuilder
     private func toolbar(_ library: ProfileLibrary?) -> some ToolbarContent {
         if let library {
@@ -136,22 +137,13 @@ struct LibraryListPage: View {
                 }
                 if controls.isSelecting {
                     Button("Done") { controls.isSelecting = false }
-                } else {
+                } else if library.isOwner, library.bulkAction != nil, !library.items.isEmpty {
                     Menu {
-                        if library.isOwner, library.bulkAction != nil, !library.items.isEmpty {
-                            Section {
-                                Button { controls.isSelecting = true } label: {
-                                    Label {
-                                        Text("Select")
-                                    } icon: {
-                                        Glyph.complete16.systemImage(bold: legibility == .bold)
-                                    }
-                                }
-                            }
-                        }
-                        Section {
-                            Button(action: openSettings) {
-                                Label(.settings, glyph: .settings22, bold: legibility == .bold)
+                        Button { controls.isSelecting = true } label: {
+                            Label {
+                                Text("Select")
+                            } icon: {
+                                Glyph.complete16.systemImage(bold: legibility == .bold)
                             }
                         }
                     } label: {

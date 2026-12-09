@@ -98,6 +98,25 @@ struct HomeViewerWriteTests {
         #expect(viewer.inProgressIds.contains(Self.series))
     }
 
+    @Test func thePlacedCardDrawsTheFactsLineTheServerWordedForIt() async throws {
+        let (viewer, store, backend) = viewer(try memberWithBear())
+        let before = try #require(viewer.homeMe?.continueWatching?.items.first { $0.seriesId == Self.series }?.facts)
+        let mark = MarkPlan(commands: [.markEpisodes([.init(ref: Episode.Ref(seasonNumber: 3, episodeNumber: 5), when: .now)])])
+
+        let press = Task { await store.press(Self.series, mark) }
+        await backend.until(sent: 1)
+        // While the write is out the line keeps the server's last words: the
+        // app words no facts of its own.
+        #expect(viewer.homeMe?.continueWatching?.items.first { $0.seriesId == Self.series }?.facts == before)
+
+        let answer = try Fixture.markResult("mark-episodes")
+        await backend.answer(answer)
+        _ = await press.value
+        let placed = viewer.homeMe?.continueWatching?.items.first { $0.seriesId == Self.series }
+        #expect(placed?.facts.map(\.text) == ["28m", "5 left · 2h 20m"])
+        #expect(placed?.facts == answer.placement?.upNextFacts)
+    }
+
     @Test func aPlacementWithNothingLeftTakesTheSeriesOutOfContinueWatching() async throws {
         let (viewer, store, backend) = viewer(try memberWithBear())
         let before = viewer.homeMe?.continueWatching?.count ?? 0

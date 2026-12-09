@@ -16,6 +16,8 @@ public struct EpisodeTile: Decodable, Sendable, Equatable, Identifiable {
     public var record: WatchRecord?
     /// "28m", '' when unknown.
     public var runtime: String
+    /// The minutes `runtime` words, 0 when unknown: what a total adds up.
+    public var runtimeMinutes: Int
     public var seasonNumber: Int
     /// TMDB's still URL, '' without one.
     public var still: String
@@ -24,7 +26,7 @@ public struct EpisodeTile: Decodable, Sendable, Equatable, Identifiable {
     public var id: String { code }
 
     private enum CodingKeys: String, CodingKey {
-        case airDate, airDateText, code, description, episodeNumber, mark, record, runtime, seasonNumber, still, title
+        case airDate, airDateText, code, description, episodeNumber, mark, record, runtime, runtimeMinutes, seasonNumber, still, title
     }
 
     public init(from decoder: any Decoder) throws {
@@ -37,6 +39,7 @@ public struct EpisodeTile: Decodable, Sendable, Equatable, Identifiable {
         mark = try container.decode(EpisodeMark.self, forKey: .mark)
         record = try container.decodeIfPresent(WatchRecord.self, forKey: .record)
         runtime = try container.decode(String.self, forKey: .runtime)
+        runtimeMinutes = try container.decode(Int.self, forKey: .runtimeMinutes)
         seasonNumber = try container.decode(Int.self, forKey: .seasonNumber)
         still = try container.decode(String.self, forKey: .still)
         title = try container.decode(String.self, forKey: .title)

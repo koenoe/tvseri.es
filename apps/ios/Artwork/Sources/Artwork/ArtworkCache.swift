@@ -21,6 +21,7 @@ public enum ArtworkCache {
     /// all are done or `timeout` has passed, whichever comes first.
     public static func load(_ urls: [URL], timeout: Duration) async {
         guard !urls.isEmpty else { return }
+        ArtworkMemory.configure()
         await withTaskGroup(of: Void.self) { group in
             group.addTask {
                 await withTaskGroup(of: Void.self) { downloads in
@@ -43,18 +44,14 @@ public enum ArtworkCache {
     /// cache's copy when it's there, else fetched and decoded the same way,
     /// so a bake built on it never decodes the picture a second time.
     public static func decoded(_ url: URL, slot: DecodeSlot, displayScale: CGFloat) async -> CGImage? {
-        let options: KingfisherOptionsInfo = [
-            .processor(slot.processor),
-            .scaleFactor(slot.scale(on: displayScale)),
-            .backgroundDecode,
-        ]
-        return try? await KingfisherManager.shared.retrieveImage(with: url, options: options).image.cgImage
+        try? await KingfisherManager.shared.retrieveImage(with: url, options: slot.options(on: displayScale)).image.cgImage
     }
 
     /// A picture the app made from others (a frosted-glass bake), kept in
     /// the pictures' own memory cache: one budget, emptied by the same
     /// memory warning. Never on disk; a bake is cheaper than a read.
     public static func storeMade(_ image: CGImage, forKey key: String) {
+        ArtworkMemory.configure()
         ImageCache.default.store(UIImage(cgImage: image), forKey: madeKey(key), toDisk: false)
     }
 
@@ -77,10 +74,7 @@ public enum ArtworkCache {
     /// Puts `data` in the memory cache as `url`'s decode for `slot`, through
     /// the slot's own processor, so a snapshot draws a fixed picture offline.
     public static func seed(_ data: Data, as url: URL, slot: DecodeSlot, displayScale: CGFloat) {
-        let options = KingfisherParsedOptionsInfo([
-            .processor(slot.processor),
-            .scaleFactor(slot.scale(on: displayScale)),
-        ])
+        let options = KingfisherParsedOptionsInfo(slot.options(on: displayScale))
         guard let image = slot.processor.process(item: .data(data), options: options) else { return }
         ImageCache.default.store(image, forKey: url.absoluteString, options: options, toDisk: false)
     }
@@ -97,12 +91,7 @@ public enum ArtworkCache {
                 await withTaskGroup(of: Void.self) { downloads in
                     for item in unique {
                         downloads.addTask {
-                            let options: KingfisherOptionsInfo = [
-                                .processor(item.slot.processor),
-                                .scaleFactor(item.slot.scale(on: displayScale)),
-                                .backgroundDecode,
-                            ]
-                            _ = try? await KingfisherManager.shared.retrieveImage(with: item.url, options: options)
+                            _ = try? await KingfisherManager.shared.retrieveImage(with: item.url, options: item.slot.options(on: displayScale))
                         }
                     }
                 }

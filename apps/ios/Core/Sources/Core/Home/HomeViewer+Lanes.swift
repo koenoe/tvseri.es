@@ -30,7 +30,7 @@ extension HomeViewer {
         switch entry.upNext {
         case .unknown: break
         case .none: drawn = nil
-        case let .item(upNext): drawn = SeriesMutations.placing(upNext, on: card)
+        case let .item(upNext, facts): drawn = SeriesMutations.placing(upNext, facts: facts, on: card)
         }
         for command in entry.pendingCommands {
             drawn = drawn.flatMap { SeriesMutations.applying(command, to: $0) }
@@ -38,11 +38,11 @@ extension HomeViewer {
         return drawn
     }
 
-    public var watchlistIds: Set<Int> { drawn(base.watchlist) { $0.watchlist } }
-    public var watchedIds: Set<Int> { drawn(base.watched) { $0.finished } }
-    public var inProgressIds: Set<Int> { drawn(base.inProgress) { $0.watching } }
-    public var startedIds: Set<Int> { drawn(base.started) { $0.started } }
-    public var hiddenIds: Set<Int> { drawn(base.hidden) { $0.tracked } }
+    public var watchlistIds: Set<Int> { drawn(baseWatchlist) { $0.watchlist } }
+    public var watchedIds: Set<Int> { drawn(baseWatched) { $0.finished } }
+    public var inProgressIds: Set<Int> { drawn(baseInProgress) { $0.watching } }
+    public var startedIds: Set<Int> { drawn(baseStarted) { $0.started } }
+    public var hiddenIds: Set<Int> { drawn(baseHidden) { $0.tracked } }
 
     /// `ids` with each series the store placed since the answer in or out,
     /// by the shelf `shelf` reads (nil: unknown, the answer's stands).

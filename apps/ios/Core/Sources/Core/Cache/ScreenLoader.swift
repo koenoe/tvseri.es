@@ -1,12 +1,13 @@
 import Foundation
 import Synchronization
 
-/// Loads a screen's answer, painting the stored one first: `stored(_:)` for the
-/// first frame, then `load(_:)`, which revalidates with the stored ETag and
-/// deduplicates concurrent in-flight requests for the same screen key. A 304
-/// paints the stored snapshot; it's never an error. Decoded answers are kept
-/// in memory in front of the disk (`Memory`), so a view may ask `stored(_:)`
-/// in its body.
+/// Loads a screen's answer, painting the kept one first: `restore(_:)` reads
+/// the disk's copy off the main thread into memory, `cached(_:)` paints it
+/// from memory (a view's body, a page's first frame), then `load(_:)`
+/// revalidates with the stored ETag and deduplicates concurrent in-flight
+/// requests for the same screen key. A 304 paints the stored snapshot; it's
+/// never an error. Decoded answers are kept in memory in front of the disk
+/// (`Memory`).
 public final class ScreenLoader: Sendable {
     /// The last decoded answers, most recently used kept. Filled by a read of
     /// the disk and by a fresh answer that reached the disk; emptied with the
@@ -28,6 +29,12 @@ public final class ScreenLoader: Sendable {
         /// a screen never stored doesn't try the disk on every pass.
         private struct Missing: Sendable {}
 
+        /// A public answer the server gave at `at` (`load`'s freshness).
+        struct Answered: Sendable {
+            let value: any Sendable
+            let at: ContinuousClock.Instant
+        }
+
         private let state = Mutex(State())
 
         var generation: UInt64 { state.withLock { $0.generation } }
@@ -39,8 +46,17 @@ public final class ScreenLoader: Sendable {
                 switch s.cache.value(for: key) {
                 case nil: nil
                 case is Missing: .some(nil)
+                case let answered as Answered: (answered.value as? Value).map { .some($0) }
                 case let kept: (kept as? Value).map { .some($0) }
                 }
+            }
+        }
+
+        /// The answer for `key` if the server gave it at `since` or later.
+        func answered<Value>(_ key: String, as type: Value.Type, since: ContinuousClock.Instant) -> Value? {
+            state.withLock { s in
+                guard let answered = s.cache.value(for: key) as? Answered, answered.at >= since else { return nil }
+                return answered.value as? Value
             }
         }
 
@@ -244,14 +260,21 @@ public final class ScreenLoader: Sendable {
         }
     }
 
+    /// How long a public answer stands without asking again: a tile's
+    /// press-down read and the page that opens from it, a quick back and
+    /// forth. Member answers always ask, so a write is never hidden.
+    public static let publicFreshness: Duration = .seconds(30)
+
     private let client: APIClient
     private let store: any SnapshotStore
     private let inFlight = InFlight()
     private let memory = Memory()
+    private let now: @Sendable () -> ContinuousClock.Instant
 
-    public init(client: APIClient, store: any SnapshotStore) {
+    public init(client: APIClient, store: any SnapshotStore, now: @escaping @Sendable () -> ContinuousClock.Instant = { ContinuousClock.now }) {
         self.client = client
         self.store = store
+        self.now = now
     }
 
     /// Cancels every in-flight `.member` load and prevents late writes from the
@@ -261,8 +284,25 @@ public final class ScreenLoader: Sendable {
         memory.removeAll()
     }
 
+    /// The last answer kept in memory, never the disk: cheap enough for a
+    /// view's body. Nil until a `restore(_:)` or a `load(_:)` brought it in.
+    public func cached<Value>(_ screen: Screen<Value>) -> Value? {
+        guard screen.persists else { return nil }
+        return memory.value(screen.key, as: Value.self) ?? nil
+    }
+
+    /// The last answer kept on the device, read and decoded off the caller's
+    /// thread the first time and kept in memory, so `cached(_:)` paints it.
+    @concurrent
+    public func restore<Value>(_ screen: Screen<Value>) async -> Value? {
+        stored(screen)
+    }
+
     /// The last answer kept on the device, without the network: from memory
-    /// when it's there, else decoded from the disk once and kept in memory.
+    /// when it's there, else decoded from the disk, on the caller's thread,
+    /// once and kept in memory. Only for what must paint before the first
+    /// frame (the launch's member and Home hint); everything else
+    /// `restore(_:)`s.
     public func stored<Value>(_ screen: Screen<Value>) -> Value? {
         guard screen.persists else { return nil }
         if let known = memory.value(screen.key, as: Value.self) {
@@ -299,6 +339,10 @@ public final class ScreenLoader: Sendable {
     /// later callers, and the older one only answers its own.
     public func load<Value>(_ screen: Screen<Value>, joining: Bool = true) async throws(LoadError) -> Value {
         let isMember = screen.access == .member
+        if joining, !isMember, screen.persists,
+           let answered = memory.answered(screen.key, as: Value.self, since: now() - Self.publicFreshness) {
+            return answered
+        }
         return try await inFlight.run(key: screen.key, isMember: isMember, joining: joining) { [self] ticket throws(LoadError) in
             let snapshot = screen.persists ? store.read(screen.key) : nil
             let kept = snapshot.flatMap { try? decode(Value.self, $0.body) }
@@ -306,7 +350,12 @@ public final class ScreenLoader: Sendable {
 
             let response = try await get(screen, ifNoneMatch: etag)
             if response.isNotModified {
-                if let kept { return kept }
+                if let kept {
+                    if !isMember {
+                        _ = inFlight.writeIfCurrent(ticket) { memory.set(Memory.Answered(value: kept, at: now()), for: screen.key) }
+                    }
+                    return kept
+                }
                 // A 304 we didn't ask for (no usable snapshot): ask in full.
                 _ = inFlight.writeIfCurrent(ticket) {
                     memory.remove(screen.key)
@@ -355,7 +404,8 @@ public final class ScreenLoader: Sendable {
         }
         let wrote = inFlight.writeIfCurrent(ticket) {
             guard screen.persists else { return }
-            memory.set(decoded, for: screen.key)
+            let kept: any Sendable = screen.access == .public ? Memory.Answered(value: decoded, at: now()) : decoded
+            memory.set(kept, for: screen.key)
             store.write(Snapshot(body: response.body, etag: response.etag), for: screen.key)
         }
         if !wrote {

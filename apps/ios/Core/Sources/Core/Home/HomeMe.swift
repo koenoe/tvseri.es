@@ -22,14 +22,7 @@ public struct HomeMe: Decodable, Sendable, Equatable {
     }
 
     public struct ContinueItem: Decodable, Sendable, Equatable, Identifiable {
-        public struct NextToAir: Decodable, Sendable, Equatable {
-            public var airDate: String
-            public var episode: Int
-            public var season: Int
-        }
-
         public var id: Int { seriesId }
-        public var airDate: String
         public var airedCount: Int
         public var airedPercent: Double
         public var allOutOn: String?
@@ -39,20 +32,17 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         public var dripFact: String?
         public var episode: Int
         public var episodeTitle: String
+        /// The card's facts line, worded and ordered by the server.
+        public var facts: [UpNextFact]
         public var hasMoreAiredSeasons: Bool
-        public var isLatest: Bool
         public var lastWatchedAt: Double?
         public var lastWatchedCode: String?
         public var logo: String
         public var logoRatio: Double?
-        public var nextAirDate: String
-        public var nextSeasonTba: Bool
-        public var nextToAir: NextToAir?
         public var poster: String
         public var runtime: Double
         public var season: Int
         public var seasonDone: Int
-        public var seasonFinale: Bool
         public var seriesId: Int
         public var slug: String
         public var still: String
@@ -63,17 +53,15 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         public var watchedCount: Int
 
         private enum CodingKeys: String, CodingKey {
-            case airDate, airedCount, airedPercent, allOutOn, backdrop, backdropColor
-            case code, dripFact, episode, episodeTitle, hasMoreAiredSeasons, isLatest, lastWatchedAt
-            case lastWatchedCode, logo, logoRatio, nextAirDate, nextSeasonTba
-            case nextToAir, poster, runtime, season, seasonDone, seasonFinale
+            case airedCount, airedPercent, allOutOn, backdrop, backdropColor
+            case code, dripFact, episode, episodeTitle, facts, hasMoreAiredSeasons, lastWatchedAt
+            case lastWatchedCode, logo, logoRatio, poster, runtime, season, seasonDone
             case seriesId, slug, still, timeLeftMinutes, title, totalCount
             case toWatch, watchedCount
         }
 
         public init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
-            airDate = try c.decodeIfPresent(String.self, forKey: .airDate) ?? ""
             airedCount = try c.decode(Int.self, forKey: .airedCount)
             airedPercent = try c.decodeIfPresent(Double.self, forKey: .airedPercent) ?? 100
             allOutOn = try c.decodeIfPresent(String.self, forKey: .allOutOn)
@@ -83,28 +71,30 @@ public struct HomeMe: Decodable, Sendable, Equatable {
             dripFact = try c.decodeIfPresent(String.self, forKey: .dripFact)
             episode = try c.decode(Int.self, forKey: .episode)
             episodeTitle = try c.decode(String.self, forKey: .episodeTitle)
+            facts = try c.decode([UpNextFact].self, forKey: .facts)
             hasMoreAiredSeasons = try c.decodeIfPresent(Bool.self, forKey: .hasMoreAiredSeasons) ?? false
-            isLatest = try c.decodeIfPresent(Bool.self, forKey: .isLatest) ?? false
             lastWatchedAt = try c.decodeIfPresent(Double.self, forKey: .lastWatchedAt)
             lastWatchedCode = try c.decodeIfPresent(String.self, forKey: .lastWatchedCode)
             logo = try c.decode(String.self, forKey: .logo)
             logoRatio = try c.decodeIfPresent(Double.self, forKey: .logoRatio)
-            nextAirDate = try c.decode(String.self, forKey: .nextAirDate)
-            nextSeasonTba = try c.decodeIfPresent(Bool.self, forKey: .nextSeasonTba) ?? false
-            nextToAir = try c.decodeIfPresent(NextToAir.self, forKey: .nextToAir)
             poster = try c.decode(String.self, forKey: .poster)
             runtime = try c.decode(Double.self, forKey: .runtime)
             season = try c.decode(Int.self, forKey: .season)
             watchedCount = try c.decode(Int.self, forKey: .watchedCount)
             totalCount = try c.decode(Int.self, forKey: .totalCount)
             seasonDone = try c.decodeIfPresent(Int.self, forKey: .seasonDone) ?? airedCount
-            seasonFinale = try c.decodeIfPresent(Bool.self, forKey: .seasonFinale) ?? false
             seriesId = try c.decode(Int.self, forKey: .seriesId)
             slug = try c.decode(String.self, forKey: .slug)
             still = try c.decode(String.self, forKey: .still)
             toWatch = try c.decodeIfPresent(Int.self, forKey: .toWatch) ?? max(0, totalCount - seasonDone)
             timeLeftMinutes = try c.decodeIfPresent(Int.self, forKey: .timeLeftMinutes)
             title = try c.decode(String.self, forKey: .title)
+        }
+
+        /// The facts a line this wide draws: a phone's leaves out the
+        /// wide-only ones (Latest episode, Season finale).
+        public func facts(wide: Bool) -> [UpNextFact] {
+            facts.filter { wide || !$0.wideOnly }
         }
     }
 
@@ -262,7 +252,6 @@ public struct HomeMe: Decodable, Sendable, Equatable {
     }
 
     public var becauseYouWatched: BecauseYouWatched?
-    public var connectedBy: Home.Toy.ConnectedBy?
     public var continueWatching: ContinueWatching?
     public var day: String
     public var getStarted: GetStarted?
@@ -270,18 +259,20 @@ public struct HomeMe: Decodable, Sendable, Equatable {
     public var ifYouLiked: IfYouLiked?
     public var inProgressIds: [Int]
     public var moreGenre: MoreGenre?
-    public var pickOne: [Home.Tile]?
+    /// Home's sections as the viewer's own plan draws them, in the page's
+    /// order (`Home.Section`s, the same lenient read as `/home`'s); nil when
+    /// they didn't decode, and Home draws `/home`'s.
+    public var sections: [Home.Section]?
     public var spotlightLines: [String: String]
     public var startedIds: [Int]?
     public var thisWeek: [ThisWeekItem]
-    public var versusLine: String?
     public var watchedIds: [Int]
     public var watchlistIds: [Int]
 
     private enum CodingKeys: String, CodingKey {
-        case becauseYouWatched, connectedBy, continueWatching, day, getStarted, hiddenIds
-        case ifYouLiked, inProgressIds, moreGenre, pickOne, spotlightLines, startedIds, thisWeek
-        case versusLine, watchedIds, watchlistIds
+        case becauseYouWatched, continueWatching, day, getStarted, hiddenIds
+        case ifYouLiked, inProgressIds, moreGenre, sections, spotlightLines, startedIds, thisWeek
+        case watchedIds, watchlistIds
     }
 
     public init(from decoder: any Decoder) throws {
@@ -296,15 +287,13 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         inProgressIds = c.section([Int].self, forKey: .inProgressIds) ?? []
         startedIds = c.section([Int].self, forKey: .startedIds)
         becauseYouWatched = c.section(BecauseYouWatched.self, forKey: .becauseYouWatched)
-        connectedBy = c.section(Home.Toy.ConnectedBy.self, forKey: .connectedBy)
         continueWatching = c.section(ContinueWatching.self, forKey: .continueWatching)
         getStarted = c.section(GetStarted.self, forKey: .getStarted)
         ifYouLiked = c.section(IfYouLiked.self, forKey: .ifYouLiked)
         moreGenre = c.section(MoreGenre.self, forKey: .moreGenre)
-        pickOne = c.lossySection([Home.Tile].self, forKey: .pickOne)
+        sections = c.section(Home.Sections.self, forKey: .sections)?.drawable
         spotlightLines = c.section([String: String].self, forKey: .spotlightLines) ?? [:]
         thisWeek = c.lossySection([ThisWeekItem].self, forKey: .thisWeek) ?? []
-        versusLine = c.section(String.self, forKey: .versusLine)
     }
 
     public var watchedSet: Set<Int> { Set(watchedIds) }

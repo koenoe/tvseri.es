@@ -7,6 +7,8 @@ struct ProfileStatsView: View {
     @Bindable var session: ProfileSession
     let toast: ToastCenter
     var onOpenYears: () -> Void = {}
+    /// The Library's Your year picks the year from a toolbar pull-down.
+    var yearInToolbar = false
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
@@ -26,7 +28,7 @@ struct ProfileStatsView: View {
             let sectionGap: CGFloat = kitWide ? 64 : Spacing.s48
 
             LazyVStack(alignment: .leading, spacing: sectionGap) {
-                if !anyStats.years.isEmpty {
+                if !yearInToolbar, !anyStats.years.isEmpty {
                     ProfileStatsYearPicker(
                         selectedYear: session.selectedStatsYear,
                         currentYear: session.currentYear,

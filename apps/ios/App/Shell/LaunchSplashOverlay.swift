@@ -215,7 +215,7 @@ struct LaunchSplashOverlay: View {
     private func prewarm(until deadline: ContinuousClock.Instant, clock: ContinuousClock) async {
         guard let model else { return }
 
-        var home = model.stored(.home)
+        var home = await model.restore(.home)
         var me = model.phase == .signedIn ? model.homeViewer.resolvedHomeMe(model: model) : nil
 
         let needsHome = home == nil
@@ -232,15 +232,15 @@ struct LaunchSplashOverlay: View {
                     }()
                     _ = await (homeFetch, meFetch)
                 }
-                home = model.stored(.home)
+                home = model.cached(.home)
                 if model.phase == .signedIn {
                     me = model.homeViewer.resolvedHomeMe(model: model)
                 }
             }
         }
 
-        let critical = LaunchSplashPrewarm.criticalItems(home: home, me: me, displayScale: displayScale)
-        let background = LaunchSplashPrewarm.backgroundItems(home: home, me: me, displayScale: displayScale)
+        let critical = LaunchSplashPrewarm.criticalItems(home: home, me: me, pose: pose, displayScale: displayScale)
+        let background = LaunchSplashPrewarm.backgroundItems(home: home, me: me, pose: pose, displayScale: displayScale)
         if !background.isEmpty {
             let scale = displayScale
             Task(priority: .utility) {
@@ -279,38 +279,38 @@ struct LaunchSplashOverlay: View {
 /// Selects above-the-fold Home hero artwork to warm during the cold-launch
 /// splash so memory-hit rendering bypasses the 600 ms fade-in on reveal.
 enum LaunchSplashPrewarm {
-    static func criticalItems(home: Home?, me: HomeMe?, displayScale: CGFloat) -> [ArtworkWarmItem] {
+    static func criticalItems(home: Home?, me: HomeMe?, pose: Pose, displayScale: CGFloat) -> [ArtworkWarmItem] {
         var items: [ArtworkWarmItem] = []
 
-        if let slide = home?.sections.first(where: { $0.kind == .spotlight })?.items.first {
-            appendSlideArtwork(slide, displayScale: displayScale, into: &items)
+        if let slide = home?.sections(for: me).first(where: { $0.kind == .spotlight })?.items.first {
+            appendSlideArtwork(slide, pose: pose, displayScale: displayScale, into: &items)
         }
 
         if let head = me?.continueWatching?.items.first {
             let backdropURL = !head.backdrop.isEmpty ? head.backdrop : head.poster
-            append(backdropURL, slot: .card, displayScale: displayScale, into: &items)
-            append(head.logo, slot: .logo, displayScale: displayScale, into: &items)
+            append(backdropURL, slot: .card, pose: pose, displayScale: displayScale, into: &items)
+            append(head.logo, slot: .logo, pose: pose, displayScale: displayScale, into: &items)
         }
 
         return items
     }
 
-    static func backgroundItems(home: Home?, me: HomeMe?, displayScale: CGFloat) -> [ArtworkWarmItem] {
+    static func backgroundItems(home: Home?, me: HomeMe?, pose: Pose, displayScale: CGFloat) -> [ArtworkWarmItem] {
         var items: [ArtworkWarmItem] = []
 
-        if let slide1 = home?.sections.first(where: { $0.kind == .spotlight })?.items.dropFirst().first {
-            appendSlideArtwork(slide1, displayScale: displayScale, into: &items)
+        if let slide1 = home?.sections(for: me).first(where: { $0.kind == .spotlight })?.items.dropFirst().first {
+            appendSlideArtwork(slide1, pose: pose, displayScale: displayScale, into: &items)
         }
 
         if let continueItems = me?.continueWatching?.items {
             for item in continueItems.dropFirst().prefix(3) {
-                append(item.poster, slot: .poster, displayScale: displayScale, into: &items)
+                append(item.poster, slot: .poster, pose: pose, displayScale: displayScale, into: &items)
             }
         }
 
-        if let topPicks = home?.sections.first(where: { $0.kind == .topPicks })?.items.prefix(6) {
+        if let topPicks = home?.sections(for: me).first(where: { $0.kind == .topPicks })?.items.prefix(6) {
             for tile in topPicks {
-                append(tile.poster, slot: .poster, displayScale: displayScale, into: &items)
+                append(tile.poster, slot: .poster, pose: pose, displayScale: displayScale, into: &items)
             }
         }
 
@@ -319,23 +319,25 @@ enum LaunchSplashPrewarm {
 
     private static func appendSlideArtwork(
         _ slide: Home.Tile,
+        pose: Pose,
         displayScale: CGFloat,
         into items: inout [ArtworkWarmItem]
     ) {
-        append(slide.backdrop, slot: .hero, displayScale: displayScale, into: &items)
+        append(slide.backdrop, slot: .hero, pose: pose, displayScale: displayScale, into: &items)
         if !slide.backdrop.isEmpty {
-            append(HeroShade.ambientSource(slide.backdrop), slot: .ambient, displayScale: displayScale, into: &items)
+            append(HeroShade.ambientSource(slide.backdrop), slot: .ambient, pose: pose, displayScale: displayScale, into: &items)
         }
-        append(slide.logo, slot: .logo, displayScale: displayScale, into: &items)
+        append(slide.logo, slot: .logo, pose: pose, displayScale: displayScale, into: &items)
     }
 
     private static func append(
         _ urlString: String,
         slot: DecodeSlot,
+        pose: Pose,
         displayScale: CGFloat,
         into items: inout [ArtworkWarmItem]
     ) {
-        guard let url = Picture.address(urlString, slot: slot, displayScale: displayScale) else { return }
+        guard let url = Picture.address(urlString, slot: slot, pose: pose, displayScale: displayScale) else { return }
         items.append(ArtworkWarmItem(url: url, slot: slot))
     }
 }

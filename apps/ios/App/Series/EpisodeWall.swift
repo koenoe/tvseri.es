@@ -325,11 +325,13 @@ struct DashedCapsuleStyle: ButtonStyle {
 /// A tile's press: the kit's 0.98 scale, no tint.
 struct TileButton: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.seriesPress) private var seriesPress
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .contentShape(.rect)
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
             .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+            .onChange(of: configuration.isPressed) { _, pressed in seriesPress?.changed(pressed) }
     }
 }

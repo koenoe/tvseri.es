@@ -22,14 +22,17 @@
           "logoRatio": 2.5,
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "2025"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "1 season"
             },
             {
+              "icon": "tag",
               "kind": "genres",
               "text": "Sci-Fi & Fantasy"
             }
@@ -54,14 +57,17 @@
           "logoRatio": 4,
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "2025"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "1 season"
             },
             {
+              "icon": "tag",
               "kind": "genres",
               "text": "Crime"
             }
@@ -86,14 +92,17 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "2025"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "1 season"
             },
             {
+              "icon": "tag",
               "kind": "genres",
               "text": "Crime"
             }
@@ -118,14 +127,17 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "2025"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "2 seasons"
             },
             {
+              "icon": "tag",
               "kind": "genres",
               "text": "Drama"
             }
@@ -150,14 +162,17 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "2025"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "1 season"
             },
             {
+              "icon": "tag",
               "kind": "genres",
               "text": "Crime"
             }
@@ -182,14 +197,17 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "2016"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "5 seasons"
             },
             {
+              "icon": "tag",
               "kind": "genres",
               "text": "Sci-Fi & Fantasy"
             }
@@ -214,14 +232,17 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "2018"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "4 seasons"
             },
             {
+              "icon": "tag",
               "kind": "genres",
               "text": "Comedy"
             }
@@ -246,14 +267,17 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "2011"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "7 seasons"
             },
             {
+              "icon": "tag",
               "kind": "genres",
               "text": "Sci-Fi & Fantasy"
             }
@@ -278,14 +302,17 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "2021"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "3 seasons"
             },
             {
+              "icon": "tag",
               "kind": "genres",
               "text": "Drama"
             }
@@ -310,14 +337,17 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "2025"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "2 seasons"
             },
             {
+              "icon": "tag",
               "kind": "genres",
               "text": "Crime"
             }
@@ -542,14 +572,17 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "2010"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "4 seasons"
             },
             {
+              "icon": "tag",
               "kind": "genres",
               "text": "Crime"
             }
@@ -574,14 +607,17 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "2011"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "8 seasons"
             },
             {
+              "icon": "tag",
               "kind": "genres",
               "text": "Sci-Fi & Fantasy"
             }
@@ -606,14 +642,17 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "2008"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "5 seasons"
             },
             {
+              "icon": "tag",
               "kind": "genres",
               "text": "Crime"
             }
@@ -638,14 +677,17 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "2023"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "2 seasons"
             },
             {
+              "icon": "tag",
               "kind": "genres",
               "text": "Animation"
             }
@@ -670,14 +712,17 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "2015"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "6 seasons"
             },
             {
+              "icon": "tag",
               "kind": "genres",
               "text": "Crime"
             }
@@ -702,14 +747,17 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "2004"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "1 season"
             },
             {
+              "icon": "tag",
               "kind": "genres",
               "text": "Animation"
             }
@@ -734,14 +782,17 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "2015"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "1 season"
             },
             {
+              "icon": "tag",
               "kind": "genres",
               "text": "Comedy"
             }
@@ -946,14 +997,17 @@
             "logoRatio": null,
             "meta": [
               {
+                "icon": "calendar",
                 "kind": "date",
                 "text": "2022–"
               },
               {
+                "icon": "season",
                 "kind": "seasons",
                 "text": "4 seasons"
               },
               {
+                "icon": "tag",
                 "kind": "genres",
                 "text": "Comedy"
               }
@@ -1029,6 +1083,7 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "tag",
               "kind": "genres",
               "text": "Comedy"
             }
@@ -1051,6 +1106,7 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "tag",
               "kind": "genres",
               "text": "Crime"
             }
@@ -1073,6 +1129,7 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "tag",
               "kind": "genres",
               "text": "Drama"
             }
@@ -1095,6 +1152,7 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "tag",
               "kind": "genres",
               "text": "Drama"
             }
@@ -1117,6 +1175,7 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "tag",
               "kind": "genres",
               "text": "Drama"
             }
@@ -1150,10 +1209,12 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "Wed Nov 11"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "Full season"
             }
@@ -1177,10 +1238,12 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "Thu Nov 12"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "Full season"
             }
@@ -1203,6 +1266,7 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "Sat Nov 21"
             }
@@ -1226,10 +1290,12 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "Wed Dec 2"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "Weekly"
             }
@@ -1253,10 +1319,12 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "Tue Dec 15"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "Weekly"
             }

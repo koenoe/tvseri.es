@@ -64,12 +64,13 @@ struct StatsTimelineMathTests {
         let mid = StatsTimelineMath.scrollForWindow(left: 80, overviewWidth: 320, maxScroll: maxScroll)
         #expect(abs(mid - StatsTimelineMath.phoneTrackWidth * 0.25) < 0.01)
 
-        #expect(StatsTimelineMath.monthSpan(firstWeek: 8, lastWeek: 12, year: 2026) == "Feb – Mar")
-        #expect(StatsTimelineMath.monthSpan(firstWeek: 10, lastWeek: 12, year: 2026) == "Mar")
         #expect(StatsTimelineMath.monthsInView(fromWeek: 0, toWeek: 13, year: 2026) == "January to March")
     }
 
-    @Test func visibleRowsSelectsTopByHoursAcrossFullYearBeforeWatchedOrder() throws {
+    /// The server ranks the rows (`rank`, 0 = most hours); the app shows
+    /// the top of that rank, never ranking them itself: every row here has
+    /// the same hours, so only the server's rank can pick the Q4 hits.
+    @Test func visibleRowsShowsTheServersTopRanksInWatchedOrderOrByRank() throws {
         var jsonItems: [String] = []
         // 16 early Q1 shows with low hours (orderIndex 0..<16)
         for index in 0..<16 {
@@ -80,14 +81,16 @@ struct StatsTimelineMathTests {
               "episodeCount": 2,
               "firstWeek": 0,
               "lastWeek": 2,
+              "months": "Jan",
               "orderIndex": \(index),
               "poster": "",
+              "rank": \(4 + index),
               "runtimeText": "2h",
               "seriesId": \(100 + index),
               "slug": "q1-\(index)",
               "status": "finished",
               "title": "Q1 Show \(index)",
-              "totalMinutes": \(60 + index)
+              "totalMinutes": 60
             }
             """)
         }
@@ -101,14 +104,16 @@ struct StatsTimelineMathTests {
               "episodeCount": 20,
               "firstWeek": 40,
               "lastWeek": 51,
+              "months": "Oct – Dec",
               "orderIndex": \(orderIndex),
               "poster": "",
+              "rank": \(3 - offset),
               "runtimeText": "20h",
               "seriesId": \(200 + offset),
               "slug": "q4-\(offset)",
               "status": "still-watching",
               "title": "Q4 Hit \(offset)",
-              "totalMinutes": \(1000 + offset * 100)
+              "totalMinutes": 60
             }
             """)
         }

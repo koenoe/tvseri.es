@@ -1,35 +1,34 @@
 import Kingfisher
 import UIKit
 
-/// Fetches pictures before they scroll in (a season's stills, a row of
-/// posters), decoded at their slot's size (`DecodeSlot`), the same as
-/// `RemoteImage` asks for, so the cached decode is the one the tile draws.
+/// Fetches pictures just before they scroll in (the next few posters of a
+/// row), decoded at their slot's size (`DecodeSlot`) as `RemoteImage` asks
+/// for them, into memory: a file already on disk is decoded off the main
+/// thread here, so the tile draws it on its first frame rather than reading
+/// and decoding it while the row moves.
 @MainActor
 public final class ArtworkPrefetcher {
-    private var running: ImagePrefetcher?
+    private var running: [ImagePrefetcher] = []
+    private var asked: Set<URL> = []
 
     public init() {}
 
-    /// Starts fetching `urls` for `slot`, replacing the last batch. The URLs
-    /// must be the ones the tiles will draw (already sized for the slot).
+    /// Starts fetching those of `urls` not asked for since the last `stop()`;
+    /// earlier batches keep going, so a window sliding along a row never
+    /// cancels a download it still wants. The URLs must be the ones the tiles
+    /// will draw (already sized for the slot).
     public func prefetch(_ urls: [URL], slot: DecodeSlot, displayScale: CGFloat) {
-        running?.stop()
-        guard !urls.isEmpty else { return }
-        let prefetcher = ImagePrefetcher(
-            urls: urls,
-            options: [
-                .processor(slot.processor),
-                .scaleFactor(slot.scale(on: displayScale)),
-                .backgroundDecode,
-            ]
-        )
+        let fresh = urls.filter { asked.insert($0).inserted }
+        guard !fresh.isEmpty else { return }
+        let prefetcher = ImagePrefetcher(urls: fresh, options: slot.options(on: displayScale) + [.alsoPrefetchToMemory])
         prefetcher.maxConcurrentDownloads = 3
         prefetcher.start()
-        running = prefetcher
+        running.append(prefetcher)
     }
 
     public func stop() {
-        running?.stop()
-        running = nil
+        running.forEach { $0.stop() }
+        running = []
+        asked = []
     }
 }

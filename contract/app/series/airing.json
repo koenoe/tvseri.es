@@ -119,14 +119,17 @@
   ],
   "meta": [
     {
+      "icon": "calendar",
       "kind": "date",
       "text": "2022"
     },
     {
+      "icon": "season",
       "kind": "seasons",
       "text": "5 seasons"
     },
     {
+      "icon": "tag",
       "kind": "genres",
       "text": "Drama, Comedy"
     }

@@ -82,9 +82,9 @@ struct HomeScreen: View {
     }
 
     @ViewBuilder private var content: some View {
-        // Hydrate disk-cached Home synchronously on frame 0 so warm launches
-        // never flash a 1-frame skeleton before `.task` runs.
-        let activeHome = home ?? model.stored(.home)
+        // Memory only: the splash restored the device's Home off the main
+        // thread under its cover (`LaunchSplashOverlay.prewarm`).
+        let activeHome = home ?? model.cached(.home)
         let loading = activeHome == nil
         if loading && failed {
             FullScreenMessage {
@@ -140,7 +140,9 @@ struct HomeScreen: View {
 
     func load() async {
         failed = false
-        home = home ?? model.stored(.home)
+        if home == nil {
+            home = await model.restore(.home)
+        }
         async let viewerTask: Void = model.homeViewer.load(model: model)
         do {
             let fresh = try await model.load(.home)

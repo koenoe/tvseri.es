@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEMO
 import Synchronization
 
 /// Every request path the demo stack answered, in order: a test's proof

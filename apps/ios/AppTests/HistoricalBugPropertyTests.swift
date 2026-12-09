@@ -168,7 +168,7 @@ struct HistoricalBugPropertyTests {
     /// animations: never two forms at once, and once every dismissal has
     /// finished, the last request is up (or nothing, after a close).
     @Test func overlayPresenterShowsOneFormAndLandsOnTheLastRequest() {
-        enum Target: String, DuoOverlay {
+        enum Target: String, @MainActor DuoOverlay {
             case remote, history, picker
             var id: String { rawValue }
             var wideForm: DuoWideForm {

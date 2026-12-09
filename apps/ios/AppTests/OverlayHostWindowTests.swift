@@ -10,7 +10,7 @@ extension WindowSuites {
     /// nothing animates) and that nothing wedges.
     @MainActor
     struct OverlayHostWindowTests {
-        private enum Target: String, DuoOverlay {
+        private enum Target: String, @MainActor DuoOverlay {
             case first, second
 
             var id: String { rawValue }

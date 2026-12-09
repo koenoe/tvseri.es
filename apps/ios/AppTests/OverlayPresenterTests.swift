@@ -7,7 +7,7 @@ import Testing
 /// every hand-off below runs without a clock.
 @MainActor
 struct OverlayPresenterTests {
-    private enum Target: String, DuoOverlay {
+    private enum Target: String, @MainActor DuoOverlay {
         case remote, history, picker, season, episode1, episode2
 
         var id: String { rawValue }

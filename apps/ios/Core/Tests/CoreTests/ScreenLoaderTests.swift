@@ -133,6 +133,18 @@ struct ScreenLoaderTests {
         #expect(loader.stored(screen) == Greeting(text: "kept"))
     }
 
+    @Test func aMissIsRememberedUntilAnAnswerArrives() async throws {
+        let h = Harness()
+        try await h.signIn()
+        await h.server.answerAPI { _ in (200, [:], Data(#"{"text":"hello"}"#.utf8)) }
+        let (loader, _) = loader(h)
+
+        #expect(loader.stored(screen) == nil)
+        _ = try await loader.load(screen)
+
+        #expect(loader.stored(screen) == Greeting(text: "hello"))
+    }
+
     @Test func aPageThatDoesntPersistNeverReachesTheDisk() async throws {
         let h = Harness()
         try await h.signIn()

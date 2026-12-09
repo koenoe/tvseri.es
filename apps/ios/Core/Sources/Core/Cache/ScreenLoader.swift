@@ -24,12 +24,28 @@ public final class ScreenLoader: Sendable {
             var generation: UInt64 = 0
         }
 
+        /// A key with nothing on the disk: remembered, so a body asking for
+        /// a screen never stored doesn't try the disk on every pass.
+        private struct Missing: Sendable {}
+
         private let state = Mutex(State())
 
         var generation: UInt64 { state.withLock { $0.generation } }
 
-        func value<Value>(_ key: String, as type: Value.Type) -> Value? {
-            state.withLock { $0.cache.value(for: key) as? Value }
+        /// `.some(nil)` when the disk is known to have nothing for `key`;
+        /// `nil` when memory doesn't know.
+        func value<Value>(_ key: String, as type: Value.Type) -> Value?? {
+            state.withLock { s in
+                switch s.cache.value(for: key) {
+                case nil: nil
+                case is Missing: .some(nil)
+                case let kept: (kept as? Value).map { .some($0) }
+                }
+            }
+        }
+
+        func setMissing(_ key: String, ifGeneration generation: UInt64) {
+            set(Missing(), for: key, ifGeneration: generation)
         }
 
         func set(_ value: any Sendable, for key: String, ifGeneration generation: UInt64? = nil) {
@@ -249,11 +265,12 @@ public final class ScreenLoader: Sendable {
     /// when it's there, else decoded from the disk once and kept in memory.
     public func stored<Value>(_ screen: Screen<Value>) -> Value? {
         guard screen.persists else { return nil }
-        if let kept = memory.value(screen.key, as: Value.self) {
-            return kept
+        if let known = memory.value(screen.key, as: Value.self) {
+            return known
         }
         let generation = memory.generation
         guard let decoded = store.read(screen.key).flatMap({ try? decode(Value.self, $0.body) }) else {
+            memory.setMissing(screen.key, ifGeneration: generation)
             return nil
         }
         memory.set(decoded, for: screen.key, ifGeneration: generation)

@@ -5,6 +5,7 @@ import {
   type EpisodeRef,
   episodeCode,
   type MarkVia,
+  type MarkViaWhen,
   type MarkWhen,
 } from '@tvseri.es/schemas';
 import { SNOOZE_MS } from '@tvseri.es/utils';
@@ -169,10 +170,10 @@ function markWhen(input: Mark): MarkWhen | null {
  * a command without one (an unmark) has no words for it
  */
 const viaChoice = (
-  via: Extract<MarkVia, { when: unknown }>,
+  when: MarkViaWhen,
   written: MarkWhen | null,
 ): WhenChoice | null =>
-  via.when !== 'day' ? { kind: via.when } : written ? choiceOf(written) : null;
+  when !== 'day' ? { kind: when } : written ? choiceOf(written) : null;
 
 type Pressed = Readonly<{
   via: MarkVia;
@@ -225,7 +226,7 @@ function pressTitle(
     case 'markUpTo':
       return titled(
         upToWhat(via.upTo),
-        viaChoice(via, written),
+        viaChoice(via.when, written),
         upToPlan(prior, via.upTo).unmark,
       );
     case 'markEpisodes':
@@ -236,7 +237,7 @@ function pressTitle(
           : via.seasonNumber === undefined
             ? what
             : scopeName(via.seasonNumber),
-        viaChoice(via, written),
+        viaChoice(via.when, written),
       );
   }
 }

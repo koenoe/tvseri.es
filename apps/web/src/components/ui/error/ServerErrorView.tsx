@@ -1,8 +1,9 @@
+import { SERVER_ERROR_SCENE } from '@tvseri.es/constants';
 import type { ReactNode } from 'react';
 
 import ErrorState from './ErrorState';
 import HomeButton from './HomeButton';
-import { SERVER_ERROR_STILL } from './stills';
+import { SERVER_ERROR_STILL } from './serverErrorStill';
 
 /**
  * The 500: S05E00 · Something broke, Try again and Home, and the
@@ -28,13 +29,13 @@ export default function ServerErrorView({
   return (
     <ErrorState
       actions={actions}
-      body="Something broke on our side, not yours. Try again; if it keeps happening, we’re on it."
-      code="S05E00"
+      body={SERVER_ERROR_SCENE.body}
+      code={SERVER_ERROR_SCENE.code}
       footnote={footnote}
       header={header}
-      kicker="Something broke"
+      kicker={SERVER_ERROR_SCENE.kicker}
       still={SERVER_ERROR_STILL}
-      title="“Have you tried turning it off and on again?”"
+      title={SERVER_ERROR_SCENE.title}
     />
   );
 }

@@ -3,13 +3,13 @@ import 'server-only';
 import { landingFilter } from '@tvseri.es/constants';
 
 import { isUnavailable } from '@/lib/cache/unavailable';
-import { getDiscoverShows } from '../../_discover/data/discover';
-import { getLandingColour } from '../../_discover/data/leadColour';
 import {
   GENRE_FALLBACK,
   type LandingLook,
   landingLook,
-} from '../../_discover/landing/landingLook';
+} from '@/lib/discover/landingLook';
+import { getDiscoverShows } from '../../_discover/data/discover';
+import { getLandingColour } from '../../_discover/data/leadColour';
 import { bestInGenreQuery } from './rows';
 
 /**

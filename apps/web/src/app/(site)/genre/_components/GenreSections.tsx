@@ -2,6 +2,7 @@ import { calendarGlyph, trendingGlyph } from '@/components/ui/icon/glyphs';
 import GuardedSection from '@/components/ui/row/GuardedSection';
 import RowSkeleton from '@/components/ui/row/RowSkeleton';
 import { isUnavailable } from '@/lib/cache/unavailable';
+import { bestTitle } from '@/lib/discover/genre/bestTitle';
 
 import {
   END_LINE,
@@ -16,7 +17,6 @@ import {
   WhereToStartSkeleton,
 } from '../../_discover/landing';
 import { SwitchGhost } from '../../_discover/landing/skeletons';
-import { bestTitle } from '../_data/bestTitle';
 import {
   GENRE_ROW,
   genreKindTabs,

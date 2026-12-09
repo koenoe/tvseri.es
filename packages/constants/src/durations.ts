@@ -1,4 +1,9 @@
-import type { DurationBucket } from '@tvseri.es/schemas';
+type DurationBucketSlug =
+  | 'complete-stories'
+  | 'long-haul'
+  | 'one-season'
+  | 'one-weekend'
+  | 'under-6-hours';
 
 /** The counts and art come from the API. */
 export type DurationTileEntry = Readonly<{
@@ -20,7 +25,7 @@ export type DurationTileEntry = Readonly<{
 }>;
 
 export const DURATION_TILES: Readonly<
-  Record<DurationBucket, DurationTileEntry>
+  Record<DurationBucketSlug, DurationTileEntry>
 > = {
   'complete-stories': {
     about:

@@ -3,15 +3,16 @@ import { ruleGlyph } from '@/components/ui/icon/glyphs';
 import Row from '@/components/ui/row/Row';
 import RowError from '@/components/ui/row/RowError';
 import { isUnavailable } from '@/lib/cache/unavailable';
+import { DISCOVER_SECTIONS } from '@/lib/discover/hubCopy';
 import GoDeeperCard from './GoDeeperCard';
 
-export const GO_DEEPER_ID = 'go-deeper';
+export const GO_DEEPER_ID = DISCOVER_SECTIONS.goDeeper.id;
 
 /** The row's title and the line under it, shared with its skeleton */
 export const GO_DEEPER_HEADING = {
-  description: 'Keep exploring: rabbit holes from this week’s trending series.',
+  description: DISCOVER_SECTIONS.goDeeper.description,
   descriptionGlyph: ruleGlyph,
-  title: 'Go deeper',
+  title: DISCOVER_SECTIONS.goDeeper.title,
 } as const;
 
 /**

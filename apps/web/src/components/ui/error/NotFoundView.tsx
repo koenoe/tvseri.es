@@ -1,3 +1,4 @@
+import { NOT_FOUND_SCENE } from '@tvseri.es/constants';
 import type { ReactNode } from 'react';
 
 import ErrorState from './ErrorState';
@@ -5,13 +6,12 @@ import HomeButton from './HomeButton';
 import NotFoundPosters from './NotFoundPosters';
 import NotFoundSearch from './NotFoundSearch';
 import type { NotFoundShow } from './notFoundShow';
+import type { NotFoundStill } from './notFoundStills';
 import PickOneButton from './PickOneButton';
-import type { NotFoundStill } from './stills';
 
 /** The body offers the pick only beside its button */
-const BODY = 'The link is broken, or the page has gone. Search for it.';
-const BODY_WITH_PICK =
-  'The link is broken, or the page has gone. Search for it, or let us pick a series for you.';
+const BODY = NOT_FOUND_SCENE.body;
+const BODY_WITH_PICK = NOT_FOUND_SCENE.bodyWithPick;
 
 /**
  * The 404: S04E04 · Page not found, the still's own headline, a search field
@@ -47,10 +47,10 @@ export default function NotFoundView({
     <ErrorState
       actions={actions}
       body={body}
-      code="S04E04"
+      code={NOT_FOUND_SCENE.code}
       discovery={discovery}
       header={header}
-      kicker="Page not found"
+      kicker={NOT_FOUND_SCENE.kicker}
       search={<NotFoundSearch />}
       still={still}
       title={still.headline}

@@ -11,6 +11,8 @@ import MetaRow from '@/components/ui/meta/MetaRow';
 import { GHOST_FILL, GHOST_LOOK } from '@/components/ui/row/RowGhosts';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
+import type { NetworkLook } from '@/lib/discover/network/look';
+import { sinceLine } from '@/lib/discover/network/sinceLine';
 
 import { getLandingFacts } from '../../_discover/data/facts';
 import {
@@ -20,9 +22,7 @@ import {
   SpotlightSkeleton,
 } from '../../_discover/landing';
 import PerBreakpoint from '../../_discover/landing/PerBreakpoint';
-import type { NetworkLook } from '../_data/look';
 import { getNetworkSince } from '../_data/since';
-import { sinceLine } from '../_data/sinceLine';
 import NetworkLogo from './NetworkLogo';
 import NetworkSpotlight from './NetworkSpotlight';
 

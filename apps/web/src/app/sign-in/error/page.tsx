@@ -4,7 +4,7 @@ import { Suspense } from 'react';
 import Header from '@/components/header/Header';
 import ButtonLink from '@/components/ui/button/ButtonLink';
 import ErrorState from '@/components/ui/error/ErrorState';
-import { SERVER_ERROR_STILL } from '@/components/ui/error/stills';
+import { SERVER_ERROR_STILL } from '@/components/ui/error/serverErrorStill';
 import { homeGlyph } from '@/components/ui/icon/glyphs';
 
 import TryAgainLink from './TryAgainLink';

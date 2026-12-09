@@ -17,7 +17,9 @@ const { getWhereToStart } = await import('./whereToStart');
 const { getDiscoverShows } = await import('./discover');
 const { getLandingFacts } = await import('./facts');
 const { getIndexChips } = await import('../lists/lists');
-const { genreNameById, genreNameBySlug } = await import('./genreNames');
+const { genreNameById, genreNameBySlug } = await import(
+  '@/lib/discover/genreNames'
+);
 const { getLandingColour } = await import('./leadColour');
 
 beforeEach(() => {

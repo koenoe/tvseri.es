@@ -1,8 +1,9 @@
+import { FORBIDDEN_SCENE } from '@tvseri.es/constants';
 import type { ReactNode } from 'react';
 
 import ErrorState from './ErrorState';
+import { FORBIDDEN_STILL } from './forbiddenStill';
 import HomeButton from './HomeButton';
-import { FORBIDDEN_STILL } from './stills';
 
 /** The 403. `forbidden()` renders it through `app/forbidden.tsx`. */
 export default function ForbiddenView({
@@ -12,12 +13,12 @@ export default function ForbiddenView({
   return (
     <ErrorState
       actions={actions}
-      body="It’s for admins only. Everything else is open to you."
-      code="S04E03"
+      body={FORBIDDEN_SCENE.body}
+      code={FORBIDDEN_SCENE.code}
       header={header}
-      kicker="Not for you"
+      kicker={FORBIDDEN_SCENE.kicker}
       still={FORBIDDEN_STILL}
-      title="This one isn’t yours to open."
+      title={FORBIDDEN_SCENE.title}
     />
   );
 }

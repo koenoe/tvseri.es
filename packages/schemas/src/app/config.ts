@@ -22,7 +22,7 @@ const BuildRangeSchema = v.pipe(
 
 /**
  * The config record the server reads for the native apps. Not strict: it is
- * stored, so a field a newer dashboard writes must not break an older server
+ * stored, so a field a newer writer saves must not break an older server
  * reading it. Slice 0 has only the builds; switches and service copy follow.
  */
 export const AppConfigSchema = v.object({

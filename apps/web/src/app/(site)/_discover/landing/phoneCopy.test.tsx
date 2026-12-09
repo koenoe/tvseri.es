@@ -2,7 +2,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { END_LINE } from './endLines';
+import { END_LINE } from '@/lib/discover/endLines';
 import LandingEndCard from './LandingEndCard';
 import LandingShowRow from './LandingShowRow';
 

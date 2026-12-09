@@ -3,9 +3,9 @@ import { upperFirst } from '@tvseri.es/utils';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 
+import { themeSeries } from '@/lib/discover/theme/themeCopy';
 import { NOT_FOUND_METADATA } from '../../_discover/landing/notFoundMetadata';
 import ThemeLanding, { ThemeLandingShell } from '../_components/ThemeLanding';
-import { themeSeries } from '../_data/themeCopy';
 
 // No `generateStaticParams`: each slug renders per request into the route's
 // shell, from cached loaders (why none: `everyLanding`)

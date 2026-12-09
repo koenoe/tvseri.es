@@ -126,6 +126,7 @@ describe('proxy matcher', () => {
     );
     for (const url of [
       '/api/app',
+      '/api/app/content/scenes',
       '/api/app/home',
       '/api/app/series/1/me',
       ...appUrls,

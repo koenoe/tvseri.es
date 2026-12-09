@@ -1,8 +1,8 @@
 import { formatGrouped } from '@tvseri.es/utils';
+import { decadeKicker, decadeReason } from '@/lib/discover/decade/reason';
+import { formatSeasons } from '@/lib/discover/format';
 import type { ShowSummary } from '../../../_discover/data/summaries';
 import type { TileShow } from '../../../_discover/data/tileShow';
-import { formatSeasons } from '../../../_discover/landing/format';
-import { decadeKicker, decadeReason } from './reason';
 import { layoutTreemap, type TreemapCell, voteBars } from './treemap';
 
 export const LANDSCAPE_SIZE = 11;

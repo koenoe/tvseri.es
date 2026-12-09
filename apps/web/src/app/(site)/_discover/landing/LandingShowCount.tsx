@@ -7,9 +7,9 @@ import MetaItem from '@/components/ui/meta/MetaItem';
 import { GHOST_LOOK } from '@/components/ui/row/RowGhosts';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
+import { formatShows } from '@/lib/discover/format';
 
 import { getLandingCount } from '../data/landingCount';
-import { formatShows } from './format';
 import type { PlaceholderLook } from './skeletons';
 
 type Props = Readonly<{

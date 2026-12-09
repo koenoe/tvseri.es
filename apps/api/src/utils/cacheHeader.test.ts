@@ -11,6 +11,12 @@ import {
 // change to CACHE_LIFE or the builder must show up here
 describe('cacheHeader', () => {
   it('builds each profile’s public header, stale-if-error matching the stale window', () => {
+    expect(cacheHeader('config')).toBe(
+      'public, max-age=300, s-maxage=300, stale-while-revalidate=300, stale-if-error=300',
+    );
+    expect(cacheHeader('configOrigin')).toBe(
+      'public, max-age=0, s-maxage=31536000, stale-while-revalidate=86400, stale-if-error=86400',
+    );
     expect(cacheHeader('immutable')).toBe(
       'public, max-age=31536000, s-maxage=31536000, immutable',
     );

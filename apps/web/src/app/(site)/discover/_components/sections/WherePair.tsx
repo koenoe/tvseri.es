@@ -6,8 +6,9 @@ import { arrowRightGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { GhostLine } from '@/components/ui/row/RowGhosts';
 import RowLink from '@/components/ui/row/RowLink';
-import type { HubTileView } from '../../_data/hubTileModel';
-import { type LinkTileEntry, SECTION_GLYPHS } from '../../_data/hubTiles';
+import type { HubTileView } from '@/lib/discover/hubTileModel';
+import type { LinkTileEntry } from '@/lib/discover/hubTiles';
+import { SECTION_GLYPHS } from '../sectionGlyphs';
 import TileGhost from '../tile/TileGhost';
 
 type Half = 'country' | 'language';

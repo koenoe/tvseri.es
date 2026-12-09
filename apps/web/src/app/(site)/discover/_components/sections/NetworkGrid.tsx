@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 
 import NetworkWordmark from '@/components/ui/network/NetworkWordmark';
 import { GhostLine } from '@/components/ui/row/RowGhosts';
-import type { HubTileView } from '../../_data/hubTileModel';
-import { NETWORK_TILES } from '../../_data/hubTiles';
+import type { HubTileView } from '@/lib/discover/hubTileModel';
+import { NETWORK_TILES } from '@/lib/discover/hubTiles';
 import TileGhost from '../tile/TileGhost';
 
 /** A network tile's height on desktop: 60 shorter than Duration's */

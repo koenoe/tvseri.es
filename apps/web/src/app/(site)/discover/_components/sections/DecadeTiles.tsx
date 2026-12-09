@@ -1,5 +1,5 @@
-import { SECTION_GLYPHS } from '../../_data/hubTiles';
 import { getDecadeHubTiles } from '../../_data/loaders';
+import { SECTION_GLYPHS } from '../sectionGlyphs';
 import HubTile from '../tile/HubTile';
 import DecadeGrid, { DECADE_TILE_HEIGHT, decadeTileSize } from './DecadeGrid';
 

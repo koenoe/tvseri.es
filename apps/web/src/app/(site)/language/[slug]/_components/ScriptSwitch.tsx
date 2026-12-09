@@ -1,7 +1,7 @@
 'use client';
 
+import type { ScriptTab } from '@/lib/discover/language/language';
 import { LandingSwitch } from '../../../_discover/landing/LandingSwitch';
-import type { ScriptTab } from '../_data/language';
 import { SCRIPT_SWITCH, WALL_ID } from './wallIds';
 
 /**

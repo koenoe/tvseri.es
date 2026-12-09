@@ -9,7 +9,7 @@ import {
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import { isUnavailable } from '@/lib/cache/unavailable';
-import type { CountryNames } from '../../_discover/data/countryNames';
+import type { CountryNames } from '@/lib/discover/countryNames';
 import { getLandingFacts } from '../../_discover/data/facts';
 import {
   formatShows,

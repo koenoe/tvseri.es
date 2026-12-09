@@ -18,7 +18,10 @@ import { ApiError, apiFetch } from '@/lib/api/client';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { getOwnPaths } from '@/lib/home/connectedByData';
 import { apiDate } from '@/lib/home/day';
-import { STEP_COPY, STEP_ORDER } from '@/lib/home/getStartedCopy';
+import { STEP_ORDER, stepCopyFor } from '@/lib/home/getStartedCopy';
+
+const IOS_STEP_COPY = stepCopyFor('ios');
+
 import {
   becauseYouWatchedTitle,
   HOME_TITLE,
@@ -80,7 +83,7 @@ function getStartedOf(
     count: `${status.doneCount} of 3`,
     doneCount: status.doneCount,
     steps: STEP_ORDER.map((kind) => ({
-      ...STEP_COPY[kind],
+      ...IOS_STEP_COPY[kind],
       done: status.steps[kind],
       kind,
     })),

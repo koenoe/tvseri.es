@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 
-import { genreNameBySlug } from '../../_discover/data/genreNames';
+import { genreNameBySlug } from '@/lib/discover/genreNames';
 
 /**
  * A genre landing's name (a TMDB genre, or a genre TMDB only has as a

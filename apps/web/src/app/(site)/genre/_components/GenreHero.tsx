@@ -1,3 +1,4 @@
+import { genreLine } from '@tvseri.es/constants';
 import { notFound } from 'next/navigation';
 import { type ReactNode, Suspense } from 'react';
 
@@ -5,6 +6,7 @@ import { seasonGlyph, tagGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import { isUnavailable } from '@/lib/cache/unavailable';
+import { genreFacts, oftenWith } from '@/lib/discover/genre/genreHero';
 import landingPath from '@/lib/routing/landingPath';
 
 import { getLandingFacts } from '../../_discover/data/facts';
@@ -19,8 +21,6 @@ import {
   LandingLine,
   LandingTitle,
 } from '../../_discover/landing';
-import { genreFacts, oftenWith } from '../_data/genreHero';
-import { genreLine } from '../_data/genreLines';
 import { genreForSlug } from './genreSlug';
 
 const TITLE_ID = 'genre-title';

@@ -4,6 +4,8 @@ import { variantFilmStripGlyph } from '@/components/ui/icon/glyphs';
 import RowError from '@/components/ui/row/RowError';
 import RowSkeleton from '@/components/ui/row/RowSkeleton';
 import { isUnavailable } from '@/lib/cache/unavailable';
+import { bestOf } from '@/lib/discover/network/bestOf';
+import { originalsLine } from '@/lib/discover/network/originals';
 
 import { getLandingFacts } from '../../_discover/data/facts';
 import {
@@ -14,8 +16,6 @@ import {
   LandingSections,
 } from '../../_discover/landing';
 import { SwitchGhost } from '../../_discover/landing/skeletons';
-import { bestOf } from '../_data/bestOf';
-import { originalsLine } from '../_data/originals';
 import { networkRowLoaders } from '../_data/rows';
 import type { NetworkEntry } from './NetworkHero';
 

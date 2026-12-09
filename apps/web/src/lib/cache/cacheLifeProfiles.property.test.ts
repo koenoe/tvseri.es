@@ -50,6 +50,7 @@ describe('the cacheLife profiles the web uses', () => {
     for (const profile of usedProfiles) {
       expect(Object.keys(CACHE_LIFE)).toContain(profile);
     }
+    expect(usedProfiles).not.toContain('configOrigin');
     expect(usedProfiles).not.toContain('standIn');
     expect(usedProfiles).not.toContain('partial');
   });

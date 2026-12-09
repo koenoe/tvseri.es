@@ -3,8 +3,8 @@ import type { GenreLandingFacts } from '@tvseri.es/schemas';
 import { formatCappedCount, isCappedCount } from '@/lib/formatCount';
 import { joinAnd } from '@/lib/text/fitNames';
 
-import { formatPercent } from '../../_discover/landing/format';
-import type { LandingFact } from '../../_discover/landing/LandingHero';
+import { formatPercent } from '../format';
+import type { LandingFact } from '../types';
 
 /** A fact the API couldn't work out is left out, never shown as 0. */
 export function genreFacts(

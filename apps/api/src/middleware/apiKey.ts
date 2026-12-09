@@ -46,9 +46,8 @@ const isApiKeyValid = (value: string | undefined) => {
  * without it. Traffic through CloudFront already passed the same check.
  *
  * Allowed without the key: OPTIONS, a Bearer token on the dashboard's
- * routes with each one's methods (GET/HEAD on the metrics, PUT on the
- * config record), and POST on the scrobble webhook route with a
- * well-formed `token` (the edge checked it against the KeyValueStore; the
+ * read-only metrics routes (`GET`/`HEAD`), and POST on the scrobble webhook route
+ * with a well-formed `token` (the edge checked it against the KeyValueStore; the
  * route looks it up before it reads the body).
  */
 export const requireApiKey = (): MiddlewareHandler<{

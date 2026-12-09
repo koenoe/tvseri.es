@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { languageName } from '../../../_discover/data/languageName';
+import { languageName } from '../languageName';
 import {
   cardTitles,
   htmlLang,

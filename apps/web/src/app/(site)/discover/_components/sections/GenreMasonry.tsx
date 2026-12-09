@@ -7,10 +7,9 @@ import MetaRow from '@/components/ui/meta/MetaRow';
 import { GhostLine } from '@/components/ui/row/RowGhosts';
 import { TILE_INSET } from '@/components/ui/tile/tileInset';
 import cn from '@/lib/cn';
+import { GENRE_TILES } from '@/lib/discover/hubTiles';
 import { pluralCapped } from '@/lib/format/text';
 import landingPath from '@/lib/routing/landingPath';
-
-import { GENRE_TILES } from '../../_data/hubTiles';
 import {
   GENRE_MASONRY,
   type MasonryItem,

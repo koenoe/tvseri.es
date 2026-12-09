@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { languageName } from '../../_discover/data/languageName';
+import { languageName } from '@/lib/discover/languageName';
 import { NOT_FOUND_METADATA } from '../../_discover/landing/notFoundMetadata';
 import LanguageLanding, {
   LanguageLandingShell,

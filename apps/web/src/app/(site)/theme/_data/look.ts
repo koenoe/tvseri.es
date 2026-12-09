@@ -1,13 +1,10 @@
 import 'server-only';
 
 import { isUnavailable } from '@/lib/cache/unavailable';
+import { type LandingLook, landingLook } from '@/lib/discover/landingLook';
 
 import { getDiscoverShows } from '../../_discover/data/discover';
 import { getLandingColour } from '../../_discover/data/leadColour';
-import {
-  type LandingLook,
-  landingLook,
-} from '../../_discover/landing/landingLook';
 import { getThemeSpotlight, themeBestQuery } from './rows';
 
 /** The theme landings' default ground (no glow: the Start here tile carries the colour) */

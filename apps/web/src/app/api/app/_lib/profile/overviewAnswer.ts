@@ -28,7 +28,10 @@ import { isUnavailable } from '@/lib/cache/unavailable';
 import { LEVELS } from '@/lib/circle/levels';
 import { formatAirWeekdayDate } from '@/lib/format/airDate';
 import { statusLabel } from '@/lib/format/status';
-import { STEP_COPY, STEP_ORDER } from '@/lib/home/getStartedCopy';
+import { STEP_ORDER, stepCopyFor } from '@/lib/home/getStartedCopy';
+
+const IOS_STEP_COPY = stepCopyFor('ios');
+
 import { showYears } from '@/lib/home/showFacts';
 import { logoRatioOf } from '@/lib/home/slide';
 import { isNewToViewer } from '@/lib/marking/librarySets';
@@ -790,10 +793,10 @@ async function buildOwnerOverview(
         title: s.title,
       })),
       steps: STEP_ORDER.map((kind) => ({
-        body: STEP_COPY[kind].body,
+        body: IOS_STEP_COPY[kind].body,
         done: getStartedRaw.steps[kind],
         kind,
-        title: STEP_COPY[kind].title,
+        title: IOS_STEP_COPY[kind].title,
       })),
     };
   }

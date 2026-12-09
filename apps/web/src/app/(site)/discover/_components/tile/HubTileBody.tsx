@@ -9,7 +9,7 @@ import NetworkWordmark from '@/components/ui/network/NetworkWordmark';
 import { PICTURE_LAYER } from '@/components/ui/picture/pictureSurface';
 import cn from '@/lib/cn';
 
-import type { HubTileView } from '../../_data/hubTileModel';
+import type { HubTileView } from '@/lib/discover/hubTileModel';
 import TileDeck, { type DeckSize } from './TileDeck';
 import { type HubTileSize, tileCaption } from './tileStyles';
 

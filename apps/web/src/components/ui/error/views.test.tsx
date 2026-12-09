@@ -10,7 +10,7 @@ import DataDownView from './DataDownView';
 import ForbiddenView from './ForbiddenView';
 import NotFoundView from './NotFoundView';
 import type { NotFoundShow } from './notFoundShow';
-import { NOT_FOUND_STILLS } from './stills';
+import { NOT_FOUND_STILLS } from './notFoundStills';
 import UnauthorizedView from './UnauthorizedView';
 
 // the error pages draw the site header; its own tests cover it

@@ -1,10 +1,10 @@
-import { hasEnoughPosters } from '@tvseri.es/constants';
-import { DURATION_BUCKETS, type DurationBucket } from '@tvseri.es/schemas';
-import { buildBackdropImageUrl, buildPosterImageUrl } from '@tvseri.es/utils';
 import {
   DURATION_TILES,
   type DurationTileEntry,
-} from '@/app/(site)/_discover/data/durationTiles';
+  hasEnoughPosters,
+} from '@tvseri.es/constants';
+import { DURATION_BUCKETS, type DurationBucket } from '@tvseri.es/schemas';
+import { buildBackdropImageUrl, buildPosterImageUrl } from '@tvseri.es/utils';
 import { pluralCapped } from '@/lib/format/text';
 import landingPath from '@/lib/routing/landingPath';
 import type {

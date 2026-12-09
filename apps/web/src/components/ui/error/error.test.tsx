@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import LoginButton from './LoginButton';
 import NotFoundView from './NotFoundView';
-import { NOT_FOUND_STILLS } from './stills';
+import { NOT_FOUND_STILLS } from './notFoundStills';
 import UnauthorizedView from './UnauthorizedView';
 
 vi.mock('next/navigation', () => ({

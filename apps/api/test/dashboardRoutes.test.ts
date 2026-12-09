@@ -13,7 +13,6 @@ import { seedUser, USER_ID } from './seed';
 const ROUTES = [
   ['GET', '/metrics/api/summary'],
   ['GET', '/metrics/web-vitals/summary'],
-  ['PUT', '/admin/config'],
 ] as const;
 
 describe.each(ROUTES)('%s %s without the API key', (method, path) => {
@@ -47,17 +46,6 @@ describe('the dashboard’s admin token without the API key', () => {
   it('gets a metrics read past the key and admin guard', async () => {
     const response = await dashboard('GET', '/metrics/api?days=7');
     expect([401, 403]).not.toContain(response.status);
-  });
-
-  // The edge and the key gate let it in and the admin guard passes it; the
-  // config record's writer isn't built yet, so the route answers 404
-  it('gets PUT /admin/config past the key and admin guard to a route not built yet (404)', async () => {
-    const response = await dashboard('PUT', '/admin/config');
-    expect(response.status).toBe(404);
-    expect(await response.json()).toEqual({
-      message: 'Not Found',
-      status: 404,
-    });
   });
 });
 

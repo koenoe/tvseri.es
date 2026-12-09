@@ -244,9 +244,12 @@ final class OverlayPresenter<Target: DuoOverlay> {
             // change that clears it has settled, if it still hasn't
             // appeared, it's gone. One that appeared in the meantime (UIKit
             // had begun) still ends on its `onDismiss`.
-            let settled: (@MainActor () -> Void)? = sheetOnScreen ? nil : { [weak self] in
-                guard let self, !self.sheetOnScreen else { return }
-                self.finishLeaving(mine)
+            var settled: (@MainActor () -> Void)?
+            if !sheetOnScreen {
+                settled = { @MainActor [weak self] in
+                    guard let self, !self.sheetOnScreen else { return }
+                    self.finishLeaving(mine)
+                }
             }
             transitions.run(animation, { sheetTarget = nil }, settled)
         case .card, .panel:

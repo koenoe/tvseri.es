@@ -653,7 +653,9 @@ struct HistoricalBugPropertyTests {
         #expect(!moreButtonText.contains("frame ="), "MoreCircleButton must not mutate @State frame during scrolling")
 
         let upNextText = try String(contentsOf: appRoot.appending(path: "Kit/UpNextCardView.swift"), encoding: .utf8)
-        #expect(!upNextText.contains(".blur("), "UpNextCardView must use pre-baked .ambient instead of live .blur")
+        #expect(upNextText.contains("WebBackdropGlass("), "UpNextCardView must render frosted chrome via WebBackdropGlass")
+        #expect(!upNextText.contains(".glassEffect("), "UpNextCardView must not use bright Apple .glassEffect on bar or pill")
+        #expect(!upNextText.contains(".ambient"), "UpNextCardView must blur its shaded card backdrop instead of unshaded .ambient")
 
         let historyCardText = try String(contentsOf: appRoot.appending(path: "Profile/History/ProfileHistoryRowCard.swift"), encoding: .utf8)
         #expect(!historyCardText.contains(".blur("), "ProfileHistoryRowCard must use pre-baked .ambient instead of live .blur")
@@ -815,9 +817,29 @@ struct HistoricalBugPropertyTests {
             .appending(path: "App")
 
         let upNextText = try String(contentsOf: appRoot.appending(path: "Kit/UpNextCardView.swift"), encoding: .utf8)
-        #expect(upNextText.contains(".glassEffect(.regular, in: shape)"))
+        #expect(upNextText.contains("WebBackdropGlass("))
+        #expect(!upNextText.contains(".glassEffect("))
         #expect(!upNextText.contains(".ambient"))
-        #expect(!upNextText.contains(".blur("))
+
+        let webGlassText = nonCommentLines(
+            try String(contentsOf: appRoot.appending(path: "Kit/WebGlass.swift"), encoding: .utf8)
+        )
+        #expect(webGlassText.contains(".blur(radius: WebGlass.blurRadius, opaque: true)"))
+        #expect(webGlassText.contains("barTintOpacity: Double = 0.03"))
+        #expect(webGlassText.contains("pillTintOpacity: Double = 0.05"))
+        #expect(!webGlassText.contains(".glassEffect("))
+        #expect(!webGlassText.contains("accessibilityReduceTransparency"))
+
+        let continueText = try String(contentsOf: appRoot.appending(path: "Home/Personal/ContinueWatchingSection.swift"), encoding: .utf8)
+        #expect(continueText.contains("WebGlassChrome("))
+
+        for path in [
+            "Profile/Overview/ProfileOwnerUpNextSection.swift",
+            "Profile/Overview/ProfileVisitorWatchingNowSection.swift",
+        ] {
+            let text = try String(contentsOf: appRoot.appending(path: path), encoding: .utf8)
+            #expect(text.contains("WebBackdropGlass("), "\(path) must use shared WebBackdropGlass")
+        }
 
         let closedCardText = try String(contentsOf: appRoot.appending(path: "Kit/ClosedBottomCard.swift"), encoding: .utf8)
         #expect(closedCardText.contains("value: item != nil"))
@@ -1699,6 +1721,112 @@ extension WindowSuites {
                 y: CGFloat(minY) / image.scale,
                 width: CGFloat(maxX - minX) / image.scale,
                 height: CGFloat(maxY - minY) / image.scale
+            )
+        }
+
+        @Test func upNextCardGlassBarMatchesDarkWebFrostOverShadedBackdrop() async throws {
+            let payload = """
+            {
+              "airedCount": 8,
+              "airedPercent": 100,
+              "backdrop": "",
+              "backdropColor": "#40484c",
+              "code": "S02E08",
+              "episode": 8,
+              "episodeTitle": "Episode 8",
+              "isLatest": false,
+              "lastWatchedAt": 1733616000000,
+              "lastWatchedCode": "S02E07",
+              "logo": "",
+              "nextAirDate": "",
+              "nextSeasonTba": true,
+              "poster": "",
+              "runtime": 59,
+              "season": 2,
+              "seasonDone": 7,
+              "seasonFinale": false,
+              "seriesId": 1,
+              "slug": "this-city-is-ours",
+              "still": "",
+              "title": "This City Is Ours",
+              "totalCount": 8,
+              "toWatch": 1,
+              "watchedCount": 7
+            }
+            """
+            let item = try JSONDecoder().decode(HomeMe.ContinueItem.self, from: Data(payload.utf8))
+            let cardWidth: CGFloat = 400
+            let cardHeight: CGFloat = 360
+
+            let view = UpNextCardView(item: item)
+                .frame(width: cardWidth, height: cardHeight)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(Color.black)
+                .environment(DemoServices.model(.signedIn))
+
+            let window = try SnapshotWindow.show(view, in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .milliseconds(150))
+
+            let image = SnapshotWindow.draw(window)
+            let cg = try #require(image.cgImage)
+            let bytesPerRow = cg.width * 4
+            var rgba = [UInt8](repeating: 0, count: cg.height * bytesPerRow)
+            let ctx = try #require(
+                CGContext(
+                    data: &rgba,
+                    width: cg.width,
+                    height: cg.height,
+                    bitsPerComponent: 8,
+                    bytesPerRow: bytesPerRow,
+                    space: CGColorSpaceCreateDeviceRGB(),
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                )
+            )
+            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: cg.width, height: cg.height))
+
+            let scale = Int(image.scale)
+            // Sample upper-right frosted interior of the bottom progressBarCard (no labels/tracks).
+            let barX0 = Int(270) * scale
+            let barX1 = Int(350) * scale
+            let barY0 = Int(270) * scale
+            let barY1 = Int(290) * scale
+            var luminanceSum = 0.0
+            var sampleCount = 0
+
+            for y in barY0...barY1 {
+                for x in barX0...barX1 {
+                    let offset = y * bytesPerRow + x * 4
+                    let r = Double(rgba[offset]) / 255.0
+                    let g = Double(rgba[offset + 1]) / 255.0
+                    let b = Double(rgba[offset + 2]) / 255.0
+                    luminanceSum += (0.2126 * r + 0.7152 * g + 0.0722 * b)
+                    sampleCount += 1
+                }
+            }
+
+            let meanLuminance = luminanceSum / Double(max(1, sampleCount))
+            #expect(
+                meanLuminance < 0.25,
+                "Expected dark smoky web BAR_GLASS luminance < 0.25, got \(meanLuminance)"
+            )
+
+            // Bottom rim of the glass bar (~y = 342..344 pt) must stay subtle dark (no bright white Liquid Glass bottom rim).
+            var bottomRimMaxChannel: UInt8 = 0
+            for y in (Int(342) * scale)...(Int(344) * scale) {
+                for x in (Int(180) * scale)...(Int(280) * scale) {
+                    let offset = y * bytesPerRow + x * 4
+                    bottomRimMaxChannel = max(
+                        bottomRimMaxChannel,
+                        rgba[offset],
+                        rgba[offset + 1],
+                        rgba[offset + 2]
+                    )
+                }
+            }
+            #expect(
+                bottomRimMaxChannel < 90,
+                "Expected no bright white bottom rim on BAR_GLASS (max channel \(bottomRimMaxChannel))"
             )
         }
     }

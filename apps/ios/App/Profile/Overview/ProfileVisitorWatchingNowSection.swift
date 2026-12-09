@@ -16,6 +16,8 @@ struct ProfileVisitorWatchingNowSection: View {
     @State private var onWatchlistOverride: Bool?
     @State private var busy = false
 
+    private static let visitorGlassSpace = "tvseries.profile.visitorGlass"
+
     var body: some View {
         let heroHeight: CGFloat = kitWide ? 420 : 360
 
@@ -49,23 +51,13 @@ struct ProfileVisitorWatchingNowSection: View {
             backdrop: item.backdrop
         )
 
-        return ZStack(alignment: .top) {
-            NavigationLink(value: route) {
-                GeometryReader { proxy in
-                    let size = proxy.size
+        return GeometryReader { cardProxy in
+            let cardSize = cardProxy.size
+
+            ZStack(alignment: .top) {
+                NavigationLink(value: route) {
                     ZStack(alignment: .bottomLeading) {
-                        ZStack {
-                            if !item.backdrop.isEmpty {
-                                Picture(item.backdrop, .hero, slot: .card)
-                            } else if !item.poster.isEmpty {
-                                Picture(item.poster, .hero, slot: .card)
-                            } else {
-                                Color(ink: item.backdropColor)
-                            }
-                        }
-                        .frame(width: size.width, height: size.height)
-                        .clipped()
-                        .overlay { heroShade(size: size) }
+                        visitorBackdrop(item, size: cardSize)
 
                         VStack(alignment: .leading, spacing: kitWide ? Spacing.s24 : Spacing.s12) {
                             TitleArt(
@@ -84,41 +76,44 @@ struct ProfileVisitorWatchingNowSection: View {
                                 }
                             }
 
-                            episodeBar(item)
+                            episodeBar(item, cardSize: cardSize)
                         }
                         .padding(kitWide ? Spacing.s32 + Spacing.s4 : Spacing.s16)
                     }
+                    .frame(width: cardSize.width, height: cardSize.height)
+                    .background(Color(.groundDeep))
+                    .clipShape(shape)
+                    .overlay {
+                        shape.strokeBorder(.white.opacity(0.1), lineWidth: 1)
+                    }
                 }
-                .frame(height: height)
-                .background(Color(.groundDeep))
-                .clipShape(shape)
-                .overlay {
-                    shape.strokeBorder(.white.opacity(0.1), lineWidth: 1)
-                }
-            }
-            .buttonStyle(TileButton())
-            .seriesZoomSource(route)
+                .buttonStyle(TileButton())
+                .seriesZoomSource(route)
 
-            HStack(spacing: Spacing.s8) {
-                if item.isNewToYou {
-                    NewToYouTag(variant: .hero)
+                HStack(spacing: Spacing.s8) {
+                    if item.isNewToYou {
+                        NewToYouTag(variant: .hero)
+                    }
+                    Spacer(minLength: 0)
+                    CircleActionButton(
+                        glyph: .plus16,
+                        activeGlyph: .check16,
+                        isActive: onWatchlist,
+                        size: 32,
+                        isDisabled: busy,
+                        accessibilityLabel: onWatchlist
+                            ? "Remove \(item.title) from watchlist"
+                            : "Add \(item.title) to watchlist"
+                    ) {
+                        toggleWatchlist(item, currentlyOn: onWatchlist)
+                    }
                 }
-                Spacer(minLength: 0)
-                CircleActionButton(
-                    glyph: .plus16,
-                    activeGlyph: .check16,
-                    isActive: onWatchlist,
-                    size: 32,
-                    isDisabled: busy,
-                    accessibilityLabel: onWatchlist
-                        ? "Remove \(item.title) from watchlist"
-                        : "Add \(item.title) to watchlist"
-                ) {
-                    toggleWatchlist(item, currentlyOn: onWatchlist)
-                }
+                .padding(kitWide ? Spacing.s16 : Spacing.s12)
             }
-            .padding(kitWide ? Spacing.s16 : Spacing.s12)
+            .coordinateSpace(.named(Self.visitorGlassSpace))
         }
+        .frame(maxWidth: .infinity)
+        .frame(height: height)
         .background {
             if kitWide {
                 shape
@@ -129,7 +124,23 @@ struct ProfileVisitorWatchingNowSection: View {
         }
     }
 
-    private func episodeBar(_ item: ProfileOverview.WatchingNow) -> some View {
+    private func visitorBackdrop(_ item: ProfileOverview.WatchingNow, size: CGSize) -> some View {
+        ZStack {
+            WebGlass.cardShadeInk
+            if !item.backdrop.isEmpty {
+                Picture(item.backdrop, .hero, slot: .card)
+            } else if !item.poster.isEmpty {
+                Picture(item.poster, .hero, slot: .card)
+            } else {
+                Color(ink: item.backdropColor)
+            }
+        }
+        .frame(width: size.width, height: size.height)
+        .clipped()
+        .overlay { heroShade(size: size) }
+    }
+
+    private func episodeBar(_ item: ProfileOverview.WatchingNow, cardSize: CGSize) -> some View {
         let epTitle = item.episodeTitle.isEmpty ? item.title : item.episodeTitle
         return HStack(spacing: kitWide ? Spacing.s12 : 10) {
             BadgePill(text: item.code, variant: .code())
@@ -140,21 +151,27 @@ struct ProfileVisitorWatchingNowSection: View {
             Spacer(minLength: 0)
         }
         .padding(kitWide ? Spacing.s24 : 14)
-        .background(.white.opacity(0.05), in: .rect(cornerRadius: 12))
-        .overlay {
-            RoundedRectangle(cornerRadius: 12)
-                .strokeBorder(.white.opacity(0.12), lineWidth: 0.75)
+        .background {
+            WebBackdropGlass(
+                shape: RoundedRectangle(cornerRadius: 12),
+                tintOpacity: WebGlass.barTintOpacity,
+                cardSize: cardSize,
+                coordinateSpace: Self.visitorGlassSpace
+            ) {
+                visitorBackdrop(item, size: cardSize)
+            }
         }
     }
 
     @ViewBuilder
     private func heroShade(size: CGSize) -> some View {
+        let shade = WebGlass.cardShadeInk
         if kitWide {
             ZStack {
                 LinearGradient(
                     stops: [
-                        .init(color: Color.ink.opacity(0.7), location: 0),
-                        .init(color: Color.ink.opacity(0.28), location: 0.5),
+                        .init(color: shade.opacity(0.7), location: 0),
+                        .init(color: shade.opacity(0.28), location: 0.5),
                         .init(color: .clear, location: 1),
                     ],
                     startPoint: .leading,
@@ -163,7 +180,7 @@ struct ProfileVisitorWatchingNowSection: View {
                 RadialGradient(
                     stops: [
                         .init(color: .clear, location: 0),
-                        .init(color: Color.ink.opacity(0.7), location: 1),
+                        .init(color: shade.opacity(0.7), location: 1),
                     ],
                     center: .center,
                     startRadius: 80,
@@ -173,8 +190,8 @@ struct ProfileVisitorWatchingNowSection: View {
         } else {
             LinearGradient(
                 stops: [
-                    .init(color: Color.ink, location: 0),
-                    .init(color: Color.ink.opacity(0.5), location: 0.45),
+                    .init(color: shade, location: 0),
+                    .init(color: shade.opacity(0.5), location: 0.45),
                     .init(color: .clear, location: 1),
                 ],
                 startPoint: .bottom,

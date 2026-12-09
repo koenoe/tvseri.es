@@ -14,6 +14,8 @@ struct UpNextCardView: View {
 
     @Environment(\.kitWide) private var kitWide
 
+    private static let cardGlassSpace = "tvseries.upNext.cardGlass"
+
     var body: some View {
         let route = SeriesRoute(
             id: item.seriesId,
@@ -46,7 +48,7 @@ struct UpNextCardView: View {
 
                             ownerFactsRow
 
-                            progressBarCard(toWatch: toWatch, progress: watchedRatio)
+                            progressBarCard(toWatch: toWatch, progress: watchedRatio, cardSize: cardSize)
                         }
                         .padding(kitWide ? Spacing.s24 + Spacing.s4 : Spacing.s16)
                     }
@@ -78,7 +80,7 @@ struct UpNextCardView: View {
                 )
 
                 HStack(alignment: .center, spacing: Spacing.s8) {
-                    topLeftPill
+                    topLeftPill(cardSize: cardSize)
                     Spacer(minLength: 0)
                     MoreCircleButton(accessibilityLabel: "More actions for \(item.title)") { frame in
                         onOpenRemote(item, frame)
@@ -87,6 +89,7 @@ struct UpNextCardView: View {
                 .padding(.horizontal, kitWide ? Spacing.s16 : Spacing.s12)
                 .padding(.top, kitWide ? Spacing.s16 : Spacing.s12)
             }
+            .coordinateSpace(.named(Self.cardGlassSpace))
         }
         .frame(maxWidth: .infinity)
         .frame(minHeight: cardHeight, idealHeight: cardHeight, maxHeight: stretchToRow ? .infinity : cardHeight)
@@ -133,7 +136,7 @@ struct UpNextCardView: View {
     }
 
     @ViewBuilder
-    private var topLeftPill: some View {
+    private func topLeftPill(cardSize: CGSize) -> some View {
         if let allOut = item.allOutOn, RelativeDate.daysTo(airDate: allOut, now: .now) == 0 {
             HStack(spacing: Spacing.s6) {
                 GlyphIcon(glyph: .binge13, size: 12)
@@ -158,20 +161,29 @@ struct UpNextCardView: View {
                     .foregroundStyle(.white.opacity(0.8))
                 Text("Last watched \(lastCode) \(when)")
                     .kitFont(.caption, weight: .medium)
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(.white.opacity(0.8))
                     .lineLimit(1)
             }
             .padding(.leading, 10)
             .padding(.trailing, 12)
             .frame(height: kitWide ? 32 : 28)
             .background {
-                liquidGlass(shape: Capsule())
+                WebBackdropGlass(
+                    shape: Capsule(),
+                    tintOpacity: WebGlass.pillTintOpacity,
+                    cardSize: cardSize,
+                    coordinateSpace: Self.cardGlassSpace
+                ) {
+                    backdrop(size: cardSize)
+                }
             }
         }
     }
 
     private func backdrop(size: CGSize) -> some View {
-        ZStack {
+        let shade = WebGlass.cardShadeInk
+        return ZStack {
+            shade
             if !item.backdrop.isEmpty {
                 Picture(item.backdrop, .hero, slot: .card)
             } else if !item.poster.isEmpty {
@@ -187,8 +199,8 @@ struct UpNextCardView: View {
                 ZStack {
                     LinearGradient(
                         stops: [
-                            .init(color: Color.ink.opacity(0.7), location: 0),
-                            .init(color: Color.ink.opacity(0.28), location: 0.5),
+                            .init(color: shade.opacity(0.7), location: 0),
+                            .init(color: shade.opacity(0.28), location: 0.5),
                             .init(color: .clear, location: 1),
                         ],
                         startPoint: .leading,
@@ -197,7 +209,7 @@ struct UpNextCardView: View {
                     RadialGradient(
                         stops: [
                             .init(color: .clear, location: 0),
-                            .init(color: Color.ink.opacity(0.7), location: 1),
+                            .init(color: shade.opacity(0.7), location: 1),
                         ],
                         center: .center,
                         startRadius: 80,
@@ -207,8 +219,8 @@ struct UpNextCardView: View {
             } else {
                 LinearGradient(
                     stops: [
-                        .init(color: Color.ink, location: 0),
-                        .init(color: Color.ink.opacity(0.5), location: 0.45),
+                        .init(color: shade, location: 0),
+                        .init(color: shade.opacity(0.5), location: 0.45),
                         .init(color: .clear, location: 1),
                     ],
                     startPoint: .bottom,
@@ -218,13 +230,7 @@ struct UpNextCardView: View {
         }
     }
 
-    private func liquidGlass<S: InsettableShape>(shape: S) -> some View {
-        Color.clear
-            .glassEffect(.regular, in: shape)
-            .allowsHitTesting(false)
-    }
-
-    private func progressBarCard(toWatch: Int, progress: Double) -> some View {
+    private func progressBarCard(toWatch: Int, progress: Double, cardSize: CGSize) -> some View {
         let barShape = RoundedRectangle(cornerRadius: 12)
         let episodeDisplayTitle = item.episodeTitle.isEmpty ? item.title : item.episodeTitle
         let airedShare = min(1, max(0, item.airedPercent / 100))
@@ -259,9 +265,16 @@ struct UpNextCardView: View {
                 }
             }
         }
-        .padding(kitWide ? Spacing.s20 : 14)
+        .padding(kitWide ? Spacing.s24 : 14)
         .background {
-            liquidGlass(shape: barShape)
+            WebBackdropGlass(
+                shape: barShape,
+                tintOpacity: WebGlass.barTintOpacity,
+                cardSize: cardSize,
+                coordinateSpace: Self.cardGlassSpace
+            ) {
+                backdrop(size: cardSize)
+            }
         }
     }
 

@@ -223,34 +223,8 @@ struct ContinueWatchingSection: View {
         .padding(kitWide ? 18 : Spacing.s16)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .background {
-            // Web `HOME_LANE` (`BAR_GLASS` surface: `bg-white/[0.03]` + inner top sheen + rim)
-            shape.fill(.white.opacity(0.03))
-                .overlay {
-                    shape.fill(
-                        LinearGradient(
-                            stops: [
-                                .init(color: .white.opacity(0.05), location: 0),
-                                .init(color: .clear, location: 0.35),
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-                }
-                .overlay {
-                    shape.strokeBorder(
-                        LinearGradient(
-                            stops: [
-                                .init(color: .white.opacity(0.14), location: 0),
-                                .init(color: .white.opacity(0.06), location: 0.5),
-                                .init(color: .white.opacity(0.04), location: 1),
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        ),
-                        lineWidth: 0.75
-                    )
-                }
+            // Web `HOME_LANE` (`BAR_GLASS` surface: `bg-white/[0.03]` + top-only specular edge)
+            WebGlassChrome(shape: shape, tintOpacity: WebGlass.barTintOpacity, includeDropShadow: true)
         }
         .shadow(color: .black.opacity(0.16), radius: 12, y: 6)
     }

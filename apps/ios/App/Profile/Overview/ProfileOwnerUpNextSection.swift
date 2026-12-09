@@ -15,6 +15,8 @@ struct ProfileOwnerUpNextSection: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var dismissedPickIDs: Set<Int> = []
 
+    private static let pickGlassSpace = "tvseries.profile.pickGlass"
+
     var body: some View {
         let activeItem = upNext.items.first
         let activePick = upNext.borrowedPicks.first { !dismissedPickIDs.contains($0.seriesId) }
@@ -94,25 +96,13 @@ struct ProfileOwnerUpNextSection: View {
             backdrop: pick.backdrop
         )
 
-        return ZStack(alignment: .top) {
-            NavigationLink(value: route) {
-                GeometryReader { proxy in
-                    let size = proxy.size
+        return GeometryReader { cardProxy in
+            let cardSize = cardProxy.size
+
+            ZStack(alignment: .top) {
+                NavigationLink(value: route) {
                     ZStack(alignment: .bottomLeading) {
-                        ZStack {
-                            if !pick.backdrop.isEmpty {
-                                Picture(pick.backdrop, .hero, slot: .card)
-                            } else if !pick.poster.isEmpty {
-                                Picture(pick.poster, .hero, slot: .card)
-                            } else {
-                                Color(ink: pick.backdropColor)
-                            }
-                        }
-                        .frame(width: size.width, height: size.height)
-                        .overlay { Color.black.opacity(0.15) }
-                        .saturation(0.7)
-                        .clipped()
-                        .overlay { heroShade(size: size) }
+                        pickBackdrop(pick, size: cardSize)
 
                         VStack(alignment: .leading, spacing: kitWide ? Spacing.s24 : Spacing.s12) {
                             TitleArt(
@@ -131,53 +121,61 @@ struct ProfileOwnerUpNextSection: View {
                                 }
                             }
 
-                            pickGlassBar(pick)
+                            pickGlassBar(pick, cardSize: cardSize)
                         }
                         .padding(kitWide ? Spacing.s32 + Spacing.s4 : Spacing.s16)
                     }
-                }
-                .frame(height: height)
-                .background(Color(.groundDeep))
-                .clipShape(shape)
-                .overlay {
-                    shape.strokeBorder(.white.opacity(0.1), lineWidth: 1)
-                }
-            }
-            .buttonStyle(TileButton())
-            .seriesZoomSource(route)
-
-            HStack(spacing: Spacing.s8) {
-                HStack(spacing: Spacing.s6) {
-                    GlyphIcon(glyph: .complete13, size: 13)
-                        .foregroundStyle(.white.opacity(0.8))
-                    Text("Nothing in progress")
-                        .kitFont(.caption, weight: .medium)
-                        .foregroundStyle(.white.opacity(0.8))
-                        .lineLimit(1)
-                }
-                .padding(.leading, 10)
-                .padding(.trailing, 12)
-                .frame(height: kitWide ? 32 : 28)
-                .background(
-                    Color(.sRGB, red: 15 / 255, green: 20 / 255, blue: 20 / 255, opacity: 0.65),
-                    in: .capsule
-                )
-                .overlay { Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 0.75) }
-
-                Spacer(minLength: 0)
-
-                CircleActionButton(
-                    glyph: .close16,
-                    size: 32,
-                    accessibilityLabel: "Not now, show another pick"
-                ) {
-                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.24)) {
-                        _ = dismissedPickIDs.insert(pick.seriesId)
+                    .frame(width: cardSize.width, height: cardSize.height)
+                    .background(Color(.groundDeep))
+                    .clipShape(shape)
+                    .overlay {
+                        shape.strokeBorder(.white.opacity(0.1), lineWidth: 1)
                     }
                 }
+                .buttonStyle(TileButton())
+                .seriesZoomSource(route)
+
+                HStack(spacing: Spacing.s8) {
+                    HStack(spacing: Spacing.s6) {
+                        GlyphIcon(glyph: .complete13, size: 13)
+                            .foregroundStyle(.white.opacity(0.8))
+                        Text("Nothing in progress")
+                            .kitFont(.caption, weight: .medium)
+                            .foregroundStyle(.white.opacity(0.8))
+                            .lineLimit(1)
+                    }
+                    .padding(.leading, 10)
+                    .padding(.trailing, 12)
+                    .frame(height: kitWide ? 32 : 28)
+                    .background {
+                        WebBackdropGlass(
+                            shape: Capsule(),
+                            tintOpacity: WebGlass.pillTintOpacity,
+                            cardSize: cardSize,
+                            coordinateSpace: Self.pickGlassSpace
+                        ) {
+                            pickBackdrop(pick, size: cardSize)
+                        }
+                    }
+
+                    Spacer(minLength: 0)
+
+                    CircleActionButton(
+                        glyph: .close16,
+                        size: 32,
+                        accessibilityLabel: "Not now, show another pick"
+                    ) {
+                        withAnimation(reduceMotion ? nil : .snappy(duration: 0.24)) {
+                            _ = dismissedPickIDs.insert(pick.seriesId)
+                        }
+                    }
+                }
+                .padding(kitWide ? Spacing.s16 : Spacing.s12)
             }
-            .padding(kitWide ? Spacing.s16 : Spacing.s12)
+            .coordinateSpace(.named(Self.pickGlassSpace))
         }
+        .frame(maxWidth: .infinity)
+        .frame(height: height)
         .background {
             if kitWide {
                 shape
@@ -188,7 +186,25 @@ struct ProfileOwnerUpNextSection: View {
         }
     }
 
-    private func pickGlassBar(_ pick: ProfileOverview.BorrowedPick) -> some View {
+    private func pickBackdrop(_ pick: ProfileOverview.BorrowedPick, size: CGSize) -> some View {
+        ZStack {
+            WebGlass.cardShadeInk
+            if !pick.backdrop.isEmpty {
+                Picture(pick.backdrop, .hero, slot: .card)
+            } else if !pick.poster.isEmpty {
+                Picture(pick.poster, .hero, slot: .card)
+            } else {
+                Color(ink: pick.backdropColor)
+            }
+        }
+        .frame(width: size.width, height: size.height)
+        .overlay { Color.black.opacity(0.15) }
+        .saturation(0.7)
+        .clipped()
+        .overlay { heroShade(size: size) }
+    }
+
+    private func pickGlassBar(_ pick: ProfileOverview.BorrowedPick, cardSize: CGSize) -> some View {
         let epTitle = pick.episodeTitle.isEmpty ? pick.title : pick.episodeTitle
         let countText = "Not started · \(pick.episodeCount) \(pick.episodeCount == 1 ? "episode" : "episodes")"
 
@@ -226,21 +242,27 @@ struct ProfileOwnerUpNextSection: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(kitWide ? Spacing.s24 : 14)
-        .background(.white.opacity(0.06), in: .rect(cornerRadius: 12))
-        .overlay {
-            RoundedRectangle(cornerRadius: 12)
-                .strokeBorder(.white.opacity(0.12), lineWidth: 0.75)
+        .background {
+            WebBackdropGlass(
+                shape: RoundedRectangle(cornerRadius: 12),
+                tintOpacity: WebGlass.barTintOpacity,
+                cardSize: cardSize,
+                coordinateSpace: Self.pickGlassSpace
+            ) {
+                pickBackdrop(pick, size: cardSize)
+            }
         }
     }
 
     @ViewBuilder
     private func heroShade(size: CGSize) -> some View {
+        let shade = WebGlass.cardShadeInk
         if kitWide {
             ZStack {
                 LinearGradient(
                     stops: [
-                        .init(color: Color.ink.opacity(0.7), location: 0),
-                        .init(color: Color.ink.opacity(0.28), location: 0.5),
+                        .init(color: shade.opacity(0.7), location: 0),
+                        .init(color: shade.opacity(0.28), location: 0.5),
                         .init(color: .clear, location: 1),
                     ],
                     startPoint: .leading,
@@ -249,7 +271,7 @@ struct ProfileOwnerUpNextSection: View {
                 RadialGradient(
                     stops: [
                         .init(color: .clear, location: 0),
-                        .init(color: Color.ink.opacity(0.7), location: 1),
+                        .init(color: shade.opacity(0.7), location: 1),
                     ],
                     center: .center,
                     startRadius: 80,
@@ -259,8 +281,8 @@ struct ProfileOwnerUpNextSection: View {
         } else {
             LinearGradient(
                 stops: [
-                    .init(color: Color.ink, location: 0),
-                    .init(color: Color.ink.opacity(0.5), location: 0.45),
+                    .init(color: shade, location: 0),
+                    .init(color: shade.opacity(0.5), location: 0.45),
                     .init(color: .clear, location: 1),
                 ],
                 startPoint: .bottom,

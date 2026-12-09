@@ -153,7 +153,7 @@ struct ProfileSessionWriteTests {
         episode["code"] = "S02E00"
         episode["key"] = "2:0:1794430000000"
         rowObject["episodes"] = [episode]
-        rowObject["source"] = ["label": "Prime Video sync", "logo": "", "name": "Prime Video"]
+        rowObject["source"] = ["id": "prime-sync", "label": "Prime Video sync", "logo": "", "name": "Prime Video"]
         let tail = try JSONDecoder().decode(ProfileHistory.Row.self, from: JSONSerialization.data(withJSONObject: rowObject))
 
         let merged = head.merging(tail)

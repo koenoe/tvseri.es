@@ -218,17 +218,7 @@ struct SeriesMenuKeys: View {
 
         Section {
             if let snooze = cached?.remote.snooze, !snooze.disabled {
-                Button {
-                    runAction(
-                        seriesID: seriesID,
-                        .toggleSnooze(latched: snooze.latched)
-                    )
-                } label: {
-                    Label(
-                        snooze.latched ? "Unsnooze" : "Snooze 3 months",
-                        systemImage: snooze.latched ? "play.fill" : "pause.circle"
-                    )
-                }
+                snoozeButton(seriesID: seriesID, snooze: snooze)
             }
             if cached?.remote.stop.disabled != true {
                 let stopLatched = cached?.remote.stop.latched == true
@@ -289,14 +279,21 @@ struct SeriesMenuKeys: View {
 
         let showWatchlist = !started || watchlist
         let wait = (cached?.remote.wait?.disabled == false) ? cached?.remote.wait : nil
-        if showWatchlist || wait != nil {
+        Section {
+            favouriteButton(seriesID: seriesID, fav: fav)
+            if showWatchlist {
+                watchlistButton(seriesID: seriesID, watchlist: watchlist, started: started, allWatched: allWatched)
+            }
+            if let wait {
+                waitButton(seriesID: seriesID, wait: wait)
+            }
+        }
+
+        // A ticket's series is one you follow: it snoozes like a lane's
+        // (the Library Calendar's long-press, owner 9 Dec).
+        if let snooze = cached?.remote.snooze, !snooze.disabled {
             Section {
-                if showWatchlist {
-                    watchlistButton(seriesID: seriesID, watchlist: watchlist, started: started, allWatched: allWatched)
-                }
-                if let wait {
-                    waitButton(seriesID: seriesID, wait: wait)
-                }
+                snoozeButton(seriesID: seriesID, snooze: snooze)
             }
         }
 
@@ -423,6 +420,20 @@ struct SeriesMenuKeys: View {
             ShareLink(item: url) {
                 Label("Share series", systemImage: "square.and.arrow.up")
             }
+        }
+    }
+
+    private func snoozeButton(seriesID: Int, snooze: SeriesMe.Remote.SnoozeKey) -> some View {
+        Button {
+            runAction(
+                seriesID: seriesID,
+                .toggleSnooze(latched: snooze.latched)
+            )
+        } label: {
+            Label(
+                snooze.latched ? "Unsnooze" : "Snooze 3 months",
+                systemImage: snooze.latched ? "play.fill" : "pause.circle"
+            )
         }
     }
 

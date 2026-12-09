@@ -13,6 +13,9 @@ struct ProfileOverviewView: View {
     var onOpenRemote: (Int, String, String, String, String, CGRect) -> Void = { _, _, _, _, _, _ in }
     var onOpenRemoteFromMenu: ((Int, String, String, String, String) -> Void)? = nil
     var onOpenHistory: (Int, String, String, String, String) -> Void = { _, _, _, _, _ in }
+    /// The Library's Your profile is the public page: the owner's lanes live
+    /// on the Library hub, so only the shared parts show here.
+    var showsOwnerLanes = true
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
@@ -49,15 +52,17 @@ struct ProfileOverviewView: View {
         return LazyVStack(alignment: .leading, spacing: sectionGap) {
             // One block in the lazy stack (its parts `sectionGap` apart, as
             // the stack would set them), so it pulses and measures as one.
-            VStack(alignment: .leading, spacing: sectionGap) {
-                if let owner = overview.owner {
-                    ownerMain(owner: owner, isDayZero: isDayZero, sectionGap: sectionGap)
-                } else if let visitor = overview.visitor {
-                    visitorMain(visitor: visitor, identity: overview.identity)
+            if overview.owner == nil || showsOwnerLanes {
+                VStack(alignment: .leading, spacing: sectionGap) {
+                    if let owner = overview.owner {
+                        ownerMain(owner: owner, isDayZero: isDayZero, sectionGap: sectionGap)
+                    } else if let visitor = overview.visitor {
+                        visitorMain(visitor: visitor, identity: overview.identity)
+                    }
                 }
+                .ghostPulse(loading)
+                .recordsSnapshotFrame("overview-main")
             }
-            .ghostPulse(loading)
-            .recordsSnapshotFrame("overview-main")
 
             Group {
                 if let favourites = overview.favourites {

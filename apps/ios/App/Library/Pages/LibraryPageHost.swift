@@ -1,0 +1,46 @@
+import Core
+import SwiftUI
+
+/// One Library destination's page: its scroll and its read. Its overlays
+/// (the Remote, watch history, the pickers) and toast are the Library's
+/// `ProfilePresenter`, from the environment; the page's own controls go in
+/// the system toolbar.
+struct LibraryPageHost<Content: View>: View {
+    let session: ProfileSession
+    let section: ProfileSection
+    /// Pages with the profile header also read the identity it shows.
+    var withIdentity = false
+    @ViewBuilder let content: () -> Content
+
+    @Environment(AppModel.self) private var model
+    @Environment(ProfilePresenter.self) private var presenter
+
+    var body: some View {
+        ScrollView {
+            content()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, Spacing.s64)
+        }
+        .ignoresSafeArea(.keyboard)
+        .background(Color(.ground))
+        .scrollIndicators(.hidden)
+        .scrollDisabled(presenter.presentation.inPageTarget != nil)
+        .task(id: session.username) {
+            session.hydrateSection(section, model: model)
+            await load(force: false)
+        }
+        // A mark moves its series between lanes from the store; a bulk write
+        // places none, so the page reads again.
+        .onChange(of: model.profileStore.bulkGeneration) { _, _ in
+            Task { await load(force: true) }
+        }
+    }
+
+    private func load(force: Bool) async {
+        if withIdentity {
+            await session.loadWithIdentity(section, model: model, force: force)
+        } else {
+            await session.load(section, model: model, force: force)
+        }
+    }
+}

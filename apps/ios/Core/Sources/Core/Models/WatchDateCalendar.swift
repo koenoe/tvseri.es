@@ -15,6 +15,21 @@ public struct DatePick: Sendable, Equatable {
     public static let now = DatePick(.now, .now)
     public static let unknown = DatePick(.unknown, .unknown)
     public static func release(timeZone: TimeZone = .current) -> DatePick { DatePick(.localRelease(timeZone: timeZone), .release) }
+
+    /// A picked day, at its evening (never later than now).
+    public static func day(_ day: Date, choice: MarkVia.When = .day, now: Date = .now, calendar: Calendar = WatchDateCalendar.mondayCalendar()) -> DatePick {
+        DatePick(.date(WatchDateCalendar.eveningTimestampMs(for: day, now: now, calendar: calendar)), choice)
+    }
+
+    /// "Yesterday": yesterday evening.
+    public static func yesterday(now: Date = .now, calendar: Calendar = WatchDateCalendar.mondayCalendar()) -> DatePick {
+        day(WatchDateCalendar.yesterday(before: now, calendar: calendar), choice: .yesterday, now: now, calendar: calendar)
+    }
+
+    /// "Last weekend": the last Saturday's evening.
+    public static func lastWeekend(now: Date = .now, calendar: Calendar = WatchDateCalendar.mondayCalendar()) -> DatePick {
+        day(WatchDateCalendar.lastWeekend(before: now, calendar: calendar), choice: .weekend, now: now, calendar: calendar)
+    }
 }
 
 public enum WatchDateChoice: Sendable, Equatable {
@@ -80,6 +95,10 @@ public enum WatchDateCalendar {
 
     public static func monthStart(for date: Date, calendar: Calendar = mondayCalendar()) -> Date {
         calendar.date(from: calendar.dateComponents([.year, .month], from: date)) ?? date
+    }
+
+    public static func yesterday(before now: Date, calendar: Calendar = mondayCalendar()) -> Date {
+        calendar.date(byAdding: .day, value: -1, to: now) ?? now
     }
 
     /// Most recent completed Saturday strictly before `now` (web `when.ts` "Last weekend").

@@ -8,9 +8,6 @@ struct MemberProfileScreen: View {
     @State private var section: YouSection
     @State private var session: ProfileSession
 
-    @Environment(AppModel.self) private var model
-    @Environment(\.legibilityWeight) private var legibility
-
     init(username: String, initialSection: YouSection = .overview) {
         self.username = username
         self._section = State(initialValue: initialSection)
@@ -21,14 +18,6 @@ struct MemberProfileScreen: View {
         ProfileShellView(session: session, section: $section)
             .navigationTitle("@\(session.username)")
             .toolbarTitleDisplayMode(.inline)
-            .toolbar {
-                if let url = model.webURL("/u/\(session.username)") {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        ShareLink(item: url) {
-                            Label(.share, glyph: .share22, bold: legibility == .bold)
-                        }
-                    }
-                }
-            }
+            .profileShareToolbar(username: session.username)
     }
 }

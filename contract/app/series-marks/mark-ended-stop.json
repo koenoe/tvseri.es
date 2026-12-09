@@ -75,7 +75,23 @@
         "title": "The Bear",
         "toWatch": 5
       }
-    }
+    },
+    "upNextFacts": [
+      {
+        "highlight": false,
+        "icon": "clock",
+        "kind": "runtime",
+        "text": "28m",
+        "wideOnly": false
+      },
+      {
+        "highlight": false,
+        "icon": "season",
+        "kind": "left",
+        "text": "5 left · 2h 20m",
+        "wideOnly": false
+      }
+    ]
   },
   "seasons": [
     {
@@ -100,6 +116,7 @@
           "mark": "next",
           "record": null,
           "runtime": "34m",
+          "runtimeMinutes": 34,
           "seasonNumber": 3,
           "still": "https://assets.test/img/ep_s2e6.jpg",
           "title": "Napkins"
@@ -175,6 +192,7 @@
           "mark": "open",
           "record": null,
           "runtime": "29m",
+          "runtimeMinutes": 29,
           "seasonNumber": 3,
           "still": "https://assets.test/img/ep_s2e7.jpg",
           "title": "Legacy"
@@ -188,6 +206,7 @@
           "mark": "open",
           "record": null,
           "runtime": "40m",
+          "runtimeMinutes": 40,
           "seasonNumber": 3,
           "still": "https://assets.test/img/ep_s2e8.jpg",
           "title": "Ice Chips"
@@ -201,6 +220,7 @@
           "mark": "open",
           "record": null,
           "runtime": "44m",
+          "runtimeMinutes": 44,
           "seasonNumber": 3,
           "still": "https://assets.test/img/ep_s2e9.jpg",
           "title": "Apologies"
@@ -214,6 +234,7 @@
           "mark": "open",
           "record": null,
           "runtime": "44m",
+          "runtimeMinutes": 44,
           "seasonNumber": 3,
           "still": "https://assets.test/img/ep_s2e10.jpg",
           "title": "Forever"
@@ -244,6 +265,7 @@
                       "watchedAt": 1751489880000
                     },
                     "source": {
+                      "id": "plex",
                       "label": "Plex",
                       "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                       "name": "Plex"
@@ -251,6 +273,7 @@
                     "text": "Watched {when}"
                   },
                   "runtime": "37m",
+                  "runtimeMinutes": 37,
                   "seasonNumber": 3,
                   "still": "https://assets.test/img/ep_s2e1.jpg",
                   "title": "Tomorrow"
@@ -272,6 +295,7 @@
                       "watchedAt": 1751492460000
                     },
                     "source": {
+                      "id": "plex",
                       "label": "Plex",
                       "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                       "name": "Plex"
@@ -279,6 +303,7 @@
                     "text": "Watched {when}"
                   },
                   "runtime": "28m",
+                  "runtimeMinutes": 28,
                   "seasonNumber": 3,
                   "still": "https://assets.test/img/ep_s2e2.jpg",
                   "title": "Next"
@@ -301,6 +326,7 @@
                       "watchedAt": 1794337200000
                     },
                     "source": {
+                      "id": "plex",
                       "label": "Plex",
                       "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                       "name": "Plex"
@@ -308,6 +334,7 @@
                     "text": "Watched · don’t remember when"
                   },
                   "runtime": "30m",
+                  "runtimeMinutes": 30,
                   "seasonNumber": 3,
                   "still": "https://assets.test/img/ep_s2e3.jpg",
                   "title": "Doors"
@@ -329,6 +356,7 @@
                       "watchedAt": 1751752920000
                     },
                     "source": {
+                      "id": "plex",
                       "label": "Plex",
                       "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                       "name": "Plex"
@@ -336,6 +364,7 @@
                     "text": "Watched {when}"
                   },
                   "runtime": "34m",
+                  "runtimeMinutes": 34,
                   "seasonNumber": 3,
                   "still": "https://assets.test/img/ep_s2e4.jpg",
                   "title": "Violet"
@@ -360,6 +389,7 @@
                     "text": "Watched {when}"
                   },
                   "runtime": "35m",
+                  "runtimeMinutes": 35,
                   "seasonNumber": 3,
                   "still": "https://assets.test/img/ep_s2e5.jpg",
                   "title": "Children"
@@ -382,6 +412,7 @@
         "id": "01STUBJUNO0000000000000000",
         "level": "super",
         "sharedCount": 34,
+        "sharedLine": "34 shared series",
         "state": "favourite",
         "stopped": null,
         "username": "juno"
@@ -390,6 +421,7 @@
         "id": "01STUBTAMSIN00000000000000",
         "level": "very-high",
         "sharedCount": 27,
+        "sharedLine": "27 shared series",
         "state": "watching",
         "stopped": null,
         "username": "tamsin"
@@ -398,6 +430,7 @@
         "id": "01STUBOSKAR000000000000000",
         "level": "high",
         "sharedCount": 19,
+        "sharedLine": "19 shared series",
         "state": "finished",
         "stopped": null,
         "username": "oskar"
@@ -406,6 +439,7 @@
         "id": "01STUBBEA00000000000000000",
         "level": "medium",
         "sharedCount": 12,
+        "sharedLine": "12 shared series",
         "state": "wants",
         "stopped": null,
         "username": "bea"

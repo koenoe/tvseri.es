@@ -1,0 +1,69 @@
+import SwiftUI
+import Testing
+@testable import tvseries
+
+/// The Library tab's place: select, push, Back and folding between the
+/// collapsed root list and the open-wide menu beside its page.
+@MainActor
+struct LibraryNavigationTests {
+    @Test func openWideShowsUpNextUntilTheViewerPicks() {
+        let navigation = LibraryNavigation()
+        #expect(navigation.selection == nil)
+        #expect(navigation.shown == .upNext)
+        // Collapsed, nothing is chosen yet: the root list.
+        #expect(navigation.compactColumn == .sidebar)
+    }
+
+    @Test func selectingARowShowsItsPage() {
+        let navigation = LibraryNavigation()
+        navigation.select(.watchlist)
+        #expect(navigation.selection == .watchlist)
+        #expect(navigation.shown == .watchlist)
+        #expect(navigation.compactColumn == .detail)
+    }
+
+    @Test func backKeepsTheSelectionForTheMenuBesideIt() {
+        let navigation = LibraryNavigation()
+        navigation.select(.finished)
+        // The system's Back sets the collapsed column back to the root list.
+        navigation.compactColumn = .sidebar
+        #expect(navigation.selection == .finished)
+        #expect(navigation.shown == .finished)
+    }
+
+    @Test func foldingKeepsTheSelectionAndThePushedRoutes() {
+        let navigation = LibraryNavigation()
+        navigation.select(.favourites)
+        navigation.push(SeriesRoute(id: 95396, source: "library"))
+        // Folding swaps the split view's form; the model above it is untouched.
+        #expect(navigation.selection == .favourites)
+        #expect(navigation.path.count == 1)
+        #expect(navigation.compactColumn == .detail)
+    }
+
+    @Test func anotherRowStartsItsPageWithNothingPushed() {
+        let navigation = LibraryNavigation()
+        navigation.select(.watching)
+        navigation.push(SeriesRoute(id: 1, source: "library"))
+        navigation.select(.stopped)
+        #expect(navigation.path.isEmpty)
+        #expect(navigation.shown == .stopped)
+    }
+
+    @Test func aPushFromTheRootListLandsOnAPage() {
+        let navigation = LibraryNavigation()
+        navigation.push(MemberRoute(username: "mara"))
+        #expect(navigation.compactColumn == .detail)
+        #expect(navigation.path.count == 1)
+    }
+
+    @Test func popToRootReturnsToTheRootList() {
+        let navigation = LibraryNavigation(selection: .calendar)
+        #expect(navigation.compactColumn == .detail)
+        navigation.push(MemberRoute(username: "mara"))
+        navigation.popToRoot()
+        #expect(navigation.path.isEmpty)
+        #expect(navigation.compactColumn == .sidebar)
+        #expect(navigation.selection == .calendar)
+    }
+}

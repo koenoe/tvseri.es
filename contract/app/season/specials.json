@@ -40,6 +40,7 @@
       "mark": "unaired",
       "record": null,
       "runtime": "1h 10m",
+      "runtimeMinutes": 70,
       "seasonNumber": 0,
       "still": "https://assets.test/img/ep_s1e5.jpg",
       "title": "A Winter Crossing"
@@ -69,6 +70,7 @@
             "source": null
           },
           "runtime": "1h 2m",
+          "runtimeMinutes": 62,
           "seasonNumber": 0,
           "still": "https://assets.test/img/ep_s1e3.jpg",
           "title": "Christmas at the Harbour"
@@ -97,6 +99,7 @@
             "source": null
           },
           "runtime": "1h 15m",
+          "runtimeMinutes": 75,
           "seasonNumber": 0,
           "still": "https://assets.test/img/ep_s1e4.jpg",
           "title": "The Longest Night"

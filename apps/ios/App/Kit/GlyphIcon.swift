@@ -4,12 +4,13 @@ import UIKit
 /// The icons as SF Symbols (owner, 6 Dec; DESIGN.md, Icons): each of the
 /// web's icons names the symbol that says the same thing, so every place
 /// that asks for a `Glyph` draws the symbol, at the text's weight. Only the
-/// season facts' binge and skipped marks have no symbol and stay the web's.
+/// season facts' binge and skipped marks and a fact's network (no symbol
+/// draws a broadcast tower in Lucide's line) have none and stay the web's.
 extension Glyph {
     /// The SF Symbol for this icon, or `nil` where only the web's mark fits.
     var symbol: String? {
         switch self {
-        case .binge13, .skipped13,
+        case .binge13, .network13, .skipped13,
             .plus12, .pencil15, .userCheck15, .userPlus15, .users15,
             .calendarDays18, .history18, .library18, .overview18, .stats18, .users18,
             .calendarDays20, .library20, .overview20, .stats20, .users20,
@@ -64,7 +65,7 @@ extension Glyph {
         switch self {
         case .sparkle10: 10
         case .plus12, .trending12: 12
-        case .binge13, .bookmark13, .calendar13, .check13, .chevronRight13, .clock13, .complete13, .eye13, .external13, .flag13, .heart13, .history13, .onAir13, .progress13, .ring13, .season13, .show13, .skipped13, .sparkle13, .star13, .stop13, .tag13, .trending13, .undo13, .user13, .users13, .variantBurst13: 13
+        case .binge13, .network13, .bookmark13, .calendar13, .check13, .chevronRight13, .clock13, .complete13, .eye13, .external13, .flag13, .heart13, .history13, .onAir13, .progress13, .ring13, .season13, .show13, .skipped13, .sparkle13, .star13, .stop13, .tag13, .trending13, .undo13, .user13, .users13, .variantBurst13: 13
         case .info14, .variantFilmStrip14, .variantHourglass14: 14
         case .chevronDown15, .pencil15, .userCheck15, .userPlus15, .users15: 15
         case .plus16, .variantDice16, .swap16, .shuffle16, .link16, .chevronRight16, .chevronLeft16, .chevronDown16, .arrowRight16, .tv16, .pin16, .check16, .close16, .complete16, .eye16, .eyeFilled16, .flag16, .heart16, .heartFilled16, .inbox16, .pauseCircle16, .play16, .sort16, .stop16, .users16: 16

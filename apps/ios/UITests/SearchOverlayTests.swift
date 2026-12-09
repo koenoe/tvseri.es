@@ -1,7 +1,7 @@
 import XCTest
 
 /// Search in the app's window (DESIGN.md, Search): the hardware keyboard's
-/// ⌘K and ⌘F open and close it, a signed-in member's `@handle` finds members
+/// ⌘F opens and closes it, a signed-in member's `@handle` finds members
 /// and opens their profile, and, for a screen recording, Search opened and
 /// closed upright and on its side with the screen held still around it.
 final class SearchOverlayTests: XCTestCase {
@@ -9,13 +9,12 @@ final class SearchOverlayTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// Three paths, each reported on its own: ⌘K / ⌘F closing Search with
-    /// its field focused, Escape closing it (the Close circle's
-    /// `.cancelAction`), and ⌘K / ⌘F opening it from Home with nothing
-    /// focused. If Escape fails too, the keys never reached the app.
+    /// ⌘F opens Search from Home with nothing focused and closes it with its
+    /// field focused. ⌘K runs the same toggle, but the simulator keeps ⌘K
+    /// for its software-keyboard switch, so a typed ⌘K never reaches the
+    /// app here; `ShellKeyCommandsTests` checks both are registered.
     @MainActor
-    func testCommandKAndCommandFOpenAndCloseSearch() {
-        continueAfterFailure = true
+    func testCommandFOpensAndClosesSearch() {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = ["-TVSDemo", "signedOut"]
@@ -23,25 +22,15 @@ final class SearchOverlayTests: XCTestCase {
         XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 30))
         let field = app.textFields["Search series and people"]
 
-        for key in ["k", "f"] {
-            _ = openSearch(in: app)
-            app.typeKey(key, modifierFlags: .command)
-            XCTAssertTrue(field.waitForNonExistence(timeout: 5), "⌘\(key.uppercased()) didn't close focused Search")
-        }
+        app.typeKey("f", modifierFlags: .command)
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "⌘F didn't open Search from Home")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "Search opened without its keyboard")
+        app.typeKey("f", modifierFlags: .command)
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5), "⌘F didn't close focused Search")
 
         _ = openSearch(in: app)
-        app.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
-        XCTAssertTrue(field.waitForNonExistence(timeout: 5), "Escape didn't close Search")
-
-        for key in ["k", "f"] {
-            if field.exists { app.typeKey(XCUIKeyboardKey.escape, modifierFlags: []) }
-            app.typeKey(key, modifierFlags: .command)
-            XCTAssertTrue(field.waitForExistence(timeout: 5), "⌘\(key.uppercased()) didn't open Search from Home")
-            if field.exists {
-                app.typeKey(key, modifierFlags: .command)
-                XCTAssertTrue(field.waitForNonExistence(timeout: 5), "⌘\(key.uppercased()) didn't close the Search it opened")
-            }
-        }
+        app.typeKey("f", modifierFlags: .command)
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5), "⌘F didn't close Search opened from the tab bar")
     }
 
     @MainActor

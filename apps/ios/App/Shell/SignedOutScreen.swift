@@ -62,6 +62,9 @@ struct SignedOutScreen: View {
                 .opacity(pose == .wide ? 1 : 0)
                 .accessibilityHidden(pose != .wide)
         }
+        // The credit too: Search's keyboard rises in this window, and the
+        // credit rode it up the still (`SearchNoJumpTests`).
+        .ignoresSafeArea(.keyboard)
     }
 
     private func still(ground: Color) -> some View {

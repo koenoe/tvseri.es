@@ -70,8 +70,11 @@ extension WindowSuites {
 
             let keyboard = try #require(opening.frames.last?.keyboard)
             #expect(keyboard > 120, "\(label): the keyboard never rose, so nothing was measured")
-            let card = try #require(SnapshotWindow.whiteCardBounds(in: SnapshotWindow.draw(window)), "\(label): no card")
+            let card = try await Self.settledCard(in: window, label: label)
             let foot = pose.size.height - keyboard - Spacing.s8
+            if abs(card.maxY - foot) > 2 {
+                Self.write(SnapshotWindow.draw(window).pngData() ?? Data(), name: "\(label)-card.png")
+            }
             #expect(abs(card.maxY - foot) <= 2, "\(label): card foot at \(card.maxY), keyboard top at \(pose.size.height - keyboard)")
 
             let closing = PageMotionProbe(page: page, window: window)
@@ -88,6 +91,19 @@ extension WindowSuites {
             #expect(closing.maxShift <= 0.5, "\(label) closing: moved \(closing.maxShift) pt (\(closing.worst.map(\.culprit) ?? ""))")
         }
 
+        /// The card once two frames 100 ms apart agree: the first keyboard of
+        /// a run can still be settling its height at the probe's end.
+        private static func settledCard(in window: UIWindow, label: String) async throws -> CGRect {
+            var last = try #require(SnapshotWindow.whiteCardBounds(in: SnapshotWindow.draw(window)), "\(label): no card")
+            for _ in 0..<10 {
+                try await Task.sleep(for: .milliseconds(100))
+                let next = try #require(SnapshotWindow.whiteCardBounds(in: SnapshotWindow.draw(window)), "\(label): no card")
+                if abs(next.maxY - last.maxY) < 0.5 { return next }
+                last = next
+            }
+            return last
+        }
+
         /// The view of the tab on show, inside the system's tab controller.
         private static func selectedPage(in window: UIWindow) -> UIView? {
             func find(_ controller: UIViewController) -> UITabBarController? {
@@ -102,10 +118,14 @@ extension WindowSuites {
         }
 
         private static func write(_ text: String, name: String) {
+            write(Data(text.utf8), name: name)
+        }
+
+        private static func write(_ data: Data, name: String) {
             guard let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { return }
             let url = URL(filePath: folder).appending(path: "search-nojump")
             try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-            try? text.write(to: url.appending(path: name), atomically: true, encoding: .utf8)
+            try? data.write(to: url.appending(path: name))
         }
     }
 }

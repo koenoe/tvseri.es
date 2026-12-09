@@ -59,7 +59,7 @@ struct LibrarySplitView: View {
             NavigationStack(path: $navigation.path) {
                 LibraryDestinationView(destination: navigation.shown, session: session)
                     .id(navigation.shown)
-                    .environment(\.librarySidebarHostsPanel, navigation.sidebarShowsPanel)
+                    .environment(\.librarySidebarHostsPanel, navigation.sidebarHostsPanels)
                     .seriesNavigation()
                     // A member from Circle, Search or a series' circle opens
                     // as the Library's member page (`.member`), never the

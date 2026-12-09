@@ -4,7 +4,7 @@ import SwiftUI
 /// a count, the picked one marked.
 struct LibraryPanelRow: View {
     /// The hub menu's gap between rows.
-    static let spacing: CGFloat = 6
+    static let spacing = LibraryMenuRow.spacing
 
     let title: String
     var count: Int?
@@ -26,10 +26,7 @@ struct LibraryPanelRow: View {
                         .foregroundStyle(.white.opacity(count == 0 ? 0.4 : 0.6))
                 }
             }
-            .padding(.horizontal, Spacing.s12)
-            .frame(minHeight: 44)
-            .background(Color.white.opacity(selected ? 0.1 : 0), in: .rect(cornerRadius: 14))
-            .contentShape(.rect(cornerRadius: 14))
+            .librarySidebarRow(selected: selected)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])

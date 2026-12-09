@@ -1,9 +1,10 @@
 import Core
 import SwiftUI
 
-/// Open wide, the sidebar while Calendar or History shows: "Library" back to
-/// the menu, the page's name, and the page's own panel (the month grid, the
-/// months), always in view beside the page instead of sliding over it.
+/// The sidebar while Calendar or History shows: "Library" back to the menu,
+/// the page's name, and the page's own panel (the month grid, the months).
+/// Open wide it stays beside the page; held tall it slides over the page
+/// from the leading button and slides away on a pick.
 struct LibrarySidebarPanel: View {
     @Bindable var session: ProfileSession
     let destination: LibraryDestination
@@ -44,11 +45,10 @@ struct LibrarySidebarPanel: View {
         .padding(EdgeInsets(top: Spacing.s12, leading: Spacing.s12, bottom: Spacing.s12, trailing: Spacing.s12))
     }
 
-    // Open wide the panel stays: a pick shows on the page beside it.
     @ViewBuilder private var panel: some View {
         switch destination {
-        case .calendar: LibraryCalendarPanel(session: session) {}
-        case .history: LibraryHistoryPanel(session: session) {}
+        case .calendar: LibraryCalendarPanel(session: session) { navigation.panelPicked() }
+        case .history: LibraryHistoryPanel(session: session) { navigation.panelPicked() }
         default: EmptyView()
         }
     }

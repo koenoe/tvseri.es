@@ -123,9 +123,29 @@ struct LibraryNavigationTests {
         #expect(navigation.sidebarShowsPanel)
         navigation.select(.watching)
         #expect(!navigation.sidebarShowsPanel)
-        // Held tall and closed the page keeps its own sliding panel.
+        // Closed, the page keeps its own sliding panel.
         navigation.select(.calendar)
-        navigation.adopt(.slideOver)
+        navigation.adopt(.collapsed)
         #expect(!navigation.sidebarShowsPanel)
+        #expect(!navigation.sidebarHostsPanels)
+    }
+
+    /// Held tall, the one leading button slides in the same panel the
+    /// sidebar holds open wide; a pick in it slides it away (owner, 9 Dec).
+    @Test func heldTallTheSlideOverHoldsThePanelAndAPickClosesIt() {
+        let navigation = LibraryNavigation()
+        navigation.adopt(.slideOver)
+        navigation.select(.history)
+        #expect(navigation.sidebarShowsPanel)
+        #expect(navigation.sidebarHostsPanels)
+        navigation.columnVisibility = .all
+        #expect(navigation.isMenuOverPage)
+        navigation.panelPicked()
+        #expect(navigation.columnVisibility == .detailOnly)
+        #expect(navigation.shown == .history)
+        // Open wide a pick leaves the panel beside the page.
+        navigation.adopt(.sideBySide)
+        navigation.panelPicked()
+        #expect(navigation.columnVisibility == .all)
     }
 }

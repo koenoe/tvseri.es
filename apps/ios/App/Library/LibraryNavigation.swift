@@ -39,11 +39,22 @@ final class LibraryNavigation {
     /// have one, so until the viewer picks, it's Up next.
     var shown: LibraryDestination { selection ?? .upNext }
 
-    /// Open wide, the sidebar holds the shown page's own panel (Calendar's
-    /// month, History's months) in place of the menu, until "Library" goes
-    /// back to it.
+    /// Open wide and held tall, the sidebar holds the shown page's own panel
+    /// (Calendar's month grid, History's months) in place of the menu, until
+    /// "Library" goes back to it: held tall it slides in with it from the one
+    /// leading button (owner, 9 Dec), never a second slider on the page.
     var sidebarShowsPanel: Bool {
-        layout == .sideBySide && !menuPinned && Self.hasPanel(shown)
+        layout != .collapsed && !menuPinned && Self.hasPanel(shown)
+    }
+
+    /// Whether the pages leave their panel to the sidebar: whenever there is
+    /// one (open wide and held tall). Closed, a page slides in its own.
+    var sidebarHostsPanels: Bool { layout != .collapsed }
+
+    /// A pick in the sidebar's panel: held tall the sidebar slides away to
+    /// show it, as a menu choice does; open wide it stays beside the page.
+    func panelPicked() {
+        if layout == .slideOver { columnVisibility = .detailOnly }
     }
 
     static func hasPanel(_ destination: LibraryDestination) -> Bool {

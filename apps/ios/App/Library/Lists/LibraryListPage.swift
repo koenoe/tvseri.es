@@ -132,9 +132,7 @@ struct LibraryListPage: View {
     private func toolbar(_ library: ProfileLibrary?) -> some ToolbarContent {
         if let library {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Button { presenter.open(.libraryFilter) } label: {
-                    Label("Filter", systemImage: "line.3.horizontal.decrease")
-                }
+                LibraryFilterButton { presenter.open(.libraryFilter) }
                 if controls.isSelecting {
                     Button("Done") { controls.isSelecting = false }
                 } else if library.isOwner, library.bulkAction != nil, !library.items.isEmpty {
@@ -147,7 +145,7 @@ struct LibraryListPage: View {
                             }
                         }
                     } label: {
-                        Label("More", systemImage: "ellipsis")
+                        Label("More", glyph: .more22, bold: legibility == .bold)
                     }
                 }
             }

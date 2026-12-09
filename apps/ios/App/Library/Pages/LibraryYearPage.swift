@@ -8,6 +8,7 @@ struct LibraryYearPage: View {
 
     @Environment(AppModel.self) private var model
     @Environment(ProfilePresenter.self) private var presenter
+    @Environment(\.legibilityWeight) private var legibility
 
     var body: some View {
         LibraryPageHost(session: session, section: .stats) {
@@ -45,7 +46,7 @@ struct LibraryYearPage: View {
             Label {
                 Text(String(session.selectedStatsYear))
             } icon: {
-                Image(systemName: "chevron.up.chevron.down")
+                Glyph.sort16.systemImage(bold: legibility == .bold)
             }
             .labelStyle(.titleAndIcon)
             .monospacedDigit()

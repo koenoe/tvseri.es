@@ -66,11 +66,7 @@ struct LibraryMenuRow: View {
                         .accessibilityHidden(true)
                 }
             }
-            .padding(.horizontal, Spacing.s12)
-            .padding(.vertical, Spacing.s12)
-            .frame(minHeight: minHeight)
-            .background(Color.white.opacity(selected ? 0.1 : 0), in: .rect(cornerRadius: 14))
-            .contentShape(.rect(cornerRadius: 14))
+            .librarySidebarRow(selected: selected, minHeight: minHeight)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -89,10 +85,26 @@ struct LibraryMenuRow: View {
 
     /// 64 with a line under the name, 52 without (owner, 9 Dec).
     private var minHeight: CGFloat {
-        hasSubtitleLine ? 64 : 52
+        hasSubtitleLine ? 64 : Self.minHeight
     }
+
+    /// A one-line row's height: the menu's and every side panel's.
+    static let minHeight: CGFloat = 52
 
     private var hasSubtitleLine: Bool {
         isRoot && !(subtitle ?? "").isEmpty
+    }
+}
+
+extension View {
+    /// The hub sidebar's row: 12 in on every side, at least `minHeight`
+    /// tall, the shown row on a white/10 rounded-14 fill. The menu and every
+    /// side panel (History's months) draw their rows with it, so they read
+    /// as one list (owner, 9 Dec: airy rows, one style).
+    func librarySidebarRow(selected: Bool, minHeight: CGFloat = LibraryMenuRow.minHeight) -> some View {
+        padding(Spacing.s12)
+            .frame(minHeight: minHeight)
+            .background(Color.white.opacity(selected ? 0.1 : 0), in: .rect(cornerRadius: 14))
+            .contentShape(.rect(cornerRadius: 14))
     }
 }

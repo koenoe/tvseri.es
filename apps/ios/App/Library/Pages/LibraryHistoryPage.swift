@@ -62,12 +62,8 @@ struct LibraryHistoryPage: View {
         .libraryNavigationTitle("History")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button {
-                    filterOpen = true
-                } label: {
-                    Label("Filter", systemImage: "line.3.horizontal.decrease")
-                }
-                .disabled(session.history == nil)
+                LibraryFilterButton { filterOpen = true }
+                    .disabled(session.history == nil)
             }
         }
         .sheet(isPresented: $filterOpen) {

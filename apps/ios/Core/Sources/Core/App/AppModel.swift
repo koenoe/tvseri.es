@@ -71,9 +71,8 @@ public final class AppModel {
     /// synchronously from disk cache or bundled snapshot fallback.
     public internal(set) var scenes: AppScenes
 
-    /// Latest mutation ID dispatched per series so an earlier failing write
-    /// never overwrites a newer committed write on rollback.
-    @ObservationIgnored var latestMutationIDBySeries: [Int: UUID] = [:]
+    /// Each series' writes in flight, sent in order (`applyMutation`).
+    @ObservationIgnored var seriesWrites: [Int: SeriesWrites] = [:]
 
     @ObservationIgnored let services: AppServices
 
@@ -231,7 +230,7 @@ public final class AppModel {
     private func signedOut() {
         me = nil
         liveSeriesMe.removeAll()
-        latestMutationIDBySeries.removeAll()
+        seriesWrites.removeAll()
         lastMutation = nil
         homeViewer.reset()
         profileStore.reset()

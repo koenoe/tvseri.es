@@ -45,9 +45,11 @@ extension AppModel {
     /// `HomeViewer`, `RemoteKeys`, `WatchlistCapsule`):
     /// 1. Optimistically patches `liveSeriesMe[id]` via `SeriesMutations.apply`
     ///    and publishes `.optimistic` with a unique mutation `UUID`.
-    /// 2. Posts `command` to `POST /api/app/series/:id/marks`, saves the snapshot,
-    ///    and publishes `.committed(updated)` with the same `UUID`.
-    /// 3. On failure, restores the prior `SeriesMe` and publishes `.reverted`
+    /// 2. Posts `command` to `POST /api/app/series/:id/marks` once the series'
+    ///    earlier writes have answered (one ordered chain per series, the web's
+    ///    `createChains`), saves the snapshot, and publishes `.committed(updated)`.
+    /// 3. On failure, takes back only this write's change (the server's last
+    ///    answer with the writes still pending on top) and publishes `.reverted`
     ///    with the same `UUID` so concurrent observers roll back only that mutation.
     @discardableResult
     public func applyMutation(
@@ -57,31 +59,32 @@ extension AppModel {
         newWatchedCount: Int? = nil,
         command: SeriesMarkCommand
     ) async throws(LoadError) -> SeriesMe {
-        latestMutationIDBySeries[id] = mutationID
-        let prior = liveSeriesMe[id] ?? stored(.seriesMe(id, region: region))
-        if var optimistic = prior {
-            SeriesMutations.apply(command, to: &optimistic, newWatchedCount: newWatchedCount)
-            liveSeriesMe[id] = optimistic
+        var writes = seriesWrites[id] ?? SeriesWrites(base: liveSeriesMe[id] ?? stored(.seriesMe(id, region: region)))
+        let sent = writes.enqueue(.init(id: mutationID, command: command, newWatchedCount: newWatchedCount)) {
+            do throws(LoadError) {
+                return .success(try await self.markSeries(id, region: region, command: command))
+            } catch {
+                return .failure(error)
+            }
+        }
+        seriesWrites[id] = writes
+        if let live = writes.live {
+            liveSeriesMe[id] = live
         }
         let optimisticEvent = SeriesMutation(id: mutationID, seriesID: id, command: command, stage: .optimistic)
         lastMutation = optimisticEvent
         homeViewer.handleMutation(optimisticEvent, model: self)
 
-        do {
-            let updated = try await markSeries(id, region: region, command: command)
+        let result = await sent.value
+        settleWrite(mutationID, of: id, answer: try? result.get())
+        switch result {
+        case let .success(updated):
             let committedEvent = SeriesMutation(id: mutationID, seriesID: id, command: command, stage: .committed(updated))
             lastMutation = committedEvent
             homeViewer.handleMutation(committedEvent, model: self)
             profileStore.handleMutation(committedEvent)
             return updated
-        } catch {
-            if phase == .signedIn, latestMutationIDBySeries[id] == mutationID {
-                if let prior {
-                    liveSeriesMe[id] = prior
-                } else {
-                    liveSeriesMe.removeValue(forKey: id)
-                }
-            }
+        case let .failure(error):
             let revertedEvent = SeriesMutation(id: mutationID, seriesID: id, command: command, stage: .reverted)
             lastMutation = revertedEvent
             homeViewer.handleMutation(revertedEvent, model: self)
@@ -89,10 +92,23 @@ extension AppModel {
         }
     }
 
+    /// Ends a write in its series' chain and shows what is left: the
+    /// server's last answer with the writes still pending on top.
+    private func settleWrite(_ mutationID: UUID, of id: Int, answer: SeriesMe?) {
+        guard phase == .signedIn, var writes = seriesWrites[id] else { return }
+        writes.settle(mutationID, answer: answer)
+        if let live = writes.live {
+            liveSeriesMe[id] = live
+        } else {
+            liveSeriesMe.removeValue(forKey: id)
+        }
+        seriesWrites[id] = writes.pending.isEmpty ? nil : writes
+    }
+
     /// Low-level POST for one series mark command (saves the response snapshot).
-    public func markSeries(
+    func markSeries(
         _ id: Int,
-        region: String = Locale.appRegion,
+        region: String,
         command: SeriesMarkCommand
     ) async throws(LoadError) -> SeriesMe {
         do {
@@ -107,7 +123,6 @@ extension AppModel {
             do {
                 let decoded = try JSONDecoder().decode(SeriesMe.self, from: response.body)
                 services.screens.save(response, for: .seriesMe(id, region: region))
-                liveSeriesMe[id] = decoded
                 return decoded
             } catch {
                 throw LoadError.undecodable

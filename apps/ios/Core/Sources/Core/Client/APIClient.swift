@@ -61,7 +61,7 @@ public final class APIClient: Sendable {
         json body: Body
     ) async throws(APIError) -> APIResponse {
         let items = query.map { URLQueryItem(name: $0.key, value: $0.value) }
-        let data = (try? JSONEncoder().encode(body)) ?? Data()
+        let data = try Self.encode(body)
         return try await send(APIRequest(method: "POST", path: path, query: items, body: data))
     }
 
@@ -72,7 +72,7 @@ public final class APIClient: Sendable {
         json body: Body
     ) async throws(APIError) -> APIResponse {
         let items = query.map { URLQueryItem(name: $0.key, value: $0.value) }
-        let data = (try? JSONEncoder().encode(body)) ?? Data()
+        let data = try Self.encode(body)
         return try await send(APIRequest(method: "PUT", path: path, query: items, body: data))
     }
 
@@ -84,11 +84,19 @@ public final class APIClient: Sendable {
 
     /// A `DELETE` with a JSON body (the account's deletion).
     public func delete(_ path: String, json body: [String: String]) async throws(APIError) -> APIResponse {
-        let data = (try? JSONEncoder().encode(body)) ?? Data()
+        let data = try Self.encode(body)
         return try await send(APIRequest(method: "DELETE", path: path, body: data))
     }
 
     // MARK: Private
+
+    private static func encode(_ body: some Encodable) throws(APIError) -> Data {
+        do {
+            return try JSONEncoder().encode(body)
+        } catch {
+            throw .unencodableBody
+        }
+    }
 
     /// Every request's one path: the Bearer, then one renewal after a 401.
     private func send(_ request: APIRequest) async throws(APIError) -> APIResponse {

@@ -4,7 +4,9 @@ import SwiftUI
 /// Web `ShelfChips` (`ShelfLinks.tsx`): full-bleed horizontal shelf pill rail
 /// (`h: 32`, `44 pt` hit target) across Closed, Held Tall, and Open Wide.
 struct ProfileLibraryShelfChips: View {
-    let counts: ProfileLibrary.Counts
+    /// nil when the counts didn't load: every chip shows without a count and
+    /// none is disabled, as the web's chips do when their summary read fails.
+    let counts: ProfileLibrary.Counts?
     let activeShelf: ProfileLibrary.Shelf
     var onSelect: (ProfileLibrary.Shelf) -> Void
 
@@ -24,8 +26,8 @@ struct ProfileLibraryShelfChips: View {
                 HStack(spacing: Spacing.s8) {
                     ForEach(ProfileLibrary.Shelf.displayCases, id: \.self) { shelf in
                         let active = shelf == activeShelf
-                        let count = counts.count(for: shelf)
-                        let disabled = count == 0 && !active
+                        let count = counts?.count(for: shelf) ?? 0
+                        let disabled = counts != nil && count == 0 && !active
 
                         Button {
                             onSelect(shelf)

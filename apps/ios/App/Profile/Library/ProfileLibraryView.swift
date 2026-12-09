@@ -9,13 +9,14 @@ struct ProfileLibraryView: View {
     let toast: ToastCenter
     var onOpenStatus: () -> Void = {}
     var onOpenRemote: (ProfileLibrary.Tile, CGRect) -> Void = { _, _ in }
+    var findFocus: FocusState<Bool>.Binding
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
 
     @State private var isSelecting = false
-    @State private var selectedIDs: Set<Int> = []
+    @State private var selection = LibrarySelection()
     @State private var watchlistOverrides: [Int: Bool] = [:]
     @State private var busyWatchlistIDs: Set<Int> = []
     @State private var isFindOpen = false
@@ -37,7 +38,7 @@ struct ProfileLibraryView: View {
                     activeShelf: session.libraryShelf ?? library.shelf
                 ) { shelf in
                     isSelecting = false
-                    selectedIDs.removeAll()
+                    selection.clear()
                     isFindOpen = false
                     session.libraryShelf = shelf
                     Task { await session.selectShelf(shelf, model: model) }
@@ -50,6 +51,7 @@ struct ProfileLibraryView: View {
                         query: $session.libraryQuery,
                         isFindOpen: $isFindOpen,
                         isSelecting: $isSelecting,
+                        findFocus: findFocus,
                         onOpenStatus: onOpenStatus,
                         onSelectSort: { sort in
                             Task { await session.loadLibrary(model: model, sort: sort) }
@@ -116,15 +118,15 @@ struct ProfileLibraryView: View {
 
                     if isSelecting,
                        let bulk = library.bulkAction,
-                       (!selectedIDs.isEmpty || kitWide) {
+                       (!selection.isEmpty || kitWide) {
                         ProfileLibraryBulkBar(
-                            selectedCount: selectedIDs.count,
+                            selectedCount: selection.count,
                             action: bulk,
                             isApplying: session.isApplyingBulk,
                             onApply: { applyBulk(bulk) },
                             onCancel: {
                                 isSelecting = false
-                                selectedIDs.removeAll()
+                                selection.clear()
                             }
                         )
                     }
@@ -141,7 +143,7 @@ struct ProfileLibraryView: View {
             }
             .onChange(of: isSelecting) { _, selecting in
                 if !selecting {
-                    selectedIDs.removeAll()
+                    selection.clear()
                 }
             }
         } else if session.libraryError != nil {
@@ -222,12 +224,10 @@ struct ProfileLibraryView: View {
                     isOwner: library.isOwner,
                     showHeart: showHearts,
                     isSelecting: isSelecting,
-                    isSelected: selectedIDs.contains(tile.id),
+                    isSelected: selection.contains(tile.id),
                     onToggleSelect: {
-                        if selectedIDs.contains(tile.id) {
-                            selectedIDs.remove(tile.id)
-                        } else {
-                            selectedIDs.insert(tile.id)
+                        if selection.toggle(tile.id) == .capped {
+                            toast.show(LibrarySelection.cappedMessage, isError: true)
                         }
                     },
                     onToggleWatchlist: { currentlyOn in
@@ -272,11 +272,11 @@ struct ProfileLibraryView: View {
     }
 
     private func applyBulk(_ bulk: ProfileLibrary.BulkAction) {
-        let ids = Array(selectedIDs)
+        let ids = Array(selection.ids)
         Task {
             let result = await session.applyBulk(action: bulk.kind, seriesIds: ids, model: model)
             if let result {
-                selectedIDs.removeAll()
+                selection.clear()
                 isSelecting = false
                 toast.show("Updated \(result.updatedCount) series")
             } else {

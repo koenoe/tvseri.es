@@ -133,7 +133,10 @@ struct HomeViewerTests {
         let h = Harness()
         try await h.signIn()
         let homeMeBody = sampleHomeMeJSON(hiddenIds: [136315], watchlistIds: [])
-        let seriesMeBody = try Contract.data("app/series-me/partway.json")
+        // B's answer: the series is on the watchlist now.
+        var seriesMe = try #require(JSONSerialization.jsonObject(with: Contract.data("app/series-me/partway.json")) as? [String: Any])
+        seriesMe["lists"] = ["favourite": true, "watchlist": true]
+        let seriesMeBody = try JSONSerialization.data(withJSONObject: seriesMe)
         let gateA = ManualGate()
         let gateB = ManualGate()
 
@@ -155,6 +158,16 @@ struct HomeViewerTests {
 
         let model = h.model()
         await model.homeViewer.load(model: model, region: "GB")
+        // The server's answer once B has landed, for the reload B's commit schedules.
+        let afterB = sampleHomeMeJSON(hiddenIds: [136315, 200], watchlistIds: [200])
+        await h.server.answerAPI { request in
+            switch request.url?.path() {
+            case "/api/app/home/me": return (200, [:], afterB)
+            case "/api/app/series/100/marks": return (500, [:], Data(#"{"error":"Fail"}"#.utf8))
+            case "/api/app/series/200/marks": return (200, [:], seriesMeBody)
+            default: return (404, [:], Data())
+            }
+        }
 
         // Start mutation A (series 100 -> will fail) then mutation B (series 200 -> will succeed).
         let taskA = Task {
@@ -177,6 +190,8 @@ struct HomeViewerTests {
             _ = try await taskA.value
         }
         #expect(!model.homeViewer.watchlistIds.contains(100))
+        // A's revert puts back series 100 only: B, committed after A's snapshot, stays.
+        #expect(model.homeViewer.watchlistIds.contains(200))
     }
 
     @Test func markNextFinishingLastEpisodeRemovesFromContinueWatchingOptimistically() async throws {

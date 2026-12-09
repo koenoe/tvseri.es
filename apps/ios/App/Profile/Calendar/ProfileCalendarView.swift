@@ -37,6 +37,7 @@ struct ProfileCalendarView: View {
                     let activeMonth = session.selectedCalendarMonth ?? calendar.months.first?.key ?? ""
                     ProfileCalendarMonthCard(
                         calendar: calendar,
+                        revision: session.calendarRevision,
                         activeMonth: activeMonth,
                         selectedDay: session.selectedCalendarDay,
                         onSelectMonth: { key in

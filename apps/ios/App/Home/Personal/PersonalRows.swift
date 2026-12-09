@@ -9,8 +9,6 @@ struct ThisWeekSection: View {
     var onOpenCalendar: () -> Void = {}
 
     @Environment(\.pose) private var pose
-    @Environment(\.kitWide) private var kitWide
-    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var phoneExpanded = false
 
@@ -150,6 +148,14 @@ struct ThisWeekGhost: View {
                     VStack(spacing: Spacing.s8) {
                         ForEach(0..<visibleCount, id: \.self) { _ in
                             ScheduleTicketGhost()
+                        }
+                        // The "N more this week" pill's place past three
+                        // (web `ThisWeekGhost`'s fold), so the tickets and
+                        // what follows land where their ghosts were.
+                        if count > Self.phoneShown {
+                            Ghost(shape: Capsule())
+                                .frame(width: 144, height: CapsuleSize.sm.height)
+                                .padding(.top, Spacing.s4)
                         }
                     }
                     .padding(.horizontal, Spacing.page)

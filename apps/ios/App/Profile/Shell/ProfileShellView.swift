@@ -1,5 +1,6 @@
 import Core
 import SwiftUI
+import UIKit
 
 /// Shared Duo-adaptive Profile container used by both `YouScreen` (signed-in
 /// owner) and `MemberProfileScreen` (pushed member profile). Keeps a single
@@ -15,6 +16,8 @@ struct ProfileShellView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var toast = ToastCenter()
+    @FocusState private var pageFieldFocused: Bool
+    @State private var keyboardHeight: CGFloat = 0
     @State private var presentation = DuoPresentationCoordinator<ProfileOverlay>(
         surface: { target, pose, wide in
             switch target {
@@ -38,49 +41,66 @@ struct ProfileShellView: View {
         let shellGap: CGFloat = subpage ? Spacing.s24 : (pose == .wide ? Spacing.s48 : Spacing.s20)
         let mainGap: CGFloat = subpage ? Spacing.s24 : (pose == .wide ? Spacing.s48 : Spacing.s32)
 
-        ScrollView {
-            VStack(alignment: .leading, spacing: shellGap) {
-                if let identity = session.identity {
-                    ProfileHeaderView(
-                        identity: identity,
-                        watchesOn: session.watchesOn,
-                        watchesOnExtra: session.watchesOnExtra,
-                        compact: subpage,
-                        isTogglingFollow: session.isTogglingFollow,
-                        onToggleFollow: {
-                            Task {
-                                let ok = await session.toggleFollow(model: model)
-                                if !ok {
-                                    toast.show("Couldn’t update follow.", isError: true)
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: shellGap) {
+                    if let identity = session.identity {
+                        ProfileHeaderView(
+                            identity: identity,
+                            watchesOn: session.watchesOn,
+                            watchesOnExtra: session.watchesOnExtra,
+                            compact: subpage,
+                            isTogglingFollow: session.isTogglingFollow,
+                            onToggleFollow: {
+                                Task {
+                                    let ok = await session.toggleFollow(model: model)
+                                    if !ok {
+                                        toast.show("Couldn’t update follow.", isError: true)
+                                    }
                                 }
-                            }
-                        },
-                        onSelectCircle: {
-                            section = .circle
-                        },
-                        onSelectOverview: {
-                            section = .overview
-                        },
-                        onOpenSettings: onOpenSettings
-                    )
-                    .padding(.horizontal, Spacing.page)
-                    .padding(.top, Spacing.s16)
-                } else {
-                    ProfileHeaderPlaceholder(username: session.username, compact: subpage)
+                            },
+                            onSelectCircle: {
+                                section = .circle
+                            },
+                            onSelectOverview: {
+                                section = .overview
+                            },
+                            onOpenSettings: onOpenSettings
+                        )
                         .padding(.horizontal, Spacing.page)
                         .padding(.top, Spacing.s16)
+                    } else {
+                        ProfileHeaderPlaceholder(username: session.username, compact: subpage)
+                            .padding(.horizontal, Spacing.page)
+                            .padding(.top, Spacing.s16)
+                    }
+
+                    VStack(alignment: .leading, spacing: mainGap) {
+                        ProfileSectionBar(selection: $section)
+                            .padding(.horizontal, Spacing.page)
+
+                        sectionBody
+                    }
                 }
-
-                VStack(alignment: .leading, spacing: mainGap) {
-                    ProfileSectionBar(selection: $section)
-                        .padding(.horizontal, Spacing.page)
-
-                    sectionBody
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, Spacing.s64)
+            }
+            .contentMargins(.bottom, pageFieldFocused ? keyboardHeight : 0, for: .scrollContent)
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { note in
+                keyboardHeight = ProfilePageField.keyboardHeight(note)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { note in
+                keyboardHeight = ProfilePageField.keyboardHeight(note)
+            }
+            .onChange(of: pageFieldFocused && keyboardHeight > 0) { _, covering in
+                guard covering else { return }
+                withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
+                    proxy.scrollTo(ProfilePageField.id, anchor: ProfilePageField.anchor)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.bottom, Spacing.s64)
         }
+        // Kept for Search: its keyboard never moves the page behind it. A
+        // page's own field is kept clear by hand instead (`ProfilePageField`).
         .ignoresSafeArea(.keyboard)
         .background(Color(.ground))
         .scrollIndicators(.hidden)
@@ -154,7 +174,8 @@ struct ProfileShellView: View {
                         color: "",
                         frame: frame
                     )
-                }
+                },
+                findFocus: $pageFieldFocused
             )
         case .history:
             ProfileHistoryView(
@@ -196,10 +217,18 @@ struct ProfileShellView: View {
     }
 
     private func loadActiveSection(force: Bool) async {
+        // The header's identity rides on Overview's answer: a subpage starts
+        // its own read beside that one, never after it.
         if session.identity == nil && section != .overview && section != .stats {
             async let identityLoad: Void = session.loadOverview(model: model, force: false)
-            _ = await identityLoad
+            await loadSection(force: force)
+            await identityLoad
+        } else {
+            await loadSection(force: force)
         }
+    }
+
+    private func loadSection(force: Bool) async {
         switch section {
         case .overview: await session.loadOverview(model: model, force: force)
         case .calendar: await session.loadCalendar(model: model, force: force)

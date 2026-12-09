@@ -105,7 +105,7 @@ struct SeriesMenuKeys: View {
 
     @ViewBuilder
     private func signedInMenu(seriesID: Int) -> some View {
-        let region = Locale.current.region?.identifier ?? "US"
+        let region = Locale.appRegion
         let cached = model.liveSeriesMe[seriesID] ?? model.stored(.seriesMe(seriesID, region: region))
         let fav = cached?.lists.favourite == true
         let watchlist = cached?.lists.watchlist ?? model.homeViewer.watchlistIds.contains(seriesID)

@@ -16,7 +16,7 @@ public enum ProfileWatchSource: String, OpenEnum {
 }
 
 /// `GET /api/app/u/[username]/history`: Chronological watch diary grouped by month and day.
-public struct ProfileHistory: Decodable, Sendable, Equatable {
+public struct ProfileHistory: Sendable, Equatable {
     public struct Episode: Decodable, Sendable, Equatable, Identifiable {
         public var id: String { key }
         public var code: String
@@ -48,7 +48,7 @@ public struct ProfileHistory: Decodable, Sendable, Equatable {
         public var title: String
     }
 
-    public struct Day: Decodable, Sendable, Equatable, Identifiable {
+    public struct Day: Sendable, Equatable, Identifiable {
         public var id: String { key }
         public var day: Int
         public var key: String
@@ -56,7 +56,7 @@ public struct ProfileHistory: Decodable, Sendable, Equatable {
         public var weekday: String
     }
 
-    public struct Month: Decodable, Sendable, Equatable, Identifiable {
+    public struct Month: Sendable, Equatable, Identifiable {
         public var id: String { key }
         public var days: [Day]
         public var key: String
@@ -112,6 +112,11 @@ public struct ProfileHistory: Decodable, Sendable, Equatable {
     public struct Jump: Decodable, Sendable, Equatable {
         public var thisWeek: ThisWeek?
         public var years: [JumpYear]
+
+        public init(thisWeek: ThisWeek? = nil, years: [JumpYear] = []) {
+            self.thisWeek = thisWeek
+            self.years = years
+        }
     }
 
     public struct NewerMonth: Decodable, Sendable, Equatable {
@@ -119,11 +124,15 @@ public struct ProfileHistory: Decodable, Sendable, Equatable {
         public var title: String
     }
 
+    /// Like `filterZero` and `newerMonth`, nil by design or when it didn't
+    /// decode: either hides.
     public var cameFrom: CameFrom?
     public var episodesCount: Int
     public var filterZero: FilterZero?
     public var isOwner: Bool
+    /// Empty when it didn't decode: Jump to hides.
     public var jump: Jump
+    /// A month, day or row that doesn't decode is skipped, never the diary.
     public var months: [Month]
     public var newerMonth: NewerMonth?
     public var nextCursor: String?
@@ -131,4 +140,90 @@ public struct ProfileHistory: Decodable, Sendable, Equatable {
     public var undatedCount: Int
     public var undatedLine: String?
     public var username: String
+}
+
+extension ProfileHistory: Decodable {
+    private enum CodingKeys: String, CodingKey {
+        case cameFrom, episodesCount, filterZero, isOwner, jump, months, newerMonth, nextCursor, timeZone,
+             undatedCount, undatedLine, username
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        episodesCount = try c.decode(Int.self, forKey: .episodesCount)
+        isOwner = try c.decode(Bool.self, forKey: .isOwner)
+        nextCursor = try c.decodeIfPresent(String.self, forKey: .nextCursor)
+        timeZone = try c.decode(String.self, forKey: .timeZone)
+        undatedCount = try c.decode(Int.self, forKey: .undatedCount)
+        username = try c.decode(String.self, forKey: .username)
+        undatedLine = c.section(String.self, forKey: .undatedLine)
+        cameFrom = c.section(CameFrom.self, forKey: .cameFrom)
+        filterZero = c.section(FilterZero.self, forKey: .filterZero)
+        newerMonth = c.section(NewerMonth.self, forKey: .newerMonth)
+        jump = c.section(Jump.self, forKey: .jump) ?? Jump()
+        months = c.lossySection([Month].self, forKey: .months) ?? []
+    }
+}
+
+extension ProfileHistory.Month: Decodable {
+    private enum CodingKeys: String, CodingKey {
+        case days, key, summary, title
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        key = try c.decode(String.self, forKey: .key)
+        summary = try c.decode(String.self, forKey: .summary)
+        title = try c.decode(String.self, forKey: .title)
+        days = try c.decode(Lossy<ProfileHistory.Day>.self, forKey: .days).elements
+    }
+}
+
+extension ProfileHistory.Day: Decodable {
+    private enum CodingKeys: String, CodingKey {
+        case day, key, rows, weekday
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        day = try c.decode(Int.self, forKey: .day)
+        key = try c.decode(String.self, forKey: .key)
+        weekday = try c.decode(String.self, forKey: .weekday)
+        rows = try c.decode(Lossy<ProfileHistory.Row>.self, forKey: .rows).elements
+    }
+}
+
+extension ProfileHistory.Row {
+    /// The rest of this series' day from the next page: pages end at 100
+    /// episodes, not at a day, so a day can arrive in two halves with the same
+    /// key. The episodes join one row and its words follow, as the web
+    /// regroups every loaded item into rows (`toRow`, `lib/profile/diary.ts`).
+    public func merging(_ rest: Self) -> Self {
+        let seen = Set(episodes.map(\.key))
+        let added = rest.episodes.filter { !seen.contains($0.key) }
+        guard !added.isEmpty else { return self }
+        let all = (episodes + added).sorted { ($0.season, $0.episode) < ($1.season, $1.episode) }
+        var row = self
+        row.episodes = all
+        row.countText = "\(all.count) episodes"
+        row.episodeTitle = nil
+        row.range = MarkingCopy.episodeRun(all.map { Episode.Ref(seasonNumber: $0.season, episodeNumber: $0.episode) })
+        row.season = all.last?.season ?? season
+        // An episode's key ends in its watchedAt: one time for all is a bulk mark.
+        row.bulk = Set(all.map { $0.key.split(separator: ":").last ?? "" }).count == 1
+        let minutes = (DurationFormat.parseMinutes(runtimeText) ?? 0) + (DurationFormat.parseMinutes(rest.runtimeText) ?? 0)
+        row.runtimeText = minutes > 0 ? DurationFormat.minutes(minutes) : ""
+        if source != rest.source {
+            // Mixed sources: no head tag, each line its own (`runTags`).
+            row.source = nil
+            row.episodes = all.map { episode in
+                var line = episode
+                if line.source == nil {
+                    line.source = seen.contains(episode.key) ? source : rest.source
+                }
+                return line
+            }
+        }
+        return row
+    }
 }

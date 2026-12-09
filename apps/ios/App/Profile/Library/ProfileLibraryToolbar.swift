@@ -10,6 +10,8 @@ struct ProfileLibraryToolbar: View {
     @Binding var query: String
     @Binding var isFindOpen: Bool
     @Binding var isSelecting: Bool
+    /// The page's own text field: the shell keeps it clear of the keyboard.
+    var findFocus: FocusState<Bool>.Binding
     var onOpenStatus: () -> Void
     var onSelectSort: (String) -> Void
     var onToggleWithFilter: (ProfileLibrary.WithFilter) -> Void
@@ -223,6 +225,7 @@ struct ProfileLibraryToolbar: View {
                 .kitFont(.meta)
                 .foregroundStyle(.white)
                 .submitLabel(.search)
+                .focused(findFocus)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
 
@@ -247,6 +250,7 @@ struct ProfileLibraryToolbar: View {
             RoundedRectangle(cornerRadius: 10)
                 .strokeBorder(.white.opacity(0.1), lineWidth: 1)
         }
+        .id(ProfilePageField.id)
     }
 
     @ViewBuilder

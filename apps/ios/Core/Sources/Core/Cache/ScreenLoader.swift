@@ -7,6 +7,14 @@ import Synchronization
 /// paints the stored snapshot; it's never an error.
 public final class ScreenLoader: Sendable {
     private final class InFlight: Sendable {
+        /// What a request's work needs to know to write its answer: its
+        /// session and whether a fresher request for the key superseded it.
+        struct Ticket: Sendable {
+            let generation: UInt64
+            let entryID: UUID
+            let isMember: Bool
+        }
+
         private struct Entry {
             let id: UUID
             let isMember: Bool
@@ -18,17 +26,25 @@ public final class ScreenLoader: Sendable {
         private struct State {
             var generation: UInt64 = 0
             var entries: [String: Entry] = [:]
+            /// Requests a `joining: false` load superseded: their callers still
+            /// get their answer, but it no longer reaches the disk.
+            var superseded: [UUID: Entry] = [:]
             var preCancelled: Set<UUID> = []
         }
 
         private let state = Mutex(State())
 
-        func writeIfCurrent(generation: UInt64, isMember: Bool, write: () -> Void) -> Bool {
+        /// Writes unless the request's session ended (false) or a fresher
+        /// request superseded it (skipped, still true: its answer stands for
+        /// its own callers).
+        func writeIfCurrent(_ ticket: Ticket, write: () -> Void) -> Bool {
             state.withLock { s in
-                if isMember && s.generation != generation {
+                if ticket.isMember && s.generation != ticket.generation {
                     return false
                 }
-                write()
+                if s.superseded[ticket.entryID] == nil {
+                    write()
+                }
                 return true
             }
         }
@@ -36,11 +52,9 @@ public final class ScreenLoader: Sendable {
         func endSession() {
             let memberTasks: [Task<Void, Never>] = state.withLock { s in
                 s.generation &+= 1
-                var tasks: [Task<Void, Never>] = []
-                for entry in s.entries.values where entry.isMember {
-                    tasks.append(entry.task)
-                }
-                return tasks
+                let live = s.entries.values.filter(\.isMember)
+                let superseded = s.superseded.values.filter(\.isMember)
+                return (live + superseded).map(\.task)
             }
             for task in memberTasks {
                 task.cancel()
@@ -50,7 +64,8 @@ public final class ScreenLoader: Sendable {
         func run<Value: Sendable>(
             key: String,
             isMember: Bool,
-            work: @escaping @Sendable (_ generation: UInt64) async throws(LoadError) -> Value
+            joining: Bool,
+            work: @escaping @Sendable (Ticket) async throws(LoadError) -> Value
         ) async throws(LoadError) -> Value {
             if Task.isCancelled {
                 throw .api(.transport(.cancelled))
@@ -58,40 +73,57 @@ public final class ScreenLoader: Sendable {
             let waiter = UUID()
             let result: Result<any Sendable, LoadError> = await withTaskCancellationHandler {
                 await withCheckedContinuation { continuation in
-                    var createdTask: Task<Void, Never>?
+                    var replaced: Entry?
                     let cancelledImmediately: Bool = state.withLock { s in
                         if s.preCancelled.remove(waiter) != nil || Task.isCancelled {
                             return true
                         }
-                        if var existing = s.entries[key],
-                           existing.isMember == isMember,
-                           existing.generation == s.generation {
-                            existing.waiters[waiter] = continuation
-                            s.entries[key] = existing
-                            return false
+                        if var existing = s.entries[key] {
+                            let current = existing.isMember == isMember && existing.generation == s.generation
+                            if current && joining {
+                                existing.waiters[waiter] = continuation
+                                s.entries[key] = existing
+                                return false
+                            }
+                            if current {
+                                // A request asked to see a write that the one in
+                                // flight may predate: the old one still answers
+                                // its own callers.
+                                s.superseded[existing.id] = existing
+                            } else {
+                                // An entry from an ended session (or the other
+                                // access) is about to be overwritten: its
+                                // `finish` would no longer find it, so its
+                                // waiters would never resume. They are
+                                // resumed below instead.
+                                replaced = existing
+                            }
                         }
-                        let entryID = UUID()
-                        let gen = s.generation
+                        let ticket = Ticket(generation: s.generation, entryID: UUID(), isMember: isMember)
                         let created = Task<Void, Never> {
                             let outcome: Result<any Sendable, LoadError>
                             do throws(LoadError) {
-                                outcome = .success(try await work(gen))
+                                outcome = .success(try await work(ticket))
                             } catch {
                                 outcome = .failure(error)
                             }
-                            self.finish(key: key, entryID: entryID, result: outcome)
+                            self.finish(key: key, entryID: ticket.entryID, result: outcome)
                         }
                         s.entries[key] = Entry(
-                            id: entryID,
+                            id: ticket.entryID,
                             isMember: isMember,
-                            generation: gen,
+                            generation: ticket.generation,
                             task: created,
                             waiters: [waiter: continuation]
                         )
-                        createdTask = created
                         return false
                     }
-                    _ = createdTask
+                    if let replaced {
+                        replaced.task.cancel()
+                        for stale in replaced.waiters.values {
+                            stale.resume(returning: .failure(.api(.transport(.cancelled))))
+                        }
+                    }
                     if cancelledImmediately {
                         continuation.resume(returning: .failure(.api(.transport(.cancelled))))
                     }
@@ -108,8 +140,10 @@ public final class ScreenLoader: Sendable {
 
         private func finish(key: String, entryID: UUID, result: Result<any Sendable, LoadError>) {
             let entry: Entry? = state.withLock { s in
-                guard s.entries[key]?.id == entryID else { return nil }
-                return s.entries.removeValue(forKey: key)
+                if s.entries[key]?.id == entryID {
+                    return s.entries.removeValue(forKey: key)
+                }
+                return s.superseded.removeValue(forKey: entryID)
             }
             guard let entry else { return }
             for continuation in entry.waiters.values {
@@ -126,6 +160,18 @@ public final class ScreenLoader: Sendable {
                         s.entries.removeValue(forKey: key)
                     } else {
                         s.entries[key] = entry
+                    }
+                    return (cont, taskToCancel)
+                }
+                if let id = s.superseded.first(where: { $0.value.waiters[waiter] != nil })?.key,
+                   var entry = s.superseded[id],
+                   let cont = entry.waiters.removeValue(forKey: waiter) {
+                    var taskToCancel: Task<Void, Never>?
+                    if entry.waiters.isEmpty {
+                        taskToCancel = entry.task
+                        s.superseded.removeValue(forKey: id)
+                    } else {
+                        s.superseded[id] = entry
                     }
                     return (cont, taskToCancel)
                 }
@@ -169,10 +215,13 @@ public final class ScreenLoader: Sendable {
     }
 
     /// The current answer, stored for the next launch. Concurrent callers for
-    /// the same screen key share one in-flight request.
-    public func load<Value>(_ screen: Screen<Value>) async throws(LoadError) -> Value {
+    /// the same screen key share one in-flight request. `joining: false` (a
+    /// reload after a write) never joins one: a request already in flight may
+    /// have left before the write landed. It becomes the key's request for
+    /// later callers, and the older one only answers its own.
+    public func load<Value>(_ screen: Screen<Value>, joining: Bool = true) async throws(LoadError) -> Value {
         let isMember = screen.access == .member
-        return try await inFlight.run(key: screen.key, isMember: isMember) { [self] generation throws(LoadError) in
+        return try await inFlight.run(key: screen.key, isMember: isMember, joining: joining) { [self] ticket throws(LoadError) in
             let snapshot = store.read(screen.key)
             let kept = snapshot.flatMap { try? decode(Value.self, $0.body) }
             let etag = kept == nil ? nil : snapshot?.etag
@@ -181,12 +230,12 @@ public final class ScreenLoader: Sendable {
             if response.isNotModified {
                 if let kept { return kept }
                 // A 304 we didn't ask for (no usable snapshot): ask in full.
-                _ = inFlight.writeIfCurrent(generation: generation, isMember: isMember) {
+                _ = inFlight.writeIfCurrent(ticket) {
                     store.remove(screen.key)
                 }
-                return try storeFresh(screen, await get(screen, ifNoneMatch: nil), isMember: isMember, generation: generation, as: Value.self)
+                return try storeFresh(screen, await get(screen, ifNoneMatch: nil), ticket: ticket, as: Value.self)
             }
-            return try storeFresh(screen, response, isMember: isMember, generation: generation, as: Value.self)
+            return try storeFresh(screen, response, ticket: ticket, as: Value.self)
         }
     }
 
@@ -213,8 +262,7 @@ public final class ScreenLoader: Sendable {
     private func storeFresh<Value: Decodable>(
         _ screen: Screen<Value>,
         _ response: APIResponse,
-        isMember: Bool,
-        generation: UInt64,
+        ticket: InFlight.Ticket,
         as type: Value.Type
     ) throws(LoadError) -> Value {
         let decoded: Value
@@ -223,7 +271,7 @@ public final class ScreenLoader: Sendable {
         } catch {
             throw .undecodable
         }
-        let wrote = inFlight.writeIfCurrent(generation: generation, isMember: isMember) {
+        let wrote = inFlight.writeIfCurrent(ticket) {
             store.write(Snapshot(body: response.body, etag: response.etag), for: screen.key)
         }
         if !wrote {

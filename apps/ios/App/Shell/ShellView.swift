@@ -284,11 +284,14 @@ struct ShellView: View {
         .animation(reduceMotion ? .none : .snappy(duration: 0.28), value: settingsPresentation.cardTarget)
         .sensoryFeedback(.selection, trigger: tab)
         .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.55), trigger: search.isOpen) { _, isOpen in isOpen }
-        // Hardware keyboard ⌘K / ⌘F toggles Search (`Search-redesign.dc.html`).
+        // Hardware keyboard ⌘K / ⌘F toggles Search (`Search-redesign.dc.html`);
+        // titled, so the ⌘ shortcuts overlay names them.
         .background {
             Group {
-                Button("") { toggleSearch() }.keyboardShortcut("k", modifiers: .command)
-                Button("") { toggleSearch() }.keyboardShortcut("f", modifiers: .command)
+                Button { toggleSearch() } label: { Text(.tabSearch) }
+                    .keyboardShortcut("k", modifiers: .command)
+                Button { toggleSearch() } label: { Text(.tabSearch) }
+                    .keyboardShortcut("f", modifiers: .command)
             }
             .opacity(0)
             .allowsHitTesting(false)
@@ -539,7 +542,7 @@ struct ShellView: View {
     }
 
     private func openHistoryFromSearch(seriesID: Int) {
-        let region = Locale.current.region?.identifier ?? "US"
+        let region = Locale.appRegion
         let page = SeriesPage(id: seriesID, region: region, model: model)
         let resolved = model.stored(.series(seriesID, region: region)) ?? Series.placeholder(ground: "", id: seriesID)
         Task { await page.load() }

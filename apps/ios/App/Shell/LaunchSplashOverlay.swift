@@ -3,12 +3,14 @@ import Core
 import Foundation
 import SwiftUI
 
-/// Cold-launch splash overlay ("Simple Fade", `tvseries-ios-splash-explorations.html`):
-/// solid `Ground` (`#1c2223`), independent staggered elliptical cyan `(28%, 34%)`
-/// and pink `(74%, 70%)` washes slowly blooming and breathing back down,
-/// and the centred `BrandWordmark` gently scaling in (`0.97 -> 1.0`) while Home
-/// prewarms above-the-fold artwork into Kingfisher's memory cache (bounded at
-/// `2100 ms`), then fading cleanly into Home. Never re-triggers on warm resumes.
+/// Cold-launch splash overlay ("Simple Fade", `tvseries-ios-splash-explorations.html`;
+/// DESIGN.md, Cold launch & splash): solid `Ground` (`#1c2223`), staggered
+/// elliptical cyan `(28%, 34%)` and pink `(74%, 70%)` washes blooming and
+/// breathing back down (`0 → 1 → 0`), and the centred `BrandWordmark` scaling
+/// in (`0.97 → 1.0` over `280 ms`) while Home prewarms above-the-fold artwork
+/// into Kingfisher's memory cache (`660 ms` min beat, `920 ms` ceiling), then
+/// fading straight out (`220 ms`; `150 ms` under Reduce Motion) into Home.
+/// Never re-triggers on warm resumes.
 struct LaunchSplashOverlay: View {
     let onFinished: () -> Void
 
@@ -117,9 +119,8 @@ struct LaunchSplashOverlay: View {
     private func runSequence() async {
         let clock = ContinuousClock()
         let started = clock.now
-        let minHold: Duration = reduceMotion ? .milliseconds(180) : .milliseconds(1550)
-        let maxHold: Duration = reduceMotion ? .milliseconds(420) : .milliseconds(2100)
-        let maxDeadline = started.advanced(by: maxHold)
+        let minHold = Self.minBeat
+        let maxDeadline = started.advanced(by: Self.ceiling)
 
         let prewarmTask = Task { @MainActor in
             await prewarm(until: maxDeadline, clock: clock)
@@ -145,7 +146,7 @@ struct LaunchSplashOverlay: View {
             withAnimation(.easeOut(duration: 0.15)) {
                 overlayOpacity = 0
             }
-            try? await Task.sleep(for: .milliseconds(160))
+            try? await Task.sleep(for: .milliseconds(150))
             guard !Task.isCancelled else { return }
             onFinished()
             return
@@ -155,36 +156,38 @@ struct LaunchSplashOverlay: View {
         try? await Task.sleep(for: .milliseconds(60))
         guard !Task.isCancelled else { return }
 
-        withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.55)) {
+        withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.28)) {
             wordmarkOpacity = 1
             wordmarkScale = 1
         }
+        // The washes keep their slow curves; within the beat they bloom part
+        // way and turn back, and the overlay's fade carries them out.
         withAnimation(.easeInOut(duration: 0.90)) {
             cyanOpacity = 1
             cyanScale = 1.05
         }
 
-        try? await Task.sleep(for: .milliseconds(260))
+        try? await Task.sleep(for: .milliseconds(160))
         guard !Task.isCancelled else { return }
 
-        withAnimation(.easeInOut(duration: 0.95)) {
+        withAnimation(.easeInOut(duration: 0.90)) {
             pinkOpacity = 1
             pinkScale = 1.05
         }
 
-        try? await Task.sleep(for: .milliseconds(700))
+        try? await Task.sleep(for: .milliseconds(300))
         guard !Task.isCancelled else { return }
 
         withAnimation(.easeInOut(duration: 1.15)) {
-            cyanOpacity = 0.25
+            cyanOpacity = 0
             cyanScale = 1.10
         }
 
-        try? await Task.sleep(for: .milliseconds(260))
+        try? await Task.sleep(for: .milliseconds(100))
         guard !Task.isCancelled else { return }
 
         withAnimation(.easeInOut(duration: 1.15)) {
-            pinkOpacity = 0.25
+            pinkOpacity = 0
             pinkScale = 1.10
         }
 
@@ -196,13 +199,18 @@ struct LaunchSplashOverlay: View {
         guard !Task.isCancelled else { return }
 
         isDismissing = true
-        withAnimation(.easeOut(duration: 0.38)) {
+        withAnimation(.easeOut(duration: 0.22)) {
             overlayOpacity = 0
         }
-        try? await Task.sleep(for: .milliseconds(400))
+        try? await Task.sleep(for: .milliseconds(220))
         guard !Task.isCancelled else { return }
         onFinished()
     }
+
+    /// The shortest the splash holds, so it never flickers (DESIGN.md).
+    static let minBeat: Duration = .milliseconds(660)
+    /// The longest it waits for Home's answer and artwork (DESIGN.md).
+    static let ceiling: Duration = .milliseconds(920)
 
     private func prewarm(until deadline: ContinuousClock.Instant, clock: ContinuousClock) async {
         guard let model else { return }

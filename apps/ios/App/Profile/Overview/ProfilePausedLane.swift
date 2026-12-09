@@ -213,41 +213,37 @@ struct ProfilePausedLane: View {
         }
     }
 
+    /// The Library's bulk stop, as the web's Stop all (`usePausedAnswers`):
+    /// one write for up to `LibrarySelection.max` series, one reload, one Undo. The app's
+    /// bulk route has no `unstop`, so Undo clears each stop on its own.
     private func stopAll(_ visible: [ProfileOverview.PausedItem]) {
-        let targets = visible.filter { !busyIDs.contains($0.seriesId) }
-        guard !targets.isEmpty else { return }
-        for item in targets {
-            busyIDs.insert(item.seriesId)
-            dismissedIDs.insert(item.seriesId)
-        }
+        let targets = Array(visible.filter { !busyIDs.contains($0.seriesId) }.prefix(LibrarySelection.max))
+        guard !targets.isEmpty, !session.isApplyingBulk else { return }
+        let ids = targets.map(\.seriesId)
+        busyIDs.formUnion(ids)
+        dismissedIDs.formUnion(ids)
         Task {
-            var failedIDs: [Int] = []
-            for item in targets {
-                defer { busyIDs.remove(item.seriesId) }
-                do {
-                    _ = try await model.applyMutation(
-                        item.seriesId,
-                        region: session.region,
-                        command: .prefs(.init(paused: .some("stop")))
-                    )
-                } catch {
-                    failedIDs.append(item.seriesId)
-                    dismissedIDs.remove(item.seriesId)
-                }
+            defer { busyIDs.subtract(ids) }
+            guard let result = await session.applyBulk(action: .stop, seriesIds: ids, model: model) else {
+                dismissedIDs.subtract(ids)
+                toast.show(MarkingCopy.errorMessage, isError: true)
+                return
             }
-            if failedIDs.isEmpty {
-                toast.show("Stopped \(targets.count) series", undoLabel: "Undo") {
-                    for item in targets {
-                        dismissedIDs.remove(item.seriesId)
-                        _ = try? await model.applyMutation(
-                            item.seriesId,
-                            region: session.region,
-                            command: .prefs(.init(paused: .null))
-                        )
+            if result.updatedCount < ids.count {
+                // The answer doesn't say which: the reload brings back the ones still paused.
+                dismissedIDs.subtract(ids)
+                toast.show("\(ids.count - result.updatedCount) couldn’t be stopped", isError: true)
+                return
+            }
+            let region = session.region
+            toast.show("Stopped \(ids.count) series", undoLabel: "Undo") {
+                dismissedIDs.subtract(ids)
+                // Side by side, not one after another.
+                for id in ids {
+                    Task {
+                        _ = try? await model.applyMutation(id, region: region, command: .prefs(.init(paused: .null)))
                     }
                 }
-            } else {
-                toast.show("Couldn’t stop every paused series.", isError: true)
             }
         }
     }

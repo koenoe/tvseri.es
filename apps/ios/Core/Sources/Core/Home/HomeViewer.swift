@@ -139,7 +139,13 @@ public final class HomeViewer {
     @ObservationIgnored private var sessionGeneration: UInt64 = 0
     @ObservationIgnored private var loadSequence: UInt64 = 0
     @ObservationIgnored private var activeLoad: ActiveLoad?
+    @ObservationIgnored private var lastRegion: String?
+    @ObservationIgnored private var pendingWriteReload: Task<Void, Never>?
     @ObservationIgnored private let defaults: UserDefaults
+
+    /// How long a write's reload waits for the next write: marking a run of
+    /// episodes reloads `/home/me` once, after the last.
+    static let writeReloadDelay: Duration = .milliseconds(300)
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -151,7 +157,7 @@ public final class HomeViewer {
     /// Synchronously hydrates disk-cached `HomeMe` on launch when signed in so
     /// discovery filtering, Watched badges, Watchlist pills, and Spotlight
     /// lines are populated on frame 0 without shifting one frame later.
-    public func hydrateCached(model: AppModel, region: String = Locale.current.region?.identifier ?? "US") {
+    public func hydrateCached(model: AppModel, region: String = Locale.appRegion) {
         guard model.phase == .signedIn, homeMe == nil else { return }
         let screen = Screen<HomeMe>.homeMe(region: region)
         if let cached = model.stored(screen) {
@@ -161,7 +167,7 @@ public final class HomeViewer {
 
     /// Synchronously resolves cached `HomeMe` on frame 0 if present on disk,
     /// avoiding a 1-frame skeleton flash on warm launches.
-    public func resolvedHomeMe(model: AppModel, region: String = Locale.current.region?.identifier ?? "US") -> HomeMe? {
+    public func resolvedHomeMe(model: AppModel, region: String = Locale.appRegion) -> HomeMe? {
         if let homeMe { return homeMe }
         guard model.phase == .signedIn else { return nil }
         return model.stored(Screen<HomeMe>.homeMe(region: region))
@@ -257,12 +263,19 @@ public final class HomeViewer {
         }
     }
 
-    public func load(model: AppModel, region: String = Locale.current.region?.identifier ?? "US", force: Bool = false) async {
+    public func load(model: AppModel, region: String = Locale.appRegion, force: Bool = false) async {
+        await load(model: model, region: region, force: force, joining: true)
+    }
+
+    /// `joining: false` never shares a `/home/me` request already in flight,
+    /// which may have left before a write landed.
+    private func load(model: AppModel, region: String, force: Bool, joining: Bool) async {
         guard model.phase == .signedIn else {
             reset()
             return
         }
         let normalizedRegion = region.isEmpty ? "US" : region.uppercased()
+        lastRegion = normalizedRegion
         let screen = Screen<HomeMe>.homeMe(region: normalizedRegion)
         if homeMe == nil, let cached = model.stored(screen) {
             apply(cached, markLoaded: false)
@@ -285,7 +298,7 @@ public final class HomeViewer {
                 }
             }
             do {
-                let fresh = try await model.load(screen)
+                let fresh = try await model.load(screen, joining: joining)
                 guard let self,
                       model.phase == .signedIn,
                       self.sessionGeneration == gen,
@@ -351,11 +364,25 @@ public final class HomeViewer {
         }
     }
 
+    /// Reloads `/home/me` after a committed write, once the writes stop
+    /// coming, in the region Home last loaded.
+    private func scheduleReloadAfterWrite(model: AppModel) {
+        pendingWriteReload?.cancel()
+        let region = lastRegion ?? Locale.appRegion
+        pendingWriteReload = Task { [weak self] in
+            try? await Task.sleep(for: Self.writeReloadDelay)
+            guard !Task.isCancelled, let self else { return }
+            await self.load(model: model, region: region, force: true, joining: false)
+        }
+    }
+
     public func reset() {
         sessionGeneration &+= 1
         loadSequence &+= 1
         activeLoad?.task.cancel()
         activeLoad = nil
+        pendingWriteReload?.cancel()
+        pendingWriteReload = nil
         homeMe = nil
         loadedOnce = false
         personalFailed = false
@@ -500,17 +527,48 @@ public final class HomeViewer {
                 inProgressIds.remove(mutation.seriesID)
                 watchedIds.remove(mutation.seriesID)
             }
-            Task { await load(model: model, force: true) }
+            scheduleReloadAfterWrite(model: model)
         case .reverted:
             if let prior = rollbackSnapshots.removeValue(forKey: mutation.id) {
-                homeMe = prior.homeMe
-                watchlistIds = prior.watchlistIds
-                watchedIds = prior.watchedIds
-                hiddenIds = prior.hiddenIds
-                startedIds = prior.startedIds
-                promptAnsweredIds = prior.promptAnsweredIds
+                revert(mutation.seriesID, to: prior)
             }
         }
+    }
+
+    /// Puts back only this series as it was before its mutation: other series'
+    /// optimistic or committed changes made since stay.
+    private func revert(_ seriesID: Int, to prior: Snapshot) {
+        func restore(_ ids: inout Set<Int>, from old: Set<Int>) {
+            if old.contains(seriesID) {
+                ids.insert(seriesID)
+            } else {
+                ids.remove(seriesID)
+            }
+        }
+        restore(&watchlistIds, from: prior.watchlistIds)
+        restore(&watchedIds, from: prior.watchedIds)
+        restore(&hiddenIds, from: prior.hiddenIds)
+        restore(&startedIds, from: prior.startedIds)
+        restore(&promptAnsweredIds, from: prior.promptAnsweredIds)
+        homeMe = Self.restoringContinueItem(of: seriesID, in: homeMe, from: prior.homeMe)
+    }
+
+    /// `current` with this series' Continue watching card as it was in
+    /// `prior` (at its old place, or gone if it wasn't there).
+    static func restoringContinueItem(of seriesID: Int, in current: HomeMe?, from prior: HomeMe?) -> HomeMe? {
+        guard var me = current else { return prior }
+        let oldItems = prior?.continueWatching?.items ?? []
+        let oldIndex = oldItems.firstIndex { $0.seriesId == seriesID }
+        var cw = me.continueWatching ?? HomeMe.ContinueWatching(count: 0, items: [])
+        let removed = cw.items.count
+        cw.items.removeAll { $0.seriesId == seriesID }
+        cw.count = max(0, cw.count - (removed - cw.items.count))
+        if let oldIndex {
+            cw.items.insert(oldItems[oldIndex], at: min(oldIndex, cw.items.count))
+            cw.count += 1
+        }
+        me.continueWatching = cw.items.isEmpty ? nil : cw
+        return me
     }
 
     public func toggleWatchlist(seriesID: Int, model: AppModel, onError: (@MainActor () -> Void)? = nil) {
@@ -555,7 +613,9 @@ public final class HomeViewer {
         let suppressed = watchedIds.union(inProgressIds).union(startedIds).union(promptAnsweredIds).sorted()
         let nextHint = HomeSlotHint(
             topSlot: topSlot,
-            thisWeekCount: min(me.thisWeek.count, 3),
+            // 4 stands for "4 and more" (the web's `data-home-week="4+"`): a
+            // phone's ghost then holds the "N more" pill's place.
+            thisWeekCount: min(me.thisWeek.count, 4),
             hasBecauseYouWatched: me.becauseYouWatched != nil,
             hasMoreGenre: me.moreGenre != nil,
             hasIfYouLiked: me.ifYouLiked != nil,

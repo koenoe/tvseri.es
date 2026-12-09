@@ -18,6 +18,9 @@ public enum APIError: Error, Sendable, Equatable {
     case unexpectedStatus(Int)
     /// The request never got an answer (offline, timeout, TLS).
     case transport(URLError.Code)
+    /// Its JSON body didn't encode, so it was never sent (an empty body
+    /// would have read as a different write).
+    case unencodableBody
 
     init(_ error: AuthError) {
         switch error {

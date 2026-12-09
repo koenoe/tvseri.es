@@ -6,6 +6,9 @@ import SwiftUI
 /// poster-stack grid (including leading/trailing dates), EmptyMonth banner, and legend.
 struct ProfileCalendarMonthCard: View {
     let calendar: ProfileCalendar
+    /// `ProfileSession.calendarRevision`: what the derived index is checked
+    /// against, so a render never compares whole calendars.
+    let revision: Int
     let activeMonth: String
     let selectedDay: String?
     var onSelectMonth: (String) -> Void
@@ -23,7 +26,6 @@ struct ProfileCalendarMonthCard: View {
 
     private static let shortWeekdays = ["M", "T", "W", "T", "F", "S", "S"]
     private static let wideWeekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-    @MainActor private static var monthCellsCache: [String: [DayGridCell]] = [:]
 
     var body: some View {
         let months = calendar.months
@@ -31,12 +33,12 @@ struct ProfileCalendarMonthCard: View {
         let currentMonth = months.indices.contains(currentIdx) ? months[currentIdx] : nil
         let prevMonth = currentIdx > 0 ? months[currentIdx - 1] : nil
         let nextMonth = currentIdx + 1 < months.count ? months[currentIdx + 1] : nil
-        let resolvedIndex: CalendarLookupIndex = if let cachedIndex, cachedIndex.calendar == calendar {
+        let resolvedIndex: CalendarLookupIndex = if let cachedIndex, cachedIndex.revision == revision {
             cachedIndex
         } else {
-            CalendarLookupIndex(calendar: calendar)
+            CalendarLookupIndex(calendar: calendar, revision: revision)
         }
-        let cells = Self.monthCells(monthKey: activeMonth)
+        let cells = resolvedIndex.cellsByMonth[activeMonth] ?? Self.monthCells(monthKey: activeMonth)
         let hasDaysInMonth = resolvedIndex.monthsWithDays.contains(activeMonth)
         let monthHasHeld = (currentMonth?.hasHeld ?? false)
             || resolvedIndex.monthsWithHeld.contains(activeMonth)
@@ -135,12 +137,12 @@ struct ProfileCalendarMonthCard: View {
         .animation(stepAnimation, value: activeMonth)
         .sensoryFeedback(.selection, trigger: activeMonth)
         .onAppear {
-            if cachedIndex?.calendar != calendar {
-                cachedIndex = CalendarLookupIndex(calendar: calendar)
+            if cachedIndex?.revision != revision {
+                cachedIndex = CalendarLookupIndex(calendar: calendar, revision: revision)
             }
         }
-        .onChange(of: calendar) { _, next in
-            cachedIndex = CalendarLookupIndex(calendar: next)
+        .onChange(of: revision) { _, next in
+            cachedIndex = CalendarLookupIndex(calendar: calendar, revision: next)
         }
         .padding(.horizontal, kitWide ? Spacing.s24 : Spacing.s12)
         .padding(.vertical, kitWide ? Spacing.s24 : 14)
@@ -369,15 +371,22 @@ struct ProfileCalendarMonthCard: View {
         let accessibilityLabel: String
     }
 
+    /// Everything the grid derives from one calendar answer, built once per
+    /// answer: each month's 42 cells included (built here, never in `body`).
     private struct CalendarLookupIndex {
-        let calendar: ProfileCalendar
+        let revision: Int
+        let cellsByMonth: [String: [DayGridCell]]
         let daySummaries: [String: DaySummary]
         let monthsWithDays: Set<String>
         let monthsWithHeld: Set<String>
         let nextDatedMonthByMonth: [String: String]
 
-        init(calendar: ProfileCalendar) {
-            self.calendar = calendar
+        init(calendar: ProfileCalendar, revision: Int) {
+            self.revision = revision
+            self.cellsByMonth = Dictionary(
+                calendar.months.map { ($0.key, ProfileCalendarMonthCard.monthCells(monthKey: $0.key)) },
+                uniquingKeysWith: { first, _ in first }
+            )
             let showsByID = Dictionary(
                 calendar.shows.map { ($0.seriesId, $0) },
                 uniquingKeysWith: { first, _ in first }
@@ -426,25 +435,22 @@ struct ProfileCalendarMonthCard: View {
         }
     }
 
+    /// Always 6 weeks, as the web's grid: no month moves the legend below it.
+    private static let gridCells = 42
+
     private static func monthCells(monthKey: String) -> [DayGridCell] {
-        if let cached = monthCellsCache[monthKey] {
-            return cached
-        }
         let parts = monthKey.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 2 else { return [] }
         let cal = WatchDateCalendar.mondayCalendar()
-        guard let start = cal.date(from: DateComponents(year: parts[0], month: parts[1], day: 1)),
-              let dayRange = cal.range(of: .day, in: .month, for: start) else {
+        guard let start = cal.date(from: DateComponents(year: parts[0], month: parts[1], day: 1)) else {
             return []
         }
 
         let weekday = cal.component(.weekday, from: start)
         let leadingBlanks = (weekday + 5) % 7
-        let totalDays = dayRange.count
-        let totalCells = max(35, ((leadingBlanks + totalDays + 6) / 7) * 7)
         let firstGridDate = cal.date(byAdding: .day, value: -leadingBlanks, to: start) ?? start
 
-        let cells: [DayGridCell] = (0..<totalCells).compactMap { offset in
+        return (0..<gridCells).compactMap { offset in
             guard let date = cal.date(byAdding: .day, value: offset, to: firstGridDate) else {
                 return nil
             }
@@ -467,10 +473,5 @@ struct ProfileCalendarMonthCard: View {
             let inMonth = y == parts[0] && m == parts[1]
             return DayGridCell(iso: iso, dayNumber: d, inMonth: inMonth)
         }
-        if monthCellsCache.count > 48 {
-            monthCellsCache.removeAll(keepingCapacity: true)
-        }
-        monthCellsCache[monthKey] = cells
-        return cells
     }
 }

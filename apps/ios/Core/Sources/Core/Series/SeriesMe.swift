@@ -311,7 +311,7 @@ public struct SeriesMe: Decodable, Sendable, Equatable {
 extension Screen where Value == SeriesMe {
     public static func seriesMe(
         _ id: Int,
-        region: String = Locale.current.region?.identifier ?? "US"
+        region: String = Locale.appRegion
     ) -> Screen {
         let code = region.isEmpty ? "US" : region.uppercased()
         return Screen(

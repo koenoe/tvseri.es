@@ -6,7 +6,8 @@ import SwiftUI
 /// `PlaceDetail`): its backdrop under black/80 rising to clear at 60%, the
 /// "Set in …" pill 12 in (the material pill), the place's other series'
 /// arrows (32 pt glass circles, 8 apart, 8 in) top right, and at the foot,
-/// 16 in, its title art over its facts, 8 apart. The tile opens the series;
+/// 16 in (20 open wide), its title art over its facts, 12 apart (the web's
+/// Card foot, `gap-3`). The tile opens the series;
 /// the arrows stop at the first and last (no wrap), as the web's.
 struct PlaceDetail: View {
     let place: Home.Toy.WhereSet.Place
@@ -27,7 +28,7 @@ struct PlaceDetail: View {
                         LinearGradient(stops: [.init(color: .black.opacity(0.8), location: 0), .init(color: .black.opacity(0), location: 0.6)], startPoint: .bottom, endPoint: .top)
                     }
                     .overlay(alignment: .bottomLeading) {
-                        VStack(alignment: .leading, spacing: Spacing.s8) {
+                        VStack(alignment: .leading, spacing: Spacing.s12) {
                             TitleArt(
                                 logo: show.logo,
                                 title: show.title,

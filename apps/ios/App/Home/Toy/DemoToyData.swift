@@ -21,12 +21,17 @@ nonisolated enum DemoToyData {
 {"connectedBy":null,"versus":null,"whatsOn":null,"whereSet":{"places":[{"chip":"Set in Albuquerque","lat":35.0844,"lng":-106.6504,"name":"Albuquerque","shows":[{"airDate":"","backdrop":"https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_breakingbad_bd.jpg","color":"#1c2223","facts":["2008–","5 seasons","Crime"],"id":1396,"label":"","line":"","logo":"https://image.tmdb.org/t/p/w500/pp_logo_bb.png","logoRatio":null,"poster":"","title":"Breaking Bad"},{"airDate":"","backdrop":"https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_bcs_bd.jpg","color":"#1c2223","facts":["2015–","6 seasons","Crime"],"id":60059,"label":"","line":"","logo":"","logoRatio":null,"poster":"","title":"Better Call Saul"}],"slug":"albuquerque"},{"chip":"Set in Medellín","lat":6.2476,"lng":-75.5658,"name":"Medellín","shows":[{"airDate":"","backdrop":"https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_narcos_bd.jpg","color":"#1c2223","facts":["2015–","3 seasons","Crime"],"id":63351,"label":"","line":"","logo":"","logoRatio":null,"poster":"","title":"Narcos"}],"slug":"medellin"},{"chip":"Set in Madrid","lat":40.4168,"lng":-3.7038,"name":"Madrid","shows":[{"airDate":"","backdrop":"https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_moneyheist_bd.jpg","color":"#1c2223","facts":["2017–","5 seasons","Crime"],"id":71446,"label":"","line":"","logo":"","logoRatio":null,"poster":"","title":"Money Heist"}],"slug":"madrid"},{"chip":"Set in Pripyat","lat":51.3945,"lng":30.0996,"name":"Pripyat","shows":[{"airDate":"","backdrop":"https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_chernobyl_bd.jpg","color":"#1c2223","facts":["2019–","1 season","Drama"],"id":87108,"label":"","line":"","logo":"","logoRatio":null,"poster":"","title":"Chernobyl"}],"slug":"pripyat"}],"start":0},"kind":"where-set","label":"Where are they set?"}
 """#
 
+    /// Where are they set? opened on Pripyat: Chernobyl, a long title on
+    /// the tile, so a shot shows whether the title art fits its box.
+    static let whereSetPripyat = whereSet.replacing(#""start":0"#, with: #""start":3"#)
+
     /// Each kind's JSON, by the name its snapshot takes.
     static let all: [(name: String, json: String)] = [
         ("versus", versus),
         ("connected-by", connectedBy),
         ("whats-on", whatsOn),
         ("where-set", whereSet),
+        ("where-set-pripyat", whereSetPripyat),
     ]
 }
 #endif

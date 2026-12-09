@@ -110,14 +110,17 @@
   ],
   "meta": [
     {
+      "icon": "calendar",
       "kind": "date",
       "text": "2021"
     },
     {
+      "icon": "season",
       "kind": "seasons",
       "text": "3 seasons"
     },
     {
+      "icon": "tag",
       "kind": "genres",
       "text": "Drama"
     }

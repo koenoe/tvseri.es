@@ -9,9 +9,11 @@ struct ProfileCirclePersonRow: View {
     let isMe: Bool
     let isFollowing: Bool
     let followsYou: Bool
-    let showFollowsYouBadge: Bool
+    /// The server's tags ("Follows you", "It’s you"), drawn as they come.
+    let tags: [String]
     let isBusy: Bool
-    let sharedCount: Int?
+    /// "34 shared series"; nil where the row has none (a social page's).
+    let sharedLine: String?
     let level: SeriesMe.TasteLevel?
     let levelWord: String?
     let proofLine: String?
@@ -26,7 +28,6 @@ struct ProfileCirclePersonRow: View {
         ownerRow: ProfileCircle.OwnerRow,
         isFollowing: Bool,
         isBusy: Bool,
-        showFollowsYouBadge: Bool,
         onOpenProfile: (() -> Void)? = nil,
         onToggleFollow: @escaping () -> Void
     ) {
@@ -34,9 +35,9 @@ struct ProfileCirclePersonRow: View {
         self.isMe = false
         self.isFollowing = isFollowing
         self.followsYou = ownerRow.followsYou
-        self.showFollowsYouBadge = showFollowsYouBadge
+        self.tags = ownerRow.tags
         self.isBusy = isBusy
-        self.sharedCount = ownerRow.sharedCount
+        self.sharedLine = ownerRow.sharedCount > 0 ? ownerRow.sharedLine : nil
         self.level = ownerRow.level
         self.levelWord = ownerRow.levelWord
         self.proofLine = ownerRow.proofLine
@@ -56,9 +57,9 @@ struct ProfileCirclePersonRow: View {
         self.isMe = person.isMe
         self.isFollowing = isFollowing
         self.followsYou = person.isFollower
-        self.showFollowsYouBadge = person.isFollower
+        self.tags = person.tags
         self.isBusy = isBusy
-        self.sharedCount = nil
+        self.sharedLine = nil
         self.level = nil
         self.levelWord = nil
         self.proofLine = nil
@@ -69,19 +70,12 @@ struct ProfileCirclePersonRow: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 16)
-        let badgeText: String? = if isMe {
-            "It’s you"
-        } else if showFollowsYouBadge && followsYou {
-            "Follows you"
-        } else {
-            nil
-        }
 
         Group {
             if kitWide {
                 HStack(alignment: .center, spacing: Spacing.s20) {
                     profileLink {
-                        textStack(badgeText: badgeText)
+                        textStack(showsTags: true)
                     }
 
                     if !isMe {
@@ -99,7 +93,7 @@ struct ProfileCirclePersonRow: View {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(alignment: .top, spacing: 14) {
                         profileLink {
-                            textStack(badgeText: nil)
+                            textStack(showsTags: false)
                         }
 
                         profileLink {
@@ -107,15 +101,13 @@ struct ProfileCirclePersonRow: View {
                         }
                     }
 
-                    if !isMe || badgeText != nil {
+                    if !isMe || !tags.isEmpty {
                         HStack(alignment: .center, spacing: Spacing.s12) {
                             if !isMe {
                                 followButton
                             }
                             Spacer(minLength: 0)
-                            if let badgeText {
-                                BadgePill(text: badgeText, variant: .relation)
-                            }
+                            tagPills
                         }
                     }
                 }
@@ -142,7 +134,13 @@ struct ProfileCirclePersonRow: View {
         }
     }
 
-    private func textStack(badgeText: String?) -> some View {
+    private var tagPills: some View {
+        ForEach(tags, id: \.self) { tag in
+            BadgePill(text: tag, variant: .relation)
+        }
+    }
+
+    private func textStack(showsTags: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
                 Text("@\(username)")
@@ -153,11 +151,11 @@ struct ProfileCirclePersonRow: View {
                     .foregroundStyle(.white)
                     .lineLimit(1)
 
-                if let sharedCount, sharedCount > 0 {
+                if let sharedLine, !sharedLine.isEmpty {
                     HStack(spacing: 5) {
                         GlyphIcon(glyph: .show13, size: 13)
                             .accessibilityHidden(true)
-                        Text("\(sharedCount) shared series")
+                        Text(sharedLine)
                             .font(
                                 Font.custom(KitFont.Face.inter.name, size: 12.5, relativeTo: .footnote)
                                     .weight(.medium)
@@ -169,8 +167,8 @@ struct ProfileCirclePersonRow: View {
                     .fixedSize(horizontal: true, vertical: false)
                 }
 
-                if kitWide, let badgeText {
-                    BadgePill(text: badgeText, variant: .relation)
+                if kitWide, showsTags {
+                    tagPills
                 }
 
                 Spacer(minLength: 0)

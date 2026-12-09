@@ -6,6 +6,11 @@ import SwiftUI
 struct ProfileCircleView: View {
     @Bindable var session: ProfileSession
     let toast: ToastCenter
+    /// The Library's Circle pushes a member through its own destinations;
+    /// unset, a row pushes `MemberRoute`.
+    var onOpenMember: ((String) -> Void)? = nil
+    /// The Library's Circle carries its title and counts in the page title.
+    var showsHead = true
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
@@ -39,15 +44,16 @@ struct ProfileCircleView: View {
 
     private func content(_ circle: ProfileCircle, loading: Bool) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s24) {
-            if kitWide {
+            if kitWide && showsHead {
                 ProfileSectionHead(
-                    title: "Circle",
+                    title: circle.copy.title,
                     trailing: {
-                        let followersWord = circle.followerCount == 1 ? "follower" : "followers"
-                        Text("\(circle.followingCount.formatted()) following · \(circle.followerCount.formatted()) \(followersWord)")
-                            .kitFont(.meta)
-                            .monospacedDigit()
-                            .foregroundStyle(.white.opacity(0.6))
+                        if let counts = circle.copy.counts {
+                            Text(counts)
+                                .kitFont(.meta)
+                                .monospacedDigit()
+                                .foregroundStyle(.white.opacity(0.6))
+                        }
                     }
                 )
                 .ghostPulse(loading)
@@ -68,37 +74,27 @@ struct ProfileCircleView: View {
 
     private func ownerBody(_ circle: ProfileCircle) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s32) {
-            if !circle.ownerFollowing.isEmpty {
-                Text("The people you follow, closest taste first. A row opens their profile.")
+            let copy = circle.copy
+            if let description = copy.description {
+                Text(description)
                     .kitFont(.meta)
                     .foregroundStyle(.white.opacity(0.6))
                     .padding(.top, -Spacing.s8)
             }
 
-            if circle.capped {
-                Text("Showing your 100 most recent follows")
+            if let capped = copy.capped {
+                Text(capped)
                     .kitFont(.caption)
                     .foregroundStyle(.white.opacity(0.6))
             }
 
             if circle.ownerFollowing.isEmpty {
-                ProfileEmptyState(
-                    glyph: .users16,
-                    title: "You don’t follow anyone yet",
-                    subtitle: followNobodyLine(followers: circle.followerCount)
-                )
+                if let empty = copy.following.empty {
+                    ProfileEmptyState(glyph: .users16, title: empty.title, subtitle: empty.line ?? "")
+                }
             } else {
                 VStack(alignment: .leading, spacing: kitWide ? Spacing.s20 : Spacing.s16) {
-                    ProfileSectionHead(
-                        title: "You follow",
-                        size: .side,
-                        trailing: {
-                            Text(circle.followingCount.formatted())
-                                .kitFont(.bodySm)
-                                .monospacedDigit()
-                                .foregroundStyle(.white.opacity(0.6))
-                        }
-                    )
+                    listHead(copy.following)
 
                     LazyVStack(spacing: Spacing.s12) {
                         ForEach(circle.ownerFollowing) { person in
@@ -107,7 +103,7 @@ struct ProfileCircleView: View {
                                 ownerRow: person,
                                 isFollowing: liveFollowing,
                                 isBusy: model.profileStore.isFollowPending(person.username),
-                                showFollowsYouBadge: true
+                                onOpenProfile: open(person.username)
                             ) {
                                 Task { await toggleFollow(username: person.username, currentlyFollowing: liveFollowing) }
                             }
@@ -117,18 +113,9 @@ struct ProfileCircleView: View {
                 }
             }
 
-            if !circle.ownerFollowers.isEmpty {
+            if let followers = copy.followers, !circle.ownerFollowers.isEmpty {
                 VStack(alignment: .leading, spacing: Spacing.s16) {
-                    ProfileSectionHead(
-                        title: "Follows you",
-                        size: .side,
-                        trailing: {
-                            Text(circle.followerCount.formatted())
-                                .kitFont(.bodySm)
-                                .monospacedDigit()
-                                .foregroundStyle(.white.opacity(0.6))
-                        }
-                    )
+                    listHead(followers)
 
                     LazyVStack(spacing: Spacing.s12) {
                         ForEach(circle.ownerFollowers) { person in
@@ -137,7 +124,7 @@ struct ProfileCircleView: View {
                                 ownerRow: person,
                                 isFollowing: liveFollowing,
                                 isBusy: model.profileStore.isFollowPending(person.username),
-                                showFollowsYouBadge: false
+                                onOpenProfile: open(person.username)
                             ) {
                                 Task { await toggleFollow(username: person.username, currentlyFollowing: liveFollowing) }
                             }
@@ -146,8 +133,8 @@ struct ProfileCircleView: View {
                 }
             }
 
-            if !circle.ownerFollowing.isEmpty {
-                ProfileCircleMatchKey()
+            if let matchKey = copy.matchKey {
+                ProfileCircleMatchKey(title: matchKey.title, text: matchKey.text)
             }
         }
     }
@@ -159,21 +146,17 @@ struct ProfileCircleView: View {
         }
 
         return VStack(alignment: .leading, spacing: Spacing.s20) {
-            Text("Who @\(circle.username) follows, and who follows them. Your own match with each person is on their profile.")
-                .kitFont(.meta)
-                .foregroundStyle(.white.opacity(0.6))
+            if let description = circle.copy.description {
+                Text(description)
+                    .kitFont(.meta)
+                    .foregroundStyle(.white.opacity(0.6))
+            }
 
             HStack(spacing: Spacing.s8) {
-                visitorSwitchPill(
-                    title: "@\(circle.username) follows",
-                    count: circle.followingCount,
-                    kind: .following
-                )
-                visitorSwitchPill(
-                    title: "Followers",
-                    count: circle.followerCount,
-                    kind: .followers
-                )
+                visitorSwitchPill(circle.copy.following, kind: .following)
+                if let followers = circle.copy.followers {
+                    visitorSwitchPill(followers, kind: .followers)
+                }
                 Spacer(minLength: 0)
             }
             .glidingPillFill(
@@ -186,14 +169,11 @@ struct ProfileCircleView: View {
             .sensoryFeedback(.selection, trigger: visitorKind)
 
             if let page = activePage {
+                let list = visitorKind == .following ? circle.copy.following : circle.copy.followers
                 if page.items.isEmpty {
-                    ProfileEmptyState(
-                        glyph: .users16,
-                        title: visitorKind == .following ? "Not following anyone" : "No followers yet",
-                        subtitle: visitorKind == .following
-                            ? "@\(circle.username) doesn’t follow anyone yet."
-                            : "Nobody follows @\(circle.username) yet."
-                    )
+                    if let empty = list?.empty {
+                        ProfileEmptyState(glyph: .users16, title: empty.title, subtitle: empty.line ?? "")
+                    }
                 } else {
                     LazyVStack(spacing: Spacing.s12) {
                         ForEach(page.items) { person in
@@ -201,7 +181,8 @@ struct ProfileCircleView: View {
                             ProfileCirclePersonRow(
                                 person: person,
                                 isFollowing: liveFollowing,
-                                isBusy: model.profileStore.isFollowPending(person.username)
+                                isBusy: model.profileStore.isFollowPending(person.username),
+                                onOpenProfile: open(person.username)
                             ) {
                                 Task { await toggleFollow(username: person.username, currentlyFollowing: liveFollowing) }
                             }
@@ -221,7 +202,23 @@ struct ProfileCircleView: View {
         }
     }
 
-    private func visitorSwitchPill(title: String, count: Int, kind: ProfileSocialKind) -> some View {
+    private func listHead(_ list: ProfileCircle.ListCopy) -> some View {
+        ProfileSectionHead(
+            title: list.title,
+            size: .side,
+            trailing: {
+                if let count = list.count {
+                    Text(count.formatted())
+                        .kitFont(.bodySm)
+                        .monospacedDigit()
+                        .foregroundStyle(.white.opacity(0.6))
+                }
+            }
+        )
+    }
+
+    private func visitorSwitchPill(_ list: ProfileCircle.ListCopy, kind: ProfileSocialKind) -> some View {
+        let title = list.title
         let active = visitorKind == kind
         return Button {
             visitorKind = kind
@@ -231,10 +228,12 @@ struct ProfileCircleView: View {
                     .kitFont(.meta, weight: .medium)
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
-                Text(count.formatted())
-                    .kitFont(.meta, weight: .medium)
-                    .monospacedDigit()
-                    .foregroundStyle(active ? Color.ink.opacity(0.6) : .white.opacity(0.6))
+                if let count = list.count {
+                    Text(count.formatted())
+                        .kitFont(.meta, weight: .medium)
+                        .monospacedDigit()
+                        .foregroundStyle(active ? Color.ink.opacity(0.6) : .white.opacity(0.6))
+                }
             }
             .foregroundStyle(active ? Color.ink : .white.opacity(0.8))
             .padding(.horizontal, Spacing.s12)
@@ -249,17 +248,11 @@ struct ProfileCircleView: View {
         .accessibilityAddTraits(active ? .isSelected : [])
     }
 
-    private func toggleFollow(username: String, currentlyFollowing: Bool) async {
-        let ok = await session.toggleFollow(username, currentlyFollowing: currentlyFollowing, model: model)
-        if !ok {
-            toast.show("Couldn’t update follow.", isError: true)
-        }
+    private func open(_ username: String) -> (() -> Void)? {
+        onOpenMember.map { handler in { handler(username) } }
     }
 
-    private func followNobodyLine(followers: Int) -> String {
-        let how = "Follow someone from their profile"
-        if followers == 0 { return "\(how)." }
-        if followers == 1 { return "\(how); the person below already follows you." }
-        return "\(how); the \(followers) people below already follow you."
+    private func toggleFollow(username: String, currentlyFollowing: Bool) async {
+        await session.pressFollow(username, currentlyFollowing: currentlyFollowing, model: model, toast: toast)
     }
 }

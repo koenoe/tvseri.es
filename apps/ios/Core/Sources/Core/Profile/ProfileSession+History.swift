@@ -71,6 +71,17 @@ extension ProfileSession {
         }
     }
 
+    /// The History index's picked month: the one jumped to, else the newest.
+    public var historyIndexMonth: String? {
+        historyMonth ?? history?.jump.newestMonth
+    }
+
+    /// A month picked in the History index: the newest reads the diary from
+    /// the top again, any other from that month back.
+    public func pickHistoryMonth(_ key: String, model: AppModel) async {
+        await jumpHistory(to: key == history?.jump.newestMonth ? nil : key, model: model)
+    }
+
     public func loadMoreHistory(model: AppModel) async {
         boundModel = model
         guard let current = history, let nextCursor = current.nextCursor, !loadingMoreHistory else { return }

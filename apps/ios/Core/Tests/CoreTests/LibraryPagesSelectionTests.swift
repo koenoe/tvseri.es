@@ -93,15 +93,15 @@ struct LibraryPagesSelectionTests {
 
     // MARK: - History's Came from
 
-    @Test func cameFromOffersEverythingThenEachSourceWithItsCountButNeverCSV() throws {
+    @Test func cameFromOffersEverythingThenEachSourceWithItsCountCSVIncluded() throws {
         let history = try JSONDecoder().decode(
             ProfileHistory.self,
             from: Contract.data("app/profile-history/owner.json")
         )
         let cameFrom = try #require(history.cameFrom)
         let choices = cameFrom.choices
-        #expect(choices.map(\.source) == [nil, .netflixSync, .plex, .here])
-        #expect(choices.map(\.count) == [129, 39, 2, 12])
+        #expect(choices.map(\.source) == [nil, .netflixSync, .plex, .csv, .here])
+        #expect(choices.map(\.count) == [129, 39, 2, 1, 12])
         #expect(choices.first?.label == "Everything")
         #expect(choices.filter(\.isActive).map(\.source) == [nil])
     }
@@ -143,6 +143,11 @@ struct LibraryPagesSelectionTests {
         #expect(session.historyFrom == .plex)
         #expect(await lastHistoryQuery(h)?.contains("from=plex") == true)
 
+        // A CSV import is a source like any other: picked by its id.
+        await session.showHistory(from: .csv, model: model)
+        #expect(session.historyFrom == .csv)
+        #expect(await lastHistoryQuery(h)?.contains("from=csv") == true)
+
         await session.showHistory(from: nil, model: model)
         #expect(session.historyFrom == nil)
         #expect(await lastHistoryQuery(h)?.contains("from=") == false)
@@ -162,5 +167,35 @@ struct LibraryPagesSelectionTests {
         await session.jumpHistory(to: nil, model: model)
         #expect(session.historyMonth == nil)
         #expect(await lastHistoryQuery(h)?.contains("month=") == false)
+    }
+
+    // MARK: - History's month index
+
+    @Test func theIndexMarksTheNewestMonthUntilAnotherIsPicked() async throws {
+        let (h, model) = try await historyHarness()
+        let session = ProfileSession(username: "alex", region: "GB")
+        await session.loadHistory(model: model)
+        #expect(session.historyIndexMonth == "2026-11")
+
+        await session.pickHistoryMonth("2026-08", model: model)
+        #expect(session.historyIndexMonth == "2026-08")
+        #expect(await lastHistoryQuery(h)?.contains("month=2026-08") == true)
+
+        // The newest reads from the top, not "from November back".
+        await session.pickHistoryMonth("2026-11", model: model)
+        #expect(session.historyMonth == nil)
+        #expect(session.historyIndexMonth == "2026-11")
+        #expect(await lastHistoryQuery(h)?.contains("month=") == false)
+    }
+
+    @Test func aMonthUnderItsYearDropsTheYear() throws {
+        let history = try JSONDecoder().decode(
+            ProfileHistory.self,
+            from: Contract.data("app/profile-history/owner.json")
+        )
+        let year = try #require(history.jump.years.first)
+        let month = try #require(year.months.first)
+        #expect(month.label == "November 2026")
+        #expect(year.name(of: month) == "November")
     }
 }

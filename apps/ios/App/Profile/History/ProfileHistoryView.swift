@@ -13,6 +13,10 @@ struct ProfileHistoryView: View {
     var onOpenCameFrom: () -> Void = {}
     var onOpenJump: () -> Void = {}
     var onOpenRemote: (ProfileHistory.Row, CGRect) -> Void = { _, _ in }
+    var onOpenHistory: (ProfileHistory.Row) -> Void = { _ in }
+    /// The Library's History: Came from and Jump sit in the system toolbar
+    /// and the page title carries the count and the active filter.
+    var controlsInToolbar = false
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
@@ -37,11 +41,11 @@ struct ProfileHistoryView: View {
     @ViewBuilder
     private func content(_ history: ProfileHistory, loading: Bool) -> some View {
         let isEmpty = history.months.isEmpty && history.cameFrom?.active == nil && session.historyMonth == nil
-        let safeCameFromSources = history.cameFrom?.sources.filter { $0.id != .csv } ?? []
-        let hasJump = !history.jump.years.isEmpty || (history.jump.thisWeek?.count ?? 0) > 0
+        let hasSources = !(history.cameFrom?.sources.isEmpty ?? true)
+        let hasJump = !controlsInToolbar && (!history.jump.years.isEmpty || (history.jump.thisWeek?.count ?? 0) > 0)
 
         VStack(alignment: .leading, spacing: Spacing.s20) {
-            if kitWide {
+            if kitWide && !controlsInToolbar {
                 VStack(alignment: .leading, spacing: Spacing.s8) {
                     ProfileSectionHead(
                         title: "History",
@@ -66,9 +70,9 @@ struct ProfileHistoryView: View {
                 .ghostPulse(loading)
             }
 
-            if let cameFrom = history.cameFrom,
-               let activeSource = cameFrom.active,
-               activeSource != .csv {
+            if !controlsInToolbar,
+               let cameFrom = history.cameFrom,
+               let activeSource = cameFrom.active {
                 filterStatusBanner(cameFrom: cameFrom, activeSource: activeSource)
             }
 
@@ -88,8 +92,8 @@ struct ProfileHistoryView: View {
                         monthSection(
                             month,
                             isOwner: history.isOwner,
-                            hasActiveSource: history.cameFrom?.active != nil && history.cameFrom?.active != .csv,
-                            hasSources: !safeCameFromSources.isEmpty,
+                            hasActiveSource: history.cameFrom?.active != nil,
+                            hasSources: !controlsInToolbar && hasSources,
                             hasJump: hasJump
                         )
                         .ghostPulse(loading)
@@ -243,6 +247,14 @@ struct ProfileHistoryView: View {
                         onOpenRemote: { frame in
                             onOpenRemote(row, frame)
                         }
+                    )
+                    .modifier(
+                        ProfileHistoryRowMenu(
+                            row: row,
+                            isOwner: isOwner,
+                            onOpenRemote: { onOpenRemote(row, .zero) },
+                            onOpenHistory: { onOpenHistory(row) }
+                        )
                     )
                 }
             }

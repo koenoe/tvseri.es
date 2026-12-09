@@ -1203,14 +1203,65 @@ extension WindowSuites {
             #expect(bounds.maxX <= pose.size.width - 84, "Expected Open Wide card to clear trailing rail, got \(bounds.maxX)")
         }
 
+        /// The card's foot 8 pt above the keyboard in every pose with Recent
+        /// and with results above the field (9 Dec: the card floated ~140 pt
+        /// up with Recent). Keyboard heights: closed as the Duo simulator
+        /// logged it, held tall measured on the owner's Duo screenshot, wide
+        /// the harness's own. The keyboard here is a stand-in inset, so this
+        /// pins the poses' geometry; the real keyboard's avoidance is pinned
+        /// by `SearchWindowHostTests` and the `SearchKeyboardGapTests` UI test.
+        @Test func searchCardWithRecentOrResultsPinsEightPointsAboveKeyboardInEveryPose() async throws {
+            let poses: [(SnapshotWindow.Pose, keyboard: CGFloat, bar: CGFloat)] = [
+                (SnapshotWindow.closed, 304, 84),
+                (SnapshotWindow.tall, 366, 0),
+                (SnapshotWindow.wide, 288, 84),
+            ]
+            for (pose, keyboard, bar) in poses {
+                for content in [SearchCardContent.recent, .results] {
+                    let (_, bounds) = try await renderSearchWindow(
+                        pose: pose,
+                        keyboardHeight: keyboard,
+                        trailingBarInset: bar,
+                        content: content,
+                        snapshotName: "search-\(content)-\(pose.name)-keyboard.png"
+                    )
+                    let expectedBottom = pose.size.height - keyboard - Spacing.s8
+                    #expect(bounds.height > 120, "\(content) \(pose.name): no body above the field (\(bounds.height) pt)")
+                    #expect(abs(bounds.maxY - expectedBottom) <= 2, "\(content) \(pose.name): card bottom \(bounds.maxY) != \(expectedBottom)")
+                }
+            }
+        }
+
+        enum SearchCardContent: CustomStringConvertible {
+            case field, recent, results
+
+            var description: String {
+                switch self {
+                case .field: "field"
+                case .recent: "recent"
+                case .results: "results"
+                }
+            }
+        }
+
         private func renderSearchWindow(
             pose: SnapshotWindow.Pose,
             keyboardHeight: CGFloat,
             trailingBarInset: CGFloat,
+            content: SearchCardContent = .field,
             snapshotName: String
         ) async throws -> (UIImage, CGRect) {
             let model = DemoServices.model(.signedOut)
-            let search = SearchState()
+            let search = SearchState(defaults: try #require(UserDefaults(suiteName: "search-window-\(UUID().uuidString)")))
+            switch content {
+            case .field:
+                break
+            case .recent:
+                search.session.recordRecent(id: 136_315, title: "The Bear", poster: "", year: "2022")
+            case .results:
+                search.query = "bear"
+                search.submitImmediately(model: model)
+            }
             search.open(focus: false)
 
             let root = ZStack {
@@ -1243,6 +1294,10 @@ extension WindowSuites {
 
             window.layoutIfNeeded()
             try await Task.sleep(for: .milliseconds(150))
+            if content == .results {
+                await search.session.settle()
+                #expect(search.results != nil, "no results for bear")
+            }
 
             if keyboardHeight > 0 {
                 let keyboardRect = CGRect(

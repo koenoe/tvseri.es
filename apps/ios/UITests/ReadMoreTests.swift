@@ -39,12 +39,12 @@ final class ReadMoreTests: XCTestCase {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.2)).tap()
         case "poster":
             let tile = app.buttons["VisionQuest"]
-            tile.swipeOnScreen(in: app)
+            tile.scrollOnScreen(in: app)
             tile.tap()
         default:
             // The Pick card's result: Home's title link (`pick-one`).
             let card = app.buttons["pick-one"].firstMatch
-            card.swipeOnScreen(in: app, swipes: 8)
+            card.scrollOnScreen(in: app)
             guard card.exists else {
                 shoot("\(name)-0-no-pick-card")
                 return XCTFail("\(name): the Pick card never came into view")
@@ -84,7 +84,7 @@ final class ReadMoreTests: XCTestCase {
 
         // Home must still take taps: a poster opens its series.
         let tile = app.buttons["VisionQuest"]
-        tile.swipeOnScreen(in: app)
+        tile.scrollOnScreen(in: app)
         tile.tap()
         let reopened = page.waitForExistence(timeout: 10)
         shoot("\(name)-4-poster-after")

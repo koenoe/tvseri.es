@@ -29,6 +29,9 @@ extension HomeMe {
             copy.getStarted = nil
             copy.continueWatching = nil
         }
+        if let items = copy.continueWatching?.items {
+            copy.continueWatching?.items = Array(items.prefix(max(1, hint.continueCount)))
+        }
         copy.thisWeek = Array(copy.thisWeek.prefix(max(0, hint.thisWeekCount)))
         if !hint.hasBecauseYouWatched { copy.becauseYouWatched = nil }
         if !hint.hasMoreGenre { copy.moreGenre = nil }

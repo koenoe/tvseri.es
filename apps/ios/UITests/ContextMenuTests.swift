@@ -18,7 +18,7 @@ final class ContextMenuTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 10))
         let tile = app.buttons["VisionQuest"]
-        XCTAssertTrue(tile.swipeOnScreen(in: app), "the Top Picks poster never came into view")
+        XCTAssertTrue(tile.scrollOnScreen(in: app), "the Top Picks poster never came into view: \(tile.placement(in: app))")
 
         tile.press(forDuration: 1.2)
 

@@ -6,8 +6,10 @@ import SwiftUI
 /// web draws it in every width (owner, 7 Dec: production wins over the
 /// boards' rule). A subtitle ("Loved by the few who found them") sits beside
 /// the name on the name's baseline, open wide only: the web draws it from 768
-/// and phones have no room for it.
-struct SectionHeader: View {
+/// and phones have no room for it. A row's link ("Calendar", "Your profile")
+/// sits at the line's end, as the web's `RowHeader` actions; under the words
+/// when the line can't hold both (large text sizes).
+struct SectionHeader<Action: View>: View {
     enum Style {
         /// `SectionHead`: the rule, 44 tall.
         case section
@@ -19,24 +21,46 @@ struct SectionHeader: View {
     private let subtitle: String
     private let subtitleGlyph: Glyph?
     private var style = Style.section
+    private let action: Action?
 
     @Environment(\.pose) private var pose
 
-    init(title: LocalizedStringResource) {
-        self.title = Text(title)
-        subtitle = ""
-        subtitleGlyph = nil
-    }
-
-    /// A name the server wrote ("Top Picks for November"), and its subtitle.
-    init(verbatim title: String, subtitle: String = "", subtitleGlyph: Glyph? = nil, style: Style = .section) {
+    /// A row's header with its link at the end of the line.
+    init(
+        verbatim title: String,
+        subtitle: String = "",
+        subtitleGlyph: Glyph? = nil,
+        @ViewBuilder action: () -> Action
+    ) {
         self.title = Text(verbatim: title)
         self.subtitle = subtitle
         self.subtitleGlyph = subtitleGlyph
-        self.style = style
+        style = .row
+        self.action = action()
     }
 
     var body: some View {
+        if let action {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: Spacing.s16) {
+                    words
+                        .fixedSize(horizontal: true, vertical: false)
+                    Spacer(minLength: Spacing.s8)
+                    action
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                VStack(alignment: .leading, spacing: Spacing.s8) {
+                    words
+                    action
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            plain
+        }
+    }
+
+    @ViewBuilder private var plain: some View {
         switch style {
         case .section:
             HStack(alignment: .center, spacing: Spacing.s16) {
@@ -82,5 +106,23 @@ struct SectionHeader: View {
                 .lineLimit(1)
         }
         .foregroundStyle(.white.opacity(0.6))
+    }
+}
+
+extension SectionHeader where Action == EmptyView {
+    init(title: LocalizedStringResource) {
+        self.title = Text(title)
+        subtitle = ""
+        subtitleGlyph = nil
+        action = nil
+    }
+
+    /// A name the server wrote ("Top Picks for November"), and its subtitle.
+    init(verbatim title: String, subtitle: String = "", subtitleGlyph: Glyph? = nil, style: Style = .section) {
+        self.title = Text(verbatim: title)
+        self.subtitle = subtitle
+        self.subtitleGlyph = subtitleGlyph
+        self.style = style
+        action = nil
     }
 }

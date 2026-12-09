@@ -17,7 +17,7 @@ final class WidePushTests: XCTestCase {
         try turnWide(app)
         XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 10))
         let tile = app.buttons["VisionQuest"]
-        XCTAssertTrue(tile.swipeOnScreen(in: app), "the Top Picks poster never came into view")
+        XCTAssertTrue(tile.scrollOnScreen(in: app), "the Top Picks poster never came into view: \(tile.placement(in: app))")
 
         tile.tap()
 

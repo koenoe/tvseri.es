@@ -88,7 +88,8 @@ extension WindowSuites {
                 let scenes: [(String, AnyView)] = [
                     ("continue", AnyView(ContinueWatchingSection(getStarted: nil, continueWatching: full))),
                     ("continue-single", AnyView(ContinueWatchingSection(getStarted: nil, continueWatching: single))),
-                    ("continue-ghost", AnyView(ContinueWatchingGhost())),
+                    ("continue-ghost", AnyView(ContinueWatchingGhost(data: full))),
+                    ("continue-single-ghost", AnyView(ContinueWatchingGhost(data: single))),
                 ]
                 for (name, scene) in scenes {
                     let root = NavigationStack {

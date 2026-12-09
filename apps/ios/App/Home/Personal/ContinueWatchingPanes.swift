@@ -34,11 +34,15 @@ struct ContinueWatchingPanes<Card: View, Lane: View, Footer: View>: View {
         // Stacked, every frame below is nil: it sizes as its content.
         let fill: CGFloat? = sideBySide ? .infinity : nil
         layout {
+            // Named for the loading-parity test: the section and its ghost
+            // share these panes.
             card
                 .frame(width: sideBySide ? leadingPane : nil)
                 .frame(maxHeight: fill, alignment: .top)
+                .recordsSnapshotFrame("continue-card")
             if let lane {
                 lane.frame(maxWidth: fill, maxHeight: fill, alignment: .top)
+                    .recordsSnapshotFrame("continue-lane")
             }
             footer
         }

@@ -15,12 +15,12 @@ extension WindowSuites {
     @MainActor
     struct KeyboardStillnessTests {
         enum Screen: String, CaseIterable, CustomTestStringConvertible {
-            case home, series, profile, signedOutYou, discover, message
+            case home, series, library, signedOutLibrary, discover, message
 
             var testDescription: String { rawValue }
 
             var mode: DemoServices.Mode {
-                self == .signedOutYou ? .signedOut : .signedIn
+                self == .signedOutLibrary ? .signedOut : .signedIn
             }
         }
 
@@ -41,8 +41,8 @@ extension WindowSuites {
             switch screen {
             case .home: HomeRoot()
             case .series: NavigationStack { SeriesScreen(id: DemoRecordedSeries.stickID) }
-            case .profile: YouRoot(section: .constant(.overview))
-            case .signedOutYou: YouRoot()
+            case .library: LibraryRoot(navigation: LibraryNavigation())
+            case .signedOutLibrary: LibraryRoot(navigation: LibraryNavigation())
             case .discover: DiscoverRoot()
             case .message:
                 FullScreenMessage {

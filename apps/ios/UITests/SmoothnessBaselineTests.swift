@@ -259,8 +259,8 @@ final class SmoothnessBaselineTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-TVSDemo", "signedIn"]
         app.launch()
-        XCTAssertTrue(app.buttons["You"].waitForExistence(timeout: 30))
-        app.buttons["You"].tap()
+        XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 30))
+        app.buttons["Library"].tap()
         let stats = app.buttons["Stats"].firstMatch
         XCTAssertTrue(stats.waitForExistence(timeout: 10))
         stats.tap()

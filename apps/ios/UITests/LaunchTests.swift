@@ -2,7 +2,7 @@ import XCTest
 
 /// The journeys on the demo stack (Debug's `-TVSDemo`, no network): the
 /// tabs signed out and signed in, a tile to its series page and the Remote,
-/// You's gear to Settings, the deletion alert, and the update screen. Set `SHOTS` (as
+/// the Library's gear to Settings, the deletion alert, and the update screen. Set `SHOTS` (as
 /// `TEST_RUNNER_SHOTS` through xcodebuild) to a folder to keep a screenshot
 /// of each screen.
 final class LaunchTests: XCTestCase {
@@ -23,7 +23,7 @@ final class LaunchTests: XCTestCase {
         let app = launch("signedOut")
 
         XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 10))
-        for tab in ["Home", "Discover", "You"] {
+        for tab in ["Home", "Discover", "Library"] {
             XCTAssertTrue(app.buttons[tab].exists, "\(tab) tab")
         }
         // Home is open to all: no Sign in and no circles up top.
@@ -35,12 +35,12 @@ final class LaunchTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Discover comes in a later update."].waitForExistence(timeout: 5))
         shoot("discover")
 
-        app.buttons["You"].tap()
+        app.buttons["Library"].tap()
         XCTAssertTrue(app.staticTexts["S04E01"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Sign in"].exists)
         XCTAssertTrue(app.buttons["Keep browsing"].exists)
         XCTAssertFalse(app.buttons["Settings"].exists)
-        shoot("signed-out-you")
+        shoot("signed-out-library")
     }
 
     @MainActor
@@ -74,14 +74,16 @@ final class LaunchTests: XCTestCase {
     }
 
     @MainActor
-    func testYouHasAGearForSettingsAndYourDataAsksBeforeDeleting() {
+    func testLibraryHasAGearForSettingsAndYourDataAsksBeforeDeleting() {
         let app = launch("signedIn")
 
-        app.buttons["You"].tap()
-        XCTAssertTrue(app.staticTexts["@alex"].waitForExistence(timeout: 5))
-        shoot("you")
+        app.buttons["Library"].tap()
+        // Signed in, the Library's menu column carries the gear.
+        let gear = app.buttons["Settings"]
+        XCTAssertTrue(gear.waitForExistence(timeout: 10))
+        shoot("library")
 
-        app.buttons["Settings"].tap()
+        gear.tap()
         XCTAssertTrue(app.buttons["Your data"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Sign out"].exists)
         shoot("settings")
@@ -107,10 +109,12 @@ final class LaunchTests: XCTestCase {
     }
 
     @MainActor
-    func testSigningOutKeepsYouAndShowsItSignedOut() {
+    func testSigningOutKeepsLibraryAndShowsItSignedOut() {
         let app = launch("signedIn")
-        app.buttons["You"].tap()
-        app.buttons["Settings"].tap()
+        app.buttons["Library"].tap()
+        let gear = app.buttons["Settings"]
+        XCTAssertTrue(gear.waitForExistence(timeout: 10))
+        gear.tap()
 
         app.buttons["Sign out"].firstMatch.tap()
         // Asks first (the Settings board).
@@ -120,7 +124,7 @@ final class LaunchTests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["S04E01"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Sign in"].exists)
-        XCTAssertTrue(app.buttons["You"].isSelected)
+        XCTAssertTrue(app.buttons["Library"].isSelected)
     }
 
     @MainActor

@@ -40,8 +40,6 @@ struct LibrarySidebarPanel: View {
                     .padding(.horizontal, Spacing.s12)
             }
             .scrollIndicators(.hidden)
-            // Search's keyboard comes up over the page, never into it (DESIGN.md).
-            .ignoresSafeArea(.keyboard)
             .scrollBounceBehavior(.basedOnSize)
         }
         .padding(EdgeInsets(top: Spacing.s12, leading: Spacing.s12, bottom: Spacing.s12, trailing: Spacing.s12))

@@ -37,8 +37,8 @@ final class ContextMenuTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-TVSDemo", "signedIn"]
         app.launch()
-        XCTAssertTrue(app.buttons["You"].waitForExistence(timeout: 10))
-        app.buttons["You"].tap()
+        XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 10))
+        app.buttons["Library"].tap()
         // The owner's Up next card; its ⋯ sits on the card's top edge, so a
         // press below it lands on the card itself.
         let more = app.buttons["More actions for The Bear"]

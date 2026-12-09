@@ -49,6 +49,11 @@ struct LibrarySplitView: View {
                 }
             }
             .modifier(LibrarySidebarSurfaceIfShown(shown: !collapsed))
+            // Each column is hosted on its own, so the tab's keyboard rule
+            // stops at the split view: Search's keyboard comes up over the
+            // sidebar, never into it (DESIGN.md; Your profile at the menu's
+            // foot rode it up 261 pt open wide).
+            .ignoresSafeArea(.keyboard)
             .navigationTitle(Text(.tabLibrary))
             .toolbarTitleDisplayMode(.inline)
             .toolbar(removing: .title)
@@ -68,6 +73,8 @@ struct LibrarySplitView: View {
             NavigationStack(path: $navigation.path) {
                 LibraryDestinationView(destination: navigation.shown, session: session)
                     .id(navigation.shown)
+                    // The detail column too: its own host, under the keyboard.
+                    .ignoresSafeArea(.keyboard)
                     .environment(\.librarySidebarHostsPanel, navigation.sidebarHostsPanels)
                     .seriesNavigation()
                     // A member from Circle, Search or a series' circle opens

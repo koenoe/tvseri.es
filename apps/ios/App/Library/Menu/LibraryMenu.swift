@@ -25,8 +25,6 @@ struct LibraryMenu: View {
                 }
             }
             .scrollIndicators(.hidden)
-            // Search's keyboard comes up over the page, never into it (DESIGN.md).
-            .ignoresSafeArea(.keyboard)
             .scrollBounceBehavior(.basedOnSize)
 
             row(.profile)

@@ -16,8 +16,8 @@ final class ClosePlacementTests: XCTestCase {
             app.launchArguments = ["-TVSDemo", "signedIn"]
             app.launch()
             if orientation == .landscapeLeft { try turnWide(app) }
-            XCTAssertTrue(app.buttons["You"].waitForExistence(timeout: 30))
-            app.buttons["You"].tap()
+            XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 30))
+            app.buttons["Library"].tap()
             let gear = app.buttons["Settings"]
             XCTAssertTrue(gear.waitForExistence(timeout: 10))
             gear.tap()

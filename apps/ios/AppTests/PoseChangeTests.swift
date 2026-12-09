@@ -63,6 +63,18 @@ extension WindowSuites {
             window.layoutIfNeeded()
             try await Task.sleep(for: .seconds(1))
             #expect(window.rootViewController?.presentedViewController != nil, "expected WatchHistorySheet to reopen when rotated back to Held Tall")
+
+            // Folded, it is the page's card: UIKit's sheet goes first.
+            window.frame = CGRect(origin: .zero, size: SnapshotWindow.closed.size)
+            window.layoutIfNeeded()
+            try await Task.sleep(for: .seconds(1))
+            #expect(window.rootViewController?.presentedViewController == nil, "expected the sheet gone when folded closed")
+
+            // And unfolded again, the sheet once more.
+            window.frame = CGRect(origin: .zero, size: SnapshotWindow.tall.size)
+            window.layoutIfNeeded()
+            try await Task.sleep(for: .seconds(1))
+            #expect(window.rootViewController?.presentedViewController != nil, "expected WatchHistorySheet back when unfolded to Held Tall")
         }
     }
 }

@@ -60,8 +60,8 @@ struct UpToSheet: View {
 /// Pure content body for "I'm up to…" with NO nested `NavigationStack` or sheet
 /// presentation modifiers, shared by:
 /// - `UpToSheet` (Open Portrait `.sheet` & Watch History `.sheet`)
-/// - `SeriesInspector` on Closed Duo (`ClosedBottomCard` `.fit` + `CardLiquidGlassFill`)
-/// - `SeriesInspector` on Open Wide (`wideInspector` + `PanelMaterialFill`)
+/// - Closed Duo: `ClosedBottomCard` `.fit` + `CardLiquidGlassFill`
+/// - Open Wide: `SeriesWidePanels`' inspector + `PanelMaterialFill`
 struct UpToPanelBody: View {
     let page: SeriesPage
     let series: Series

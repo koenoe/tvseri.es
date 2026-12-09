@@ -1,27 +1,29 @@
-import Core
 import Foundation
 
-struct ShellHistoryTarget: Identifiable, Equatable {
-    let id = UUID()
-    let page: SeriesPage
-    let fallbackSeries: Series
-
-    var resolvedSeries: Series { page.series ?? fallbackSeries }
-
-    static func == (lhs: ShellHistoryTarget, rhs: ShellHistoryTarget) -> Bool {
-        lhs.id == rhs.id
-    }
-}
-
 /// The one overlay the shell shows at a time (HIG Sheets: one overlay at a time).
-enum ShellSheet: Identifiable, Equatable {
+enum ShellSheet: @MainActor DuoOverlay {
     case settings
-    case history(ShellHistoryTarget)
+    /// A series' watch history, asked for from Search.
+    case series(SeriesOverlay)
 
     var id: String {
         switch self {
         case .settings: "settings"
-        case let .history(target): "history-\(target.id.uuidString)"
+        case let .series(overlay): "series-\(overlay.id.uuidString)"
+        }
+    }
+
+    var wideForm: DuoWideForm {
+        switch self {
+        case .settings: .sheet
+        case let .series(overlay): overlay.wideForm
+        }
+    }
+
+    var cardStyle: ClosedCardStyle {
+        switch self {
+        case .settings: ClosedCardStyle(sizing: .large)
+        case let .series(overlay): overlay.cardStyle
         }
     }
 }

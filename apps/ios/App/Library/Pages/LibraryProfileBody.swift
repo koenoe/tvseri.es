@@ -32,7 +32,7 @@ struct LibraryProfileBody: View {
                     presenter.openRemote(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color, frame: frame, model: model)
                 },
                 onOpenRemoteFromMenu: { seriesID, title, poster, backdrop, color in
-                    presenter.openRemote(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color, fromContextMenu: true, model: model)
+                    presenter.openRemote(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color, model: model)
                 },
                 onOpenHistory: { seriesID, title, poster, backdrop, color in
                     presenter.openHistory(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color, model: model)

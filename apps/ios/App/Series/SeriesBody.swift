@@ -25,13 +25,13 @@ struct SeriesBody: View {
     var meOverride: SeriesMe? = nil
     /// The synopsis sheet's column, measured by the hero.
     @Binding var synopsisColumn: SynopsisColumn?
-    /// Coordinated with `SeriesContent`'s `DuoPresentationCoordinator`.
+    /// Coordinated with `SeriesContent`'s `OverlayPresenter`.
     @Binding var seasonPopoverOpen: Bool
     /// The loading page: the season block's ghosts hold the wall's place.
     var loading = false
     /// Tri-state prompt visibility computed once per visit in `SeriesContent`.
     var promptHint: PromptHint = .show
-    /// Disables scrolling behind open overlays (`ClosedBottomCard`, `SeriesInspector`).
+    /// Disables scrolling behind open overlays (`ClosedBottomCard`, `SeriesWidePanels`).
     var scrollDisabled = false
 
     @Environment(\.pose) private var pose

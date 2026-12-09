@@ -39,6 +39,4 @@ extension EnvironmentValues {
     @Entry var homeStackCovered = false
     /// True while the Search overlay covers the active tab.
     @Entry var searchOverlayOpen = false
-    /// True while Search (or its keyboard dismissal) locks tab bar safe-area geometry.
-    @Entry var searchKeyboardLocked = false
 }

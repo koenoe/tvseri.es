@@ -65,11 +65,9 @@ extension HomeScreen {
         .scrollIndicators(.hidden)
         .scrollDisabled(overlays.inPageTarget != nil)
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: {
-            guard !searchKeyboardLocked else { return }
             insets = $0
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: {
-            guard !searchKeyboardLocked else { return }
             screenHeight = $0
         }
         .environment(\.spotlightScreenHeight, hostScreenHeight > 0 ? hostScreenHeight : screenHeight)

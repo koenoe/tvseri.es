@@ -26,7 +26,6 @@ struct HomeScreen: View {
     @State var overlays = OverlayPresenter<SeriesOverlay>()
     @Environment(\.spotlightScreenHeight) var hostScreenHeight
     @Environment(\.homeStackCovered) private var stackCovered
-    @Environment(\.searchKeyboardLocked) var searchKeyboardLocked
     @Environment(\.pose) var pose
     @Environment(\.scenePhase) private var scenePhase
 

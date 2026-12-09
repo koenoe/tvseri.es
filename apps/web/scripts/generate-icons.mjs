@@ -297,6 +297,19 @@ const IOS_GLYPHS = [
   ['undo', 13],
   ['users', 13],
   ['users', 16],
+  // Settings' rows (the Library menu's row style): each row's mark at 18 in
+  // its soft square, Sign out's at 16, the On tvseri.es rows' trailing
+  // external mark at 16, and Delete account's capsule at 16.
+  ['database', 18],
+  ['download-line', 18],
+  ['info', 18],
+  ['plug', 18],
+  ['share', 18],
+  ['shield', 18],
+  ['user-round', 18],
+  ['log-out', 16],
+  ['external', 16],
+  ['trash', 16],
 ];
 
 // Stroke per point size, in viewBox units: the boards' (Guide-Chrome: tabs,

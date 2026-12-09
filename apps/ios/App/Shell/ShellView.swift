@@ -1,33 +1,5 @@
 import Core
 import SwiftUI
-import UIKit
-
-/// Freezes the Closed/Wide Duo horizontal vertical-bar safe area on tab content
-/// while Search or its keyboard dismiss animation hides the system tab bar.
-struct FrozenHorizontalBarSafeArea: ViewModifier {
-    let active: Bool
-    let leading: CGFloat
-    let trailing: CGFloat
-
-    func body(content: Content) -> some View {
-        content
-            .safeAreaInset(edge: .leading, spacing: 0) {
-                Color.clear
-                    .frame(width: active ? leading : 0)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                    .transaction { $0.animation = nil }
-            }
-            .safeAreaInset(edge: .trailing, spacing: 0) {
-                Color.clear
-                    .frame(width: active ? trailing : 0)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                    .transaction { $0.animation = nil }
-            }
-            .ignoresSafeArea(active ? .container : [], edges: .horizontal)
-    }
-}
 
 /// The app shell: Home · Discover · Library in one pill + detached Search circle
 /// (always visible, signed out or signed in; `Library` shows Option A's rotating
@@ -37,8 +9,6 @@ struct ShellView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
-    @Environment(\.leadingPane) private var leadingPane
-    @Environment(\.windowSize) private var windowSize
     @Environment(\.legibilityWeight) private var legibility
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var tab: AppTab
@@ -47,9 +17,9 @@ struct ShellView: View {
     @State private var shellToast = ToastCenter()
     /// Settings, and a series' watch history asked for from Search.
     @State private var overlays = OverlayPresenter<ShellSheet>()
-    /// Watch history asked for from a Search result, waiting for Search's
-    /// window to have gone.
-    @State private var historyAfterSearch: SeriesOverlayTarget?
+    /// Where the viewer is in Settings, shared by its three forms so a fold
+    /// keeps it; each opening starts at the list.
+    @State private var settingsNavigation = SettingsNavigation()
     @State private var search: SearchState
     @State private var homePath = NavigationPath()
     @State private var discoverPath = NavigationPath()
@@ -57,10 +27,6 @@ struct ShellView: View {
     @State private var tabTrailingInset: CGFloat = 0
     @State private var tabTopInset: CGFloat = 0
     @State private var tabBottomInset: CGFloat = 0
-    @State private var searchBarFrozen = false
-    @State private var searchKeyboardDismissing = false
-    @State private var lockedBarPose: Pose?
-    @State private var keyboardUnlockTask: Task<Void, Never>?
 
     init(
         initialTab: AppTab = .home,
@@ -81,13 +47,6 @@ struct ShellView: View {
                         onOpenLibrary: { openLibrary($0) }
                     )
                     .ignoresSafeArea(.keyboard)
-                    .modifier(
-                        FrozenHorizontalBarSafeArea(
-                            active: freezesHorizontalBarSafeArea,
-                            leading: tabLeadingInset,
-                            trailing: tabTrailingInset
-                        )
-                    )
                     .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
                         guard tab == .home else { return }
                         updateTabInsets(insets)
@@ -98,13 +57,6 @@ struct ShellView: View {
                 Tab(value: AppTab.discover) {
                     DiscoverRoot(path: $discoverPath)
                         .ignoresSafeArea(.keyboard)
-                        .modifier(
-                            FrozenHorizontalBarSafeArea(
-                                active: freezesHorizontalBarSafeArea,
-                                leading: tabLeadingInset,
-                                trailing: tabTrailingInset
-                            )
-                        )
                         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
                             guard tab == .discover else { return }
                             updateTabInsets(insets)
@@ -125,17 +77,11 @@ struct ShellView: View {
                                     search.close()
                                 }
                             }
+                            settingsNavigation = SettingsNavigation()
                             overlays.open(.settings)
                         }
                     )
                     .ignoresSafeArea(.keyboard)
-                    .modifier(
-                        FrozenHorizontalBarSafeArea(
-                            active: freezesHorizontalBarSafeArea,
-                            leading: tabLeadingInset,
-                            trailing: tabTrailingInset
-                        )
-                    )
                     .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
                         guard tab == .library else { return }
                         updateTabInsets(insets)
@@ -161,53 +107,13 @@ struct ShellView: View {
             .ignoresSafeArea(.keyboard, edges: .bottom)
             .scrollDisabled(search.isOpen || overlays.inPageTarget != nil)
             .environment(\.searchOverlayOpen, search.isOpen)
-            .environment(\.searchKeyboardLocked, lockTabBarInsets)
             .environment(\.openSearchWithQuery, { query in
                 openSearch(with: query)
             })
-            .background {
-                SearchWindowHost(
-                    isPresented: search.isOpen,
-                    reduceMotion: reduceMotion,
-                    onDismissed: { openHistoryAfterSearch() }
-                ) {
-                    SearchOverlay(
-                        search: search,
-                        leadingBarInset: tabLeadingInset,
-                        trailingBarInset: tabTrailingInset,
-                        topSafeInset: tabTopInset,
-                        bottomSafeInset: tabBottomInset,
-                        onOpenYou: {
-                            withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
-                                openLibrary(.profile)
-                            }
-                        },
-                        onOpenMember: { username in
-                            withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
-                                openMemberFromSearch(username: username)
-                            }
-                        }
-                    ) { id, title, poster, year, hasAired in
-                        openFromSearch(id: id, title: title, poster: poster, year: year, hasAired: hasAired)
-                    }
-                    .environment(model)
-                    .environment(\.toastCenter, shellToast)
-                    .environment(\.openSeriesHistory, { seriesID in
-                        openHistoryFromSearch(seriesID: seriesID)
-                    })
-                    .environment(\.pose, pose)
-                    .environment(\.kitWide, kitWide)
-                    .environment(\.leadingPane, leadingPane)
-                    .environment(\.windowSize, windowSize)
-                    .tint(.white)
-                }
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-            }
         }
         .duoOverlays(overlays, toast: shellToast, trailingBarInset: tabTrailingInset) { overlay in
             switch overlay {
-            case .settings: SettingsSheet()
+            case .settings: settingsForms.sheet()
             case let .series(series): seriesForms.sheet(series)
             }
         } cardHeader: { overlay in
@@ -216,17 +122,30 @@ struct ShellView: View {
             }
         } cardBody: { overlay, maxContentHeight in
             switch overlay {
-            case .settings: SettingsSheet(onClose: { overlays.close() })
+            case .settings: settingsForms.cardBody()
             case let .series(series): seriesForms.cardBody(series, maxContentHeight: maxContentHeight)
             }
         } cardFill: { overlay, expanded in
             switch overlay {
-            case .settings: CardLiquidGlassFill()
+            case .settings: settingsForms.cardFill()
             case let .series(series): seriesForms.cardFill(series, expanded: expanded)
             }
         } panels: { overlay in
             let series: SeriesOverlay? = if case let .series(series) = overlay { series } else { nil }
-            seriesForms.panels(series, leadingBarInset: tabLeadingInset, trailingBarInset: tabTrailingInset)
+            ZStack {
+                seriesForms.panels(series, leadingBarInset: tabLeadingInset, trailingBarInset: tabTrailingInset)
+                settingsForms.panel(isOpen: overlay == .settings)
+            }
+        }
+        // An overlay, not a layer of the ZStack: the card's foot rides the
+        // keyboard, and as a layer its size fed the ZStack's, which moved the
+        // tabs (the page beneath slid up to 19 pt as the keyboard rose closed;
+        // `SearchNoJumpTests`). An overlay can't resize what it covers.
+        .overlay {
+            if search.isOpen {
+                searchOverlay
+                    .transition(.opacity.animation(reduceMotion ? nil : .easeOut(duration: 0.24)))
+            }
         }
         .sensoryFeedback(.selection, trigger: tab)
         .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.55), trigger: search.isOpen) { _, isOpen in isOpen }
@@ -243,7 +162,11 @@ struct ShellView: View {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
-        .task { await model.refreshScenes() }
+        .task {
+            async let scenes: Void = model.refreshScenes()
+            async let config: Void = model.refreshConfig()
+            _ = await (scenes, config)
+        }
         // Settings and Search history belong to the signed-in member: close with the session.
         .onChange(of: model.phase) { _, phase in
             search.syncAuthScope(signedIn: phase == .signedIn)
@@ -253,44 +176,6 @@ struct ShellView: View {
                 library.popToRoot()
                 signInSceneIndex = SignInSceneDeck.next(count: model.scenes.signIn.scenes.count)
             }
-        }
-        .onChange(of: pose) { _, _ in
-            keyboardUnlockTask?.cancel()
-            keyboardUnlockTask = nil
-            searchBarFrozen = false
-            searchKeyboardDismissing = false
-            lockedBarPose = nil
-        }
-        .onChange(of: search.isOpen) { _, open in
-            if open {
-                historyAfterSearch = nil
-                if !searchBarFrozen || lockedBarPose == nil {
-                    engageSearchKeyboardLock()
-                }
-            } else if searchKeyboardDismissing {
-                keyboardUnlockTask?.cancel()
-                keyboardUnlockTask = Task {
-                    try? await Task.sleep(for: .milliseconds(450))
-                    guard !Task.isCancelled else { return }
-                    releaseSearchKeyboardLock()
-                }
-            } else {
-                releaseSearchKeyboardLock()
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
-            if search.isOpen {
-                searchKeyboardDismissing = true
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidHideNotification)) { _ in
-            keyboardUnlockTask?.cancel()
-            keyboardUnlockTask = nil
-            releaseSearchKeyboardLock()
-        }
-        .onDisappear {
-            keyboardUnlockTask?.cancel()
-            keyboardUnlockTask = nil
         }
         .onChange(of: homePath.count) { _, depth in
             search.handleStackChange(tab: .home, depth: depth, model: model)
@@ -305,6 +190,41 @@ struct ShellView: View {
         .alert(Text(.accountDeletedTitle), isPresented: showsNotice) {} message: {
             Text(.accountDeletedBody)
         }
+    }
+
+    private var searchOverlay: some View {
+        SearchOverlay(
+            search: search,
+            leadingBarInset: tabLeadingInset,
+            trailingBarInset: tabTrailingInset,
+            topSafeInset: tabTopInset,
+            bottomSafeInset: tabBottomInset,
+            onOpenYou: {
+                withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
+                    openLibrary(.profile)
+                }
+            },
+            onOpenMember: { username in
+                withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
+                    openMemberFromSearch(username: username)
+                }
+            }
+        ) { id, title, poster, year, hasAired in
+            openFromSearch(id: id, title: title, poster: poster, year: year, hasAired: hasAired)
+        }
+        .environment(\.toastCenter, shellToast)
+        .environment(\.openSeriesHistory, { seriesID in
+            openHistoryFromSearch(seriesID: seriesID)
+        })
+    }
+
+    private var settingsForms: SettingsForms {
+        SettingsForms(
+            navigation: $settingsNavigation,
+            leadingBarInset: tabLeadingInset,
+            trailingBarInset: tabTrailingInset,
+            onClose: { overlays.close() }
+        )
     }
 
     private var seriesForms: SeriesOverlayForms {
@@ -355,44 +275,7 @@ struct ShellView: View {
         }
     }
 
-    private var lockTabBarInsets: Bool {
-        searchBarFrozen || search.isOpen || searchKeyboardDismissing
-    }
-
-    private var freezesHorizontalBarSafeArea: Bool {
-        lockTabBarInsets
-            && lockedBarPose == pose
-            && (pose == .closed || pose == .wide)
-            && (tabLeadingInset > 0 || tabTrailingInset > 0)
-    }
-
-    private func engageSearchKeyboardLock() {
-        keyboardUnlockTask?.cancel()
-        keyboardUnlockTask = nil
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        withTransaction(transaction) {
-            lockedBarPose = pose
-            searchBarFrozen = true
-        }
-    }
-
-    private func releaseSearchKeyboardLock() {
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        withTransaction(transaction) {
-            searchKeyboardDismissing = false
-            if !search.isOpen {
-                searchBarFrozen = false
-                lockedBarPose = nil
-            }
-        }
-    }
-
     private func toggleSearch() {
-        if !search.isOpen {
-            engageSearchKeyboardLock()
-        }
         if !search.isOpen {
             overlays.close()
         }
@@ -402,7 +285,6 @@ struct ShellView: View {
     }
 
     private func openSearch(with query: String) {
-        engageSearchKeyboardLock()
         overlays.close()
         search.query = query
         search.updateQuery(query, model: model)
@@ -412,7 +294,6 @@ struct ShellView: View {
     }
 
     private func updateTabInsets(_ insets: EdgeInsets) {
-        guard !lockTabBarInsets else { return }
         if (pose == .closed || pose == .wide) && insets.leading == 0 && insets.trailing == 0 && (tabLeadingInset > 0 || tabTrailingInset > 0) {
             return
         }
@@ -435,17 +316,12 @@ struct ShellView: View {
         let page = SeriesPage(id: seriesID, region: region, model: model)
         let resolved = model.stored(.series(seriesID, region: region)) ?? Series.untitled(id: seriesID)
         Task { await page.load() }
-        // Search hands over once its window has gone (`SearchWindowHost`).
-        historyAfterSearch = SeriesOverlayTarget(page: page, fallbackSeries: resolved)
+        // Search is a layer of this window, so the history can come as
+        // Search fades: nothing waits for a window to go.
         withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
             search.close()
         }
-    }
-
-    private func openHistoryAfterSearch() {
-        guard let target = historyAfterSearch else { return }
-        historyAfterSearch = nil
-        overlays.open(.series(.history(target)))
+        overlays.open(.series(.history(SeriesOverlayTarget(page: page, fallbackSeries: resolved))))
     }
 
     private func openFromSearch(id: Int, title: String, poster: String, year: String, hasAired: Bool = true) {

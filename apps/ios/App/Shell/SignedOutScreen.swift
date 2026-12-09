@@ -12,7 +12,6 @@ struct SignedOutScreen: View {
 
     @Environment(\.pose) private var pose
     @Environment(\.leadingPane) private var leadingPane
-    @Environment(\.searchKeyboardLocked) private var searchKeyboardLocked
     @State private var visibleHeight: CGFloat = 0
 
     var body: some View {
@@ -48,7 +47,6 @@ struct SignedOutScreen: View {
             // content insets came off it a second time and lifted the words
             // a bar's height off the foot.
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                guard !searchKeyboardLocked else { return }
                 visibleHeight = max(0, height)
             }
         }
@@ -64,6 +62,9 @@ struct SignedOutScreen: View {
                 .opacity(pose == .wide ? 1 : 0)
                 .accessibilityHidden(pose != .wide)
         }
+        // The credit too: Search's keyboard rises in this window, and the
+        // credit rode it up the still (`SearchNoJumpTests`).
+        .ignoresSafeArea(.keyboard)
     }
 
     private func still(ground: Color) -> some View {

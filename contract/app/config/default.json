@@ -1,0 +1,24 @@
+{
+  "settings": {
+    "webLinks": [
+      {
+        "id": "connected-apps",
+        "path": "/settings/connected-apps",
+        "subtitle": "Sync what you watch automatically, with the tvseri.es browser extension",
+        "title": "Connect streaming services"
+      },
+      {
+        "id": "import",
+        "path": "/settings/import",
+        "subtitle": "Bring your watch history in",
+        "title": "Import from a CSV file"
+      },
+      {
+        "id": "export",
+        "path": "/settings/data",
+        "subtitle": "Download everything you’ve tracked",
+        "title": "Export your history"
+      }
+    ]
+  }
+}

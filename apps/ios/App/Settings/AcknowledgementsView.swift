@@ -1,50 +1,54 @@
 import SwiftUI
 
-// Provisional: part of Settings, which has no board yet.
 /// The fonts' and packages' licences, as their licences ask: the text ships
-/// with the app.
+/// with the app. One card of rows; a row opens its licence.
 struct AcknowledgementsView: View {
-    var transparentBackground = false
-    var onSelectLicence: ((Acknowledgement) -> Void)? = nil
+    let onOpen: (Acknowledgement) -> Void
 
     var body: some View {
-        List(Acknowledgement.all) { item in
-            if let onSelectLicence {
-                Button {
-                    onSelectLicence(item)
-                } label: {
-                    HStack(spacing: Spacing.s8) {
-                        LabeledContent(item.name, value: item.licence)
-                        Image(systemName: "chevron.right")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.tertiary)
+        VStack(alignment: .leading, spacing: Spacing.s24) {
+            SettingsPageHeader(title: String(localized: .acknowledgements))
+            VStack(spacing: 0) {
+                ForEach(Acknowledgement.all) { item in
+                    if item != Acknowledgement.all.first {
+                        Rectangle()
+                            .fill(.white.opacity(0.12))
+                            .frame(height: 0.5)
                     }
-                }
-                .foregroundStyle(.white)
-            } else {
-                NavigationLink {
-                    LicenceView(item: item)
-                } label: {
-                    LabeledContent(item.name, value: item.licence)
+                    Button { onOpen(item) } label: {
+                        row(item)
+                    }
+                    .buttonStyle(.plain)
                 }
             }
+            .padding(.horizontal, Spacing.cardPad)
+            .padding(.vertical, Spacing.s4)
+            .background(.white.opacity(0.035), in: .rect(cornerRadius: 16))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16)
+                    .strokeBorder(.white.opacity(0.06), lineWidth: 1)
+            }
         }
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(transparentBackground ? .hidden : .automatic)
-        .modifier(AcknowledgementsNavChrome(inCard: onSelectLicence != nil))
     }
-}
 
-private struct AcknowledgementsNavChrome: ViewModifier {
-    let inCard: Bool
-
-    func body(content: Content) -> some View {
-        if inCard {
-            content
-        } else {
-            content
-                .containerBackground(.clear, for: .navigation)
-                .navigationTitle(Text(.acknowledgements))
+    private func row(_ item: Acknowledgement) -> some View {
+        HStack(spacing: Spacing.s12) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: item.name)
+                    .kitFont(.bodySm, weight: .medium)
+                    .foregroundStyle(.white)
+                Text(verbatim: item.licence)
+                    .kitFont(.meta)
+                    .foregroundStyle(.white.opacity(0.6))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            GlyphIcon(glyph: .chevronRight13, size: 14)
+                .foregroundStyle(.white.opacity(0.4))
+                .accessibilityHidden(true)
         }
+        .padding(.vertical, Spacing.s12)
+        .frame(minHeight: 44)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
     }
 }

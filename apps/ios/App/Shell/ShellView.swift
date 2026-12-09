@@ -45,18 +45,11 @@ struct ShellView: View {
     @State private var youSection: YouSection
     @State private var signInSceneIndex = SignInSceneDeck.next(count: AppScenes.bundledFallback.signIn.scenes.count)
     @State private var shellToast = ToastCenter()
-    @State private var settingsPresentation = DuoPresentationCoordinator<ShellSheet> { target, pose, wide in
-        switch target {
-        case .settings:
-            pose == .closed ? .card : .sheet
-        case .history:
-            switch pose {
-            case .tall: .sheet
-            case .closed: .card
-            case .wide: wide ? .panel : .card
-            }
-        }
-    }
+    /// Settings, and a series' watch history asked for from Search.
+    @State private var overlays = OverlayPresenter<ShellSheet>()
+    /// Watch history asked for from a Search result, waiting for Search's
+    /// window to have gone.
+    @State private var historyAfterSearch: SeriesOverlayTarget?
     @State private var search: SearchState
     @State private var homePath = NavigationPath()
     @State private var discoverPath = NavigationPath()
@@ -81,8 +74,6 @@ struct ShellView: View {
     }
 
     var body: some View {
-        @Bindable var settingsPresentation = settingsPresentation
-
         ZStack {
             TabView(selection: tabSelection) {
                 Tab(value: AppTab.home) {
@@ -136,9 +127,7 @@ struct ShellView: View {
                                     search.close()
                                 }
                             }
-                            withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                                settingsPresentation.open(.settings)
-                            }
+                            overlays.open(.settings)
                         }
                     )
                     .ignoresSafeArea(.keyboard)
@@ -172,7 +161,7 @@ struct ShellView: View {
             }
             .tabBarMinimizeBehavior(.onScrollDown)
             .ignoresSafeArea(.keyboard, edges: .bottom)
-            .scrollDisabled(search.isOpen || settingsPresentation.inPageTarget != nil)
+            .scrollDisabled(search.isOpen || overlays.inPageTarget != nil)
             .environment(\.searchOverlayOpen, search.isOpen)
             .environment(\.searchKeyboardLocked, lockTabBarInsets)
             .environment(\.openSearchWithQuery, { query in
@@ -181,7 +170,8 @@ struct ShellView: View {
             .background {
                 SearchWindowHost(
                     isPresented: search.isOpen,
-                    reduceMotion: reduceMotion
+                    reduceMotion: reduceMotion,
+                    onDismissed: { openHistoryAfterSearch() }
                 ) {
                     SearchOverlay(
                         search: search,
@@ -216,72 +206,30 @@ struct ShellView: View {
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             }
-
-            ClosedBottomCard(
-                item: settingsPresentation.cardTarget,
-                sizing: { target in
-                    switch target {
-                    case .settings: .large
-                    case .history: .expandable
-                    }
-                },
-                overlayGrabber: { target in
-                    if case .history = target { true } else { false }
-                },
-                trailingBarInset: tabTrailingInset,
-                onClose: {
-                    withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                        settingsPresentation.close()
-                    }
-                }
-            ) { _ in
-                EmptyView()
-            } content: { target, _ in
-                switch target {
-                case .settings:
-                    SettingsSheet {
-                        withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                            settingsPresentation.close()
-                        }
-                    }
-                case let .history(historyTarget):
-                    WatchHistorySheet(
-                        page: historyTarget.page,
-                        series: historyTarget.resolvedSeries,
-                        toast: shellToast,
-                        asSheet: false
-                    ) {
-                        withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                            settingsPresentation.close()
-                        }
-                    }
-                }
-            } background: { target, expanded in
-                switch target {
-                case .settings:
-                    CardLiquidGlassFill()
-                case let .history(historyTarget):
-                    ZStack {
-                        CardLiquidGlassFill()
-                        Color(ink: historyTarget.resolvedSeries.art.backdropColor)
-                            .mix(with: .white, by: 0.03, in: .device)
-                            .opacity(expanded ? 1 : 0)
-                    }
-                    .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: expanded)
-                }
-            }
-            .zIndex(40)
-
-            wideHistoryOverlay
-                .zIndex(45)
-
-            let showsInPageHistory: Bool = if case .history = settingsPresentation.inPageTarget { true } else { false }
-            if settingsPresentation.sheetTarget == nil && !showsInPageHistory {
-                ToastOverlay(center: shellToast)
-                    .zIndex(60)
-            }
         }
-        .animation(reduceMotion ? .none : .snappy(duration: 0.28), value: settingsPresentation.cardTarget)
+        .duoOverlays(overlays, toast: shellToast, trailingBarInset: tabTrailingInset) { overlay in
+            switch overlay {
+            case .settings: SettingsSheet()
+            case let .series(series): seriesForms.sheet(series)
+            }
+        } cardHeader: { overlay in
+            if case let .series(series) = overlay {
+                seriesForms.cardHeader(series)
+            }
+        } cardBody: { overlay, maxContentHeight in
+            switch overlay {
+            case .settings: SettingsSheet(onClose: { overlays.close() })
+            case let .series(series): seriesForms.cardBody(series, maxContentHeight: maxContentHeight)
+            }
+        } cardFill: { overlay, expanded in
+            switch overlay {
+            case .settings: CardLiquidGlassFill()
+            case let .series(series): seriesForms.cardFill(series, expanded: expanded)
+            }
+        } panels: { overlay in
+            let series: SeriesOverlay? = if case let .series(series) = overlay { series } else { nil }
+            seriesForms.panels(series, leadingBarInset: tabLeadingInset, trailingBarInset: tabTrailingInset)
+        }
         .sensoryFeedback(.selection, trigger: tab)
         .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.55), trigger: search.isOpen) { _, isOpen in isOpen }
         // Hardware keyboard ⌘K / ⌘F toggles Search (`Search-redesign.dc.html`);
@@ -297,52 +245,27 @@ struct ShellView: View {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
-        .sheet(item: $settingsPresentation.sheetTarget, onDismiss: {
-            settingsPresentation.onSheetDismissed()
-        }) { sheet in
-            switch sheet {
-            case .settings:
-                SettingsSheet()
-            case let .history(historyTarget):
-                WatchHistorySheet(
-                    page: historyTarget.page,
-                    series: historyTarget.resolvedSeries,
-                    toast: shellToast,
-                    asSheet: true
-                ) {
-                    settingsPresentation.close()
-                }
-            }
-        }
         .task { await model.refreshScenes() }
         // Settings and Search history belong to the signed-in member: close with the session.
-        .onAppear { settingsPresentation.syncLayout(pose: pose, wide: kitWide) }
         .onChange(of: model.phase) { _, phase in
             search.syncAuthScope(signedIn: phase == .signedIn)
             search.close()
             if phase != .signedIn {
-                settingsPresentation.close()
+                overlays.close()
                 youPath = NavigationPath()
                 signInSceneIndex = SignInSceneDeck.next(count: model.scenes.signIn.scenes.count)
             }
         }
-        .onChange(of: pose) { _, nextPose in
+        .onChange(of: pose) { _, _ in
             keyboardUnlockTask?.cancel()
             keyboardUnlockTask = nil
             searchBarFrozen = false
             searchKeyboardDismissing = false
             lockedBarPose = nil
-            withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                settingsPresentation.syncLayout(pose: nextPose, wide: kitWide)
-            }
-        }
-        .onChange(of: kitWide) { _, wide in
-            withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                settingsPresentation.syncLayout(pose: pose, wide: wide)
-            }
         }
         .onChange(of: search.isOpen) { _, open in
             if open {
+                historyAfterSearch = nil
                 if !searchBarFrozen || lockedBarPose == nil {
                     engageSearchKeyboardLock()
                 }
@@ -370,7 +293,6 @@ struct ShellView: View {
         .onDisappear {
             keyboardUnlockTask?.cancel()
             keyboardUnlockTask = nil
-            settingsPresentation.cancelTasks()
         }
         .onChange(of: homePath.count) { _, depth in
             search.handleStackChange(tab: .home, depth: depth, model: model)
@@ -387,32 +309,8 @@ struct ShellView: View {
         }
     }
 
-    @ViewBuilder
-    private var wideHistoryOverlay: some View {
-        let target: ShellHistoryTarget? = if case let .history(item) = settingsPresentation.panelTarget { item } else { nil }
-        WideModalOverlay(
-            item: target,
-            leadingBarInset: tabLeadingInset,
-            trailingBarInset: tabTrailingInset,
-            onClose: {
-                withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                    settingsPresentation.close()
-                }
-            }
-        ) { historyTarget in
-            WatchHistorySheet(
-                page: historyTarget.page,
-                series: historyTarget.resolvedSeries,
-                toast: shellToast,
-                asSheet: false
-            ) {
-                withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                    settingsPresentation.close()
-                }
-            }
-        } background: { historyTarget in
-            Color(ink: historyTarget.resolvedSeries.art.backdropColor).mix(with: .white, by: 0.03, in: .device)
-        }
+    private var seriesForms: SeriesOverlayForms {
+        SeriesOverlayForms(toast: shellToast, onOpenHistory: { _ in }, onClose: { overlays.close() })
     }
 
     /// Selecting `.search` toggles the Search overlay while keeping the active
@@ -497,10 +395,8 @@ struct ShellView: View {
         if !search.isOpen {
             engageSearchKeyboardLock()
         }
-        if !search.isOpen && settingsPresentation.activeTarget != nil {
-            withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                settingsPresentation.close()
-            }
+        if !search.isOpen {
+            overlays.close()
         }
         withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
             search.toggle()
@@ -509,11 +405,7 @@ struct ShellView: View {
 
     private func openSearch(with query: String) {
         engageSearchKeyboardLock()
-        if settingsPresentation.activeTarget != nil {
-            withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                settingsPresentation.close()
-            }
-        }
+        overlays.close()
         search.query = query
         search.updateQuery(query, model: model)
         withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
@@ -545,13 +437,17 @@ struct ShellView: View {
         let page = SeriesPage(id: seriesID, region: region, model: model)
         let resolved = model.stored(.series(seriesID, region: region)) ?? Series.untitled(id: seriesID)
         Task { await page.load() }
+        // Search hands over once its window has gone (`SearchWindowHost`).
+        historyAfterSearch = SeriesOverlayTarget(page: page, fallbackSeries: resolved)
         withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
             search.close()
         }
-        let target = ShellHistoryTarget(page: page, fallbackSeries: resolved)
-        withAnimation(reduceMotion ? .none : .snappy(duration: 0.26)) {
-            settingsPresentation.open(.history(target), after: .milliseconds(180))
-        }
+    }
+
+    private func openHistoryAfterSearch() {
+        guard let target = historyAfterSearch else { return }
+        historyAfterSearch = nil
+        overlays.open(.series(.history(target)))
     }
 
     private func openFromSearch(id: Int, title: String, poster: String, year: String, hasAired: Bool = true) {
@@ -580,7 +476,7 @@ struct ShellView: View {
 
     /// Held until Settings has closed: one overlay at a time.
     private var showsNotice: Binding<Bool> {
-        Binding { model.notice != nil && settingsPresentation.activeTarget == nil } set: { if !$0 { model.dismissNotice() } }
+        Binding { model.notice != nil && overlays.activeTarget == nil } set: { if !$0 { model.dismissNotice() } }
     }
 }
 

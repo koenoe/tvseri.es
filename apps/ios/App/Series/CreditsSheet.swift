@@ -3,7 +3,7 @@ import SwiftUI
 
 /// All cast & crew (Overlays · Panels): a `.sheet` at `[.medium, .large]` with
 /// the grabber closed and held tall; open wide `CreditsPanelBody` renders
-/// inside `SeriesInspector` right of the fold. Plain system sheet glass,
+/// inside `SeriesWidePanels` right of the fold. Plain system sheet glass,
 /// uniform horizontal rails (20 closed, 24 tall, 28/24 open wide) so section
 /// overlines, person rows and the "Show all N" bar all share one crisp edge.
 struct CreditsSheet: View {
@@ -37,7 +37,7 @@ struct CreditsSheet: View {
 }
 
 /// The scrollable cast and crew list shared by `CreditsSheet` (closed/tall)
-/// and `SeriesInspector` (open wide).
+/// and `SeriesWidePanels` (open wide).
 struct CreditsPanelBody: View {
     let series: Series
     let inInspector: Bool

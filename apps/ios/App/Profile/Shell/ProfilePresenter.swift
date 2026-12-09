@@ -11,38 +11,19 @@ import SwiftUI
 final class ProfilePresenter {
     let session: ProfileSession
     let toast = ToastCenter()
-    let presentation = DuoPresentationCoordinator<ProfileOverlay>(
-        surface: { target, pose, wide in
-            switch target {
-            case .remote, .history, .calendarDay:
-                switch pose {
-                case .tall: .sheet
-                case .closed: .card
-                case .wide: wide ? .panel : .card
-                }
-            case .libraryStatus, .historyCameFrom, .historyJump, .statsYears:
-                pose == .closed ? .card : .sheet
-            }
-        },
-        asyncTransition: { updates in
-            withAnimation(.snappy(duration: 0.25), updates)
-        }
-    )
-    /// Kept in step with the window by the host (`.profilePresenter(_:)`).
-    var reduceMotion = false
+    /// Hands one overlay to the next on real completion, so a request from
+    /// a context menu or the Remote simply waits for what's leaving.
+    let presentation = OverlayPresenter<ProfileOverlay>()
 
     init(session: ProfileSession) {
         self.session = session
     }
 
     func open(_ overlay: ProfileOverlay) {
-        withAnimation(animation(0.24)) {
-            presentation.open(overlay)
-        }
+        presentation.open(overlay)
     }
 
-    /// The series' Remote; `frame` anchors the open-wide popover. From a
-    /// context menu it waits for the menu to finish closing first.
+    /// The series' Remote; `frame` anchors the open-wide popover.
     func openRemote(
         seriesID: Int,
         title: String,
@@ -50,21 +31,12 @@ final class ProfilePresenter {
         backdrop: String = "",
         color: String = "",
         frame: CGRect = .zero,
-        fromContextMenu: Bool = false,
         model: AppModel
     ) {
         let page = SeriesPage(id: seriesID, region: session.region, model: model)
-        let target = ProfileRemoteTarget(
-            seriesID: seriesID,
-            title: title,
-            anchorFrame: frame,
-            page: page,
-            fallbackSeries: Self.placeholderSeries(id: seriesID, title: title, poster: poster, backdrop: backdrop, color: color)
-        )
+        let fallback = Self.placeholderSeries(id: seriesID, title: title, poster: poster, backdrop: backdrop, color: color)
         Task { await page.load() }
-        withAnimation(animation(0.24)) {
-            presentation.open(.remote(target), after: fromContextMenu ? .milliseconds(180) : .zero)
-        }
+        presentation.open(.series(.remote(SeriesOverlayTarget(page: page, fallbackSeries: fallback, anchorFrame: frame))))
     }
 
     /// A series' watch history, opened from a context menu.
@@ -80,31 +52,18 @@ final class ProfilePresenter {
         Task { await page.load() }
         openHistory(
             page: page,
-            series: Self.placeholderSeries(id: seriesID, title: title, poster: poster, backdrop: backdrop, color: color),
-            afterContextMenu: true
+            series: Self.placeholderSeries(id: seriesID, title: title, poster: poster, backdrop: backdrop, color: color)
         )
     }
 
     /// A series' watch history from the Remote: it takes the Remote's place.
-    func openHistory(page: SeriesPage, series: Series, afterContextMenu: Bool = false) {
-        let target = ProfileHistoryTarget(page: page, fallbackSeries: series)
-        let hadRemotePanel: Bool = if case .remote = presentation.inPageTarget { true } else { false }
-        withAnimation(animation(0.25)) {
-            presentation.open(
-                .history(target),
-                dismissFirst: hadRemotePanel,
-                after: afterContextMenu ? .milliseconds(180) : .zero
-            )
-        }
+    func openHistory(page: SeriesPage, series: Series) {
+        presentation.open(.series(.history(SeriesOverlayTarget(page: page, fallbackSeries: series))))
     }
 
     func openCalendarDay(date: String, frame: CGRect) {
         session.selectedCalendarDay = date
         open(.calendarDay(ProfileCalendarDayTarget(date: date, anchorFrame: frame)))
-    }
-
-    private func animation(_ duration: Double) -> Animation? {
-        reduceMotion ? nil : .snappy(duration: duration)
     }
 
     private static func placeholderSeries(
@@ -133,8 +92,6 @@ extension View {
 private struct ProfilePresenterHost: ViewModifier {
     let presenter: ProfilePresenter
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     func body(content: Content) -> some View {
         content
             .environment(presenter)
@@ -148,7 +105,5 @@ private struct ProfilePresenterHost: ViewModifier {
                     }
                 )
             )
-            .onAppear { presenter.reduceMotion = reduceMotion }
-            .onChange(of: reduceMotion) { _, next in presenter.reduceMotion = next }
     }
 }

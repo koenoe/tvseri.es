@@ -1,0 +1,104 @@
+import SwiftUI
+
+/// The one host every screen presents its overlays through, in the pose's
+/// form: held tall the system `.sheet`, closed the in-page
+/// `ClosedBottomCard`, open wide the screen's panels (popover, modal or
+/// inspector). It keeps the `OverlayPresenter` in step with the pose and
+/// feeds it the sheet's real dismissal, and draws the screen's toast above
+/// the page unless a sheet or a full modal carries its own.
+struct DuoOverlayHost<Target: DuoOverlay, Sheet: View, CardHeader: View, CardBody: View, CardFill: View, Panels: View>: ViewModifier {
+    let presenter: OverlayPresenter<Target>
+    var toast: ToastCenter?
+    /// For a host outside a tab's content (the shell): the vertical bar's
+    /// width, so the card clears it once (`ClosedBottomCard`).
+    var trailingBarInset: CGFloat?
+    /// The overlay's live state across a pose change (the stepped episode).
+    var carry: ((Target) -> Target)?
+    @ViewBuilder let sheet: (Target) -> Sheet
+    @ViewBuilder let cardHeader: (Target) -> CardHeader
+    @ViewBuilder let cardBody: (Target, _ maxContentHeight: CGFloat) -> CardBody
+    @ViewBuilder let cardFill: (Target, _ expanded: Bool) -> CardFill
+    /// Open wide, the screen's panels for the panel target (nil when none
+    /// is up), mounted throughout so their removals animate.
+    @ViewBuilder let panels: (Target?) -> Panels
+
+    @Environment(\.pose) private var pose
+    @Environment(\.kitWide) private var kitWide
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        @Bindable var presenter = presenter
+        content
+            .sheet(item: $presenter.presentedSheet, onDismiss: { presenter.sheetDidDismiss() }) { target in
+                sheet(target)
+                    .onAppear { presenter.sheetDidAppear() }
+            }
+            .overlay {
+                if !kitWide {
+                    ClosedBottomCard(
+                        item: presenter.cardTarget,
+                        style: \.cardStyle,
+                        trailingBarInset: trailingBarInset,
+                        onClose: { presenter.close() },
+                        header: cardHeader,
+                        content: cardBody,
+                        background: cardFill
+                    )
+                }
+            }
+            .overlay {
+                if kitWide {
+                    panels(presenter.panelTarget)
+                }
+            }
+            .overlay {
+                if let toast, !coversToast {
+                    ToastOverlay(center: toast)
+                }
+            }
+            .onAppear {
+                presenter.reduceMotion = reduceMotion
+                syncLayout()
+            }
+            .onChange(of: pose) { syncLayout() }
+            .onChange(of: kitWide) { syncLayout() }
+            .onChange(of: reduceMotion) { _, reduce in presenter.reduceMotion = reduce }
+            .onDisappear { presenter.settle() }
+    }
+
+    /// A sheet and a full modal show the toast inside themselves.
+    private var coversToast: Bool {
+        presenter.sheetTarget != nil || presenter.inPageTarget?.wideForm == .modal
+    }
+
+    private func syncLayout() {
+        presenter.syncLayout(pose: pose, wide: kitWide, carry: carry)
+    }
+}
+
+extension View {
+    /// Presents `presenter`'s overlays in the pose's form (`DuoOverlayHost`).
+    func duoOverlays<Target: DuoOverlay, Sheet: View, CardHeader: View, CardBody: View, CardFill: View, Panels: View>(
+        _ presenter: OverlayPresenter<Target>,
+        toast: ToastCenter? = nil,
+        trailingBarInset: CGFloat? = nil,
+        carry: ((Target) -> Target)? = nil,
+        @ViewBuilder sheet: @escaping (Target) -> Sheet,
+        @ViewBuilder cardHeader: @escaping (Target) -> CardHeader,
+        @ViewBuilder cardBody: @escaping (Target, _ maxContentHeight: CGFloat) -> CardBody,
+        @ViewBuilder cardFill: @escaping (Target, _ expanded: Bool) -> CardFill,
+        @ViewBuilder panels: @escaping (Target?) -> Panels
+    ) -> some View {
+        modifier(DuoOverlayHost(
+            presenter: presenter,
+            toast: toast,
+            trailingBarInset: trailingBarInset,
+            carry: carry,
+            sheet: sheet,
+            cardHeader: cardHeader,
+            cardBody: cardBody,
+            cardFill: cardFill,
+            panels: panels
+        ))
+    }
+}

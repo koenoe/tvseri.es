@@ -162,26 +162,31 @@ struct HistoricalBugPropertyTests {
         #expect(abs(size.height - 60) <= 0.5)
     }
 
-    // MARK: - DuoPresentationCoordinator PRNG state-machine invariant fuzz
+    // MARK: - OverlayPresenter PRNG state-machine fuzz
 
-    @Test func duoPresentationCoordinatorNeverHoldsTwoSurfacesAcrossRandomTransitions() {
-        enum Target: String, Identifiable, Equatable {
+    /// Random opens, closes, folds, sheet dismissals and finished
+    /// animations: never two forms at once, and once every dismissal has
+    /// finished, the last request is up (or nothing, after a close).
+    @Test func overlayPresenterShowsOneFormAndLandsOnTheLastRequest() {
+        enum Target: String, @MainActor DuoOverlay {
             case remote, history, picker
             var id: String { rawValue }
+            var wideForm: DuoWideForm {
+                switch self {
+                case .remote: .popover
+                case .history: .modal
+                case .picker: .sheet
+                }
+            }
+            var cardStyle: ClosedCardStyle { ClosedCardStyle(sizing: .fit) }
         }
 
-        let coordinator = DuoPresentationCoordinator<Target>(pose: .closed, wide: false, timing: .immediate) { target, pose, wide in
-            switch target {
-            case .remote, .history:
-                switch pose {
-                case .tall: .sheet
-                case .closed: .card
-                case .wide: wide ? .panel : .card
-                }
-            case .picker:
-                pose == .closed ? .card : .sheet
-            }
-        }
+        var pending: [@MainActor () -> Void] = []
+        let presenter = OverlayPresenter<Target>(transitions: OverlayTransitions { _, change, done in
+            change()
+            if let done { pending.append(done) }
+        })
+        presenter.syncLayout(pose: .closed, wide: false)
 
         var state: UInt64 = 0x5EED_CAFE_BABE_1234
         func nextInt(_ upper: Int) -> Int {
@@ -191,28 +196,55 @@ struct HistoricalBugPropertyTests {
 
         let targets: [Target] = [.remote, .history, .picker]
         let poses: [(Pose, Bool)] = [(.closed, false), (.tall, false), (.wide, true), (.wide, false)]
+        var expected: Target?
 
-        for _ in 0..<80 {
-            switch nextInt(5) {
-            case 0:
-                coordinator.open(targets[nextInt(targets.count)], toggleIfActive: nextInt(2) == 0)
-            case 1:
-                coordinator.close()
+        /// What UIKit and SwiftUI do in the end: the sheet appears or goes,
+        /// every animation finishes.
+        func settleEverything() {
+            for _ in 0..<8 {
+                if presenter.sheetTarget != nil { presenter.sheetDidAppear() }
+                if presenter.isDismissing { presenter.sheetDidDismiss() }
+                let done = pending
+                pending = []
+                done.forEach { $0() }
+            }
+        }
+
+        for step in 0..<400 {
+            switch nextInt(6) {
+            case 0, 1:
+                let target = targets[nextInt(targets.count)]
+                let toggle = nextInt(2) == 0
+                if toggle, presenter.activeTarget == target {
+                    expected = nil
+                } else if presenter.activeTarget != target {
+                    expected = target
+                }
+                presenter.open(target, toggle: toggle)
             case 2:
-                let (pose, wide) = poses[nextInt(poses.count)]
-                coordinator.syncLayout(pose: pose, wide: wide)
+                presenter.close()
+                expected = nil
             case 3:
-                coordinator.onSheetDismissed()
+                let (pose, wide) = poses[nextInt(poses.count)]
+                presenter.syncLayout(pose: pose, wide: wide)
+            case 4:
+                if presenter.sheetTarget != nil { presenter.sheetDidAppear() }
+                presenter.sheetDidDismiss()
             default:
-                coordinator.cancelTasks()
+                let done = pending
+                pending = []
+                done.forEach { $0() }
             }
 
-            let visibleCount = [
-                coordinator.sheetTarget != nil,
-                coordinator.cardTarget != nil,
-                coordinator.panelTarget != nil,
-            ].count(where: { $0 })
-            #expect(visibleCount <= 1, "Multiple presentation surfaces open simultaneously")
+            let forms = [presenter.sheetTarget, presenter.cardTarget, presenter.panelTarget].compactMap(\.self)
+            #expect(forms.count <= 1, "step \(step): two forms up at once")
+
+            if step % 25 == 24 {
+                settleEverything()
+                #expect(!presenter.isDismissing, "step \(step): a dismissal never finished")
+                #expect(presenter.activeTarget == expected, "step \(step): \(String(describing: presenter.activeTarget)) up, \(String(describing: expected)) asked for")
+                expected = presenter.activeTarget
+            }
         }
     }
 

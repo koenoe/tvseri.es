@@ -1,4 +1,5 @@
 export * from './app/config';
+export * from './app/discover';
 export * from './app/episode';
 export * from './app/error';
 export * from './app/home';

@@ -18,13 +18,24 @@ import { WatchSourceSchema } from '../watch-source';
 export const AppIconSchema = v.picklist([
   'calendar',
   'clock',
+  'eye',
   'flag',
+  'globe',
+  'language',
   'network',
   'onAir',
+  'rule',
   'season',
+  'star',
   'tag',
+  'trending',
+  'user',
   'users',
+  'variantBuilding',
   'variantBurst',
+  'variantFilmStrip',
+  'variantHourglass',
+  'variantTv',
 ]);
 
 export type AppIcon = v.InferOutput<typeof AppIconSchema>;

@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import Kingfisher
+import UIKit
 
 /// A URL paired with its target `DecodeSlot` for background memory prewarming.
 public struct ArtworkWarmItem: Hashable, Sendable {
@@ -37,6 +38,31 @@ public enum ArtworkCache {
             group.cancelAll()
         }
     }
+
+    /// The slot's decode of `url`, as `RemoteImage` draws it: the memory
+    /// cache's copy when it's there, else fetched and decoded the same way,
+    /// so a bake built on it never decodes the picture a second time.
+    public static func decoded(_ url: URL, slot: DecodeSlot, displayScale: CGFloat) async -> CGImage? {
+        let options: KingfisherOptionsInfo = [
+            .processor(slot.processor),
+            .scaleFactor(slot.scale(on: displayScale)),
+            .backgroundDecode,
+        ]
+        return try? await KingfisherManager.shared.retrieveImage(with: url, options: options).image.cgImage
+    }
+
+    #if DEBUG
+    /// Puts `data` in the memory cache as `url`'s decode for `slot`, through
+    /// the slot's own processor, so a snapshot draws a fixed picture offline.
+    public static func seed(_ data: Data, as url: URL, slot: DecodeSlot, displayScale: CGFloat) {
+        let options = KingfisherParsedOptionsInfo([
+            .processor(slot.processor),
+            .scaleFactor(slot.scale(on: displayScale)),
+        ])
+        guard let image = slot.processor.process(item: .data(data), options: options) else { return }
+        ImageCache.default.store(image, forKey: url.absoluteString, options: options, toDisk: false)
+    }
+    #endif
 
     /// Downloads and decodes `items` into Kingfisher's memory and disk caches
     /// using each item's exact `DecodeSlot` processor, bounded by `timeout`.

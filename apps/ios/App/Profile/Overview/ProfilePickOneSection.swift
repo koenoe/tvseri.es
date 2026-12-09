@@ -1,4 +1,5 @@
 import Artwork
+import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -14,10 +15,9 @@ struct ProfilePickOneSection: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
 
     @State private var orderedCards: [ProfileOverview.PickOneCard] = []
-    @State private var addedIDs: Set<Int> = []
-    @State private var busyID: Int?
 
     var body: some View {
         let deck = activeCards
@@ -212,7 +212,8 @@ struct ProfilePickOneSection: View {
         route: SeriesRoute
     ) -> some View {
         let isTrending = pickOne.source == .trending
-        let onWatchlist = front.onWatchlist || addedIDs.contains(front.seriesId)
+        let watchlist = model.listState(.watchlist, seriesID: front.seriesId, fallback: front.onWatchlist)
+        let onWatchlist = watchlist.isOn ?? front.onWatchlist
 
         return HStack(spacing: Spacing.s12) {
             CircleActionButton(
@@ -226,7 +227,14 @@ struct ProfilePickOneSection: View {
 
             if isTrending {
                 Button {
-                    toggleWatchlist(front, currentlyOn: onWatchlist)
+                    model.press(
+                        .watchlist,
+                        seriesID: front.seriesId,
+                        region: region,
+                        fallback: front.onWatchlist,
+                        toast: toast,
+                        signIn: webAuthenticationSession
+                    )
                 } label: {
                     HStack(spacing: Spacing.s8) {
                         GlyphIcon(glyph: onWatchlist ? .check16 : .plus16, size: 16)
@@ -234,7 +242,7 @@ struct ProfilePickOneSection: View {
                     }
                 }
                 .buttonStyle(.primaryCapsule(.sm, leadingIcon: true, fullWidth: false))
-                .disabled(busyID == front.seriesId)
+                .disabled(watchlist.isBusy)
             } else {
                 Button {
                     pickAnother(deckCount: deckCount)
@@ -275,32 +283,6 @@ struct ProfilePickOneSection: View {
         orderedCards = deck
     }
 
-    private func toggleWatchlist(_ card: ProfileOverview.PickOneCard, currentlyOn: Bool) {
-        guard busyID == nil else { return }
-        busyID = card.seriesId
-        if currentlyOn {
-            addedIDs.remove(card.seriesId)
-        } else {
-            addedIDs.insert(card.seriesId)
-        }
-        Task {
-            defer { busyID = nil }
-            do {
-                _ = try await model.applyMutation(
-                    card.seriesId,
-                    region: region,
-                    command: .setInList(list: .watchlist, value: !currentlyOn)
-                )
-            } catch {
-                if currentlyOn {
-                    addedIDs.insert(card.seriesId)
-                } else {
-                    addedIDs.remove(card.seriesId)
-                }
-                toast.show("Couldn’t update watchlist.", isError: true)
-            }
-        }
-    }
 }
 
 private struct FanSlot {

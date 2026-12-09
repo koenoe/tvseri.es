@@ -104,13 +104,44 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
 @MainActor
 @Observable
 public final class HomeViewer {
+    /// What a write's revert puts back: the viewer as it was before it.
     private struct Snapshot {
-        let homeMe: HomeMe?
-        let watchlistIds: Set<Int>
-        let watchedIds: Set<Int>
-        let hiddenIds: Set<Int>
-        let startedIds: Set<Int>
-        let promptAnsweredIds: Set<Int>
+        var homeMe: HomeMe?
+        var watchlistIds: Set<Int>
+        var watchedIds: Set<Int>
+        var hiddenIds: Set<Int>
+        var startedIds: Set<Int>
+        var promptAnsweredIds: Set<Int>
+
+        /// This snapshot with `seriesID` (its memberships and its Continue
+        /// card) as `other` had it, every other series as it is.
+        func withSeries(_ seriesID: Int, from other: Snapshot) -> Snapshot {
+            func restore(_ ids: Set<Int>, from old: Set<Int>) -> Set<Int> {
+                var ids = ids
+                if old.contains(seriesID) {
+                    ids.insert(seriesID)
+                } else {
+                    ids.remove(seriesID)
+                }
+                return ids
+            }
+            var copy = self
+            copy.watchlistIds = restore(watchlistIds, from: other.watchlistIds)
+            copy.watchedIds = restore(watchedIds, from: other.watchedIds)
+            copy.hiddenIds = restore(hiddenIds, from: other.hiddenIds)
+            copy.startedIds = restore(startedIds, from: other.startedIds)
+            copy.promptAnsweredIds = restore(promptAnsweredIds, from: other.promptAnsweredIds)
+            copy.homeMe = HomeViewer.restoringContinueItem(of: seriesID, in: homeMe, from: other.homeMe)
+            return copy
+        }
+    }
+
+    /// A write still in flight: which series, in which order it started, and
+    /// the viewer before it (what its revert puts back).
+    private struct Pending {
+        let order: UInt64
+        let seriesID: Int
+        var before: Snapshot
     }
 
     public private(set) var homeMe: HomeMe?
@@ -123,7 +154,9 @@ public final class HomeViewer {
     public private(set) var startedIds: Set<Int> = []
     public private(set) var hiddenIds: Set<Int> = []
     public private(set) var spotlightLines: [String: String] = [:]
-    public private(set) var togglingWatchlist: Set<Int> = []
+    /// A list press's value while its write is in flight (`ListPress`), so
+    /// the control shows it even where no `SeriesMe` takes it optimistically.
+    public private(set) var pendingLists: [ListKey: Bool] = [:]
     public private(set) var promptAnsweredIds: Set<Int> = []
 
     private struct ActiveLoad {
@@ -133,9 +166,13 @@ public final class HomeViewer {
         let task: Task<Void, Never>
     }
 
-    /// Per-mutation rollback snapshots keyed by `SeriesMutation.id` so
-    /// overlapping optimistic mutations never clobber each other's rollback state.
-    @ObservationIgnored private var rollbackSnapshots: [UUID: Snapshot] = [:]
+    /// Writes in flight keyed by `SeriesMutation.id`, so overlapping writes
+    /// never clobber each other's rollback.
+    @ObservationIgnored private var pending: [UUID: Pending] = [:]
+    @ObservationIgnored private var mutationOrder: UInt64 = 0
+    /// Per series, the order of the latest write that committed: an older
+    /// write's revert never undoes it.
+    @ObservationIgnored private var committedOrder: [Int: UInt64] = [:]
     @ObservationIgnored private var sessionGeneration: UInt64 = 0
     @ObservationIgnored private var loadSequence: UInt64 = 0
     @ObservationIgnored private var activeLoad: ActiveLoad?
@@ -144,8 +181,10 @@ public final class HomeViewer {
     @ObservationIgnored private let defaults: UserDefaults
 
     /// How long a write's reload waits for the next write: marking a run of
-    /// episodes reloads `/home/me` once, after the last.
-    static let writeReloadDelay: Duration = .milliseconds(300)
+    /// episodes reloads `/home/me` once, after the last. Profile pages wait
+    /// as long.
+    public static let writeReloadDelay: Duration = .milliseconds(300)
+    @ObservationIgnored var writeReloadDelay: Duration = HomeViewer.writeReloadDelay
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -305,8 +344,7 @@ public final class HomeViewer {
                       self.loadSequence == seq else {
                     return
                 }
-                self.apply(fresh)
-                self.personalFailed = false
+                self.receive(fresh)
             } catch {
                 guard let self,
                       model.phase == .signedIn,
@@ -315,10 +353,10 @@ public final class HomeViewer {
                     return
                 }
                 self.personalFailed = (self.homeMe == nil)
+                // Marks the initial /home/me attempt complete so Home/Spotlight settle out of
+                // loading skeletons on failure; `hasPromptLibrary` stays false until `startedIds` lands.
+                self.loadedOnce = true
             }
-            // Marks the initial /home/me attempt complete so Home/Spotlight settle out of
-            // loading skeletons on failure; `hasPromptLibrary` stays false until `startedIds` lands.
-            self?.loadedOnce = true
         }
         activeLoad = ActiveLoad(id: id, region: normalizedRegion, generation: gen, task: created)
         await awaitShared(created)
@@ -364,16 +402,61 @@ public final class HomeViewer {
         }
     }
 
-    /// Reloads `/home/me` after a committed write, once the writes stop
-    /// coming, in the region Home last loaded.
-    private func scheduleReloadAfterWrite(model: AppModel) {
+    /// Reloads `/home/me` after a write settled (committed or reverted, here
+    /// or in a bulk action), once the writes stop coming, in the region Home
+    /// last loaded.
+    func scheduleReloadAfterWrite(model: AppModel) {
+        guard model.phase == .signedIn else { return }
         pendingWriteReload?.cancel()
         let region = lastRegion ?? Locale.appRegion
+        let delay = writeReloadDelay
         pendingWriteReload = Task { [weak self] in
-            try? await Task.sleep(for: Self.writeReloadDelay)
+            try? await Task.sleep(for: delay)
             guard !Task.isCancelled, let self else { return }
             await self.load(model: model, region: region, force: true, joining: false)
         }
+    }
+
+    /// The reload a settled write scheduled, finished (tests).
+    func writeReloadFinished() async {
+        await pendingWriteReload?.value
+    }
+
+    /// A fresh `/home/me`. While a write is in flight the answer may have
+    /// left before it landed, and taking it would wipe the write's
+    /// optimistic state: it's skipped, as the write's own settle reloads.
+    /// Only a first answer is taken regardless, and the writes' rollbacks
+    /// start from it.
+    private func receive(_ fresh: HomeMe) {
+        if pending.isEmpty {
+            apply(fresh)
+        } else if homeMe == nil {
+            apply(fresh)
+            let now = snapshot
+            for id in pending.keys {
+                pending[id]?.before = now
+            }
+        }
+    }
+
+    private var snapshot: Snapshot {
+        Snapshot(
+            homeMe: homeMe,
+            watchlistIds: watchlistIds,
+            watchedIds: watchedIds,
+            hiddenIds: hiddenIds,
+            startedIds: startedIds,
+            promptAnsweredIds: promptAnsweredIds
+        )
+    }
+
+    private func restore(_ snapshot: Snapshot) {
+        homeMe = snapshot.homeMe
+        watchlistIds = snapshot.watchlistIds
+        watchedIds = snapshot.watchedIds
+        hiddenIds = snapshot.hiddenIds
+        startedIds = snapshot.startedIds
+        promptAnsweredIds = snapshot.promptAnsweredIds
     }
 
     public func reset() {
@@ -386,14 +469,15 @@ public final class HomeViewer {
         homeMe = nil
         loadedOnce = false
         personalFailed = false
-        rollbackSnapshots.removeAll()
+        pending.removeAll()
+        committedOrder.removeAll()
+        pendingLists = [:]
         watchlistIds = []
         watchedIds = []
         inProgressIds = []
         startedIds = []
         hiddenIds = []
         spotlightLines = [:]
-        togglingWatchlist = []
         promptAnsweredIds = []
         slotHint = HomeSlotHint()
         HomeSlotHint.clear(from: defaults)
@@ -471,91 +555,103 @@ public final class HomeViewer {
 
     /// Applies cross-screen series mutations optimistically on frame 0 (matching
     /// web's shared `useMarkingStore` + `liveContinue`), rolls back on failure,
-    /// and reconciles with `/api/app/home/me` once committed.
+    /// and reconciles with `/api/app/home/me` once settled.
     public func handleMutation(_ mutation: AppModel.SeriesMutation, model: AppModel) {
         guard model.phase == .signedIn else { return }
+        let seriesID = mutation.seriesID
         switch mutation.stage {
         case .optimistic:
-            rollbackSnapshots[mutation.id] = Snapshot(
-                homeMe: homeMe,
-                watchlistIds: watchlistIds,
-                watchedIds: watchedIds,
-                hiddenIds: hiddenIds,
-                startedIds: startedIds,
-                promptAnsweredIds: promptAnsweredIds
-            )
-            SeriesMutations.apply(
-                mutation.command,
-                seriesID: mutation.seriesID,
-                to: &homeMe,
-                watchedIds: &watchedIds,
-                watchlistIds: &watchlistIds,
-                hiddenIds: &hiddenIds
-            )
-            switch mutation.command {
-            case .markScope, .markEpisodes, .markNext:
-                startedIds.insert(mutation.seriesID)
-            case let .prefs(patch):
-                if patch.firstTrackingAnswered == true {
-                    promptAnsweredIds.insert(mutation.seriesID)
-                }
-                if case .some("stop") = patch.paused {
-                    startedIds.insert(mutation.seriesID)
-                }
-            case .unmarkScope, .unmarkEpisodes, .setInList:
-                break
-            }
+            mutationOrder &+= 1
+            pending[mutation.id] = Pending(order: mutationOrder, seriesID: seriesID, before: snapshot)
+            applyOptimistic(mutation.command, seriesID: seriesID)
         case let .committed(updatedMe):
-            rollbackSnapshots.removeValue(forKey: mutation.id)
-            recordSeriesMe(updatedMe, for: mutation.seriesID)
-            if updatedMe.lists.watchlist {
-                watchlistIds.insert(mutation.seriesID)
-                hiddenIds.insert(mutation.seriesID)
-            } else {
-                watchlistIds.remove(mutation.seriesID)
-                if !updatedMe.started && !updatedMe.remote.stop.latched && !updatedMe.allWatched {
-                    hiddenIds.remove(mutation.seriesID)
-                }
+            let settled = pending.removeValue(forKey: mutation.id)
+            if let settled {
+                committedOrder[seriesID] = max(committedOrder[seriesID] ?? 0, settled.order)
             }
-            if updatedMe.allWatched {
-                watchedIds.insert(mutation.seriesID)
-                inProgressIds.remove(mutation.seriesID)
-            } else if updatedMe.started && !updatedMe.remote.stop.latched && !updatedMe.remote.snooze.latched {
-                inProgressIds.insert(mutation.seriesID)
-                watchedIds.remove(mutation.seriesID)
-            } else {
-                inProgressIds.remove(mutation.seriesID)
-                watchedIds.remove(mutation.seriesID)
+            // A later write to this series is still in flight: its optimistic
+            // state is newer than this answer, and its own settle reloads.
+            if settled.map({ laterPending(for: seriesID, after: $0.order) == nil }) ?? true {
+                take(updatedMe, for: seriesID)
             }
             scheduleReloadAfterWrite(model: model)
         case .reverted:
-            if let prior = rollbackSnapshots.removeValue(forKey: mutation.id) {
-                revert(mutation.seriesID, to: prior)
+            if let failed = pending.removeValue(forKey: mutation.id) {
+                if let next = laterPending(for: seriesID, after: failed.order) {
+                    // The later write's rollback was taken on top of this
+                    // one: it puts back what was there before both.
+                    if var later = pending[next] {
+                        later.before = later.before.withSeries(seriesID, from: failed.before)
+                        pending[next] = later
+                    }
+                } else if (committedOrder[seriesID] ?? 0) < failed.order {
+                    // Only this series, as it was: other series' changes since stay.
+                    restore(snapshot.withSeries(seriesID, from: failed.before))
+                }
             }
+            scheduleReloadAfterWrite(model: model)
         }
     }
 
-    /// Puts back only this series as it was before its mutation: other series'
-    /// optimistic or committed changes made since stay.
-    private func revert(_ seriesID: Int, to prior: Snapshot) {
-        func restore(_ ids: inout Set<Int>, from old: Set<Int>) {
-            if old.contains(seriesID) {
-                ids.insert(seriesID)
-            } else {
-                ids.remove(seriesID)
+    /// The first write to `seriesID` started after `order` and still in flight.
+    private func laterPending(for seriesID: Int, after order: UInt64) -> UUID? {
+        pending
+            .filter { $0.value.seriesID == seriesID && $0.value.order > order }
+            .min { $0.value.order < $1.value.order }?
+            .key
+    }
+
+    private func applyOptimistic(_ command: SeriesMarkCommand, seriesID: Int) {
+        SeriesMutations.apply(
+            command,
+            seriesID: seriesID,
+            to: &homeMe,
+            watchedIds: &watchedIds,
+            watchlistIds: &watchlistIds,
+            hiddenIds: &hiddenIds
+        )
+        switch command {
+        case .markScope, .markEpisodes, .markNext:
+            startedIds.insert(seriesID)
+        case let .prefs(patch):
+            if patch.firstTrackingAnswered == true {
+                promptAnsweredIds.insert(seriesID)
+            }
+            if case .some("stop") = patch.paused {
+                startedIds.insert(seriesID)
+            }
+        case .unmarkScope, .unmarkEpisodes, .setInList:
+            break
+        }
+    }
+
+    /// A committed write's answer for its series.
+    private func take(_ updatedMe: SeriesMe, for seriesID: Int) {
+        recordSeriesMe(updatedMe, for: seriesID)
+        if updatedMe.lists.watchlist {
+            watchlistIds.insert(seriesID)
+            hiddenIds.insert(seriesID)
+        } else {
+            watchlistIds.remove(seriesID)
+            if !updatedMe.started && !updatedMe.remote.stop.latched && !updatedMe.allWatched {
+                hiddenIds.remove(seriesID)
             }
         }
-        restore(&watchlistIds, from: prior.watchlistIds)
-        restore(&watchedIds, from: prior.watchedIds)
-        restore(&hiddenIds, from: prior.hiddenIds)
-        restore(&startedIds, from: prior.startedIds)
-        restore(&promptAnsweredIds, from: prior.promptAnsweredIds)
-        homeMe = Self.restoringContinueItem(of: seriesID, in: homeMe, from: prior.homeMe)
+        if updatedMe.allWatched {
+            watchedIds.insert(seriesID)
+            inProgressIds.remove(seriesID)
+        } else if updatedMe.started && !updatedMe.remote.stop.latched && !updatedMe.remote.snooze.latched {
+            inProgressIds.insert(seriesID)
+            watchedIds.remove(seriesID)
+        } else {
+            inProgressIds.remove(seriesID)
+            watchedIds.remove(seriesID)
+        }
     }
 
     /// `current` with this series' Continue watching card as it was in
     /// `prior` (at its old place, or gone if it wasn't there).
-    static func restoringContinueItem(of seriesID: Int, in current: HomeMe?, from prior: HomeMe?) -> HomeMe? {
+    nonisolated static func restoringContinueItem(of seriesID: Int, in current: HomeMe?, from prior: HomeMe?) -> HomeMe? {
         guard var me = current else { return prior }
         let oldItems = prior?.continueWatching?.items ?? []
         let oldIndex = oldItems.firstIndex { $0.seriesId == seriesID }
@@ -571,22 +667,16 @@ public final class HomeViewer {
         return me
     }
 
-    public func toggleWatchlist(seriesID: Int, model: AppModel, onError: (@MainActor () -> Void)? = nil) {
-        guard model.phase == .signedIn, !togglingWatchlist.contains(seriesID) else { return }
-        let next = !watchlistIds.contains(seriesID)
-        togglingWatchlist.insert(seriesID)
+    func listValue(_ key: ListKey) -> Bool? {
+        pendingLists[key]
+    }
 
-        Task {
-            defer { togglingWatchlist.remove(seriesID) }
-            do {
-                _ = try await model.applyMutation(
-                    seriesID,
-                    command: .setInList(list: .watchlist, value: next)
-                )
-            } catch {
-                onError?()
-            }
-        }
+    func beginListWrite(_ key: ListKey, value: Bool) {
+        pendingLists[key] = value
+    }
+
+    func endListWrite(_ key: ListKey) {
+        pendingLists[key] = nil
     }
 
     private func apply(_ me: HomeMe, markLoaded: Bool = true) {

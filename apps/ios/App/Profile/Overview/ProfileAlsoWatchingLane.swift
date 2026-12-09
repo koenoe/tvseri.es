@@ -1,3 +1,4 @@
+import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -14,10 +15,9 @@ struct ProfileAlsoWatchingLane: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
+    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
 
     @State private var expanded = false
-    @State private var watchlistOverrides: [Int: Bool] = [:]
-    @State private var busyIDs: Set<Int> = []
 
     var body: some View {
         let items = alsoWatching.items
@@ -56,7 +56,8 @@ struct ProfileAlsoWatchingLane: View {
     }
 
     private func rowView(_ item: ProfileOverview.AlsoWatchingItem) -> some View {
-        let onWatchlist = watchlistOverrides[item.seriesId] ?? item.onWatchlist
+        let watchlist = model.listState(.watchlist, seriesID: item.seriesId, fallback: item.onWatchlist)
+        let onWatchlist = watchlist.isOn ?? item.onWatchlist
         let route = SeriesRoute(id: item.seriesId, source: "profile-also-watching", color: item.backdropColor)
         let whenText = RelativeDate.when(epochMs: item.lastWatchedAt)
         let compactNewTag = pose == .closed
@@ -133,34 +134,23 @@ struct ProfileAlsoWatchingLane: View {
                         activeGlyph: .check16,
                         isActive: onWatchlist,
                         size: 32,
-                        isDisabled: busyIDs.contains(item.seriesId),
+                        isDisabled: watchlist.isBusy,
                         accessibilityLabel: onWatchlist
                             ? "Remove \(item.title) from watchlist"
                             : "Add \(item.title) to watchlist"
                     ) {
-                        toggleWatchlist(item, currentlyOn: onWatchlist)
+                        model.press(
+                            .watchlist,
+                            seriesID: item.seriesId,
+                            region: session.region,
+                            fallback: item.onWatchlist,
+                            toast: toast,
+                            signIn: webAuthenticationSession
+                        )
                     }
                 }
             }
         }
     }
 
-    private func toggleWatchlist(_ item: ProfileOverview.AlsoWatchingItem, currentlyOn: Bool) {
-        guard !busyIDs.contains(item.seriesId) else { return }
-        busyIDs.insert(item.seriesId)
-        watchlistOverrides[item.seriesId] = !currentlyOn
-        Task {
-            defer { busyIDs.remove(item.seriesId) }
-            do {
-                _ = try await model.applyMutation(
-                    item.seriesId,
-                    region: session.region,
-                    command: .setInList(list: .watchlist, value: !currentlyOn)
-                )
-            } catch {
-                watchlistOverrides[item.seriesId] = currentlyOn
-                toast.show("Couldn’t update watchlist.", isError: true)
-            }
-        }
-    }
 }

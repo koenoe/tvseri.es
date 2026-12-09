@@ -1,4 +1,5 @@
 import Artwork
+import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -20,9 +21,9 @@ struct ProfileFavouritesSection: View {
     @Environment(\.kitWide) private var kitWide
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+
     @State private var openIndex = 0
-    @State private var addedIDs: Set<Int> = []
-    @State private var busyIDs: Set<Int> = []
 
     var body: some View {
         let items = Array(favourites.items.prefix(5))
@@ -127,7 +128,8 @@ struct ProfileFavouritesSection: View {
 
     private func favouriteSlice(_ slice: ProfileOverview.FavouriteSlice, index: Int, isSuggestion: Bool) -> some View {
         let isOpen = openIndex == index
-        let isFavourite = slice.inFavourites || addedIDs.contains(slice.seriesId)
+        let favourite = model.listState(.favorites, seriesID: slice.seriesId, fallback: slice.inFavourites)
+        let isFavourite = favourite.isOn ?? slice.inFavourites
         let shape = RoundedRectangle(cornerRadius: 12)
         let route = SeriesRoute(
             id: slice.seriesId,
@@ -185,7 +187,14 @@ struct ProfileFavouritesSection: View {
                     Spacer(minLength: 0)
                     HStack {
                         Button {
-                            toggleSuggestionFavourite(slice, currentlyOn: isFavourite)
+                            model.press(
+                                .favorites,
+                                seriesID: slice.seriesId,
+                                region: session.region,
+                                fallback: slice.inFavourites,
+                                toast: toast,
+                                signIn: webAuthenticationSession
+                            )
                         } label: {
                             HStack(spacing: Spacing.s6) {
                                 GlyphIcon(glyph: isFavourite ? .heartFilled16 : .heart16, size: 16)
@@ -194,7 +203,7 @@ struct ProfileFavouritesSection: View {
                             }
                         }
                         .buttonStyle(.primaryCapsule(.sm, leadingIcon: true, fullWidth: false))
-                        .disabled(busyIDs.contains(slice.seriesId))
+                        .disabled(favourite.isBusy)
                         Spacer(minLength: 0)
                     }
                 }
@@ -304,32 +313,6 @@ struct ProfileFavouritesSection: View {
         return .info14
     }
 
-    private func toggleSuggestionFavourite(_ slice: ProfileOverview.FavouriteSlice, currentlyOn: Bool) {
-        guard !busyIDs.contains(slice.seriesId) else { return }
-        busyIDs.insert(slice.seriesId)
-        if currentlyOn {
-            addedIDs.remove(slice.seriesId)
-        } else {
-            addedIDs.insert(slice.seriesId)
-        }
-        Task {
-            defer { busyIDs.remove(slice.seriesId) }
-            do {
-                _ = try await model.applyMutation(
-                    slice.seriesId,
-                    region: session.region,
-                    command: .setInList(list: .favorites, value: !currentlyOn)
-                )
-            } catch {
-                if currentlyOn {
-                    addedIDs.insert(slice.seriesId)
-                } else {
-                    addedIDs.remove(slice.seriesId)
-                }
-                toast.show("Couldn’t update favourites.", isError: true)
-            }
-        }
-    }
 }
 
 private struct SuggestionDesaturate: ViewModifier {

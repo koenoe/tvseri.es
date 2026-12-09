@@ -156,12 +156,41 @@ extension AppModel {
             let action: ProfileLibrary.BulkActionKind
             let seriesIds: [Int]
         }
-        return try await sendProfileRequest(ProfileBulkResult.self) {
+        let result = try await sendProfileRequest(ProfileBulkResult.self) {
             try await services.client.post(
                 "/api/app/me/library/bulk",
                 json: Payload(action: action, seriesIds: seriesIds)
             )
         }
+        settleBulk(action, seriesIds: seriesIds, complete: result.updatedCount == seriesIds.count)
+        return result
+    }
+
+    /// What a bulk write (the Library's bar, Overview's Stop all) changed,
+    /// for every other screen: each series' own answer, then Home, which
+    /// reloads as after any write. The answer doesn't say which series a
+    /// partial write skipped, so then their answers are dropped and read
+    /// again where they show.
+    private func settleBulk(_ action: ProfileLibrary.BulkActionKind, seriesIds: [Int], complete: Bool) {
+        let command: SeriesMarkCommand? = switch action {
+        case .favouritesAdd: .setInList(list: .favorites, value: true)
+        case .favouritesRemove: .setInList(list: .favorites, value: false)
+        case .watchlistRemove: .setInList(list: .watchlist, value: false)
+        case .stop: .prefs(.init(paused: .some("stop")))
+        case .resume: .prefs(.init(paused: .some("keep")))
+        case .unknown: nil
+        }
+        for id in seriesIds {
+            if complete, let command, var me = liveSeriesMe[id] {
+                SeriesMutations.apply(command, to: &me)
+                liveSeriesMe[id] = me
+            } else {
+                liveSeriesMe.removeValue(forKey: id)
+            }
+            // The kept answer predates the write.
+            services.screens.remove(.seriesMe(id))
+        }
+        homeViewer.scheduleReloadAfterWrite(model: self)
     }
 
     /// Saves the owner's streaming services (`PUT /api/app/me/watch-providers`).

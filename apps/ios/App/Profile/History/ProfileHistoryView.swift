@@ -1,4 +1,5 @@
 import Artwork
+import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -15,9 +16,7 @@ struct ProfileHistoryView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
-
-    @State private var watchlistOverrides: [Int: Bool] = [:]
-    @State private var busyWatchlistIDs: Set<Int> = []
+    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
 
     var body: some View {
         if let history = session.history {
@@ -216,14 +215,21 @@ struct ProfileHistoryView: View {
 
             VStack(spacing: 10) {
                 ForEach(day.rows) { row in
-                    let onWatchlist = watchlistOverrides[row.seriesId] ?? row.onWatchlist
+                    let watchlist = model.listState(.watchlist, seriesID: row.seriesId, fallback: row.onWatchlist)
                     ProfileHistoryRowCard(
                         row: row,
                         isOwner: isOwner,
-                        onWatchlist: onWatchlist,
-                        isWatchlistBusy: busyWatchlistIDs.contains(row.seriesId),
+                        onWatchlist: watchlist.isOn ?? row.onWatchlist,
+                        isWatchlistBusy: watchlist.isBusy,
                         onToggleWatchlist: {
-                            toggleWatchlist(row, currentlyOn: onWatchlist)
+                            model.press(
+                                .watchlist,
+                                seriesID: row.seriesId,
+                                region: session.region,
+                                fallback: row.onWatchlist,
+                                toast: toast,
+                                signIn: webAuthenticationSession
+                            )
                         },
                         onOpenRemote: { frame in
                             onOpenRemote(row, frame)
@@ -238,25 +244,6 @@ struct ProfileHistoryView: View {
             Rectangle()
                 .fill(.white.opacity(0.06))
                 .frame(height: 1)
-        }
-    }
-
-    private func toggleWatchlist(_ row: ProfileHistory.Row, currentlyOn: Bool) {
-        guard !busyWatchlistIDs.contains(row.seriesId) else { return }
-        busyWatchlistIDs.insert(row.seriesId)
-        watchlistOverrides[row.seriesId] = !currentlyOn
-        Task {
-            defer { busyWatchlistIDs.remove(row.seriesId) }
-            do {
-                _ = try await model.applyMutation(
-                    row.seriesId,
-                    region: session.region,
-                    command: .setInList(list: .watchlist, value: !currentlyOn)
-                )
-            } catch {
-                watchlistOverrides[row.seriesId] = currentlyOn
-                toast.show("Couldn’t update watchlist.", isError: true)
-            }
         }
     }
 

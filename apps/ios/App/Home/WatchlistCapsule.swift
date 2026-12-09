@@ -4,8 +4,8 @@ import SwiftUI
 
 /// Home's Watchlist (a Premieres ticket, Pick one, Versus): the bordered sm
 /// capsule. Signed out it opens sign-in; signed in it reflects live watchlist
-/// state (`On watchlist` / `Watchlist`) and toggles optimistically via
-/// `AppModel.homeViewer`.
+/// state (`On watchlist` / `Watchlist`), a ghost until the library is known,
+/// and toggles through the shared press (`AppModel.press`).
 struct WatchlistCapsule: View {
     let seriesID: Int
     let title: String
@@ -17,32 +17,13 @@ struct WatchlistCapsule: View {
     @State private var tapTick = 0
 
     var body: some View {
-        let signedIn = model.phase == .signedIn
-        let viewer = model.homeViewer
-        let isOn = signedIn && viewer.watchlistIds.contains(seriesID)
-        let isBusy = signedIn && viewer.togglingWatchlist.contains(seriesID)
-        let started = signedIn && (viewer.inProgressIds.contains(seriesID) || viewer.watchedIds.contains(seriesID))
-        let allWatched = signedIn && viewer.watchedIds.contains(seriesID)
+        let state = model.listState(.watchlist, seriesID: seriesID)
+        let isOn = state.isOn ?? false
 
         Button {
-            if signedIn {
-                let plan = SeriesAction.toggleWatchlist(
-                    currentlyOn: isOn,
-                    started: started,
-                    allWatched: allWatched,
-                    quiet: true
-                ).plan()
-                switch plan {
-                case .blocked(let message):
-                    toast?.show(message)
-                case .run:
-                    tapTick += 1
-                    viewer.toggleWatchlist(seriesID: seriesID, model: model) {
-                        toast?.show(MarkingCopy.errorMessage, isError: true)
-                    }
-                }
-            } else {
-                Task { await model.signIn(with: webAuthenticationSession) }
+            let outcome = model.press(.watchlist, seriesID: seriesID, toast: toast, signIn: webAuthenticationSession)
+            if outcome == .started {
+                tapTick += 1
             }
         } label: {
             ZStack {
@@ -55,8 +36,9 @@ struct WatchlistCapsule: View {
             }
         }
         .buttonStyle(.borderedCapsule(active: isOn, minWidth: Self.smMinWidth, fullWidth: fullWidth))
-        .opacity(isBusy ? 0.6 : 1)
-        .disabled(model.isSigningIn || isBusy)
+        .opacity(state.isBusy ? 0.6 : 1)
+        .disabled(model.isSigningIn || state.isBusy)
+        .placeholderState(state.isOn == nil)
         .sensoryFeedback(.selection, trigger: tapTick)
         .accessibilityLabel(isOn ? Text("On watchlist") : Text(.watchlist))
         .accessibilityHint(Text(verbatim: title))

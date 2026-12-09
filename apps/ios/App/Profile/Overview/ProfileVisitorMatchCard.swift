@@ -1,3 +1,4 @@
+import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -15,9 +16,7 @@ struct ProfileVisitorMatchCard: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
-
-    @State private var toggledWatchlist: [Int: Bool] = [:]
-    @State private var busyIDs: Set<Int> = []
+    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
 
     var body: some View {
         let activeLevel = match.notEnough ? nil : match.level
@@ -151,7 +150,8 @@ struct ProfileVisitorMatchCard: View {
 
             LazyVGrid(columns: columns, spacing: Spacing.s12) {
                 ForEach(picks) { pick in
-                    let onWatchlist = toggledWatchlist[pick.seriesId] ?? pick.onWatchlist
+                    let watchlist = model.listState(.watchlist, seriesID: pick.seriesId, fallback: pick.onWatchlist)
+                    let onWatchlist = watchlist.isOn ?? pick.onWatchlist
                     let route = SeriesRoute(
                         id: pick.seriesId,
                         source: "profile-match-pick",
@@ -172,12 +172,19 @@ struct ProfileVisitorMatchCard: View {
                             activeGlyph: .check16,
                             isActive: onWatchlist,
                             size: 32,
-                            isDisabled: busyIDs.contains(pick.seriesId),
+                            isDisabled: watchlist.isBusy,
                             accessibilityLabel: onWatchlist
                                 ? "Remove \(pick.title) from watchlist"
                                 : "Add \(pick.title) to watchlist"
                         ) {
-                            toggleWatchlist(pick, currentlyOn: onWatchlist)
+                            model.press(
+                                .watchlist,
+                                seriesID: pick.seriesId,
+                                region: session.region,
+                                fallback: pick.onWatchlist,
+                                toast: toast,
+                                signIn: webAuthenticationSession
+                            )
                         }
                         .padding(.bottom, Spacing.s8)
                     }
@@ -186,22 +193,4 @@ struct ProfileVisitorMatchCard: View {
         }
     }
 
-    private func toggleWatchlist(_ pick: ProfileOverview.MatchNewShow, currentlyOn: Bool) {
-        guard !busyIDs.contains(pick.seriesId) else { return }
-        busyIDs.insert(pick.seriesId)
-        toggledWatchlist[pick.seriesId] = !currentlyOn
-        Task {
-            defer { busyIDs.remove(pick.seriesId) }
-            do {
-                _ = try await model.applyMutation(
-                    pick.seriesId,
-                    region: session.region,
-                    command: .setInList(list: .watchlist, value: !currentlyOn)
-                )
-            } catch {
-                toggledWatchlist[pick.seriesId] = currentlyOn
-                toast.show("Couldn’t update watchlist.", isError: true)
-            }
-        }
-    }
 }

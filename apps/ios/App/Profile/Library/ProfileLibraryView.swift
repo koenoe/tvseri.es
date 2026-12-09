@@ -1,3 +1,4 @@
+import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -14,11 +15,10 @@ struct ProfileLibraryView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
+    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
 
     @State private var isSelecting = false
     @State private var selection = LibrarySelection()
-    @State private var watchlistOverrides: [Int: Bool] = [:]
-    @State private var busyWatchlistIDs: Set<Int> = []
     @State private var isFindOpen = false
     @State private var queryTask: Task<Void, Never>?
 
@@ -230,8 +230,15 @@ struct ProfileLibraryView: View {
                             toast.show(LibrarySelection.cappedMessage, isError: true)
                         }
                     },
-                    onToggleWatchlist: { currentlyOn in
-                        toggleVisitorWatchlist(tile, currentlyOn: currentlyOn)
+                    onToggleWatchlist: { _ in
+                        model.press(
+                            .watchlist,
+                            seriesID: tile.id,
+                            region: session.region,
+                            fallback: tile.visitorRelation?.onWatchlist,
+                            toast: toast,
+                            signIn: webAuthenticationSession
+                        )
                     },
                     onOpenRemote: { frame in
                         onOpenRemote(tile, frame)
@@ -241,34 +248,15 @@ struct ProfileLibraryView: View {
         }
     }
 
+    /// The tile with the viewer's live watchlist state (`AppModel.listState`).
     private func adjustedTile(_ tile: ProfileLibrary.Tile) -> ProfileLibrary.Tile {
-        guard var relation = tile.visitorRelation,
-              let override = watchlistOverrides[tile.id] else {
-            return tile
-        }
-        relation.onWatchlist = override
+        guard var relation = tile.visitorRelation else { return tile }
+        let live = model.listState(.watchlist, seriesID: tile.id, fallback: relation.onWatchlist).isOn
+        guard let live, live != relation.onWatchlist else { return tile }
+        relation.onWatchlist = live
         var copy = tile
         copy.visitorRelation = relation
         return copy
-    }
-
-    private func toggleVisitorWatchlist(_ tile: ProfileLibrary.Tile, currentlyOn: Bool) {
-        guard !busyWatchlistIDs.contains(tile.id) else { return }
-        busyWatchlistIDs.insert(tile.id)
-        watchlistOverrides[tile.id] = !currentlyOn
-        Task {
-            defer { busyWatchlistIDs.remove(tile.id) }
-            do {
-                _ = try await model.applyMutation(
-                    tile.id,
-                    region: session.region,
-                    command: .setInList(list: .watchlist, value: !currentlyOn)
-                )
-            } catch {
-                watchlistOverrides[tile.id] = currentlyOn
-                toast.show("Couldn’t update watchlist.", isError: true)
-            }
-        }
     }
 
     private func applyBulk(_ bulk: ProfileLibrary.BulkAction) {

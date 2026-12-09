@@ -5,8 +5,8 @@ import SwiftUI
 
 /// Web `PopularUnwatched` (`popular/PopularUnwatched.tsx`): `3-col` (`< md`) /
 /// `5-col` (`>= md`) poster grid with live `32×32` watchlist circle buttons:
-/// the viewer's own watchlist (`HomeViewer`, as `WatchlistCapsule` reads it),
-/// toggled the same way; signed out, a press asks to sign in.
+/// the viewer's own watchlist through the shared press (`AppModel.press`), a
+/// ghost until the library is known; signed out, a press asks to sign in.
 struct ProfileStatsPopularUnwatchedSection: View {
     let items: [ProfileStats.PopularUnwatched]
     let toast: ToastCenter
@@ -19,15 +19,14 @@ struct ProfileStatsPopularUnwatchedSection: View {
         let colCount = kitWide ? 5 : 3
         let gap: CGFloat = kitWide ? Spacing.s16 : Spacing.s12
         let columns = Array(repeating: GridItem(.flexible(), spacing: gap, alignment: .top), count: colCount)
-        let signedIn = model.phase == .signedIn
-        let viewer = model.homeViewer
 
         VStack(alignment: .leading, spacing: Spacing.s24) {
             ProfileSectionHead(title: "Popular unwatched")
 
             LazyVGrid(columns: columns, spacing: gap) {
                 ForEach(items) { item in
-                    let onWatchlist = signedIn && viewer.watchlistIds.contains(item.seriesId)
+                    let state = model.listState(.watchlist, seriesID: item.seriesId)
+                    let onWatchlist = state.isOn ?? false
                     let route = SeriesRoute(id: item.seriesId, source: "profile-stats-unwatched", color: item.backdropColor)
 
                     VStack(alignment: .leading, spacing: 10) {
@@ -48,13 +47,14 @@ struct ProfileStatsPopularUnwatchedSection: View {
                                 activeGlyph: .check16,
                                 isActive: onWatchlist,
                                 size: 32,
-                                isDisabled: model.isSigningIn || (signedIn && viewer.togglingWatchlist.contains(item.seriesId)),
+                                isDisabled: model.isSigningIn || state.isBusy,
                                 accessibilityLabel: onWatchlist
                                     ? "Remove \(item.title) from watchlist"
                                     : "Add \(item.title) to watchlist"
                             ) {
-                                toggleWatchlist(item.seriesId, currentlyOn: onWatchlist)
+                                model.press(.watchlist, seriesID: item.seriesId, toast: toast, signIn: webAuthenticationSession)
                             }
+                            .placeholderState(state.isOn == nil)
                             .padding(Spacing.s8)
                         }
 
@@ -73,28 +73,6 @@ struct ProfileStatsPopularUnwatchedSection: View {
                         }
                     }
                 }
-            }
-        }
-    }
-
-    private func toggleWatchlist(_ seriesID: Int, currentlyOn: Bool) {
-        guard model.phase == .signedIn else {
-            Task { await model.signIn(with: webAuthenticationSession) }
-            return
-        }
-        let viewer = model.homeViewer
-        let plan = SeriesAction.toggleWatchlist(
-            currentlyOn: currentlyOn,
-            started: viewer.inProgressIds.contains(seriesID) || viewer.watchedIds.contains(seriesID),
-            allWatched: viewer.watchedIds.contains(seriesID),
-            quiet: true
-        ).plan()
-        switch plan {
-        case .blocked(let message):
-            toast.show(message)
-        case .run:
-            viewer.toggleWatchlist(seriesID: seriesID, model: model) {
-                toast.show(MarkingCopy.errorMessage, isError: true)
             }
         }
     }

@@ -1,4 +1,5 @@
 import Artwork
+import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -12,9 +13,7 @@ struct ProfileVisitorWatchingNowSection: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
-
-    @State private var onWatchlistOverride: Bool?
-    @State private var busy = false
+    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
 
     private static let visitorGlassSpace = "tvseries.profile.visitorGlass"
 
@@ -43,7 +42,8 @@ struct ProfileVisitorWatchingNowSection: View {
 
     private func heroCard(_ item: ProfileOverview.WatchingNow, height: CGFloat) -> some View {
         let shape = RoundedRectangle(cornerRadius: 12)
-        let onWatchlist = onWatchlistOverride ?? item.onWatchlist
+        let watchlist = model.listState(.watchlist, seriesID: item.seriesId, fallback: item.onWatchlist)
+        let onWatchlist = watchlist.isOn ?? item.onWatchlist
         let route = SeriesRoute(
             id: item.seriesId,
             source: "profile-visitor-watching",
@@ -101,12 +101,19 @@ struct ProfileVisitorWatchingNowSection: View {
                         activeGlyph: .check16,
                         isActive: onWatchlist,
                         size: 32,
-                        isDisabled: busy,
+                        isDisabled: watchlist.isBusy,
                         accessibilityLabel: onWatchlist
                             ? "Remove \(item.title) from watchlist"
                             : "Add \(item.title) to watchlist"
                     ) {
-                        toggleWatchlist(item, currentlyOn: onWatchlist)
+                        model.press(
+                            .watchlist,
+                            seriesID: item.seriesId,
+                            region: session.region,
+                            fallback: item.onWatchlist,
+                            toast: toast,
+                            signIn: webAuthenticationSession
+                        )
                     }
                 }
                 .padding(kitWide ? Spacing.s16 : Spacing.s12)
@@ -171,22 +178,4 @@ struct ProfileVisitorWatchingNowSection: View {
         return index == 0 ? .season13 : .tag13
     }
 
-    private func toggleWatchlist(_ item: ProfileOverview.WatchingNow, currentlyOn: Bool) {
-        guard !busy else { return }
-        busy = true
-        onWatchlistOverride = !currentlyOn
-        Task {
-            defer { busy = false }
-            do {
-                _ = try await model.applyMutation(
-                    item.seriesId,
-                    region: session.region,
-                    command: .setInList(list: .watchlist, value: !currentlyOn)
-                )
-            } catch {
-                onWatchlistOverride = currentlyOn
-                toast.show("Couldn’t update watchlist.", isError: true)
-            }
-        }
-    }
 }

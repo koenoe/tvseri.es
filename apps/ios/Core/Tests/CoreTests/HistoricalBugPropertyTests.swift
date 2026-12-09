@@ -212,13 +212,16 @@ struct HistoricalBugPropertyTests {
         let probeIDs = [136_315, 95_396, 202_555]
         for id in probeIDs {
             var errored = false
-            model.homeViewer.toggleWatchlist(seriesID: id, model: model) {
+            let outcome = model.pressList(.watchlist, seriesID: id) {
                 errored = true
             }
-            for _ in 0..<40 where !errored {
-                try await Task.sleep(for: .milliseconds(25))
+            // A started series is refused before any write: nothing to roll back.
+            if outcome == .started {
+                for _ in 0..<40 where !errored {
+                    try await Task.sleep(for: .milliseconds(25))
+                }
+                #expect(errored)
             }
-            #expect(errored)
             #expect(model.homeViewer.watchlistIds == initialWatchlist)
             #expect(model.homeViewer.watchedIds == initialWatched)
             #expect(model.homeViewer.hiddenIds == initialHidden)

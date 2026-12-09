@@ -26,13 +26,20 @@ enum SnapshotWindow {
 
     /// Shows `root` in a key window of the pose, measured as the app does
     /// (`windowLayout()`), and returns the window; hide it when done.
-    static func show(_ root: some View, in pose: Pose) throws -> UIWindow {
+    /// `systemInsets` turns UIKit's safe area back on with those insets on
+    /// top of the simulator's, for a screen whose layout reads its insets.
+    static func show(_ root: some View, in pose: Pose, systemInsets: UIEdgeInsets? = nil) throws -> UIWindow {
         let content = root
             .windowLayout()
             .safeAreaPadding(.trailing, pose.bar)
             .tint(.white)
         let controller = UIHostingController(rootView: content)
-        controller.safeAreaRegions = []
+        if let systemInsets {
+            controller.safeAreaRegions = .container
+            controller.additionalSafeAreaInsets = systemInsets
+        } else {
+            controller.safeAreaRegions = []
+        }
         controller.view.backgroundColor = UIColor(named: "Ground")
         guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else {
             throw SnapshotError.noScene

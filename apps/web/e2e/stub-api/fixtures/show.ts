@@ -58,6 +58,7 @@ import {
 import {
   checkWatchedAt,
   clearSkipped,
+  endPause,
   markSeason,
   markShow,
   parseMarkBody,
@@ -79,6 +80,7 @@ import {
   userState,
   VIEWERS,
 } from './show/store.ts';
+import { writeStateOf } from './show/viewerState.ts';
 
 const NOT_FOUND = fail(404, 'Not Found');
 
@@ -285,11 +287,16 @@ const meRoutes: readonly StubRoute[] = [
       if (!state || id === null) {
         return fail(400, 'Invalid series id');
       }
-      return ok({
+      const status = {
         isFavorited: state.favorites.has(id),
         isWatchlisted: state.watchlist.has(id),
         prefs: seriesPrefs(state, id),
-      });
+      };
+      return ok(
+        request.query.get('include') === 'state'
+          ? { ...status, state: writeStateOf(state, id, Date.now()) }
+          : status,
+      );
     }),
     path: '/me/series/:id/status',
   },
@@ -563,6 +570,9 @@ const batchRoutes: readonly StubRoute[] = [
           item,
         );
         clearSkipped(who.state, item.seriesId, [item]);
+        if (!restore) {
+          endPause(who.state, item.seriesId, [item]);
+        }
       }
       return ok(items, 201);
     },

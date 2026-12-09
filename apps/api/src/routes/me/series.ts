@@ -23,12 +23,23 @@ import { IdParamSchema } from '@/utils/params';
 // Mounted under /me, behind its requireAuth()
 const app = new Hono<{ Variables: SignedInVariables }>();
 
-// List status (favourite, watchlist) and prefs in one read (show page)
-app.get('/:id/status', vValidator('param', IdParamSchema), async (c) => {
-  const { user } = c.get('auth');
-  const { id } = c.req.valid('param');
-  return c.json(await getSeriesStatus({ id, userId: user.id }));
-});
+// List status (favourite, watchlist) and prefs in one read (show page).
+// `?include=state` adds the series' state as a write answers it: the app's
+// mark reads it once after its write instead of reloading its lanes
+app.get(
+  '/:id/status',
+  vValidator('param', IdParamSchema),
+  vValidator('query', WriteStateQuerySchema),
+  async (c) => {
+    const { user } = c.get('auth');
+    const { id } = c.req.valid('param');
+    return writeAnswer(c, await getSeriesStatus({ id, userId: user.id }), 200, {
+      include: c.req.valid('query').include,
+      seriesIds: [id],
+      userId: user.id,
+    });
+  },
+);
 
 // Your circle on the show page: the people you follow who have it and what
 // they do with it (separate from /status: other people's lists, so not on

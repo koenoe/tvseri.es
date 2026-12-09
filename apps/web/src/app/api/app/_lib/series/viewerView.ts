@@ -1,6 +1,6 @@
 import 'server-only';
 
-import type { SeriesDetails } from '@tvseri.es/schemas';
+import type { SeriesDetails, SeriesStatus } from '@tvseri.es/schemas';
 
 import type { ViewerContext } from '@/auth/viewerContext';
 import { withParkedWatchlist } from '@/lib/marking/progress';
@@ -20,8 +20,9 @@ import { AppNotFound } from '../appRoute';
 export async function viewerViewOf(
   viewer: ViewerContext,
   series: SeriesDetails,
+  statusRead?: Promise<SeriesStatus>,
 ): Promise<SeriesBase> {
-  const seed = await readSeriesSeed(viewer, series.id, series);
+  const seed = await readSeriesSeed(viewer, series.id, series, statusRead);
   if (!seed) {
     throw new AppNotFound();
   }

@@ -327,6 +327,11 @@ const heavySeed = (): Seed => {
 
 const seeds = new Map<PersonName, Seed>();
 
+/** A person's Library as seeded again, for a test outside a namespace */
+export const resetLibrary = (name: PersonName): void => {
+  seeds.delete(name);
+};
+
 const seedOf = (name: PersonName): Seed => {
   let seed = seeds.get(name);
   if (!seed) {

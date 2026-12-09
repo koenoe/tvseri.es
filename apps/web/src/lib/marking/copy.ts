@@ -115,6 +115,10 @@ export const runMessage = (refs: ReadonlyArray<EpisodeRef>) =>
 /** The whole-series scope, mid-sentence ("Marked the whole series · Just now") */
 export const WHOLE_SHOW = 'the whole series';
 
+/** A scope mark's name: "Season 3", or the whole series */
+export const scopeName = (seasonNumber?: number) =>
+  seasonNumber === undefined ? WHOLE_SHOW : `Season ${seasonNumber}`;
+
 const capitalised = (text: string) =>
   `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 

@@ -111,6 +111,30 @@ export const clearSkipped = (
   }
 };
 
+/**
+ * New watching, as the API's `afterWatching`: a regular episode marked by
+ * the viewer ends a stop or a snooze as Keep, its place kept. Undo putting
+ * marks back (`?restore=true`) is no new watching.
+ */
+export const endPause = (
+  state: UserState,
+  seriesId: number,
+  items: ReadonlyArray<Pick<WatchedItem, 'seasonNumber'>>,
+): void => {
+  const prefs = seriesPrefs(state, seriesId);
+  if (
+    (prefs.paused === 'stop' || prefs.paused === 'snooze') &&
+    items.some((item) => item.seasonNumber > 0)
+  ) {
+    setSeriesPrefs(state, seriesId, {
+      ...prefs,
+      paused: 'keep',
+      pausedAt: Date.now(),
+      snoozedUntil: null,
+    });
+  }
+};
+
 export const watchedList = (
   state: UserState,
   seriesId: number,
@@ -136,14 +160,12 @@ const markEpisodes = (
     }
     store.set(key, toWatchedItem(show, episode, userId, when, provider));
   }
-  clearSkipped(
-    state,
-    show.id,
-    episodes.map((episode) => ({
-      episodeNumber: episode.number,
-      seasonNumber: episode.season,
-    })),
-  );
+  const marked = episodes.map((episode) => ({
+    episodeNumber: episode.number,
+    seasonNumber: episode.season,
+  }));
+  clearSkipped(state, show.id, marked);
+  endPause(state, show.id, marked);
 };
 
 /** The episodes a scope mark writes: skipped ones stay skipped, as the API's */

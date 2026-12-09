@@ -4,9 +4,10 @@ import * as v from 'valibot';
 import { readWriteState } from '@/lib/writeState';
 
 /**
- * `?include=state` on a viewer's watched, list or prefs write: its answer
- * gains `state` (`WriteState`), the touched shows as they are after it.
- * Asked for, as it costs reads the web's writes don't need.
+ * `?include=state` on a viewer's watched, list or prefs write, or on a
+ * series' status read after one: its answer gains `state` (`WriteState`),
+ * the touched shows as they are after it. Asked for, as it costs reads the
+ * web's writes don't need.
  */
 export const WriteStateQuerySchema = v.object({
   include: v.optional(v.literal('state')),

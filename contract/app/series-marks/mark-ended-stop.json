@@ -1,0 +1,755 @@
+{
+  "placement": {
+    "counts": {
+      "all": 3,
+      "favourites": 1,
+      "finished": 1,
+      "stopped": 0,
+      "watching": 1,
+      "watchlist": 1
+    },
+    "series": {
+      "factsKnown": true,
+      "inProgress": true,
+      "library": {
+        "favourite": true,
+        "finished": false,
+        "snoozed": false,
+        "stopped": false,
+        "upToDate": false,
+        "watching": true,
+        "watchlist": false
+      },
+      "seriesState": {
+        "next": {
+          "episodeNumber": 6,
+          "seasonNumber": 3
+        },
+        "onWatchlist": false,
+        "seasonTotal": 10,
+        "seasonWatched": 5,
+        "state": "watching"
+      },
+      "stop": {
+        "at": null,
+        "stopped": false
+      },
+      "upNext": {
+        "allOutSeasons": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "code": "S03E06",
+        "episode": 6,
+        "isLatest": false,
+        "lastWatchedAt": 1794484800000,
+        "lastWatchedCode": "S03E05",
+        "lastWatchedSource": "here",
+        "nextSeasonTba": false,
+        "nextToAir": null,
+        "posterImage": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ep_bear_bd.jpg",
+        "runtime": 28,
+        "season": 3,
+        "seasonDone": 5,
+        "seasonFinale": false,
+        "seasonRuntimes": [
+          28,
+          28,
+          28,
+          28,
+          28,
+          28,
+          28,
+          28,
+          28,
+          28
+        ],
+        "seasonTotal": 10,
+        "seasonWatched": 5,
+        "seriesId": 136315,
+        "slug": "the-bear",
+        "timeLeftMinutes": 140,
+        "title": "The Bear",
+        "toWatch": 5
+      }
+    }
+  },
+  "seasons": [
+    {
+      "facts": {
+        "binge": null,
+        "count": "5 of 10 watched",
+        "date": "Jun 26, 2024",
+        "last": {
+          "kind": "clock",
+          "text": "3h 11m left"
+        },
+        "skipped": null
+      },
+      "focus": {
+        "description": "Invented summary of episode 6: the crew gets ready for an unusually busy service while an old argument comes back to the table, and nobody can agree on what to cook for the night.",
+        "episode": {
+          "airDate": "2024-06-26",
+          "airDateText": "Jun 26, 2024",
+          "code": "S03E06",
+          "description": "Invented summary of episode 6: the crew gets ready for an unusually busy service while an old argument comes back to the table, and nobody can agree on what to cook for the night.",
+          "episodeNumber": 6,
+          "mark": "next",
+          "record": null,
+          "runtime": "34m",
+          "seasonNumber": 3,
+          "still": "https://assets.test/img/ep_s2e6.jpg",
+          "title": "Napkins"
+        },
+        "left": "5 left in Season 3 · 3h 11m"
+      },
+      "fold": {
+        "label": "Show all 10 episodes",
+        "narrow": 1,
+        "wide": null
+      },
+      "line": [
+        {
+          "episodeNumber": 1,
+          "mark": "watched",
+          "weight": 37
+        },
+        {
+          "episodeNumber": 2,
+          "mark": "watched",
+          "weight": 28
+        },
+        {
+          "episodeNumber": 3,
+          "mark": "unknown",
+          "weight": 30
+        },
+        {
+          "episodeNumber": 4,
+          "mark": "watched",
+          "weight": 34
+        },
+        {
+          "episodeNumber": 5,
+          "mark": "watched",
+          "weight": 35
+        },
+        {
+          "episodeNumber": 6,
+          "mark": "next",
+          "weight": 34
+        },
+        {
+          "episodeNumber": 7,
+          "mark": "open",
+          "weight": 29
+        },
+        {
+          "episodeNumber": 8,
+          "mark": "open",
+          "weight": 40
+        },
+        {
+          "episodeNumber": 9,
+          "mark": "open",
+          "weight": 44
+        },
+        {
+          "episodeNumber": 10,
+          "mark": "open",
+          "weight": 44
+        }
+      ],
+      "name": "Season 3",
+      "number": 3,
+      "open": [
+        {
+          "airDate": "2024-06-26",
+          "airDateText": "Jun 26, 2024",
+          "code": "S03E07",
+          "description": "Invented summary of episode 7: the crew gets ready for an unusually busy service while an old argument comes back to the table, and nobody can agree on what to cook for the night.",
+          "episodeNumber": 7,
+          "mark": "open",
+          "record": null,
+          "runtime": "29m",
+          "seasonNumber": 3,
+          "still": "https://assets.test/img/ep_s2e7.jpg",
+          "title": "Legacy"
+        },
+        {
+          "airDate": "2024-06-26",
+          "airDateText": "Jun 26, 2024",
+          "code": "S03E08",
+          "description": "Invented summary of episode 8: the crew gets ready for an unusually busy service while an old argument comes back to the table, and nobody can agree on what to cook for the night.",
+          "episodeNumber": 8,
+          "mark": "open",
+          "record": null,
+          "runtime": "40m",
+          "seasonNumber": 3,
+          "still": "https://assets.test/img/ep_s2e8.jpg",
+          "title": "Ice Chips"
+        },
+        {
+          "airDate": "2024-06-26",
+          "airDateText": "Jun 26, 2024",
+          "code": "S03E09",
+          "description": "Invented summary of episode 9: the crew gets ready for an unusually busy service while an old argument comes back to the table, and nobody can agree on what to cook for the night.",
+          "episodeNumber": 9,
+          "mark": "open",
+          "record": null,
+          "runtime": "44m",
+          "seasonNumber": 3,
+          "still": "https://assets.test/img/ep_s2e9.jpg",
+          "title": "Apologies"
+        },
+        {
+          "airDate": "2024-06-26",
+          "airDateText": "Jun 26, 2024",
+          "code": "S03E10",
+          "description": "Invented summary of episode 10: the crew gets ready for an unusually busy service while an old argument comes back to the table, and nobody can agree on what to cook for the night.",
+          "episodeNumber": 10,
+          "mark": "open",
+          "record": null,
+          "runtime": "44m",
+          "seasonNumber": 3,
+          "still": "https://assets.test/img/ep_s2e10.jpg",
+          "title": "Forever"
+        }
+      ],
+      "watched": {
+        "heading": "5 watched",
+        "items": [
+          {
+            "episode": null,
+            "kind": "stack",
+            "stack": {
+              "episodes": [
+                {
+                  "airDate": "2024-06-26",
+                  "airDateText": "Jun 26, 2024",
+                  "code": "S03E01",
+                  "description": "Invented summary of episode 1: the crew gets ready for an unusually busy service while an old argument comes back to the table, and nobody can agree on what to cook for the night.",
+                  "episodeNumber": 1,
+                  "mark": "watched",
+                  "record": {
+                    "at": 1751489880000,
+                    "restore": {
+                      "kind": "restore",
+                      "provider": "Plex",
+                      "runtime": 37,
+                      "source": "plex",
+                      "watchedAt": 1751489880000
+                    },
+                    "source": {
+                      "label": "Plex",
+                      "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
+                      "name": "Plex"
+                    },
+                    "text": "Watched {when}"
+                  },
+                  "runtime": "37m",
+                  "seasonNumber": 3,
+                  "still": "https://assets.test/img/ep_s2e1.jpg",
+                  "title": "Tomorrow"
+                },
+                {
+                  "airDate": "2024-06-26",
+                  "airDateText": "Jun 26, 2024",
+                  "code": "S03E02",
+                  "description": "Invented summary of episode 2: the crew gets ready for an unusually busy service while an old argument comes back to the table, and nobody can agree on what to cook for the night.",
+                  "episodeNumber": 2,
+                  "mark": "watched",
+                  "record": {
+                    "at": 1751492460000,
+                    "restore": {
+                      "kind": "restore",
+                      "provider": "Plex",
+                      "runtime": 28,
+                      "source": "plex",
+                      "watchedAt": 1751492460000
+                    },
+                    "source": {
+                      "label": "Plex",
+                      "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
+                      "name": "Plex"
+                    },
+                    "text": "Watched {when}"
+                  },
+                  "runtime": "28m",
+                  "seasonNumber": 3,
+                  "still": "https://assets.test/img/ep_s2e2.jpg",
+                  "title": "Next"
+                },
+                {
+                  "airDate": "2024-06-26",
+                  "airDateText": "Jun 26, 2024",
+                  "code": "S03E03",
+                  "description": "Invented summary of episode 3: the crew gets ready for an unusually busy service while an old argument comes back to the table, and nobody can agree on what to cook for the night.",
+                  "episodeNumber": 3,
+                  "mark": "unknown",
+                  "record": {
+                    "at": null,
+                    "restore": {
+                      "dateUnknown": true,
+                      "kind": "restore",
+                      "provider": "Plex",
+                      "runtime": 30,
+                      "source": "plex",
+                      "watchedAt": 1794337200000
+                    },
+                    "source": {
+                      "label": "Plex",
+                      "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
+                      "name": "Plex"
+                    },
+                    "text": "Watched · don’t remember when"
+                  },
+                  "runtime": "30m",
+                  "seasonNumber": 3,
+                  "still": "https://assets.test/img/ep_s2e3.jpg",
+                  "title": "Doors"
+                },
+                {
+                  "airDate": "2024-06-26",
+                  "airDateText": "Jun 26, 2024",
+                  "code": "S03E04",
+                  "description": "Invented summary of episode 4: the crew gets ready for an unusually busy service while an old argument comes back to the table, and nobody can agree on what to cook for the night.",
+                  "episodeNumber": 4,
+                  "mark": "watched",
+                  "record": {
+                    "at": 1751752920000,
+                    "restore": {
+                      "kind": "restore",
+                      "provider": "Plex",
+                      "runtime": 34,
+                      "source": "plex",
+                      "watchedAt": 1751752920000
+                    },
+                    "source": {
+                      "label": "Plex",
+                      "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
+                      "name": "Plex"
+                    },
+                    "text": "Watched {when}"
+                  },
+                  "runtime": "34m",
+                  "seasonNumber": 3,
+                  "still": "https://assets.test/img/ep_s2e4.jpg",
+                  "title": "Violet"
+                },
+                {
+                  "airDate": "2024-06-26",
+                  "airDateText": "Jun 26, 2024",
+                  "code": "S03E05",
+                  "description": "Invented summary of episode 5: the crew gets ready for an unusually busy service while an old argument comes back to the table, and nobody can agree on what to cook for the night.",
+                  "episodeNumber": 5,
+                  "mark": "watched",
+                  "record": {
+                    "at": 1794484800000,
+                    "restore": {
+                      "kind": "restore",
+                      "provider": "Disney+",
+                      "runtime": 35,
+                      "source": "here",
+                      "watchedAt": 1794484800000
+                    },
+                    "source": null,
+                    "text": "Watched {when}"
+                  },
+                  "runtime": "35m",
+                  "seasonNumber": 3,
+                  "still": "https://assets.test/img/ep_s2e5.jpg",
+                  "title": "Children"
+                }
+              ],
+              "line": "5 episodes · Jul 2025 – Nov 2026",
+              "title": "E01–E05 · watched"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "series": {
+    "airedCount": 47,
+    "allWatched": false,
+    "askFirstTracking": false,
+    "circle": [
+      {
+        "id": "01STUBJUNO0000000000000000",
+        "level": "super",
+        "sharedCount": 34,
+        "state": "favourite",
+        "stopped": null,
+        "username": "juno"
+      },
+      {
+        "id": "01STUBTAMSIN00000000000000",
+        "level": "very-high",
+        "sharedCount": 27,
+        "state": "watching",
+        "stopped": null,
+        "username": "tamsin"
+      },
+      {
+        "id": "01STUBOSKAR000000000000000",
+        "level": "high",
+        "sharedCount": 19,
+        "state": "finished",
+        "stopped": null,
+        "username": "oskar"
+      },
+      {
+        "id": "01STUBBEA00000000000000000",
+        "level": "medium",
+        "sharedCount": 12,
+        "state": "wants",
+        "stopped": null,
+        "username": "bea"
+      }
+    ],
+    "lists": {
+      "favourite": true,
+      "watchlist": false
+    },
+    "neverAskBefore": false,
+    "nextUp": {
+      "episodeNumber": 6,
+      "seasonNumber": 3
+    },
+    "progress": {
+      "aired": 100,
+      "airing": false,
+      "facts": [
+        {
+          "icon": true,
+          "kind": "watched",
+          "short": null,
+          "text": "22 watched"
+        },
+        {
+          "icon": true,
+          "kind": "skipped",
+          "short": null,
+          "text": "1 skipped"
+        },
+        {
+          "icon": true,
+          "kind": "left",
+          "short": null,
+          "text": "14h left"
+        }
+      ],
+      "label": "48% done: 22 watched, 1 skipped, 24 to go, 14 hours left",
+      "percent": "48%",
+      "runs": [
+        {
+          "count": 12,
+          "state": "watched"
+        },
+        {
+          "count": 1,
+          "state": "skipped"
+        },
+        {
+          "count": 10,
+          "state": "watched"
+        },
+        {
+          "count": 24,
+          "state": "open"
+        }
+      ],
+      "share": 48
+    },
+    "provider": {
+      "kind": "yours",
+      "label": "On your Disney+",
+      "logo": "https://assets.test/img/ep_prov_disney.png",
+      "name": "Disney+"
+    },
+    "remote": {
+      "next": {
+        "disabled": false,
+        "episode": {
+          "episodeNumber": 6,
+          "seasonNumber": 3
+        },
+        "estimate": null,
+        "label": "Watched next episode",
+        "meta": "S03E06 · Napkins",
+        "still": "https://assets.test/img/ep_s2e6.jpg"
+      },
+      "snooze": {
+        "disabled": false,
+        "label": "Snooze",
+        "latched": false,
+        "meta": "",
+        "snoozedUntil": null
+      },
+      "stop": {
+        "disabled": false,
+        "label": "Stopped watching",
+        "latched": false,
+        "meta": "Keeps your place at S03E05"
+      },
+      "wait": null
+    },
+    "season": 3,
+    "seasons": [
+      {
+        "label": "Season 1, all 8 watched",
+        "number": 1,
+        "segments": [
+          {
+            "flex": 28,
+            "kind": "w"
+          },
+          {
+            "flex": 32,
+            "kind": "w"
+          },
+          {
+            "flex": 30,
+            "kind": "w"
+          },
+          {
+            "flex": 31,
+            "kind": "w"
+          },
+          {
+            "flex": 26,
+            "kind": "w"
+          },
+          {
+            "flex": 31,
+            "kind": "w"
+          },
+          {
+            "flex": 21,
+            "kind": "w"
+          },
+          {
+            "flex": 48,
+            "kind": "w"
+          }
+        ],
+        "state": "Watched",
+        "tone": "done"
+      },
+      {
+        "label": "Season 2, done: 9 watched, 1 skipped",
+        "number": 2,
+        "segments": [
+          {
+            "flex": 30,
+            "kind": "w"
+          },
+          {
+            "flex": 31,
+            "kind": "w"
+          },
+          {
+            "flex": 27,
+            "kind": "nd"
+          },
+          {
+            "flex": 30,
+            "kind": "w"
+          },
+          {
+            "flex": 34,
+            "kind": "sk"
+          },
+          {
+            "flex": 67,
+            "kind": "w"
+          },
+          {
+            "flex": 36,
+            "kind": "w"
+          },
+          {
+            "flex": 33,
+            "kind": "w"
+          },
+          {
+            "flex": 40,
+            "kind": "w"
+          },
+          {
+            "flex": 41,
+            "kind": "w"
+          }
+        ],
+        "state": "Watched",
+        "tone": "done"
+      },
+      {
+        "label": "Season 3, 5 of 10 watched",
+        "number": 3,
+        "segments": [
+          {
+            "flex": 37,
+            "kind": "w"
+          },
+          {
+            "flex": 28,
+            "kind": "w"
+          },
+          {
+            "flex": 30,
+            "kind": "nd"
+          },
+          {
+            "flex": 34,
+            "kind": "w"
+          },
+          {
+            "flex": 35,
+            "kind": "w"
+          },
+          {
+            "flex": 34,
+            "kind": "nx"
+          },
+          {
+            "flex": 29,
+            "kind": ""
+          },
+          {
+            "flex": 40,
+            "kind": ""
+          },
+          {
+            "flex": 44,
+            "kind": ""
+          },
+          {
+            "flex": 44,
+            "kind": ""
+          }
+        ],
+        "state": "5 of 10",
+        "tone": "default"
+      },
+      {
+        "label": "Season 4, 10 episodes, not started",
+        "number": 4,
+        "segments": [
+          {
+            "flex": 34,
+            "kind": ""
+          },
+          {
+            "flex": 34,
+            "kind": ""
+          },
+          {
+            "flex": 34,
+            "kind": ""
+          },
+          {
+            "flex": 34,
+            "kind": ""
+          },
+          {
+            "flex": 34,
+            "kind": ""
+          },
+          {
+            "flex": 34,
+            "kind": ""
+          },
+          {
+            "flex": 34,
+            "kind": ""
+          },
+          {
+            "flex": 34,
+            "kind": ""
+          },
+          {
+            "flex": 34,
+            "kind": ""
+          },
+          {
+            "flex": 34,
+            "kind": ""
+          }
+        ],
+        "state": "Not started",
+        "tone": "default"
+      },
+      {
+        "label": "Season 5, 9 episodes, not started",
+        "number": 5,
+        "segments": [
+          {
+            "flex": 33,
+            "kind": ""
+          },
+          {
+            "flex": 34,
+            "kind": ""
+          },
+          {
+            "flex": 32,
+            "kind": ""
+          },
+          {
+            "flex": 35,
+            "kind": ""
+          },
+          {
+            "flex": 33,
+            "kind": ""
+          },
+          {
+            "flex": 34,
+            "kind": ""
+          },
+          {
+            "flex": 33,
+            "kind": ""
+          },
+          {
+            "flex": 32,
+            "kind": ""
+          },
+          {
+            "flex": 34,
+            "kind": ""
+          }
+        ],
+        "state": "Not started",
+        "tone": "default"
+      }
+    ],
+    "started": true,
+    "watchedCount": 22
+  },
+  "toast": {
+    "title": "Marked S03E05 Children · Just now · Watching again"
+  },
+  "undo": [
+    {
+      "episodes": [
+        {
+          "episodeNumber": 5,
+          "seasonNumber": 3
+        }
+      ],
+      "kind": "unmark-episodes"
+    },
+    {
+      "kind": "prefs",
+      "patch": {
+        "paused": "stop"
+      }
+    }
+  ]
+}

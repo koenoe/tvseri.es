@@ -11,6 +11,7 @@ import type {
   UpdateSeriesPrefs,
   WatchProvider,
   WatchSource,
+  WriteState,
 } from '@tvseri.es/schemas';
 
 import { apiFetch } from '@/lib/api/client';
@@ -142,6 +143,21 @@ export function fetchSeriesStatus(
     accessToken,
     params: { id: seriesId },
   });
+}
+
+/**
+ * The status with the series' state after a write (`?include=state`): where
+ * it sits, read by the API's own rules. `state` is absent from an API older
+ * than it.
+ */
+export function fetchSeriesStatusAndState(
+  accessToken: string,
+  seriesId: number,
+): Promise<SeriesStatus & Readonly<{ state?: WriteState }>> {
+  return apiFetch<SeriesStatus & Readonly<{ state?: WriteState }>>(
+    '/me/series/:id/status',
+    { accessToken, params: { id: seriesId }, query: { include: 'state' } },
+  );
 }
 
 export async function fetchLibraryIds(

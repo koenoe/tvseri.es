@@ -1,3 +1,4 @@
+import Artwork
 import CoreImage
 import SwiftUI
 import Synchronization
@@ -7,9 +8,10 @@ import UIKit
 /// image. A live `blur(radius:)` over art is a filter the render server runs
 /// again on every frame the layer moves (each scroll frame, each fold), and
 /// the art behind these panes never changes, so its blur needn't either.
-/// Bakes run off the main thread and land in one memory cache keyed by the
-/// picture, the recipe and the size in pixels, so a pose that comes back
-/// (folding shut, then open again) finds its bake waiting.
+/// Bakes run off the main thread and land in the pictures' own memory cache
+/// (Kingfisher's, through `ArtworkCache`), keyed by the picture, the recipe
+/// and the size in pixels, so a pose that comes back (folding shut, then
+/// open again) finds its bake waiting.
 nonisolated enum GlassBake {
     /// How a bake matches SwiftUI's `blur(radius:)`, fitted and held to it
     /// by the snapshot pairs (`GlassBakeSnapshotTests`): Core Image's sigma
@@ -24,13 +26,12 @@ nonisolated enum GlassBake {
         /// points, so the screen's 3× would cost nine times the memory for
         /// the same look.
         var scale: CGFloat = 1
+
         nonisolated enum Space: Hashable, Sendable {
             /// Core Image's default: linear light.
             case linear
             /// Gamma-encoded sRGB values, as Core Animation blurs them.
             case sRGB
-            /// No colour management at all.
-            case none
         }
     }
 
@@ -52,11 +53,16 @@ nonisolated enum GlassBake {
             width = Int((size.width * blur.scale).rounded())
             height = Int((size.height * blur.scale).rounded())
         }
+
+        /// The key in the pictures' memory cache (`ArtworkCache.storeMade`).
+        var cacheKey: String {
+            "glass|\(source)|\(recipe)|\(width)x\(height)|\(blur.sigmaPerPoint)|\(blur.space)|\(blur.scale)"
+        }
     }
 
     /// A bake already made, for a body to draw on its first frame.
     static func cached(_ key: Key) -> CGImage? {
-        store.cache.object(forKey: KeyBox(key))?.image
+        ArtworkCache.made(forKey: key.cacheKey)
     }
 
     /// The bake for `key`: cached, already running for another pane (the
@@ -68,7 +74,7 @@ nonisolated enum GlassBake {
             let task = Task<CGImage?, Never> {
                 let image = await make()
                 if let image {
-                    store.cache.setObject(ImageBox(image), forKey: KeyBox(key), cost: image.bytesPerRow * image.height)
+                    ArtworkCache.storeMade(image, forKey: key.cacheKey)
                 }
                 _ = GlassBake.running.withLock { $0.removeValue(forKey: key) }
                 return image
@@ -113,40 +119,23 @@ nonisolated enum GlassBake {
 
     private static func context(_ space: Blur.Space) -> CIContext {
         switch space {
-        case .linear: store.linear
-        case .sRGB: store.sRGB
-        case .none: store.plain
+        case .linear: linearContext.context
+        case .sRGB: sRGBContext.context
         }
     }
 
-    private static let store = Store()
+    // Static lets start on first use, so the app only ever makes the sRGB one.
+    private static let sRGBContext = ContextBox(CIContext(options: [.workingColorSpace: sRGB, .cacheIntermediates: false]))
+    private static let linearContext = ContextBox(CIContext(options: [.cacheIntermediates: false]))
 
-    /// CIContext and NSCache are thread-safe; Swift just can't see it.
-    private nonisolated final class Store: @unchecked Sendable {
-        let linear = CIContext(options: [.cacheIntermediates: false])
-        let sRGB = CIContext(options: [.workingColorSpace: GlassBake.sRGB, .cacheIntermediates: false])
-        let plain = CIContext(options: [.workingColorSpace: NSNull(), .cacheIntermediates: false])
-        /// A few screens of cards and a hero or two; bakes are small at 1×.
-        let cache: NSCache<KeyBox, ImageBox> = {
-            let cache = NSCache<KeyBox, ImageBox>()
-            cache.totalCostLimit = 48 * 1024 * 1024
-            return cache
-        }()
+    /// CIContext is thread-safe; Swift just can't see it.
+    private nonisolated final class ContextBox: @unchecked Sendable {
+        let context: CIContext
+        init(_ context: CIContext) { self.context = context }
     }
 
+    /// Bakes in progress, so panes asking at once share one.
     private static let running = Mutex<[Key: Task<CGImage?, Never>]>([:])
-
-    private nonisolated final class KeyBox: NSObject {
-        let key: Key
-        init(_ key: Key) { self.key = key }
-        override var hash: Int { key.hashValue }
-        override func isEqual(_ object: Any?) -> Bool { (object as? KeyBox)?.key == key }
-    }
-
-    private nonisolated final class ImageBox {
-        let image: CGImage
-        init(_ image: CGImage) { self.image = image }
-    }
 }
 
 extension EnvironmentValues {

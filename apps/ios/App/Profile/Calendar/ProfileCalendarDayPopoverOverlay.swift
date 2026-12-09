@@ -18,7 +18,6 @@ struct ProfileCalendarDayPopoverOverlay: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 26)
-        let cardSurface = Color(.sRGB, red: 31 / 255, green: 35 / 255, blue: 36 / 255, opacity: 0.94)
 
         GeometryReader { proxy in
             let container = proxy.frame(in: .global)
@@ -64,8 +63,7 @@ struct ProfileCalendarDayPopoverOverlay: View {
                         }
                     }
                     .frame(width: frame.width)
-                    .background(.ultraThinMaterial, in: shape)
-                    .background(cardSurface, in: shape)
+                    .background { CardLiquidGlassFill(cornerRadius: 26) }
                     .overlay {
                         shape.strokeBorder(.white.opacity(0.2), lineWidth: 0.5)
                             .allowsHitTesting(false)

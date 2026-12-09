@@ -176,6 +176,7 @@ struct SearchOverlay: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
             let endFrame = Self.keyboardFrame(from: note.userInfo, in: activeKeyWindow)
+            guard keyboardEndFrame != endFrame else { return }
             let duration = (note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double) ?? 0.25
             let animation: Animation? = (reduceMotion || duration <= 0) ? nil : .easeOut(duration: duration)
             withAnimation(animation) {
@@ -183,6 +184,7 @@ struct SearchOverlay: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { note in
+            guard keyboardEndFrame != .zero else { return }
             let duration = (note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double) ?? 0.25
             let animation: Animation? = (reduceMotion || duration <= 0) ? nil : .easeOut(duration: duration)
             withAnimation(animation) {
@@ -228,7 +230,6 @@ struct SearchOverlay: View {
             fieldBar
         }
         .frame(maxWidth: .infinity)
-        .background(.white, in: shape)
         .overlay(alignment: .top) {
             // Only draw the grabber when results/recent sit above the field so
             // it never collides with the single-row search pill.
@@ -242,7 +243,11 @@ struct SearchOverlay: View {
             }
         }
         .clipShape(shape)
-        .shadow(color: .black.opacity(0.32), radius: 24, y: 12)
+        .background {
+            shape
+                .fill(.white)
+                .shadow(color: .black.opacity(0.32), radius: 24, y: 12)
+        }
         .environment(\.colorScheme, .light)
     }
 

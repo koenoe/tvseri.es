@@ -6,12 +6,21 @@ import SwiftUI
 /// embedded `20×12` 53-stem sparklines and a `"More"` button opening `ProfileStatsYearsSheet`.
 struct ProfileStatsYearPicker: View {
     let selectedYear: Int
-    let isCurrentYear: Bool
+    let currentYear: Int
     let years: [ProfileStats.YearSummary]
     var onSelectYear: (Int) -> Void
     var onOpenMore: () -> Void
 
     @Environment(\.pose) private var pose
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var glideAnimation: Animation? {
+        reduceMotion ? nil : .spring(duration: 0.28, bounce: 0)
+    }
+
+    private var colorAnimation: Animation? {
+        reduceMotion ? nil : .easeOut(duration: 0.16)
+    }
 
     var body: some View {
         let maxDirectPills = pose == .closed ? 2 : 3
@@ -32,9 +41,10 @@ struct ProfileStatsYearPicker: View {
                             GlyphIcon(glyph: .chevronDown15, size: 12)
                                 .accessibilityHidden(true)
                         }
-                        .foregroundStyle(.white.opacity(0.6))
+                        .foregroundStyle(.white.opacity(0.85))
                         .padding(.horizontal, Spacing.s12)
                         .frame(height: 34)
+                        .background(.white.opacity(0.05), in: .capsule)
                         .overlay {
                             Capsule().strokeBorder(.white.opacity(0.18), lineWidth: 1)
                         }
@@ -45,11 +55,19 @@ struct ProfileStatsYearPicker: View {
                     .buttonStyle(.plain)
                 }
             }
+            .glidingPillFill(
+                selection: selectedYear,
+                shape: Capsule(),
+                fill: .white,
+                animation: glideAnimation
+            )
+            .animation(colorAnimation, value: selectedYear)
             .padding(.vertical, Spacing.s4)
             .padding(.horizontal, Spacing.page)
         }
         .scrollIndicators(.hidden)
         .padding(.horizontal, -Spacing.page)
+        .sensoryFeedback(.selection, trigger: selectedYear)
     }
 
     private func resolvedVisibleYears(limit: Int) -> [ProfileStats.YearSummary] {
@@ -67,7 +85,7 @@ struct ProfileStatsYearPicker: View {
 
     private func yearPill(_ summary: ProfileStats.YearSummary) -> some View {
         let active = summary.year == selectedYear
-        let label = summary.year == selectedYear && isCurrentYear
+        let label = summary.year == currentYear
             ? "\(String(summary.year)) so far"
             : String(summary.year)
 
@@ -75,7 +93,8 @@ struct ProfileStatsYearPicker: View {
             onSelectYear(summary.year)
         } label: {
             HStack(spacing: Spacing.s6) {
-                sparkline(values: summary.weeklyCounts, color: active ? Color.ink : .white)
+                sparkline(values: summary.weeklyCounts)
+                    .colorMultiply(active ? Color.ink : .white)
                     .frame(width: 20, height: 12)
 
                 Text(label)
@@ -87,20 +106,19 @@ struct ProfileStatsYearPicker: View {
             .foregroundStyle(active ? Color.ink : .white.opacity(0.6))
             .padding(.horizontal, 10)
             .frame(height: 34)
-            .background(active ? Color.white : .clear, in: .capsule)
             .overlay {
-                if !active {
-                    Capsule().strokeBorder(.white.opacity(0.18), lineWidth: 1)
-                }
+                Capsule().strokeBorder(.white.opacity(0.18), lineWidth: 1)
             }
+            .glidingPillTarget(id: summary.year)
             .frame(minHeight: 44)
             .contentShape(.capsule)
             .padding(.vertical, -Spacing.s4)
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(active ? .isSelected : [])
     }
 
-    private func sparkline(values: [Int], color: Color) -> some View {
+    private func sparkline(values: [Int]) -> some View {
         let counts = normalized53(values)
         let peak = max(1, counts.max() ?? 1)
         return Canvas { context, size in
@@ -115,7 +133,7 @@ struct ProfileStatsYearPicker: View {
                     width: barWidth,
                     height: height
                 )
-                context.fill(Path(rect), with: .color(color.opacity(0.6)))
+                context.fill(Path(rect), with: .color(.white.opacity(0.6)))
             }
         }
         .accessibilityHidden(true)

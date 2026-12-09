@@ -12,18 +12,37 @@ struct MoreCircleButton: View {
     var accessibilityLabel: String = "More actions"
     let action: (CGRect) -> Void
 
-    @State private var frame: CGRect = .zero
+    @Environment(\.pose) private var pose
+    @State private var frameBox = MoreButtonFrameBox()
 
     var body: some View {
         Button {
-            action(frame)
+            action(frameBox.rect)
         } label: {
             Image(systemName: "ellipsis")
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(.white)
         }
         .buttonStyle(.glassCircle(diameter, roomy: false))
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
+        .modifier(WideMoreFrameObserver(enabled: pose == .wide, box: frameBox))
         .accessibilityLabel(accessibilityLabel)
+    }
+}
+
+@MainActor
+private final class MoreButtonFrameBox {
+    var rect: CGRect = .zero
+}
+
+private struct WideMoreFrameObserver: ViewModifier {
+    let enabled: Bool
+    let box: MoreButtonFrameBox
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { box.rect = $0 }
+        } else {
+            content
+        }
     }
 }

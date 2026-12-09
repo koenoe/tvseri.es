@@ -44,6 +44,7 @@ struct ProfileFavouritesSection: View {
                         favouriteSlice(slice, index: index, isSuggestion: false)
                     }
                 }
+                .sensoryFeedback(.selection, trigger: openIndex)
             } else if isOwner {
                 VStack(spacing: Spacing.s8) {
                     introSlice
@@ -51,6 +52,7 @@ struct ProfileFavouritesSection: View {
                         favouriteSlice(slice, index: offset + 1, isSuggestion: true)
                     }
                 }
+                .sensoryFeedback(.selection, trigger: openIndex)
             } else {
                 ProfileEmptyState(
                     glyph: .heart16,
@@ -117,7 +119,8 @@ struct ProfileFavouritesSection: View {
             .frame(maxWidth: .infinity)
             .frame(height: isOpen ? 220 : 56)
             .clipShape(shape)
-            .overlay { shape.strokeBorder(.white.opacity(0.1), lineWidth: 1) }
+            .contentShape(shape)
+            .overlay { shape.strokeBorder(.white.opacity(0.1), lineWidth: 1).allowsHitTesting(false) }
         }
         .buttonStyle(.plain)
     }
@@ -148,6 +151,7 @@ struct ProfileFavouritesSection: View {
                         }
                     } label: {
                         sliceVisual(slice, isOpen: false, isSuggestion: isSuggestion)
+                            .contentShape(shape)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Show \(slice.title)")
@@ -198,8 +202,10 @@ struct ProfileFavouritesSection: View {
                 .padding(.top, 44)
             }
         }
+        .frame(maxWidth: .infinity)
         .frame(height: isOpen ? 300 : 56)
         .clipShape(shape)
+        .contentShape(shape)
         .overlay {
             shape.strokeBorder(.white.opacity(isSuggestion ? 0.06 : 0.1), lineWidth: 1)
                 .allowsHitTesting(false)
@@ -207,26 +213,27 @@ struct ProfileFavouritesSection: View {
     }
 
     private func sliceVisual(_ slice: ProfileOverview.FavouriteSlice, isOpen: Bool, isSuggestion: Bool) -> some View {
-        GeometryReader { proxy in
-            let width = proxy.size.width
-
-            ZStack(alignment: .bottomLeading) {
-                ZStack {
+        Color(.groundDeep)
+            .overlay {
+                Group {
                     if !slice.backdrop.isEmpty {
                         Picture(slice.backdrop, .hero, slot: .card)
+                            .scaledToFill()
                     } else {
                         Color(ink: slice.backdropColor)
                     }
                 }
-                .frame(width: width, height: 300)
-                .saturation(isSuggestion ? 0.5 : 0.75)
+                .modifier(SuggestionDesaturate(active: isSuggestion))
                 .overlay {
                     Color.black.opacity(isSuggestion ? (isOpen ? 0.28 : 0.68) : (isOpen ? 0.2 : 0.5))
                 }
                 .overlay { featureShade }
-                .frame(width: width, height: isOpen ? 300 : 56)
-                .clipped()
-
+                .allowsHitTesting(false)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: isOpen ? 300 : 56)
+            .clipped()
+            .overlay(alignment: .bottomLeading) {
                 if isOpen {
                     VStack(alignment: .leading, spacing: 18) {
                         TitleArt(
@@ -250,8 +257,6 @@ struct ProfileFavouritesSection: View {
                     .padding(.bottom, isSuggestion ? 64 : Spacing.s16)
                 }
             }
-        }
-        .background(Color(.groundDeep))
     }
 
     private var featureShade: some View {
@@ -323,6 +328,18 @@ struct ProfileFavouritesSection: View {
                 }
                 toast.show("Couldn’t update favourites.", isError: true)
             }
+        }
+    }
+}
+
+private struct SuggestionDesaturate: ViewModifier {
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        if active {
+            content.saturation(0.5)
+        } else {
+            content
         }
     }
 }

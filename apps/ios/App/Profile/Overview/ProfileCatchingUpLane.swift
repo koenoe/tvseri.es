@@ -60,7 +60,7 @@ struct ProfileCatchingUpLane: View {
             NavigationLink(value: route) {
                 Picture(item.poster, .poster, radius: 8, title: item.title)
                     .frame(width: 72, height: 108)
-                    .shadow(color: .black.opacity(0.65), radius: 10, y: 4)
+                    .posterDropShadow(cornerRadius: 8, opacity: 0.65, radius: 10, y: 4)
             }
             .buttonStyle(TileButton())
             .seriesZoomSource(route)

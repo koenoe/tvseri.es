@@ -100,10 +100,14 @@ struct ProfileStoreTests {
         #expect(session.library?.isOwner == true)
         let lastQuery = requestedQueries.withLock { $0.last ?? "" }
         #expect(lastQuery.contains("shelf=watching"))
-        #expect(lastQuery.contains("filter=waiting-to-binge"))
+        #expect(lastQuery.contains("filter=waiting"))
         #expect(lastQuery.contains("sort=az"))
         #expect(lastQuery.contains("q=bear"))
         #expect(lastQuery.contains("from=B"))
+        #expect(ProfileLibrary.WatchingFilter.waitingToBinge.rawValue == "waiting")
+        #expect(ProfileLibrary.WatchingFilter.snoozed.rawValue == "snoozed")
+        #expect(try JSONDecoder().decode(ProfileLibrary.WatchingFilter.self, from: Data(#""waiting""#.utf8)) == .waitingToBinge)
+        #expect(try JSONDecoder().decode(ProfileLibrary.WatchingFilter.self, from: Data(#""snoozed""#.utf8)) == .snoozed)
 
         let bulk = await session.applyBulk(action: .favouritesAdd, seriesIds: [990001], model: model)
         #expect(bulk?.updatedCount == 1)
@@ -152,5 +156,93 @@ struct ProfileStoreTests {
         await model.endSession()
         #expect(model.profileStore.followState(for: "juno") == nil)
         #expect(model.profileStore.liveWatchesOn == nil)
+    }
+
+    @Test func profileSessionTracksCurrentYearAndIgnoresStaleLibraryAndStatsResponses() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let model = h.model()
+
+        let baseLibraryObj = try #require(
+            JSONSerialization.jsonObject(with: Contract.data("app/profile-library/owner.json")) as? [String: Any]
+        )
+        var watchlistObj = baseLibraryObj
+        watchlistObj["shelf"] = "watchlist"
+        watchlistObj["title"] = "Watchlist"
+        let watchingData = try JSONSerialization.data(withJSONObject: baseLibraryObj)
+        let watchlistData = try JSONSerialization.data(withJSONObject: watchlistObj)
+
+        let baseStatsObj = try #require(
+            JSONSerialization.jsonObject(with: Contract.data("app/profile-stats/year.json")) as? [String: Any]
+        )
+        var stats2026Obj = baseStatsObj
+        stats2026Obj["year"] = 2026
+        stats2026Obj["isCurrentYear"] = true
+        var stats2025Obj = baseStatsObj
+        stats2025Obj["year"] = 2025
+        stats2025Obj["isCurrentYear"] = false
+        let stats2026Data = try JSONSerialization.data(withJSONObject: stats2026Obj)
+        let stats2025Data = try JSONSerialization.data(withJSONObject: stats2025Obj)
+
+        let libraryGate = ManualGate()
+        let statsGate = ManualGate()
+        let gatedFirstLibrary = Mutex(false)
+
+        await h.server.onAPIPath { path in
+            if path == "/api/app/u/alex/library" {
+                let shouldGate = gatedFirstLibrary.withLock { already -> Bool in
+                    if already { return false }
+                    already = true
+                    return true
+                }
+                if shouldGate {
+                    await libraryGate.wait()
+                }
+            } else if path == "/api/app/u/lena/stats/2025" {
+                await statsGate.wait()
+            }
+        }
+
+        await h.server.answerAPI { request in
+            let path = request.url?.path()
+            let query = request.url?.query() ?? ""
+            if path == "/api/app/u/alex/library" {
+                return query.contains("shelf=watchlist")
+                    ? (200, [:], watchlistData)
+                    : (200, [:], watchingData)
+            }
+            if path == "/api/app/u/lena/stats/2025" {
+                return (200, [:], stats2025Data)
+            }
+            if path == "/api/app/u/lena/stats/2026" {
+                return (200, [:], stats2026Data)
+            }
+            return (404, [:], Data())
+        }
+
+        let session = ProfileSession(username: "alex", region: "GB", currentYear: 2024)
+        async let slowLibrary: Void = session.loadLibrary(model: model, shelf: .watching)
+        await libraryGate.waitUntilEntered()
+        session.libraryShelf = .watchlist
+        await session.selectShelf(.watchlist, model: model)
+        await libraryGate.release()
+        await slowLibrary
+
+        // Stale `.watching` response landing later must not overwrite newer `.watchlist`.
+        #expect(session.library?.shelf == .watchlist)
+        #expect(session.libraryShelf == .watchlist)
+
+        let statsSession = ProfileSession(username: "lena", region: "GB", currentYear: 2024)
+        async let slowStats: Void = statsSession.loadStats(year: 2025, model: model)
+        await statsGate.waitUntilEntered()
+        statsSession.selectedStatsYear = 2026
+        await statsSession.loadStats(year: 2026, model: model)
+        await statsGate.release()
+        await slowStats
+
+        // Stale 2025 response landing later must not overwrite 2026, and currentYear updates to 2026.
+        #expect(statsSession.stats?.year == 2026)
+        #expect(statsSession.selectedStatsYear == 2026)
+        #expect(statsSession.currentYear == 2026)
     }
 }

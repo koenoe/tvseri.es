@@ -1,14 +1,13 @@
 import SwiftUI
 
-/// Web `CircleButton` (`controls.css`, `ToggleEye`, `WatchlistAdd`, PickOne):
-/// `32 pt` (with `44 × 44` hit target) or `44 pt` outlined circle (`2 pt`
-/// `.white.opacity(0.20)` off → `.white` + solid glyph when active).
+/// Web `CircleButton` (`ToggleEye`, `WatchlistAdd`, PickOne): uses our shared
+/// `.glassCircle(size, roomy:)` Liquid Glass button when resting, and a solid
+/// white active circle (`.ink` glyph) inside a `44 pt` hit target when latched.
 struct CircleActionButton: View {
     let glyph: Glyph
     var activeGlyph: Glyph? = nil
     var isActive = false
     var size: CGFloat = 32
-    var darkGlassFill = false
     var isDisabled = false
     let accessibilityLabel: String
     let action: () -> Void
@@ -18,29 +17,46 @@ struct CircleActionButton: View {
     var body: some View {
         let iconSize: CGFloat = size >= 44 ? 18 : 16
         let displayGlyph = (isActive ? activeGlyph : nil) ?? glyph
-        let hitSize = max(44, size)
 
-        Button(action: action) {
-            ZStack {
-                if darkGlassFill {
-                    Circle()
-                        .fill(Color(.sRGB, red: 15 / 255, green: 20 / 255, blue: 20 / 255, opacity: 0.6))
+        Group {
+            if isActive {
+                Button(action: action) {
+                    GlyphIcon(glyph: displayGlyph, size: iconSize)
+                        .foregroundStyle(Color.ink)
                 }
-                Circle()
-                    .strokeBorder(.white.opacity(isActive ? 1 : 0.2), lineWidth: 2)
-                GlyphIcon(glyph: displayGlyph, size: iconSize)
-                    .foregroundStyle(.white.opacity(isActive ? 1 : 0.8))
+                .buttonStyle(ActiveCircleStyle(diameter: size, roomy: size >= 44))
+            } else {
+                Button(action: action) {
+                    GlyphIcon(glyph: displayGlyph, size: iconSize)
+                        .foregroundStyle(.white)
+                }
+                .buttonStyle(.glassCircle(size, roomy: size >= 44))
             }
-            .frame(width: size, height: size)
-            .frame(width: hitSize, height: hitSize)
-            .contentShape(.circle)
         }
-        .buttonStyle(.plain)
         .disabled(isDisabled)
-        .opacity(isDisabled ? 0.35 : 1)
-        .frame(width: size, height: size)
         .sensoryFeedback(.selection, trigger: isActive)
         .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: isActive)
         .accessibilityLabel(accessibilityLabel)
+    }
+}
+
+private struct ActiveCircleStyle: ButtonStyle {
+    let diameter: CGFloat
+    let roomy: Bool
+
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        let reach = max(0, (44 - diameter) / 2)
+        configuration.label
+            .frame(width: diameter, height: diameter)
+            .background(.white.opacity(configuration.isPressed ? 0.88 : 1), in: .circle)
+            .opacity(isEnabled ? 1 : 0.35)
+            .padding(reach)
+            .contentShape(.rect)
+            .padding(roomy ? 0 : -reach)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
+            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
     }
 }

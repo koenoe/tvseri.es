@@ -74,7 +74,7 @@ struct ProfileAlmostDoneLane: View {
                     HStack(alignment: .center, spacing: Spacing.s16) {
                         Picture(item.poster, .poster, radius: 6, title: item.title)
                             .frame(width: 48, height: 72)
-                            .shadow(color: .black.opacity(0.6), radius: 8, y: 4)
+                            .posterDropShadow(cornerRadius: 6, opacity: 0.6, radius: 8, y: 4)
 
                         VStack(alignment: .leading, spacing: 10) {
                             HStack(alignment: .firstTextBaseline, spacing: 10) {

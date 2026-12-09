@@ -35,7 +35,7 @@ struct ProfileVisitorWatchlistSection: View {
                         ForEach(Array(posters.enumerated()), id: \.element.id) { index, poster in
                             Picture(poster.poster, .poster, radius: 8, title: poster.title)
                                 .frame(width: 72, height: 108)
-                                .shadow(color: .black.opacity(0.6), radius: 8, x: -6)
+                                .posterDropShadow(cornerRadius: 8, opacity: 0.6, radius: 8, x: -6, y: 0)
                                 .zIndex(Double(index + 1))
                         }
                     }

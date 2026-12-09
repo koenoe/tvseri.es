@@ -67,7 +67,7 @@ struct ProfileStatsNewOrBackSection: View {
                             RoundedRectangle(cornerRadius: 6)
                                 .strokeBorder(.white.opacity(0.14), lineWidth: 1)
                         }
-                        .shadow(color: .black.opacity(0.55), radius: 8, x: -6)
+                        .posterDropShadow(cornerRadius: 6, opacity: 0.55, radius: 8, x: -6, y: 0)
                         .zIndex(Double(4 - index))
                 }
             }

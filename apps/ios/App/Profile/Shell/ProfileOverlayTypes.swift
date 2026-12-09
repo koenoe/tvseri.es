@@ -7,6 +7,10 @@ enum ProfileOverlay: Identifiable, Equatable {
     case history(ProfileHistoryTarget)
     case social(ProfileSocialKind)
     case calendarDay(ProfileCalendarDayTarget)
+    case libraryStatus
+    case historyCameFrom
+    case historyJump
+    case statsYears
 
     var id: String {
         switch self {
@@ -14,6 +18,10 @@ enum ProfileOverlay: Identifiable, Equatable {
         case let .history(target): "history-\(target.id.uuidString)"
         case let .social(kind): "social-\(kind.rawValue)"
         case let .calendarDay(target): "calendar-\(target.date)"
+        case .libraryStatus: "library-status"
+        case .historyCameFrom: "history-came-from"
+        case .historyJump: "history-jump"
+        case .statsYears: "stats-years"
         }
     }
 }

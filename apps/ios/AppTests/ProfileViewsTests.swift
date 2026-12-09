@@ -196,7 +196,7 @@ extension WindowSuites {
                         .padding(.horizontal, Spacing.s16)
                         .padding(.bottom, Spacing.s16)
                     } background: { _, _ in
-                        Color(.groundDeep)
+                        CardLiquidGlassFill()
                     }
                 }
                 .seriesNavigation()

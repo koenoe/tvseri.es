@@ -173,7 +173,6 @@ struct ProfileGetStartedCard: View {
                         }
 
                         Text(service.name)
-                            .kitFont(.caption, weight: .medium)
                             .lineLimit(1)
 
                         if active {
@@ -181,20 +180,8 @@ struct ProfileGetStartedCard: View {
                                 .accessibilityHidden(true)
                         }
                     }
-                    .foregroundStyle(.white.opacity(active ? 1 : 0.8))
-                    .padding(.leading, Spacing.s6)
-                    .padding(.trailing, Spacing.s12)
-                    .frame(height: 32)
-                    .background(active ? .white.opacity(0.08) : .clear, in: .capsule)
-                    .overlay {
-                        Capsule()
-                            .strokeBorder(.white.opacity(active ? 1 : 0.2), lineWidth: 2)
-                    }
-                    .frame(minHeight: 44)
-                    .contentShape(.rect)
-                    .padding(.vertical, -Spacing.s6)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.borderedCapsule(.xs, leadingIcon: true, active: active))
                 .disabled(session.isSavingProviders)
                 .sensoryFeedback(.selection, trigger: active)
             }

@@ -11,13 +11,13 @@ struct ProfileVisitorMatchCard: View {
     let match: ProfileOverview.Match
     let username: String
     let toast: ToastCenter
+    var onOpenProofSeries: (SeriesRoute) -> Void = { _ in }
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
 
     @State private var toggledWatchlist: [Int: Bool] = [:]
     @State private var busyIDs: Set<Int> = []
-    @State private var proofRoute: SeriesRoute?
 
     var body: some View {
         let activeLevel = match.notEnough ? nil : match.level
@@ -72,13 +72,13 @@ struct ProfileVisitorMatchCard: View {
                 )
             }
             .clipShape(shape)
-        }
-        .shadow(
-            color: isSuper ? theme.color.opacity(0.5) : .clear,
-            radius: isSuper ? 18 : 0
-        )
-        .navigationDestination(item: $proofRoute) { route in
-            SeriesScreen(id: route.id)
+            .background {
+                if isSuper {
+                    shape
+                        .fill(Color(.ground))
+                        .shadow(color: theme.color.opacity(0.5), radius: 18)
+                }
+            }
         }
     }
 
@@ -110,7 +110,7 @@ struct ProfileVisitorMatchCard: View {
                       let id = Int(idString) else {
                     return .systemAction
                 }
-                proofRoute = SeriesRoute(id: id, source: "profile-match-proof")
+                onOpenProofSeries(SeriesRoute(id: id, source: "profile-match-proof"))
                 return .handled
             })
     }
@@ -162,7 +162,7 @@ struct ProfileVisitorMatchCard: View {
                         NavigationLink(value: route) {
                             Picture(pick.poster, .poster, radius: 8, title: pick.title)
                                 .aspectRatio(2 / 3, contentMode: .fit)
-                                .shadow(color: .black.opacity(0.8), radius: 10, y: 4)
+                                .posterDropShadow(cornerRadius: 8, opacity: 0.8, radius: 10, y: 4)
                         }
                         .buttonStyle(TileButton())
                         .seriesZoomSource(route)
@@ -172,7 +172,6 @@ struct ProfileVisitorMatchCard: View {
                             activeGlyph: .check16,
                             isActive: onWatchlist,
                             size: 32,
-                            darkGlassFill: true,
                             isDisabled: busyIDs.contains(pick.seriesId),
                             accessibilityLabel: onWatchlist
                                 ? "Remove \(pick.title) from watchlist"

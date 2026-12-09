@@ -45,16 +45,16 @@ struct ProfileHistoryRowCard: View {
         ZStack {
             Self.surfaceColor
 
-            GeometryReader { proxy in
-                Picture(row.poster, .poster, radius: 0, title: row.title)
-                    .aspectRatio(contentMode: .fill)
-                    .frame(width: proxy.size.width, height: proxy.size.height)
-                    .saturation(1.3)
-                    .blur(radius: 26)
-                    .opacity(0.45)
+            if !row.poster.isEmpty {
+                Picture(row.poster, .ambient)
+                    .opacity(0.65)
                     .clipped()
+                    .allowsHitTesting(false)
+            } else {
+                Color(ink: row.backdropColor)
+                    .opacity(0.35)
+                    .allowsHitTesting(false)
             }
-            .allowsHitTesting(false)
 
             LinearGradient(
                 stops: [
@@ -260,11 +260,7 @@ struct ProfileHistoryRowCard: View {
     private func posterArt(radius: CGFloat, width: CGFloat, height: CGFloat) -> some View {
         Picture(row.poster, .poster, radius: radius, title: row.title)
             .frame(width: width, height: height)
-            .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
-            .overlay {
-                RoundedRectangle(cornerRadius: radius)
-                    .strokeBorder(.white.opacity(0.1), lineWidth: 1)
-            }
+            .posterDropShadow(cornerRadius: radius, opacity: 0.35, radius: 10, y: 4)
     }
 
     @ViewBuilder
@@ -279,7 +275,6 @@ struct ProfileHistoryRowCard: View {
                 activeGlyph: .check16,
                 isActive: onWatchlist,
                 size: 32,
-                darkGlassFill: true,
                 isDisabled: isWatchlistBusy,
                 accessibilityLabel: onWatchlist
                     ? "Remove \(row.title) from watchlist"

@@ -1,6 +1,16 @@
 import Foundation
 import Observation
 
+/// Profile sub-destinations used to lazily hydrate cached disk payloads.
+public enum ProfileSection: String, Sendable {
+    case overview
+    case calendar
+    case library
+    case history
+    case circle
+    case stats
+}
+
 /// Per-profile window/route state across Overview, Calendar, Library, History,
 /// Circle, and Stats. Hydrates synchronously from disk snapshots before the
 /// first frame renders, and isolates query/filter state per window for Duo.
@@ -58,6 +68,7 @@ public final class ProfileSession {
     public var historyMonth: String?
 
     // Stats active year
+    public private(set) var currentYear: Int
     public var selectedStatsYear: Int
 
     // Mutation busy flags
@@ -65,6 +76,8 @@ public final class ProfileSession {
     public private(set) var isApplyingBulk = false
     public private(set) var isSavingProviders = false
     @ObservationIgnored private var seenMutationGeneration = 0
+    @ObservationIgnored private var libraryRequestID = 0
+    @ObservationIgnored private var statsRequestID = 0
 
     public init(
         username: String,
@@ -73,33 +86,52 @@ public final class ProfileSession {
     ) {
         self.username = username.trimmingCharacters(in: CharacterSet(charactersIn: "@ ")).lowercased()
         self.region = region.uppercased()
+        self.currentYear = currentYear
         self.selectedStatsYear = currentYear
     }
 
     // MARK: - Synchronous Frame-0 Hydration
 
     public func hydrateCached(model: AppModel) {
+        for section in [ProfileSection.overview, .library, .calendar, .history, .circle, .stats] {
+            hydrateSection(section, model: model)
+        }
+    }
+
+    public func hydrateSection(_ section: ProfileSection, model: AppModel) {
         if overview == nil, let cached = model.stored(.profileOverview(username: username, region: region)) {
             overview = cached
             if activeLedger == nil {
                 activeLedger = cached.owner?.seasonLedger.active
             }
         }
-        if library == nil, let cached = model.stored(.profileLibrary(username: username)) {
-            library = cached
-            syncLibraryQuery(from: cached)
-        }
-        if calendar == nil, let cached = model.stored(.profileCalendar(username: username)) {
-            applyCalendar(cached)
-        }
-        if history == nil, let cached = model.stored(.profileHistory(username: username)) {
-            history = cached
-        }
-        if circle == nil, let cached = model.stored(.profileCircle(username: username)) {
-            circle = cached
-        }
-        if stats == nil, let cached = model.stored(.profileStats(username: username, year: selectedStatsYear)) {
-            stats = cached
+        switch section {
+        case .overview:
+            break
+        case .library:
+            if library == nil, let cached = model.stored(.profileLibrary(username: username)) {
+                library = cached
+                syncLibraryQuery(from: cached)
+            }
+        case .calendar:
+            if calendar == nil, let cached = model.stored(.profileCalendar(username: username)) {
+                applyCalendar(cached)
+            }
+        case .history:
+            if history == nil, let cached = model.stored(.profileHistory(username: username)) {
+                history = cached
+            }
+        case .circle:
+            if circle == nil, let cached = model.stored(.profileCircle(username: username)) {
+                circle = cached
+            }
+        case .stats:
+            if stats == nil, let cached = model.stored(.profileStats(username: username, year: selectedStatsYear)) {
+                stats = cached
+                if cached.isCurrentYear {
+                    currentYear = cached.year
+                }
+            }
         }
     }
 
@@ -257,8 +289,10 @@ public final class ProfileSession {
         if let shelf { libraryShelf = shelf }
         if clearFilter {
             libraryFilter = nil
+            if sort == nil { librarySort = nil }
         } else if let filter {
             libraryFilter = filter
+            if sort == nil { librarySort = nil }
         } else if shelf != nil {
             libraryFilter = nil
         }
@@ -281,17 +315,26 @@ public final class ProfileSession {
         libraryBeforeCount = 0
 
         let screen = currentLibraryScreen(cursor: nil, before: nil)
-        if library == nil, let cached = model.stored(screen) {
+        if library == nil || library?.shelf != libraryShelf || library?.filter != libraryFilter,
+           let cached = model.stored(screen) {
             library = cached
         }
+        libraryRequestID += 1
+        let requestID = libraryRequestID
         loadingLibrary = true
         libraryError = nil
-        defer { loadingLibrary = false }
+        defer {
+            if requestID == libraryRequestID {
+                loadingLibrary = false
+            }
+        }
         do throws(LoadError) {
             let page = try await model.load(screen)
+            guard requestID == libraryRequestID else { return }
             library = page
             syncLibraryQuery(from: page)
         } catch {
+            guard requestID == libraryRequestID else { return }
             if library == nil {
                 libraryError = error
             }
@@ -526,16 +569,31 @@ public final class ProfileSession {
         let screen = Screen<ProfileStats>.profileStats(username: username, year: targetYear)
         if stats?.year != targetYear, let cached = model.stored(screen) {
             stats = cached
+            if cached.isCurrentYear {
+                currentYear = cached.year
+            }
         }
         if !force, stats?.year == targetYear, seenMutationGeneration == model.profileStore.mutationGeneration {
             return
         }
+        statsRequestID += 1
+        let requestID = statsRequestID
         loadingStats = true
         statsError = nil
-        defer { loadingStats = false }
+        defer {
+            if requestID == statsRequestID {
+                loadingStats = false
+            }
+        }
         do throws(LoadError) {
-            stats = try await model.load(screen)
+            let fresh = try await model.load(screen)
+            guard requestID == statsRequestID else { return }
+            stats = fresh
+            if fresh.isCurrentYear {
+                currentYear = fresh.year
+            }
         } catch {
+            guard requestID == statsRequestID else { return }
             if stats == nil || stats?.year != targetYear {
                 statsError = error
             }

@@ -86,7 +86,11 @@ struct UpNextCardView: View {
         }
         .frame(maxWidth: .infinity)
         .frame(minHeight: cardHeight, idealHeight: cardHeight, maxHeight: stretchToRow ? .infinity : cardHeight)
-        .shadow(color: .black.opacity(0.18), radius: 14, y: 6)
+        .background {
+            shape
+                .fill(Color(.groundDeep))
+                .shadow(color: .black.opacity(0.18), radius: 14, y: 6)
+        }
     }
 
     private var ownerFactsRow: some View {
@@ -210,6 +214,20 @@ struct UpNextCardView: View {
         }
     }
 
+    private func ambientBackdrop(size: CGSize) -> some View {
+        let sourceURL = !item.backdrop.isEmpty ? item.backdrop : item.poster
+        return ZStack {
+            if !sourceURL.isEmpty {
+                Picture(sourceURL, .ambient)
+            } else {
+                Color(ink: item.backdropColor)
+            }
+        }
+        .frame(width: size.width, height: size.height)
+        .clipped()
+        .overlay(Color.ink.opacity(0.25))
+    }
+
     private func frostedGlass<S: InsettableShape>(
         shape: S,
         tintOpacity: Double,
@@ -217,8 +235,7 @@ struct UpNextCardView: View {
     ) -> some View {
         GeometryReader { proxy in
             let local = proxy.frame(in: .named(Self.cardGlassSpace))
-            backdrop(size: cardSize)
-                .blur(radius: 12)
+            ambientBackdrop(size: cardSize)
                 .offset(x: -local.minX, y: -local.minY)
         }
         .overlay(shape.fill(.white.opacity(tintOpacity)))

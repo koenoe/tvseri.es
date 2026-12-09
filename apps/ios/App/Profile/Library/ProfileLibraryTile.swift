@@ -5,7 +5,7 @@ import SwiftUI
 /// Web `LibraryTile` (`TileBody.tsx` + `TileOverlays.tsx` + `PosterCaption`):
 /// `2:3` poster with bottom 40% scrim + `ProgressTrack`, owner heart / `MoreCircleButton`,
 /// visitor `RelationPill(.tile)` + `CircleActionButton(.plus16)`, select-mode check ring,
-/// truncated title, `BadgePill(.code)`, and right-aligned leading fact.
+/// truncated title, `BadgePill(.code)`, and left-aligned single fact or trailing fact beside `BadgePill`.
 struct ProfileLibraryTile: View {
     let tile: ProfileLibrary.Tile
     let isOwner: Bool
@@ -33,7 +33,13 @@ struct ProfileLibraryTile: View {
                     Button(action: onToggleSelect) {
                         posterView
                             .scaleEffect(isSelected ? 0.96 : 1)
-                            .brightness(isSelected ? 0 : -0.14)
+                            .overlay {
+                                if !isSelected {
+                                    RoundedRectangle(cornerRadius: 10)
+                                        .fill(.black.opacity(0.14))
+                                        .allowsHitTesting(false)
+                                }
+                            }
                             .overlay {
                                 if isSelected {
                                     RoundedRectangle(cornerRadius: 10)
@@ -81,7 +87,6 @@ struct ProfileLibraryTile: View {
                             activeGlyph: .check16,
                             isActive: relation.onWatchlist,
                             size: 32,
-                            darkGlassFill: true,
                             accessibilityLabel: relation.onWatchlist
                                 ? "Remove \(tile.title) from watchlist"
                                 : "Add \(tile.title) to watchlist"
@@ -112,15 +117,14 @@ struct ProfileLibraryTile: View {
                 .aspectRatio(2 / 3, contentMode: .fit)
 
             if let line = tile.line {
-                GeometryReader { proxy in
-                    LinearGradient(
-                        colors: [.clear, Color(.sRGB, red: 15 / 255, green: 20 / 255, blue: 20 / 255, opacity: 0.85)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    .frame(height: proxy.size.height * 0.4)
-                    .frame(maxHeight: .infinity, alignment: .bottom)
-                }
+                LinearGradient(
+                    stops: [
+                        .init(color: .clear, location: 0.6),
+                        .init(color: Color(.sRGB, red: 15 / 255, green: 20 / 255, blue: 20 / 255, opacity: 0.85), location: 1),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
                 .allowsHitTesting(false)
 
                 ProgressTrack(aired: line.aired, airing: tile.airing, watched: line.watched)
@@ -144,10 +148,6 @@ struct ProfileLibraryTile: View {
             }
         }
         .clipShape(shape)
-        .overlay {
-            shape.strokeBorder(.white.opacity(0.1), lineWidth: 1)
-                .allowsHitTesting(false)
-        }
     }
 
     private var heartBadge: some View {
@@ -188,12 +188,14 @@ struct ProfileLibraryTile: View {
                 .foregroundStyle(.white)
                 .lineLimit(1)
 
-            if hasCode || fact != nil {
+            if hasCode, fact != nil {
                 ViewThatFits(in: .horizontal) {
                     metaLine(fact: fact, useNarrowText: false, iconOnly: false)
                     if let fact {
                         metaLine(fact: fact, useNarrowText: true, iconOnly: false)
-                        metaLine(fact: fact, useNarrowText: true, iconOnly: true)
+                        if glyph(for: fact.kind) != nil {
+                            metaLine(fact: fact, useNarrowText: true, iconOnly: true)
+                        }
                     }
                     if let code = tile.code, !code.isEmpty {
                         HStack(spacing: 0) {
@@ -203,22 +205,29 @@ struct ProfileLibraryTile: View {
                     }
                 }
                 .frame(height: 20)
+            } else if hasCode || fact != nil {
+                metaLine(fact: fact, useNarrowText: false, iconOnly: false)
+                    .frame(height: 20)
             }
         }
     }
 
     private func metaLine(fact: ProfileLibrary.TileFact?, useNarrowText: Bool, iconOnly: Bool) -> some View {
-        HStack(spacing: kitWide ? Spacing.s12 : Spacing.s8) {
+        let hasCode = tile.code?.isEmpty == false
+        return HStack(spacing: kitWide ? Spacing.s12 : Spacing.s8) {
             if let code = tile.code, !code.isEmpty {
                 BadgePill(text: code, variant: .code(minWidth: 0, height: 20))
+                Spacer(minLength: 0)
             }
-
-            Spacer(minLength: 0)
 
             if let fact {
                 factView(fact, useNarrowText: useNarrowText, iconOnly: iconOnly)
+                if !hasCode {
+                    Spacer(minLength: 0)
+                }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var resolvedFact: ProfileLibrary.TileFact? {

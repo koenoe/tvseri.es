@@ -252,18 +252,29 @@ struct ProfileCirclePersonRow: View {
         }
     }
 
+    @ViewBuilder
     private var followButton: some View {
         let label = isFollowing ? "Following" : (followsYou ? "Follow back" : "Follow")
-        return Button(action: onToggleFollow) {
-            HStack(spacing: Spacing.s8) {
-                GlyphIcon(glyph: isFollowing ? .userCheck15 : .userPlus15, size: 15, textStyle: .subheadline)
-                    .accessibilityHidden(true)
-                Text(label)
-                    .fixedSize(horizontal: true, vertical: false)
-            }
+        let content = HStack(spacing: Spacing.s8) {
+            GlyphIcon(glyph: isFollowing ? .userCheck15 : .userPlus15, size: 16, textStyle: .subheadline)
+                .accessibilityHidden(true)
+            Text(label)
+                .fixedSize(horizontal: true, vertical: false)
         }
-        .buttonStyle(ProfileActionButtonStyle(size: .circle, filled: !isFollowing, isEdit: false))
-        .disabled(isBusy)
+
+        if isFollowing {
+            Button(action: onToggleFollow) {
+                content
+            }
+            .buttonStyle(.borderedCapsule(.sm, leadingIcon: true, active: true))
+            .disabled(isBusy)
+        } else {
+            Button(action: onToggleFollow) {
+                content
+            }
+            .buttonStyle(.primaryCapsule(.sm, leadingIcon: true, fullWidth: false))
+            .disabled(isBusy)
+        }
     }
 
     private var chevronCircle: some View {

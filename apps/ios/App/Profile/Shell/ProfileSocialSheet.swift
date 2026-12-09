@@ -14,6 +14,7 @@ struct ProfileSocialSheet: View {
     @Environment(\.closedCardDrag) private var closedCardDrag
     @State private var kind: ProfileSocialKind
     @State private var busyUsernames: Set<String> = []
+    @State private var detent: PresentationDetent = .medium
 
     init(
         session: ProfileSession,
@@ -33,6 +34,12 @@ struct ProfileSocialSheet: View {
             if asSheet {
                 NavigationStack {
                     sheetBody
+                        .background {
+                            Color(.ground)
+                                .opacity(detent == .large ? 1 : 0)
+                                .ignoresSafeArea()
+                                .animation(.easeInOut(duration: 0.24), value: detent == .large)
+                        }
                         .containerBackground(.clear, for: .navigation)
                         .navigationTitle("@\(session.username)")
                         .navigationBarTitleDisplayMode(.inline)
@@ -41,7 +48,7 @@ struct ProfileSocialSheet: View {
                             SheetClose(action: onClose)
                         }
                 }
-                .presentationDetents([.medium, .large])
+                .presentationDetents([.medium, .large], selection: $detent)
                 .presentationDragIndicator(.visible)
                 .duoSheetPlacement()
             } else {

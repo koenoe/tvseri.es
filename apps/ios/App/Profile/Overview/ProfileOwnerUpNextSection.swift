@@ -88,7 +88,7 @@ struct ProfileOwnerUpNextSection: View {
                             }
                         }
                         .frame(width: size.width, height: size.height)
-                        .brightness(-0.15)
+                        .overlay { Color.black.opacity(0.15) }
                         .saturation(0.7)
                         .clipped()
                         .overlay { heroShade(size: size) }
@@ -148,7 +148,6 @@ struct ProfileOwnerUpNextSection: View {
                 CircleActionButton(
                     glyph: .close16,
                     size: 32,
-                    darkGlassFill: true,
                     accessibilityLabel: "Not now, show another pick"
                 ) {
                     withAnimation(reduceMotion ? nil : .snappy(duration: 0.24)) {
@@ -158,7 +157,14 @@ struct ProfileOwnerUpNextSection: View {
             }
             .padding(kitWide ? Spacing.s16 : Spacing.s12)
         }
-        .shadow(color: .black.opacity(kitWide ? 0.16 : 0), radius: 14, y: 6)
+        .background {
+            if kitWide {
+                shape
+                    .fill(Color(.groundDeep))
+                    .shadow(color: .black.opacity(0.16), radius: 14, y: 6)
+                    .allowsHitTesting(false)
+            }
+        }
     }
 
     private func pickGlassBar(_ pick: ProfileOverview.BorrowedPick) -> some View {

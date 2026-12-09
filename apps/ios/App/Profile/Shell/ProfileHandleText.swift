@@ -29,7 +29,7 @@ struct ProfileHandleText: View {
         .truncationMode(.tail)
         .frame(maxWidth: .infinity, minHeight: style == .compact ? 40 : nil, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-            if width > 0 { containerWidth = width }
+            if width > 0 && abs(containerWidth - width) > 0.5 { containerWidth = width }
         }
         .accessibilityAddTraits(.isHeader)
         .accessibilityLabel("@\(username)")

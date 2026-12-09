@@ -23,7 +23,7 @@ struct ProfileShellView: View {
             case .closed: .card
             case .wide: wide ? .panel : .card
             }
-        case .social:
+        case .social, .libraryStatus, .historyCameFrom, .historyJump, .statsYears:
             pose == .closed ? .card : .sheet
         }
     }
@@ -51,14 +51,10 @@ struct ProfileShellView: View {
                             }
                         },
                         onSelectCircle: {
-                            withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                                section = .circle
-                            }
+                            section = .circle
                         },
                         onSelectOverview: {
-                            withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                                section = .overview
-                            }
+                            section = .overview
                         },
                         onOpenSettings: onOpenSettings
                     )
@@ -94,10 +90,11 @@ struct ProfileShellView: View {
             )
         )
         .task(id: session.username) {
-            session.hydrateCached(model: model)
+            session.hydrateSection(profileSection(for: section), model: model)
             await loadActiveSection(force: false)
         }
-        .onChange(of: section) { _, _ in
+        .onChange(of: section) { _, nextSection in
+            session.hydrateSection(profileSection(for: nextSection), model: model)
             Task { await loadActiveSection(force: false) }
         }
         .onChange(of: model.profileStore.mutationGeneration) { _, _ in
@@ -137,6 +134,7 @@ struct ProfileShellView: View {
             ProfileLibraryView(
                 session: session,
                 toast: toast,
+                onOpenStatus: { openOverlay(.libraryStatus) },
                 onOpenRemote: { tile, frame in
                     openRemote(
                         seriesID: tile.id,
@@ -152,6 +150,8 @@ struct ProfileShellView: View {
             ProfileHistoryView(
                 session: session,
                 toast: toast,
+                onOpenCameFrom: { openOverlay(.historyCameFrom) },
+                onOpenJump: { openOverlay(.historyJump) },
                 onOpenRemote: { row, frame in
                     openRemote(
                         seriesID: row.seriesId,
@@ -166,7 +166,22 @@ struct ProfileShellView: View {
         case .circle:
             ProfileCircleView(session: session, toast: toast)
         case .stats:
-            ProfileStatsView(session: session, toast: toast)
+            ProfileStatsView(
+                session: session,
+                toast: toast,
+                onOpenYears: { openOverlay(.statsYears) }
+            )
+        }
+    }
+
+    private func profileSection(for tab: YouSection) -> ProfileSection {
+        switch tab {
+        case .overview: .overview
+        case .calendar: .calendar
+        case .library: .library
+        case .history: .history
+        case .circle: .circle
+        case .stats: .stats
         }
     }
 
@@ -202,6 +217,12 @@ struct ProfileShellView: View {
         section = .library
         Task {
             await session.loadLibrary(model: model, shelf: shelf, withFilter: withFilter)
+        }
+    }
+
+    private func openOverlay(_ overlay: ProfileOverlay) {
+        withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
+            presentation.open(overlay)
         }
     }
 

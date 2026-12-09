@@ -101,42 +101,26 @@ struct ProfileHistoryMonthHeader: View {
         if hasSources || hasJump {
             HStack(spacing: Spacing.s8) {
                 if hasSources {
-                    Button(action: onOpenCameFrom) {
-                        Text("Came from")
-                            .kitFont(.meta, weight: .medium)
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                            .foregroundStyle(hasActiveSource ? Color.ink : .white.opacity(0.8))
-                            .padding(.horizontal, Spacing.s12)
-                            .frame(height: 30)
-                            .background(hasActiveSource ? Color.white : .white.opacity(0.06), in: .capsule)
-                            .frame(minHeight: 44)
-                            .contentShape(.capsule)
-                            .padding(.vertical, -Spacing.s8)
+                    if hasActiveSource {
+                        Button("Came from", action: onOpenCameFrom)
+                            .buttonStyle(.primaryCapsule(.xs, leadingIcon: false, fullWidth: false))
+                    } else {
+                        Button("Came from", action: onOpenCameFrom)
+                            .buttonStyle(.borderedCapsule(.xs, leadingIcon: false))
                     }
-                    .buttonStyle(.plain)
                 }
 
                 if hasJump {
                     Button(action: onOpenJump) {
                         HStack(spacing: Spacing.s6) {
-                            GlyphIcon(glyph: .calendar13, size: 13)
+                            GlyphIcon(glyph: .calendar13, size: 14)
                                 .accessibilityHidden(true)
                             Text("Jump")
-                                .kitFont(.meta, weight: .medium)
                                 .lineLimit(1)
                                 .fixedSize(horizontal: true, vertical: false)
                         }
-                        .foregroundStyle(.white.opacity(0.8))
-                        .padding(.leading, 10)
-                        .padding(.trailing, Spacing.s12)
-                        .frame(height: 30)
-                        .background(.white.opacity(0.06), in: .capsule)
-                        .frame(minHeight: 44)
-                        .contentShape(.capsule)
-                        .padding(.vertical, -Spacing.s8)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.borderedCapsule(.xs, leadingIcon: true))
                 }
             }
         }

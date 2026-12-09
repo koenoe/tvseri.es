@@ -5,10 +5,10 @@ import SwiftUI
 
 /// Cold-launch splash overlay ("Simple Fade", `tvseries-ios-splash-explorations.html`):
 /// solid `Ground` (`#1c2223`), independent staggered elliptical cyan `(28%, 34%)`
-/// and pink `(74%, 70%)` washes blooming and breathing back down (`0 -> 1 -> 0`),
+/// and pink `(74%, 70%)` washes slowly blooming and breathing back down,
 /// and the centred `BrandWordmark` gently scaling in (`0.97 -> 1.0`) while Home
 /// prewarms above-the-fold artwork into Kingfisher's memory cache (bounded at
-/// `920 ms`), then fading cleanly into Home. Never re-triggers on warm resumes.
+/// `2100 ms`), then fading cleanly into Home. Never re-triggers on warm resumes.
 struct LaunchSplashOverlay: View {
     let onFinished: () -> Void
 
@@ -117,8 +117,8 @@ struct LaunchSplashOverlay: View {
     private func runSequence() async {
         let clock = ContinuousClock()
         let started = clock.now
-        let minHold: Duration = reduceMotion ? .milliseconds(140) : .milliseconds(660)
-        let maxHold: Duration = reduceMotion ? .milliseconds(400) : .milliseconds(920)
+        let minHold: Duration = reduceMotion ? .milliseconds(180) : .milliseconds(1550)
+        let maxHold: Duration = reduceMotion ? .milliseconds(420) : .milliseconds(2100)
         let maxDeadline = started.advanced(by: maxHold)
 
         let prewarmTask = Task { @MainActor in
@@ -155,36 +155,36 @@ struct LaunchSplashOverlay: View {
         try? await Task.sleep(for: .milliseconds(60))
         guard !Task.isCancelled else { return }
 
-        withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.28)) {
+        withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.55)) {
             wordmarkOpacity = 1
             wordmarkScale = 1
         }
-        withAnimation(.easeOut(duration: 0.24)) {
+        withAnimation(.easeInOut(duration: 0.90)) {
             cyanOpacity = 1
-            cyanScale = 1.04
+            cyanScale = 1.05
         }
 
-        try? await Task.sleep(for: .milliseconds(80))
+        try? await Task.sleep(for: .milliseconds(260))
         guard !Task.isCancelled else { return }
 
-        withAnimation(.easeOut(duration: 0.24)) {
+        withAnimation(.easeInOut(duration: 0.95)) {
             pinkOpacity = 1
-            pinkScale = 1.04
+            pinkScale = 1.05
         }
 
-        try? await Task.sleep(for: .milliseconds(160))
+        try? await Task.sleep(for: .milliseconds(700))
         guard !Task.isCancelled else { return }
 
-        withAnimation(.easeInOut(duration: 0.30)) {
-            cyanOpacity = 0
+        withAnimation(.easeInOut(duration: 1.15)) {
+            cyanOpacity = 0.25
             cyanScale = 1.10
         }
 
-        try? await Task.sleep(for: .milliseconds(80))
+        try? await Task.sleep(for: .milliseconds(260))
         guard !Task.isCancelled else { return }
 
-        withAnimation(.easeInOut(duration: 0.30)) {
-            pinkOpacity = 0
+        withAnimation(.easeInOut(duration: 1.15)) {
+            pinkOpacity = 0.25
             pinkScale = 1.10
         }
 
@@ -196,10 +196,10 @@ struct LaunchSplashOverlay: View {
         guard !Task.isCancelled else { return }
 
         isDismissing = true
-        withAnimation(.easeOut(duration: 0.22)) {
+        withAnimation(.easeOut(duration: 0.38)) {
             overlayOpacity = 0
         }
-        try? await Task.sleep(for: .milliseconds(230))
+        try? await Task.sleep(for: .milliseconds(400))
         guard !Task.isCancelled else { return }
         onFinished()
     }

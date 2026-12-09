@@ -6,33 +6,57 @@ import SwiftUI
 struct ProfileStatsYearsSheet: View {
     let years: [ProfileStats.YearSummary]
     let selectedYear: Int
+    var asSheet = true
     var onPickYear: (Int) -> Void
     var onClose: () -> Void
 
+    @Environment(\.closedCardDrag) private var closedCardDrag
+    @State private var detent: PresentationDetent = .medium
+
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: Spacing.s4) {
-                    ForEach(years) { summary in
-                        yearRow(summary)
+        if asSheet {
+            NavigationStack {
+                yearsScroll
+                    .background {
+                        Color(.ground)
+                            .opacity(detent == .large ? 1 : 0)
+                            .ignoresSafeArea()
+                            .animation(.easeInOut(duration: 0.24), value: detent == .large)
                     }
-                }
-                .padding(.horizontal, Spacing.s16)
-                .padding(.vertical, Spacing.s12)
+                    .containerBackground(.clear, for: .navigation)
+                    .navigationTitle("Years")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .sheetChrome()
+                    .toolbar {
+                        SheetClose(action: onClose)
+                    }
             }
-            .scrollIndicators(.hidden)
-            .background(Color(.groundDeep))
-            .containerBackground(.clear, for: .navigation)
-            .navigationTitle("Years")
-            .navigationBarTitleDisplayMode(.inline)
-            .sheetChrome()
-            .toolbar {
-                SheetClose(action: onClose)
+            .presentationDetents([.medium, .large], selection: $detent)
+            .presentationDragIndicator(.visible)
+            .duoSheetPlacement()
+        } else {
+            yearsScroll
+        }
+    }
+
+    private var yearsScroll: some View {
+        ScrollView {
+            VStack(spacing: Spacing.s4) {
+                ForEach(years) { summary in
+                    yearRow(summary)
+                }
+            }
+            .padding(.horizontal, Spacing.s16)
+            .padding(.vertical, Spacing.s12)
+        }
+        .scrollIndicators(.hidden)
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > 12
+        } action: { _, scrolled in
+            if scrolled {
+                closedCardDrag?.onExpand?()
             }
         }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-        .duoSheetPlacement()
     }
 
     private func yearRow(_ summary: ProfileStats.YearSummary) -> some View {

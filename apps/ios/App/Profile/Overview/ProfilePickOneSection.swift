@@ -174,7 +174,13 @@ struct ProfilePickOneSection: View {
                     }
                 }
                 .frame(width: 132, height: 198)
-                .shadow(color: .black.opacity(0.85), radius: 20, y: 12)
+                .background {
+                    if spec.opacity > 0 {
+                        cardShape
+                            .fill(.black)
+                            .shadow(color: .black.opacity(0.85), radius: 20, y: 12)
+                    }
+                }
                 .offset(x: spec.x, y: spec.y)
                 .rotationEffect(.degrees(spec.degrees))
                 .scaleEffect(0.8)
@@ -196,9 +202,6 @@ struct ProfilePickOneSection: View {
                 if dim > 0 {
                     shape.fill(.black.opacity(dim))
                 }
-            }
-            .overlay {
-                shape.strokeBorder(.white.opacity(0.1), lineWidth: 1)
             }
             .clipShape(shape)
     }
@@ -228,15 +231,9 @@ struct ProfilePickOneSection: View {
                     HStack(spacing: Spacing.s8) {
                         GlyphIcon(glyph: onWatchlist ? .check16 : .plus16, size: 16)
                         Text(onWatchlist ? "On watchlist" : "Add to watchlist")
-                            .kitFont(.bodySm, weight: .medium)
                     }
-                    .foregroundStyle(Color.ink)
-                    .padding(.leading, Spacing.s12)
-                    .padding(.trailing, Spacing.s16)
-                    .frame(height: 44)
-                    .background(.white, in: .capsule)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.primaryCapsule(.sm, leadingIcon: true, fullWidth: false))
                 .disabled(busyID == front.seriesId)
             } else {
                 Button {
@@ -245,28 +242,17 @@ struct ProfilePickOneSection: View {
                     HStack(spacing: Spacing.s8) {
                         GlyphIcon(glyph: .shuffle16, size: 16)
                         Text("Pick again")
-                            .kitFont(.bodySm, weight: .medium)
                     }
-                    .foregroundStyle(Color.ink)
-                    .padding(.leading, 14)
-                    .padding(.trailing, Spacing.s16)
-                    .frame(height: 44)
-                    .background(.white, in: .capsule)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.primaryCapsule(.sm, leadingIcon: true, fullWidth: false))
                 .disabled(deckCount < 2)
-                .opacity(deckCount < 2 ? 0.4 : 1)
             }
 
             NavigationLink(value: route) {
-                ZStack {
-                    Circle().strokeBorder(.white.opacity(0.2), lineWidth: 2)
-                    GlyphIcon(glyph: .arrowRight16, size: 16)
-                        .foregroundStyle(.white.opacity(0.8))
-                }
-                .frame(width: 44, height: 44)
+                GlyphIcon(glyph: .arrowRight16, size: 18)
+                    .foregroundStyle(.white)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.glassCircle(44))
             .accessibilityLabel("Open \(front.title)")
         }
     }

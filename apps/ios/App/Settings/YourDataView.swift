@@ -6,6 +6,7 @@ import SwiftUI
 /// dialog; the account goes only when it matches.
 struct YourDataView: View {
     var transparentBackground = false
+    var inCard = false
 
     @Environment(AppModel.self) private var model
     @State private var isConfirming = false
@@ -58,8 +59,7 @@ struct YourDataView: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(transparentBackground ? .hidden : .automatic)
-        .containerBackground(.clear, for: .navigation)
-        .navigationTitle(Text(.yourData))
+        .modifier(YourDataNavChrome(inCard: inCard))
     }
 
     private var username: String { model.me?.username ?? "" }
@@ -94,6 +94,20 @@ struct YourDataView: View {
                 refusal = outcome
                 AccessibilityNotification.Announcement(String(localized: outcome == .mismatch ? .deleteMismatch : .deleteFailed)).post()
             }
+        }
+    }
+}
+
+private struct YourDataNavChrome: ViewModifier {
+    let inCard: Bool
+
+    func body(content: Content) -> some View {
+        if inCard {
+            content
+        } else {
+            content
+                .containerBackground(.clear, for: .navigation)
+                .navigationTitle(Text(.yourData))
         }
     }
 }

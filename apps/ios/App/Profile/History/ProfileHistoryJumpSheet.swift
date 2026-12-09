@@ -7,17 +7,21 @@ struct ProfileHistoryJumpSheet: View {
     let jump: ProfileHistory.Jump
     let activeMonth: String?
     let isOwner: Bool
+    var asSheet = true
     var onJumpLatest: () -> Void
     var onSelectMonth: (String) -> Void
     var onClose: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.closedCardDrag) private var closedCardDrag
     @State private var openYear: Int?
+    @State private var detent: PresentationDetent = .medium
 
     init(
         jump: ProfileHistory.Jump,
         activeMonth: String?,
         isOwner: Bool,
+        asSheet: Bool = true,
         onJumpLatest: @escaping () -> Void,
         onSelectMonth: @escaping (String) -> Void,
         onClose: @escaping () -> Void
@@ -25,6 +29,7 @@ struct ProfileHistoryJumpSheet: View {
         self.jump = jump
         self.activeMonth = activeMonth
         self.isOwner = isOwner
+        self.asSheet = asSheet
         self.onJumpLatest = onJumpLatest
         self.onSelectMonth = onSelectMonth
         self.onClose = onClose
@@ -33,34 +38,54 @@ struct ProfileHistoryJumpSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Spacing.s4) {
-                    if isOwner, let thisWeek = jump.thisWeek, thisWeek.count > 0 {
-                        thisWeekButton(thisWeek)
-                            .padding(.bottom, Spacing.s12)
+        if asSheet {
+            NavigationStack {
+                yearsScroll
+                    .background {
+                        Color(.ground)
+                            .opacity(detent == .large ? 1 : 0)
+                            .ignoresSafeArea()
+                            .animation(.easeInOut(duration: 0.24), value: detent == .large)
                     }
-
-                    ForEach(jump.years) { yearGroup in
-                        yearSection(yearGroup)
+                    .containerBackground(.clear, for: .navigation)
+                    .navigationTitle("Jump to")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .sheetChrome()
+                    .toolbar {
+                        SheetClose(action: onClose)
                     }
-                }
-                .padding(.horizontal, Spacing.s16)
-                .padding(.vertical, Spacing.s12)
             }
-            .scrollIndicators(.hidden)
-            .background(Color(.groundDeep))
-            .containerBackground(.clear, for: .navigation)
-            .navigationTitle("Jump to")
-            .navigationBarTitleDisplayMode(.inline)
-            .sheetChrome()
-            .toolbar {
-                SheetClose(action: onClose)
+            .presentationDetents([.medium, .large], selection: $detent)
+            .presentationDragIndicator(.visible)
+            .duoSheetPlacement()
+        } else {
+            yearsScroll
+        }
+    }
+
+    private var yearsScroll: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.s4) {
+                if isOwner, let thisWeek = jump.thisWeek, thisWeek.count > 0 {
+                    thisWeekButton(thisWeek)
+                        .padding(.bottom, Spacing.s12)
+                }
+
+                ForEach(jump.years) { yearGroup in
+                    yearSection(yearGroup)
+                }
+            }
+            .padding(.horizontal, Spacing.s16)
+            .padding(.vertical, Spacing.s12)
+        }
+        .scrollIndicators(.hidden)
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > 12
+        } action: { _, scrolled in
+            if scrolled {
+                closedCardDrag?.onExpand?()
             }
         }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-        .duoSheetPlacement()
     }
 
     private func thisWeekButton(_ thisWeek: ProfileHistory.ThisWeek) -> some View {

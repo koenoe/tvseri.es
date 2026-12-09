@@ -39,29 +39,21 @@ struct ProfileStatsGlanceSection: View {
                 Spacer(minLength: 0)
 
                 if let shareURL {
-                    ShareLink(item: shareURL) {
-                        if kitWide {
+                    if kitWide {
+                        ShareLink(item: shareURL) {
                             HStack(spacing: Spacing.s8) {
-                                GlyphIcon(glyph: .share22, size: 14)
+                                GlyphIcon(glyph: .share22, size: 16, textStyle: .subheadline)
                                 Text("Share")
-                                    .kitFont(.bodySm, weight: .medium)
                             }
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, Spacing.s16)
-                            .frame(height: 36)
-                            .overlay {
-                                Capsule().strokeBorder(.white.opacity(0.25), lineWidth: 2)
-                            }
-                        } else {
+                        }
+                        .buttonStyle(.borderedCapsule(.sm, leadingIcon: true))
+                    } else {
+                        ShareLink(item: shareURL) {
                             GlyphIcon(glyph: .share22, size: 18)
                                 .foregroundStyle(.white)
-                                .frame(width: 40, height: 40)
-                                .overlay {
-                                    Circle().strokeBorder(.white.opacity(0.2), lineWidth: 2)
-                                }
                         }
+                        .buttonStyle(.glassCircle(40, roomy: true))
                     }
-                    .frame(minWidth: 44, minHeight: 44)
                 }
             }
 

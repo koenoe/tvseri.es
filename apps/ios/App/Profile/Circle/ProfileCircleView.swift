@@ -9,9 +9,18 @@ struct ProfileCircleView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var visitorKind = ProfileSocialKind.following
     @State private var busyUsernames: Set<String> = []
+
+    private var glideAnimation: Animation? {
+        reduceMotion ? nil : .spring(duration: 0.28, bounce: 0)
+    }
+
+    private var colorAnimation: Animation? {
+        reduceMotion ? nil : .easeOut(duration: 0.16)
+    }
 
     var body: some View {
         if let circle = session.circle {
@@ -81,7 +90,7 @@ struct ProfileCircleView: View {
                         }
                     )
 
-                    VStack(spacing: Spacing.s12) {
+                    LazyVStack(spacing: Spacing.s12) {
                         ForEach(circle.ownerFollowing) { person in
                             let liveFollowing = model.profileStore.followState(for: person.username)?.following ?? person.following
                             ProfileCirclePersonRow(
@@ -110,7 +119,7 @@ struct ProfileCircleView: View {
                         }
                     )
 
-                    VStack(spacing: Spacing.s12) {
+                    LazyVStack(spacing: Spacing.s12) {
                         ForEach(circle.ownerFollowers) { person in
                             let liveFollowing = model.profileStore.followState(for: person.username)?.following ?? person.following
                             ProfileCirclePersonRow(
@@ -156,6 +165,14 @@ struct ProfileCircleView: View {
                 )
                 Spacer(minLength: 0)
             }
+            .glidingPillFill(
+                selection: visitorKind,
+                shape: Capsule(),
+                fill: .white,
+                animation: glideAnimation
+            )
+            .animation(colorAnimation, value: visitorKind)
+            .sensoryFeedback(.selection, trigger: visitorKind)
 
             if let page = activePage {
                 if page.items.isEmpty {
@@ -167,7 +184,7 @@ struct ProfileCircleView: View {
                             : "Nobody follows @\(circle.username) yet."
                     )
                 } else {
-                    VStack(spacing: Spacing.s12) {
+                    LazyVStack(spacing: Spacing.s12) {
                         ForEach(page.items) { person in
                             let liveFollowing = model.profileStore.followState(for: person.username)?.following ?? person.isFollowing
                             ProfileCirclePersonRow(
@@ -211,12 +228,14 @@ struct ProfileCircleView: View {
             .foregroundStyle(active ? Color.ink : .white.opacity(0.8))
             .padding(.horizontal, Spacing.s12)
             .frame(height: 32)
-            .background(active ? Color.white : .white.opacity(0.06), in: .capsule)
+            .background(.white.opacity(0.06), in: .capsule)
+            .glidingPillTarget(id: kind)
             .frame(minHeight: 44)
             .contentShape(.capsule)
             .padding(.vertical, -Spacing.s6)
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(active ? .isSelected : [])
     }
 
     private func toggleFollow(username: String, currentlyFollowing: Bool) async {

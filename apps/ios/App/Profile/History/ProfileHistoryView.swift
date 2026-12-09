@@ -9,13 +9,13 @@ import SwiftUI
 struct ProfileHistoryView: View {
     @Bindable var session: ProfileSession
     let toast: ToastCenter
+    var onOpenCameFrom: () -> Void = {}
+    var onOpenJump: () -> Void = {}
     var onOpenRemote: (ProfileHistory.Row, CGRect) -> Void = { _, _ in }
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
 
-    @State private var cameFromPresented = false
-    @State private var jumpPresented = false
     @State private var watchlistOverrides: [Int: Bool] = [:]
     @State private var busyWatchlistIDs: Set<Int> = []
 
@@ -96,42 +96,6 @@ struct ProfileHistoryView: View {
                 }
             }
             .padding(.horizontal, Spacing.page)
-            .sheet(isPresented: $cameFromPresented) {
-                if let cameFrom = session.history?.cameFrom {
-                    ProfileHistoryCameFromSheet(
-                        cameFrom: cameFrom,
-                        onPick: { picked in
-                            cameFromPresented = false
-                            Task {
-                                if let picked {
-                                    await session.loadHistory(model: model, from: picked)
-                                } else {
-                                    await session.loadHistory(model: model, clearSource: true)
-                                }
-                            }
-                        },
-                        onClose: { cameFromPresented = false }
-                    )
-                }
-            }
-            .sheet(isPresented: $jumpPresented) {
-                if let jump = session.history?.jump {
-                    ProfileHistoryJumpSheet(
-                        jump: jump,
-                        activeMonth: session.historyMonth ?? session.history?.months.first?.key,
-                        isOwner: history.isOwner,
-                        onJumpLatest: {
-                            jumpPresented = false
-                            Task { await session.loadHistory(model: model, clearMonth: true) }
-                        },
-                        onSelectMonth: { monthKey in
-                            jumpPresented = false
-                            Task { await session.loadHistory(model: model, month: monthKey) }
-                        },
-                        onClose: { jumpPresented = false }
-                    )
-                }
-            }
         } else if session.historyError != nil {
             RetryLine(message: "History didn’t load.") {
                 Task { await session.loadHistory(model: model) }
@@ -189,22 +153,14 @@ struct ProfileHistoryView: View {
                 Task { await session.loadHistory(model: model, clearSource: true) }
             } label: {
                 HStack(spacing: Spacing.s6) {
-                    GlyphIcon(glyph: .close16, size: 13)
+                    GlyphIcon(glyph: .close16, size: 14)
                         .accessibilityHidden(true)
                     Text("Show everything")
-                        .kitFont(.meta, weight: .medium)
                         .lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)
                 }
-                .foregroundStyle(.white)
-                .padding(.horizontal, Spacing.s12)
-                .frame(height: 32)
-                .background(.white.opacity(0.08), in: .capsule)
-                .frame(minHeight: 44)
-                .contentShape(.capsule)
-                .padding(.vertical, -Spacing.s6)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.borderedCapsule(.xs, leadingIcon: true))
         }
         .padding(.leading, 14)
         .padding(.trailing, Spacing.s6)
@@ -220,15 +176,15 @@ struct ProfileHistoryView: View {
         hasSources: Bool,
         hasJump: Bool
     ) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        LazyVStack(alignment: .leading, spacing: 0) {
             ProfileHistoryMonthHeader(
                 title: month.title,
                 summary: month.summary,
                 hasActiveSource: hasActiveSource,
                 hasSources: hasSources,
                 hasJump: hasJump,
-                onOpenCameFrom: { cameFromPresented = true },
-                onOpenJump: { jumpPresented = true }
+                onOpenCameFrom: onOpenCameFrom,
+                onOpenJump: onOpenJump
             )
 
             ForEach(month.days) { day in

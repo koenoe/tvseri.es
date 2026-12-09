@@ -15,15 +15,17 @@ struct ProfileOverviewView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
+    @State private var proofRoute: SeriesRoute?
 
     var body: some View {
         let sectionGap: CGFloat = kitWide ? Spacing.s48 : Spacing.s32
 
-        if let overview = session.overview {
+        Group {
+            if let overview = session.overview {
             let isOwner = overview.identity.isOwner
             let isDayZero = overview.identity.isDayZero
 
-            VStack(alignment: .leading, spacing: sectionGap) {
+            LazyVStack(alignment: .leading, spacing: sectionGap) {
                 if let owner = overview.owner {
                     ownerMain(owner: owner, isDayZero: isDayZero, sectionGap: sectionGap)
                 } else if let visitor = overview.visitor {
@@ -61,6 +63,10 @@ struct ProfileOverviewView: View {
         } else {
             ProfileOverviewSkeleton()
                 .padding(.horizontal, Spacing.page)
+        }
+        }
+        .navigationDestination(item: $proofRoute) { route in
+            SeriesScreen(id: route.id)
         }
     }
 
@@ -150,7 +156,8 @@ struct ProfileOverviewView: View {
                 session: session,
                 match: match,
                 username: identity.username,
-                toast: toast
+                toast: toast,
+                onOpenProofSeries: { proofRoute = $0 }
             )
         }
 

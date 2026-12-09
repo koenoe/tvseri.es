@@ -242,6 +242,7 @@ struct HistoricalBugPropertyTests {
             (.closed, 336, 58),
             (.tall, 605, 58),
             (.wide, 821, 56),
+            (.wide, 887, 56),
         ]
 
         for section in YouSection.allCases {
@@ -371,6 +372,398 @@ struct HistoricalBugPropertyTests {
         #expect(ProfileLibraryView.columnCount(for: .closed) == 3)
         #expect(ProfileLibraryView.columnCount(for: .tall) == 4)
         #expect(ProfileLibraryView.columnCount(for: .wide) == 4)
+    }
+
+    @Test func calendarClosedDotMarksDeduplicatePerShowAndRespectOrder() throws {
+        let json = #"""
+        {
+          "allHeld": false,
+          "date": "2026-12-04",
+          "daysToGo": -4,
+          "episodeCount": 5,
+          "hasFinale": true,
+          "hasPremiere": true,
+          "summary": "4 series · 5 episodes",
+          "tickets": [
+            {
+              "code": "S03E01",
+              "dateText": "Fri Dec 4",
+              "episode": 1,
+              "episodesCount": 1,
+              "held": false,
+              "kind": "premiere",
+              "label": "Season 3 premiere",
+              "note": null,
+              "onWatchlist": true,
+              "release": "weekly",
+              "season": 3,
+              "seriesId": 100
+            },
+            {
+              "code": "S03E02",
+              "dateText": "Fri Dec 4",
+              "episode": 2,
+              "episodesCount": 1,
+              "held": false,
+              "kind": "episode",
+              "label": "Episode 2",
+              "note": null,
+              "onWatchlist": true,
+              "release": "weekly",
+              "season": 3,
+              "seriesId": 100
+            },
+            {
+              "code": "S01E10",
+              "dateText": "Fri Dec 4",
+              "episode": 10,
+              "episodesCount": 1,
+              "held": false,
+              "kind": "finale",
+              "label": "Season finale",
+              "note": null,
+              "onWatchlist": false,
+              "release": "weekly",
+              "season": 1,
+              "seriesId": 200
+            },
+            {
+              "code": "S02E03",
+              "dateText": "Fri Dec 4",
+              "episode": 3,
+              "episodesCount": 1,
+              "held": false,
+              "kind": "episode",
+              "label": "Episode 3",
+              "note": null,
+              "onWatchlist": false,
+              "release": "weekly",
+              "season": 2,
+              "seriesId": 300
+            },
+            {
+              "code": "S04E01",
+              "dateText": "Fri Dec 4",
+              "episode": 1,
+              "episodesCount": 1,
+              "held": true,
+              "kind": "premiere",
+              "label": "Season 4 premiere",
+              "note": null,
+              "onWatchlist": false,
+              "release": "weekly",
+              "season": 4,
+              "seriesId": 400
+            }
+          ]
+        }
+        """#
+        let day = try JSONDecoder().decode(ProfileCalendar.Day.self, from: Data(json.utf8))
+        let marks = ProfileCalendarDayCell.dotMarks(for: day)
+        // Series 100 has 2 tickets so deduplicates to its leading mark; held overrides kind -> .held.
+        #expect(marks == [.premiere, .finale, .episode, .held])
+        #expect(marks.prefix(3).count == 3)
+        #expect(marks.count - 3 == 1)
+    }
+
+    @Test func profilePillRailsUsePersistentGlidingFillWithoutCrossFadeBlink() throws {
+        let profileRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appending(path: "App/Profile")
+
+        let railFiles = [
+            "Shell/ProfileSectionBar.swift",
+            "Library/ProfileLibraryShelfChips.swift",
+            "Stats/ProfileStatsYearPicker.swift",
+            "Circle/ProfileCircleView.swift",
+        ]
+
+        for relative in railFiles {
+            let text = try String(contentsOf: profileRoot.appending(path: relative), encoding: .utf8)
+            #expect(text.contains("glidingPillFill"), "\(relative) must use persistent glidingPillFill")
+            #expect(text.contains("glidingPillTarget"), "\(relative) must register glidingPillTarget bounds")
+            #expect(!text.contains("matchedGeometryEffect"), "\(relative) must not reintroduce matchedGeometryEffect blink")
+        }
+
+        let barText = try String(contentsOf: profileRoot.appending(path: "Shell/ProfileSectionBar.swift"), encoding: .utf8)
+        let compactPart = barText.components(separatedBy: "private var compactBar").dropFirst().first?
+            .components(separatedBy: "private var wideBar").first ?? ""
+        #expect(compactPart.components(separatedBy: "GlyphIcon(").count == 2, "compactBar must keep one persistent GlyphIcon instance")
+        #expect(!barText.contains("withAnimation("), "ProfileSectionBar must not wrap tab selection in withAnimation")
+    }
+
+    @Test func profileSheetsUseLiquidGlassWithoutOpaqueGroundDeepBackdrop() throws {
+        let profileRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appending(path: "App/Profile")
+
+        let sheetFiles = [
+            "Library/ProfileLibraryStatusSheet.swift",
+            "History/ProfileHistoryCameFromSheet.swift",
+            "History/ProfileHistoryJumpSheet.swift",
+            "Stats/ProfileStatsYearsSheet.swift",
+            "Shell/ProfileSocialSheet.swift",
+            "Shell/ProfileOverlayHost.swift",
+            "Calendar/ProfileCalendarDayPopoverOverlay.swift",
+        ]
+
+        for relative in sheetFiles {
+            let text = try String(contentsOf: profileRoot.appending(path: relative), encoding: .utf8)
+            #expect(!text.contains(".background(Color(.groundDeep))"), "\(relative) must not paint opaque groundDeep on sheets")
+            #expect(!text.contains("opacity: 0.94"), "\(relative) must not use opaque 0.94 popover fill")
+            #expect(!text.contains("opacity(expanded ? 1 : 0.72)"), "\(relative) must use pure glass at rest")
+        }
+    }
+
+    @Test func profileActionButtonsUseSharedHomeKitStylesInsteadOfCustomOutlineStyles() throws {
+        let profileRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appending(path: "App/Profile")
+
+        #expect(!FileManager.default.fileExists(atPath: profileRoot.appending(path: "Shell/ProfileActionButtonStyle.swift").path()))
+        #expect(!FileManager.default.fileExists(atPath: profileRoot.appending(path: "Blocks/ProfileLaneButtonStyle.swift").path()))
+
+        let actionFiles = [
+            "Shell/ProfileHeaderView.swift",
+            "Circle/ProfileCirclePersonRow.swift",
+            "Overview/ProfileSeasonLedgerLane.swift",
+            "Overview/ProfilePausedLane.swift",
+            "Stats/ProfileStatsGlanceSection.swift",
+            "Overview/ProfilePickOneSection.swift",
+            "Library/ProfileLibraryBulkBar.swift",
+            "Overview/ProfileGetStartedCard.swift",
+        ]
+
+        for relative in actionFiles {
+            let text = try String(contentsOf: profileRoot.appending(path: relative), encoding: .utf8)
+            let usesSharedStyle = text.contains(".borderedCapsule(")
+                || text.contains(".primaryCapsule(")
+                || text.contains(".glassCircle(")
+            #expect(usesSharedStyle, "\(relative) must use agreed Kit button styles")
+            if relative != "Overview/ProfileGetStartedCard.swift" {
+                #expect(!text.contains("lineWidth: 2"), "\(relative) must not draw custom 2 pt outline buttons")
+            } else {
+                let servicesSection = text.components(separatedBy: "private func servicesGrid").dropFirst().first?
+                    .components(separatedBy: "private func seenGrid").first ?? ""
+                #expect(servicesSection.contains(".borderedCapsule(.xs"), "ProfileGetStartedCard servicesGrid must use .borderedCapsule(.xs)")
+                #expect(!servicesSection.contains("lineWidth: 2"), "ProfileGetStartedCard servicesGrid must not draw custom 2 pt outline buttons")
+            }
+        }
+    }
+
+    @Test func noRawSheetIsPresentedModifierExistsOutsideDuoCoordinator() throws {
+        let appDir = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appending(path: "App")
+        for file in swiftFiles(under: appDir) {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            #expect(!text.contains(".sheet(isPresented:"), "Raw .sheet(isPresented:) in \(file.lastPathComponent) breaks Closed Duo trailing bar")
+        }
+    }
+
+    @Test func favouritesAccordionClipsHitTestingAndAvoidsGeometryReaderInButtons() throws {
+        let file = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appending(path: "App/Profile/Overview/ProfileFavouritesSection.swift")
+        let text = try String(contentsOf: file, encoding: .utf8)
+        #expect(!text.contains("GeometryReader"), "ProfileFavouritesSection must not use GeometryReader inside accordion buttons")
+        #expect(text.contains(".allowsHitTesting(false)"))
+        #expect(text.contains(".contentShape(shape)"))
+    }
+
+    @Test func calendarMonthCardUsesEpisodeModalPageSlideAnimation() throws {
+        let profileRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appending(path: "App/Profile")
+        for relative in ["Calendar/ProfileCalendarMonthCard.swift", "Calendar/ProfileCalendarDayContent.swift"] {
+            let text = try String(contentsOf: profileRoot.appending(path: relative), encoding: .utf8)
+            #expect(text.contains("PageSlideTransition.directional"), "\(relative) must use PageSlideTransition")
+            #expect(text.contains("HorizontalPageSwipe"), "\(relative) must support HorizontalPageSwipe")
+        }
+    }
+
+    @Test func splashOverlayGradientPulsesStayCalmAndSlow() throws {
+        let file = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appending(path: "App/Shell/LaunchSplashOverlay.swift")
+        let text = try String(contentsOf: file, encoding: .utf8)
+        #expect(text.contains("duration: 0.90"))
+        #expect(text.contains("duration: 1.15"))
+        #expect(!text.contains("duration: 0.24"))
+        #expect(!text.contains("duration: 0.30"))
+    }
+
+    @Test func calendarAndSearchAvoidFrameDropAntiPatterns() throws {
+        let appRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appending(path: "App")
+
+        let monthCardText = try String(
+            contentsOf: appRoot.appending(path: "Profile/Calendar/ProfileCalendarMonthCard.swift"),
+            encoding: .utf8
+        )
+        #expect(!monthCardText.contains("Grid("), "ProfileCalendarMonthCard must use VStack/HStack rows instead of 2D Grid")
+        #expect(!monthCardText.contains("GridRow"), "ProfileCalendarMonthCard must not use GridRow")
+        #expect(monthCardText.contains("monthCellsCache"), "ProfileCalendarMonthCard must cache computed month grid cells")
+        #expect(!monthCardText.contains("String(format:"), "ProfileCalendarMonthCard must avoid String(format:) in month generation")
+
+        let dayCellText = try String(
+            contentsOf: appRoot.appending(path: "Profile/Calendar/ProfileCalendarDayCell.swift"),
+            encoding: .utf8
+        )
+        #expect(dayCellText.contains("Equatable"), "ProfileCalendarDayCell must conform to Equatable")
+        #expect(!dayCellText.contains(".brightness("), "ProfileCalendarDayCell must use dark overlay fill instead of .brightness CoreImage filter")
+        #expect(!dayCellText.contains("cellFrame ="), "ProfileCalendarDayCell must not mutate @State cellFrame on geometry changes")
+        #expect(dayCellText.contains("model.pose == .wide"), "ProfileCalendarDayCell must scope onGeometryChange strictly to .wide")
+
+        let shellText = try String(
+            contentsOf: appRoot.appending(path: "Shell/ShellView.swift"),
+            encoding: .utf8
+        )
+        #expect(shellText.contains(".ignoresSafeArea(search.isOpen ? .keyboard"), "ShellView TabView must ignore keyboard while search is open")
+        #expect(shellText.contains("guard !search.isOpen else { return }"), "ShellView.updateTabInsets must short-circuit while search is open")
+
+        let searchOverlayText = try String(
+            contentsOf: appRoot.appending(path: "Search/SearchOverlay.swift"),
+            encoding: .utf8
+        )
+        let clipRange = try #require(searchOverlayText.range(of: ".clipShape(shape)"))
+        let afterClip = String(searchOverlayText[clipRange.upperBound...])
+        let cardEnd = try #require(afterClip.range(of: "private var hasBody"))
+        let cardTail = String(afterClip[..<cardEnd.lowerBound])
+        #expect(cardTail.contains(".background {") && cardTail.contains(".shadow("), "SearchOverlay must draw its drop shadow inside .background on a solid shape")
+    }
+
+    @Test func profileAndKitAvoidScrollAndRenderFrameDropAntiPatterns() throws {
+        let appRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appending(path: "App")
+
+        let moreButtonText = try String(contentsOf: appRoot.appending(path: "Kit/MoreCircleButton.swift"), encoding: .utf8)
+        #expect(moreButtonText.contains("pose == .wide"), "MoreCircleButton must scope onGeometryChange strictly to .wide")
+        #expect(!moreButtonText.contains("frame ="), "MoreCircleButton must not mutate @State frame during scrolling")
+
+        let upNextText = try String(contentsOf: appRoot.appending(path: "Kit/UpNextCardView.swift"), encoding: .utf8)
+        #expect(!upNextText.contains(".blur("), "UpNextCardView must use pre-baked .ambient instead of live .blur")
+
+        let historyCardText = try String(contentsOf: appRoot.appending(path: "Profile/History/ProfileHistoryRowCard.swift"), encoding: .utf8)
+        #expect(!historyCardText.contains(".blur("), "ProfileHistoryRowCard must use pre-baked .ambient instead of live .blur")
+        #expect(!historyCardText.contains("GeometryReader"), "ProfileHistoryRowCard must not wrap card backgrounds in GeometryReader")
+
+        let historyViewText = try String(contentsOf: appRoot.appending(path: "Profile/History/ProfileHistoryView.swift"), encoding: .utf8)
+        let monthSectionPart = historyViewText.components(separatedBy: "private func monthSection").dropFirst().first ?? ""
+        #expect(monthSectionPart.contains("LazyVStack("), "ProfileHistoryView monthSection must use LazyVStack")
+
+        for relative in [
+            "Profile/Overview/ProfileOverviewView.swift",
+            "Profile/Stats/ProfileStatsView.swift",
+            "Profile/Circle/ProfileCircleView.swift",
+        ] {
+            let text = try String(contentsOf: appRoot.appending(path: relative), encoding: .utf8)
+            #expect(text.contains("LazyVStack("), "\(relative) must use LazyVStack for vertical scroll lists")
+        }
+
+        let libraryTileText = try String(contentsOf: appRoot.appending(path: "Profile/Library/ProfileLibraryTile.swift"), encoding: .utf8)
+        #expect(!libraryTileText.contains("GeometryReader"), "ProfileLibraryTile must not mount GeometryReader per grid tile")
+        #expect(!libraryTileText.contains(".brightness("), "ProfileLibraryTile must use dark overlay instead of .brightness CoreImage filter")
+
+        let fromCircleText = try String(contentsOf: appRoot.appending(path: "Profile/Overview/ProfileFromCircleSection.swift"), encoding: .utf8)
+        #expect(!fromCircleText.contains(".mask {"), "ProfileFromCircleSection must use gradient overlay instead of offscreen .mask pass")
+
+        let everyDayText = try String(contentsOf: appRoot.appending(path: "Profile/Stats/ProfileStatsEveryDaySection.swift"), encoding: .utf8)
+        #expect(!everyDayText.contains("String(format:"), "ProfileStatsEveryDaySection must precompute step grids without String(format:) in Canvas")
+
+        let sliderText = try String(contentsOf: appRoot.appending(path: "Profile/Stats/ProfileStatsShowsOverviewSlider.swift"), encoding: .utf8)
+        #expect(sliderText.contains(".equatable()"), "ProfileStatsShowsOverviewSlider must isolate barcode Canvas with .equatable()")
+
+        let matchCardText = try String(contentsOf: appRoot.appending(path: "Profile/Overview/ProfileVisitorMatchCard.swift"), encoding: .utf8)
+        #expect(!matchCardText.contains(".navigationDestination("), "ProfileVisitorMatchCard must hoist navigationDestination outside LazyVStack")
+    }
+
+    @Test func inWindowOverlaysNeverLeakSheetChromeOrNavigationStackIntoMainWindow() throws {
+        let appRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appending(path: "App")
+
+        let settingsText = nonCommentLines(
+            try String(contentsOf: appRoot.appending(path: "Settings/SettingsSheet.swift"), encoding: .utf8)
+        )
+        let settingsCardSplit = try #require(settingsText.range(of: "if let onClose {"))
+        let settingsAfterCard = String(settingsText[settingsCardSplit.upperBound...])
+        let settingsElseRange = try #require(settingsAfterCard.range(of: "} else {"))
+        let settingsCardBranch = String(settingsAfterCard[..<settingsElseRange.lowerBound])
+        #expect(!settingsCardBranch.contains(".sheetChrome()"), "SettingsSheet card branch must not apply .sheetChrome()")
+        #expect(!settingsCardBranch.contains("NavigationStack"), "SettingsSheet card branch must not embed NavigationStack")
+        #expect(!settingsCardBranch.contains("toolbarVerticalBehavior"), "SettingsSheet card branch must not alter toolbarVerticalBehavior")
+
+        let closedCardText = nonCommentLines(
+            try String(contentsOf: appRoot.appending(path: "Kit/ClosedBottomCard.swift"), encoding: .utf8)
+        )
+        #expect(!closedCardText.contains(".sheetChrome()"))
+        #expect(!closedCardText.contains("toolbarVerticalBehavior"))
+
+        // Card-first dual-mode sheet: `.sheetChrome()` must only appear in the `else` native-sheet branch.
+        let episodeText = nonCommentLines(
+            try String(contentsOf: appRoot.appending(path: "Episode/EpisodeSheet.swift"), encoding: .utf8)
+        )
+        let epSplit = try #require(episodeText.range(of: "if let onClose {"))
+        let epAfterSplit = String(episodeText[epSplit.upperBound...])
+        let epElse = try #require(epAfterSplit.range(of: "} else {"))
+        let epCardBranch = String(epAfterSplit[..<epElse.lowerBound])
+        #expect(!epCardBranch.contains(".sheetChrome()"), "EpisodeSheet card branch must not apply .sheetChrome()")
+        #expect(!epCardBranch.contains("NavigationStack"), "EpisodeSheet card branch must not embed NavigationStack")
+
+        // Sheet-first dual-mode views: `.sheetChrome()` and `NavigationStack` must stay in the `if asSheet` branch only.
+        for relative in [
+            "Series/WatchHistorySheet.swift",
+            "Profile/Shell/ProfileSocialSheet.swift",
+            "Profile/Library/ProfileLibraryStatusSheet.swift",
+            "Profile/History/ProfileHistoryCameFromSheet.swift",
+            "Profile/History/ProfileHistoryJumpSheet.swift",
+            "Profile/Stats/ProfileStatsYearsSheet.swift",
+        ] {
+            let text = nonCommentLines(
+                try String(contentsOf: appRoot.appending(path: relative), encoding: .utf8)
+            )
+            let asSheetSplit = try #require(text.range(of: "if asSheet {"))
+            let afterSplit = String(text[asSheetSplit.upperBound...])
+            let elseRange = try #require(afterSplit.range(of: "} else {"))
+            let nonSheetTail = String(afterSplit[elseRange.upperBound...])
+                .components(separatedBy: "\n    }\n").first ?? ""
+            #expect(!nonSheetTail.contains(".sheetChrome()"), "\(relative) non-sheet branch must not apply .sheetChrome()")
+            #expect(!nonSheetTail.contains("NavigationStack"), "\(relative) non-sheet branch must not embed NavigationStack")
+        }
+
+        // Runtime UIKit hierarchy check: in-card SettingsSheet must not mount a UINavigationController.
+        let host = UIHostingController(
+            rootView: SettingsSheet(onClose: {})
+                .environment(DemoServices.model(.signedIn))
+        )
+        host.view.frame = CGRect(x: 0, y: 0, width: 380, height: 620)
+        host.view.layoutIfNeeded()
+        #expect(!containsNavigationController(host), "In-card SettingsSheet must not host a UINavigationController")
+    }
+
+    private func containsNavigationController(_ controller: UIViewController) -> Bool {
+        if controller is UINavigationController { return true }
+        return controller.children.contains { containsNavigationController($0) }
+    }
+
+    private func nonCommentLines(_ text: String) -> String {
+        text
+            .split(separator: "\n", omittingEmptySubsequences: false)
+            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+            .joined(separator: "\n")
     }
 
     private func swiftFiles(under root: URL) -> [URL] {
@@ -573,6 +966,113 @@ extension WindowSuites {
                 found.append(contentsOf: allScrollViews(in: child))
             }
             return found
+        }
+
+        @Test func libraryTileSingleFactWithoutCodeAlignsLeadingNotTrailing() async throws {
+            let json = #"""
+            {
+              "addedAt": 1733000000000,
+              "airing": false,
+              "code": null,
+              "hasAired": true,
+              "heart": false,
+              "historySeason": 1,
+              "id": 990101,
+              "initial": "H",
+              "line": null,
+              "meta": [
+                {
+                  "bare": false,
+                  "kind": "plain",
+                  "narrowText": null,
+                  "text": "8 to go"
+                }
+              ],
+              "poster": "",
+              "slug": "hijack",
+              "snoozedUntil": null,
+              "title": "Hijack",
+              "undated": false,
+              "visitorRelation": null
+            }
+            """#
+            let tile = try JSONDecoder().decode(ProfileLibrary.Tile.self, from: Data(json.utf8))
+            let tileWidth: CGFloat = 112
+            let view = ProfileLibraryTile(
+                tile: tile,
+                isOwner: true,
+                showHeart: true,
+                isSelecting: false,
+                isSelected: false,
+                onToggleSelect: {},
+                onToggleWatchlist: { _ in },
+                onOpenRemote: { _ in }
+            )
+            .frame(width: tileWidth, alignment: .topLeading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Color.black)
+            .environment(DemoServices.model(.signedIn))
+
+            let window = try SnapshotWindow.show(view, in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .milliseconds(150))
+
+            let image = SnapshotWindow.draw(window)
+            let cg = try #require(image.cgImage)
+            let bytesPerRow = cg.width * 4
+            var rgba = [UInt8](repeating: 0, count: cg.height * bytesPerRow)
+            let ctx = try #require(
+                CGContext(
+                    data: &rgba,
+                    width: cg.width,
+                    height: cg.height,
+                    bitsPerComponent: 8,
+                    bytesPerRow: bytesPerRow,
+                    space: CGColorSpaceCreateDeviceRGB(),
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                )
+            )
+            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: cg.width, height: cg.height))
+
+            // `ProfileLibraryTile` poster height at width 112 is 168 pt; split caption bands below y = 172 pt
+            // into title (first band) and single-fact meta (second band).
+            let scale = Int(image.scale)
+            let maxTileX = Int(tileWidth) * scale
+            let scanYStart = Int(172) * scale
+            let scanYEnd = min(cg.height - 1, Int(235) * scale)
+            var bands: [[(x: Int, y: Int)]] = []
+            var currentBand: [(x: Int, y: Int)] = []
+
+            for y in scanYStart...scanYEnd {
+                var rowPixels: [(x: Int, y: Int)] = []
+                for x in 0..<maxTileX {
+                    let offset = y * bytesPerRow + x * 4
+                    if rgba[offset] >= 80 || rgba[offset + 1] >= 80 || rgba[offset + 2] >= 80 {
+                        rowPixels.append((x, y))
+                    }
+                }
+                if rowPixels.isEmpty {
+                    if !currentBand.isEmpty {
+                        bands.append(currentBand)
+                        currentBand.removeAll(keepingCapacity: true)
+                    }
+                } else {
+                    currentBand.append(contentsOf: rowPixels)
+                }
+            }
+            if !currentBand.isEmpty {
+                bands.append(currentBand)
+            }
+
+            let metaBand = try #require(bands.dropFirst().first, "Expected title band and single-fact meta band")
+            let sumX = metaBand.reduce(0) { $0 + $1.x }
+            let minLitX = metaBand.map(\.x).min() ?? maxTileX
+            let maxLitX = metaBand.map(\.x).max() ?? 0
+            let centroidFraction = CGFloat(sumX) / CGFloat(metaBand.count * maxTileX)
+            let maxFraction = CGFloat(maxLitX) / CGFloat(maxTileX)
+            #expect(minLitX < Int(16) * scale, "Expected meta text to start on leading edge, got minLitX=\(minLitX)")
+            #expect(centroidFraction < 0.45, "Single-fact label should align leading, got centroid \(centroidFraction)")
+            #expect(maxFraction < 0.65, "Single-fact label must not push to trailing edge, got max \(maxFraction)")
         }
 
         private func whiteCardBounds(in image: UIImage) -> CGRect? {

@@ -171,6 +171,7 @@ struct ProfileRecentlyWatchedSection: View {
                 }
                 .frame(width: slotWidth, alignment: .leading)
             }
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(stack.title), \(stack.episodes.count) episodes, \(stack.codeRange). Double tap to expand.")
@@ -248,7 +249,7 @@ struct ProfileRecentlyWatchedSection: View {
                         .padding(Spacing.s8)
                 }
             }
-            .shadow(color: .black.opacity(0.22), radius: 12, y: 6)
+            .posterDropShadow(cornerRadius: radius, opacity: 0.22, radius: 12, y: 6)
     }
 
     private func countChip(count: Int) -> some View {

@@ -109,7 +109,6 @@ struct ProfileVisitorWatchingNowSection: View {
                     activeGlyph: .check16,
                     isActive: onWatchlist,
                     size: 32,
-                    darkGlassFill: true,
                     isDisabled: busy,
                     accessibilityLabel: onWatchlist
                         ? "Remove \(item.title) from watchlist"
@@ -120,7 +119,14 @@ struct ProfileVisitorWatchingNowSection: View {
             }
             .padding(kitWide ? Spacing.s16 : Spacing.s12)
         }
-        .shadow(color: .black.opacity(kitWide ? 0.16 : 0), radius: 14, y: 6)
+        .background {
+            if kitWide {
+                shape
+                    .fill(Color(.groundDeep))
+                    .shadow(color: .black.opacity(0.16), radius: 14, y: 6)
+                    .allowsHitTesting(false)
+            }
+        }
     }
 
     private func episodeBar(_ item: ProfileOverview.WatchingNow) -> some View {

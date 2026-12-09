@@ -6,6 +6,7 @@ import SwiftUI
 /// filter chips (`New to you` / `You both`), and owner `Select` toggle.
 struct ProfileLibraryToolbar: View {
     let library: ProfileLibrary
+    let activeFilter: ProfileLibrary.WatchingFilter?
     @Binding var query: String
     @Binding var isFindOpen: Bool
     @Binding var isSelecting: Bool
@@ -47,8 +48,8 @@ struct ProfileLibraryToolbar: View {
 
     private var shelfHeader: some View {
         let hasStatusOptions = library.shelf == .watching
-            && ((library.watchingFilters?.waiting ?? 0) > 0 || (library.watchingFilters?.snoozed ?? 0) > 0)
-        let statusActive = library.filter != nil
+            && ((library.watchingFilters?.waiting ?? 0) > 0 || (library.watchingFilters?.snoozed ?? 0) > 0 || activeFilter != nil)
+        let statusActive = activeFilter != nil
 
         return ProfileSectionHead(
             title: library.title,
@@ -63,32 +64,35 @@ struct ProfileLibraryToolbar: View {
                     }
 
                     if hasStatusOptions {
-                        Button(action: onOpenStatus) {
-                            HStack(spacing: 5) {
-                                Text(statusLabel)
-                                    .kitFont(.meta, weight: .medium)
-                                    .lineLimit(1)
-                                    .fixedSize(horizontal: true, vertical: false)
-                                GlyphIcon(glyph: .chevronDown15, size: 12)
-                                    .accessibilityHidden(true)
+                        if statusActive {
+                            Button(action: onOpenStatus) {
+                                statusButtonLabel
                             }
-                            .foregroundStyle(statusActive ? Color.ink : .white.opacity(0.8))
-                            .padding(.horizontal, Spacing.s12)
-                            .frame(height: 30)
-                            .background(statusActive ? Color.white : .white.opacity(0.06), in: .capsule)
-                            .frame(minHeight: 44)
-                            .contentShape(.capsule)
-                            .padding(.vertical, -Spacing.s8)
+                            .buttonStyle(.primaryCapsule(.xs, leadingIcon: false, fullWidth: false))
+                        } else {
+                            Button(action: onOpenStatus) {
+                                statusButtonLabel
+                            }
+                            .buttonStyle(.borderedCapsule(.xs, leadingIcon: false))
                         }
-                        .buttonStyle(.plain)
                     }
                 }
             }
         )
     }
 
+    private var statusButtonLabel: some View {
+        HStack(spacing: 5) {
+            Text(statusLabel)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+            GlyphIcon(glyph: .chevronDown15, size: 12)
+                .accessibilityHidden(true)
+        }
+    }
+
     private var statusLabel: String {
-        switch library.filter {
+        switch activeFilter {
         case .waitingToBinge: "Waiting to binge"
         case .snoozed: "Snoozed"
         case nil, .unknown: "Status"

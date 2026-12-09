@@ -92,8 +92,12 @@ struct ProfilePausedLane: View {
                             Picture(item.poster, .poster, radius: 6, title: item.title)
                                 .frame(width: 40, height: 60)
                                 .saturation(0.4)
-                                .brightness(-0.08)
-                                .shadow(color: .black.opacity(0.6), radius: 8, y: 4)
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 6)
+                                        .fill(.black.opacity(0.08))
+                                        .allowsHitTesting(false)
+                                }
+                                .posterDropShadow(cornerRadius: 6, opacity: 0.6, radius: 8, y: 4)
                         }
                         .buttonStyle(TileButton())
                         .seriesZoomSource(route)
@@ -138,8 +142,12 @@ struct ProfilePausedLane: View {
                 Picture(item.poster, .poster, radius: 6, title: item.title)
                     .frame(width: 40, height: 60)
                     .saturation(0.4)
-                    .brightness(-0.08)
-                    .shadow(color: .black.opacity(0.6), radius: 8, y: 4)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 6)
+                            .fill(.black.opacity(0.08))
+                            .allowsHitTesting(false)
+                    }
+                    .posterDropShadow(cornerRadius: 6, opacity: 0.6, radius: 8, y: 4)
 
                 VStack(alignment: .leading, spacing: Spacing.s8) {
                     Text(item.title)
@@ -169,13 +177,13 @@ struct ProfilePausedLane: View {
             Button("Snooze") {
                 applyPausedAction(item: item, stop: false)
             }
-            .buttonStyle(ProfileLaneButtonStyle(tone: .primary))
+            .buttonStyle(.borderedCapsule(.xs, leadingIcon: false, active: true))
             .disabled(disabled)
 
             Button("Stop watching") {
                 applyPausedAction(item: item, stop: true)
             }
-            .buttonStyle(ProfileLaneButtonStyle(tone: .secondary))
+            .buttonStyle(.borderedCapsule(.xs, leadingIcon: false))
             .disabled(disabled)
         }
     }

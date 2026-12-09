@@ -6,10 +6,10 @@ import SwiftUI
 struct ProfileStatsView: View {
     @Bindable var session: ProfileSession
     let toast: ToastCenter
+    var onOpenYears: () -> Void = {}
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
-    @State private var yearsSheetPresented = false
 
     var body: some View {
         if let stats = session.stats {
@@ -18,16 +18,17 @@ struct ProfileStatsView: View {
                 ? stats.shareCardPath.flatMap { model.webURL($0) }
                 : nil
 
-            VStack(alignment: .leading, spacing: sectionGap) {
+            LazyVStack(alignment: .leading, spacing: sectionGap) {
                 if !stats.years.isEmpty {
                     ProfileStatsYearPicker(
-                        selectedYear: stats.year,
-                        isCurrentYear: stats.isCurrentYear,
+                        selectedYear: session.selectedStatsYear,
+                        currentYear: stats.isCurrentYear ? stats.year : session.currentYear,
                         years: stats.years,
                         onSelectYear: { year in
+                            session.selectedStatsYear = year
                             Task { await session.loadStats(year: year, model: model) }
                         },
-                        onOpenMore: { yearsSheetPresented = true }
+                        onOpenMore: onOpenYears
                     )
                     .padding(.bottom, -Spacing.s16)
                 }
@@ -45,17 +46,6 @@ struct ProfileStatsView: View {
                 }
             }
             .padding(.horizontal, Spacing.page)
-            .sheet(isPresented: $yearsSheetPresented) {
-                ProfileStatsYearsSheet(
-                    years: stats.years,
-                    selectedYear: stats.year,
-                    onPickYear: { year in
-                        yearsSheetPresented = false
-                        Task { await session.loadStats(year: year, model: model) }
-                    },
-                    onClose: { yearsSheetPresented = false }
-                )
-            }
         } else if session.statsError != nil {
             RetryLine(message: "Stats didn’t load.") {
                 Task { await session.loadStats(model: model, force: true) }
@@ -89,7 +79,12 @@ struct ProfileStatsView: View {
     @ViewBuilder
     private func statsSections(_ stats: ProfileStats) -> some View {
         if !stats.shows.items.isEmpty {
-            ProfileStatsShowsGanttSection(shows: stats.shows)
+            ProfileStatsShowsGanttSection(
+                shows: stats.shows,
+                year: stats.year,
+                isCurrentYear: stats.isCurrentYear,
+                currentWeekIndex: stats.glance.currentWeekIndex
+            )
         }
 
         if stats.firstAndLast.first != nil || stats.firstAndLast.last != nil {

@@ -108,7 +108,7 @@ struct ProfileSeasonLedgerLane: View {
                 HStack(spacing: Spacing.s16) {
                     Picture(active.poster, .poster, radius: 6, title: active.title)
                         .frame(width: 40, height: 60)
-                        .shadow(color: .black.opacity(0.6), radius: 8, y: 4)
+                        .posterDropShadow(cornerRadius: 6, opacity: 0.6, radius: 8, y: 4)
 
                     VStack(alignment: .leading, spacing: Spacing.s8) {
                         HStack(alignment: .firstTextBaseline, spacing: Spacing.s12) {
@@ -185,12 +185,12 @@ struct ProfileSeasonLedgerLane: View {
                     Button("Watched") {
                         markHoleWatched(hole, seriesID: active.seriesId)
                     }
-                    .buttonStyle(ProfileLaneButtonStyle(tone: .primary))
+                    .buttonStyle(.borderedCapsule(.xs, leadingIcon: false, active: true))
 
                     Button("Skipped") {
                         skipHole(hole, seriesID: active.seriesId)
                     }
-                    .buttonStyle(ProfileLaneButtonStyle(tone: .secondary))
+                    .buttonStyle(.borderedCapsule(.xs, leadingIcon: false))
                 }
             }
         }

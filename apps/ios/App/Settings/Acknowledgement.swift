@@ -1,7 +1,7 @@
 import Foundation
 
 /// One bundled licence.
-struct Acknowledgement: Identifiable {
+struct Acknowledgement: Identifiable, Equatable {
     let name: String
     let licence: String
     let file: String

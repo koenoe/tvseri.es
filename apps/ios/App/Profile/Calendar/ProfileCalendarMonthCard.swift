@@ -15,9 +15,15 @@ struct ProfileCalendarMonthCard: View {
 
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @State private var stepDirection: CGFloat = 1
+    @State private var stepped = false
+    @State private var cachedIndex: CalendarLookupIndex?
 
     private static let shortWeekdays = ["M", "T", "W", "T", "F", "S", "S"]
     private static let wideWeekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    @MainActor private static var monthCellsCache: [String: [DayGridCell]] = [:]
 
     var body: some View {
         let months = calendar.months
@@ -25,114 +31,186 @@ struct ProfileCalendarMonthCard: View {
         let currentMonth = months.indices.contains(currentIdx) ? months[currentIdx] : nil
         let prevMonth = currentIdx > 0 ? months[currentIdx - 1] : nil
         let nextMonth = currentIdx + 1 < months.count ? months[currentIdx + 1] : nil
-
-        let showsByID = Dictionary(
-            calendar.shows.map { ($0.seriesId, $0) },
-            uniquingKeysWith: { first, _ in first }
-        )
-        let byDate = Dictionary(
-            calendar.days.map { ($0.date, $0) },
-            uniquingKeysWith: { first, _ in first }
-        )
-        let cells = monthCells(monthKey: activeMonth)
-        let monthDays = calendar.days.filter { $0.date.hasPrefix(activeMonth) }
+        let resolvedIndex: CalendarLookupIndex = if let cachedIndex, cachedIndex.calendar == calendar {
+            cachedIndex
+        } else {
+            CalendarLookupIndex(calendar: calendar)
+        }
+        let cells = Self.monthCells(monthKey: activeMonth)
+        let hasDaysInMonth = resolvedIndex.monthsWithDays.contains(activeMonth)
+        let monthHasHeld = (currentMonth?.hasHeld ?? false)
+            || resolvedIndex.monthsWithHeld.contains(activeMonth)
+        let showsPosters = pose != .closed
         let shape = RoundedRectangle(cornerRadius: kitWide ? 20 : 16)
+        let slideTransition = PageSlideTransition.directional(
+            stepped: stepped,
+            direction: stepDirection,
+            reduceMotion: reduceMotion
+        )
+        let stepAnimation: Animation = stepped && !reduceMotion
+            ? PageSlideTransition.curve
+            : .easeOut(duration: 0.2)
+        let gap: CGFloat = switch pose {
+        case .closed: 0
+        case .tall: 6
+        case .wide: 8
+        }
+        let rowCount = cells.count / 7
 
         VStack(alignment: .leading, spacing: kitWide ? 18 : Spacing.s12) {
             if let currentMonth {
-                monthHeader(currentMonth, prevMonth: prevMonth, nextMonth: nextMonth)
-            }
-
-            if monthDays.isEmpty {
-                emptyMonthBanner(activeMonth: activeMonth)
+                monthHeader(
+                    currentMonth,
+                    prevMonth: prevMonth,
+                    nextMonth: nextMonth,
+                    slideTransition: slideTransition
+                )
             }
 
             weekdayHeader
 
-            let gap: CGFloat = switch pose {
-            case .closed: 4
-            case .tall: 6
-            case .wide: 8
-            }
+            ZStack(alignment: .topLeading) {
+                VStack(alignment: .leading, spacing: kitWide ? 18 : Spacing.s12) {
+                    if !hasDaysInMonth {
+                        emptyMonthBanner(activeMonth: activeMonth, index: resolvedIndex)
+                    }
 
-            Grid(horizontalSpacing: gap, verticalSpacing: gap) {
-                ForEach(0..<(cells.count / 7), id: \.self) { row in
-                    GridRow {
-                        ForEach(0..<7, id: \.self) { col in
-                            let cell = cells[row * 7 + col]
-                            let dayData = byDate[cell.iso]
-                            ProfileCalendarDayCell(
-                                dayNumber: cell.dayNumber,
-                                inMonth: cell.inMonth,
-                                isPast: cell.iso < calendar.today,
-                                isToday: cell.iso == calendar.today,
-                                isOpen: selectedDay == cell.iso,
-                                dayData: dayData,
-                                showsByID: showsByID
-                            ) { frame in
-                                onSelectDay(cell.iso, frame)
+                    VStack(spacing: gap) {
+                        ForEach(0..<rowCount, id: \.self) { row in
+                            HStack(spacing: gap) {
+                                ForEach(0..<7, id: \.self) { col in
+                                    let cell = cells[row * 7 + col]
+                                    let summary = resolvedIndex.daySummaries[cell.iso]
+                                    let cellModel = ProfileCalendarDayCell.Model(
+                                        iso: cell.iso,
+                                        dayNumber: cell.dayNumber,
+                                        inMonth: cell.inMonth,
+                                        isPast: cell.iso < calendar.today,
+                                        isToday: cell.iso == calendar.today,
+                                        isOpen: selectedDay == cell.iso,
+                                        pose: pose,
+                                        hasTickets: summary?.hasTickets ?? false,
+                                        accessibilityLabel: summary?.accessibilityLabel ?? "",
+                                        dotMarks: summary?.dotMarks ?? [],
+                                        posters: summary?.posters ?? [],
+                                        allHeld: summary?.allHeld ?? false,
+                                        hasPremiere: summary?.hasPremiere ?? false,
+                                        hasFinale: summary?.hasFinale ?? false,
+                                        episodeCount: summary?.episodeCount ?? 0
+                                    )
+                                    ProfileCalendarDayCell(model: cellModel) { frame in
+                                        onSelectDay(cellModel.iso, frame)
+                                    }
+                                    .equatable()
+                                    .frame(maxWidth: .infinity)
+                                }
+                            }
+                            .overlay(alignment: .top) {
+                                if !showsPosters {
+                                    Rectangle()
+                                        .fill(.white.opacity(0.08))
+                                        .frame(height: 1)
+                                }
                             }
                         }
                     }
+
+                    legendRow(showsPosters: showsPosters, monthHasHeld: monthHasHeld)
+                }
+                .id(activeMonth)
+                .transition(slideTransition)
+            }
+            .clipped()
+        }
+        .contentShape(.rect)
+        .gesture(
+            HorizontalPageSwipe { tx, vx in
+                if (tx < -48 || vx < -320), let nextMonth {
+                    stepToMonth(nextMonth.key)
+                } else if (tx > 48 || vx > 320), let prevMonth {
+                    stepToMonth(prevMonth.key)
                 }
             }
-
-            legendRow
+        )
+        .animation(stepAnimation, value: activeMonth)
+        .sensoryFeedback(.selection, trigger: activeMonth)
+        .onAppear {
+            if cachedIndex?.calendar != calendar {
+                cachedIndex = CalendarLookupIndex(calendar: calendar)
+            }
+        }
+        .onChange(of: calendar) { _, next in
+            cachedIndex = CalendarLookupIndex(calendar: next)
         }
         .padding(.horizontal, kitWide ? Spacing.s24 : Spacing.s12)
         .padding(.vertical, kitWide ? Spacing.s24 : 14)
         .background(.black.opacity(0.22), in: shape)
     }
 
+    private func stepToMonth(_ targetKey: String) {
+        guard targetKey != activeMonth else { return }
+        stepDirection = targetKey >= activeMonth ? 1 : -1
+        stepped = true
+        onSelectMonth(targetKey)
+    }
+
     private func monthHeader(
         _ month: ProfileCalendar.Month,
         prevMonth: ProfileCalendar.Month?,
-        nextMonth: ProfileCalendar.Month?
+        nextMonth: ProfileCalendar.Month?,
+        slideTransition: AnyTransition
     ) -> some View {
         HStack(alignment: .center, spacing: Spacing.s12) {
-            VStack(alignment: .leading, spacing: Spacing.s2) {
-                HStack(alignment: .firstTextBaseline, spacing: Spacing.s6) {
-                    Text(month.label)
-                        .font(
-                            Font.custom(KitFont.Face.inter.name, size: kitWide ? 30 : 20, relativeTo: .title2)
-                                .weight(.bold)
-                        )
-                        .foregroundStyle(.white)
+            ZStack(alignment: .leading) {
+                VStack(alignment: .leading, spacing: Spacing.s2) {
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.s6) {
+                        Text(month.label)
+                            .font(
+                                Font.custom(KitFont.Face.inter.name, size: kitWide ? 30 : 20, relativeTo: .title2)
+                                    .weight(.bold)
+                            )
+                            .foregroundStyle(.white)
 
-                    Text(String(month.year))
-                        .font(
-                            Font.custom(KitFont.Face.inter.name, size: kitWide ? 30 : 20, relativeTo: .title2)
-                                .weight(.medium)
-                        )
-                        .monospacedDigit()
-                        .foregroundStyle(.white.opacity(0.6))
-                }
-                .lineLimit(1)
+                        Text(String(month.year))
+                            .font(
+                                Font.custom(KitFont.Face.inter.name, size: kitWide ? 30 : 20, relativeTo: .title2)
+                                    .weight(.medium)
+                            )
+                            .monospacedDigit()
+                            .foregroundStyle(.white.opacity(0.6))
+                    }
+                    .lineLimit(1)
 
-                if !month.summary.isEmpty {
-                    Text(month.summary)
-                        .kitFont(.meta)
-                        .monospacedDigit()
-                        .foregroundStyle(.white.opacity(0.6))
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if !month.summary.isEmpty {
+                        Text(month.summary)
+                            .kitFont(.meta)
+                            .monospacedDigit()
+                            .foregroundStyle(.white.opacity(0.6))
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
+                .id(month.key)
+                .transition(slideTransition)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .clipped()
 
             HStack(spacing: kitWide ? Spacing.s4 : Spacing.s8) {
                 if kitWide {
-                    Button("Today", action: onJumpToday)
-                        .kitFont(.meta, weight: .medium)
-                        .foregroundStyle(.white.opacity(0.85))
-                        .padding(.horizontal, 14)
-                        .frame(height: 36)
-                        .background(.white.opacity(0.06), in: .capsule)
-                        .frame(minHeight: 44)
-                        .contentShape(.capsule)
-                        .padding(.vertical, -Spacing.s4)
-                        .padding(.trailing, Spacing.s4)
-                        .buttonStyle(.plain)
+                    Button("Today") {
+                        let todayMonth = String(calendar.today.prefix(7))
+                        let targetMonth = calendar.months.contains(where: { $0.key == todayMonth })
+                            ? todayMonth
+                            : (calendar.months.first?.key ?? activeMonth)
+                        if targetMonth != activeMonth {
+                            stepDirection = targetMonth >= activeMonth ? 1 : -1
+                            stepped = true
+                        }
+                        onJumpToday()
+                    }
+                    .buttonStyle(.borderedCapsule(.xs, leadingIcon: false))
+                    .padding(.trailing, Spacing.s4)
                 }
 
                 navButton(
@@ -140,7 +218,7 @@ struct ProfileCalendarMonthCard: View {
                     label: "Previous month",
                     disabled: prevMonth == nil
                 ) {
-                    if let prevMonth { onSelectMonth(prevMonth.key) }
+                    if let prevMonth { stepToMonth(prevMonth.key) }
                 }
 
                 navButton(
@@ -148,7 +226,7 @@ struct ProfileCalendarMonthCard: View {
                     label: "Next month",
                     disabled: nextMonth == nil
                 ) {
-                    if let nextMonth { onSelectMonth(nextMonth.key) }
+                    if let nextMonth { stepToMonth(nextMonth.key) }
                 }
             }
         }
@@ -177,9 +255,8 @@ struct ProfileCalendarMonthCard: View {
         .accessibilityLabel(label)
     }
 
-    private func emptyMonthBanner(activeMonth: String) -> some View {
-        let nextDated = calendar.days.first { $0.date > "\(activeMonth)-31" }
-        let nextKey = nextDated.map { String($0.date.prefix(7)) }
+    private func emptyMonthBanner(activeMonth: String, index: CalendarLookupIndex) -> some View {
+        let nextKey = index.nextDatedMonthByMonth[activeMonth]
         let nextLabel = nextKey.flatMap { key in
             calendar.months.first { $0.key == key }?.label
         }
@@ -197,14 +274,13 @@ struct ProfileCalendarMonthCard: View {
 
             if let nextKey, let nextLabel {
                 Button("Jump to \(nextLabel)") {
+                    if nextKey != activeMonth {
+                        stepDirection = nextKey >= activeMonth ? 1 : -1
+                        stepped = true
+                    }
                     onOpenNextMonth(nextKey)
                 }
-                .kitFont(.bodySm, weight: .medium)
-                .foregroundStyle(.white)
-                .padding(.horizontal, 14)
-                .frame(height: 32)
-                .background(.white.opacity(0.1), in: .rect(cornerRadius: 10))
-                .buttonStyle(.plain)
+                .buttonStyle(.borderedCapsule(.xs, leadingIcon: false))
             }
         }
         .padding(.horizontal, kitWide ? 14 : Spacing.s12)
@@ -226,42 +302,46 @@ struct ProfileCalendarMonthCard: View {
         .accessibilityHidden(true)
     }
 
-    private var legendRow: some View {
-        FlowLayout(spacing: 18, lineSpacing: Spacing.s6) {
+    private func legendRow(showsPosters: Bool, monthHasHeld: Bool) -> some View {
+        let dotSize: CGFloat = showsPosters ? 10 : 8
+        return FlowLayout(spacing: 18, lineSpacing: Spacing.s6) {
             HStack(spacing: Spacing.s6) {
                 Circle()
                     .fill(Color.pink)
-                    .frame(width: kitWide ? 10 : 8, height: kitWide ? 10 : 8)
+                    .frame(width: dotSize, height: dotSize)
                 Text("Premiere")
             }
 
             HStack(spacing: Spacing.s6) {
                 Circle()
                     .strokeBorder(Color.cyan, lineWidth: 2.5)
-                    .frame(width: kitWide ? 10 : 8, height: kitWide ? 10 : 8)
+                    .frame(width: dotSize, height: dotSize)
                 Text("Finale")
             }
 
-            if kitWide {
+            if showsPosters {
                 Text("×N · episodes that day")
             }
 
-            HStack(spacing: Spacing.s6) {
-                if kitWide {
-                    let badgeBg = Color(.sRGB, red: 14 / 255, green: 17 / 255, blue: 18 / 255)
-                    ZStack {
-                        Circle().fill(badgeBg)
-                        Circle().strokeBorder(.white.opacity(0.18), lineWidth: 1)
-                        GlyphIcon(glyph: .binge13, size: 11)
-                            .foregroundStyle(.white.opacity(0.8))
+            if monthHasHeld {
+                HStack(spacing: Spacing.s6) {
+                    if showsPosters {
+                        let badgeBg = Color(.sRGB, red: 14 / 255, green: 17 / 255, blue: 18 / 255)
+                        ZStack {
+                            Circle().fill(badgeBg)
+                            Circle().strokeBorder(.white.opacity(0.18), lineWidth: 1)
+                            GlyphIcon(glyph: .binge13, size: 11)
+                                .foregroundStyle(.white.opacity(0.8))
+                        }
+                        .frame(width: 20, height: 20)
+                        Text("Grey · waiting to binge")
+                    } else {
+                        Circle()
+                            .strokeBorder(.white.opacity(0.6), lineWidth: 1.5)
+                            .frame(width: 8, height: 8)
+                        Text("Waiting")
+                            .accessibilityLabel("Waiting to binge")
                     }
-                    .frame(width: 20, height: 20)
-                    Text("Grey · waiting to binge")
-                } else {
-                    Circle()
-                        .strokeBorder(.white.opacity(0.6), lineWidth: 1.5)
-                        .frame(width: 8, height: 8)
-                    Text("Waiting")
                 }
             }
         }
@@ -276,7 +356,78 @@ struct ProfileCalendarMonthCard: View {
         let inMonth: Bool
     }
 
-    private func monthCells(monthKey: String) -> [DayGridCell] {
+    private struct DaySummary {
+        let dotMarks: [ProfileCalendarDayCell.DotMark]
+        let posters: [ProfileCalendarDayCell.MiniPoster]
+        let allHeld: Bool
+        let hasPremiere: Bool
+        let hasFinale: Bool
+        let episodeCount: Int
+        let hasTickets: Bool
+        let accessibilityLabel: String
+    }
+
+    private struct CalendarLookupIndex {
+        let calendar: ProfileCalendar
+        let daySummaries: [String: DaySummary]
+        let monthsWithDays: Set<String>
+        let monthsWithHeld: Set<String>
+        let nextDatedMonthByMonth: [String: String]
+
+        init(calendar: ProfileCalendar) {
+            self.calendar = calendar
+            let showsByID = Dictionary(
+                calendar.shows.map { ($0.seriesId, $0) },
+                uniquingKeysWith: { first, _ in first }
+            )
+            var summaries: [String: DaySummary] = [:]
+            summaries.reserveCapacity(calendar.days.count)
+            var withDays: Set<String> = []
+            var withHeld: Set<String> = []
+
+            for day in calendar.days {
+                let monthKey = String(day.date.prefix(7))
+                withDays.insert(monthKey)
+                if day.tickets.contains(where: \.held) {
+                    withHeld.insert(monthKey)
+                }
+                let posters = day.tickets.prefix(3).map { ticket in
+                    let show = showsByID[ticket.seriesId]
+                    return ProfileCalendarDayCell.MiniPoster(
+                        poster: show?.poster ?? "",
+                        title: show?.title ?? ""
+                    )
+                }
+                summaries[day.date] = DaySummary(
+                    dotMarks: ProfileCalendarDayCell.dotMarks(for: day),
+                    posters: posters,
+                    allHeld: day.allHeld,
+                    hasPremiere: day.hasPremiere,
+                    hasFinale: day.hasFinale,
+                    episodeCount: day.episodeCount,
+                    hasTickets: !day.tickets.isEmpty,
+                    accessibilityLabel: "\(day.date), \(day.summary)"
+                )
+            }
+
+            self.daySummaries = summaries
+            self.monthsWithDays = withDays
+            self.monthsWithHeld = withHeld
+
+            var nextByMonth: [String: String] = [:]
+            for month in calendar.months {
+                if let nextDated = calendar.days.first(where: { $0.date > "\(month.key)-31" }) {
+                    nextByMonth[month.key] = String(nextDated.date.prefix(7))
+                }
+            }
+            self.nextDatedMonthByMonth = nextByMonth
+        }
+    }
+
+    private static func monthCells(monthKey: String) -> [DayGridCell] {
+        if let cached = monthCellsCache[monthKey] {
+            return cached
+        }
         let parts = monthKey.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 2 else { return [] }
         let cal = WatchDateCalendar.mondayCalendar()
@@ -291,7 +442,7 @@ struct ProfileCalendarMonthCard: View {
         let totalCells = max(35, ((leadingBlanks + totalDays + 6) / 7) * 7)
         let firstGridDate = cal.date(byAdding: .day, value: -leadingBlanks, to: start) ?? start
 
-        return (0..<totalCells).compactMap { offset in
+        let cells: [DayGridCell] = (0..<totalCells).compactMap { offset in
             guard let date = cal.date(byAdding: .day, value: offset, to: firstGridDate) else {
                 return nil
             }
@@ -299,9 +450,25 @@ struct ProfileCalendarMonthCard: View {
             guard let y = comps.year, let m = comps.month, let d = comps.day else {
                 return nil
             }
-            let iso = String(format: "%04d-%02d-%02d", y, m, d)
+            let yearText = if y < 10 {
+                "000\(y)"
+            } else if y < 100 {
+                "00\(y)"
+            } else if y < 1000 {
+                "0\(y)"
+            } else {
+                "\(y)"
+            }
+            let monthText = m < 10 ? "0\(m)" : "\(m)"
+            let dayText = d < 10 ? "0\(d)" : "\(d)"
+            let iso = "\(yearText)-\(monthText)-\(dayText)"
             let inMonth = y == parts[0] && m == parts[1]
             return DayGridCell(iso: iso, dayNumber: d, inMonth: inMonth)
         }
+        if monthCellsCache.count > 48 {
+            monthCellsCache.removeAll(keepingCapacity: true)
+        }
+        monthCellsCache[monthKey] = cells
+        return cells
     }
 }

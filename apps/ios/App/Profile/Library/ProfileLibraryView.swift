@@ -7,6 +7,7 @@ import SwiftUI
 struct ProfileLibraryView: View {
     @Bindable var session: ProfileSession
     let toast: ToastCenter
+    var onOpenStatus: () -> Void = {}
     var onOpenRemote: (ProfileLibrary.Tile, CGRect) -> Void = { _, _ in }
 
     @Environment(AppModel.self) private var model
@@ -18,7 +19,6 @@ struct ProfileLibraryView: View {
     @State private var watchlistOverrides: [Int: Bool] = [:]
     @State private var busyWatchlistIDs: Set<Int> = []
     @State private var isFindOpen = false
-    @State private var statusSheetPresented = false
     @State private var queryTask: Task<Void, Never>?
 
     static func columnCount(for pose: Pose) -> Int {
@@ -34,21 +34,23 @@ struct ProfileLibraryView: View {
             VStack(alignment: .leading, spacing: kitWide ? Spacing.s24 : Spacing.s16) {
                 ProfileLibraryShelfChips(
                     counts: library.counts,
-                    activeShelf: library.shelf
+                    activeShelf: session.libraryShelf ?? library.shelf
                 ) { shelf in
                     isSelecting = false
                     selectedIDs.removeAll()
                     isFindOpen = false
+                    session.libraryShelf = shelf
                     Task { await session.selectShelf(shelf, model: model) }
                 }
 
                 VStack(alignment: .leading, spacing: kitWide ? 28 : Spacing.s20) {
                     ProfileLibraryToolbar(
                         library: library,
+                        activeFilter: session.libraryFilter ?? library.filter,
                         query: $session.libraryQuery,
                         isFindOpen: $isFindOpen,
                         isSelecting: $isSelecting,
-                        onOpenStatus: { statusSheetPresented = true },
+                        onOpenStatus: onOpenStatus,
                         onSelectSort: { sort in
                             Task { await session.loadLibrary(model: model, sort: sort) }
                         },
@@ -88,6 +90,7 @@ struct ProfileLibraryView: View {
                             hasActiveFilter: hasFilter
                         ) {
                             session.libraryQuery = ""
+                            session.libraryFilter = nil
                             Task {
                                 await session.loadLibrary(
                                     model: model,
@@ -139,25 +142,6 @@ struct ProfileLibraryView: View {
             .onChange(of: isSelecting) { _, selecting in
                 if !selecting {
                     selectedIDs.removeAll()
-                }
-            }
-            .sheet(isPresented: $statusSheetPresented) {
-                if let filters = session.library?.watchingFilters {
-                    ProfileLibraryStatusSheet(
-                        filters: filters,
-                        active: session.library?.filter,
-                        onPick: { nextFilter in
-                            statusSheetPresented = false
-                            Task {
-                                await session.loadLibrary(
-                                    model: model,
-                                    filter: nextFilter,
-                                    clearFilter: nextFilter == nil
-                                )
-                            }
-                        },
-                        onClose: { statusSheetPresented = false }
-                    )
                 }
             }
         } else if session.libraryError != nil {

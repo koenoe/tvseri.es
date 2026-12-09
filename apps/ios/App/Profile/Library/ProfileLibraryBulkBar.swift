@@ -1,9 +1,9 @@
 import Core
 import SwiftUI
 
-/// Web `ActionBar` (`library/_components/ActionBar.tsx`): `#0f1314` dark floating
-/// pill with hairline rim, selected count, primary white action capsule, and
-/// `Cancel` outline capsule in Open Wide (`kitWide`).
+/// Web `ActionBar` (`library/_components/ActionBar.tsx`): Liquid Glass floating pill
+/// with selected count, primary white action capsule, and `Cancel` bordered capsule
+/// in Open Wide (`kitWide`).
 struct ProfileLibraryBulkBar: View {
     let selectedCount: Int
     let action: ProfileLibrary.BulkAction
@@ -14,7 +14,6 @@ struct ProfileLibraryBulkBar: View {
     @Environment(\.kitWide) private var kitWide
 
     var body: some View {
-        let barColor = Color(.sRGB, red: 15 / 255, green: 19 / 255, blue: 20 / 255)
         let countText = kitWide
             ? "\(selectedCount) series selected"
             : "\(selectedCount) selected"
@@ -49,40 +48,24 @@ struct ProfileLibraryBulkBar: View {
                                 .accessibilityHidden(true)
                         }
                         Text(kitWide ? action.label : action.shortLabel)
-                            .kitFont(kitWide ? .bodySm : .meta, weight: .semibold)
                             .lineLimit(1)
                             .fixedSize(horizontal: true, vertical: false)
                     }
-                    .foregroundStyle(Color.ink)
-                    .padding(.leading, kitWide ? 16 : 12)
-                    .padding(.trailing, kitWide ? 18 : 14)
-                    .frame(height: 40)
-                    .background(.white, in: .capsule)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.primaryCapsule(.sm, leadingIcon: true, fullWidth: false))
                 .disabled(isApplying)
             }
 
             if kitWide {
                 Button("Cancel", action: onCancel)
-                    .kitFont(.meta, weight: .semibold)
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 14)
-                    .frame(height: 36)
-                    .overlay {
-                        Capsule().strokeBorder(.white.opacity(0.2), lineWidth: 2)
-                    }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.borderedCapsule(.sm, leadingIcon: false))
             }
         }
         .padding(.leading, Spacing.s20)
         .padding(.trailing, 10)
         .frame(height: kitWide ? 56 : 60)
-        .background(barColor, in: .capsule)
-        .overlay {
-            Capsule().strokeBorder(.white.opacity(0.1), lineWidth: 1)
-        }
-        .shadow(color: .black.opacity(0.8), radius: 20, y: 12)
+        .glassEffect(.regular, in: .capsule)
+        .shadow(color: .black.opacity(0.45), radius: 20, y: 10)
     }
 
     private var actionGlyph: Glyph {

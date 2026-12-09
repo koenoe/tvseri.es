@@ -32,7 +32,7 @@ public struct ProfileLibrary: Decodable, Sendable, Equatable {
     }
 
     public enum WatchingFilter: String, OpenEnum {
-        case waitingToBinge = "waiting-to-binge"
+        case waitingToBinge = "waiting"
         case snoozed
         case unknown
     }

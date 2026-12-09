@@ -10,6 +10,7 @@ struct ProfileOverlayHost: ViewModifier {
     let toast: ToastCenter
     let onOpenHistory: (SeriesPage, Series) -> Void
 
+    @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -50,15 +51,24 @@ struct ProfileOverlayHost: ViewModifier {
                     )
                 case let .calendarDay(target):
                     calendarDaySheet(target)
+                case .libraryStatus:
+                    libraryStatusSheetView(asSheet: true)
+                case .historyCameFrom:
+                    historyCameFromSheetView(asSheet: true)
+                case .historyJump:
+                    historyJumpSheetView(asSheet: true)
+                case .statsYears:
+                    statsYearsSheetView(asSheet: true)
                 }
             }
-            .overlay { closedRemoteOverlay }
-            .overlay { wideRemoteOverlay }
-            .overlay { closedHistoryOverlay }
-            .overlay { closedSocialOverlay }
-            .overlay { wideHistoryOverlay }
-            .overlay { closedCalendarDayOverlay }
-            .overlay { wideCalendarDayOverlay }
+            .overlay { if pose == .closed { closedRemoteOverlay } }
+            .overlay { if pose == .wide { wideRemoteOverlay } }
+            .overlay { if pose == .closed { closedHistoryOverlay } }
+            .overlay { if pose == .closed { closedSocialOverlay } }
+            .overlay { if pose == .closed { closedPickerOverlay } }
+            .overlay { if pose == .wide { wideHistoryOverlay } }
+            .overlay { if pose == .closed { closedCalendarDayOverlay } }
+            .overlay { if pose == .wide { wideCalendarDayOverlay } }
             .overlay {
                 let showsHistoryOverlay: Bool = if case .history = presentation.inPageTarget { true } else { false }
                 if presentation.sheetTarget == nil && !showsHistoryOverlay {
@@ -203,6 +213,149 @@ struct ProfileOverlayHost: ViewModifier {
         }
     }
 
+    @ViewBuilder private var closedPickerOverlay: some View {
+        let target: ProfilePickerOverlayTarget? = switch presentation.cardTarget {
+        case .libraryStatus: .libraryStatus
+        case .historyCameFrom: .historyCameFrom
+        case .historyJump: .historyJump
+        case .statsYears: .statsYears
+        case .remote, .history, .social, .calendarDay, nil: nil
+        }
+
+        ClosedBottomCard(
+            item: target,
+            sizing: { item in
+                item == .libraryStatus ? .fit : .expandable
+            },
+            overlayGrabber: { _ in false },
+            onClose: { closeAnimated() }
+        ) { item in
+            VStack(spacing: 0) {
+                ZStack {
+                    Text(item.title)
+                        .kitFont(.body, weight: .semibold)
+                        .foregroundStyle(.white)
+                    HStack {
+                        CloseCircleButton {
+                            closeAnimated()
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.leading, Spacing.s16)
+                }
+                .frame(height: 60)
+                Rectangle()
+                    .fill(.white.opacity(0.08))
+                    .frame(height: 0.5)
+            }
+        } content: { item, _ in
+            switch item {
+            case .libraryStatus:
+                libraryStatusSheetView(asSheet: false)
+            case .historyCameFrom:
+                historyCameFromSheetView(asSheet: false)
+            case .historyJump:
+                historyJumpSheetView(asSheet: false)
+            case .statsYears:
+                statsYearsSheetView(asSheet: false)
+            }
+        } background: { _, expanded in
+            ZStack {
+                CardLiquidGlassFill()
+                Color(.ground).opacity(expanded ? 1 : 0)
+            }
+            .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: expanded)
+        }
+    }
+
+    @ViewBuilder
+    private func libraryStatusSheetView(asSheet: Bool) -> some View {
+        if let filters = session.library?.watchingFilters {
+            ProfileLibraryStatusSheet(
+                filters: filters,
+                active: session.libraryFilter ?? session.library?.filter,
+                asSheet: asSheet,
+                onPick: { nextFilter in
+                    closeAnimated()
+                    session.libraryFilter = nextFilter
+                    Task {
+                        await session.loadLibrary(
+                            model: model,
+                            filter: nextFilter,
+                            clearFilter: nextFilter == nil
+                        )
+                    }
+                },
+                onClose: { closeAnimated() }
+            )
+        }
+    }
+
+    @ViewBuilder
+    private func historyCameFromSheetView(asSheet: Bool) -> some View {
+        if let cameFrom = session.history?.cameFrom {
+            ProfileHistoryCameFromSheet(
+                cameFrom: cameFrom,
+                asSheet: asSheet,
+                onPick: { picked in
+                    closeAnimated()
+                    Task {
+                        if let picked {
+                            await session.loadHistory(model: model, from: picked)
+                        } else {
+                            await session.loadHistory(model: model, clearSource: true)
+                        }
+                    }
+                },
+                onClose: { closeAnimated() }
+            )
+        }
+    }
+
+    @ViewBuilder
+    private func historyJumpSheetView(asSheet: Bool) -> some View {
+        if let history = session.history {
+            ProfileHistoryJumpSheet(
+                jump: history.jump,
+                activeMonth: session.historyMonth ?? history.months.first?.key,
+                isOwner: history.isOwner,
+                asSheet: asSheet,
+                onJumpLatest: {
+                    closeAnimated()
+                    Task { await session.loadHistory(model: model, clearMonth: true) }
+                },
+                onSelectMonth: { monthKey in
+                    closeAnimated()
+                    Task { await session.loadHistory(model: model, month: monthKey) }
+                },
+                onClose: { closeAnimated() }
+            )
+        }
+    }
+
+    @ViewBuilder
+    private func statsYearsSheetView(asSheet: Bool) -> some View {
+        if let stats = session.stats {
+            ProfileStatsYearsSheet(
+                years: stats.years,
+                selectedYear: session.selectedStatsYear,
+                asSheet: asSheet,
+                onPickYear: { year in
+                    closeAnimated()
+                    session.selectedStatsYear = year
+                    Task { await session.loadStats(year: year, model: model) }
+                },
+                onClose: { closeAnimated() }
+            )
+        }
+    }
+
+    private func closeAnimated() {
+        withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
+            presentation.close()
+        }
+    }
+
     @ViewBuilder private var wideHistoryOverlay: some View {
         let target: ProfileHistoryTarget? = if case let .history(item) = presentation.panelTarget { item } else { nil }
         WideModalOverlay(
@@ -235,58 +388,16 @@ struct ProfileOverlayHost: ViewModifier {
             get: { session.selectedCalendarDay ?? target.date },
             set: { session.selectedCalendarDay = $0 }
         )
-        let activeDay = session.calendar?.days.first { $0.date == activeDate.wrappedValue }
 
-        NavigationStack {
-            Group {
-                if let calendar = session.calendar {
-                    ProfileCalendarDayContent(
-                        calendar: calendar,
-                        selectedDate: activeDate,
-                        showHeader: false,
-                        asSheet: true,
-                        onNavigate: {
-                            presentation.close()
-                            session.selectedCalendarDay = nil
-                        },
-                        onDismiss: {
-                            presentation.close()
-                            session.selectedCalendarDay = nil
-                        }
-                    )
-                    .padding(.horizontal, Spacing.s20)
-                    .padding(.top, Spacing.s4)
-                    .padding(.bottom, Spacing.s20)
-                }
+        ProfileCalendarDaySheetView(
+            session: session,
+            target: target,
+            activeDate: activeDate,
+            onClose: {
+                presentation.close()
+                session.selectedCalendarDay = nil
             }
-            .background(Color(.groundDeep))
-            .containerBackground(.clear, for: .navigation)
-            .navigationBarTitleDisplayMode(.inline)
-            .sheetChrome()
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    VStack(spacing: 1) {
-                        Text(ProfileCalendarDayContent.longHeading(activeDate.wrappedValue))
-                            .kitFont(.body, weight: .semibold)
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                        if let summary = activeDay?.summary, !summary.isEmpty {
-                            Text(summary)
-                                .kitFont(.caption)
-                                .foregroundStyle(.white.opacity(0.6))
-                                .lineLimit(1)
-                        }
-                    }
-                }
-                SheetClose {
-                    presentation.close()
-                    session.selectedCalendarDay = nil
-                }
-            }
-        }
-        .presentationDetents([.height(410), .medium, .large])
-        .presentationDragIndicator(.visible)
-        .duoSheetPlacement()
+        )
         .onDisappear {
             if presentation.sheetTarget == nil && presentation.inPageTarget == nil {
                 session.selectedCalendarDay = nil
@@ -359,7 +470,7 @@ struct ProfileOverlayHost: ViewModifier {
         } background: { _, expanded in
             ZStack {
                 CardLiquidGlassFill()
-                Color(.groundDeep).opacity(expanded ? 1 : 0.72)
+                Color(.ground).opacity(expanded ? 1 : 0)
             }
             .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: expanded)
         }
@@ -389,5 +500,81 @@ struct ProfileOverlayHost: ViewModifier {
                 }
             }
         )
+    }
+}
+
+private struct ProfileCalendarDaySheetView: View {
+    let session: ProfileSession
+    let target: ProfileCalendarDayTarget
+    @Binding var activeDate: String
+    let onClose: () -> Void
+
+    @State private var detent: PresentationDetent = .height(410)
+
+    var body: some View {
+        let activeDay = session.calendar?.days.first { $0.date == activeDate }
+
+        NavigationStack {
+            Group {
+                if let calendar = session.calendar {
+                    ProfileCalendarDayContent(
+                        calendar: calendar,
+                        selectedDate: $activeDate,
+                        showHeader: false,
+                        asSheet: true,
+                        onNavigate: onClose,
+                        onDismiss: onClose
+                    )
+                    .padding(.horizontal, Spacing.s20)
+                    .padding(.top, Spacing.s4)
+                    .padding(.bottom, Spacing.s20)
+                }
+            }
+            .background {
+                Color(.ground)
+                    .opacity(detent == .large ? 1 : 0)
+                    .ignoresSafeArea()
+                    .animation(.easeInOut(duration: 0.24), value: detent == .large)
+            }
+            .containerBackground(.clear, for: .navigation)
+            .navigationBarTitleDisplayMode(.inline)
+            .sheetChrome()
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    VStack(spacing: 1) {
+                        Text(ProfileCalendarDayContent.longHeading(activeDate))
+                            .kitFont(.body, weight: .semibold)
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                        if let summary = activeDay?.summary, !summary.isEmpty {
+                            Text(summary)
+                                .kitFont(.caption)
+                                .foregroundStyle(.white.opacity(0.6))
+                                .lineLimit(1)
+                        }
+                    }
+                }
+                SheetClose(action: onClose)
+            }
+        }
+        .presentationDetents([.height(410), .medium, .large], selection: $detent)
+        .presentationDragIndicator(.visible)
+        .duoSheetPlacement()
+    }
+}
+
+private enum ProfilePickerOverlayTarget: Equatable {
+    case libraryStatus
+    case historyCameFrom
+    case historyJump
+    case statsYears
+
+    var title: String {
+        switch self {
+        case .libraryStatus: "Status"
+        case .historyCameFrom: "Came from"
+        case .historyJump: "Jump to"
+        case .statsYears: "Years"
+        }
     }
 }

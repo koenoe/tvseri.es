@@ -65,13 +65,22 @@ struct ProfileStatsCountriesSection: View {
             let scaleX = size.width / WorldDots.width
             let scaleY = size.height / WorldDots.height
             let radius = 1.3 * min(scaleX, scaleY)
+            let diameter = radius * 2
+            var pathsByBucket: [Int: Path] = [:]
 
             for dot in WorldDots.allDots {
                 let cx = dot.x * scaleX
                 let cy = dot.y * scaleY
-                let rect = CGRect(x: cx - radius, y: cy - radius, width: radius * 2, height: radius * 2)
+                let rect = CGRect(x: cx - radius, y: cy - radius, width: diameter, height: diameter)
                 let alpha = dot.code.flatMap { alphaByCode[$0] } ?? 0.10
-                context.fill(Path(ellipseIn: rect), with: .color(.white.opacity(alpha)))
+                let bucket = Int((alpha * 100).rounded())
+                pathsByBucket[bucket, default: Path()].addEllipse(in: rect)
+            }
+
+            for bucket in pathsByBucket.keys.sorted() {
+                if let path = pathsByBucket[bucket] {
+                    context.fill(path, with: .color(.white.opacity(Double(bucket) / 100.0)))
+                }
             }
         }
         .accessibilityLabel("Countries the series are from")

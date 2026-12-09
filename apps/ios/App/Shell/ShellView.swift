@@ -103,6 +103,7 @@ struct ShellView: View {
                 }
             }
             .tabBarMinimizeBehavior(.onScrollDown)
+            .ignoresSafeArea(search.isOpen ? .keyboard : [], edges: .bottom)
             .scrollDisabled(search.isOpen || settingsPresentation.inPageTarget != nil)
             .environment(\.searchOverlayOpen, search.isOpen)
             .environment(\.openSearchWithQuery, { query in
@@ -201,7 +202,6 @@ struct ShellView: View {
                     .zIndex(60)
             }
         }
-        .animation(reduceMotion ? .none : .snappy(duration: 0.24), value: search.isOpen)
         .animation(reduceMotion ? .none : .snappy(duration: 0.28), value: settingsPresentation.cardTarget)
         .sensoryFeedback(.selection, trigger: tab)
         .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.55), trigger: search.isOpen) { _, isOpen in isOpen }
@@ -368,15 +368,20 @@ struct ShellView: View {
     }
 
     private func updateTabInsets(_ insets: EdgeInsets) {
+        guard !search.isOpen else { return }
         if (pose == .closed || pose == .wide) && insets.leading == 0 && insets.trailing == 0 && (tabLeadingInset > 0 || tabTrailingInset > 0) {
             return
         }
-        tabLeadingInset = insets.leading
-        tabTrailingInset = insets.trailing
-        if insets.top > 0 {
+        if tabLeadingInset != insets.leading {
+            tabLeadingInset = insets.leading
+        }
+        if tabTrailingInset != insets.trailing {
+            tabTrailingInset = insets.trailing
+        }
+        if insets.top > 0 && tabTopInset != insets.top {
             tabTopInset = insets.top
         }
-        if pose != .tall || tabBottomInset == 0 || insets.bottom < 120 {
+        if (tabBottomInset == 0 || insets.bottom < 120) && tabBottomInset != insets.bottom {
             tabBottomInset = insets.bottom
         }
     }

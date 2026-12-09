@@ -2,27 +2,41 @@ import Core
 import SwiftUI
 
 /// Web `YearInShows` (`shows/`): `ProfileSectionHead("The year in series")` +
-/// `SortSwitch` (`"In order watched"` / `"Most hours"`), `< md` 4-quarter switcher
-/// + scrollable rows, `>= md` full 12-month Gantt timeline + legend + expand pill.
+/// `SortSwitch` (`"In order watched"` / `"Most hours"`), `< md` top 53-week
+/// zoom & drag minimap + quarter switcher + 1272 pt horizontal scroller with
+/// pinned row headers & off-screen month pointers, and `>= md` 12-month Gantt.
 struct ProfileStatsShowsGanttSection: View {
-    enum SortMode: String, CaseIterable {
+    nonisolated enum SortMode: String, CaseIterable, Equatable, Sendable {
         case order = "In order watched"
         case hours = "Most hours"
     }
 
     let shows: ProfileStats.Shows
+    let year: Int
+    let isCurrentYear: Bool
+    var currentWeekIndex: Int? = nil
 
     @Environment(\.kitWide) private var kitWide
-    @State private var sortMode = SortMode.order
-    @State private var selectedQuarter = 3
-    @State private var expandedAll = false
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let quarters = ["Jan–Mar", "Apr–Jun", "Jul–Sep", "Oct–Dec"]
-    private static let shortMonths = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    @State private var sortMode = SortMode.order
+    @State private var expandedAll = false
+    @State private var selectedQuarter = 0
+    @State private var viewportWidth: CGFloat = 0
+    @State private var scrollOffsetX: CGFloat = 0
+    @State private var scrollPosition = ScrollPosition(edge: .leading)
+    @State private var hasInitializedScroll = false
+    @State private var syncingQuarterFromScroll = false
+    @State private var targetQuarter: Int? = nil
+    @State private var prepared: TimelinePreparedData?
+
+    private static let laneEdgeGround = Color(.sRGB, red: 22 / 255, green: 27 / 255, blue: 28 / 255)
 
     var body: some View {
-        let sorted = sortedItems
-        let initialCap = kitWide ? 20 : 16
+        let resolved = resolvedPreparedData
+        let sorted = resolved.sorted
+        let initialCap = kitWide ? StatsTimelineMath.wideRowLimit : StatsTimelineMath.phoneRowLimit
         let visible = expandedAll ? sorted : Array(sorted.prefix(initialCap))
         let shape = RoundedRectangle(cornerRadius: 16)
 
@@ -42,33 +56,25 @@ struct ProfileStatsShowsGanttSection: View {
                 sortPicker
             }
 
-            VStack(alignment: .leading, spacing: Spacing.s12) {
-                if !kitWide {
-                    Picker("Quarter", selection: $selectedQuarter) {
-                        ForEach(0..<4, id: \.self) { index in
-                            Text(Self.quarters[index]).tag(index)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                }
-
+            VStack(alignment: .leading, spacing: 0) {
                 if kitWide {
-                    wideHeader
-                } else {
-                    quarterMonthsHeader
-                }
+                    wideHeader(monthTicks: resolved.monthTicks)
+                        .padding(.bottom, Spacing.s8)
 
-                VStack(spacing: kitWide ? 4 : 0) {
-                    ForEach(visible) { row in
-                        if kitWide {
-                            wideRow(row)
-                        } else {
-                            phoneRow(row)
+                    VStack(spacing: 4) {
+                        ForEach(visible) { row in
+                            wideRow(row, monthTicks: resolved.monthTicks)
                         }
                     }
-                }
 
-                legendRow
+                    wideLegendRow
+                        .padding(.top, Spacing.s12)
+                } else {
+                    phoneTimelineCardBody(
+                        prepared: resolved,
+                        visible: visible
+                    )
+                }
             }
             .padding(.horizontal, kitWide ? 10 : Spacing.s12)
             .padding(.vertical, 14)
@@ -77,6 +83,37 @@ struct ProfileStatsShowsGanttSection: View {
             if sorted.count > initialCap {
                 DashedFoldPill(totalCount: sorted.count, expanded: $expandedAll)
             }
+        }
+        .onAppear {
+            syncPreparedIfNeeded()
+        }
+        .onChange(of: shows) { _, _ in
+            syncPreparedIfNeeded()
+        }
+        .onChange(of: sortMode) { _, _ in
+            syncPreparedIfNeeded()
+        }
+        .onChange(of: year) { _, _ in
+            syncPreparedIfNeeded()
+            hasInitializedScroll = false
+            targetQuarter = nil
+            initializePhoneQuarterIfReady()
+        }
+    }
+
+    private var resolvedPreparedData: TimelinePreparedData {
+        if let prepared,
+           prepared.shows == shows,
+           prepared.year == year,
+           prepared.sortMode == sortMode {
+            return prepared
+        }
+        return TimelinePreparedData(shows: shows, year: year, sortMode: sortMode)
+    }
+
+    private func syncPreparedIfNeeded() {
+        if prepared?.shows != shows || prepared?.year != year || prepared?.sortMode != sortMode {
+            prepared = TimelinePreparedData(shows: shows, year: year, sortMode: sortMode)
         }
     }
 
@@ -89,22 +126,242 @@ struct ProfileStatsShowsGanttSection: View {
         .pickerStyle(.segmented)
     }
 
-    private var wideHeader: some View {
+    // MARK: - Small (`!kitWide`): Minimap Zoom & Drag + Quarter Picker + Horizontal Scroller
+
+    @ViewBuilder
+    private func phoneTimelineCardBody(
+        prepared: TimelinePreparedData,
+        visible: [ProfileStats.ShowRow]
+    ) -> some View {
+        let trackWidth = CGFloat(StatsTimelineMath.phoneTrackWidth)
+        let effectiveViewport = max(1, viewportWidth)
+        let maxScroll = max(0, trackWidth - effectiveViewport)
+        let overviewRows = Array(prepared.sorted.prefix(StatsTimelineMath.phoneRowLimit))
+        let startsPx = prepared.startsPx
+        let rowHeight: CGFloat = typeSize.isAccessibilitySize ? 68 : 56
+
+        ProfileStatsShowsOverviewSlider(
+            rows: overviewRows,
+            year: year,
+            viewportWidth: effectiveViewport,
+            scrollOffsetX: scrollOffsetX,
+            maxScroll: maxScroll,
+            onScrub: { targetX in
+                targetQuarter = nil
+                let clamped = max(0, min(maxScroll, targetX))
+                scrollOffsetX = clamped
+                scrollPosition.scrollTo(x: clamped)
+                syncQuarter(for: Double(clamped), startsPx: startsPx, maxScroll: Double(maxScroll))
+            },
+            onTapJump: { targetX in
+                targetQuarter = nil
+                let clamped = max(0, min(maxScroll, targetX))
+                withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) {
+                    scrollPosition.scrollTo(x: clamped)
+                }
+            },
+            onScrubEnd: {
+                targetQuarter = nil
+            },
+            onStepQuarter: { delta in
+                let next = max(0, min(3, selectedQuarter + delta))
+                selectedQuarter = next
+            }
+        )
+        .padding(.bottom, Spacing.s6)
+
+        Picker("Quarter", selection: $selectedQuarter) {
+            ForEach(0..<4, id: \.self) { index in
+                Text(StatsTimelineMath.quarters[index]).tag(index)
+            }
+        }
+        .pickerStyle(.segmented)
+        .onChange(of: selectedQuarter) { _, next in
+            guard !syncingQuarterFromScroll else { return }
+            let targetX = CGFloat(min(startsPx[next], Double(maxScroll)))
+            targetQuarter = next
+            withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) {
+                scrollPosition.scrollTo(x: targetX)
+            }
+        }
+        .padding(.bottom, Spacing.s12)
+
+        ScrollView(.horizontal) {
+            PhoneGanttTrackContent(
+                visible: visible,
+                monthTicks: prepared.monthTicks,
+                trackWidth: trackWidth,
+                rowHeight: rowHeight
+            )
+            .equatable()
+        }
+        .scrollIndicators(.hidden)
+        .scrollPosition($scrollPosition)
+        .onScrollPhaseChange { _, phase in
+            if phase == .interacting {
+                targetQuarter = nil
+            }
+        }
+        .onScrollGeometryChange(for: CGFloat.self) { geometry in
+            geometry.contentOffset.x
+        } action: { _, rawX in
+            let clamped = max(0, min(maxScroll, rawX))
+            guard abs(scrollOffsetX - clamped) > 0.5 else { return }
+            scrollOffsetX = clamped
+            if let target = targetQuarter {
+                let targetX = CGFloat(min(startsPx[target], Double(maxScroll)))
+                if abs(clamped - targetX) <= 2 {
+                    targetQuarter = nil
+                }
+            } else {
+                syncQuarter(for: Double(clamped), startsPx: startsPx, maxScroll: Double(maxScroll))
+            }
+        }
+        .overlay(alignment: .topLeading) {
+            if viewportWidth > 0 {
+                phonePinnedOverlay(
+                    visible: visible,
+                    spanTextBySeriesID: prepared.spanTextBySeriesID,
+                    rowHeight: rowHeight,
+                    viewportWidth: viewportWidth,
+                    maxScroll: maxScroll
+                )
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+            guard width > 0 else { return }
+            if abs(viewportWidth - width) > 0.5 {
+                viewportWidth = width
+            }
+            initializePhoneQuarterIfReady()
+        }
+
+        phoneLegendRow
+            .padding(.top, Spacing.s12)
+    }
+
+    /// Pinned header titles, runtimes, edge fades, and off-screen month-span
+    /// pointers aligned 1:1 with the scrolling 53-week rows underneath.
+    private func phonePinnedOverlay(
+        visible: [ProfileStats.ShowRow],
+        spanTextBySeriesID: [Int: String],
+        rowHeight: CGFloat,
+        viewportWidth: CGFloat,
+        maxScroll: CGFloat
+    ) -> some View {
+        let weekPx = CGFloat(StatsTimelineMath.phoneWeekWidth)
+        let fromWeek = Double(scrollOffsetX / weekPx)
+        let toWeek = Double((scrollOffsetX + viewportWidth) / weekPx)
+        let fadeLeft = scrollOffsetX > 1
+        let fadeRight = scrollOffsetX < maxScroll - 1
+
+        return ZStack(alignment: .topLeading) {
+            HStack(spacing: 0) {
+                LinearGradient(
+                    colors: [Self.laneEdgeGround, .clear],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+                .frame(width: 20)
+                .opacity(fadeLeft ? 1 : 0)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: fadeLeft)
+
+                Spacer(minLength: 0)
+
+                LinearGradient(
+                    colors: [Self.laneEdgeGround, .clear],
+                    startPoint: .trailing,
+                    endPoint: .leading
+                )
+                .frame(width: 20)
+                .opacity(fadeRight ? 1 : 0)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: fadeRight)
+            }
+            .frame(width: viewportWidth)
+
+            VStack(alignment: .leading, spacing: 0) {
+                Spacer().frame(height: 20)
+
+                ForEach(visible) { row in
+                    let startWeek = max(0, min(StatsTimelineMath.weeksCount - 1, row.firstWeek))
+                    let endWeek = max(startWeek, min(StatsTimelineMath.weeksCount - 1, row.lastWeek)) + 1
+                    let offLeft = fromWeek >= Double(endWeek)
+                    let offRight = toWeek <= Double(startWeek)
+                    let spanText = spanTextBySeriesID[row.seriesId] ?? ""
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: Spacing.s8) {
+                            Text(row.title)
+                                .kitFont(.bodySm, weight: .semibold)
+                                .foregroundStyle(.white)
+                                .lineLimit(1)
+
+                            Spacer(minLength: Spacing.s8)
+
+                            Text(row.runtimeText)
+                                .kitFont(.caption)
+                                .monospacedDigit()
+                                .foregroundStyle(.white.opacity(0.6))
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
+                        }
+
+                        ZStack {
+                            if offLeft {
+                                HStack(spacing: Spacing.s4) {
+                                    GlyphIcon(systemName: "arrow.left", size: 12)
+                                    Text(spanText)
+                                        .kitFont(.caption)
+                                }
+                                .foregroundStyle(.white.opacity(0.6))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            } else if offRight {
+                                HStack(spacing: Spacing.s4) {
+                                    Text(spanText)
+                                        .kitFont(.caption)
+                                    GlyphIcon(glyph: .arrowRight16, size: 12)
+                                }
+                                .foregroundStyle(.white.opacity(0.6))
+                                .frame(maxWidth: .infinity, alignment: .trailing)
+                            }
+                        }
+                        .frame(height: 16)
+                    }
+                    .padding(.vertical, 7)
+                    .frame(width: viewportWidth, height: rowHeight, alignment: .topLeading)
+                }
+            }
+        }
+        .frame(width: viewportWidth, alignment: .topLeading)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    // MARK: - Wide (`kitWide`): 12-Month Full Timeline
+
+    private func wideHeader(monthTicks: [StatsTimelineMath.MonthTick]) -> some View {
         HStack(spacing: Spacing.s16) {
             Spacer().frame(width: 150)
 
-            HStack(spacing: 0) {
-                ForEach(Self.shortMonths, id: \.self) { month in
-                    Text(month)
-                        .kitFont(.caption)
-                        .foregroundStyle(.white.opacity(0.6))
-                        .padding(.leading, Spacing.s4)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .overlay(alignment: .leading) {
-                            Rectangle().fill(.white.opacity(0.08)).frame(width: 1)
-                        }
+            GeometryReader { proxy in
+                let w = proxy.size.width
+                ZStack(alignment: .topLeading) {
+                    ForEach(monthTicks, id: \.month) { tick in
+                        Text(tick.shortLabel)
+                            .kitFont(.caption)
+                            .foregroundStyle(.white.opacity(0.6))
+                            .lineLimit(1)
+                            .padding(.leading, Spacing.s4)
+                            .frame(height: 18, alignment: .leading)
+                            .overlay(alignment: .leading) {
+                                Rectangle().fill(.white.opacity(0.08)).frame(width: 1)
+                            }
+                            .offset(x: CGFloat(tick.fraction) * w)
+                    }
                 }
             }
+            .frame(height: 18)
 
             Text("HOURS")
                 .kitFont(.overline)
@@ -114,25 +371,10 @@ struct ProfileStatsShowsGanttSection: View {
         .padding(.horizontal, Spacing.s8)
     }
 
-    private var quarterMonthsHeader: some View {
-        let startMonth = selectedQuarter * 3
-        let labels = Array(Self.shortMonths[startMonth..<min(12, startMonth + 3)])
-        return HStack(spacing: 0) {
-            ForEach(labels, id: \.self) { label in
-                Text(label)
-                    .kitFont(.caption)
-                    .foregroundStyle(.white.opacity(0.6))
-                    .padding(.leading, Spacing.s6)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .overlay(alignment: .leading) {
-                        Rectangle().fill(.white.opacity(0.12)).frame(width: 1)
-                    }
-            }
-        }
-        .frame(height: 20)
-    }
-
-    private func wideRow(_ row: ProfileStats.ShowRow) -> some View {
+    private func wideRow(
+        _ row: ProfileStats.ShowRow,
+        monthTicks: [StatsTimelineMath.MonthTick]
+    ) -> some View {
         let route = SeriesRoute(id: row.seriesId, source: "profile-stats-shows", color: row.backdropColor)
         return NavigationLink(value: route) {
             HStack(spacing: Spacing.s16) {
@@ -142,7 +384,18 @@ struct ProfileStatsShowsGanttSection: View {
                     .lineLimit(1)
                     .frame(width: 150, alignment: .leading)
 
-                ganttTrack(row, weekRange: 0...51, rowHeight: 12)
+                GanttTrackCanvas(
+                    row: row,
+                    monthTicks: monthTicks,
+                    gridLineOpacity: 0.04,
+                    barHeight: 4,
+                    dotSize: 8,
+                    tickHeight: 12,
+                    insetPerSide: 0.5
+                )
+                .equatable()
+                .frame(maxWidth: .infinity)
+                .frame(height: 12)
 
                 Text(row.runtimeText)
                     .kitFont(.caption)
@@ -158,108 +411,41 @@ struct ProfileStatsShowsGanttSection: View {
         .seriesZoomSource(route)
     }
 
-    private func phoneRow(_ row: ProfileStats.ShowRow) -> some View {
-        let route = SeriesRoute(id: row.seriesId, source: "profile-stats-shows", color: row.backdropColor)
-        let startWeek = selectedQuarter * 13
-        let endWeek = min(51, startWeek + 12)
+    // MARK: - Legends & Quarter Sync
 
-        return NavigationLink(value: route) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: Spacing.s8) {
-                    Text(row.title)
-                        .kitFont(.bodySm, weight: .semibold)
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-
-                    Spacer(minLength: 0)
-
-                    Text(row.runtimeText)
-                        .kitFont(.caption)
-                        .monospacedDigit()
-                        .foregroundStyle(.white.opacity(0.6))
-                }
-
-                ganttTrack(row, weekRange: startWeek...endWeek, rowHeight: 16)
-            }
-            .padding(.vertical, 7)
-            .frame(height: 56)
-            .contentShape(.rect)
-        }
-        .buttonStyle(TileButton())
-        .seriesZoomSource(route)
-    }
-
-    private func ganttTrack(
-        _ row: ProfileStats.ShowRow,
-        weekRange: ClosedRange<Int>,
-        rowHeight: CGFloat
-    ) -> some View {
-        let totalCols = CGFloat(max(1, weekRange.upperBound - weekRange.lowerBound + 1))
-
-        return GeometryReader { proxy in
-            let w = proxy.size.width
-            let step = w / totalCols
-            let first = max(weekRange.lowerBound, min(weekRange.upperBound, row.firstWeek))
-            let last = max(first, min(weekRange.upperBound, row.lastWeek))
-            let hasSpan = row.lastWeek >= weekRange.lowerBound && row.firstWeek <= weekRange.upperBound
-
-            ZStack(alignment: .leading) {
-                if hasSpan {
-                    let spanX = CGFloat(first - weekRange.lowerBound) * step
-                    let spanW = max(step, CGFloat(last - first + 1) * step)
-                    Capsule()
-                        .fill(.white.opacity(0.12))
-                        .frame(width: spanW, height: kitWide ? 4 : 6)
-                        .offset(x: spanX)
-
-                    ForEach(row.activeWeeks.filter { weekRange.contains($0) }, id: \.self) { week in
-                        let x = CGFloat(week - weekRange.lowerBound) * step
-                        RoundedRectangle(cornerRadius: 2)
-                            .fill(.white)
-                            .frame(width: max(3, step - 1), height: kitWide ? 4 : 6)
-                            .offset(x: x)
-                    }
-
-                    if weekRange.contains(row.lastWeek) {
-                        let endX = min(w - 10, CGFloat(row.lastWeek - weekRange.lowerBound + 1) * step - 5)
-                        if row.status == .finished {
-                            RoundedRectangle(cornerRadius: 1)
-                                .fill(.white.opacity(0.7))
-                                .frame(width: 2, height: kitWide ? 12 : 14)
-                                .offset(x: endX)
-                        } else {
-                            Circle()
-                                .fill(Color.cyan)
-                                .frame(width: kitWide ? 8 : 10, height: kitWide ? 8 : 10)
-                                .offset(x: endX)
-                        }
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        }
-        .frame(height: rowHeight)
-    }
-
-    private var legendRow: some View {
+    private var phoneLegendRow: some View {
         FlowLayout(spacing: Spacing.s16, lineSpacing: Spacing.s4) {
-            if kitWide {
-                HStack(spacing: Spacing.s6) {
-                    RoundedRectangle(cornerRadius: 2).fill(.white).frame(width: 12, height: 4)
-                    Text("Watched weeks")
-                }
-                HStack(spacing: Spacing.s6) {
-                    RoundedRectangle(cornerRadius: 2).fill(.white.opacity(0.14)).frame(width: 16, height: 4)
-                    Text("Run span")
-                }
+            HStack(spacing: Spacing.s6) {
+                RoundedRectangle(cornerRadius: 1).fill(.white.opacity(0.7)).frame(width: 2, height: 12)
+                Text("Finished")
             }
             HStack(spacing: Spacing.s6) {
                 Circle().fill(Color.cyan).frame(width: 8, height: 8)
                 Text("Still watching")
             }
+        }
+        .kitFont(.caption)
+        .foregroundStyle(.white.opacity(0.6))
+        .padding(.top, Spacing.s4)
+    }
+
+    private var wideLegendRow: some View {
+        FlowLayout(spacing: 20, lineSpacing: Spacing.s4) {
+            HStack(spacing: Spacing.s6) {
+                RoundedRectangle(cornerRadius: 2).fill(.white).frame(width: 16, height: 4)
+                Text("Watched that week")
+            }
+            HStack(spacing: Spacing.s6) {
+                RoundedRectangle(cornerRadius: 2).fill(.white.opacity(0.12)).frame(width: 16, height: 4)
+                Text("Between first and last")
+            }
             HStack(spacing: Spacing.s6) {
                 RoundedRectangle(cornerRadius: 1).fill(.white.opacity(0.7)).frame(width: 2, height: 12)
-                Text("Finished")
+                Text("Finished or caught up")
+            }
+            HStack(spacing: Spacing.s6) {
+                Circle().fill(Color.cyan).frame(width: 8, height: 8)
+                Text("Still watching")
             }
         }
         .kitFont(.caption)
@@ -268,12 +454,230 @@ struct ProfileStatsShowsGanttSection: View {
         .padding(.top, Spacing.s4)
     }
 
-    private var sortedItems: [ProfileStats.ShowRow] {
-        switch sortMode {
+    private func initializePhoneQuarterIfReady() {
+        guard !kitWide, !hasInitializedScroll, viewportWidth > 0 else { return }
+        hasInitializedScroll = true
+        let resolved = resolvedPreparedData
+        let trackWidth = CGFloat(StatsTimelineMath.phoneTrackWidth)
+        let maxScroll = max(0, trackWidth - viewportWidth)
+        let startsPx = resolved.startsPx
+        let opening = StatsTimelineMath.openingQuarter(
+            year: year,
+            isCurrentYear: isCurrentYear,
+            currentWeekIndex: currentWeekIndex
+        )
+        let startX = CGFloat(min(startsPx[opening], Double(maxScroll)))
+        syncingQuarterFromScroll = true
+        selectedQuarter = opening
+        syncingQuarterFromScroll = false
+        scrollOffsetX = startX
+        scrollPosition.scrollTo(x: startX)
+    }
+
+    private func syncQuarter(for scrollX: Double, startsPx: [Double], maxScroll: Double) {
+        let nearest = StatsTimelineMath.activeQuarter(
+            scrollX: scrollX,
+            startsPx: startsPx,
+            maxScroll: maxScroll
+        )
+        if selectedQuarter != nearest {
+            syncingQuarterFromScroll = true
+            selectedQuarter = nearest
+            syncingQuarterFromScroll = false
+        }
+    }
+}
+
+private nonisolated struct TimelinePreparedData: Equatable, Sendable {
+    let shows: ProfileStats.Shows
+    let year: Int
+    let sortMode: ProfileStatsShowsGanttSection.SortMode
+    let sorted: [ProfileStats.ShowRow]
+    let monthTicks: [StatsTimelineMath.MonthTick]
+    let startsPx: [Double]
+    let spanTextBySeriesID: [Int: String]
+
+    init(
+        shows: ProfileStats.Shows,
+        year: Int,
+        sortMode: ProfileStatsShowsGanttSection.SortMode
+    ) {
+        self.shows = shows
+        self.year = year
+        self.sortMode = sortMode
+        self.sorted = switch sortMode {
         case .order:
             shows.items.sorted { $0.orderIndex < $1.orderIndex }
         case .hours:
             shows.items.sorted { $0.totalMinutes > $1.totalMinutes }
         }
+        let ticks = StatsTimelineMath.monthStarts(year: year)
+        self.monthTicks = ticks
+        self.startsPx = [0, 3, 6, 9].map { monthIndex in
+            monthIndex == 0 ? 0 : ticks[monthIndex].fraction * StatsTimelineMath.phoneTrackWidth
+        }
+        var spans: [Int: String] = [:]
+        spans.reserveCapacity(shows.items.count)
+        for row in shows.items {
+            spans[row.seriesId] = StatsTimelineMath.monthSpan(
+                firstWeek: row.firstWeek,
+                lastWeek: row.lastWeek,
+                year: year
+            )
+        }
+        self.spanTextBySeriesID = spans
+    }
+}
+
+private nonisolated struct PhoneGanttTrackContent: View, Equatable {
+    let visible: [ProfileStats.ShowRow]
+    let monthTicks: [StatsTimelineMath.MonthTick]
+    let trackWidth: CGFloat
+    let rowHeight: CGFloat
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.visible == rhs.visible
+            && lhs.monthTicks == rhs.monthTicks
+            && lhs.trackWidth == rhs.trackWidth
+            && lhs.rowHeight == rhs.rowHeight
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ZStack(alignment: .topLeading) {
+                ForEach(monthTicks, id: \.month) { tick in
+                    Text(tick.fullLabel)
+                        .kitFont(.caption)
+                        .foregroundStyle(.white.opacity(0.6))
+                        .lineLimit(1)
+                        .padding(.leading, Spacing.s6)
+                        .frame(height: 20, alignment: .center)
+                        .overlay(alignment: .leading) {
+                            Rectangle().fill(.white.opacity(0.14)).frame(width: 1)
+                        }
+                        .offset(x: CGFloat(tick.fraction) * trackWidth)
+                }
+            }
+            .frame(width: trackWidth, height: 20, alignment: .leading)
+            .accessibilityHidden(true)
+
+            ZStack(alignment: .topLeading) {
+                Canvas { context, size in
+                    var gridPath = Path()
+                    for tick in monthTicks {
+                        let x = CGFloat(tick.fraction) * size.width
+                        gridPath.addRect(CGRect(x: x, y: 0, width: 1, height: size.height))
+                    }
+                    context.fill(gridPath, with: .color(.white.opacity(0.05)))
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(visible) { row in
+                        let route = SeriesRoute(id: row.seriesId, source: "profile-stats-shows", color: row.backdropColor)
+                        NavigationLink(value: route) {
+                            VStack(alignment: .leading, spacing: 0) {
+                                Spacer(minLength: 0)
+                                GanttTrackCanvas(
+                                    row: row,
+                                    monthTicks: [],
+                                    gridLineOpacity: 0,
+                                    barHeight: 6,
+                                    dotSize: 10,
+                                    tickHeight: 14,
+                                    insetPerSide: 1
+                                )
+                                .equatable()
+                                .frame(width: trackWidth, height: 16)
+                            }
+                            .padding(.vertical, 7)
+                            .frame(width: trackWidth, height: rowHeight, alignment: .bottomLeading)
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(TileButton())
+                        .seriesZoomSource(route)
+                        .accessibilityLabel("\(row.title), \(row.runtimeText)")
+                    }
+                }
+            }
+            .frame(width: trackWidth, alignment: .leading)
+        }
+        .frame(width: trackWidth, alignment: .leading)
+    }
+}
+
+private nonisolated struct GanttTrackCanvas: View, Equatable {
+    let row: ProfileStats.ShowRow
+    let monthTicks: [StatsTimelineMath.MonthTick]
+    let gridLineOpacity: Double
+    let barHeight: CGFloat
+    let dotSize: CGFloat
+    let tickHeight: CGFloat
+    let insetPerSide: CGFloat
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.row == rhs.row
+            && lhs.monthTicks == rhs.monthTicks
+            && lhs.gridLineOpacity == rhs.gridLineOpacity
+            && lhs.barHeight == rhs.barHeight
+            && lhs.dotSize == rhs.dotSize
+            && lhs.tickHeight == rhs.tickHeight
+            && lhs.insetPerSide == rhs.insetPerSide
+    }
+
+    var body: some View {
+        Canvas { context, size in
+            if gridLineOpacity > 0 && !monthTicks.isEmpty {
+                var gridPath = Path()
+                for tick in monthTicks {
+                    let x = CGFloat(tick.fraction) * size.width
+                    gridPath.addRect(CGRect(x: x, y: 0, width: 1, height: size.height))
+                }
+                context.fill(gridPath, with: .color(.white.opacity(gridLineOpacity)))
+            }
+
+            let width = size.width
+            let weekWidth = width / CGFloat(StatsTimelineMath.weeksCount)
+            let first = max(0, min(StatsTimelineMath.weeksCount - 1, row.firstWeek))
+            let last = max(first, min(StatsTimelineMath.weeksCount - 1, row.lastWeek)) + 1
+            let spanX = CGFloat(first) * weekWidth
+            let spanW = max(weekWidth, CGFloat(last - first) * weekWidth)
+            let barY = (size.height - barHeight) / 2
+            let barRadius = CGSize(width: barHeight / 2, height: barHeight / 2)
+
+            let spanRect = CGRect(x: spanX, y: barY, width: spanW, height: barHeight)
+            context.fill(
+                Path(roundedRect: spanRect, cornerSize: barRadius),
+                with: .color(.white.opacity(0.12))
+            )
+
+            var activePath = Path()
+            let activeWidth = max(2, weekWidth - insetPerSide * 2)
+            for week in row.activeWeeks where week >= 0 && week < StatsTimelineMath.weeksCount {
+                let x = CGFloat(week) * weekWidth + insetPerSide
+                activePath.addRoundedRect(
+                    in: CGRect(x: x, y: barY, width: activeWidth, height: barHeight),
+                    cornerSize: barRadius
+                )
+            }
+            context.fill(activePath, with: .color(.white))
+
+            let endX = CGFloat(last) * weekWidth - (row.status == .stillWatching ? dotSize / 2 : 2)
+            let clampedEndX = max(0, min(width - (row.status == .stillWatching ? dotSize : 2), endX))
+            if row.status == .finished {
+                let tickY = (size.height - tickHeight) / 2
+                let tickRect = CGRect(x: clampedEndX, y: tickY, width: 2, height: tickHeight)
+                context.fill(
+                    Path(roundedRect: tickRect, cornerRadius: 1),
+                    with: .color(.white.opacity(0.7))
+                )
+            } else {
+                let dotY = (size.height - dotSize) / 2
+                let dotRect = CGRect(x: clampedEndX, y: dotY, width: dotSize, height: dotSize)
+                context.fill(Path(ellipseIn: dotRect), with: .color(Color.cyan))
+            }
+        }
+        .accessibilityHidden(true)
     }
 }

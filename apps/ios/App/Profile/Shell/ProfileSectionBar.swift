@@ -12,7 +12,10 @@ struct ProfileSectionBar: View {
 
     @Environment(\.pose) private var pose
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var glide
+
+    private var glideAnimation: Animation? {
+        reduceMotion ? nil : .spring(duration: 0.28, bounce: 0)
+    }
 
     var body: some View {
         if pose == .wide {
@@ -31,30 +34,39 @@ struct ProfileSectionBar: View {
                 Button {
                     select(item)
                 } label: {
-                    Group {
+                    HStack(spacing: active ? 7 : 0) {
+                        GlyphIcon(glyph: item.profileGlyph(expanded: false), size: 20)
+                            .scaleEffect(active ? 18.0 / 20.0 : 1.0)
+                            .frame(width: active ? 18 : 20, height: 20)
+
                         if active {
-                            HStack(spacing: 7) {
-                                GlyphIcon(glyph: item.profileGlyph(expanded: true), size: 18)
-                                Text(item.title)
-                                    .font(Font.custom(KitFont.Face.inter.name, size: 13).weight(.semibold))
-                                    .lineLimit(1)
-                            }
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, Spacing.s12)
-                            .frame(maxWidth: .infinity, minHeight: 50, maxHeight: 50)
-                        } else {
-                            GlyphIcon(glyph: item.profileGlyph(expanded: false), size: 20)
-                                .foregroundStyle(.white.opacity(0.6))
-                                .frame(minWidth: 40, idealWidth: 46, maxWidth: 46, minHeight: 50, maxHeight: 50)
+                            Text(item.title)
+                                .font(Font.custom(KitFont.Face.inter.name, size: 13).weight(.semibold))
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
+                                .transition(
+                                    .asymmetric(
+                                        insertion: .opacity.animation(
+                                            reduceMotion ? nil : .easeOut(duration: 0.16).delay(0.05)
+                                        ),
+                                        removal: .opacity.animation(
+                                            reduceMotion ? nil : .easeOut(duration: 0.05)
+                                        )
+                                    )
+                                )
                         }
                     }
-                    .background {
-                        if active {
-                            RoundedRectangle(cornerRadius: 10)
-                                .fill(.white.opacity(0.15))
-                                .matchedGeometryEffect(id: "profile-tab-glide", in: glide)
-                        }
-                    }
+                    .foregroundStyle(active ? .white : .white.opacity(0.6))
+                    .padding(.horizontal, active ? Spacing.s12 : 0)
+                    .frame(
+                        minWidth: active ? 0 : 40,
+                        idealWidth: active ? nil : 46,
+                        maxWidth: active ? .infinity : 46,
+                        minHeight: 50,
+                        maxHeight: 50
+                    )
+                    .clipped()
+                    .glidingPillTarget(id: item)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
@@ -63,6 +75,13 @@ struct ProfileSectionBar: View {
                 .accessibilityAddTraits(active ? .isSelected : [])
             }
         }
+        .glidingPillFill(
+            selection: selection,
+            shape: RoundedRectangle(cornerRadius: 10),
+            fill: .white.opacity(0.15),
+            animation: glideAnimation
+        )
+        .animation(glideAnimation, value: selection)
         .padding(Spacing.s4)
         .frame(maxWidth: .infinity)
         .frame(height: 58)
@@ -86,13 +105,7 @@ struct ProfileSectionBar: View {
                     .padding(.leading, 14)
                     .padding(.trailing, Spacing.s16)
                     .frame(height: 36)
-                    .background {
-                        if active {
-                            RoundedRectangle(cornerRadius: 8)
-                                .fill(.white.opacity(0.15))
-                                .matchedGeometryEffect(id: "profile-tab-glide", in: glide)
-                        }
-                    }
+                    .glidingPillTarget(id: item)
                     .padding(.vertical, 4)
                     .contentShape(.rect)
                     .padding(.vertical, -4)
@@ -102,6 +115,13 @@ struct ProfileSectionBar: View {
             }
             Spacer(minLength: 0)
         }
+        .glidingPillFill(
+            selection: selection,
+            shape: RoundedRectangle(cornerRadius: 8),
+            fill: .white.opacity(0.15),
+            animation: glideAnimation
+        )
+        .animation(glideAnimation, value: selection)
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(height: 56)
@@ -109,8 +129,7 @@ struct ProfileSectionBar: View {
     }
 
     private func select(_ item: YouSection) {
-        withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-            selection = item
-        }
+        guard item != selection else { return }
+        selection = item
     }
 }

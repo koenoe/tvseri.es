@@ -45,7 +45,6 @@ struct ProfileStatsPopularUnwatchedSection: View {
                                 activeGlyph: .check16,
                                 isActive: onWatchlist,
                                 size: 32,
-                                darkGlassFill: true,
                                 isDisabled: busyIDs.contains(item.seriesId),
                                 accessibilityLabel: onWatchlist
                                     ? "Remove \(item.title) from watchlist"

@@ -6,60 +6,69 @@ import SwiftUI
 struct ProfileLibraryStatusSheet: View {
     let filters: ProfileLibrary.WatchingFilters
     let active: ProfileLibrary.WatchingFilter?
+    var asSheet = true
     var onPick: (ProfileLibrary.WatchingFilter?) -> Void
     var onClose: () -> Void
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Spacing.s4) {
-                    pickRow(
-                        title: "All",
-                        count: filters.all,
-                        glyph: .eye16,
-                        selected: active == nil
-                    ) {
-                        onPick(nil)
-                    }
-
-                    if filters.waiting > 0 {
-                        pickRow(
-                            title: "Waiting to binge",
-                            count: filters.waiting,
-                            glyph: .binge13,
-                            selected: active == .waitingToBinge
-                        ) {
-                            onPick(.waitingToBinge)
-                        }
-                    }
-
-                    if filters.snoozed > 0 {
-                        pickRow(
-                            title: "Snoozed",
-                            count: filters.snoozed,
-                            glyph: .pauseCircle16,
-                            selected: active == .snoozed
-                        ) {
-                            onPick(.snoozed)
-                        }
-                    }
+        if asSheet {
+            NavigationStack {
+                ScrollView {
+                    rowsBody
                 }
-                .padding(.horizontal, Spacing.s16)
-                .padding(.vertical, Spacing.s12)
+                .scrollIndicators(.hidden)
+                .containerBackground(.clear, for: .navigation)
+                .navigationTitle("Status")
+                .navigationBarTitleDisplayMode(.inline)
+                .sheetChrome()
+                .toolbar {
+                    SheetClose(action: onClose)
+                }
             }
-            .scrollIndicators(.hidden)
-            .background(Color(.groundDeep))
-            .containerBackground(.clear, for: .navigation)
-            .navigationTitle("Status")
-            .navigationBarTitleDisplayMode(.inline)
-            .sheetChrome()
-            .toolbar {
-                SheetClose(action: onClose)
+            .presentationDetents([.height(260), .medium])
+            .presentationDragIndicator(.visible)
+            .duoSheetPlacement()
+        } else {
+            rowsBody
+                .padding(.bottom, Spacing.s12)
+        }
+    }
+
+    private var rowsBody: some View {
+        VStack(alignment: .leading, spacing: Spacing.s4) {
+            pickRow(
+                title: "All",
+                count: filters.all,
+                glyph: .eye16,
+                selected: active == nil
+            ) {
+                onPick(nil)
+            }
+
+            if filters.waiting > 0 {
+                pickRow(
+                    title: "Waiting to binge",
+                    count: filters.waiting,
+                    glyph: .binge13,
+                    selected: active == .waitingToBinge
+                ) {
+                    onPick(.waitingToBinge)
+                }
+            }
+
+            if filters.snoozed > 0 {
+                pickRow(
+                    title: "Snoozed",
+                    count: filters.snoozed,
+                    glyph: .pauseCircle16,
+                    selected: active == .snoozed
+                ) {
+                    onPick(.snoozed)
+                }
             }
         }
-        .presentationDetents([.height(260), .medium])
-        .presentationDragIndicator(.visible)
-        .duoSheetPlacement()
+        .padding(.horizontal, Spacing.s16)
+        .padding(.vertical, Spacing.s12)
     }
 
     private func pickRow(
@@ -90,8 +99,8 @@ struct ProfileLibraryStatusSheet: View {
             }
             .padding(.horizontal, Spacing.s12)
             .frame(minHeight: 44)
-            .background(selected ? Color.white : .clear, in: .rect(cornerRadius: 8))
-            .contentShape(.rect(cornerRadius: 8))
+            .background(selected ? Color.white : .clear, in: .rect(cornerRadius: 10))
+            .contentShape(.rect(cornerRadius: 10))
         }
         .buttonStyle(.plain)
     }

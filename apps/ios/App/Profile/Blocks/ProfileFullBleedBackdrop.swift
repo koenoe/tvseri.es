@@ -26,7 +26,11 @@ struct ProfileFullBleedBackdrop: View {
                         .scaledToFill()
                 }
             }
-            .brightness(brightness)
+            .overlay {
+                if brightness < 0 {
+                    Color.black.opacity(-brightness)
+                }
+            }
             .overlay {
                 if overlayOpacity > 0 {
                     shadeGround.opacity(overlayOpacity)

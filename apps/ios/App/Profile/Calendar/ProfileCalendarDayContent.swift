@@ -13,6 +13,10 @@ struct ProfileCalendarDayContent: View {
     var onDismiss: () -> Void
 
     @Environment(\.closedCardDrag) private var closedCardDrag
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @State private var stepDirection: CGFloat = 1
+    @State private var stepped = false
 
     private var activeDay: ProfileCalendar.Day? {
         calendar.days.first { $0.date == selectedDate } ?? calendar.days.first
@@ -25,83 +29,116 @@ struct ProfileCalendarDayContent: View {
 
     var body: some View {
         if let day = activeDay {
+            let days = calendar.days
+            let prevDay: ProfileCalendar.Day? = activeIndex.flatMap { $0 > 0 ? days[$0 - 1] : nil }
+            let nextDay: ProfileCalendar.Day? = activeIndex.flatMap { $0 + 1 < days.count ? days[$0 + 1] : nil }
             let showsByID = Dictionary(
                 calendar.shows.map { ($0.seriesId, $0) },
                 uniquingKeysWith: { first, _ in first }
             )
+            let slideTransition = PageSlideTransition.directional(
+                stepped: stepped,
+                direction: stepDirection,
+                reduceMotion: reduceMotion
+            )
+            let stepAnimation: Animation = stepped && !reduceMotion
+                ? PageSlideTransition.curve
+                : .easeOut(duration: 0.2)
 
             VStack(alignment: .leading, spacing: Spacing.s12) {
-                if showHeader {
-                    VStack(alignment: .leading, spacing: Spacing.s2) {
-                        Text(Self.longHeading(day.date))
-                            .kitFont(.title3, weight: .semibold)
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
+                ZStack(alignment: .topLeading) {
+                    VStack(alignment: .leading, spacing: Spacing.s12) {
+                        if showHeader {
+                            VStack(alignment: .leading, spacing: Spacing.s2) {
+                                Text(Self.longHeading(day.date))
+                                    .kitFont(.title3, weight: .semibold)
+                                    .foregroundStyle(.white)
+                                    .lineLimit(1)
 
-                        Text(day.summary)
-                            .kitFont(.meta)
-                            .foregroundStyle(.white.opacity(0.6))
-                            .monospacedDigit()
-                            .lineLimit(1)
-                    }
-                    .padding(.horizontal, Spacing.s4)
-                    .padding(.top, Spacing.s2)
-                }
+                                Text(day.summary)
+                                    .kitFont(.meta)
+                                    .foregroundStyle(.white.opacity(0.6))
+                                    .monospacedDigit()
+                                    .lineLimit(1)
+                            }
+                            .padding(.horizontal, Spacing.s4)
+                            .padding(.top, Spacing.s2)
+                        }
 
-                if asSheet {
-                    ScrollView {
-                        VStack(spacing: Spacing.s12) {
-                            ForEach(day.tickets) { ticket in
-                                ScheduleTicketView(
-                                    day: day,
-                                    ticket: ticket,
-                                    show: showsByID[ticket.seriesId],
-                                    onBeforeNavigate: onNavigate
-                                )
+                        if asSheet {
+                            ScrollView {
+                                VStack(spacing: Spacing.s12) {
+                                    ForEach(day.tickets) { ticket in
+                                        ScheduleTicketView(
+                                            day: day,
+                                            ticket: ticket,
+                                            show: showsByID[ticket.seriesId],
+                                            onBeforeNavigate: onNavigate
+                                        )
+                                    }
+                                }
+                                .padding(.vertical, 2)
+                            }
+                            .scrollIndicators(.hidden)
+                            .scrollBounceBehavior(.basedOnSize)
+                            .onScrollGeometryChange(for: Bool.self) { geometry in
+                                geometry.contentOffset.y + geometry.contentInsets.top > 12
+                            } action: { _, scrolled in
+                                if scrolled {
+                                    closedCardDrag?.onExpand?()
+                                }
+                            }
+                        } else {
+                            VStack(spacing: Spacing.s12) {
+                                ForEach(day.tickets) { ticket in
+                                    ScheduleTicketView(
+                                        day: day,
+                                        ticket: ticket,
+                                        show: showsByID[ticket.seriesId],
+                                        onBeforeNavigate: onNavigate
+                                    )
+                                }
                             }
                         }
-                        .padding(.vertical, 2)
                     }
-                    .scrollIndicators(.hidden)
-                    .scrollBounceBehavior(.basedOnSize)
-                    .onScrollGeometryChange(for: Bool.self) { geometry in
-                        geometry.contentOffset.y + geometry.contentInsets.top > 12
-                    } action: { _, scrolled in
-                        if scrolled {
-                            closedCardDrag?.onExpand?()
-                        }
-                    }
-                } else {
-                    VStack(spacing: Spacing.s12) {
-                        ForEach(day.tickets) { ticket in
-                            ScheduleTicketView(
-                                day: day,
-                                ticket: ticket,
-                                show: showsByID[ticket.seriesId],
-                                onBeforeNavigate: onNavigate
-                            )
-                        }
+                    .id(day.date)
+                    .transition(slideTransition)
+                }
+                .clipped()
+
+                dayStepsFooter(prevDay: prevDay, nextDay: nextDay)
+            }
+            .contentShape(.rect)
+            .gesture(
+                HorizontalPageSwipe { tx, vx in
+                    if (tx < -48 || vx < -320), let nextDay {
+                        stepToDay(nextDay.date)
+                    } else if (tx > 48 || vx > 320), let prevDay {
+                        stepToDay(prevDay.date)
                     }
                 }
-
-                dayStepsFooter
-            }
+            )
+            .animation(stepAnimation, value: day.date)
+            .sensoryFeedback(.selection, trigger: selectedDate)
         } else {
             EmptyView()
         }
     }
 
-    @ViewBuilder
-    private var dayStepsFooter: some View {
-        let days = calendar.days
-        let prevDay: ProfileCalendar.Day? = activeIndex.flatMap { $0 > 0 ? days[$0 - 1] : nil }
-        let nextDay: ProfileCalendar.Day? = activeIndex.flatMap { $0 + 1 < days.count ? days[$0 + 1] : nil }
+    private func stepToDay(_ targetDate: String) {
+        guard targetDate != selectedDate else { return }
+        stepDirection = targetDate >= selectedDate ? 1 : -1
+        stepped = true
+        selectedDate = targetDate
+    }
 
+    @ViewBuilder
+    private func dayStepsFooter(prevDay: ProfileCalendar.Day?, nextDay: ProfileCalendar.Day?) -> some View {
         if prevDay != nil || nextDay != nil {
             HStack(spacing: Spacing.s8) {
                 if let prevDay {
                     Button {
-                        selectedDate = prevDay.date
+                        stepToDay(prevDay.date)
                     } label: {
                         HStack(spacing: Spacing.s6) {
                             GlyphIcon(glyph: .chevronLeft16, size: 12)
@@ -125,7 +162,7 @@ struct ProfileCalendarDayContent: View {
 
                 if let nextDay {
                     Button {
-                        selectedDate = nextDay.date
+                        stepToDay(nextDay.date)
                     } label: {
                         HStack(spacing: Spacing.s6) {
                             Text(WatchDateCalendar.formatAirWeekdayDate(nextDay.date) ?? nextDay.date)

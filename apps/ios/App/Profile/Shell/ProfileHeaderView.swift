@@ -45,7 +45,7 @@ struct ProfileHeaderView: View {
                             )
                             ProfileActionControl(
                                 identity: identity,
-                                size: .sidebar,
+                                compact: false,
                                 isTogglingFollow: isTogglingFollow,
                                 onToggleFollow: onToggleFollow,
                                 onOpenSettings: onOpenSettings
@@ -63,7 +63,7 @@ struct ProfileHeaderView: View {
                     )
                     ProfileActionControl(
                         identity: identity,
-                        size: .sidebar,
+                        compact: false,
                         isTogglingFollow: isTogglingFollow,
                         onToggleFollow: onToggleFollow,
                         onOpenSettings: onOpenSettings
@@ -100,7 +100,7 @@ private struct CompactProfileHeader: View {
 
             ProfileActionControl(
                 identity: identity,
-                size: .compact,
+                compact: true,
                 isTogglingFollow: isTogglingFollow,
                 onToggleFollow: onToggleFollow,
                 onOpenSettings: onOpenSettings
@@ -133,49 +133,53 @@ private struct CompactProfileHeader: View {
     }
 }
 
-/// Owner Edit / Visitor Follow / Unavailable action control matching `ProfileAction.tsx`.
+/// Owner Edit / Visitor Follow / Unavailable action control matching `ProfileAction.tsx`
+/// using the shared Home `BorderedCapsule` and `PrimaryCapsule` kit styles.
 private struct ProfileActionControl: View {
     let identity: ProfileIdentity
-    let size: ProfileActionButtonStyle.Size
+    let compact: Bool
     let isTogglingFollow: Bool
     let onToggleFollow: () -> Void
     let onOpenSettings: () -> Void
 
     var body: some View {
-        let compact = size != .sidebar
+        let capsuleSize: CapsuleSize = compact ? .sm : .md
         if identity.isOwner {
             Button(action: onOpenSettings) {
                 HStack(spacing: Spacing.s8) {
-                    GlyphIcon(glyph: .pencil15, size: compact ? 16 : 15, textStyle: .subheadline)
+                    GlyphIcon(glyph: .pencil15, size: 16, textStyle: .subheadline)
                     Text(compact ? "Edit" : "Edit profile")
                 }
             }
-            .buttonStyle(ProfileActionButtonStyle(size: size, filled: false, isEdit: true))
+            .buttonStyle(.borderedCapsule(capsuleSize, leadingIcon: true, fullWidth: !compact))
         } else if let following = identity.following {
-            Button(action: onToggleFollow) {
-                HStack(spacing: Spacing.s8) {
-                    GlyphIcon(glyph: following ? .userCheck15 : .userPlus15, size: 15, textStyle: .subheadline)
-                    Text(following ? "Following" : "Follow")
+            if following {
+                Button(action: onToggleFollow) {
+                    followLabel(following: true)
                 }
+                .buttonStyle(.borderedCapsule(capsuleSize, leadingIcon: true, active: true, fullWidth: !compact))
+                .disabled(isTogglingFollow)
+            } else {
+                Button(action: onToggleFollow) {
+                    followLabel(following: false)
+                }
+                .buttonStyle(.primaryCapsule(capsuleSize, leadingIcon: true, fullWidth: !compact))
+                .disabled(isTogglingFollow)
             }
-            .buttonStyle(ProfileActionButtonStyle(size: size, filled: !following, isEdit: false))
-            .disabled(isTogglingFollow)
         } else {
-            HStack(spacing: Spacing.s8) {
-                GlyphIcon(glyph: .userPlus15, size: 15, textStyle: .subheadline)
-                Text("Follow")
+            Button {} label: {
+                followLabel(following: false)
             }
-            .font(Font.custom(KitFont.Face.inter.name, size: compact ? 13 : 14, relativeTo: .subheadline).weight(compact ? .semibold : .medium))
-            .foregroundStyle(.white.opacity(0.4))
-            .frame(maxWidth: compact ? nil : .infinity)
-            .frame(height: compact ? 32 : 42)
-            .padding(.leading, compact ? 12 : 18)
-            .padding(.trailing, compact ? 14 : 18)
-            .overlay {
-                RoundedRectangle(cornerRadius: compact ? 16 : 10)
-                    .strokeBorder(.white.opacity(0.15), lineWidth: 2)
-            }
+            .buttonStyle(.borderedCapsule(capsuleSize, leadingIcon: true, fullWidth: !compact))
+            .disabled(true)
             .accessibilityLabel("Follow, unavailable right now")
+        }
+    }
+
+    private func followLabel(following: Bool) -> some View {
+        HStack(spacing: Spacing.s8) {
+            GlyphIcon(glyph: following ? .userCheck15 : .userPlus15, size: 16, textStyle: .subheadline)
+            Text(following ? "Following" : "Follow")
         }
     }
 }

@@ -100,11 +100,11 @@ struct ProfileFromCircleSection: View {
                         }
                         .frame(width: size.width, height: size.height)
                         .clipped()
-                        .mask {
+                        .overlay {
                             LinearGradient(
                                 stops: [
-                                    .init(color: .clear, location: 0),
-                                    .init(color: .white, location: 0.35),
+                                    .init(color: inkColor, location: 0),
+                                    .init(color: .clear, location: 0.35),
                                 ],
                                 startPoint: .leading,
                                 endPoint: .trailing
@@ -151,6 +151,12 @@ struct ProfileFromCircleSection: View {
                 .frame(height: 400)
                 .background(inkColor)
                 .clipShape(shape)
+                .background {
+                    shape
+                        .fill(inkColor)
+                        .shadow(color: .black.opacity(0.45), radius: 18, y: 10)
+                        .allowsHitTesting(false)
+                }
                 .overlay {
                     shape.strokeBorder(.white.opacity(0.1), lineWidth: 1)
                 }
@@ -163,7 +169,6 @@ struct ProfileFromCircleSection: View {
             }
             .padding(Spacing.s16)
         }
-        .shadow(color: .black.opacity(0.45), radius: 18, y: 10)
     }
 
     private func cardShade(inkColor: Color, size: CGSize) -> some View {

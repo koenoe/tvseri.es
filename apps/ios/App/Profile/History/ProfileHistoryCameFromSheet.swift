@@ -6,61 +6,85 @@ import SwiftUI
 /// sources (`Everything` + synced apps / Plex / Marked here, never CSV import rows).
 struct ProfileHistoryCameFromSheet: View {
     let cameFrom: ProfileHistory.CameFrom
+    var asSheet = true
     var onPick: (ProfileWatchSource?) -> Void
     var onClose: () -> Void
 
+    @Environment(\.closedCardDrag) private var closedCardDrag
+    @State private var detent: PresentationDetent = .medium
+
     var body: some View {
+        if asSheet {
+            NavigationStack {
+                rowsScroll
+                    .background {
+                        Color(.ground)
+                            .opacity(detent == .large ? 1 : 0)
+                            .ignoresSafeArea()
+                            .animation(.easeInOut(duration: 0.24), value: detent == .large)
+                    }
+                    .containerBackground(.clear, for: .navigation)
+                    .navigationTitle("Came from")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .sheetChrome()
+                    .toolbar {
+                        SheetClose(action: onClose)
+                    }
+            }
+            .presentationDetents([.medium, .large], selection: $detent)
+            .presentationDragIndicator(.visible)
+            .duoSheetPlacement()
+        } else {
+            rowsScroll
+        }
+    }
+
+    private var rowsScroll: some View {
         let safeSources = cameFrom.sources.filter { $0.id != .csv }
 
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Spacing.s4) {
+        return ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.s4) {
+                sourceRow(
+                    title: "Everything",
+                    count: cameFrom.totalCount,
+                    logo: nil,
+                    fallbackGlyph: .eye16,
+                    selected: cameFrom.active == nil
+                ) {
+                    onPick(nil)
+                }
+
+                ForEach(safeSources) { source in
                     sourceRow(
-                        title: "Everything",
-                        count: cameFrom.totalCount,
-                        logo: nil,
+                        title: source.label,
+                        count: source.count,
+                        logo: source.logo,
                         fallbackGlyph: .eye16,
-                        selected: cameFrom.active == nil
+                        selected: cameFrom.active == source.id
                     ) {
-                        onPick(nil)
-                    }
-
-                    ForEach(safeSources) { source in
-                        sourceRow(
-                            title: source.label,
-                            count: source.count,
-                            logo: source.logo,
-                            fallbackGlyph: .eye16,
-                            selected: cameFrom.active == source.id
-                        ) {
-                            onPick(source.id)
-                        }
-                    }
-
-                    if let unknownLine = cameFrom.unknownLine, !unknownLine.isEmpty {
-                        Text(unknownLine)
-                            .kitFont(.caption)
-                            .foregroundStyle(.white.opacity(0.6))
-                            .padding(.horizontal, Spacing.s12)
-                            .padding(.top, Spacing.s8)
+                        onPick(source.id)
                     }
                 }
-                .padding(.horizontal, Spacing.s16)
-                .padding(.vertical, Spacing.s12)
+
+                if let unknownLine = cameFrom.unknownLine, !unknownLine.isEmpty {
+                    Text(unknownLine)
+                        .kitFont(.caption)
+                        .foregroundStyle(.white.opacity(0.6))
+                        .padding(.horizontal, Spacing.s12)
+                        .padding(.top, Spacing.s8)
+                }
             }
-            .scrollIndicators(.hidden)
-            .background(Color(.groundDeep))
-            .containerBackground(.clear, for: .navigation)
-            .navigationTitle("Came from")
-            .navigationBarTitleDisplayMode(.inline)
-            .sheetChrome()
-            .toolbar {
-                SheetClose(action: onClose)
+            .padding(.horizontal, Spacing.s16)
+            .padding(.vertical, Spacing.s12)
+        }
+        .scrollIndicators(.hidden)
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > 12
+        } action: { _, scrolled in
+            if scrolled {
+                closedCardDrag?.onExpand?()
             }
         }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-        .duoSheetPlacement()
     }
 
     private func sourceRow(

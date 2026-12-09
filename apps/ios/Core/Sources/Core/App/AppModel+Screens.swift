@@ -32,111 +32,6 @@ extension AppModel {
         }
     }
 
-    /// Records the latest known `SeriesMe` in the reactive in-memory cache and
-    /// syncs the viewer's prompt suppression state when signed in.
-    public func recordSeriesMe(_ me: SeriesMe, for seriesID: Int) {
-        liveSeriesMe[seriesID] = me
-        if phase == .signedIn {
-            homeViewer.recordSeriesMe(me, for: seriesID)
-        }
-    }
-
-    /// Single mutation seam for every surface (`SeriesPage`, `SeriesContextMenu`,
-    /// `HomeViewer`, `RemoteKeys`, `WatchlistCapsule`):
-    /// 1. Optimistically patches `liveSeriesMe[id]` via `SeriesMutations.apply`
-    ///    and publishes `.optimistic` with a unique mutation `UUID`.
-    /// 2. Posts `command` to `POST /api/app/series/:id/marks` once the series'
-    ///    earlier writes have answered (one ordered chain per series, the web's
-    ///    `createChains`), saves the snapshot, and publishes `.committed(updated)`.
-    /// 3. On failure, takes back only this write's change (the server's last
-    ///    answer with the writes still pending on top) and publishes `.reverted`
-    ///    with the same `UUID` so concurrent observers roll back only that mutation.
-    @discardableResult
-    public func applyMutation(
-        _ id: Int,
-        region: String = Locale.appRegion,
-        mutationID: UUID = UUID(),
-        newWatchedCount: Int? = nil,
-        command: SeriesMarkCommand
-    ) async throws(LoadError) -> SeriesMe {
-        var writes = seriesWrites[id] ?? SeriesWrites(base: liveSeriesMe[id] ?? stored(.seriesMe(id, region: region)))
-        let sent = writes.enqueue(.init(id: mutationID, command: command, newWatchedCount: newWatchedCount)) {
-            do throws(LoadError) {
-                return .success(try await self.markSeries(id, region: region, command: command))
-            } catch {
-                return .failure(error)
-            }
-        }
-        seriesWrites[id] = writes
-        if let live = writes.live {
-            liveSeriesMe[id] = live
-        }
-        let optimisticEvent = SeriesMutation(id: mutationID, seriesID: id, command: command, stage: .optimistic)
-        lastMutation = optimisticEvent
-        homeViewer.handleMutation(optimisticEvent, model: self)
-
-        let result = await sent.value
-        settleWrite(mutationID, of: id, answer: try? result.get())
-        switch result {
-        case let .success(updated):
-            let committedEvent = SeriesMutation(id: mutationID, seriesID: id, command: command, stage: .committed(updated))
-            lastMutation = committedEvent
-            homeViewer.handleMutation(committedEvent, model: self)
-            profileStore.handleMutation(committedEvent)
-            return updated
-        case let .failure(error):
-            let revertedEvent = SeriesMutation(id: mutationID, seriesID: id, command: command, stage: .reverted)
-            lastMutation = revertedEvent
-            homeViewer.handleMutation(revertedEvent, model: self)
-            throw error
-        }
-    }
-
-    /// Ends a write in its series' chain and shows what is left: the
-    /// server's last answer with the writes still pending on top.
-    private func settleWrite(_ mutationID: UUID, of id: Int, answer: SeriesMe?) {
-        guard phase == .signedIn, var writes = seriesWrites[id] else { return }
-        writes.settle(mutationID, answer: answer)
-        if let live = writes.live {
-            liveSeriesMe[id] = live
-        } else {
-            liveSeriesMe.removeValue(forKey: id)
-        }
-        seriesWrites[id] = writes.pending.isEmpty ? nil : writes
-    }
-
-    /// Low-level POST for one series mark command (saves the response snapshot).
-    func markSeries(
-        _ id: Int,
-        region: String,
-        command: SeriesMarkCommand
-    ) async throws(LoadError) -> SeriesMe {
-        do {
-            let response = try await services.client.post(
-                "/api/app/series/\(id)/marks",
-                query: ["region": region],
-                json: command
-            )
-            guard phase == .signedIn else {
-                throw LoadError.api(.transport(.cancelled))
-            }
-            do {
-                let decoded = try JSONDecoder().decode(SeriesMe.self, from: response.body)
-                services.screens.save(response, for: .seriesMe(id, region: region))
-                return decoded
-            } catch {
-                throw LoadError.undecodable
-            }
-        } catch let error as APIError {
-            await handle(error)
-            throw LoadError.api(error)
-        } catch let error as LoadError {
-            throw error
-        } catch {
-            throw LoadError.undecodable
-        }
-    }
-
     /// A page on the website the app talks to, for Share.
     public func webURL(_ path: String) -> URL? {
         var components = URLComponents()
@@ -182,10 +77,10 @@ extension AppModel {
     }
 
     /// What a bulk write (the Library's bar, Overview's Stop all) changed,
-    /// for every other screen: each series' own answer, then Home, which
-    /// reloads as after any write. The answer doesn't say which series a
-    /// partial write skipped, so then their answers are dropped and read
-    /// again where they show.
+    /// for every other screen: each series in the store, then Home, which
+    /// reads its lanes again (the answer places no series). The answer
+    /// doesn't say which series a partial write skipped, so then their kept
+    /// answers are dropped and read again where they show.
     private func settleBulk(_ action: ProfileLibrary.BulkActionKind, seriesIds: [Int], complete: Bool) {
         let command: SeriesMarkCommand? = switch action {
         case .favouritesAdd: .setInList(list: .favorites, value: true)
@@ -196,16 +91,14 @@ extension AppModel {
         case .unstop: .prefs(.init(paused: .null))
         case .unknown: nil
         }
+        if complete, let command {
+            seriesStore.bulkSaved(command, seriesIds: seriesIds)
+        }
         for id in seriesIds {
-            if complete, let command, var me = liveSeriesMe[id] {
-                SeriesMutations.apply(command, to: &me)
-                liveSeriesMe[id] = me
-            } else {
-                liveSeriesMe.removeValue(forKey: id)
-            }
             // The kept answer predates the write.
             services.screens.remove(.seriesMe(id))
         }
+        profileStore.notifyBulk()
         homeViewer.scheduleReloadAfterWrite(model: self)
     }
 

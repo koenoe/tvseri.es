@@ -22,7 +22,7 @@ struct EpisodeDetails: View {
     var loadingExtras = false
     var busy = false
     var onToggleWatch: (() -> Void)? = nil
-    var onSetDate: ((MarkWhen) -> Void)? = nil
+    var onSetDate: ((DatePick) -> Void)? = nil
     var onToggleSkip: (() -> Void)? = nil
     var onSeeHistory: (() -> Void)? = nil
 

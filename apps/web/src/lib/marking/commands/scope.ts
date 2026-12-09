@@ -3,6 +3,7 @@ import type { EpisodeRef } from '@tvseri.es/schemas';
 import {
   allSkippedMessage,
   SEEN_MESSAGE,
+  scopeName,
   seenMessage,
   unmarkedMessage,
   WHOLE_SHOW,
@@ -22,9 +23,6 @@ import type { SeriesBase } from '../types';
 import { type Core, type Started, settledOf } from './core';
 import type { Marks } from './marks';
 import type { UndoToasts } from './undo';
-
-const scopeName = (seasonNumber?: number) =>
-  seasonNumber === undefined ? WHOLE_SHOW : `Season ${seasonNumber}`;
 
 /**
  * Scope marks: a season or the whole show at once, through the API's scope

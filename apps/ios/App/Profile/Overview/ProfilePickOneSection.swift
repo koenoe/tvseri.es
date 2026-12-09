@@ -230,7 +230,6 @@ struct ProfilePickOneSection: View {
                     model.press(
                         .watchlist,
                         seriesID: front.seriesId,
-                        region: region,
                         fallback: front.onWatchlist,
                         toast: toast,
                         signIn: webAuthenticationSession

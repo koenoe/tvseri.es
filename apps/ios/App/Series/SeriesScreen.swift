@@ -115,11 +115,6 @@ private struct SeriesContent: View {
                     open(.remote)
                 }
             }
-            .onChange(of: model.lastMutation) { _, mutation in
-                if let mutation {
-                    page?.syncExternalMutation(mutation)
-                }
-            }
             .onAppear {
                 if latchedPromptHint == nil {
                     latchedPromptHint = computePromptHint()
@@ -229,7 +224,7 @@ private struct SeriesContent: View {
             let liveSeries = page?.series ?? cachedSeries
             let loading = liveSeries == nil
             let series = liveSeries ?? .placeholder(ground: groundHint, backdrop: backdropHint, id: id)
-            let resolvedMe = page?.me ?? model.liveSeriesMe[id] ?? model.stored(.seriesMe(id, region: region))
+            let resolvedMe = page?.me ?? model.seriesStore.entry(id).me ?? model.stored(.seriesMe(id, region: region))
             let locked = model.phase == .signedIn && (page?.meFailed ?? false) && resolvedMe == nil
             let episodeActions = page.map { activePage in
                 EpisodeMenuActions(
@@ -281,7 +276,7 @@ private struct SeriesContent: View {
 
     private func computePromptHint() -> PromptHint {
         let signedIn = model.phase == .signedIn
-        let cachedMe = signedIn ? (page?.me ?? model.liveSeriesMe[id] ?? model.stored(.seriesMe(id, region: region))) : nil
+        let cachedMe = signedIn ? (page?.me ?? model.seriesStore.entry(id).me ?? model.stored(.seriesMe(id, region: region))) : nil
         let isDismissed = visitorDismissed.split(separator: ",").contains { Int($0) == id }
         return PromptVisibility.initialHint(
             signedIn: signedIn,
@@ -416,17 +411,7 @@ private struct SeriesContent: View {
     private func paintSeasonRun(_ tiles: [EpisodeTile], unmark: Bool) {
         guard let page, !tiles.isEmpty else { return }
         let refs = tiles.map(\.ref)
-        let plan = unmark
-            ? MarkPlan(
-                prior: tiles.map { $0.state() },
-                commands: [.unmarkEpisodes(refs)],
-                message: MarkingCopy.unmarkedRunMessage(refs)
-            )
-            : MarkPlan(
-                prior: tiles.map { $0.state() },
-                commands: [.markEpisodes(refs.map { .init(ref: $0, when: .now) })],
-                message: MarkingCopy.markedMessage(what: MarkingCopy.episodeRun(refs), when: "Just now")
-            )
+        let plan = MarkPlan(commands: [unmark ? .unmarkEpisodes(refs) : .markEpisodes(refs.map { .init(ref: $0, when: .now) })])
         Task { await page.press(plan, toast: toast) }
     }
 
@@ -435,7 +420,6 @@ private struct SeriesContent: View {
         let openBefore = page.seasons[episode.seasonNumber]?.openEpisodes(before: episode.episodeNumber) ?? []
         let plan = MarkPlan.toggle(
             episode.state(),
-            title: episode.title,
             openBefore: openBefore,
             neverAskBefore: page.me?.neverAskBefore == true
         )
@@ -460,14 +444,13 @@ private struct SeriesContent: View {
     }
 
     /// A whole-series press plans from the history the page holds (read with
-    /// the page, kept by every write), so it moves at once and its Undo
-    /// puts back exactly the episodes it changed. Without a history it reads
-    /// one first; when that fails nothing is written (the web's
-    /// `refuseUnavailable`). One runs at a time (`busyScope`).
+    /// the page, kept by every write), so it moves at once. Without a
+    /// history it reads one first; when that fails nothing is written (the
+    /// web's `refuseUnavailable`). One runs at a time (`busyScope`).
     private func pressWholeSeries(when: ScopeMarkWhen, intent: ScopeIntent, answering: Bool = false) {
         guard let page, !page.busyScope else { return }
         // Only a history the server answered on this visit: the device's
-        // copy may predate marks made elsewhere, and Undo restores from it.
+        // copy may predate marks made elsewhere.
         if page.historyIsFresh, let history = page.history {
             pressWholeSeries(on: page, history: history, when: when, intent: intent, answering: answering)
             return
@@ -492,10 +475,8 @@ private struct SeriesContent: View {
         switch history.scopePlan(season: nil, when: when, intent: intent) {
         case let .run(plan):
             let press = MarkPlan(
+                inputs: answer.map { SeriesMarkInput($0) } + plan.inputs,
                 refs: plan.refs,
-                commands: answer + plan.commands,
-                undo: plan.undo,
-                message: plan.message,
                 followUp: plan.followUp
             )
             // Started at once: the press takes `busyScope` before another tap can plan.
@@ -511,7 +492,7 @@ private struct SeriesContent: View {
     /// The first-tracking prompt's "Starting" and "Not now": saved quietly.
     private func answerFirstTracking() {
         guard let page else { return }
-        let plan = MarkPlan(commands: [.prefs(.init(firstTrackingAnswered: true))], message: nil)
+        let plan = MarkPlan(commands: [.prefs(.init(firstTrackingAnswered: true))])
         Task { await page.press(plan, toast: toast) }
     }
 
@@ -536,6 +517,8 @@ private struct SeriesContent: View {
             toast.show(message)
         case let .run(plan):
             Task { await page.press(plan, toast: toast) }
+        case .nothing:
+            break
         }
     }
 }

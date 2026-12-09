@@ -14,6 +14,9 @@ public final class ProfileStore {
     public private(set) var pendingFollow: [String: Bool] = [:]
     public private(set) var liveWatchesOn: ProfileWatchProvidersResult?
     public private(set) var mutationGeneration = 0
+    /// Bumped by a bulk write only: the page showing reads again at once
+    /// (a bulk answer places no series in the store).
+    public private(set) var bulkGeneration = 0
 
     public init() {}
 
@@ -52,18 +55,14 @@ public final class ProfileStore {
         liveWatchesOn = result
     }
 
-    /// Bumps the revision counter when a series mark or bulk action commits so
-    /// active profile tabs know to revalidate quietly on next appear or refresh.
-    public func handleMutation(_ event: AppModel.SeriesMutation) {
-        switch event.stage {
-        case .committed:
-            mutationGeneration &+= 1
-        case .optimistic, .reverted:
-            break
-        }
+    /// Bumped by every saved write (a mark's answer, a bulk action): the
+    /// profile's pages read again when they next show.
+    public func notifyLibraryChanged() {
+        mutationGeneration &+= 1
     }
 
-    public func notifyLibraryChanged() {
+    func notifyBulk() {
+        bulkGeneration &+= 1
         mutationGeneration &+= 1
     }
 
@@ -72,6 +71,7 @@ public final class ProfileStore {
         pendingFollow.removeAll()
         liveWatchesOn = nil
         mutationGeneration = 0
+        bulkGeneration = 0
     }
 
     private static func key(_ username: String) -> String {

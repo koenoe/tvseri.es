@@ -262,34 +262,34 @@ struct ProfileGetStartedCard: View {
     /// what is open with no date, so this year's Stats and History stay
     /// untouched, and never unmarks (the server's mark-scope leaves watched
     /// and skipped episodes as they are). It plans from the series' history,
-    /// so a finished series and one with everything skipped say so, and Undo
-    /// takes back exactly what this press marked, also when some of it was
-    /// watched before.
+    /// so a finished series and one with everything skipped say so.
     private func markAlreadySeen(_ show: ProfileOverview.GetStarted.Show) {
         guard !seenSeriesIDs.contains(show.seriesId) else { return }
         seenSeriesIDs.insert(show.seriesId)
-        let writer = SeriesWriter(model: model, id: show.seriesId, region: session.region)
+        let id = show.seriesId
         Task {
             // Without the series' state nothing is written, as the web refuses (`refuseUnavailable`).
-            guard let history = try? await writer.freshHistory() else {
-                seenSeriesIDs.remove(show.seriesId)
+            let stamp = model.seriesStore.entry(id).readStamp
+            guard let history = try? await model.load(.seriesHistory(id), joining: false) else {
+                seenSeriesIDs.remove(id)
                 toast.show(MarkingCopy.unavailableMessage, isError: true)
                 return
             }
-            switch history.scopePlan(season: nil, when: .unknown, intent: .mark) {
+            model.seriesStore.receive(id, history: history, stamp: stamp)
+            switch history.scopePlan(season: nil, when: .unknown, intent: .mark, via: .markSeen) {
             case let .run(plan):
-                // Named for the card's series, and no "Use release dates": seen is undated on purpose.
-                let seen = MarkPlan(refs: plan.refs, commands: plan.commands, undo: plan.undo, message: MarkingCopy.seenMessage(title: show.title))
-                let saved = await writer.press(seen, toast: toast, willUndo: {
-                    seenSeriesIDs.remove(show.seriesId)
+                // No "Use release dates": seen is undated on purpose.
+                let seen = MarkPlan(inputs: plan.inputs, refs: plan.refs)
+                let saved = await model.marks(id).press(seen, toast: toast, afterUndo: {
+                    seenSeriesIDs.remove(id)
                 })
-                if !saved { seenSeriesIDs.remove(show.seriesId) }
+                if !saved { seenSeriesIDs.remove(id) }
             case let .blocked(message):
                 // Already seen counts as seen; everything skipped doesn't.
-                if message != MarkingCopy.seenMessage { seenSeriesIDs.remove(show.seriesId) }
+                if message != MarkingCopy.seenMessage { seenSeriesIDs.remove(id) }
                 toast.show(message)
             case .nothing:
-                seenSeriesIDs.remove(show.seriesId)
+                seenSeriesIDs.remove(id)
             }
         }
     }

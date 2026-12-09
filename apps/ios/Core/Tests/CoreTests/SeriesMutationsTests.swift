@@ -56,30 +56,18 @@ struct SeriesMutationsTests {
         let blockedSeen = SeriesAction.toggleWatchlist(currentlyOn: false, started: true, allWatched: true).plan()
         #expect(blockedSeen == .blocked(message: "You’ve already seen this series"))
 
-        // Removing from watchlist is still allowed even if started (quiet by default on Hero/Remote).
-        let remove = SeriesAction.toggleWatchlist(currentlyOn: true, started: true).plan()
-        if case let .run(plan) = remove {
-            let (command, message, undo) = (plan.commands.first, plan.message, plan.undo.first)
-            #expect(command == .setInList(list: .watchlist, value: false))
-            #expect(message == nil)
-            #expect(undo == .setInList(list: .watchlist, value: true))
-        } else {
+        // Removing from the watchlist is still allowed when started, quietly on the hero.
+        guard case let .run(plan) = SeriesAction.toggleWatchlist(currentlyOn: true, started: true).plan() else {
             Issue.record("Expected .run when removing from watchlist")
+            return
         }
+        #expect(plan.commands == [.setInList(list: .watchlist, value: false)])
+        #expect(plan.quiet)
     }
 
-    @Test func stopSnoozeWaitAndNextProduceCanonicalPlansWithUndo() {
-        let fixedNow = Date(timeIntervalSince1970: 1_700_000_000)
-
-        let nextRef = Episode.Ref(seasonNumber: 3, episodeNumber: 5)
-        if case let .run(plan) = SeriesAction.markNext(nextEpisode: nextRef, nextMeta: "S03E05").plan() {
-            let (cmd, msg, undo) = (plan.commands.first, plan.message, plan.undo.first)
-            #expect(cmd == .markNext)
-            #expect(msg == "Marked S03E05 watched")
-            #expect(undo == .unmarkEpisodes([nextRef]))
-        } else {
-            Issue.record("Expected .run for markNext")
-        }
+    @Test func stopSnoozeWaitAndNextSendTheWebsPrefs() {
+        guard case let .run(next) = SeriesAction.markNext.plan() else { Issue.record("markNext"); return }
+        #expect(next.commands == [.markNext])
 
         let waitKey = SeriesMe.Remote.WaitKey(
             disabled: false,
@@ -89,38 +77,18 @@ struct SeriesMutationsTests {
             meta: "Finale Aug 1",
             seasonNumber: 4
         )
-        if case let .run(plan) = SeriesAction.toggleWaitToBinge(wait: waitKey).plan() {
-            let (cmd, msg, undo) = (plan.commands.first, plan.message, plan.undo.first)
-            #expect(cmd == .prefs(.init(waitSeason: .some(4))))
-            #expect(msg == "Waiting to binge Season 4")
-            #expect(undo == .prefs(.init(waitSeason: .null)))
-        } else {
-            Issue.record("Expected .run for wait to binge")
-        }
+        guard case let .run(wait) = SeriesAction.toggleWaitToBinge(wait: waitKey).plan() else { Issue.record("wait"); return }
+        #expect(wait.commands == [.prefs(.init(waitSeason: .some(4)))])
 
-        if case let .run(plan) = SeriesAction.toggleSnooze(latched: false, previousUntil: nil, wasWaitingSeason: 4, title: "The Bear", now: fixedNow).plan() {
-            let (cmd, msg, undo) = (plan.commands.first, plan.message, plan.undo.first)
-let expectedBack = Date(timeIntervalSince1970: fixedNow.timeIntervalSince1970 + 90 * 86_400)
-            #expect(cmd == .prefs(.init(paused: .some("snooze"))))
-            #expect(msg == "Snoozed The Bear · back \(WatchDateCalendar.formatMonthDay(expectedBack))")
-            #expect(undo == .prefs(.init(paused: .null, waitSeason: .some(4))))
-        } else {
-            Issue.record("Expected .run for snooze")
-        }
+        guard case let .run(snooze) = SeriesAction.toggleSnooze(latched: false).plan() else { Issue.record("snooze"); return }
+        #expect(snooze.commands == [.prefs(.init(paused: .some("snooze")))])
 
-        if case let .run(plan) = SeriesAction.toggleStop(
-            latched: false,
-            wasWaitingSeason: 4,
-            title: "The Bear",
-            meta: "Keeps your place at S03E05"
-        ).plan() {
-            let (cmd, msg, undo) = (plan.commands.first, plan.message, plan.undo.first)
-            #expect(cmd == .prefs(.init(paused: .some("stop"))))
-            #expect(msg == "Stopped The Bear at S03E05")
-            #expect(undo == .prefs(.init(paused: .null, waitSeason: .some(4))))
-        } else {
-            Issue.record("Expected .run for stop")
-        }
+        guard case let .run(stop) = SeriesAction.toggleStop(latched: false).plan() else { Issue.record("stop"); return }
+        #expect(stop.commands == [.prefs(.init(paused: .some("stop")))])
+
+        guard case let .run(again) = SeriesAction.toggleStop(latched: true).plan() else { Issue.record("again"); return }
+        #expect(again.commands == [.prefs(.init(paused: .some("keep")))])
+        #expect(!again.quiet, "the server answers no toast for Watching again")
     }
 
     @Test func prefsPatchEncodesOnlyUpdateSeriesPrefsSchemaKeys() throws {
@@ -185,46 +153,6 @@ let expectedBack = Date(timeIntervalSince1970: fixedNow.timeIntervalSince1970 + 
         let seeded = season.seededEpisode(for: focus.ref)
         #expect(seeded?.code == focus.code)
         #expect(seeded?.title == focus.title)
-    }
-
-    @Test func appModelApplyMutationUpdatesOptimisticallyOnFrameZeroAndRevertsOnFailure() async throws {
-        let h = Harness()
-        try await h.signIn()
-        let seriesMeData = try Contract.data("app/series-me/partway.json")
-        let initialMe = try JSONDecoder().decode(SeriesMe.self, from: seriesMeData)
-        let model = h.model()
-        model.recordSeriesMe(initialMe, for: 136315)
-
-        let gate = ManualGate()
-        await h.server.onAPIPath { path in
-            if path == "/api/app/series/136315/marks" {
-                await gate.wait()
-            }
-        }
-        await h.server.answerAPI { request in
-            if request.url?.path() == "/api/app/series/136315/marks" {
-                return (500, [:], Data(#"{"error":"ServerError"}"#.utf8))
-            }
-            return (404, [:], Data())
-        }
-
-        let wasFav = initialMe.lists.favourite
-        let task = Task {
-            try await model.applyMutation(136315, region: "GB", command: .setInList(list: .favorites, value: !wasFav))
-        }
-
-        // Wait until the POST hits the gate: optimistic state must ALREADY be visible.
-        await gate.waitUntilEntered()
-        #expect(model.liveSeriesMe[136315]?.lists.favourite == !wasFav)
-        #expect(model.lastMutation?.stage == .optimistic)
-
-        // Release the 500 failure: liveSeriesMe must roll back to `wasFav`.
-        await gate.release()
-        await #expect(throws: LoadError.self) {
-            _ = try await task.value
-        }
-        #expect(model.liveSeriesMe[136315]?.lists.favourite == wasFav)
-        #expect(model.lastMutation?.stage == .reverted)
     }
 
     @Test func optimisticMarkClampsToAiredCountAndPreservesSkippedInScope() throws {

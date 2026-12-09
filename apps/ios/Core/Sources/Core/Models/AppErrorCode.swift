@@ -12,6 +12,8 @@ public enum AppErrorCode: String, OpenEnum {
     case notFound = "NotFound"
     /// 502: a read failed; keep the last answer.
     case failed = "Failed"
+    /// 502: a write saved, then its answer's read failed; read again.
+    case saved = "Saved"
     /// 400: the request body failed validation.
     case invalidRequest = "InvalidRequest"
     /// 400: Delete account's typed username did not match.

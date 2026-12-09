@@ -3,7 +3,7 @@ import Foundation
 /// When an episode or scope was watched (mirrors `MarkWhenSchema` on the
 /// server), or `restore`: Undo putting a record back as it was
 /// (`RestoreWhenSchema`).
-public enum MarkWhen: Sendable, Hashable, Encodable {
+public enum MarkWhen: Sendable, Hashable, Codable {
     case now
     case date(Int64)
     case unknown
@@ -15,24 +15,23 @@ public enum MarkWhen: Sendable, Hashable, Encodable {
         .release(tzOffsetMinutes: -(timeZone.secondsFromGMT() / 60))
     }
 
-    /// The toast's "when": "Just now", "Don’t remember", "Release dates", "Yesterday".
-    public func label(now: Date = .now) -> String {
-        switch self {
-        case .now: "Just now"
-        case .unknown: "Don’t remember"
-        case .release: "Release dates"
-        case let .date(ms): RelativeDate.when(Date(timeIntervalSince1970: Double(ms) / 1000), now: now, capital: true)
-        case let .restore(record):
-            record.dateUnknown
-                ? "Don’t remember"
-                : RelativeDate.when(Date(timeIntervalSince1970: Double(record.watchedAt) / 1000), now: now, capital: true)
-        }
-    }
-
     private enum CodingKeys: String, CodingKey {
         case kind
         case watchedAt
         case tzOffsetMinutes
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        switch try c.decode(String.self, forKey: .kind) {
+        case "now": self = .now
+        case "date": self = .date(try c.decode(Int64.self, forKey: .watchedAt))
+        case "unknown": self = .unknown
+        case "release": self = .release(tzOffsetMinutes: try c.decode(Int.self, forKey: .tzOffsetMinutes))
+        case "restore": self = .restore(try RestoreWhen(from: decoder))
+        case let kind:
+            throw DecodingError.dataCorruptedError(forKey: .kind, in: c, debugDescription: "unknown when \(kind)")
+        }
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -111,7 +110,7 @@ public struct RestoreWhen: Sendable, Hashable, Codable {
 }
 
 /// Scope-level date choices (no per-episode `release` on `mark-scope`).
-public enum ScopeMarkWhen: Sendable, Equatable, Encodable {
+public enum ScopeMarkWhen: Sendable, Equatable, Codable {
     case now
     case date(Int64)
     case unknown
@@ -119,6 +118,17 @@ public enum ScopeMarkWhen: Sendable, Equatable, Encodable {
     private enum CodingKeys: String, CodingKey {
         case kind
         case watchedAt
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        switch try c.decode(String.self, forKey: .kind) {
+        case "now": self = .now
+        case "date": self = .date(try c.decode(Int64.self, forKey: .watchedAt))
+        case "unknown": self = .unknown
+        case let kind:
+            throw DecodingError.dataCorruptedError(forKey: .kind, in: c, debugDescription: "unknown scope when \(kind)")
+        }
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -135,14 +145,15 @@ public enum ScopeMarkWhen: Sendable, Equatable, Encodable {
     }
 }
 
-/// One write command sent to `POST /api/app/series/:id/marks`.
-public enum SeriesMarkCommand: Sendable, Equatable, Encodable {
-    public enum ListKind: String, Sendable, Equatable, Encodable {
+/// One write command sent to `POST /api/app/series/:id/marks`. Decodable
+/// too: an answer's Undo is a list of them, posted back as they came.
+public enum SeriesMarkCommand: Sendable, Equatable, Codable {
+    public enum ListKind: String, Sendable, Equatable, Codable {
         case favorites
         case watchlist
     }
 
-    public struct EpisodeMarkItem: Sendable, Equatable, Encodable {
+    public struct EpisodeMarkItem: Sendable, Equatable, Codable {
         public var seasonNumber: Int
         public var episodeNumber: Int
         public var when: MarkWhen
@@ -152,15 +163,19 @@ public enum SeriesMarkCommand: Sendable, Equatable, Encodable {
             episodeNumber = ref.episodeNumber
             self.when = when
         }
+
+        public var ref: Episode.Ref {
+            Episode.Ref(seasonNumber: seasonNumber, episodeNumber: episodeNumber)
+        }
     }
 
-    public enum Nullable<T: Sendable & Equatable & Encodable>: Sendable, Equatable {
+    public enum Nullable<T: Sendable & Equatable & Codable>: Sendable, Equatable {
         case unchanged
         case null
         case some(T)
     }
 
-    public struct PrefsPatch: Sendable, Equatable, Encodable {
+    public struct PrefsPatch: Sendable, Equatable, Codable {
         public var firstTrackingAnswered: Bool?
         public var neverAskBefore: Bool?
         public var paused: Nullable<String> = .unchanged
@@ -193,6 +208,23 @@ public enum SeriesMarkCommand: Sendable, Equatable, Encodable {
             case waitSeason
         }
 
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            firstTrackingAnswered = try c.decodeIfPresent(Bool.self, forKey: .firstTrackingAnswered)
+            neverAskBefore = try c.decodeIfPresent(Bool.self, forKey: .neverAskBefore)
+            paused = try Self.nullable(c, .paused)
+            skip = try c.decodeIfPresent([String].self, forKey: .skip)
+            unskip = try c.decodeIfPresent([String].self, forKey: .unskip)
+            waitSeason = try Self.nullable(c, .waitSeason)
+        }
+
+        /// A key left out leaves the pref as it is; `null` clears it.
+        private static func nullable<T: Decodable>(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) throws -> Nullable<T> {
+            guard c.contains(key) else { return .unchanged }
+            if try c.decodeNil(forKey: key) { return .null }
+            return .some(try c.decode(T.self, forKey: key))
+        }
+
         public func encode(to encoder: any Encoder) throws {
             var c = encoder.container(keyedBy: CodingKeys.self)
             if let firstTrackingAnswered { try c.encode(firstTrackingAnswered, forKey: .firstTrackingAnswered) }
@@ -220,7 +252,7 @@ public enum SeriesMarkCommand: Sendable, Equatable, Encodable {
     case setInList(list: ListKind, value: Bool)
     case prefs(PrefsPatch)
 
-    private enum CodingKeys: String, CodingKey {
+    enum CodingKeys: String, CodingKey {
         case episodes
         case kind
         case list
@@ -228,6 +260,31 @@ public enum SeriesMarkCommand: Sendable, Equatable, Encodable {
         case seasonNumber
         case value
         case when
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        switch try c.decode(String.self, forKey: .kind) {
+        case "mark-episodes":
+            self = .markEpisodes(try c.decode([EpisodeMarkItem].self, forKey: .episodes))
+        case "unmark-episodes":
+            self = .unmarkEpisodes(try c.decode([Episode.Ref].self, forKey: .episodes))
+        case "mark-scope":
+            self = .markScope(
+                seasonNumber: try c.decodeIfPresent(Int.self, forKey: .seasonNumber),
+                when: try c.decode(ScopeMarkWhen.self, forKey: .when)
+            )
+        case "unmark-scope":
+            self = .unmarkScope(seasonNumber: try c.decodeIfPresent(Int.self, forKey: .seasonNumber))
+        case "mark-next":
+            self = .markNext
+        case "set-in-list":
+            self = .setInList(list: try c.decode(ListKind.self, forKey: .list), value: try c.decode(Bool.self, forKey: .value))
+        case "prefs":
+            self = .prefs(try c.decode(PrefsPatch.self, forKey: .patch))
+        case let kind:
+            throw DecodingError.dataCorruptedError(forKey: .kind, in: c, debugDescription: "unknown command \(kind)")
+        }
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -256,5 +313,109 @@ public enum SeriesMarkCommand: Sendable, Equatable, Encodable {
             try c.encode("prefs", forKey: .kind)
             try c.encode(patch, forKey: .patch)
         }
+    }
+
+    /// The episodes it names, for the double-tap guard and the seasons it touches.
+    public var refs: [Episode.Ref] {
+        switch self {
+        case let .markEpisodes(items): items.map(\.ref)
+        case let .unmarkEpisodes(refs): refs
+        case let .prefs(patch): ((patch.skip ?? []) + (patch.unskip ?? [])).compactMap(Episode.Ref.init(code:))
+        case .markScope, .unmarkScope, .markNext, .setInList: []
+        }
+    }
+
+    /// Marks episodes watched.
+    public var marksWatched: Bool {
+        switch self {
+        case .markEpisodes, .markNext, .markScope: true
+        default: false
+        }
+    }
+
+    /// A whole-series or whole-season press: one runs at a time on a page.
+    public var isScope: Bool {
+        switch self {
+        case .markScope, .unmarkScope: true
+        default: false
+        }
+    }
+}
+
+/// The button a command came from, by the web's names for its marking
+/// presses (`lib/marking/commands`): the server words the toast as the web
+/// does for that press (`AppSeriesMarkInputSchema`'s `via`).
+public enum MarkVia: Sendable, Equatable, Encodable {
+    /// The date picker's answer a mark used (`WhenChoice`).
+    public enum When: String, Sendable, Equatable, Encodable {
+        case now, yesterday, weekend, release, unknown, day
+    }
+
+    /// Seen it: "Marked Severance as seen".
+    case markSeen
+    /// Mark next: the code alone, no episode title.
+    case markNext
+    /// "Mark the N before too": "Marked The 3 before · Just now".
+    case beforeToo
+    /// I'm up to…: "Marked up to S03E05 · Yesterday · unmarked …".
+    case markUpTo(Episode.Ref, when: When)
+    /// A picker answer, naming a season or the whole series when the press did.
+    case markEpisodes(when: When, seasonNumber: Int? = nil, wholeSeries: Bool = false)
+
+    private enum CodingKeys: String, CodingKey {
+        case press, upTo, when, seasonNumber, wholeSeries
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case .markSeen:
+            try c.encode("markSeen", forKey: .press)
+        case .markNext:
+            try c.encode("markNext", forKey: .press)
+        case .beforeToo:
+            try c.encode("beforeToo", forKey: .press)
+        case let .markUpTo(ref, when):
+            try c.encode("markUpTo", forKey: .press)
+            try c.encode(ref, forKey: .upTo)
+            try c.encode(when, forKey: .when)
+        case let .markEpisodes(when, seasonNumber, wholeSeries):
+            try c.encode("markEpisodes", forKey: .press)
+            try c.encode(when, forKey: .when)
+            try c.encodeIfPresent(seasonNumber, forKey: .seasonNumber)
+            if wholeSeries { try c.encode(true, forKey: .wholeSeries) }
+        }
+    }
+}
+
+/// What a press posts: a command, and the button it came from.
+public struct SeriesMarkInput: Sendable, Equatable, Encodable {
+    public var command: SeriesMarkCommand
+    public var via: MarkVia?
+
+    public init(_ command: SeriesMarkCommand, via: MarkVia? = nil) {
+        self.command = command
+        self.via = via
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case via
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        try command.encode(to: encoder)
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(via, forKey: .via)
+    }
+}
+
+extension Episode.Ref {
+    /// "S02E05" read back.
+    public init?(code: String) {
+        let scanner = code.uppercased()
+        guard scanner.hasPrefix("S"), let e = scanner.firstIndex(of: "E"),
+              let season = Int(scanner[scanner.index(after: scanner.startIndex)..<e]),
+              let episode = Int(scanner[scanner.index(after: e)...]) else { return nil }
+        self.init(seasonNumber: season, episodeNumber: episode)
     }
 }

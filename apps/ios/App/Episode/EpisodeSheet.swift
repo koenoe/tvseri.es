@@ -34,9 +34,8 @@ struct EpisodeSheet: View {
     /// the web's directional `PageSlide` (±40 pt) between episodes.
     @State private var stepDirection: CGFloat = 1
     @State private var stepped = false
-    /// The episode as it was before each outside write drew on it, so one
-    /// that fails puts it back (`.reverted`).
-    @State private var outsideSnapshots: [UUID: Episode] = [:]
+    /// When the shown episode was read: a write since draws on it.
+    @State private var readStamp: SeriesEntry.ReadStamp?
 
     var body: some View {
         let resolved = resolvedEpisode
@@ -80,11 +79,10 @@ struct EpisodeSheet: View {
             }
         }
         .task(id: current) { await load(current) }
-        .onChange(of: model.lastMutation) { _, mutation in
-            guard let mutation, mutation.seriesID == series.id, !savingMark else { return }
-            followOutsideWrite(mutation)
-        }
-        .onChange(of: page?.revision ?? 0) { _, _ in
+        // An episode whose season the store doesn't hold is read again
+        // once the series' writes are answered; one it holds follows its tile.
+        .onChange(of: marks.pendingCommands.isEmpty) { _, settled in
+            guard settled, !marks.holdsSeason(of: current) else { return }
             Task { await load(current) }
         }
         .sensoryFeedback(.selection, trigger: current)
@@ -134,19 +132,22 @@ struct EpisodeSheet: View {
     ///    guest faces + credits roll ghosted until `/episodes/:ep` lands)
     private var resolvedEpisode: (episode: Episode?, loadingExtras: Bool) {
         if let episode, episode.ref == current {
-            return (episode, false)
+            return (marks.drawn(episode, since: readStamp), false)
         }
         let screen: Screen<Episode> = model.phase == .signedIn
             ? .memberEpisode(current, of: series.id)
             : .episode(current, of: series.id)
         if let cached = model.stored(screen) {
-            return (cached, false)
+            return (marks.drawn(cached, since: readStamp), false)
         }
         if let seeded = page?.seededEpisode(for: current) {
             return (seeded, true)
         }
         return (nil, true)
     }
+
+    /// The series in the store: every write to it draws on this episode.
+    private var marks: SeriesEntry { model.seriesStore.entry(series.id) }
 
     @ViewBuilder private func content(resolved: (episode: Episode?, loadingExtras: Bool)) -> some View {
         let slideTransition: AnyTransition = if stepped && !reduceMotion {
@@ -173,7 +174,7 @@ struct EpisodeSheet: View {
                     loadingExtras: resolved.loadingExtras && !failed,
                     busy: savingMark,
                     onToggleWatch: { toggleWatch(shown) },
-                    onSetDate: { setDate(shown, when: $0) },
+                    onSetDate: { setDate(shown, pick: $0) },
                     onToggleSkip: { toggleSkip(shown) },
                     onSeeHistory: {
                         if let onOpenHistory {
@@ -210,6 +211,7 @@ struct EpisodeSheet: View {
 
     private func load(_ target: Episode.Ref) async {
         failed = false
+        readStamp = marks.readStamp
         let screen: Screen<Episode> = model.phase == .signedIn
             ? .memberEpisode(target, of: series.id)
             : .episode(target, of: series.id)
@@ -230,69 +232,28 @@ struct EpisodeSheet: View {
         guard let page else { return }
         pressEpisode(MarkPlan.toggle(
             currentEpisode.state(),
-            title: currentEpisode.title,
             openBefore: page.seasons[currentEpisode.seasonNumber]?.openEpisodes(before: currentEpisode.episodeNumber) ?? [],
             neverAskBefore: page.me?.neverAskBefore == true
-        ), on: currentEpisode)
+        ))
     }
 
-    private func setDate(_ currentEpisode: Episode, when: MarkWhen) {
-        pressEpisode(MarkPlan.date(currentEpisode.state(), title: currentEpisode.title, when: when), on: currentEpisode)
+    private func setDate(_ currentEpisode: Episode, pick: DatePick) {
+        pressEpisode(MarkPlan.date([currentEpisode.ref], when: pick.when, choice: pick.choice))
     }
 
     private func toggleSkip(_ currentEpisode: Episode) {
-        pressEpisode(MarkPlan.toggleSkip(currentEpisode.state(), title: currentEpisode.title), on: currentEpisode)
+        pressEpisode(MarkPlan.toggleSkip(currentEpisode.state()))
     }
 
-    /// Draws the press on the open episode at once, runs it through the
-    /// page, and draws its Undo the same way; a failed press shows the
-    /// episode as the server has it.
-    private func pressEpisode(_ plan: MarkPlan, on currentEpisode: Episode) {
+    /// The store draws the press on the open episode at once, and its Undo
+    /// or failure the same way.
+    private func pressEpisode(_ plan: MarkPlan) {
         guard let page, !savingMark else { return }
-        let prior = episode
-        applyEpisodeCommands(plan.commands, to: currentEpisode)
         savingMark = true
         Task {
             defer { savingMark = false }
-            let saved = await page.press(
-                plan,
-                toast: toast,
-                willUndo: {
-                    guard let shown = episode, shown.ref == currentEpisode.ref else { return }
-                    applyEpisodeCommands(plan.undo, to: shown)
-                },
-                afterUndo: { await load(currentEpisode.ref) }
-            )
-            if !saved {
-                episode = prior
-                await load(currentEpisode.ref)
-            }
+            await page.press(plan, toast: toast)
         }
-    }
-
-    /// Another surface's write on this series: drawn at once, taken back
-    /// when it fails, and the episode read again so it shows the server's.
-    private func followOutsideWrite(_ mutation: AppModel.SeriesMutation) {
-        switch mutation.stage {
-        case .optimistic:
-            guard let active = resolvedEpisode.episode else { return }
-            outsideSnapshots[mutation.id] = active
-            applyEpisodeCommands([mutation.command], to: active)
-        case .committed:
-            outsideSnapshots.removeValue(forKey: mutation.id)
-        case .reverted:
-            guard let prior = outsideSnapshots.removeValue(forKey: mutation.id) else { return }
-            if prior.ref == current { episode = prior }
-            Task { await load(current) }
-        }
-    }
-
-    private func applyEpisodeCommands(_ commands: [SeriesMarkCommand], to currentEpisode: Episode) {
-        var copy = currentEpisode
-        for command in commands {
-            SeriesMutations.apply(command, to: &copy)
-        }
-        episode = copy
     }
 }
 

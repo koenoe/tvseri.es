@@ -10,12 +10,11 @@ extension AppModel {
     func press(
         _ list: SeriesMarkCommand.ListKind,
         seriesID: Int,
-        region: String = Locale.appRegion,
         fallback: Bool? = nil,
         toast: ToastCenter?,
         signIn session: WebAuthenticationSession
     ) -> ListPressOutcome {
-        let outcome = pressList(list, seriesID: seriesID, region: region, fallback: fallback) {
+        let outcome = pressList(list, seriesID: seriesID, fallback: fallback) {
             toast?.show(MarkingCopy.errorMessage, isError: true)
         }
         switch outcome {

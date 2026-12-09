@@ -1,11 +1,20 @@
+import {
+  type AppSeriesMarkInput,
+  type AppSeriesMarkResult,
+  AppSeriesMarkResultSchema,
+} from '@tvseri.es/schemas';
+import * as v from 'valibot';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { reset } from '../../../../../../../e2e/stub-api/fixtures/show/store.ts';
+import { resetLibrary } from '../../../../../../../e2e/stub-api/fixtures/user-profile/pages-library.ts';
 import {
   appRequest,
   paramsOf,
   useStubApi,
   verifyStubToken,
 } from '../../../_lib/testing/appCall';
+import { expectContract } from '../../../_lib/testing/contract';
 
 const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
 vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
@@ -17,10 +26,13 @@ vi.mock('next/cache', () => ({
 
 const { POST } = await import('./route');
 const history = await import('../history/route');
+const seriesMe = await import('../me/route');
 
-const post = (id: string, body: unknown, viewer?: string | null) =>
+const BEAR = '136315';
+
+const post = (id: string, body: unknown, viewer?: string | null, query = '') =>
   POST(
-    appRequest(`/series/${id}/marks`, {
+    appRequest(`/series/${id}/marks${query}`, {
       body: JSON.stringify(body),
       method: 'POST',
       viewer,
@@ -28,93 +40,347 @@ const post = (id: string, body: unknown, viewer?: string | null) =>
     paramsOf({ id }),
   );
 
-/** S02E06's restore as the history answer carries it */
-const restoreOfS2E6 = async () => {
-  const res = await history.GET(
-    appRequest('/series/136315/history', {}),
-    paramsOf({ id: '136315' }),
-  );
-  const body = await res.json();
-  return body.seasons[1].episodes[5].restore;
+/** A command's answer, parsed as the app decodes it */
+const mark = async (
+  body: AppSeriesMarkInput,
+  id = BEAR,
+  query = '',
+): Promise<AppSeriesMarkResult> => {
+  const res = await post(id, body, undefined, query);
+  expect(res.status).toBe(200);
+  return v.parse(AppSeriesMarkResultSchema, await res.json());
 };
+
+/** Posts each Undo command in order, as the app does; the last answer */
+const undo = async (
+  commands: AppSeriesMarkResult['undo'],
+  id = BEAR,
+): Promise<AppSeriesMarkResult> => {
+  expect(commands).not.toBeNull();
+  let last: AppSeriesMarkResult | undefined;
+  for (const command of commands ?? []) {
+    last = await mark(command, id);
+  }
+  if (!last) {
+    throw new Error('no Undo');
+  }
+  return last;
+};
+
+const me = async (id = BEAR) =>
+  (await seriesMe.GET(appRequest(`/series/${id}/me`), paramsOf({ id }))).json();
+
+/** Every episode's record as History answers it: restore, source and date */
+const records = async () => {
+  const res = await history.GET(
+    appRequest(`/series/${BEAR}/history`),
+    paramsOf({ id: BEAR }),
+  );
+  return (await res.json()).seasons;
+};
+
+const numbers = (result: AppSeriesMarkResult) =>
+  result.seasons.map((season) => season.number);
 
 beforeEach(async () => {
   await useStubApi();
   authClient.verify.mockImplementation(verifyStubToken);
+  // alex as the stub seeds him: S1, S2 (S2E3 undated, S2E5 skipped, S2E6 from
+  // a Netflix sync), S3E1 to E4, Next up S3E5; favourited
+  reset('alex');
+  // his Library keeps his stops (the profile's stub answers his status)
+  resetLibrary('alex');
 });
 
 describe('POST /api/app/series/:id/marks', () => {
-  it('marks and unmarks an episode and returns the refreshed series-me payload', async () => {
-    const markRes = await post('136315', {
+  it('marks an episode: the series, its season, placement, toast and Undo', async () => {
+    const result = await mark({
       episodes: [{ episodeNumber: 5, seasonNumber: 3, when: { kind: 'now' } }],
       kind: 'mark-episodes',
     });
-    expect(markRes.status).toBe(200);
-    const marked = await markRes.json();
-    expect(marked.watchedCount).toBe(22);
-    expect(marked.nextUp).toEqual({ episodeNumber: 6, seasonNumber: 3 });
 
-    const unmarkRes = await post('136315', {
-      episodes: [{ episodeNumber: 5, seasonNumber: 3 }],
-      kind: 'unmark-episodes',
+    expect(result.series.watchedCount).toBe(22);
+    expect(result.series.nextUp).toEqual({ episodeNumber: 6, seasonNumber: 3 });
+    expect(numbers(result)).toEqual([3]);
+    expect(result.seasons[0]?.focus?.episode.code).toBe('S03E06');
+    expect(result.toast).toEqual({
+      title: 'Marked S03E05 Children · Just now',
     });
-    expect(unmarkRes.status).toBe(200);
-    const unmarked = await unmarkRes.json();
-    expect(unmarked.watchedCount).toBe(21);
-    expect(unmarked.nextUp).toEqual({ episodeNumber: 5, seasonNumber: 3 });
+    expect(result.undo).toEqual([
+      {
+        episodes: [{ episodeNumber: 5, seasonNumber: 3 }],
+        kind: 'unmark-episodes',
+      },
+    ]);
+    expect(result.placement?.series.library).toMatchObject({
+      favourite: true,
+      watching: true,
+    });
+    await expectContract('series-marks', 'mark-episodes', result);
   });
 
-  it('puts an unmarked sync record back as it was from the restore the answer carried', async () => {
-    // alex's S02E06 was written by a Netflix sync
-    const restore = await restoreOfS2E6();
-    expect(restore).toMatchObject({
-      importId: expect.stringMatching(/^netflix-sync:/),
-      provider: 'Netflix',
-      source: 'netflix-sync',
-    });
-    const ref = { episodeNumber: 6, seasonNumber: 2 };
-    const unmarkRes = await post('136315', {
-      episodes: [ref],
+  it('Undo of an unmark puts a sync’s record back as it was, source and all', async () => {
+    const before = await me();
+    const recordsBefore = await records();
+
+    const result = await mark({
+      episodes: [{ episodeNumber: 6, seasonNumber: 2 }],
       kind: 'unmark-episodes',
     });
-    expect((await unmarkRes.json()).watchedCount).toBe(20);
 
-    const restoreRes = await post('136315', {
-      episodes: [{ ...ref, when: restore }],
-      kind: 'mark-episodes',
-    });
-    expect(restoreRes.status).toBe(200);
-    expect((await restoreRes.json()).watchedCount).toBe(21);
-    expect(await restoreOfS2E6()).toEqual(restore);
+    expect(result.series.watchedCount).toBe(20);
+    // S02E06 is Next up now: the wall it leaves changes too
+    expect(numbers(result)).toEqual([2, 3]);
+    expect(result.toast?.title).toMatch(/^S02E06 .+ unmarked$/);
+    expect(result.undo).toEqual([
+      {
+        episodes: [
+          {
+            episodeNumber: 6,
+            seasonNumber: 2,
+            when: expect.objectContaining({
+              importId: expect.stringMatching(/^netflix-sync:/),
+              kind: 'restore',
+              provider: 'Netflix',
+              source: 'netflix-sync',
+            }),
+          },
+        ],
+        kind: 'mark-episodes',
+      },
+    ]);
+
+    await expectContract('series-marks', 'unmark-episodes', result);
+
+    const undone = await undo(result.undo);
+    // putting back is no new press: nothing to say, nothing to undo
+    expect(undone.toast).toBeNull();
+    expect(undone.undo).toBeNull();
+    expect(undone.series).toEqual(before);
+    expect(await records()).toEqual(recordsBefore);
+    await expectContract('series-marks', 'restore', undone);
   });
 
-  it('toggles favourites and updates per-series preferences', async () => {
-    const unfavRes = await post('136315', {
+  it('marks a season: only what was open, and Undo unmarks just that', async () => {
+    const before = await me();
+
+    const result = await mark({
+      kind: 'mark-scope',
+      seasonNumber: 4,
+      when: { kind: 'now' },
+    });
+
+    expect(numbers(result)).toEqual([4]);
+    expect(result.toast).toEqual({ title: 'Marked Season 4 · Just now' });
+    expect(result.undo).toEqual([
+      {
+        episodes: Array.from({ length: 10 }, (_, i) => ({
+          episodeNumber: i + 1,
+          seasonNumber: 4,
+        })),
+        kind: 'unmark-episodes',
+      },
+    ]);
+
+    expect((await undo(result.undo)).series).toEqual(before);
+  });
+
+  it('marks the whole series, skips left skipped, and Undo keeps what was watched', async () => {
+    const before = await me();
+    const recordsBefore = await records();
+
+    const result = await mark({
+      kind: 'mark-scope',
+      when: { kind: 'unknown' },
+    });
+
+    expect(result.series.nextUp).toBeNull();
+    // S1 and S2 were done already (S2E5 stays skipped); S3 to S5 changed
+    expect(numbers(result)).toEqual([3, 4, 5]);
+    expect(result.toast).toEqual({
+      title: 'Marked the whole series · I don’t remember when',
+    });
+    expect(result.placement?.series.library).toMatchObject({
+      finished: true,
+      watching: false,
+    });
+
+    const undone = await undo(result.undo);
+    expect(undone.series).toEqual(before);
+    expect(await records()).toEqual(recordsBefore);
+  });
+
+  it('unmarks a season and Undo puts every record back: undated, synced, the skip kept', async () => {
+    const before = await me();
+    const recordsBefore = await records();
+
+    const result = await mark({ kind: 'unmark-scope', seasonNumber: 2 });
+
+    // Next up moves back into Season 2: both walls change
+    expect(numbers(result)).toEqual([2, 3]);
+    expect(result.toast).toEqual({ title: 'Season 2 unmarked' });
+    expect(result.undo).toHaveLength(1);
+    expect(result.undo?.[0]?.kind).toBe('mark-episodes');
+
+    const undone = await undo(result.undo);
+    expect(undone.series).toEqual(before);
+    expect(await records()).toEqual(recordsBefore);
+  });
+
+  it('marks Next up', async () => {
+    const result = await mark({ kind: 'mark-next' });
+
+    expect(result.series.nextUp).toEqual({ episodeNumber: 6, seasonNumber: 3 });
+    expect(numbers(result)).toEqual([3]);
+    expect(result.toast).toEqual({ title: 'Marked S03E05 · Just now' });
+    expect(result.undo).toEqual([
+      {
+        episodes: [{ episodeNumber: 5, seasonNumber: 3 }],
+        kind: 'unmark-episodes',
+      },
+    ]);
+  });
+
+  it('takes the series out of a list, and Undo puts it back', async () => {
+    const before = await me();
+
+    const result = await mark({
       kind: 'set-in-list',
       list: 'favorites',
       value: false,
     });
-    expect(unfavRes.status).toBe(200);
-    expect((await unfavRes.json()).lists.favourite).toBe(false);
 
-    const stopRes = await post('136315', {
-      kind: 'prefs',
-      patch: { paused: 'stop' },
+    expect(result.series.lists.favourite).toBe(false);
+    expect(result.placement?.series.library.favourite).toBe(false);
+    expect(result.seasons).toEqual([]);
+    expect(result.toast).toEqual({
+      title: 'Removed The Bear from your favourites',
     });
-    expect(stopRes.status).toBe(200);
-    const stopped = await stopRes.json();
-    expect(stopped.remote.stop.latched).toBe(true);
-    expect(stopped.remote.stop.label).toBe('Watching again');
+    expect(result.undo).toEqual([
+      { kind: 'set-in-list', list: 'favorites', value: true },
+    ]);
+
+    expect((await undo(result.undo)).series).toEqual(before);
+  });
+
+  it('skips an episode with prefs, and Undo unskips it', async () => {
+    const before = await me();
+
+    const result = await mark({ kind: 'prefs', patch: { skip: ['S03E05'] } });
+
+    expect(result.series.nextUp).toEqual({ episodeNumber: 6, seasonNumber: 3 });
+    expect(numbers(result)).toEqual([3]);
+    expect(result.toast).toEqual({ title: 'S03E05 Children skipped' });
+    expect(result.undo).toEqual([
+      { kind: 'prefs', patch: { unskip: ['S03E05'] } },
+    ]);
+
+    expect((await undo(result.undo)).series).toEqual(before);
+  });
+
+  it('stops a series: where it stopped, and Undo takes the stop back', async () => {
+    const before = await me();
+
+    const result = await mark({ kind: 'prefs', patch: { paused: 'stop' } });
+
+    expect(result.series.remote.stop.latched).toBe(true);
+    expect(result.placement?.series.stop.stopped).toBe(true);
+    expect(result.toast).toEqual({ title: 'Stopped The Bear at S03E04' });
+    expect(result.undo).toEqual([{ kind: 'prefs', patch: { paused: null } }]);
+
+    expect((await undo(result.undo)).series).toEqual(before);
+  });
+
+  it('a mark ends a stop, and its Undo stops the series again', async () => {
+    await mark({ kind: 'prefs', patch: { paused: 'stop' } });
+    const stopped = await me();
+
+    const result = await mark({
+      episodes: [{ episodeNumber: 5, seasonNumber: 3, when: { kind: 'now' } }],
+      kind: 'mark-episodes',
+    });
+
+    expect(result.series.remote.stop.latched).toBe(false);
+    expect(result.toast).toEqual({
+      title: 'Marked S03E05 Children · Just now · Watching again',
+    });
+    expect(result.undo).toEqual([
+      {
+        episodes: [{ episodeNumber: 5, seasonNumber: 3 }],
+        kind: 'unmark-episodes',
+      },
+      { kind: 'prefs', patch: { paused: 'stop' } },
+    ]);
+
+    await expectContract('series-marks', 'mark-ended-stop', result);
+
+    const undone = await undo(result.undo);
+    expect(undone.series.remote.stop.latched).toBe(true);
+    expect(undone.series).toEqual(stopped);
+  });
+
+  it('words a picked day in the viewer’s zone (`?tz=`), else in UTC', async () => {
+    // 02:00 UTC on the stub's today: 18:00 the day before in Los Angeles
+    const markOn = async (episodeNumber: number, query = '') =>
+      (
+        await mark(
+          {
+            episodes: [
+              {
+                episodeNumber,
+                seasonNumber: 4,
+                when: { kind: 'date', watchedAt: Date.UTC(2026, 10, 12, 2) },
+              },
+            ],
+            kind: 'mark-episodes',
+          },
+          BEAR,
+          query,
+        )
+      ).toast?.title;
+
+    expect(await markOn(1)).toMatch(/^Marked S04E01 .+ · Today$/);
+    expect(await markOn(2, '?tz=America/Los_Angeles')).toMatch(
+      /^Marked S04E02 .+ · Yesterday$/,
+    );
+    expect(await markOn(3, '?tz=Not/AZone')).toMatch(
+      /^Marked S04E03 .+ · Today$/,
+    );
+  });
+
+  it('marks all of a 1,200-episode series season by season, and Undo unmarks it all', async () => {
+    const LONG = '900003';
+    const before = await me(LONG);
+
+    const result = await mark(
+      { kind: 'mark-scope', when: { kind: 'now' } },
+      LONG,
+    );
+
+    expect(result.series.watchedCount).toBe(1200);
+    expect(result.seasons).toHaveLength(24);
+    expect(result.toast).toEqual({
+      title: 'Marked the whole series · Just now',
+    });
+    expect(
+      result.undo?.flatMap((command) =>
+        command.kind === 'unmark-episodes' ? command.episodes : [],
+      ),
+    ).toHaveLength(1200);
+    // about 0.8 MB, nearly all of it the 24 walls; a function answers 4.5 MB
+    expect(JSON.stringify(result).length).toBeLessThan(1_000_000);
+
+    expect((await undo(result.undo, LONG)).series).toEqual(before);
   });
 
   it('rejects invalid commands with 400 InvalidRequest', async () => {
-    const res = await post('136315', { kind: 'nope' });
+    const res = await post(BEAR, { kind: 'nope' });
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: 'InvalidRequest' });
   });
 
   it('is 401 signed out', async () => {
-    const res = await post('136315', { kind: 'mark-next' }, null);
+    const res = await post(BEAR, { kind: 'mark-next' }, null);
     expect(res.status).toBe(401);
   });
 });

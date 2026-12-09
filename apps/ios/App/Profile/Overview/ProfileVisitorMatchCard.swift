@@ -180,7 +180,6 @@ struct ProfileVisitorMatchCard: View {
                             model.press(
                                 .watchlist,
                                 seriesID: pick.seriesId,
-                                region: session.region,
                                 fallback: pick.onWatchlist,
                                 toast: toast,
                                 signIn: webAuthenticationSession

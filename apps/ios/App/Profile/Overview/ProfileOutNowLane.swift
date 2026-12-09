@@ -12,14 +12,15 @@ struct ProfileOutNowLane: View {
 
     @Environment(AppModel.self) private var model
     @State private var expanded = false
-    @State private var watchedKeys: Set<String> = []
-    /// The episode each row's eye marked, so taking it back removes only that.
+    /// The episode each row's eye marked, so taking it back removes only
+    /// that; whether it is watched is the store's.
     @State private var markedRefs: [String: Episode.Ref] = [:]
+    /// Rows whose eye is finding its episode (a complete season's next).
     @State private var busyKeys: Set<String> = []
 
     var body: some View {
         let items = outNow.items
-        let remaining = items.filter { !watchedKeys.contains($0.id) }
+        let remaining = items.filter { !isWatched($0) }
         let limit = expanded ? items.count : 2
         let shown = Array(items.prefix(limit))
 
@@ -55,7 +56,6 @@ struct ProfileOutNowLane: View {
         // A fresh answer is the truth: what this lane's presses kept since
         // the last one would otherwise overrule it.
         .onChange(of: outNow) { _, _ in
-            watchedKeys = []
             markedRefs = [:]
         }
     }
@@ -68,7 +68,7 @@ struct ProfileOutNowLane: View {
             season: item.season,
             episode: item.kind == .episode ? item.episode : nil
         )
-        let isWatched = watchedKeys.contains(item.id)
+        let isWatched = isWatched(item)
         let whenText = WatchDateCalendar.formatAirWeekdayDate(item.airDate) ?? item.subtitle
 
         return HStack(alignment: .center, spacing: Spacing.s12) {
@@ -162,7 +162,6 @@ struct ProfileOutNowLane: View {
     private func toggleOutNowWatched(_ item: ProfileOverview.OutNowItem, currentlyWatched: Bool) {
         guard !busyKeys.contains(item.id) else { return }
         busyKeys.insert(item.id)
-        drawWatched(item.id, !currentlyWatched)
         let region = session.region
 
         Task {
@@ -177,30 +176,20 @@ struct ProfileOutNowLane: View {
                 return
             }
             guard case let .episode(ref) = target else {
-                drawWatched(item.id, currentlyWatched)
                 toast.show(MarkingCopy.unavailableMessage, isError: true)
                 return
             }
-            let plan = MarkPlan.laneToggle(currentlyWatched ? .justMarked(ref) : .open(ref), series: item.title)
-            markedRefs[item.id] = currentlyWatched ? nil : ref
-            let writer = SeriesWriter(model: model, id: item.seriesId, region: region)
-            let saved = await writer.press(plan, toast: toast, willUndo: {
-                drawWatched(item.id, currentlyWatched)
-                markedRefs[item.id] = currentlyWatched ? ref : nil
-            })
-            if !saved {
-                drawWatched(item.id, currentlyWatched)
-                markedRefs[item.id] = currentlyWatched ? ref : nil
-            }
+            markedRefs[item.id] = ref
+            let plan = MarkPlan.toggle(EpisodeState(ref: ref, mark: currentlyWatched ? .watched : .open))
+            await model.marks(item.seriesId).press(plan, toast: toast)
         }
     }
 
-    private func drawWatched(_ key: String, _ watched: Bool) {
-        if watched {
-            watchedKeys.insert(key)
-        } else {
-            watchedKeys.remove(key)
-        }
+    /// The row's episode as the store draws it; a row whose eye is still
+    /// finding its episode shows the press at once.
+    private func isWatched(_ item: ProfileOverview.OutNowItem) -> Bool {
+        guard let ref = markedRefs[item.id] else { return busyKeys.contains(item.id) }
+        return model.seriesStore.isWatched(ref, of: item.seriesId)
     }
 
     private enum EyeTarget {

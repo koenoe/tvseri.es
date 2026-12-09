@@ -14,6 +14,9 @@ public enum APIError: Error, Sendable, Equatable {
     case upgradeRequired
     /// 503, with how long to wait when the server said (`Retry-After`).
     case serviceUnavailable(retryAfter: Duration?)
+    /// 502 `Saved`: a write saved, then its answer's read failed. Read
+    /// again; never take the write back.
+    case savedUnread
     /// Any other status the client doesn't handle.
     case unexpectedStatus(Int)
     /// The request never got an answer (offline, timeout, TLS).

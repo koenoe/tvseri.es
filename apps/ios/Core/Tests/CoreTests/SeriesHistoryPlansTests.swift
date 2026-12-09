@@ -60,32 +60,23 @@ struct SeriesHistoryPlansTests {
         let go = plan.actionState(when: .unknown)
         #expect(go.label == "Mark 3 episodes · I don’t remember when")
         #expect(!go.disabled)
-        #expect(plan.savedMessage() == "Marked 3 episodes watched · unmarked 2")
     }
 
-    @Test func upToSaveWritesThePlanAndUndoesItFromTheSameHistory() throws {
+    @Test func upToSaveMarksFirstThenUnmarksAndNamesThePress() throws {
         let history = sampleHistory()
-        let now = Date(timeIntervalSince1970: 1_780_000_000)
-        let press = try #require(history.upToPress(target: Episode.Ref(seasonNumber: 2, episodeNumber: 2), when: .unknown, now: now))
+        let target = Episode.Ref(seasonNumber: 2, episodeNumber: 2)
+        let press = try #require(history.upToPress(target: target, when: .unknown))
         let s1e3 = Episode.Ref(seasonNumber: 1, episodeNumber: 3)
         let s2e1 = Episode.Ref(seasonNumber: 2, episodeNumber: 1)
-        let s2e2 = Episode.Ref(seasonNumber: 2, episodeNumber: 2)
         let s2e3 = Episode.Ref(seasonNumber: 2, episodeNumber: 3)
         let s2e4 = Episode.Ref(seasonNumber: 2, episodeNumber: 4)
 
         #expect(press.commands == [
-            .markEpisodes([s1e3, s2e1, s2e2].map { .init(ref: $0, when: .unknown) }),
+            .markEpisodes([s1e3, s2e1, target].map { .init(ref: $0, when: .unknown) }),
             .unmarkEpisodes([s2e3, s2e4]),
         ])
-        // Undo takes back the three marks and puts the two unmarked records back as they were.
-        #expect(press.undo == [
-            .markEpisodes([
-                .init(ref: s2e3, when: .restore(.init(watchedAt: Int64(now.timeIntervalSince1970 * 1000), dateUnknown: true))),
-                .init(ref: s2e4, when: .restore(.init(watchedAt: 1_737_547_200_000))),
-            ]),
-            .unmarkEpisodes([s1e3, s2e1, s2e2]),
-        ])
-        #expect(press.message == "Marked 3 episodes watched · unmarked 2")
+        // The server words the whole press from the mark's button.
+        #expect(press.inputs.map(\.via) == [.markUpTo(target, when: .unknown), nil])
         #expect(history.upToPress(target: nil, when: .now) == nil)
     }
 
@@ -105,38 +96,28 @@ struct SeriesHistoryPlansTests {
 
     @Test func scopeDatePlanDatesAllAiredForSeasonAndOpenForWholeSeries() throws {
         let history = sampleHistory()
-        let now = Date(timeIntervalSince1970: 1_780_000_000)
         let release = MarkWhen.release(tzOffsetMinutes: 0)
 
-        // Dating a season re-dates every aired episode not skipped, watched ones too;
-        // Undo unmarks the ones it newly marked and gives the watched ones their own records.
-        let season = try #require(history.scopeDatePlan(season: 2, when: release, now: now))
+        // Dating a season re-dates every aired episode not skipped, watched ones too,
+        // and the toast names the season.
+        let season = try #require(history.scopeDatePlan(season: 2, pick: DatePick(release, .release)))
         #expect(season.commands == [.markEpisodes([
             .init(ref: Episode.Ref(seasonNumber: 2, episodeNumber: 1), when: release),
             .init(ref: Episode.Ref(seasonNumber: 2, episodeNumber: 2), when: release),
             .init(ref: Episode.Ref(seasonNumber: 2, episodeNumber: 3), when: release),
             .init(ref: Episode.Ref(seasonNumber: 2, episodeNumber: 4), when: release),
         ])])
-        #expect(season.undo == [
-            .markEpisodes([
-                .init(ref: Episode.Ref(seasonNumber: 2, episodeNumber: 3), when: .restore(.init(watchedAt: 1_780_000_000_000, dateUnknown: true))),
-                .init(ref: Episode.Ref(seasonNumber: 2, episodeNumber: 4), when: .restore(.init(watchedAt: 1_737_547_200_000))),
-            ]),
-            .unmarkEpisodes([
-                Episode.Ref(seasonNumber: 2, episodeNumber: 1),
-                Episode.Ref(seasonNumber: 2, episodeNumber: 2),
-            ]),
-        ])
+        #expect(season.inputs.first?.via == .markEpisodes(when: .release, seasonNumber: 2))
 
-        // The whole series dates only what is open, and Undo unmarks only that.
-        let whole = try #require(history.scopeDatePlan(season: nil, when: .unknown, now: now))
+        // The whole series dates only what is open.
+        let whole = try #require(history.scopeDatePlan(season: nil, pick: .unknown))
         let open = [
             Episode.Ref(seasonNumber: 1, episodeNumber: 3),
             Episode.Ref(seasonNumber: 2, episodeNumber: 1),
             Episode.Ref(seasonNumber: 2, episodeNumber: 2),
         ]
         #expect(whole.commands == [.markEpisodes(open.map { .init(ref: $0, when: .unknown) })])
-        #expect(whole.undo == [.unmarkEpisodes(open)])
+        #expect(whole.inputs.first?.via == .markEpisodes(when: .unknown, wholeSeries: true))
     }
 
     @Test func chipPaintPlanMatchesPreviewAndCommitInAllModes() {
@@ -176,7 +157,6 @@ struct SeriesHistoryPlansTests {
             source: nil, title: "One", watchedAt: WatchDateCalendar.timestampMs(for: now)
         )
         #expect(watchedToday.activeDateChoice(now: now, calendar: cal) == .now)
-        #expect(watchedToday.state(season: 1).record == RestoreWhen(watchedAt: WatchDateCalendar.timestampMs(for: now)))
 
         let watchedYesterday = SeriesHistory.EpisodeItem(
             airDate: "2026-06-01", airDateText: "Jun 1", code: "S01E02",
@@ -192,7 +172,6 @@ struct SeriesHistoryPlansTests {
         )
         #expect(undated.activeDateChoice(now: now, calendar: cal) == .unknown)
         #expect(undated.statusLine(now: now) == "Watched · don’t remember when")
-        #expect(undated.state(season: 1, now: now).record == RestoreWhen(watchedAt: WatchDateCalendar.timestampMs(for: now), dateUnknown: true))
 
         let watchedWeekend = SeriesHistory.EpisodeItem(
             airDate: "2026-06-01", airDateText: "Jun 1", code: "S01E05",

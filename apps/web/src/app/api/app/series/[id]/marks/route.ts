@@ -1,20 +1,40 @@
 import {
   type AppSeriesMarkInput,
   AppSeriesMarkInputSchema,
-  type AppSeriesMe,
+  type AppSeriesMarkResult,
+  type EpisodeRef,
 } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 
 import { isNoProfile } from '@/lib/actions/noProfile';
 import { regionFromParam } from '@/lib/geo';
+import { nextEpisode } from '@/lib/marking/progress';
 import { writeMarks } from '@/lib/marking/server/write';
+import type { SeriesBase } from '@/lib/marking/types';
 import { appError, appRoute } from '../../../_lib/appRoute';
+import { answerMark } from '../../../_lib/series/markAnswer';
+import { timeZoneOf } from '../../../_lib/series/markToast';
 import { seriesFor } from '../../../_lib/series/seriesFor';
-import { answerSeriesMe } from '../../../_lib/series/viewerParts';
+import { viewerViewOf } from '../../../_lib/series/viewerView';
 
 type Context = Readonly<{ params: Promise<{ id: string }> }>;
 
-function toCommand(seriesId: number, input: AppSeriesMarkInput) {
+/** The episode Mark next marks: Next up in the marks just read; null when none is left */
+const nextOf = (prior: SeriesBase) => {
+  const next = nextEpisode(prior);
+  return (
+    next && {
+      episodeNumber: next.episodeNumber,
+      seasonNumber: next.seasonNumber,
+    }
+  );
+};
+
+function toCommand(
+  seriesId: number,
+  input: AppSeriesMarkInput,
+  next: EpisodeRef | null,
+) {
   switch (input.kind) {
     case 'mark-episodes':
       return {
@@ -42,7 +62,15 @@ function toCommand(seriesId: number, input: AppSeriesMarkInput) {
         seriesId,
       };
     case 'mark-next':
-      return { kind: 'mark-next' as const, seriesId };
+      // as `writeMarks`' own mark-next, from the marks this route read
+      // already instead of reading them again
+      return next
+        ? {
+            episodes: [{ ...next, when: { kind: 'now' as const } }],
+            kind: 'mark-episodes' as const,
+            seriesId,
+          }
+        : null;
     case 'set-in-list':
       return {
         kind: 'set-in-list' as const,
@@ -55,13 +83,26 @@ function toCommand(seriesId: number, input: AppSeriesMarkInput) {
   }
 }
 
+const failure = (error: string) =>
+  error === 'invalid'
+    ? appError('InvalidRequest', 400)
+    : error === 'unauthenticated'
+      ? appError('Unauthorized', 401)
+      : appError('Failed', 502);
+
 /**
  * The native app's marking write door for one series: validates the command,
- * runs the web's shared marking core (`writeMarks`), and answers with the
- * refreshed `AppSeriesMe` so the client reconciles in one round-trip.
+ * runs the web's shared marking core (`writeMarks`), and answers with what
+ * the write changed (`AppSeriesMarkResult`): the series, its touched
+ * seasons, where it sits now, the toast and the Undo. The viewer's marks are
+ * read once before the write (for the Undo and the toast) and once after it.
  */
 export const POST = appRoute(
-  async (viewer, req, { params }: Context): Promise<AppSeriesMe | Response> => {
+  async (
+    viewer,
+    req,
+    { params }: Context,
+  ): Promise<AppSeriesMarkResult | Response> => {
     const series = await seriesFor((await params).id);
     let body: unknown;
     try {
@@ -73,29 +114,33 @@ export const POST = appRoute(
     if (!parsed.success) {
       return appError('InvalidRequest', 400);
     }
-    const fallbackRegion = regionFromParam(
-      req.nextUrl.searchParams.get('region'),
-    );
-    const result = await writeMarks(
-      viewer,
-      toCommand(series.id, parsed.output),
-      {
+    const query = req.nextUrl.searchParams;
+    const fallbackRegion = regionFromParam(query.get('region'));
+    // a failed read refuses the write, as the web refuses a show whose
+    // marks didn't load: an Undo is only as good as what it read
+    const prior = await viewerViewOf(viewer, series);
+    const marked = parsed.output.kind === 'mark-next' ? nextOf(prior) : null;
+    const command = toCommand(series.id, parsed.output, marked);
+    if (command) {
+      const result = await writeMarks(viewer, command, {
         region: async (user) => user.country || fallbackRegion,
         series: Promise.resolve(series),
-      },
-    );
-    if (isNoProfile(result)) {
-      return appError('Failed', 502);
-    }
-    if (!result.ok) {
-      if (result.error === 'invalid') {
-        return appError('InvalidRequest', 400);
+      });
+      if (isNoProfile(result)) {
+        return appError('Failed', 502);
       }
-      if (result.error === 'unauthenticated') {
-        return appError('Unauthorized', 401);
+      if (!result.ok) {
+        return failure(result.error);
       }
-      return appError('Failed', 502);
     }
-    return answerSeriesMe(viewer, series, fallbackRegion);
+    return answerMark({
+      fallbackRegion,
+      input: parsed.output,
+      marked,
+      prior,
+      series,
+      timeZone: timeZoneOf(query.get('tz')),
+      viewer,
+    });
   },
 );

@@ -1,11 +1,12 @@
 @testable import Core
 import Foundation
+import Observation
 import Synchronization
 import Testing
 
-/// How Home's viewer state follows writes: overlapping writes to one series
-/// (F5), a fresh answer landing while a write is in flight (F6), one reload
-/// for a run of writes, the shared list press (F2/F3) and bulk writes (F10).
+/// How Home's lanes follow the store: a write moves a series between them at
+/// once, the answer's placement settles it, and a failure takes back only
+/// its own write. Home is never read again for a mark.
 @MainActor
 struct HomeViewerWriteTests {
     /// How many times `/home/me` was read.
@@ -34,6 +35,25 @@ struct HomeViewerWriteTests {
         """.utf8)
     }
 
+    /// The contract's member, with its first Continue card for The Bear.
+    private func memberWithBear() throws -> HomeMe {
+        try Fixture.decode(HomeMe.self, "app/home-me/member.json") { object in
+            var lane = object["continueWatching"] as? [String: Any] ?? [:]
+            var items = lane["items"] as? [[String: Any]] ?? []
+            items[0]["seriesId"] = Self.series
+            items[0]["season"] = 3
+            items[0]["episode"] = 5
+            items[0]["code"] = "S03E05"
+            items[0]["totalCount"] = 10
+            items[0]["watchedCount"] = 4
+            items[0]["seasonDone"] = 4
+            items[0]["airedCount"] = 4
+            items[0]["toWatch"] = 6
+            lane["items"] = items
+            object["continueWatching"] = lane
+        }
+    }
+
     private func seriesMe(watchlist: Bool = false, favourite: Bool = false, started: Bool = true) throws -> SeriesMe {
         var me = try JSONDecoder().decode(SeriesMe.self, from: Contract.data("app/series-me/partway.json"))
         me.lists = SeriesMe.Lists(favourite: favourite, watchlist: watchlist)
@@ -41,130 +61,141 @@ struct HomeViewerWriteTests {
         return me
     }
 
-    /// A model with `/home/me` loaded, counting its reads.
-    private func loaded(_ h: Harness, body: Data, reads: Reads? = nil) async throws -> AppModel {
-        try await h.signIn()
-        await h.server.answerAPI { request in
-            if request.url?.path() == "/api/app/home/me" {
-                reads?.add()
-                return (200, [:], body)
-            }
-            return (500, [:], Data())
-        }
-        let model = h.model()
-        model.homeViewer.writeReloadDelay = .milliseconds(20)
-        await model.homeViewer.load(model: model, region: "GB")
-        return model
+    /// Home on a store answered by hand.
+    private func viewer(_ answer: HomeMe) -> (HomeViewer, SeriesStore, FakeSeriesBackend) {
+        let backend = FakeSeriesBackend()
+        let store = SeriesStore(backend: backend)
+        let viewer = HomeViewer(defaults: UserDefaults(suiteName: "HomeViewerWriteTests.\(UUID())")!)
+        viewer.store = store
+        viewer.apply(answer, since: store.now)
+        return (viewer, store, backend)
     }
 
-    private func event(_ id: UUID, _ command: SeriesMarkCommand, _ stage: AppModel.SeriesMutation.Stage) -> AppModel.SeriesMutation {
-        AppModel.SeriesMutation(id: id, seriesID: Self.series, command: command, stage: stage)
+    private func decode(_ data: Data) throws -> HomeMe {
+        try JSONDecoder().decode(HomeMe.self, from: data)
     }
 
-    // MARK: F5: two writes to one series
+    // MARK: Lanes
 
-    @Test func anEarlierWriteFailingUnderALaterOneKeepsTheLaterAndHandsOnItsRollback() async throws {
-        let h = Harness()
-        let model = try await loaded(h, body: homeMe())
-        let viewer = model.homeViewer
-        let add = UUID()
-        let mark = UUID()
-        let markCommand = SeriesMarkCommand.markEpisodes([.init(ref: Episode.Ref(seasonNumber: 1, episodeNumber: 1), when: .now)])
+    @Test func aMarkMovesTheContinueCardAtOnceAndThePlacementSettlesIt() async throws {
+        let (viewer, store, backend) = viewer(try memberWithBear())
+        let mark = MarkPlan(commands: [.markEpisodes([.init(ref: Episode.Ref(seasonNumber: 3, episodeNumber: 5), when: .now)])])
 
-        viewer.handleMutation(event(add, .setInList(list: .watchlist, value: true), .optimistic), model: model)
-        viewer.handleMutation(event(mark, markCommand, .optimistic), model: model)
+        let press = Task { await store.press(Self.series, mark) }
+        await backend.until(sent: 1)
+        let drawn = viewer.homeMe?.continueWatching?.items.first { $0.seriesId == Self.series }
+        #expect(drawn?.code == "S03E06")
+        #expect(drawn?.watchedCount == 5)
+
+        await backend.answer(try Fixture.markResult("mark-episodes"))
+        _ = await press.value
+        let placed = viewer.homeMe?.continueWatching?.items.first { $0.seriesId == Self.series }
+        #expect(placed?.code == "S03E06")
+        #expect(placed?.toWatch == 5)
+        #expect(placed?.lastWatchedCode == "S03E05")
+        // The card's art stays Home's.
+        #expect(placed?.backdrop == "https://assets.test/img/ep_bear_bd.jpg")
+        #expect(viewer.inProgressIds.contains(Self.series))
+    }
+
+    @Test func aPlacementWithNothingLeftTakesTheSeriesOutOfContinueWatching() async throws {
+        let (viewer, store, backend) = viewer(try memberWithBear())
+        let before = viewer.homeMe?.continueWatching?.count ?? 0
+
+        let press = Task { await store.press(Self.series, MarkPlan(commands: [.markScope(seasonNumber: nil, when: .now)])) }
+        await backend.until(sent: 1)
+        #expect(viewer.homeMe?.continueWatching?.items.contains { $0.seriesId == Self.series } == false)
+        #expect(viewer.watchedIds.contains(Self.series))
+
+        await backend.answer(try Fixture.markResult("mark-episodes") { object in
+            var placement = object["placement"] as? [String: Any] ?? [:]
+            var series = placement["series"] as? [String: Any] ?? [:]
+            series["upNext"] = NSNull()
+            series["library"] = ["favourite": true, "finished": true, "stopped": false, "watching": false, "watchlist": false]
+            placement["series"] = series
+            object["placement"] = placement
+        })
+        _ = await press.value
+
+        #expect(viewer.homeMe?.continueWatching?.items.contains { $0.seriesId == Self.series } == false)
+        #expect(viewer.homeMe?.continueWatching?.count == before - 1)
+        #expect(viewer.watchedIds.contains(Self.series))
+        #expect(!viewer.inProgressIds.contains(Self.series))
+    }
+
+    @Test func anEarlierWriteFailingUnderALaterOneKeepsTheLaterAndThenGoesBackToBeforeBoth() async throws {
+        let (viewer, store, backend) = viewer(try decode(homeMe()))
+        let mark = MarkPlan(commands: [.markEpisodes([.init(ref: Episode.Ref(seasonNumber: 1, episodeNumber: 1), when: .now)])])
+
+        let add = Task { await store.press(Self.series, MarkPlan(commands: [.setInList(list: .watchlist, value: true)])) }
+        await backend.until(sent: 1)
+        let marked = Task { await store.press(Self.series, mark) }
+        await Task.yield()
         #expect(viewer.startedIds.contains(Self.series))
         #expect(viewer.hiddenIds.contains(Self.series))
 
         // The add fails while the mark is in flight: the mark's state stands.
-        viewer.handleMutation(event(add, .setInList(list: .watchlist, value: true), .reverted), model: model)
+        await backend.fail()
+        _ = await add.value
         #expect(viewer.startedIds.contains(Self.series))
         #expect(viewer.hiddenIds.contains(Self.series))
 
         // The mark fails too: back to before both, not to the failed add.
-        viewer.handleMutation(event(mark, markCommand, .reverted), model: model)
+        await backend.fail()
+        _ = await marked.value
         #expect(!viewer.startedIds.contains(Self.series))
         #expect(!viewer.hiddenIds.contains(Self.series))
         #expect(!viewer.watchlistIds.contains(Self.series))
     }
 
-    @Test func anEarlierWriteFailingAfterALaterCommitNeverUndoesTheCommit() async throws {
-        let h = Harness()
-        let model = try await loaded(h, body: homeMe())
-        let viewer = model.homeViewer
-        let first = UUID()
-        let second = UUID()
-        let add = SeriesMarkCommand.setInList(list: .watchlist, value: true)
+    @Test func aFreshAnswerReadAfterTheWriteIsTheLanesBaseAgain() async throws {
+        let (viewer, store, backend) = viewer(try decode(homeMe()))
 
-        viewer.handleMutation(event(first, add, .optimistic), model: model)
-        viewer.handleMutation(event(second, add, .optimistic), model: model)
-        viewer.handleMutation(event(second, add, .committed(try seriesMe(watchlist: true, started: false))), model: model)
-        viewer.handleMutation(event(first, add, .reverted), model: model)
-
+        let add = Task { await store.press(Self.series, MarkPlan(commands: [.setInList(list: .watchlist, value: true)])) }
+        await backend.answer(try Fixture.markResult("mark-episodes") { object in
+            var placement = object["placement"] as? [String: Any] ?? [:]
+            var series = placement["series"] as? [String: Any] ?? [:]
+            series["library"] = ["favourite": false, "finished": false, "stopped": false, "watching": false, "watchlist": true]
+            placement["series"] = series
+            object["placement"] = placement
+        })
+        _ = await add.value
         #expect(viewer.watchlistIds.contains(Self.series))
-    }
 
-    @Test func anEarlierCommitNeverOverwritesALaterWriteStillInFlight() async throws {
-        let h = Harness()
-        let model = try await loaded(h, body: homeMe())
-        let viewer = model.homeViewer
-        let add = UUID()
-        let remove = UUID()
-
-        viewer.handleMutation(event(add, .setInList(list: .watchlist, value: true), .optimistic), model: model)
-        viewer.handleMutation(event(remove, .setInList(list: .watchlist, value: false), .optimistic), model: model)
-        viewer.handleMutation(
-            event(add, .setInList(list: .watchlist, value: true), .committed(try seriesMe(watchlist: true, started: false))),
-            model: model
-        )
-
+        // An older answer (read before the write) never takes it back…
+        viewer.apply(try decode(homeMe()), since: 0)
+        #expect(viewer.watchlistIds.contains(Self.series))
+        // …a newer one is the truth.
+        viewer.apply(try decode(homeMe()), since: store.now)
         #expect(!viewer.watchlistIds.contains(Self.series))
     }
 
-    // MARK: F6: a fresh answer while a write is in flight
+    @Test func aMarkThatMovesNoShelfNeverRerendersTheLanes() async throws {
+        let (viewer, store, backend) = viewer(try decode(homeMe()))
+        let mark = { (episode: Int) in MarkPlan(commands: [.markEpisodes([.init(ref: Episode.Ref(seasonNumber: 3, episodeNumber: episode), when: .now)])]) }
+        // Placed once: watching, as every later mark leaves it.
+        let first = Task { await store.press(Self.series, mark(5)) }
+        await backend.answer(try Fixture.markResult("mark-episodes"))
+        _ = await first.value
+        #expect(viewer.inProgressIds.contains(Self.series))
 
-    @Test func aFreshAnswerWhileAWriteIsInFlightKeepsTheWriteThenTheSettleReloads() async throws {
-        let h = Harness()
-        let model = try await loaded(h, body: homeMe())
-        let viewer = model.homeViewer
-        let add = UUID()
-        let command = SeriesMarkCommand.setInList(list: .watchlist, value: true)
-
-        viewer.handleMutation(event(add, command, .optimistic), model: model)
-        // An answer that left before the write landed.
-        await viewer.load(model: model, region: "GB", force: true)
-        #expect(viewer.watchlistIds.contains(Self.series))
-
-        // The server has it now; the commit's reload brings that answer.
-        let after = homeMe(watchlist: [Self.series], hidden: [Self.series])
-        await h.server.answerAPI { _ in (200, [:], after) }
-        viewer.handleMutation(event(add, command, .committed(try seriesMe(watchlist: true, started: false))), model: model)
-        await viewer.writeReloadFinished()
-        #expect(viewer.watchlistIds == [Self.series])
-        #expect(viewer.homeMe?.watchlistIds == [Self.series])
-    }
-
-    // MARK: Debounce
-
-    @Test func aRunOfWritesReloadsHomeOnceAfterTheLast() async throws {
-        let h = Harness()
-        let reads = Reads()
-        let model = try await loaded(h, body: homeMe(), reads: reads)
-        let viewer = model.homeViewer
-        #expect(reads.value == 1)
-        let me = try seriesMe()
-
-        for _ in 0..<3 {
-            let id = UUID()
-            viewer.handleMutation(event(id, .markNext, .optimistic), model: model)
-            viewer.handleMutation(event(id, .markNext, .committed(me)), model: model)
+        let fired = Mutex(false)
+        withObservationTracking {
+            _ = viewer.watchedIds
+            _ = viewer.watchlistIds
+            _ = viewer.hiddenIds
+            _ = viewer.inProgressIds
+        } onChange: {
+            fired.withLock { $0 = true }
         }
-        await viewer.writeReloadFinished()
+        let second = Task { await store.press(Self.series, mark(6)) }
+        await backend.answer(try Fixture.markResult("mark-episodes"))
+        _ = await second.value
 
-        #expect(reads.value == 2)
+        #expect(!fired.withLock { $0 })
     }
 
-    // MARK: F2/F3: the shared list press
+    // MARK: The shared list press
 
     @Test func signedOutAPressAsksToSignIn() {
         let h = Harness()
@@ -186,7 +217,11 @@ struct HomeViewerWriteTests {
 
     @Test func theLibraryOverrulesAStaleItemOnceItLoads() async throws {
         let h = Harness()
-        let model = try await loaded(h, body: homeMe(watchlist: []))
+        try await h.signIn()
+        let body = homeMe(watchlist: [])
+        await h.server.answerAPI { _ in (200, [:], body) }
+        let model = h.model()
+        await model.homeViewer.load(model: model, region: "GB")
         #expect(model.listState(.watchlist, seriesID: Self.series, fallback: true).isOn == false)
     }
 
@@ -213,15 +248,19 @@ struct HomeViewerWriteTests {
         let h = Harness()
         try await h.signIn()
         let model = h.model()
-        // The series' own answer (what a commit leaves) says it's gone.
-        model.recordSeriesMe(try seriesMe(favourite: false), for: Self.series)
+        // The series as the store holds it says it's gone.
+        model.seriesStore.seed(Self.series, me: try seriesMe(favourite: false))
 
         #expect(model.listState(.favorites, seriesID: Self.series, fallback: true).isOn == false)
     }
 
     @Test func addingAStartedSeriesToTheWatchlistIsRefused() async throws {
         let h = Harness()
-        let model = try await loaded(h, body: homeMe(watched: [Self.series], hidden: [Self.series]))
+        try await h.signIn()
+        let body = homeMe(watched: [Self.series], hidden: [Self.series])
+        await h.server.answerAPI { _ in (200, [:], body) }
+        let model = h.model()
+        await model.homeViewer.load(model: model, region: "GB")
 
         let outcome = model.pressList(.watchlist, seriesID: Self.series) {}
 
@@ -229,12 +268,12 @@ struct HomeViewerWriteTests {
         #expect(model.listState(.watchlist, seriesID: Self.series).isBusy == false)
     }
 
-    // MARK: F10: bulk writes
+    // MARK: Bulk writes
 
-    @Test func aBulkWritePatchesEachSeriesAnswerAndReloadsHome() async throws {
+    @Test func aBulkWriteIsDrawnOnEachSeriesAndReloadsHomeOnce() async throws {
         let h = Harness()
+        try await h.signIn()
         let reads = Reads()
-        let model = try await loaded(h, body: homeMe(), reads: reads)
         let bulk = try Contract.data("app/profile-bulk/favourites-add.json")
         let home = homeMe()
         await h.server.answerAPI { request in
@@ -246,17 +285,15 @@ struct HomeViewerWriteTests {
             default: return (500, [:], Data())
             }
         }
-        model.recordSeriesMe(try seriesMe(favourite: false), for: Self.series)
+        let model = h.model()
+        model.homeViewer.writeReloadDelay = .milliseconds(20)
+        await model.homeViewer.load(model: model, region: "GB")
+        model.seriesStore.seed(Self.series, me: try seriesMe(favourite: false))
 
         // The fixture's `updatedCount` is 1: the whole write landed.
         _ = try await model.applyBulkLibrary(action: .favouritesAdd, seriesIds: [Self.series])
-        #expect(model.liveSeriesMe[Self.series]?.lists.favourite == true)
-
-        // Two asked, one updated: which one isn't said, so both are read again.
-        model.recordSeriesMe(try seriesMe(favourite: false), for: 42)
-        _ = try await model.applyBulkLibrary(action: .favouritesAdd, seriesIds: [Self.series, 42])
-        #expect(model.liveSeriesMe[Self.series] == nil)
-        #expect(model.liveSeriesMe[42] == nil)
+        #expect(model.seriesStore.existing(Self.series)?.me?.lists.favourite == true)
+        #expect(model.listState(.favorites, seriesID: Self.series).isOn == true)
 
         await model.homeViewer.writeReloadFinished()
         #expect(reads.value == 2)

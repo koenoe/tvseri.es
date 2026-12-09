@@ -14,11 +14,13 @@ struct ProfilePausedLane: View {
     @Environment(\.pose) private var pose
 
     @State private var expanded = false
+    /// A bulk Stop all in flight: its rows leave at once (the store takes
+    /// the write once it saved).
     @State private var dismissedIDs: Set<Int> = []
     @State private var busyIDs: Set<Int> = []
 
     var body: some View {
-        let visible = items.filter { !dismissedIDs.contains($0.seriesId) }
+        let visible = items.filter { !dismissedIDs.contains($0.seriesId) && !setAside($0.seriesId) }
         let limit = expanded ? visible.count : 3
         let shown = Array(visible.prefix(limit))
 
@@ -196,21 +198,18 @@ struct ProfilePausedLane: View {
     private func applyPausedAction(item: ProfileOverview.PausedItem, stop: Bool) {
         guard !busyIDs.contains(item.seriesId) else { return }
         busyIDs.insert(item.seriesId)
-        dismissedIDs.insert(item.seriesId)
-        let plan = MarkPlan(
-            commands: [.prefs(.init(paused: .some(stop ? "stop" : "snooze")))],
-            undo: [.prefs(.init(paused: .null))],
-            message: stop ? "Stopped watching \(item.title)" : "Snoozed \(item.title)"
-        )
-
+        let plan = MarkPlan(commands: [.prefs(.init(paused: .some(stop ? "stop" : "snooze")))])
         Task {
             defer { busyIDs.remove(item.seriesId) }
-            let writer = SeriesWriter(model: model, id: item.seriesId, region: session.region)
-            let saved = await writer.press(plan, toast: toast, willUndo: {
-                dismissedIDs.remove(item.seriesId)
-            })
-            if !saved { dismissedIDs.remove(item.seriesId) }
+            await model.marks(item.seriesId).press(plan, toast: toast)
         }
+    }
+
+    /// Stopped or snoozed as the store draws it (a press here or anywhere,
+    /// its Undo bringing the row back).
+    private func setAside(_ id: Int) -> Bool {
+        guard let library = model.seriesStore.entry(id).library else { return false }
+        return library.stopped == true || library.snoozed == true
     }
 
     /// The Library's bulk stop, as the web's Stop all (`usePausedAnswers`):

@@ -234,7 +234,6 @@ struct ProfileLibraryView: View {
                         model.press(
                             .watchlist,
                             seriesID: tile.id,
-                            region: session.region,
                             fallback: tile.visitorRelation?.onWatchlist,
                             toast: toast,
                             signIn: webAuthenticationSession

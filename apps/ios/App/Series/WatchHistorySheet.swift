@@ -398,7 +398,7 @@ struct WatchHistorySheet: View {
                     wideSplit: pose == .wide,
                     onPickWhen: { when in
                         inlineDate = nil
-                        applyScopeDate(season: nil, history: history, when: when)
+                        applyScopeDate(season: nil, history: history, pick: when)
                     },
                     onToggleSkip: {},
                     onUnmark: {
@@ -811,7 +811,7 @@ struct WatchHistorySheet: View {
                     initialDate: inlineEpisode.watchedAt.map { Date(timeIntervalSince1970: Double($0) / 1000) },
                     onPickWhen: { when in
                         inlineDate = nil
-                        applyEpisodeDate(inlineEpisode, season: season.seasonNumber, when: when)
+                        applyEpisodeDate(inlineEpisode, season: season.seasonNumber, pick: when)
                     },
                     onToggleSkip: {
                         inlineDate = nil
@@ -844,7 +844,7 @@ struct WatchHistorySheet: View {
                     allowSkip: true,
                     onPickWhen: { when in
                         inlineDate = nil
-                        applyRunDate(refs: inlineRun.refs, rangeText: inlineRun.rangeText, when: when)
+                        applyRunDate(refs: inlineRun.refs, pick: when)
                     },
                     onToggleSkip: {
                         inlineDate = nil
@@ -852,7 +852,7 @@ struct WatchHistorySheet: View {
                     },
                     onUnmark: {
                         inlineDate = nil
-                        unmarkRefs(inlineRun.refs, rangeText: inlineRun.rangeText)
+                        unmarkRefs(inlineRun.refs)
                     },
                     onCancel: {
                         withAnimation(.snappy(duration: 0.22)) { inlineDate = nil }
@@ -877,7 +877,7 @@ struct WatchHistorySheet: View {
                     allowSkip: !openRefs.isEmpty || !skippedRefs.isEmpty,
                     onPickWhen: { when in
                         inlineDate = nil
-                        applyScopeDate(season: season.seasonNumber, history: history, when: when)
+                        applyScopeDate(season: season.seasonNumber, history: history, pick: when)
                     },
                     onToggleSkip: {
                         inlineDate = nil
@@ -978,11 +978,7 @@ struct WatchHistorySheet: View {
 
                 Button("Never for this series") {
                     beforeAskTarget = nil
-                    let plan = MarkPlan(
-                        commands: [.prefs(.init(neverAskBefore: true))],
-                        undo: [.prefs(.init(neverAskBefore: false))],
-                        message: MarkingCopy.neverAskMessage(title: resolvedSeries.title)
-                    )
+                    let plan = MarkPlan(commands: [.prefs(.init(neverAskBefore: true))])
                     Task { await page.press(plan, toast: toast) }
                 }
                 .kitFont(.caption, weight: .medium)
@@ -999,12 +995,7 @@ struct WatchHistorySheet: View {
     }
 
     private func markBeforeEpisodes(_ refs: [Episode.Ref], when: MarkWhen) {
-        let word = refs.count == 1 ? "episode" : "episodes"
-        pressChips(refs, plan: MarkPlan(
-            prior: prior(refs),
-            commands: [.markEpisodes(refs.map { .init(ref: $0, when: when) })],
-            message: "Marked \(refs.count) earlier \(word) watched"
-        ))
+        pressChips(refs, plan: MarkPlan(commands: [.markEpisodes(refs.map { .init(ref: $0, when: when) })], via: .beforeToo))
     }
 
     /// Inline `DetailLine.tsx` (`bg-black/20`, `rounded-14`): shown under the
@@ -1108,7 +1099,7 @@ struct WatchHistorySheet: View {
             Spacer(minLength: 0)
             Button("Ask again") {
                 Task {
-                    let plan = MarkPlan(commands: [.prefs(.init(neverAskBefore: false))], message: nil)
+                    let plan = MarkPlan(commands: [.prefs(.init(neverAskBefore: false))])
                     guard await page.press(plan, toast: toast) else { return }
                     await loadHistory(force: true)
                 }
@@ -1127,7 +1118,7 @@ struct WatchHistorySheet: View {
 
     // MARK: - Actions
 
-    /// The states of `refs` as the sheet shows them, for a press's Undo.
+    /// The states of `refs` as the sheet shows them.
     private func prior(_ refs: [Episode.Ref]) -> [EpisodeState] {
         history?.states(of: refs) ?? []
     }
@@ -1160,18 +1151,10 @@ struct WatchHistorySheet: View {
     private func handlePaintCommit(_ commit: ChipPaintCommit, season: Int) {
         switch commit {
         case let .paint(refs, direction, _):
-            let plan = direction == .mark
-                ? MarkPlan(
-                    prior: prior(refs),
-                    commands: [.markEpisodes(refs.map { .init(ref: $0, when: .now) })],
-                    message: MarkingCopy.markedMessage(what: MarkingCopy.episodeRun(refs), when: "Just now")
-                )
-                : MarkPlan(
-                    prior: prior(refs),
-                    commands: [.unmarkEpisodes(refs)],
-                    message: MarkingCopy.unmarkedRunMessage(refs)
-                )
-            pressChips(refs, plan: plan)
+            let command: SeriesMarkCommand = direction == .mark
+                ? .markEpisodes(refs.map { .init(ref: $0, when: .now) })
+                : .unmarkEpisodes(refs)
+            pressChips(refs, plan: MarkPlan(commands: [command]))
         case let .dateRun(refs, rangeText):
             withAnimation(.snappy(duration: 0.25)) {
                 inlineDate = .episodeRun(season: season, refs: refs, rangeText: rangeText)
@@ -1179,16 +1162,12 @@ struct WatchHistorySheet: View {
         }
     }
 
-    private func applyRunDate(refs: [Episode.Ref], rangeText: String, when: MarkWhen) {
-        pressChips(refs, plan: MarkPlan(
-            prior: prior(refs),
-            commands: [.markEpisodes(refs.map { .init(ref: $0, when: when) })],
-            message: MarkingCopy.markedMessage(what: rangeText, when: when.label())
-        ))
+    private func applyRunDate(refs: [Episode.Ref], pick: DatePick) {
+        pressChips(refs, plan: .date(refs, when: pick.when, choice: pick.choice))
     }
 
-    private func applyScopeDate(season: Int?, history: SeriesHistory, when: MarkWhen) {
-        guard let plan = history.scopeDatePlan(season: season, when: when) else { return }
+    private func applyScopeDate(season: Int?, history: SeriesHistory, pick: DatePick) {
+        guard let plan = history.scopeDatePlan(season: season, pick: pick) else { return }
         pressChips(Array(plan.refs), plan: plan)
     }
 
@@ -1197,31 +1176,17 @@ struct WatchHistorySheet: View {
         let codes = refs.map(\.code)
         let watched = prior(refs).filter { $0.mark.isWatched }.map(\.ref)
         let unmark: [SeriesMarkCommand] = watched.isEmpty ? [] : [.unmarkEpisodes(watched)]
-        let what = refs.count == 1 ? refs[0].code : MarkingCopy.episodeRun(refs)
-        pressChips(refs, plan: MarkPlan(
-            prior: prior(refs),
-            commands: unmark + [.prefs(.init(skip: codes))],
-            message: MarkingCopy.skippedMessage(what)
-        ))
+        pressChips(refs, plan: MarkPlan(commands: unmark + [.prefs(.init(skip: codes))]))
     }
 
     private func unskipRefs(_ refs: [Episode.Ref]) {
         guard !refs.isEmpty else { return }
-        let what = refs.count == 1 ? refs[0].code : MarkingCopy.episodeRun(refs)
-        pressChips(refs, plan: MarkPlan(
-            prior: prior(refs),
-            commands: [.prefs(.init(unskip: refs.map(\.code)))],
-            message: MarkingCopy.unskippedMessage(what)
-        ))
+        pressChips(refs, plan: MarkPlan(commands: [.prefs(.init(unskip: refs.map(\.code)))]))
     }
 
-    private func unmarkRefs(_ refs: [Episode.Ref], rangeText: String) {
+    private func unmarkRefs(_ refs: [Episode.Ref]) {
         guard !refs.isEmpty else { return }
-        pressChips(refs, plan: MarkPlan(
-            prior: prior(refs),
-            commands: [.unmarkEpisodes(refs)],
-            message: "Unmarked \(rangeText)"
-        ))
+        pressChips(refs, plan: MarkPlan(commands: [.unmarkEpisodes(refs)]))
     }
 
     private func handleChipTap(_ episode: SeriesHistory.EpisodeItem, season: Int) {
@@ -1251,13 +1216,12 @@ struct WatchHistorySheet: View {
         }
     }
 
-    /// The sheet's own words for a chip ("Marked S03E05 watched"); the
-    /// writes and Undo are the shared episode toggle's. "Before too" is asked
-    /// in the season card (`beforeAskCard`), not in the toast.
+    /// The shared episode toggle; "Before too" is asked in the season card
+    /// (`beforeAskCard`), not in the toast.
     private func toggleWatch(_ episode: SeriesHistory.EpisodeItem, season: Int) {
         let state = episode.state(season: season)
         let ref = state.ref
-        let toggle = MarkPlan.toggle(state, title: nil, openBefore: [], neverAskBefore: true)
+        let toggle = MarkPlan.toggle(state)
         if episode.isWatched {
             beforeAskTarget = nil
         } else if episode.mark != .skipped,
@@ -1266,24 +1230,16 @@ struct WatchHistorySheet: View {
                   !currentHistory.openEpisodes(before: ref).isEmpty {
             beforeAskTarget = ref
         }
-        let message = episode.isWatched ? "Unmarked \(episode.code)" : "Marked \(episode.code) watched"
-        pressChips([ref], plan: MarkPlan(refs: toggle.refs, commands: toggle.commands, undo: toggle.undo, message: message))
+        pressChips([ref], plan: toggle)
     }
 
-    private func applyEpisodeDate(_ episode: SeriesHistory.EpisodeItem, season: Int, when: MarkWhen) {
-        let state = episode.state(season: season)
-        let dated = MarkPlan.date(state, title: nil, when: when)
-        pressChips([state.ref], plan: MarkPlan(
-            refs: dated.refs,
-            commands: dated.commands,
-            undo: dated.undo,
-            message: "Updated watch date for \(episode.code)"
-        ))
+    private func applyEpisodeDate(_ episode: SeriesHistory.EpisodeItem, season: Int, pick: DatePick) {
+        let ref = Episode.Ref(seasonNumber: season, episodeNumber: episode.episodeNumber)
+        pressChips([ref], plan: .date([ref], when: pick.when, choice: pick.choice))
     }
 
     private func toggleSkip(_ episode: SeriesHistory.EpisodeItem, season: Int) {
-        let state = episode.state(season: season)
-        pressChips([state.ref], plan: MarkPlan.toggleSkip(state, title: nil))
+        pressChips([Episode.Ref(seasonNumber: season, episodeNumber: episode.episodeNumber)], plan: .toggleSkip(episode.state(season: season)))
     }
 
     private func runMarkScope(season: Int?, when: ScopeMarkWhen) {

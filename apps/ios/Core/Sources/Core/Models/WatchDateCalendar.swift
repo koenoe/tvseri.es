@@ -1,6 +1,22 @@
 import Foundation
 
 /// Quick-pick or special watch-date selection highlighted in the inline date panel.
+/// A date picker's answer: what the mark sends, and which answer it was,
+/// for the toast's words ("Last weekend", not the day).
+public struct DatePick: Sendable, Equatable {
+    public var when: MarkWhen
+    public var choice: MarkVia.When
+
+    public init(_ when: MarkWhen, _ choice: MarkVia.When) {
+        self.when = when
+        self.choice = choice
+    }
+
+    public static let now = DatePick(.now, .now)
+    public static let unknown = DatePick(.unknown, .unknown)
+    public static func release(timeZone: TimeZone = .current) -> DatePick { DatePick(.localRelease(timeZone: timeZone), .release) }
+}
+
 public enum WatchDateChoice: Sendable, Equatable {
     case now
     case yesterday

@@ -137,6 +137,16 @@ export const applyPending = (
     pending.reduce((current, { op }) => applyOp(current, op), base),
   );
 
+/** The same record, field by field: two reads of the server never share one */
+export const sameRecord = (a: WatchRecord, b: WatchRecord | undefined) =>
+  b !== undefined &&
+  a.watchedAt === b.watchedAt &&
+  a.dateUnknown === b.dateUnknown &&
+  a.runtime === b.runtime &&
+  a.provider === b.provider &&
+  a.importId === b.importId &&
+  a.source === b.source;
+
 /**
  * The ops that put `codes` back exactly as they are in `prior` (Undo), from
  * `current`: watched ones get their record (date, no-date flag) back, the rest
@@ -152,7 +162,7 @@ export function restoreOps(
   for (const code of codes) {
     const record = prior.watched[code];
     if (record) {
-      if (current.watched[code] !== record) {
+      if (!sameRecord(record, current.watched[code])) {
         records[code] = record;
       }
     } else if (current.watched[code]) {

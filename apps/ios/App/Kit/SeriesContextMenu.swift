@@ -106,7 +106,7 @@ struct SeriesMenuKeys: View {
     @ViewBuilder
     private func signedInMenu(seriesID: Int) -> some View {
         let region = Locale.appRegion
-        let cached = model.liveSeriesMe[seriesID] ?? model.stored(.seriesMe(seriesID, region: region))
+        let cached = model.seriesStore.entry(seriesID).me ?? model.stored(.seriesMe(seriesID, region: region))
         let fav = cached?.lists.favourite == true
         let watchlist = cached?.lists.watchlist ?? model.homeViewer.watchlistIds.contains(seriesID)
         let started = (cached?.started == true)
@@ -173,7 +173,6 @@ struct SeriesMenuKeys: View {
         onOpenRemote: (@MainActor () -> Void)?,
         onOpenHistory: (@MainActor () -> Void)?
     ) -> some View {
-        let resolvedTitle = seriesTitle.isEmpty ? "this series" : seriesTitle
         Section {
             if cached?.remote.next.disabled != true {
                 let code = nextCode ?? cached?.remote.next.episode?.code
@@ -181,7 +180,7 @@ struct SeriesMenuKeys: View {
                 Button {
                     runAction(
                         seriesID: seriesID,
-                        .markNext(nextEpisode: cached?.remote.next.episode, nextMeta: code ?? cached?.remote.next.meta)
+                        .markNext
                     )
                 } label: {
                     Label {
@@ -219,16 +218,10 @@ struct SeriesMenuKeys: View {
 
         Section {
             if let snooze = cached?.remote.snooze, !snooze.disabled {
-                let wasWait = cached?.remote.wait?.latched == true ? cached?.remote.wait?.seasonNumber : nil
                 Button {
                     runAction(
                         seriesID: seriesID,
-                        .toggleSnooze(
-                            latched: snooze.latched,
-                            previousUntil: snooze.snoozedUntil,
-                            wasWaitingSeason: wasWait,
-                            title: resolvedTitle
-                        )
+                        .toggleSnooze(latched: snooze.latched)
                     )
                 } label: {
                     Label(
@@ -239,16 +232,10 @@ struct SeriesMenuKeys: View {
             }
             if cached?.remote.stop.disabled != true {
                 let stopLatched = cached?.remote.stop.latched == true
-                let wasWait = cached?.remote.wait?.latched == true ? cached?.remote.wait?.seasonNumber : nil
                 Button(role: stopLatched ? nil : .destructive) {
                     runAction(
                         seriesID: seriesID,
-                        .toggleStop(
-                            latched: stopLatched,
-                            wasWaitingSeason: wasWait,
-                            title: resolvedTitle,
-                            meta: cached?.remote.stop.meta ?? ""
-                        )
+                        .toggleStop(latched: stopLatched)
                     )
                 } label: {
                     Label(
@@ -281,7 +268,7 @@ struct SeriesMenuKeys: View {
                 Button {
                     runAction(
                         seriesID: seriesID,
-                        .markNext(nextEpisode: cached?.remote.next.episode, nextMeta: code ?? cached?.remote.next.meta)
+                        .markNext
                     )
                 } label: {
                     Label {
@@ -341,14 +328,7 @@ struct SeriesMenuKeys: View {
                     if started {
                         let nextCode = cached?.remote.next.episode?.code
                         Button {
-                            if let ep = cached?.remote.next.episode {
-                                runAction(seriesID: seriesID, .markNext(nextEpisode: ep, nextMeta: ep.code))
-                            } else {
-                                runAction(
-                                    seriesID: seriesID,
-                                    .markNext(nextEpisode: nil, nextMeta: nil)
-                                )
-                            }
+                            runAction(seriesID: seriesID, .markNext)
                         } label: {
                             Label {
                                 Text(nextCode.map { "Mark \($0) watched" } ?? "Mark next watched")
@@ -451,8 +431,10 @@ struct SeriesMenuKeys: View {
         case let .blocked(message):
             toast?.show(message)
         case let .run(plan):
-            let writer = SeriesWriter(model: model, id: seriesID)
-            Task { await writer.press(plan, toast: toast) }
+            let marks = model.marks(seriesID)
+            Task { await marks.press(plan, toast: toast) }
+        case .nothing:
+            break
         }
     }
 }

@@ -1,4 +1,4 @@
-import Core
+@testable import Core
 import Foundation
 import Synchronization
 import Testing
@@ -129,14 +129,20 @@ struct HomeViewerTests {
         #expect(model.homeViewer.homeMe == nil)
     }
 
-    @Test func overlappingMutationsRollBackIndependentlyWithoutClobbering() async throws {
+    @Test func overlappingWritesToTwoSeriesTakeBackOnlyTheFailedOne() async throws {
         let h = Harness()
         try await h.signIn()
         let homeMeBody = sampleHomeMeJSON(hiddenIds: [136315], watchlistIds: [])
         // B's answer: the series is on the watchlist now.
-        var seriesMe = try #require(JSONSerialization.jsonObject(with: Contract.data("app/series-me/partway.json")) as? [String: Any])
-        seriesMe["lists"] = ["favourite": true, "watchlist": true]
-        let seriesMeBody = try JSONSerialization.data(withJSONObject: seriesMe)
+        let answerB = try JSONSerialization.data(withJSONObject: {
+            var object = try JSONSerialization.jsonObject(with: Contract.data("app/series-marks/mark-episodes.json")) as? [String: Any] ?? [:]
+            var placement = object["placement"] as? [String: Any] ?? [:]
+            var series = placement["series"] as? [String: Any] ?? [:]
+            series["library"] = ["favourite": false, "finished": false, "stopped": false, "watching": false, "watchlist": true]
+            placement["series"] = series
+            object["placement"] = placement
+            return object
+        }())
         let gateA = ManualGate()
         let gateB = ManualGate()
 
@@ -151,46 +157,30 @@ struct HomeViewerTests {
             switch request.url?.path() {
             case "/api/app/home/me": return (200, [:], homeMeBody)
             case "/api/app/series/100/marks": return (500, [:], Data(#"{"error":"Fail"}"#.utf8))
-            case "/api/app/series/200/marks": return (200, [:], seriesMeBody)
+            case "/api/app/series/200/marks": return (200, [:], answerB)
             default: return (404, [:], Data())
             }
         }
 
         let model = h.model()
         await model.homeViewer.load(model: model, region: "GB")
-        // The server's answer once B has landed, for the reload B's commit schedules.
-        let afterB = sampleHomeMeJSON(hiddenIds: [136315, 200], watchlistIds: [200])
-        await h.server.answerAPI { request in
-            switch request.url?.path() {
-            case "/api/app/home/me": return (200, [:], afterB)
-            case "/api/app/series/100/marks": return (500, [:], Data(#"{"error":"Fail"}"#.utf8))
-            case "/api/app/series/200/marks": return (200, [:], seriesMeBody)
-            default: return (404, [:], Data())
-            }
-        }
+        let add = MarkPlan(commands: [.setInList(list: .watchlist, value: true)])
 
-        // Start mutation A (series 100 -> will fail) then mutation B (series 200 -> will succeed).
-        let taskA = Task {
-            try await model.applyMutation(100, region: "GB", command: .setInList(list: .watchlist, value: true))
-        }
+        // A (series 100) will fail, B (series 200) will save.
+        let taskA = Task { await model.seriesStore.press(100, add) }
         await gateA.waitUntilEntered()
         #expect(model.homeViewer.watchlistIds.contains(100))
 
-        let taskB = Task {
-            try await model.applyMutation(200, region: "GB", command: .setInList(list: .watchlist, value: true))
-        }
+        let taskB = Task { await model.seriesStore.press(200, add) }
         await gateB.waitUntilEntered()
         #expect(model.homeViewer.watchlistIds == [100, 200])
 
-        // Commit B first, then fail A: A's own snapshot reverts cleanly without hanging.
+        // B saves first, then A fails: A takes back series 100 only.
         await gateB.release()
-        _ = try await taskB.value
+        #expect(await taskB.value.outcome == .saved)
         await gateA.release()
-        await #expect(throws: LoadError.self) {
-            _ = try await taskA.value
-        }
+        #expect(await taskA.value.outcome == .failed(savedSome: false))
         #expect(!model.homeViewer.watchlistIds.contains(100))
-        // A's revert puts back series 100 only: B, committed after A's snapshot, stays.
         #expect(model.homeViewer.watchlistIds.contains(200))
     }
 
@@ -216,20 +206,17 @@ struct HomeViewerTests {
         await model.homeViewer.load(model: model, region: "GB")
         #expect(model.homeViewer.homeMe?.continueWatching?.items.count == 1)
 
-        let task = Task {
-            try await model.applyMutation(136315, region: "GB", command: .markNext)
-        }
+        let task = Task { await model.seriesStore.press(136315, MarkPlan(commands: [.markNext])) }
         await gate.waitUntilEntered()
-        // Optimistically removed from Continue Watching and added to watchedIds.
+        // Out of Continue watching at once, and watched.
         #expect(model.homeViewer.homeMe?.continueWatching == nil)
         #expect(model.homeViewer.watchedIds.contains(136315))
 
         await gate.release()
-        await #expect(throws: LoadError.self) {
-            _ = try await task.value
-        }
-        // Reverted back to Continue Watching on failure.
+        #expect(await task.value.outcome == .failed(savedSome: false))
+        // Back in Continue watching once it failed.
         #expect(model.homeViewer.homeMe?.continueWatching?.items.count == 1)
+        #expect(!model.homeViewer.watchedIds.contains(136315))
     }
 
     @Test func adaptedPickOneUsesBackfilledHomeMePickOneAndFiltersLiveProgress() async throws {
@@ -284,16 +271,14 @@ struct HomeViewerTests {
         let adapted = model.homeViewer.adapted(section, signedIn: true, me: model.homeViewer.homeMe)
         #expect(adapted.items.map(\.id) == Array(501...507))
 
-        // Live progress mutation removes only the newly watched series without depleting the rest.
-        model.homeViewer.handleMutation(
-            AppModel.SeriesMutation(
-                id: UUID(),
-                seriesID: 503,
-                command: .markScope(seasonNumber: nil, when: .now),
-                stage: .optimistic
-            ),
-            model: model
-        )
+        // A whole-series mark in flight removes only the newly watched series without depleting the rest.
+        let gate = ManualGate()
+        await h.server.onAPIPath { path in
+            if path == "/api/app/series/503/marks" { await gate.wait() }
+        }
+        let press = Task { await model.seriesStore.press(503, MarkPlan(commands: [.markScope(seasonNumber: nil, when: .now)])) }
+        await gate.waitUntilEntered()
+        defer { Task { await gate.release(); _ = await press.value } }
         let afterWatch = model.homeViewer.adapted(section, signedIn: true, me: model.homeViewer.homeMe)
         #expect(afterWatch.items.map(\.id) == [501, 502, 504, 505, 506, 507])
     }
@@ -384,12 +369,12 @@ struct HomeViewerTests {
 
         var me = try JSONDecoder().decode(SeriesMe.self, from: Contract.data("app/series-me/new.json"))
         me.askFirstTracking = false
-        model.recordSeriesMe(me, for: 66788)
+        model.seriesStore.seed(66788, me: me)
         #expect(model.homeViewer.isPromptDone(66788))
         #expect(HomeViewer(defaults: defaults).isPromptSuppressed(66788))
 
         me.askFirstTracking = true
-        model.recordSeriesMe(me, for: 66788)
+        model.seriesStore.receive(66788, me: me)
         #expect(!model.homeViewer.isPromptDone(66788))
         #expect(!HomeViewer(defaults: defaults).isPromptSuppressed(66788))
     }

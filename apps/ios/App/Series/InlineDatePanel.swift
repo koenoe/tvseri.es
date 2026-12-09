@@ -17,7 +17,7 @@ struct InlineDatePanel: View {
     let activeChoice: WatchDateChoice?
     let initialDate: Date?
     let wideSplit: Bool
-    let onPickWhen: (MarkWhen) -> Void
+    let onPickWhen: (DatePick) -> Void
     var onToggleSkip: (() -> Void)? = nil
     var onUnmark: (() -> Void)? = nil
     let onCancel: () -> Void
@@ -38,7 +38,7 @@ struct InlineDatePanel: View {
         activeChoice: WatchDateChoice? = nil,
         initialDate: Date? = nil,
         wideSplit: Bool = false,
-        onPickWhen: @escaping (MarkWhen) -> Void,
+        onPickWhen: @escaping (DatePick) -> Void,
         onToggleSkip: (() -> Void)? = nil,
         onUnmark: (() -> Void)? = nil,
         onCancel: @escaping () -> Void
@@ -123,7 +123,7 @@ struct InlineDatePanel: View {
                             detail: shortDay(yesterday),
                             isOn: activeChoice == .yesterday
                         ) {
-                            onPickWhen(.date(WatchDateCalendar.eveningTimestampMs(for: yesterday, now: now, calendar: calendar)))
+                            onPickWhen(DatePick(.date(WatchDateCalendar.eveningTimestampMs(for: yesterday, now: now, calendar: calendar)), .yesterday))
                         }
 
                         quickCard(
@@ -131,7 +131,7 @@ struct InlineDatePanel: View {
                             detail: shortDay(weekend),
                             isOn: activeChoice == .weekend
                         ) {
-                            onPickWhen(.date(WatchDateCalendar.eveningTimestampMs(for: weekend, now: now, calendar: calendar)))
+                            onPickWhen(DatePick(.date(WatchDateCalendar.eveningTimestampMs(for: weekend, now: now, calendar: calendar)), .weekend))
                         }
 
                         if isBulk || (airDate != nil && !(airDate?.isEmpty ?? true)) {
@@ -143,7 +143,7 @@ struct InlineDatePanel: View {
                                 detail: releaseDetail,
                                 isOn: activeChoice == .release
                             ) {
-                                onPickWhen(.localRelease())
+                                onPickWhen(.release())
                             }
                         }
                     }
@@ -262,7 +262,7 @@ struct InlineDatePanel: View {
                         let number = calendar.component(.day, from: day)
                         Button {
                             pickTick += 1
-                            onPickWhen(.date(WatchDateCalendar.eveningTimestampMs(for: day, now: now, calendar: calendar)))
+                            onPickWhen(DatePick(.date(WatchDateCalendar.eveningTimestampMs(for: day, now: now, calendar: calendar)), .day))
                         } label: {
                             Text("\(number)")
                                 .kitFont(.bodySm, weight: isSelected || isToday ? .semibold : .regular)

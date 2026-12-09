@@ -21,39 +21,39 @@ public final class ProfileSession {
     public let region: String
 
     // Loaded payloads
-    public private(set) var overview: ProfileOverview?
-    public private(set) var library: ProfileLibrary?
-    public private(set) var calendar: ProfileCalendar?
-    public private(set) var history: ProfileHistory?
-    public private(set) var circle: ProfileCircle?
+    public internal(set) var overview: ProfileOverview?
+    public internal(set) var library: ProfileLibrary?
+    public internal(set) var calendar: ProfileCalendar?
+    public internal(set) var history: ProfileHistory?
+    public internal(set) var circle: ProfileCircle?
     /// Each year's Stats as loaded, so switching years never shows another
     /// year's numbers: `stats` is the selected year's or nil while it loads.
-    public private(set) var statsByYear: [Int: ProfileStats] = [:]
+    public internal(set) var statsByYear: [Int: ProfileStats] = [:]
     /// Bumped on every new calendar answer, so views can rebuild what they
     /// derive from it on an Int instead of comparing whole calendars.
-    public private(set) var calendarRevision = 0
+    public internal(set) var calendarRevision = 0
 
     // Inline season ledger & paginated social sheets
-    public private(set) var activeLedger: ProfileLedger?
-    public private(set) var loadingLedgerSeriesId: Int?
-    public private(set) var socialPages: [ProfileSocialKind: ProfileSocialPage] = [:]
-    public private(set) var loadingSocialKind: ProfileSocialKind?
+    public internal(set) var activeLedger: ProfileLedger?
+    public internal(set) var loadingLedgerSeriesId: Int?
+    public internal(set) var socialPages: [ProfileSocialKind: ProfileSocialPage] = [:]
+    public internal(set) var loadingSocialKind: ProfileSocialKind?
 
     // Per-tab load status
-    public private(set) var loadingOverview = false
-    public private(set) var overviewError: LoadError?
-    public private(set) var loadingLibrary = false
-    public private(set) var loadingMoreLibrary = false
-    public private(set) var libraryError: LoadError?
-    public private(set) var loadingCalendar = false
-    public private(set) var calendarError: LoadError?
-    public private(set) var loadingHistory = false
-    public private(set) var loadingMoreHistory = false
-    public private(set) var historyError: LoadError?
-    public private(set) var loadingCircle = false
-    public private(set) var circleError: LoadError?
-    public private(set) var loadingStats = false
-    private var statsErrors: [Int: LoadError] = [:]
+    public internal(set) var loadingOverview = false
+    public internal(set) var overviewError: LoadError?
+    public internal(set) var loadingLibrary = false
+    public internal(set) var loadingMoreLibrary = false
+    public internal(set) var libraryError: LoadError?
+    public internal(set) var loadingCalendar = false
+    public internal(set) var calendarError: LoadError?
+    public internal(set) var loadingHistory = false
+    public internal(set) var loadingMoreHistory = false
+    public internal(set) var historyError: LoadError?
+    public internal(set) var loadingCircle = false
+    public internal(set) var circleError: LoadError?
+    public internal(set) var loadingStats = false
+    var statsErrors: [Int: LoadError] = [:]
     /// The selected year's failure, if its read failed and nothing is loaded for it.
     public var statsError: LoadError? { statsErrors[selectedStatsYear] }
 
@@ -75,7 +75,7 @@ public final class ProfileSession {
     public var historyMonth: String?
 
     // Stats active year
-    public private(set) var currentYear: Int
+    public internal(set) var currentYear: Int
     public var selectedStatsYear: Int
 
     // Mutation busy flags
@@ -83,16 +83,16 @@ public final class ProfileSession {
     public var isTogglingFollow: Bool {
         boundModel?.profileStore.isFollowPending(username) ?? false
     }
-    public private(set) var isApplyingBulk = false
-    public private(set) var isSavingProviders = false
+    public internal(set) var isApplyingBulk = false
+    public internal(set) var isSavingProviders = false
     /// Per page, the write generation (`ProfileStore.mutationGeneration`)
     /// its last answer had seen: a page reloads on its next appearance after
     /// a write landed elsewhere. Stats keeps one per year.
-    @ObservationIgnored private var seenGeneration: [ProfileSection: Int] = [:]
-    @ObservationIgnored private var seenStatsGeneration: [Int: Int] = [:]
-    @ObservationIgnored private var libraryRequestID = 0
-    @ObservationIgnored private var historyRequestID = 0
-    @ObservationIgnored private var statsRequestID = 0
+    @ObservationIgnored var seenGeneration: [ProfileSection: Int] = [:]
+    @ObservationIgnored var seenStatsGeneration: [Int: Int] = [:]
+    @ObservationIgnored var libraryRequestID = 0
+    @ObservationIgnored var historyRequestID = 0
+    @ObservationIgnored var statsRequestID = 0
 
     public init(
         username: String,
@@ -181,7 +181,7 @@ public final class ProfileSession {
         seenGeneration[section] != model.profileStore.mutationGeneration
     }
 
-    @ObservationIgnored private weak var boundModel: AppModel?
+    @ObservationIgnored weak var boundModel: AppModel?
 
     private var modelFollowOverride: ProfileFollowResult? {
         boundModel?.profileStore.followState(for: username)
@@ -302,401 +302,7 @@ public final class ProfileSession {
         }
     }
 
-    // MARK: - Library
-
-    public func loadLibrary(
-        model: AppModel,
-        shelf: ProfileLibrary.Shelf? = nil,
-        filter: ProfileLibrary.WatchingFilter? = nil,
-        sort: String? = nil,
-        q: String? = nil,
-        fromLetter: String? = nil,
-        withFilter: ProfileLibrary.WithFilter? = nil,
-        clearFilter: Bool = false,
-        clearLetter: Bool = false,
-        clearWithFilter: Bool = false,
-        joining: Bool = true
-    ) async {
-        boundModel = model
-        if let shelf { libraryShelf = shelf }
-        if clearFilter {
-            libraryFilter = nil
-            if sort == nil { librarySort = nil }
-        } else if let filter {
-            libraryFilter = filter
-            if sort == nil { librarySort = nil }
-        } else if shelf != nil {
-            libraryFilter = nil
-        }
-        if let sort { librarySort = sort }
-        if let q { libraryQuery = q }
-        if clearLetter {
-            libraryFromLetter = nil
-        } else if let fromLetter {
-            libraryFromLetter = fromLetter
-        } else if shelf != nil {
-            libraryFromLetter = nil
-        }
-        if clearWithFilter {
-            libraryWith = nil
-        } else if let withFilter {
-            libraryWith = withFilter
-        } else if shelf != nil {
-            libraryWith = nil
-        }
-        libraryBeforeCount = 0
-
-        let screen = currentLibraryScreen(cursor: nil, before: nil)
-        if library == nil || library?.shelf != libraryShelf || library?.filter != libraryFilter,
-           let cached = model.stored(screen) {
-            library = cached
-        }
-        libraryRequestID += 1
-        let requestID = libraryRequestID
-        let generation = model.profileStore.mutationGeneration
-        // A page still loading for the old query lands nowhere (its id is
-        // stale), so it mustn't hold back the new query's first page.
-        loadingMoreLibrary = false
-        loadingLibrary = true
-        libraryError = nil
-        defer {
-            if requestID == libraryRequestID {
-                loadingLibrary = false
-            }
-        }
-        do throws(LoadError) {
-            let page = try await model.load(screen, joining: joining)
-            guard requestID == libraryRequestID else { return }
-            library = page
-            syncLibraryQuery(from: page)
-            seenGeneration[.library] = generation
-        } catch {
-            guard requestID == libraryRequestID else { return }
-            if library == nil {
-                libraryError = error
-            }
-        }
-    }
-
-    public func selectShelf(_ shelf: ProfileLibrary.Shelf, model: AppModel) async {
-        libraryFilter = nil
-        libraryFromLetter = nil
-        libraryQuery = ""
-        librarySort = nil
-        libraryWith = nil
-        libraryBeforeCount = 0
-        await loadLibrary(model: model, shelf: shelf, filter: nil, fromLetter: nil, withFilter: nil)
-    }
-
-    public func loadMoreLibrary(model: AppModel) async {
-        boundModel = model
-        guard let current = library, let nextCursor = current.nextCursor, !loadingMoreLibrary else { return }
-        let requestID = libraryRequestID
-        loadingMoreLibrary = true
-        defer {
-            if requestID == libraryRequestID { loadingMoreLibrary = false }
-        }
-        let screen = currentLibraryScreen(cursor: nextCursor, before: nil)
-        do throws(LoadError) {
-            let page = try await model.load(screen)
-            // Another shelf, filter or query loaded meanwhile: this page is its predecessor's.
-            guard requestID == libraryRequestID, let current = library else { return }
-            var merged = current
-            let seen = Set(merged.items.map(\.id))
-            merged.items.append(contentsOf: page.items.filter { !seen.contains($0.id) })
-            merged.nextCursor = page.nextCursor
-            library = merged
-        } catch {
-            // Keep loaded items on transient pagination error.
-        }
-    }
-
-    public func loadEarlierLibrary(model: AppModel) async {
-        boundModel = model
-        guard let current = library, current.before > 0, !loadingMoreLibrary else { return }
-        let requestID = libraryRequestID
-        loadingMoreLibrary = true
-        defer {
-            if requestID == libraryRequestID { loadingMoreLibrary = false }
-        }
-        let nextBefore = current.before
-        let screen = Screen<ProfileLibrary>.profileLibrary(
-            username: username,
-            shelf: current.shelf,
-            filter: current.filter,
-            sort: current.sort,
-            q: current.q.isEmpty ? nil : current.q,
-            fromLetter: current.fromLetter,
-            withFilter: current.withFilter,
-            before: nextBefore
-        )
-        do throws(LoadError) {
-            let page = try await model.load(screen)
-            guard requestID == libraryRequestID, let current = library else { return }
-            var merged = current
-            let existing = Set(merged.items.map(\.id))
-            let prepended = page.items.filter { !existing.contains($0.id) }
-            merged.items = prepended + merged.items
-            merged.before = page.before
-            merged.earlierLabel = page.earlierLabel
-            library = merged
-        } catch {
-            // Keep existing items on transient failure.
-        }
-    }
-
-    @discardableResult
-    public func applyBulk(
-        action: ProfileLibrary.BulkActionKind,
-        seriesIds: [Int],
-        model: AppModel
-    ) async -> ProfileBulkResult? {
-        boundModel = model
-        // The route takes 1 to `LibrarySelection.max` series: a selection never holds more.
-        guard !seriesIds.isEmpty, seriesIds.count <= LibrarySelection.max, !isApplyingBulk else { return nil }
-        isApplyingBulk = true
-        defer { isApplyingBulk = false }
-        do {
-            let result = try await model.applyBulkLibrary(action: action, seriesIds: seriesIds)
-            // The shell reloads whichever page shows (Library or Overview) on
-            // this bump; a reload here too read the Library from Overview.
-            model.profileStore.notifyLibraryChanged()
-            return result
-        } catch {
-            return nil
-        }
-    }
-
-    // MARK: - Calendar
-
-    public func loadCalendar(model: AppModel, force: Bool = false, joining: Bool = true) async {
-        boundModel = model
-        if calendar == nil, let cached = model.stored(.profileCalendar(username: username)) {
-            applyCalendar(cached)
-        }
-        if !force, calendar != nil, !isStale(.calendar, model: model) {
-            return
-        }
-        let generation = model.profileStore.mutationGeneration
-        loadingCalendar = true
-        calendarError = nil
-        defer { loadingCalendar = false }
-        do throws(LoadError) {
-            let fresh = try await model.load(.profileCalendar(username: username), joining: joining)
-            applyCalendar(fresh)
-            seenGeneration[.calendar] = generation
-        } catch {
-            if calendar == nil {
-                calendarError = error
-            }
-        }
-    }
-
-    // MARK: - History
-
-    public func loadHistory(
-        model: AppModel,
-        from: ProfileWatchSource? = nil,
-        clearSource: Bool = false,
-        month: String? = nil,
-        clearMonth: Bool = false,
-        joining: Bool = true
-    ) async {
-        boundModel = model
-        if clearSource {
-            historyFrom = nil
-        } else if let from {
-            historyFrom = from
-        }
-        if clearMonth {
-            historyMonth = nil
-        } else if let month {
-            historyMonth = month
-        }
-
-        let screen = Screen<ProfileHistory>.profileHistory(
-            username: username,
-            from: historyFrom,
-            month: historyMonth
-        )
-        if history == nil, let cached = model.stored(screen) {
-            history = cached
-        }
-        historyRequestID += 1
-        let requestID = historyRequestID
-        let generation = model.profileStore.mutationGeneration
-        loadingMoreHistory = false
-        loadingHistory = true
-        historyError = nil
-        defer {
-            if requestID == historyRequestID { loadingHistory = false }
-        }
-        do throws(LoadError) {
-            let fresh = try await model.load(screen, joining: joining)
-            guard requestID == historyRequestID else { return }
-            history = fresh
-            seenGeneration[.history] = generation
-        } catch {
-            guard requestID == historyRequestID else { return }
-            if history == nil {
-                historyError = error
-            }
-        }
-    }
-
-    public func loadMoreHistory(model: AppModel) async {
-        boundModel = model
-        guard let current = history, let nextCursor = current.nextCursor, !loadingMoreHistory else { return }
-        let requestID = historyRequestID
-        loadingMoreHistory = true
-        defer {
-            if requestID == historyRequestID { loadingMoreHistory = false }
-        }
-        let screen = Screen<ProfileHistory>.profileHistory(
-            username: username,
-            from: historyFrom,
-            month: historyMonth,
-            cursor: nextCursor
-        )
-        do throws(LoadError) {
-            let page = try await model.load(screen)
-            // A new source or month loaded meanwhile: this page is the old one's.
-            guard requestID == historyRequestID, let current = history else { return }
-            history = Self.mergeHistory(existing: current, nextPage: page)
-        } catch {
-            // Keep existing diary rows on transient failure.
-        }
-    }
-
-    // MARK: - Circle & Social
-
-    public func loadCircle(model: AppModel, force: Bool = false, joining: Bool = true) async {
-        boundModel = model
-        if circle == nil, let cached = model.stored(.profileCircle(username: username)) {
-            circle = cached
-        }
-        if !force, circle != nil, !isStale(.circle, model: model) {
-            return
-        }
-        let generation = model.profileStore.mutationGeneration
-        loadingCircle = true
-        circleError = nil
-        defer { loadingCircle = false }
-        do throws(LoadError) {
-            let fresh = try await model.load(.profileCircle(username: username), joining: joining)
-            circle = fresh
-            seenGeneration[.circle] = generation
-            if let followers = fresh.visitorFollowers {
-                socialPages[.followers] = followers
-            }
-            if let following = fresh.visitorFollowing {
-                socialPages[.following] = following
-            }
-        } catch {
-            if circle == nil {
-                circleError = error
-            }
-        }
-    }
-
-    /// The Circle's next page of a visitor's following or followers; the
-    /// first rides with the Circle's own answer.
-    public func loadMoreSocial(kind: ProfileSocialKind, model: AppModel) async {
-        boundModel = model
-        guard var current = socialPages[kind], let cursor = current.nextCursor else { return }
-        loadingSocialKind = kind
-        defer { loadingSocialKind = nil }
-        do {
-            let page = try await model.loadSocialPage(username: username, kind: kind, cursor: cursor)
-            let seen = Set(current.items.map(\.id))
-            current.items.append(contentsOf: page.items.filter { !seen.contains($0.id) })
-            current.nextCursor = page.nextCursor
-            socialPages[kind] = current
-        } catch {
-            // Leave the list as it is on a transient failure.
-        }
-    }
-
-    // MARK: - Stats
-
-    public func loadStats(year: Int? = nil, model: AppModel, force: Bool = false, joining: Bool = true) async {
-        boundModel = model
-        let targetYear = year ?? selectedStatsYear
-        selectedStatsYear = targetYear
-        let screen = Screen<ProfileStats>.profileStats(username: username, year: targetYear)
-        if statsByYear[targetYear] == nil, let cached = model.stored(screen) {
-            storeStats(cached)
-        }
-        if !force, statsByYear[targetYear] != nil,
-           seenStatsGeneration[targetYear] == model.profileStore.mutationGeneration {
-            return
-        }
-        let generation = model.profileStore.mutationGeneration
-        statsRequestID += 1
-        let requestID = statsRequestID
-        loadingStats = true
-        statsErrors[targetYear] = nil
-        defer {
-            if requestID == statsRequestID {
-                loadingStats = false
-            }
-        }
-        do throws(LoadError) {
-            // Kept under its own year even when another year was picked meanwhile.
-            storeStats(try await model.load(screen, joining: joining))
-            seenStatsGeneration[targetYear] = generation
-        } catch {
-            if statsByYear[targetYear] == nil {
-                statsErrors[targetYear] = error
-            }
-        }
-    }
-
-    private func storeStats(_ fresh: ProfileStats) {
-        statsByYear[fresh.year] = fresh
-        statsErrors[fresh.year] = nil
-        if fresh.isCurrentYear {
-            currentYear = fresh.year
-        }
-    }
-
     // MARK: - Private Helpers
-
-    private func currentLibraryScreen(cursor: String?, before: Int?) -> Screen<ProfileLibrary> {
-        .profileLibrary(
-            username: username,
-            shelf: libraryShelf,
-            filter: libraryFilter,
-            sort: librarySort,
-            q: libraryQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : libraryQuery,
-            fromLetter: libraryFromLetter,
-            withFilter: libraryWith,
-            cursor: cursor,
-            before: before
-        )
-    }
-
-    private func syncLibraryQuery(from page: ProfileLibrary) {
-        libraryShelf = page.shelf
-        libraryFilter = page.filter
-        librarySort = page.sort
-        libraryQuery = page.q
-        libraryFromLetter = page.fromLetter
-        libraryWith = page.withFilter
-    }
-
-    private func applyCalendar(_ fresh: ProfileCalendar) {
-        calendar = fresh
-        calendarRevision &+= 1
-        if selectedCalendarMonth == nil || !fresh.months.contains(where: { $0.key == selectedCalendarMonth }) {
-            let todayMonth = String(fresh.today.prefix(7))
-            if fresh.months.contains(where: { $0.key == todayMonth }) {
-                selectedCalendarMonth = todayMonth
-            } else {
-                selectedCalendarMonth = fresh.months.first?.key
-            }
-        }
-    }
 
     private var synthesizedIdentity: ProfileIdentity? {
         guard let library else { return nil }
@@ -715,34 +321,5 @@ public final class ProfileSession {
             watchesOn: [],
             watchesOnExtra: 0
         )
-    }
-
-    private static func mergeHistory(existing: ProfileHistory, nextPage: ProfileHistory) -> ProfileHistory {
-        var merged = existing
-        for incomingMonth in nextPage.months {
-            if let monthIndex = merged.months.firstIndex(where: { $0.key == incomingMonth.key }) {
-                var targetMonth = merged.months[monthIndex]
-                for incomingDay in incomingMonth.days {
-                    if let dayIndex = targetMonth.days.firstIndex(where: { $0.key == incomingDay.key }) {
-                        for incomingRow in incomingDay.rows {
-                            let rows = targetMonth.days[dayIndex].rows
-                            if let rowIndex = rows.firstIndex(where: { $0.id == incomingRow.id }) {
-                                // The page boundary split this series' day: one row, both halves.
-                                targetMonth.days[dayIndex].rows[rowIndex] = rows[rowIndex].merging(incomingRow)
-                            } else {
-                                targetMonth.days[dayIndex].rows.append(incomingRow)
-                            }
-                        }
-                    } else {
-                        targetMonth.days.append(incomingDay)
-                    }
-                }
-                merged.months[monthIndex] = targetMonth
-            } else {
-                merged.months.append(incomingMonth)
-            }
-        }
-        merged.nextCursor = nextPage.nextCursor
-        return merged
     }
 }

@@ -237,6 +237,27 @@ function finish(
 }
 
 /**
+ * Public answers built while one of their reads failed (a section left
+ * empty, art missing). The strict contract has no field for that, so the
+ * handler marks the answer (`degradedIf`) and the door gives it the outage
+ * life instead of its own: the CDN would otherwise keep the gap for a day.
+ */
+const degradedAnswers = new WeakSet<object>();
+
+export function degradedIf<Data extends object>(
+  answer: Data,
+  degraded: boolean,
+): Data {
+  if (degraded) {
+    degradedAnswers.add(answer);
+  }
+  return answer;
+}
+
+const isDegraded = (data: unknown): boolean =>
+  typeof data === 'object' && data !== null && degradedAnswers.has(data);
+
+/**
  * What a handler throws when there is nothing at the path: no such series
  * (an adult one neither), season or episode, or an id that can't be one
  */
@@ -292,7 +313,11 @@ function door<Viewer extends ViewerContext | null, Context, Data>(
               return data;
             }
             life =
-              caching.kind === 'public' ? await caching.lifeOf(data) : null;
+              caching.kind !== 'public'
+                ? null
+                : isDegraded(data)
+                  ? CACHE_HEADERS.unavailable
+                  : await caching.lifeOf(data);
             return answerData(req, data);
           })
           .catch(notFoundAsAnswer),
@@ -328,8 +353,9 @@ const tokenIfAny = async (req: NextRequest): Promise<null | Response> => {
  * A door for what anyone may read (search, a series, its seasons): the app
  * works without an account, as the website does. The handler never sees a
  * viewer, so the answer is the same for everyone and the CDN keeps it for
- * `life`: a `CACHE_HEADERS` profile, or the header the answer names itself.
- * The viewer's own parts are `appRoute`s (`…/me`).
+ * `life`: a `CACHE_HEADERS` profile, or the header the answer names itself;
+ * an answer marked `degradedIf` gets the outage life. The viewer's own parts
+ * are `appRoute`s (`…/me`).
  *
  * @example
  * export const GET = publicAppRoute('short', async (req) => …);

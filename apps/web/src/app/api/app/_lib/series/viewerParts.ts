@@ -42,6 +42,8 @@ import { viewerViewOf } from './viewerView';
 type Facts = Readonly<{
   binge: AiringBinge | null;
   runtimes: SeriesRuntimes;
+  /** The runtimes didn't load: a public answer built from them is kept briefly */
+  degraded: boolean;
 }>;
 
 /** What the line and the menu read besides the marks: the page's cached reads */
@@ -52,6 +54,7 @@ export async function seriesFactsOf(series: SeriesDetails): Promise<Facts> {
   ]);
   return {
     binge,
+    degraded: isUnavailable(runtimes),
     runtimes: isUnavailable(runtimes) ? NO_RUNTIMES : runtimes,
   };
 }

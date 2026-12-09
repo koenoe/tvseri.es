@@ -15,7 +15,6 @@ import type {
   StatsWatchedSeriesItem,
   StatsWeeklyItem,
   StatsWhen,
-  StatsYears,
 } from '@tvseri.es/schemas';
 import {
   formatDuration,
@@ -24,8 +23,7 @@ import {
   plural,
   yearWeekIndex,
 } from '@tvseri.es/utils';
-import { apiFetch } from '@/lib/api/client';
-import { isUnavailable } from '@/lib/cache/unavailable';
+import { isUnavailable, UNAVAILABLE } from '@/lib/cache/unavailable';
 import { episodeRun } from '@/lib/marking/copy';
 import {
   busiestDayText,
@@ -36,6 +34,7 @@ import {
 } from '@/lib/stats/everydayModel';
 import { finishedFacts, finishedTile } from '@/lib/stats/finishedModel';
 import { spotlightCard } from '@/lib/stats/firstlastModel';
+import { getStatsPageYears } from '@/lib/stats/getYears';
 import {
   buildTiles,
   longestStreakYet,
@@ -86,7 +85,7 @@ import {
   peakText,
 } from '@/lib/stats/whenModel';
 
-import { AppNotFound } from '../appRoute';
+import { AppNotFound, degradedIf } from '../appRoute';
 import { formatWatchesOn } from './profileUser';
 
 const safeColor = (color: string | null | undefined) =>
@@ -105,6 +104,12 @@ const statusWord = (
 const statusShortWord = (kind: 'synced' | 'listed' | 'unlisted') =>
   kind === 'synced' ? 'Synced' : kind === 'listed' ? 'Listed' : 'Not listed';
 
+/**
+ * A series' art; a read that throws counts as failed, as `Unavailable` does
+ * (the tile goes without art, and the answer is kept only briefly)
+ */
+const artOf = (id: number) => getSeriesArt(id).catch(() => UNAVAILABLE);
+
 const slugifyGenre = (name: string) =>
   name
     .toLowerCase()
@@ -113,7 +118,9 @@ const slugifyGenre = (name: string) =>
 
 /**
  * `GET /api/app/u/[username]/stats/[year]`: public (works signed out!),
- * viewer-blind, CDN-cached per `CACHE_HEADERS.stats` / `statsCurrent`.
+ * viewer-blind, CDN-cached per `CACHE_HEADERS.stats` / `statsCurrent`; an
+ * answer with a section that didn't load is marked degraded, so the CDN
+ * keeps it only for the outage life.
  */
 export async function answerProfileStats(
   username: string,
@@ -140,7 +147,7 @@ export async function answerProfileStats(
 
   const [
     countsLoaded,
-    yearsRaw,
+    yearsLoaded,
     summaryLoaded,
     favCountLoaded,
     spotlightLoaded,
@@ -157,9 +164,7 @@ export async function answerProfileStats(
     popularLoaded,
   ] = await Promise.all([
     getProfileCounts(userLoaded.id),
-    apiFetch<StatsYears>('/user/:id/stats/years', {
-      params: { id: userLoaded.id },
-    }).catch(() => null),
+    getStatsPageYears(userLoaded.id),
     getSummary(userLoaded.id, year),
     getFavoritesCount(userLoaded.id, year),
     getSpotlight(userLoaded.id, year),
@@ -261,15 +266,14 @@ export async function answerProfileStats(
   };
 
   const joinedYear = new Date(userLoaded.createdAt).getUTCFullYear() || year;
-  const sortedYears = yearsRaw?.years ?? [];
-  const weeklyByYear = await Promise.all(
-    sortedYears.map(async (entry) => {
-      if (entry.year === year) {
-        return weekly;
-      }
-      const res = await getWeekly(userLoaded.id, entry.year);
-      return isUnavailable(res) ? [] : res;
-    }),
+  const sortedYears = isUnavailable(yearsLoaded) ? [] : yearsLoaded.years;
+  const otherWeeks = await Promise.all(
+    sortedYears.map((entry) =>
+      entry.year === year ? null : getWeekly(userLoaded.id, entry.year),
+    ),
+  );
+  const weeklyByYear = otherWeeks.map((loaded) =>
+    loaded === null ? weekly : isUnavailable(loaded) ? [] : loaded,
   );
 
   const yearsSummary: AppProfileStats['years'] = sortedYears.map(
@@ -361,29 +365,21 @@ export async function answerProfileStats(
   const timeline = buildTimeline(showsData.shows, finishedIds, year, reference);
   const rawShowById = new Map(showsData.shows.map((s) => [s.id, s]));
 
-  // Finished showcase & Biggest night series art
-  const finishedArt = await Promise.all(
-    finishedData.shows
-      .slice(0, 6)
-      .map((s) => getSeriesArt(s.id).catch(() => null)),
-  );
+  // Finished showcase & Biggest night series art, read at once
   const dominant = whenData.biggestNight
     ? dominantSeries(whenData.biggestNight.items)
     : undefined;
-  const dominantArt = dominant
-    ? await getSeriesArt(dominant.seriesId).catch(() => null)
-    : null;
   const secondNight = whenData.otherNights[0];
   const secondDominant = secondNight
     ? dominantSeries(secondNight.items)
     : undefined;
-  const secondArt = secondDominant
-    ? await getSeriesArt(secondDominant.seriesId).catch(() => null)
-    : null;
   const bingeShow = pickBinge(showsData.shows);
-  const bingeArt = bingeShow
-    ? await getSeriesArt(bingeShow.id).catch(() => null)
-    : null;
+  const [finishedArt, dominantArt, secondArt, bingeArt] = await Promise.all([
+    Promise.all(finishedData.shows.slice(0, 6).map((s) => artOf(s.id))),
+    dominant ? artOf(dominant.seriesId) : null,
+    secondDominant ? artOf(secondDominant.seriesId) : null,
+    bingeShow ? artOf(bingeShow.id) : null,
+  ]);
 
   const mapMoment = (
     item: StatsSpotlight['first'],
@@ -497,7 +493,30 @@ export async function answerProfileStats(
 
   const shareAllowed = hasShareCard(year, now) && !isEmpty;
 
-  return {
+  const degraded = [
+    countsLoaded,
+    yearsLoaded,
+    favCountLoaded,
+    spotlightLoaded,
+    weeklyLoaded,
+    genresLoaded,
+    providersLoaded,
+    countriesLoaded,
+    watchedSeriesLoaded,
+    showsLoaded,
+    finishedLoaded,
+    dailyLoaded,
+    whenLoaded,
+    newOrBackLoaded,
+    popularLoaded,
+    ...otherWeeks,
+    ...finishedArt,
+    dominantArt,
+    secondArt,
+    bingeArt,
+  ].some(isUnavailable);
+
+  const answer: AppProfileStats = {
     biggestNight,
     countries: {
       items: rankedCountries.slice(0, 6).map((c) => ({
@@ -663,4 +682,5 @@ export async function answerProfileStats(
     year,
     years: yearsSummary,
   };
+  return degradedIf(answer, degraded);
 }

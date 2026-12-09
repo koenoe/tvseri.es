@@ -170,7 +170,7 @@ Never clear glass or opaque `accessibilityReduceTransparency` fallbacks (owner, 
 
 ## Icons
 
-SF Symbols beside text and in the toolbars (owner, 6 Dec, as the Guide boards draw them); the tab bar keeps the boards' line glyphs (below). Beside text they take the text's weight and scale with Dynamic Type (`Label`, or `Image(systemName:)` in the text's font); outline by default, `.fill` for an on state. Icon-only buttons keep a title for VoiceOver. The web's line icons (`Glyph`, generated into the asset catalog by `apps/web/scripts/generate-icons.mjs`) stay only where no SF Symbol says the same thing.
+New icons come from the app's own glyph set (`Assets.xcassets/Glyphs`, the web's line icons): the owner cancelled the move to SF Symbols on 9 Dec, so no icon is swapped either way, and the SF Symbols already beside text and in the toolbars stay as they are (no restyle). Earlier rule, kept for those: SF Symbols beside text and in the toolbars (owner, 6 Dec, as the Guide boards draw them); the tab bar keeps the boards' line glyphs (below). Beside text they take the text's weight and scale with Dynamic Type (`Label`, or `Image(systemName:)` in the text's font); outline by default, `.fill` for an on state. Icon-only buttons keep a title for VoiceOver. The web's line icons (`Glyph`, generated into the asset catalog by `apps/web/scripts/generate-icons.mjs`) stay only where no SF Symbol says the same thing.
 
 | Web icon | iOS | Where |
 | --- | --- | --- |

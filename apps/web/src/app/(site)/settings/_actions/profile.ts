@@ -1,16 +1,13 @@
 'use server';
 
+import { ProfileInputSchema } from '@tvseri.es/schemas';
 import { refresh } from 'next/cache';
 import * as v from 'valibot';
 
 import { missingUser } from '@/auth/missingUser';
 import { setUserDisplayCookie } from '@/auth/sessionCookies';
 import { cookieViewerWithProfile } from '@/auth/viewerContext';
-import {
-  type ProfileError,
-  ProfileInputSchema,
-  updateProfileFor,
-} from '@/lib/account/profile';
+import { type ProfileError, updateProfileFor } from '@/lib/account/profile';
 import { isNoProfile } from '@/lib/actions/noProfile';
 import { type ActionResult, actionError, okResult } from '@/lib/actions/result';
 import { revalidateUser } from '@/lib/stats/revalidateUser';

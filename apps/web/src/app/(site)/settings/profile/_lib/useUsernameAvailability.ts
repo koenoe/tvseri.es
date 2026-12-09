@@ -3,10 +3,8 @@
 import { UsernameSchema } from '@tvseri.es/schemas';
 import { useCallback, useRef, useState } from 'react';
 import * as v from 'valibot';
-
+import type { UsernameAvailability } from '@/lib/account/usernameHint';
 import { fetchJson } from '@/lib/series/useCachedJson';
-
-import type { UsernameAvailability } from './usernameHint';
 
 const DEBOUNCE_MS = 300;
 

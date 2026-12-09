@@ -147,6 +147,18 @@ export const UpdateUserSchema = v.pipe(
   ),
 );
 
+/**
+ * A profile save, as the web's form and the app send it: both fields every
+ * time. Loose on purpose: the username rule applies only to a username that
+ * is changing (`updateProfileFor`), never to the saved one.
+ */
+export const ProfileInputSchema = v.object({
+  name: v.pipe(v.string(), v.maxLength(128)),
+  username: v.pipe(v.string(), v.maxLength(128)),
+});
+
+export type ProfileInput = v.InferOutput<typeof ProfileInputSchema>;
+
 export const UpdateWatchProvidersForUserSchema = v.object({
   watchProviders: v.pipe(
     v.array(WatchProviderInputSchema),

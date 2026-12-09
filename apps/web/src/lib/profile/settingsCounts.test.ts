@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { loadFirstMarkYear } from './counts';
+import { loadFirstMarkYear } from './settingsCounts';
 
 const getYears = vi.fn();
 

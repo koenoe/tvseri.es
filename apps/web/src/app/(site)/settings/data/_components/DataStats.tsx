@@ -9,7 +9,7 @@ import {
   loadFirstMarkYear,
   loadRuntimeMinutes,
   loadSettingsCounts,
-} from '../../_data/counts';
+} from '@/lib/profile/settingsCounts';
 import { getSettingsViewer } from '../../_data/session';
 
 const DASH = '–';

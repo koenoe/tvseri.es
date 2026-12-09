@@ -1,7 +1,7 @@
 import { formatGrouped } from '@tvseri.es/utils';
 import { Suspense } from 'react';
+import { loadSettingsCounts } from '@/lib/profile/settingsCounts';
 import LineSkeleton from '../../_components/LineSkeleton';
-import { loadSettingsCounts } from '../../_data/counts';
 import { getSettingsViewer } from '../../_data/session';
 import { DataCard, DataRow } from './DataCard';
 import DownloadButton from './DownloadButton';

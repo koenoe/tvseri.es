@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { UpdateUserSchema } from '@tvseri.es/schemas';
+import { type ProfileInput, UpdateUserSchema } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 
 import type { ViewerContext } from '@/auth/viewerContext';
@@ -20,14 +20,6 @@ export type ProfileError = ActionError | 'taken';
 const TAKEN = {
   409: { code: 'UsernameAlreadyTaken', error: 'taken' },
 } as const;
-
-/** Checked by the adapter before it signs in */
-export const ProfileInputSchema = v.object({
-  name: v.pipe(v.string(), v.maxLength(128)),
-  username: v.pipe(v.string(), v.maxLength(128)),
-});
-
-type ProfileInput = v.InferOutput<typeof ProfileInputSchema>;
 
 /**
  * Expires a user's public pages after a rename, as its caller can (a server

@@ -1,4 +1,4 @@
-import { loadSettingsCounts } from '../../_data/counts';
+import { loadSettingsCounts } from '@/lib/profile/settingsCounts';
 import { getSettingsSession, getSettingsViewer } from '../../_data/session';
 import DeleteAccount from './DeleteAccount';
 

@@ -110,15 +110,14 @@ struct SeasonPanelBody: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onMeasureHeight?($0) }
 
         if let maxScrollHeight {
+            // One scroll view, measured once (a `ViewThatFits` built the
+            // content twice): hugs it when it fits, scrolls past the cap.
             CappedHeightLayout(maxHeight: maxScrollHeight) {
-                ViewThatFits(in: .vertical) {
-                    content.fixedSize(horizontal: false, vertical: true)
-                    ScrollView {
-                        content
-                    }
-                    .scrollIndicators(.hidden)
-                    .scrollBounceBehavior(.basedOnSize)
+                ScrollView {
+                    content
                 }
+                .scrollIndicators(.hidden)
+                .scrollBounceBehavior(.basedOnSize)
             }
         } else {
             ScrollView {
@@ -133,17 +132,27 @@ struct SeasonPanelBody: View {
         let overline = page.me?.started == true ? "CONTINUE" : "START"
         let next = page.me?.remote.next
         let still = next?.still ?? ""
-        let headline = (next?.meta.isEmpty == false ? next?.meta : nil) ?? nextUp.code
+        // The web's "S02E05 · Title": the title from the season when it's
+        // here, else the Remote's next key when it names the same episode.
+        let headline: String = if let title = page.seasons[nextUp.seasonNumber]?.episode(numbered: nextUp.episodeNumber)?.title,
+                                  !title.isEmpty {
+            "\(nextUp.code) · \(title)"
+        } else if let meta = next?.meta, next?.episode == nextUp, meta.hasPrefix(nextUp.code) {
+            meta
+        } else {
+            nextUp.code
+        }
         let shape = RoundedRectangle(cornerRadius: 12)
         return Button {
             onSelect(nextUp.seasonNumber)
         } label: {
             HStack(spacing: Spacing.s12) {
+                // The web's `ContinueRow`: a 64 × 36 still at r6.
                 Picture(still, .still)
                     .frame(width: 64, height: 36)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
                     .overlay {
-                        RoundedRectangle(cornerRadius: 8)
+                        RoundedRectangle(cornerRadius: 6)
                             .strokeBorder(.white.opacity(0.1), lineWidth: 1)
                             .allowsHitTesting(false)
                     }
@@ -160,7 +169,7 @@ struct SeasonPanelBody: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                GlyphIcon(systemName: "chevron.right", size: 13, textStyle: .subheadline, weight: .semibold)
+                GlyphIcon(systemName: "chevron.right", size: 16, textStyle: .subheadline, weight: .semibold)
                     .foregroundStyle(.white.opacity(0.6))
                     .accessibilityHidden(true)
             }

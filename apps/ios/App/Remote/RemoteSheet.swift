@@ -332,15 +332,14 @@ struct RemotePopoverOverlay<Item: Equatable>: View {
 
                         // Never overflow the viewport in open landscape: hug content
                         // when it fits, cap at `maxCardHeight` and scroll inside if taller.
+                        // One scroll view, measured once: a `ViewThatFits` built the
+                        // content twice, so its state (the stop confirmation) could reset.
                         CappedHeightLayout(maxHeight: maxCardHeight) {
-                            ViewThatFits(in: .vertical) {
+                            ScrollView {
                                 content
-                                ScrollView {
-                                    content
-                                }
-                                .scrollIndicators(.hidden)
-                                .scrollBounceBehavior(.basedOnSize)
                             }
+                            .scrollIndicators(.hidden)
+                            .scrollBounceBehavior(.basedOnSize)
                         }
                         .frame(width: cardWidth)
                         .background(.white, in: shape)

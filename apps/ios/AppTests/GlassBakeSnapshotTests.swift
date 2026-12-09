@@ -14,9 +14,9 @@ extension WindowSuites {
     /// and `-baked.png`, and `calibrate` logs every blur it tried.
     @MainActor
     struct GlassBakeSnapshotTests {
-        private nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
-        static let artURL = "https://snapshot.invalid/glass-art.png"
-        static let color = "#2a4d6e"
+        private nonisolated static let folder = PairShots.folder
+        static let artURL = PairShots.artURL
+        static let color = PairShots.color
 
         /// What a baked pane may differ from the live one by, in 8-bit levels
         /// over the panes: the mean over every channel, and the 99.9th
@@ -28,13 +28,8 @@ extension WindowSuites {
         /// leaves faint ghosts of hard stripes a true Gaussian doesn't). The
         /// panes average under one level; the panel, away from the hero's
         /// edges, matches to a few. A blur 30% short fails both.
-        static func limit(_ kind: Kind) -> Limit {
-            kind == .panel ? Limit(mean: 0.7, p999: 4) : Limit(mean: 0.9, p999: 24)
-        }
-
-        struct Limit {
-            let mean: Double
-            let p999: Int
+        static func limit(_ kind: Kind) -> PixelDiff.Limit {
+            kind == .panel ? .init(mean: 0.7, p999: 4) : .init(mean: 0.9, p999: 24)
         }
 
         enum Kind: String, CaseIterable {
@@ -43,18 +38,18 @@ extension WindowSuites {
 
         @Test(arguments: Kind.allCases)
         func theBakedGlassMatchesTheLiveBlurInEveryPose(_ kind: Kind) async throws {
-            Self.seed()
+            PairShots.seed()
             for pose in SnapshotWindow.all {
                 let live = try await Self.shoot(kind, pose: pose, blur: nil)
                 let baked = try await Self.shoot(kind, pose: pose, blur: GlassBake.blur)
-                try Self.write(live.image, "glass-\(kind)-\(pose.name)-live")
-                try Self.write(baked.image, "glass-\(kind)-\(pose.name)-baked")
-                let diff = try Diff(live.image, baked.image, in: live.panes)
-                Self.log("\(kind) \(pose.name): \(diff)")
+                try PairShots.write(live.image, "glass-\(kind)-\(pose.name)-live")
+                try PairShots.write(baked.image, "glass-\(kind)-\(pose.name)-baked")
+                let diff = try PixelDiff(live.image, baked.image, in: live.panes)
+                PairShots.log("\(kind) \(pose.name): \(diff)", file: "glass-bake")
                 #expect(diff.within(Self.limit(kind)), "\(kind) \(pose.name): \(diff)")
                 // The rest of the card (the sharp art under the shade, now
                 // drawn from `CardShade`) is the same picture.
-                let whole = try Diff(live.image, baked.image, in: [live.whole])
+                let whole = try PixelDiff(live.image, baked.image, in: [live.whole])
                 #expect(whole.within(Self.limit(kind)), "\(kind) \(pose.name) whole: \(whole)")
             }
         }
@@ -62,7 +57,7 @@ extension WindowSuites {
         /// The limit means something: a blur 30% short of the live one, or
         /// none at all, falls outside it.
         @Test func aWrongBlurFallsOutsideTheLimit() async throws {
-            Self.seed()
+            PairShots.seed()
             let pose = SnapshotWindow.tall
             let live = try await Self.shoot(.card, pose: pose, blur: nil)
             var short = GlassBake.blur
@@ -71,8 +66,8 @@ extension WindowSuites {
             none.sigmaPerPoint = 0.01
             for blur in [short, none] {
                 let wrong = try await Self.shoot(.card, pose: pose, blur: blur)
-                let diff = try Diff(live.image, wrong.image, in: live.panes)
-                Self.log("wrong blur \(blur.sigmaPerPoint): \(diff)")
+                let diff = try PixelDiff(live.image, wrong.image, in: live.panes)
+                PairShots.log("wrong blur \(blur.sigmaPerPoint): \(diff)", file: "glass-bake")
                 #expect(!diff.within(Self.limit(.card)), "A blur of \(blur.sigmaPerPoint) passed: \(diff)")
             }
         }
@@ -82,27 +77,27 @@ extension WindowSuites {
         /// gate.
         @Test(.enabled(if: folder != nil))
         func calibrate() async throws {
-            Self.seed()
+            PairShots.seed()
             let pose = SnapshotWindow.tall
             for kind in Kind.allCases {
                 let live = try await Self.shoot(kind, pose: pose, blur: nil)
-                var best: (GlassBake.Blur, Diff)?
+                var best: (GlassBake.Blur, PixelDiff)?
                 for space in [GlassBake.Blur.Space.linear, .sRGB] {
                     for sigma in [0.8, 0.9, 1.0, 1.1, 1.25] {
                         let blur = GlassBake.Blur(sigmaPerPoint: sigma, space: space, scale: 1)
                         let shot = try await Self.shoot(kind, pose: pose, blur: blur)
-                        let diff = try Diff(live.image, shot.image, in: live.panes)
-                        Self.log("calibrate \(kind) \(space) sigma \(sigma): \(diff)")
+                        let diff = try PixelDiff(live.image, shot.image, in: live.panes)
+                        PairShots.log("calibrate \(kind) \(space) sigma \(sigma): \(diff)", file: "glass-bake")
                         if best == nil || diff.p999 < best!.1.p999 || (diff.p999 == best!.1.p999 && diff.mean < best!.1.mean) {
                             best = (blur, diff)
                         }
                     }
                 }
                 guard var blur = best?.0 else { continue }
-                Self.log("calibrate \(kind) best: \(blur) \(best!.1)")
+                PairShots.log("calibrate \(kind) best: \(blur) \(best!.1)", file: "glass-bake")
                 blur.scale = 3
                 let shot = try await Self.shoot(kind, pose: pose, blur: blur)
-                Self.log("calibrate \(kind) best at 3x: \(try Diff(live.image, shot.image, in: live.panes))")
+                PairShots.log("calibrate \(kind) best at 3x: \(try PixelDiff(live.image, shot.image, in: live.panes))", file: "glass-bake")
             }
         }
 
@@ -157,71 +152,12 @@ extension WindowSuites {
                 panes = [panel.panel]
                 whole = panel.panel
             }
-            let root = fixture
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .background(Color.black)
-            let window = try SnapshotWindow.show(root, in: pose)
-            defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(600))
-            let image = try #require(SnapshotWindow.draw(window).cgImage)
+            let image = try await PairShots.shoot(fixture, in: pose)
             return Shot(image: image, panes: panes, whole: whole)
         }
 
         private static var displayScale: CGFloat {
-            UITraitCollection.current.displayScale
-        }
-
-        /// A picture no blur can hide: hue bands, hard white and black
-        /// stripes and rings, 1920 × 1080.
-        private static func seed() {
-            let size = CGSize(width: 1920, height: 1080)
-            let format = UIGraphicsImageRendererFormat()
-            format.scale = 1
-            format.opaque = true
-            let image = UIGraphicsImageRenderer(size: size, format: format).image { context in
-                let bands = 12
-                for band in 0..<bands {
-                    UIColor(hue: CGFloat(band) / CGFloat(bands), saturation: 0.85, brightness: 0.9, alpha: 1).setFill()
-                    context.fill(CGRect(x: CGFloat(band) * size.width / CGFloat(bands), y: 0, width: size.width / CGFloat(bands) + 1, height: size.height))
-                }
-                for stripe in stride(from: 0, to: size.height, by: 60) {
-                    UIColor.white.setFill()
-                    context.fill(CGRect(x: 0, y: stripe, width: size.width, height: 12))
-                    UIColor.black.setFill()
-                    context.fill(CGRect(x: 0, y: stripe + 30, width: size.width, height: 12))
-                }
-                UIColor.white.setStroke()
-                for ring in 1...6 {
-                    let path = UIBezierPath(ovalIn: CGRect(x: 1300, y: 200, width: 0, height: 0).insetBy(dx: CGFloat(-ring * 50), dy: CGFloat(-ring * 50)))
-                    path.lineWidth = 16
-                    path.stroke()
-                }
-            }
-            guard let data = image.pngData(), let url = URL(string: artURL) else { return }
-            for slot in [DecodeSlot.card, .hero, .ambient] {
-                ArtworkCache.seed(data, as: url, slot: slot, displayScale: displayScale)
-            }
-        }
-
-        private static func write(_ image: CGImage, _ name: String) throws {
-            guard let folder else { return }
-            let url = URL(filePath: folder).appending(path: "\(name).png")
-            try UIImage(cgImage: image).pngData()?.write(to: url)
-        }
-
-        private static func log(_ line: String) {
-            print("GlassBake \(line)")
-            guard let folder else { return }
-            let url = URL(filePath: folder).appending(path: "logs/glass-bake.txt")
-            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            let text = Data("\(line)\n".utf8)
-            if let handle = try? FileHandle(forWritingTo: url) {
-                handle.seekToEndOfFile()
-                handle.write(text)
-                try? handle.close()
-            } else {
-                try? text.write(to: url)
-            }
+            PairShots.displayScale
         }
     }
 }
@@ -303,72 +239,5 @@ private struct PanelFixture: View {
         .frame(width: hero.frame.width, alignment: .topLeading)
         .coordinateSpace(.named(PanelGlass.heroSpace))
         .environment(\.panelGlassBackdrop, hero)
-    }
-}
-
-/// How far two window shots differ inside some rects, in 8-bit levels.
-private struct Diff: CustomStringConvertible {
-    let mean: Double
-    let p999: Int
-    let max: Int
-
-    init(_ a: CGImage, _ b: CGImage, in rects: [CGRect]) throws {
-        let scale = UITraitCollection.current.displayScale
-        let left = try Self.pixels(a)
-        let right = try Self.pixels(b)
-        var total = 0
-        var count = 0
-        var histogram = [Int](repeating: 0, count: 256)
-        for rect in rects {
-            let box = CGRect(x: rect.minX * scale, y: rect.minY * scale, width: rect.width * scale, height: rect.height * scale).integral
-            for y in Swift.max(0, Int(box.minY))..<Swift.min(a.height, Int(box.maxY)) {
-                for x in Swift.max(0, Int(box.minX))..<Swift.min(a.width, Int(box.maxX)) {
-                    let at = (y * a.width + x) * 4
-                    var worst = 0
-                    for channel in 0..<3 {
-                        let delta = abs(Int(left[at + channel]) - Int(right[at + channel]))
-                        total += delta
-                        worst = Swift.max(worst, delta)
-                    }
-                    histogram[worst] += 1
-                    count += 1
-                }
-            }
-        }
-        mean = count > 0 ? Double(total) / Double(count * 3) : 0
-        var seen = 0
-        var percentile = 255
-        for (level, n) in histogram.enumerated() {
-            seen += n
-            if Double(seen) >= Double(count) * 0.999 {
-                percentile = level
-                break
-            }
-        }
-        p999 = percentile
-        max = histogram.lastIndex { $0 > 0 } ?? 0
-    }
-
-    func within(_ limit: WindowSuites.GlassBakeSnapshotTests.Limit) -> Bool {
-        mean <= limit.mean && p999 <= limit.p999
-    }
-
-    var description: String {
-        "mean \(String(format: "%.2f", mean)) p99.9 \(p999) max \(max)"
-    }
-
-    private static func pixels(_ image: CGImage) throws -> [UInt8] {
-        var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
-        let context = try #require(CGContext(
-            data: &bytes,
-            width: image.width,
-            height: image.height,
-            bitsPerComponent: 8,
-            bytesPerRow: image.width * 4,
-            space: CGColorSpace(name: CGColorSpace.sRGB)!,
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ))
-        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
-        return bytes
     }
 }

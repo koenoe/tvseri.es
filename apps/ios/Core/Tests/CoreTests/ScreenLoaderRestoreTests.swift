@@ -45,13 +45,6 @@ struct ScreenLoaderRestoreTests {
         func removeAll() { inner.removeAll() }
     }
 
-    /// A clock the test moves by hand.
-    private final class Clock: Sendable {
-        private let instant = Mutex(ContinuousClock.now)
-        var now: ContinuousClock.Instant { instant.withLock { $0 } }
-        func advance(by duration: Duration) { instant.withLock { $0 += duration } }
-    }
-
     @Test func aRestoreReadsAndDecodesOffTheMainThreadAndABodyReadsOnlyMemory() async throws {
         let h = Harness()
         let store = RecordingStore(Self.threads)
@@ -77,17 +70,17 @@ struct ScreenLoaderRestoreTests {
     @Test func aPublicAnswerStandsForTheFreshnessWindow() async throws {
         let h = Harness()
         await h.server.answerAPI { _ in (200, ["ETag": #""v1""#], Data(#"{"text":"hello"}"#.utf8)) }
-        let clock = Clock()
+        let clock = TestClock()
         let store = FileSnapshotStore(directory: FileManager.default.temporaryDirectory.appending(path: "snapshots-\(UUID().uuidString)"))
         let loader = ScreenLoader(client: h.client, store: store, now: { clock.now })
         let screen = Screen<Recorded>(key: "public", path: "/api/app/public", access: .public)
 
         _ = try await loader.load(screen)
-        clock.advance(by: ScreenLoader.publicFreshness - .seconds(1))
+        clock.advance(by: ScreenLoader.publicFreshness - 1)
         _ = try await loader.load(screen)
         #expect(await h.server.requests.count == 1)
 
-        clock.advance(by: .seconds(2))
+        clock.advance(by: 2)
         _ = try await loader.load(screen)
         #expect(await h.server.requests.count == 2)
     }

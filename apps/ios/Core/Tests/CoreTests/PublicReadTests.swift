@@ -55,6 +55,8 @@ struct PublicReadTests {
         #expect(h.services.screens.stored(screen) != nil)
 
         await h.server.answerAPI { _ in (404, [:], Data(#"{"error":"NotFound"}"#.utf8)) }
+        // Past the window in which a public answer stands without asking.
+        h.clock.advance(by: ScreenLoader.publicFreshness + 1)
         await #expect(throws: LoadError.api(.notFound)) {
             try await h.services.screens.load(screen)
         }

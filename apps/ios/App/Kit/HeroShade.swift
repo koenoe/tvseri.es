@@ -6,10 +6,14 @@ import SwiftUI
 /// for every hero whose art sits under the bars: Home's Spotlight and the
 /// series page. Bottom to top: the ambient (the same backdrop blurred,
 /// saturated and dimmed, running `reach` past the hero and fading into the
-/// colour), the sharp art dissolving into it through `mask`, then the tints
-/// (the header's at half brightness, and the left one as the box turns
-/// landscape). The colour is the API's page colour. One proportional recipe
-/// for every pose (`HeroShadeRecipe`): unfolding rescales it, nothing swaps.
+/// colour), the sharp art dissolving into it, then the tints (the header's
+/// at half brightness, and the left one as the box turns landscape). The
+/// colour is the API's page colour. One proportional recipe for every pose
+/// (`HeroShadeRecipe`): unfolding rescales it, nothing swaps.
+///
+/// The art dissolves without a mask (an offscreen pass every frame): it is
+/// drawn bare and the ambient is laid over it again through a baked alpha
+/// (`HeroVeil`), which composes to the same picture.
 struct HeroShade: View {
     nonisolated enum Kind {
         case show, spotlight
@@ -19,9 +23,11 @@ struct HeroShade: View {
     let backdrop: String
     /// The API's `#rrggbb` page colour.
     let color: String
-    /// Optional live-interpolated ink (Home's Spotlight paging ground) so the
-    /// slide's fade and the whole page background morph as one seamless colour.
-    var inkOverride: Color? = nil
+    /// Home's Spotlight: the deck's live ground colour (`SpotlightGround`),
+    /// so the slide's fade and the page background morph as one colour.
+    /// Only the ink layers call it (`HeroInkLayer`): a drag redraws those
+    /// gradients, never the pictures.
+    var liveInk: (@MainActor () -> Color)? = nil
     /// When true, the view's layout height includes `recipe.reach` so a paging
     /// `ScrollView` never clips the ambient glow at `height` during zoom-back.
     var includeReachInFrame = false
@@ -36,17 +42,22 @@ struct HeroShade: View {
             .accessibilityHidden(true)
     }
 
+    private var ink: HeroInk {
+        HeroInk(hex: color, live: liveInk)
+    }
+
     private func layers(_ recipe: HeroShadeRecipe) -> some View {
-        let ink = inkOverride ?? Color(ink: color)
-        let frameHeight = includeReachInFrame ? height + recipe.reach : height
+        let frameHeight = includeReachInFrame ? recipe.box : height
         return ZStack(alignment: .top) {
-            ambient(recipe, ink: ink, frameHeight: frameHeight)
+            ambient(recipe, frameHeight: frameHeight)
             Picture(backdrop, .hero)
                 .frame(height: height)
                 .frame(maxWidth: .infinity)
                 .clipped()
-                .mask { gradient(recipe.mask) { Color.black.opacity($0) } }
-            tints(recipe, ink: ink, frameHeight: frameHeight)
+            if !backdrop.isEmpty {
+                HeroVeil(ambient: Self.ambientSource(backdrop), recipe: recipe, ink: ink)
+            }
+            tints(recipe, frameHeight: frameHeight)
         }
         .frame(height: frameHeight, alignment: .top)
     }
@@ -54,22 +65,14 @@ struct HeroShade: View {
     /// The ambient bitmap is pre-blurred, saturated (1.4x) and dimmed (0.62x)
     /// once inside `DecodeSlot.ambient`'s processor, so this layer renders as a
     /// plain cached `UIImage` with zero live `CAFilter` blur hitch on pop.
-    private func ambient(_ recipe: HeroShadeRecipe, ink: Color, frameHeight: CGFloat) -> some View {
-        let box = height + recipe.reach
+    private func ambient(_ recipe: HeroShadeRecipe, frameHeight: CGFloat) -> some View {
+        let fade = recipe.fade
         return Picture(Self.ambientSource(backdrop), .ambient)
-            .frame(height: box)
-            .frame(maxWidth: .infinity)
-            .scaleEffect(1.18)
+            .modifier(AmbientPlacement(box: recipe.box))
             .overlay {
-                LinearGradient(
-                    stops: [
-                        .init(color: ink.opacity(0), location: max(0, (height - recipe.fadeAbove) / box)),
-                        .init(color: ink.opacity(0.55), location: (height + recipe.fadeBelow) / box),
-                        .init(color: ink, location: 1),
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
+                HeroInkLayer(ink: ink) { ink in
+                    Self.gradient(fade) { ink.color.opacity($0) }
+                }
             }
             .clipped()
             .frame(height: frameHeight, alignment: .top)
@@ -79,21 +82,19 @@ struct HeroShade: View {
     /// bright art) and the left one behind the words, as strong as the box is
     /// landscape; they run to the ambient's foot so the glow never shows a
     /// hard line.
-    private func tints(_ recipe: HeroShadeRecipe, ink: Color, frameHeight: CGFloat) -> some View {
-        let box = height + recipe.reach
-        let half = inkOverride.map { $0.mix(with: .black, by: 0.5) } ?? Color(halfInk: color)
-        return ZStack {
-            LinearGradient(
-                stops: [
-                    .init(color: half.opacity(0.5), location: 0),
-                    .init(color: half.opacity(0.3), location: recipe.headerMid / box),
-                    .init(color: half.opacity(0), location: recipe.headerEnd / box),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            if recipe.sideStrength > 0 {
-                gradient(recipe.side, from: .leading, to: .trailing) { ink.opacity($0 * recipe.sideStrength) }
+    private func tints(_ recipe: HeroShadeRecipe, frameHeight: CGFloat) -> some View {
+        let box = recipe.box
+        let header: HeroShadeRecipe.Stops = [
+            .init(alpha: 0.5, at: 0),
+            .init(alpha: 0.3, at: recipe.headerMid / box),
+            .init(alpha: 0, at: recipe.headerEnd / box),
+        ]
+        return HeroInkLayer(ink: ink) { ink in
+            ZStack {
+                Self.gradient(header) { ink.half.opacity($0) }
+                if recipe.sideStrength > 0 {
+                    Self.gradient(recipe.side, from: .leading, to: .trailing) { ink.color.opacity($0 * recipe.sideStrength) }
+                }
             }
         }
         .frame(height: box)
@@ -108,8 +109,53 @@ struct HeroShade: View {
         TMDBImage.sized(url, pixels: DecodeSlot.ambient.pixelWidth(on: 1))
     }
 
-    private func gradient(_ stops: HeroShadeRecipe.Stops, from: UnitPoint = .top, to: UnitPoint = .bottom, color: (Double) -> Color) -> LinearGradient {
+    static func gradient(_ stops: HeroShadeRecipe.Stops, from: UnitPoint = .top, to: UnitPoint = .bottom, color: (Double) -> Color) -> LinearGradient {
         LinearGradient(stops: stops.map { .init(color: color($0.alpha), location: $0.at) }, startPoint: from, endPoint: to)
+    }
+}
+
+/// Where the ambient sits: its box under the hero, grown 1.18× about the
+/// middle so the blur's soft edges fall outside. The veil's copy sits
+/// exactly here too.
+struct AmbientPlacement: ViewModifier {
+    let box: CGFloat
+
+    func body(content: Content) -> some View {
+        content
+            .frame(height: box)
+            .frame(maxWidth: .infinity)
+            .scaleEffect(1.18)
+    }
+}
+
+/// A shade's ink: the API's colour, or the Spotlight's live one.
+struct HeroInk {
+    let hex: String
+    let live: (@MainActor () -> Color)?
+
+    /// The ink and its half brightness, as one layer draws them.
+    struct Resolved {
+        let color: Color
+        let half: Color
+    }
+
+    @MainActor func resolved() -> Resolved {
+        if let live {
+            let color = live()
+            return Resolved(color: color, half: color.mix(with: .black, by: 0.5))
+        }
+        return Resolved(color: Color(ink: hex), half: Color(halfInk: hex))
+    }
+}
+
+/// The one place a shade reads its ink, so a live ink (a Spotlight drag,
+/// every frame) re-runs these gradients alone and none of the pictures.
+struct HeroInkLayer<Content: View>: View {
+    let ink: HeroInk
+    @ViewBuilder let content: (HeroInk.Resolved) -> Content
+
+    var body: some View {
+        content(ink.resolved())
     }
 }
 

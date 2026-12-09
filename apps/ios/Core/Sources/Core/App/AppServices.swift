@@ -42,7 +42,7 @@ public final class AppServices: Sendable {
             onEnd: { await hook.run() }
         )
         client = APIClient(host: configuration.apiHost, info: configuration.client, session: session, transport: transport, now: now)
-        screens = ScreenLoader(client: client, store: snapshots)
+        screens = ScreenLoader(client: client, store: snapshots, now: now)
         callbackHost = configuration.apiHost
         self.tokens = tokens
         self.snapshots = snapshots

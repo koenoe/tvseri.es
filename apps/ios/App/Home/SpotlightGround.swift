@@ -5,7 +5,8 @@ import SwiftUI
 
 /// Live-interpolated Spotlight ground state isolated from `HomeScreen`,
 /// `SpotlightCarousel`, and `SpotlightSlide` bodies so 120 Hz horizontal drags
-/// only re-evaluate the tiny background, hero-shade, and page-dot leaves.
+/// only re-evaluate the tiny background, the shades' ink gradients
+/// (`HeroInkLayer`) and the page dots.
 @Observable
 final class SpotlightGround {
     var position = 0.0
@@ -48,8 +49,11 @@ struct SpotlightGroundFill: View {
     }
 }
 
-/// Leaf hero shade observing `SpotlightGround.position` without invalidating
-/// `SpotlightSlide` words or links while swiping.
+/// A slide's hero shade on the deck's live ground colour. It hands the shade
+/// a way to read the colour rather than the colour itself, so a drag
+/// (`SpotlightGround.position`, every frame) re-runs only the shade's ink
+/// gradients: not this view, not the shade's pictures, not the slide's
+/// words or links.
 struct SpotlightSlideHero: View {
     let backdrop: String
     let color: String
@@ -62,7 +66,7 @@ struct SpotlightSlideHero: View {
             kind: .spotlight,
             backdrop: backdrop,
             color: color,
-            inkOverride: ground.color(for: slides),
+            liveInk: { [ground, slides] in ground.color(for: slides) },
             includeReachInFrame: true,
             height: stageHeight
         )

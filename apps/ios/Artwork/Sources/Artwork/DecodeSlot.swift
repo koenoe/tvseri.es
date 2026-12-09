@@ -55,6 +55,20 @@ public enum DecodeSlot: Hashable, Sendable, CaseIterable {
         Int((points.width * scale(on: displayScale)).rounded(.up))
     }
 
+    /// How every fetch for this slot asks Kingfisher (the view, a prefetch,
+    /// a warm, a bake's decode), so all of them land on one cache entry: the
+    /// slot's decode at the screen's scale, read back from disk decoded.
+    /// No `.backgroundDecode`: the downsample already hands back a decoded
+    /// bitmap, and redrawing it made a second one (`DecodingCacheSerializer`).
+    func options(on displayScale: CGFloat) -> KingfisherOptionsInfo {
+        ArtworkMemory.configure()
+        return [
+            .processor(processor),
+            .scaleFactor(scale(on: displayScale)),
+            .cacheSerializer(DecodingCacheSerializer.shared),
+        ]
+    }
+
     /// The decode: downsampled to the slot's box; `.ambient` also pre-bakes
     /// the hero shade's Gaussian blur, saturation and dim once off-main so
     /// navigation transitions never drop or re-rasterize a live CAFilter blur.

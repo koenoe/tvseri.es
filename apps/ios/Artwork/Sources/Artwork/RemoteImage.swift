@@ -43,16 +43,18 @@ public struct RemoteImage<Loading: View>: View {
         self.onLoad = onLoad
         self.onFailure = onFailure
         self.loading = loading()
+        ArtworkMemory.configure()
     }
 
     public var body: some View {
         let placeholder = self.loading
         Color.clear
             .overlay(alignment: alignment) {
+                // `DecodeSlot.options(on:)`, as setters: `KFImage` takes no list.
                 KFImage(url)
                     .setProcessor(slot.processor)
                     .scaleFactor(slot.scale(on: displayScale))
-                    .backgroundDecode()
+                    .serialize(by: DecodingCacheSerializer.shared)
                     // Memory hits draw on frame 1 without fading; only fresh
                     // loads fade in over 600 ms.
                     .loadTransition(reduceMotion ? AnyTransition.identity : .opacity, animation: reduceMotion ? nil : Self.fade)

@@ -9,25 +9,25 @@ import SwiftUI
 struct HomeScreen: View {
     var onOpenYou: (YouSection) -> Void = { _ in }
 
-    @Environment(AppModel.self) private var model
-    @State private var home: Home?
-    @State private var failed = false
+    @Environment(AppModel.self) var model
+    @State var home: Home?
+    @State var failed = false
     /// Fractional Spotlight slide state isolated from `HomeScreen.body`
     /// so 120 Hz Spotlight drags never re-evaluate the Home scroll view.
-    @State private var spotlightGround = SpotlightGround()
+    @State var spotlightGround = SpotlightGround()
     @State private var wasBackgrounded = false
-    @State private var insets = EdgeInsets()
+    @State var insets = EdgeInsets()
     /// The screen's height, for the Spotlight's stage open wide: measured
     /// here, unless a host already knows it (a snapshot that lays the page
     /// out taller than the screen).
-    @State private var screenHeight: CGFloat = 0
+    @State var screenHeight: CGFloat = 0
     @State private var toast = ToastCenter()
     /// Continue watching's Remote and watch history, in every pose.
-    @State private var overlays = OverlayPresenter<SeriesOverlay>()
-    @Environment(\.spotlightScreenHeight) private var hostScreenHeight
+    @State var overlays = OverlayPresenter<SeriesOverlay>()
+    @Environment(\.spotlightScreenHeight) var hostScreenHeight
     @Environment(\.homeStackCovered) private var stackCovered
-    @Environment(\.searchKeyboardLocked) private var searchKeyboardLocked
-    @Environment(\.pose) private var pose
+    @Environment(\.searchKeyboardLocked) var searchKeyboardLocked
+    @Environment(\.pose) var pose
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -106,227 +106,7 @@ struct HomeScreen: View {
         }
     }
 
-    private func page(_ home: Home, placeholder: Bool = false) -> some View {
-        let viewer = model.homeViewer
-        let signedIn = model.phase == .signedIn
-        let realMe = signedIn ? viewer.resolvedHomeMe(model: model) : nil
-        // While signed in and `/home/me` hasn't landed yet, reserve the exact
-        // personal slot heights from the persisted pre-paint hint so Top Picks
-        // and the feed below never shift when personal rows arrive.
-        let personalLoading = signedIn && realMe == nil && !viewer.loadedOnce
-        let me: HomeMe? = realMe ?? (personalLoading ? HomeMe.placeholder(for: viewer.slotHint) : nil)
-        let spotlightSlides = home.sections.first { $0.kind == .spotlight }?.items ?? []
-        let visibleSections: [Home.Section] = home.drawnSections.compactMap { section in
-            if section.kind == .spotlight { return section }
-            if section.kind == .toy, signedIn, me?.ifYouLiked != nil { return section }
-            let adapted = viewer.adapted(section, signedIn: signedIn, me: realMe)
-            return adapted.isDrawn ? adapted : nil
-        }
-        let topPersonalPresent = hasTopPersonal(signedIn: signedIn, me: me)
-        let becauseAnchor = visibleSections.firstIndex { $0.kind == .pickOne }
-            ?? visibleSections.firstIndex { $0.kind == .topPicks }
-            ?? 0
-
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(visibleSections.enumerated()), id: \.element.kind) { index, section in
-                    sectionRow(
-                        section: section,
-                        index: index,
-                        sections: visibleSections,
-                        becauseAnchor: becauseAnchor,
-                        signedIn: signedIn,
-                        me: me,
-                        personalLoading: personalLoading,
-                        placeholder: placeholder,
-                        topPersonalPresent: topPersonalPresent
-                    )
-                    .ghostPulse(placeholder)
-                }
-                if signedIn,
-                   !visibleSections.contains(where: { $0.kind == .toy }),
-                   let ifYouLiked = me?.ifYouLiked {
-                    IfYouLikedCard(data: ifYouLiked)
-                        .placeholderState(personalLoading && !placeholder)
-                        .ghostPulse(placeholder)
-                        .padding(.top, pose.sectionGap)
-                        .zIndex(1)
-                }
-                if signedIn, let moreGenre = me?.moreGenre {
-                    MoreGenreSection(data: moreGenre)
-                        .placeholderState(personalLoading && !placeholder)
-                        .ghostPulse(placeholder)
-                        .padding(.top, pose.sectionGap)
-                        .zIndex(1)
-                }
-            }
-            .padding(.bottom, pose.sectionGap)
-        }
-        // The Spotlight's art runs to the top edge under the status bar and
-        // under the Duo's right vertical bar; `TopEdgeClip` clips ONLY `y >= 0`
-        // so scrolled-off cards never peek above the top during zoom scale-down
-        // without cutting off the trailing bleed under the vertical bar.
-        .ignoresSafeArea(.container, edges: .top)
-        .ignoresSafeArea(.keyboard)
-        .clipShape(TopEdgeClip(topInset: insets.top > 0 ? insets.top : 120))
-        .scrollIndicators(.hidden)
-        .scrollDisabled(overlays.inPageTarget != nil)
-        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: {
-            guard !searchKeyboardLocked else { return }
-            insets = $0
-        }
-        .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: {
-            guard !searchKeyboardLocked else { return }
-            screenHeight = $0
-        }
-        .environment(\.spotlightScreenHeight, hostScreenHeight > 0 ? hostScreenHeight : screenHeight)
-        .background(SpotlightGroundFill(slides: spotlightSlides, ground: spotlightGround))
-    }
-
-    private func hasTopPersonal(signedIn: Bool, me: HomeMe?) -> Bool {
-        guard signedIn else { return false }
-        return me?.getStarted != nil || me?.continueWatching != nil || !(me?.thisWeek.isEmpty ?? true)
-    }
-
-    @ViewBuilder
-    private func sectionRow(
-        section: Home.Section,
-        index: Int,
-        sections: [Home.Section],
-        becauseAnchor: Int,
-        signedIn: Bool,
-        me: HomeMe?,
-        personalLoading: Bool,
-        placeholder: Bool,
-        topPersonalPresent: Bool
-    ) -> some View {
-        if section.kind == .spotlight {
-            spotlightBlock(
-                section: section,
-                signedIn: signedIn,
-                me: me,
-                personalLoading: personalLoading,
-                placeholder: placeholder
-            )
-        } else if section.kind == .toy, signedIn, let ifYouLiked = me?.ifYouLiked {
-            IfYouLikedCard(data: ifYouLiked)
-                .placeholderState(personalLoading && !placeholder)
-                .padding(.top, gap(before: index, in: sections, hasTopPersonal: topPersonalPresent))
-                .zIndex(1)
-        } else {
-            HomeSectionView(section: section) {
-                Task { await load() }
-            }
-            .recordsSnapshotFrame(section.kind.rawValue)
-            .padding(.top, gap(before: index, in: sections, hasTopPersonal: topPersonalPresent))
-            .zIndex(1)
-        }
-
-        // Web `HOME_SLOTS` order: Because you watched sits right after Pick one
-        // (falling back to Top picks or Spotlight if Pick one is absent), and
-        // More {genre} sits at the very end after Toy/If you liked.
-        if signedIn, index == becauseAnchor, let because = me?.becauseYouWatched {
-            BecauseYouWatchedSection(data: because)
-                .placeholderState(personalLoading && !placeholder)
-                .padding(.top, pose.sectionGap)
-                .zIndex(1)
-        }
-    }
-
-    @ViewBuilder
-    private func spotlightBlock(
-        section: Home.Section,
-        signedIn: Bool,
-        me: HomeMe?,
-        personalLoading: Bool,
-        placeholder: Bool
-    ) -> some View {
-        if section.failed || section.items.isEmpty {
-            ZStack {
-                Ghost(shape: RoundedRectangle(cornerRadius: 16), look: .failed)
-                    .frame(height: pose == .closed ? 470 : 520)
-                RetryLine(message: .homeSectionUnavailable(section.title)) {
-                    Task { await load() }
-                }
-                .padding(.horizontal, Spacing.s16)
-            }
-            .padding(.horizontal, Spacing.page)
-            .padding(.top, Spacing.s64 + Spacing.s24)
-        } else {
-            SpotlightCarousel(
-                items: section.items,
-                ground: spotlightGround,
-                insets: insets
-            )
-            .recordsSnapshotFrame(section.kind.rawValue)
-        }
-
-        // Slot directly below Spotlight (signed in only; signed out starts
-        // directly with Top picks, matching web `Personal.tsx`).
-        if signedIn {
-            let hasTopHeroCard = me?.getStarted != nil || me?.continueWatching != nil
-            if model.homeViewer.personalFailed && me == nil && !personalLoading {
-                ZStack {
-                    Ghost(shape: RoundedRectangle(cornerRadius: 16), look: .failed)
-                        .frame(height: 120)
-                    RetryLine(message: .homeSectionUnavailable("Personal rows")) {
-                        Task { await model.homeViewer.load(model: model) }
-                    }
-                    .padding(.horizontal, Spacing.s16)
-                }
-                .padding(.horizontal, Spacing.page)
-                .padding(.top, pose.spotlightToSection)
-                .zIndex(1)
-            }
-            if let me, hasTopHeroCard {
-                if personalLoading && !placeholder && me.continueWatching != nil {
-                    ContinueWatchingGhost()
-                        .padding(.top, pose.spotlightToSection)
-                        .zIndex(1)
-                } else {
-                    ContinueWatchingSection(
-                        getStarted: me.getStarted,
-                        continueWatching: me.continueWatching,
-                        onOpenYou: onOpenYou,
-                        onOpenRemote: { item, anchor in
-                            openContinueRemote(item, anchor: anchor)
-                        },
-                        onOpenRemoteFromMenu: { item in
-                            openContinueRemote(item, anchor: .zero)
-                        },
-                        onOpenHistory: { openContinueHistory($0) }
-                    )
-                    .placeholderState(personalLoading && !placeholder)
-                    .padding(.top, pose.spotlightToSection)
-                    .zIndex(1)
-                }
-            }
-            if let me, !me.thisWeek.isEmpty {
-                if personalLoading && !placeholder {
-                    ThisWeekGhost(count: me.thisWeek.count)
-                        .padding(.top, hasTopHeroCard ? pose.sectionGap : pose.spotlightToSection)
-                        .zIndex(1)
-                } else {
-                    ThisWeekSection(
-                        items: me.thisWeek,
-                        onOpenCalendar: { onOpenYou(.calendar) }
-                    )
-                    .placeholderState(personalLoading && !placeholder)
-                    .padding(.top, hasTopHeroCard ? pose.sectionGap : pose.spotlightToSection)
-                    .zIndex(1)
-                }
-            }
-        }
-    }
-
-    /// Under the Spotlight the web's gap to the first header (28 on a
-    /// phone, 40 open wide: `spotlightToSection`), the section gap otherwise.
-    private func gap(before index: Int, in sections: [Home.Section], hasTopPersonal: Bool) -> CGFloat {
-        let afterSpotlight = index > 0 && sections[index - 1].kind == .spotlight
-        return (afterSpotlight && !hasTopPersonal) ? pose.spotlightToSection : pose.sectionGap
-    }
-
-    private func openContinueRemote(_ item: HomeMe.ContinueItem, anchor: CGRect) {
+    func openContinueRemote(_ item: HomeMe.ContinueItem, anchor: CGRect) {
         let page = SeriesPage(id: item.seriesId, region: Locale.appRegion, model: model)
         Task { await page.load() }
         let target = SeriesOverlayTarget(page: page, fallbackSeries: stub(for: item), anchorFrame: anchor)
@@ -337,7 +117,7 @@ struct HomeScreen: View {
         overlays.open(.history(SeriesOverlayTarget(page: page, fallbackSeries: series)))
     }
 
-    private func openContinueHistory(_ item: HomeMe.ContinueItem) {
+    func openContinueHistory(_ item: HomeMe.ContinueItem) {
         let region = Locale.appRegion
         let page = SeriesPage(id: item.seriesId, region: region, model: model)
         Task { await page.load() }
@@ -358,7 +138,7 @@ struct HomeScreen: View {
         return stub
     }
 
-    private func load() async {
+    func load() async {
         failed = false
         home = home ?? model.stored(.home)
         async let viewerTask: Void = model.homeViewer.load(model: model)
@@ -373,34 +153,3 @@ struct HomeScreen: View {
         await viewerTask
     }
 }
-
-/// Clips only above the physical top of the screen (`y >= -topInset`) so
-/// Spotlight bleeds edge-to-edge behind the status bar while scrolled-off Home
-/// views never leak above the screen during UIKit's zoom scale-down, and
-/// trailing art/rows bleed freely under Duo's vertical bar.
-private nonisolated struct TopEdgeClip: Shape {
-    let topInset: CGFloat
-
-    func path(in rect: CGRect) -> Path {
-        Path(CGRect(x: -200, y: -topInset, width: rect.width + 400, height: rect.height + topInset + 200))
-    }
-}
-
-#if DEBUG
-/// Debug's start (`LaunchOptions.openSeries`) pushes a series, for
-/// screenshots and snapshots.
-private struct OpenSeriesAtLaunch: ViewModifier {
-    @Environment(\.launchOptions) private var launchOptions
-    @State private var opened: Int?
-
-    func body(content: Content) -> some View {
-        content
-            .navigationDestination(item: $opened) { id in
-                SeriesScreen(id: id)
-            }
-            .task(id: launchOptions) {
-                opened = launchOptions.openSeries
-            }
-    }
-}
-#endif

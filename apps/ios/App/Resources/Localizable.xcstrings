@@ -973,18 +973,6 @@
         }
       }
     },
-    "searchFind": {
-      "comment": "⌘F's name in the hardware keyboard's shortcut list; ⌘K's is Search. Its own name, as two shortcuts named alike register as one.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Find"
-          }
-        }
-      }
-    },
     "searchClear": {
       "comment": "Clears the search field.",
       "extractionState": "manual",

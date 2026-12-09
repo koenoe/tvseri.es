@@ -145,13 +145,12 @@ struct ShellView: View {
         .sensoryFeedback(.selection, trigger: tab)
         .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.55), trigger: search.isOpen) { _, isOpen in isOpen }
         // Hardware keyboard ⌘K / ⌘F toggles Search (`Search-redesign.dc.html`);
-        // titled, so the ⌘ shortcuts overlay names them, and titled apart:
-        // both named Search, only ⌘F answered.
+        // titled, so the ⌘ shortcuts overlay names them.
         .background {
             Group {
                 Button { toggleSearch() } label: { Text(.tabSearch) }
                     .keyboardShortcut("k", modifiers: .command)
-                Button { toggleSearch() } label: { Text(.searchFind) }
+                Button { toggleSearch() } label: { Text(.tabSearch) }
                     .keyboardShortcut("f", modifiers: .command)
             }
             .opacity(0)

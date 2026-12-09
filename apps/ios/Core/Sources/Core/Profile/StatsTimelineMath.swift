@@ -169,12 +169,51 @@ public nonisolated enum StatsTimelineMath {
         return first == last ? first : "\(first) – \(last)"
     }
 
+    /// The weeks the phone scroller shows and whether its ends fade, from its
+    /// offset: what the pinned overlay and VoiceOver's months draw. It
+    /// changes only when a week edge or an end crosses the viewport, so a
+    /// view reading it redraws a few times a sweep, not every scroll frame.
+    public struct PhoneWindow: Sendable, Equatable {
+        /// The first week in view, even partly.
+        public let firstWeek: Int
+        /// The week after the last one in view.
+        public let endWeek: Int
+        /// Scrolled off the start, so the leading edge fades.
+        public let fadesLeading: Bool
+        /// Short of the end, so the trailing edge fades.
+        public let fadesTrailing: Bool
+
+        public init(offsetX: Double, viewportWidth: Double, maxScroll: Double) {
+            firstWeek = Int(floor(offsetX / phoneWeekWidth))
+            endWeek = Int(ceil((offsetX + viewportWidth) / phoneWeekWidth))
+            fadesLeading = offsetX > 1
+            fadesTrailing = offsetX < maxScroll - 1
+        }
+
+        /// The viewport starts at or past `week`'s start: a span ending
+        /// there sits off to the left.
+        public func hasPassed(week: Int) -> Bool {
+            firstWeek >= week
+        }
+
+        /// The viewport ends at or before `week`'s start: a span starting
+        /// there sits off to the right.
+        public func isBefore(week: Int) -> Bool {
+            endWeek <= week
+        }
+    }
+
     /// Full month span in view (`"October to December"` or `"March"`) for VoiceOver announcements.
     public static func monthsInView(fromWeek: Double, toWeek: Double, year: Int) -> String {
         let lastWeek = Int(min(max(fromWeek, ceil(toWeek) - 1), Double(weeksCount - 1)))
         let first = fullMonths[monthOfWeek(Int(floor(fromWeek)), year: year)]
         let last = fullMonths[monthOfWeek(lastWeek, year: year)]
         return first == last ? first : "\(first) to \(last)"
+    }
+
+    /// `monthsInView` for the phone scroller's window.
+    public static func monthsInView(_ window: PhoneWindow, year: Int) -> String {
+        monthsInView(fromWeek: Double(window.firstWeek), toWeek: Double(window.endWeek), year: year)
     }
 
     private static func utcCalendar() -> Calendar {

@@ -1,0 +1,199 @@
+import Foundation
+
+/// One press, worked out before it runs: the writes, the toast's words, the
+/// Undo that puts back exactly what the writes change, and the follow-up the
+/// toast may offer ("Mark the 3 before too", "Use release dates").
+public struct MarkPlan: Sendable, Equatable {
+    public enum FollowUp: Sendable, Equatable {
+        /// "Mark the N before too": the open episodes before the one marked.
+        case beforeToo([Episode.Ref])
+        /// "Use release dates": re-date the episodes the press marked with
+        /// their air days; `what` names them in the toast ("the whole series").
+        case releaseDates([Episode.Ref], what: String)
+
+        public var label: String {
+            switch self {
+            case let .beforeToo(refs): MarkingCopy.beforeTooLabel(count: refs.count)
+            case .releaseDates: MarkingCopy.useReleaseDates
+            }
+        }
+    }
+
+    /// The episodes the plan writes, for the double-tap guard.
+    public let refs: Set<Episode.Ref>
+    public let commands: [SeriesMarkCommand]
+    public let undo: [SeriesMarkCommand]
+    public let message: String
+    public let followUp: FollowUp?
+
+    public init(
+        refs: Set<Episode.Ref>,
+        commands: [SeriesMarkCommand],
+        undo: [SeriesMarkCommand],
+        message: String,
+        followUp: FollowUp? = nil
+    ) {
+        self.refs = refs
+        self.commands = commands
+        self.undo = undo
+        self.message = message
+        self.followUp = followUp
+    }
+
+    /// The same writes from the states as they were (`prior`).
+    public init(
+        prior: [EpisodeState],
+        commands: [SeriesMarkCommand],
+        message: String,
+        followUp: FollowUp? = nil
+    ) {
+        self.init(
+            refs: Set(prior.map(\.ref)),
+            commands: commands,
+            undo: SeriesUndo.commands(restoring: prior, after: commands),
+            message: message,
+            followUp: followUp
+        )
+    }
+
+    // MARK: One episode
+
+    /// The episode toggle every surface shares (wall tile, episode sheet,
+    /// context menu): a watched episode is unmarked; an open or skipped one is
+    /// marked Just now (a mark clears the skip), and an open one with open
+    /// episodes before it in its season offers to mark those too, unless the
+    /// member said never to ask (`neverAskBefore`).
+    public static func toggle(
+        _ episode: EpisodeState,
+        title: String?,
+        openBefore: [Episode.Ref],
+        neverAskBefore: Bool
+    ) -> MarkPlan {
+        let what = MarkingCopy.episodeLabel(episode.ref, title: title)
+        if episode.mark.isWatched {
+            return MarkPlan(
+                prior: [episode],
+                commands: [.unmarkEpisodes([episode.ref])],
+                message: MarkingCopy.unmarkedMessage(what)
+            )
+        }
+        let asks = episode.mark != .skipped && !neverAskBefore && !openBefore.isEmpty
+        return MarkPlan(
+            prior: [episode],
+            commands: [.markEpisodes([.init(ref: episode.ref, when: .now)])],
+            message: MarkingCopy.markedMessage(what: what, when: "Just now"),
+            followUp: asks ? .beforeToo(openBefore) : nil
+        )
+    }
+
+    /// "Mark the N before too": marks `refs` (open) Just now; Undo unmarks them.
+    public static func beforeToo(_ refs: [Episode.Ref]) -> MarkPlan {
+        MarkPlan(
+            prior: refs.map(EpisodeState.open),
+            commands: [.markEpisodes(refs.map { .init(ref: $0, when: .now) })],
+            message: MarkingCopy.markedMessage(what: MarkingCopy.beforeWhat(count: refs.count), when: "Just now")
+        )
+    }
+
+    /// Dates (or marks) one episode with `when`; Undo puts its old record back.
+    public static func date(_ episode: EpisodeState, title: String?, when: MarkWhen, now: Date = .now) -> MarkPlan {
+        MarkPlan(
+            prior: [episode],
+            commands: [.markEpisodes([.init(ref: episode.ref, when: when)])],
+            message: MarkingCopy.markedMessage(what: MarkingCopy.episodeLabel(episode.ref, title: title), when: when.label(now: now))
+        )
+    }
+
+    /// Skips an episode (unmarking it first when watched), or unskips a skipped one.
+    public static func toggleSkip(_ episode: EpisodeState, title: String?) -> MarkPlan {
+        let what = MarkingCopy.episodeLabel(episode.ref, title: title)
+        if episode.mark == .skipped {
+            return MarkPlan(
+                prior: [episode],
+                commands: [.prefs(.init(unskip: [episode.ref.code]))],
+                message: MarkingCopy.unskippedMessage(what)
+            )
+        }
+        let unmark: [SeriesMarkCommand] = episode.mark.isWatched ? [.unmarkEpisodes([episode.ref])] : []
+        return MarkPlan(
+            prior: [episode],
+            commands: unmark + [.prefs(.init(skip: [episode.ref.code]))],
+            message: MarkingCopy.skippedMessage(what)
+        )
+    }
+
+    // MARK: Many episodes
+
+    /// "Use release dates" after a mark: re-dates only the episodes that
+    /// press marked (`prior`: their states now), each with its air day.
+    public static func releaseDates(_ prior: [EpisodeState], what: String, timeZone: TimeZone = .current) -> MarkPlan {
+        let watched = prior.filter { $0.mark.isWatched }
+        return MarkPlan(
+            prior: watched,
+            commands: [.markEpisodes(watched.map { .init(ref: $0.ref, when: .localRelease(timeZone: timeZone)) })],
+            message: MarkingCopy.markedMessage(what: what, when: "Release dates")
+        )
+    }
+}
+
+/// A press that may have nothing to do: `blocked` says why in a toast.
+public enum MarkPlanOutcome: Sendable, Equatable {
+    case run(MarkPlan)
+    case blocked(message: String)
+    /// Nothing aired in the scope: the press does nothing, silently.
+    case nothing
+}
+
+extension SeriesHistory {
+    /// The whole series (`season == nil`, regular seasons) or one season, as
+    /// the web's `toggleScope`: marks everything open with `when`, skipped
+    /// left skipped; with nothing open and something watched, unmarks it all.
+    /// Undo touches only what the press changed, so a mark's Undo keeps what
+    /// was watched before it and an unmark's Undo restores each record as it
+    /// was. `toggles: false` only marks (the web's `markSeen` and "Finished it
+    /// all"): a finished series is left as it is and says so.
+    public func scopePlan(season: Int?, when: ScopeMarkWhen = .now, toggles: Bool = true, now: Date = .now) -> MarkPlanOutcome {
+        let what = season.map { "Season \($0)" } ?? MarkingCopy.wholeShow
+        let groups = seasons.filter { group in season.map { group.seasonNumber == $0 } ?? (group.seasonNumber > 0) }
+        let prior = groups.flatMap { group in group.episodes.map { $0.state(season: group.seasonNumber, now: now) } }
+        let open = prior.filter { $0.mark.isOpen }
+        let watched = prior.filter { $0.mark.isWatched }
+        if open.isEmpty {
+            if !watched.isEmpty, !toggles {
+                return .blocked(message: MarkingCopy.seenMessage)
+            }
+            if !watched.isEmpty {
+                return .run(MarkPlan(
+                    prior: watched,
+                    commands: [.unmarkScope(seasonNumber: season)],
+                    message: MarkingCopy.unmarkedMessage(what)
+                ))
+            }
+            return prior.contains { $0.mark == .skipped }
+                ? .blocked(message: MarkingCopy.allSkippedMessage(season: season.map { "Season \($0)" }))
+                : .nothing
+        }
+        let whenText: String
+        let offersRelease: Bool
+        switch when {
+        case .now:
+            whenText = "Just now"
+            offersRelease = true
+        case .unknown:
+            whenText = "Don’t remember"
+            offersRelease = true
+        case let .date(ms):
+            whenText = RelativeDate.when(Date(timeIntervalSince1970: Double(ms) / 1000), now: now, capital: true)
+            offersRelease = false
+        }
+        let refs = open.map(\.ref)
+        return .run(MarkPlan(
+            prior: open,
+            commands: [.markScope(seasonNumber: season, when: when)],
+            message: MarkingCopy.markedMessage(what: what, when: whenText),
+            followUp: MarkingCopy.offersReleaseDates(refsCount: refs.count, isNowOrUnknown: offersRelease)
+                ? .releaseDates(refs, what: what)
+                : nil
+        ))
+    }
+}

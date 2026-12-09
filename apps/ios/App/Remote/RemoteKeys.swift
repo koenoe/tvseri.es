@@ -358,13 +358,7 @@ struct RemoteKeys: View {
                         onClose?()
                     }
                     if let message {
-                        if let undo {
-                            toast?.show(message, undoLabel: "Undo") {
-                                _ = try? await page.apply(undo)
-                            }
-                        } else {
-                            toast?.show(message)
-                        }
+                        page.showUndoable(message, undo: undo.map { [$0] } ?? [], toast: toast)
                     }
                 } catch {
                     toast?.show(MarkingCopy.errorMessage, isError: true)

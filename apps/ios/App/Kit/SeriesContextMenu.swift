@@ -358,10 +358,7 @@ struct SeriesMenuKeys: View {
                         }
                     } else {
                         Button {
-                            runAction(
-                                seriesID: seriesID,
-                                .toggleWholeSeries(allWatched: false, title: MarkingCopy.wholeShow, allSkipped: false)
-                            )
+                            runAction(seriesID: seriesID, .markUnstartedSeries)
                         } label: {
                             Label {
                                 Text("Mark whole series watched")
@@ -460,14 +457,18 @@ struct SeriesMenuKeys: View {
                     if let message {
                         if let undo {
                             toast?.show(message, undoLabel: "Undo") {
-                                _ = try? await model.applyMutation(seriesID, command: undo)
+                                do {
+                                    _ = try await model.applyMutation(seriesID, command: undo)
+                                } catch {
+                                    toast?.show(MarkingCopy.errorMessage, isError: true)
+                                }
                             }
                         } else {
                             toast?.show(message)
                         }
                     }
                 } catch {
-                    toast?.show(MarkingCopy.errorMessage)
+                    toast?.show(MarkingCopy.errorMessage, isError: true)
                 }
             }
         }

@@ -29,6 +29,9 @@ public final class SeriesPage {
     public private(set) var history: SeriesHistory?
     /// True while a marking write is in flight.
     public private(set) var marking = false
+    /// Episodes a press is writing now: a second press on any of them waits
+    /// its turn instead of racing the first (`run(_:)`).
+    public private(set) var savingEpisodes: Set<Episode.Ref> = []
     /// Bumped whenever a mark changes server state so open Episode sheets can revalidate.
     public private(set) var revision = 0
     public private(set) var failure: Failure?
@@ -51,6 +54,8 @@ public final class SeriesPage {
     /// Monotonic sequence bumped per `apply(_:)` so an earlier failure never rolls
     /// back state written by a newer overlapping mutation.
     @ObservationIgnored private var mutationSequence: UInt64 = 0
+    /// The reload after another surface's committed write (tests await it).
+    @ObservationIgnored var externalRefresh: Task<Void, Never>?
     /// Optimistic snapshot for an external mutation in flight.
     @ObservationIgnored private var externalSnapshots: [UUID: (me: SeriesMe?, seasons: [Int: Season], history: SeriesHistory?)] = [:]
 
@@ -247,11 +252,7 @@ public final class SeriesPage {
                 seasons = seasons.filter { $0.key == first }
                 await select(season: first, revalidate: true)
             }
-            if history != nil, model.phase == .signedIn {
-                if let reloadedHistory = try? await model.load(.seriesHistory(id)), model.phase == .signedIn {
-                    history = reloadedHistory
-                }
-            }
+            await reloadShownHistory()
             return updated
         } catch {
             if mutationSequence == seq, model.phase == .signedIn {
@@ -261,6 +262,40 @@ public final class SeriesPage {
             }
             throw error
         }
+    }
+
+    /// Runs `commands` in order. A failure after an earlier one saved says
+    /// so (`savedSome`), so the toast can tell a partial save from none.
+    @discardableResult
+    public func applyAll(_ commands: [SeriesMarkCommand]) async throws(MarkingFailure) -> SeriesMe? {
+        var latest: SeriesMe?
+        for command in commands {
+            do {
+                latest = try await apply(command)
+            } catch {
+                throw MarkingFailure(error: error, savedSome: latest != nil)
+            }
+        }
+        return latest
+    }
+
+    /// Runs a press's writes. Returns false, writing nothing, while another
+    /// press is still writing any of its episodes (a double tap).
+    @discardableResult
+    public func run(_ plan: MarkPlan) async throws(MarkingFailure) -> Bool {
+        guard savingEpisodes.isDisjoint(with: plan.refs) else { return false }
+        savingEpisodes.formUnion(plan.refs)
+        defer { savingEpisodes.subtract(plan.refs) }
+        try await applyAll(plan.commands)
+        return true
+    }
+
+    /// Reloads the history when a sheet shows it. A failed reload keeps the
+    /// one already shown: wiping it would empty an open Watch history.
+    func reloadShownHistory() async {
+        guard history != nil, model.phase == .signedIn else { return }
+        guard let reloaded = try? await model.load(.seriesHistory(id)), model.phase == .signedIn else { return }
+        history = reloaded
     }
 
     private func newlyWatchedCount(
@@ -318,11 +353,9 @@ public final class SeriesPage {
             let shouldFollow = !userPickedSeason || selectedSeason == nil || selectedSeason == previousRecommended
             let targetSeason = shouldFollow ? updated.season : (selectedSeason ?? updated.season)
             seasons = seasons.filter { $0.key == targetSeason }
-            Task {
+            externalRefresh = Task {
                 await select(season: targetSeason, revalidate: true)
-                if history != nil {
-                    history = try? await model.load(.seriesHistory(id))
-                }
+                await reloadShownHistory()
             }
         case .reverted:
             if let prior = externalSnapshots.removeValue(forKey: mutation.id) {
@@ -375,6 +408,12 @@ public final class SeriesPage {
         return freshHistory
     }
 
+    /// The history fresh from the server for a press to plan its Undo from,
+    /// without showing it (a shown one is reloaded after every write).
+    public func freshHistory() async throws(LoadError) -> SeriesHistory {
+        try await model.load(.seriesHistory(id))
+    }
+
     private func loadSeriesResult() async -> Result<Series, LoadError> {
         do { return .success(try await model.load(.series(id, region: region))) }
         catch { return .failure(error) }
@@ -419,5 +458,22 @@ public final class SeriesPage {
         } catch {
             if seasons[number] == nil { failedSeasons.insert(number) }
         }
+    }
+}
+
+/// Why a press's writes didn't all land.
+public struct MarkingFailure: Error, Sendable, Equatable {
+    public let error: LoadError
+    /// True when an earlier write of the same press saved before this one failed.
+    public let savedSome: Bool
+
+    public init(error: LoadError, savedSome: Bool) {
+        self.error = error
+        self.savedSome = savedSome
+    }
+
+    /// The toast's words: the web's (`copy.ts`) partial or whole failure.
+    public var message: String {
+        savedSome ? MarkingCopy.partialMessage : MarkingCopy.errorMessage
     }
 }

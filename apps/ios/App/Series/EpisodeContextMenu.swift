@@ -40,7 +40,7 @@ private struct EpisodeTileContextMenu: ViewModifier {
                     switch episode.mark {
                     case .open, .next, .unknown:
                         Button("Mark \(episode.code) watched", systemImage: "eye") {
-                            markWatched(actions: actions)
+                            toggle(actions: actions)
                         }
                         Button("Mark up to \(episode.code)", systemImage: "text.line.first.and.arrowtriangle.forward") {
                             actions.onOpenUpTo(episode.ref)
@@ -49,27 +49,27 @@ private struct EpisodeTileContextMenu: ViewModifier {
                             actions.onOpenEpisode(episode.ref, true)
                         }
                         Button("Skip episode", systemImage: "forward.end") {
-                            skipEpisode(actions: actions, wasWatched: false)
+                            toggleSkip(actions: actions)
                         }
                     case .watched, .undated:
                         Button("Unmark \(episode.code)", systemImage: "eye.slash", role: .destructive) {
-                            unmarkWatched(actions: actions)
+                            toggle(actions: actions)
                         }
                         Button("Change date…", systemImage: "calendar") {
                             actions.onOpenEpisode(episode.ref, true)
                         }
                         Button("Skip episode", systemImage: "forward.end") {
-                            skipEpisode(actions: actions, wasWatched: true)
+                            toggleSkip(actions: actions)
                         }
                         Button("See full history", systemImage: "clock.arrow.circlepath") {
                             actions.onOpenHistory(episode.seasonNumber)
                         }
                     case .skipped:
                         Button("Mark \(episode.code) watched", systemImage: "eye") {
-                            markFromSkipped(actions: actions)
+                            toggle(actions: actions)
                         }
                         Button("Unskip episode", systemImage: "arrow.uturn.backward") {
-                            unskipEpisode(actions: actions)
+                            toggleSkip(actions: actions)
                         }
                     case .unaired:
                         EmptyView()
@@ -80,115 +80,21 @@ private struct EpisodeTileContextMenu: ViewModifier {
         }
     }
 
-    private func markWatched(actions: EpisodeMenuActions) {
-        let what = MarkingCopy.episodeLabel(episode.ref, title: episode.title)
-        let earlier = actions.page.me?.neverAskBefore != true
-            ? actions.page.seasons[episode.seasonNumber]?.openEpisodes(before: episode.episodeNumber) ?? []
-            : []
-        Task {
-            do {
-                _ = try await actions.page.apply(.markEpisodes([.init(ref: episode.ref, when: .now)]))
-                let message = MarkingCopy.markedMessage(what: what, when: "Just now")
-                if !earlier.isEmpty {
-                    let count = earlier.count
-                    actions.toast.show(
-                        message,
-                        undoLabel: "Undo",
-                        undo: { _ = try? await actions.page.apply(.unmarkEpisodes([episode.ref])) },
-                        extraLabel: MarkingCopy.beforeTooLabel(count: count),
-                        extra: {
-                            let items = earlier.map { SeriesMarkCommand.EpisodeMarkItem(ref: $0, when: .now) }
-                            do {
-                                _ = try await actions.page.apply(.markEpisodes(items))
-                                actions.toast.show(
-                                    MarkingCopy.markedMessage(what: MarkingCopy.beforeWhat(count: count), when: "Just now"),
-                                    undoLabel: "Undo"
-                                ) {
-                                    _ = try? await actions.page.apply(.unmarkEpisodes(earlier))
-                                }
-                            } catch {
-                                actions.toast.show(MarkingCopy.errorMessage)
-                            }
-                        }
-                    )
-                } else {
-                    actions.toast.show(message, undoLabel: "Undo") {
-                        _ = try? await actions.page.apply(.unmarkEpisodes([episode.ref]))
-                    }
-                }
-            } catch {
-                actions.toast.show(MarkingCopy.errorMessage)
-            }
-        }
+    /// Mark, Unmark and Mark from skipped: the one episode toggle every surface shares.
+    private func toggle(actions: EpisodeMenuActions) {
+        let page = actions.page
+        let plan = MarkPlan.toggle(
+            episode.state(),
+            title: episode.title,
+            openBefore: page.seasons[episode.seasonNumber]?.openEpisodes(before: episode.episodeNumber) ?? [],
+            neverAskBefore: page.me?.neverAskBefore == true
+        )
+        Task { await page.press(plan, toast: actions.toast) }
     }
 
-    private func unmarkWatched(actions: EpisodeMenuActions) {
-        let priorWhen = episode.previousWhen
-        let what = MarkingCopy.episodeLabel(episode.ref, title: episode.title)
-        Task {
-            do {
-                _ = try await actions.page.apply(.unmarkEpisodes([episode.ref]))
-                actions.toast.show(MarkingCopy.unmarkedMessage(what), undoLabel: "Undo") {
-                    _ = try? await actions.page.apply(.markEpisodes([.init(ref: episode.ref, when: priorWhen)]))
-                }
-            } catch {
-                actions.toast.show(MarkingCopy.errorMessage)
-            }
-        }
-    }
-
-    private func markFromSkipped(actions: EpisodeMenuActions) {
-        let what = MarkingCopy.episodeLabel(episode.ref, title: episode.title)
-        let code = episode.code
-        Task {
-            do {
-                _ = try await actions.page.apply(.prefs(.init(unskip: [code])))
-                _ = try await actions.page.apply(.markEpisodes([.init(ref: episode.ref, when: .now)]))
-                actions.toast.show(MarkingCopy.markedMessage(what: what, when: "Just now"), undoLabel: "Undo") {
-                    _ = try? await actions.page.apply(.unmarkEpisodes([episode.ref]))
-                    _ = try? await actions.page.apply(.prefs(.init(skip: [code])))
-                }
-            } catch {
-                actions.toast.show(MarkingCopy.errorMessage)
-            }
-        }
-    }
-
-    private func skipEpisode(actions: EpisodeMenuActions, wasWatched: Bool) {
-        let priorWhen = episode.previousWhen
-        let what = MarkingCopy.episodeLabel(episode.ref, title: episode.title)
-        let code = episode.code
-        Task {
-            do {
-                if wasWatched {
-                    _ = try await actions.page.apply(.unmarkEpisodes([episode.ref]))
-                }
-                _ = try await actions.page.apply(.prefs(.init(skip: [code])))
-                actions.toast.show(MarkingCopy.skippedMessage(what), undoLabel: "Undo") {
-                    _ = try? await actions.page.apply(.prefs(.init(unskip: [code])))
-                    if wasWatched {
-                        _ = try? await actions.page.apply(.markEpisodes([.init(ref: episode.ref, when: priorWhen)]))
-                    }
-                }
-            } catch {
-                actions.toast.show(MarkingCopy.errorMessage)
-            }
-        }
-    }
-
-    private func unskipEpisode(actions: EpisodeMenuActions) {
-        let what = MarkingCopy.episodeLabel(episode.ref, title: episode.title)
-        let code = episode.code
-        Task {
-            do {
-                _ = try await actions.page.apply(.prefs(.init(unskip: [code])))
-                actions.toast.show(MarkingCopy.unskippedMessage(what), undoLabel: "Undo") {
-                    _ = try? await actions.page.apply(.prefs(.init(skip: [code])))
-                }
-            } catch {
-                actions.toast.show(MarkingCopy.errorMessage)
-            }
-        }
+    private func toggleSkip(actions: EpisodeMenuActions) {
+        let plan = MarkPlan.toggleSkip(episode.state(), title: episode.title)
+        Task { await actions.page.press(plan, toast: actions.toast) }
     }
 }
 

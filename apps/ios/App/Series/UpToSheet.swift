@@ -397,37 +397,25 @@ struct UpToPanelBody: View {
     }
 
     private func save(plan: UpToPlan) async {
-        guard !plan.isEmpty else { return }
+        guard !plan.isEmpty, let history else { return }
         saving = true
         defer { saving = false }
         let when = whenKind.markWhen
-        let priorUnmarked = history?.restoreItems(for: plan.unmark) ?? []
-        do {
-            if !plan.mark.isEmpty {
-                let items = plan.mark.map { SeriesMarkCommand.EpisodeMarkItem(ref: $0, when: when) }
-                _ = try await page.apply(.markEpisodes(items))
-            }
-            if !plan.unmark.isEmpty {
-                _ = try await page.apply(.unmarkEpisodes(plan.unmark))
-            }
-            savedTick += 1
-            onClose()
-            let markedRefs = plan.mark
-            let unmarkedRefs = plan.unmark
-            toast.show(plan.savedMessage(), undoLabel: "Undo") {
-                if !markedRefs.isEmpty {
-                    _ = try? await page.apply(.unmarkEpisodes(markedRefs))
-                }
-                if !unmarkedRefs.isEmpty {
-                    let restore = priorUnmarked.isEmpty
-                        ? unmarkedRefs.map { SeriesMarkCommand.EpisodeMarkItem(ref: $0, when: .now) }
-                        : priorUnmarked
-                    _ = try? await page.apply(.markEpisodes(restore))
-                }
-            }
-        } catch {
-            toast.show(MarkingCopy.errorMessage)
+        var commands: [SeriesMarkCommand] = []
+        if !plan.mark.isEmpty {
+            commands.append(.markEpisodes(plan.mark.map { .init(ref: $0, when: when) }))
         }
+        if !plan.unmark.isEmpty {
+            commands.append(.unmarkEpisodes(plan.unmark))
+        }
+        let press = MarkPlan(
+            prior: history.states(of: plan.mark + plan.unmark),
+            commands: commands,
+            message: plan.savedMessage()
+        )
+        guard await page.press(press, toast: toast) else { return }
+        savedTick += 1
+        onClose()
     }
 
     private func loadHistory() async {

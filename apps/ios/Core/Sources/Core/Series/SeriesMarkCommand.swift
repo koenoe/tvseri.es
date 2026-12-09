@@ -1,15 +1,32 @@
 import Foundation
 
-/// When an episode or scope was watched (mirrors `MarkWhenSchema` on the server).
-public enum MarkWhen: Sendable, Equatable, Encodable {
+/// When an episode or scope was watched (mirrors `MarkWhenSchema` on the
+/// server), or `restore`: Undo putting a record back as it was
+/// (`RestoreWhenSchema`).
+public enum MarkWhen: Sendable, Hashable, Encodable {
     case now
     case date(Int64)
     case unknown
     case release(tzOffsetMinutes: Int)
+    case restore(RestoreWhen)
 
     /// Local timezone offset matching JS `Date#getTimezoneOffset()` (UTC minus local, in minutes).
     public static func localRelease(timeZone: TimeZone = .current) -> MarkWhen {
         .release(tzOffsetMinutes: -(timeZone.secondsFromGMT() / 60))
+    }
+
+    /// The toast's "when": "Just now", "Don’t remember", "Release dates", "Yesterday".
+    public func label(now: Date = .now) -> String {
+        switch self {
+        case .now: "Just now"
+        case .unknown: "Don’t remember"
+        case .release: "Release dates"
+        case let .date(ms): RelativeDate.when(Date(timeIntervalSince1970: Double(ms) / 1000), now: now, capital: true)
+        case let .restore(record):
+            record.dateUnknown
+                ? "Don’t remember"
+                : RelativeDate.when(Date(timeIntervalSince1970: Double(record.watchedAt) / 1000), now: now, capital: true)
+        }
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -31,7 +48,46 @@ public enum MarkWhen: Sendable, Equatable, Encodable {
         case let .release(offset):
             try container.encode("release", forKey: .kind)
             try container.encode(offset, forKey: .tzOffsetMinutes)
+        case let .restore(record):
+            try record.encode(to: encoder)
         }
+    }
+}
+
+/// A watch record as it was, for Undo (`RestoreWhenSchema`): the server writes
+/// it back with its own date and where it came from, never as new watching.
+/// The app's answers carry no import id or provider, so those can't return.
+public struct RestoreWhen: Sendable, Hashable, Encodable {
+    /// The server's cap on a stored runtime (`MAX_EPISODE_RUNTIME`).
+    static let maxRuntime = 1440
+
+    public var watchedAt: Int64
+    public var dateUnknown: Bool
+    /// The `WatchSource` wire value ("netflix-sync", "plex", "csv"); nil when
+    /// marked here or unnamed.
+    public var source: String?
+    /// The record's minutes, so an episode TMDB no longer lists comes back with them.
+    public var runtime: Int?
+
+    public init(watchedAt: Int64, dateUnknown: Bool = false, source: String? = nil, runtime: Int? = nil) {
+        self.watchedAt = watchedAt
+        self.dateUnknown = dateUnknown
+        self.source = source
+        self.runtime = runtime
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case dateUnknown, kind, runtime, source, watchedAt
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode("restore", forKey: .kind)
+        try c.encode(watchedAt, forKey: .watchedAt)
+        // `dateUnknown` is `literal(true)` on the server: never send false.
+        if dateUnknown { try c.encode(true, forKey: .dateUnknown) }
+        if let source { try c.encode(source, forKey: .source) }
+        if let runtime, runtime > 0 { try c.encode(min(runtime, Self.maxRuntime), forKey: .runtime) }
     }
 }
 

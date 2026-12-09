@@ -51,10 +51,4 @@ public struct EpisodeTile: Decodable, Sendable, Equatable, Identifiable {
         guard let index = code.firstIndex(of: "E") else { return code }
         return String(code[index...])
     }
-
-    /// Previous `MarkWhen` to restore on undo after unmarking this tile.
-    public var previousWhen: MarkWhen {
-        if mark == .undated { return .unknown }
-        return record?.previousWhen ?? .now
-    }
 }

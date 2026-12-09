@@ -12,10 +12,16 @@ public enum SeriesActionPlan: Sendable, Equatable {
 /// High-level user intents shared by `SeriesScreen`, `RemoteKeys`,
 /// `SeriesContextMenu`, `EpisodeSheet`, and `WatchlistCapsule` so guards,
 /// `PrefsPatch` shapes, undo commands, and wording live in one deep `Core` module.
+/// Presses that change episodes plan from the episodes' states (`MarkPlan`,
+/// `SeriesHistory.scopePlan`), so their Undo touches only what they changed.
 public enum SeriesAction: Sendable, Equatable {
     case toggleFavourite(currentlyOn: Bool, quiet: Bool = true)
     case toggleWatchlist(currentlyOn: Bool, started: Bool, allWatched: Bool = false, quiet: Bool = true)
-    case toggleWholeSeries(allWatched: Bool, title: String, allSkipped: Bool = false)
+    /// "Mark whole series watched" on a series with nothing watched yet (the
+    /// series context menu): Undo's unmark-scope removes exactly what it
+    /// added, since nothing else was watched. A started series plans from its
+    /// history instead (`SeriesHistory.scopePlan`).
+    case markUnstartedSeries
     case markNext(nextEpisode: Episode.Ref?, nextMeta: String?)
     case toggleWaitToBinge(wait: SeriesMe.Remote.WaitKey, title: String = "")
     case toggleSnooze(latched: Bool, previousUntil: Int64?, wasWaitingSeason: Int? = nil, title: String = "", now: Date = .now)
@@ -45,20 +51,10 @@ public enum SeriesAction: Sendable, Equatable {
                 undo: .setInList(list: .watchlist, value: currentlyOn)
             )
 
-        case let .toggleWholeSeries(allWatched, _, allSkipped):
-            if allSkipped {
-                return .blocked(message: "Everything aired is skipped")
-            }
-            if allWatched {
-                return .run(
-                    command: .unmarkScope(seasonNumber: nil),
-                    message: "The whole series unmarked",
-                    undo: .markScope(seasonNumber: nil, when: .now)
-                )
-            }
+        case .markUnstartedSeries:
             return .run(
                 command: .markScope(seasonNumber: nil, when: .now),
-                message: "Marked the whole series · Just now",
+                message: MarkingCopy.markedMessage(what: MarkingCopy.wholeShow, when: "Just now"),
                 undo: .unmarkScope(seasonNumber: nil)
             )
 
@@ -152,6 +148,11 @@ public enum SeriesMutations {
             return (.watched, WatchRecord(text: "Watched on release day"))
         case .unknown:
             return (.undated, WatchRecord(text: "Watched · don’t remember when"))
+        case let .restore(record):
+            // Where it came from shows again once the server answers.
+            return record.dateUnknown
+                ? (.undated, WatchRecord(text: "Watched · don’t remember when"))
+                : (.watched, WatchRecord(at: Double(record.watchedAt), text: "Watched {when}"))
         }
     }
 
@@ -266,26 +267,31 @@ public enum SeriesMutations {
     ) {
         switch command {
         case let .markEpisodes(items):
-            let refs = Set(items.map { Episode.Ref(seasonNumber: $0.seasonNumber, episodeNumber: $0.episodeNumber) })
-            let firstWhen = items.first?.when ?? .now
-            let next = optimisticRecord(for: firstWhen, now: now)
-            season.setMark(next.mark, for: refs, record: next.record, updateRecord: true, ownsNextUp: ownsNextUp)
+            // Each item keeps its own date: an Undo restores many records at once.
+            let byWhen = Dictionary(grouping: items, by: \.when)
+            for (when, group) in byWhen {
+                let refs = Set(group.map { Episode.Ref(seasonNumber: $0.seasonNumber, episodeNumber: $0.episodeNumber) })
+                let next = optimisticRecord(for: when, now: now)
+                season.setMark(next.mark, for: refs, record: next.record, updateRecord: true, ownsNextUp: ownsNextUp)
+            }
 
         case let .unmarkEpisodes(refs):
             season.setMark(.open, for: Set(refs), record: nil, updateRecord: true, ownsNextUp: ownsNextUp)
 
         case let .markScope(seasonNumber, when):
-            guard seasonNumber == nil || seasonNumber == season.number else { return }
+            guard seasonNumber.map({ $0 == season.number }) ?? (season.number > 0) else { return }
             let markWhen: MarkWhen = switch when {
             case .now: .now
             case .unknown: .unknown
             case let .date(ms): .date(ms)
             }
             let next = optimisticRecord(for: markWhen, now: now)
-            season.setMarkForAllAired(next.mark, record: next.record, updateRecord: true, ownsNextUp: ownsNextUp)
+            // The API adds only what is open: watched episodes keep their dates.
+            let open = Set(season.line.filter(\.mark.isOpen).map { Episode.Ref(seasonNumber: season.number, episodeNumber: $0.episodeNumber) })
+            season.setMark(next.mark, for: open, record: next.record, updateRecord: true, ownsNextUp: ownsNextUp)
 
         case let .unmarkScope(seasonNumber):
-            guard seasonNumber == nil || seasonNumber == season.number else { return }
+            guard seasonNumber.map({ $0 == season.number }) ?? (season.number > 0) else { return }
             season.setMarkForAllAired(.open, record: nil, updateRecord: true, ownsNextUp: ownsNextUp)
 
         case .markNext:
@@ -333,6 +339,10 @@ public enum SeriesMutations {
                     ep.mark = .watched
                     ep.dateUnknown = false
                     ep.watchedAt = ms
+                case let .restore(record):
+                    ep.mark = record.dateUnknown ? .undated : .watched
+                    ep.dateUnknown = record.dateUnknown
+                    ep.watchedAt = record.dateUnknown ? nil : record.watchedAt
                 case .now, .release:
                     ep.mark = .watched
                     ep.dateUnknown = false
@@ -358,7 +368,8 @@ public enum SeriesMutations {
             case let .date(ms): ms
             }
             mutateHistory(&history) { sNum, ep in
-                guard (seasonNumber == nil || seasonNumber == sNum), ep.isAired, ep.mark != .skipped else { return }
+                // Only what is open: watched keeps its date, skipped stays skipped.
+                guard seasonNumber.map({ $0 == sNum }) ?? (sNum > 0), ep.isOpen else { return }
                 ep.mark = undated ? .undated : .watched
                 ep.dateUnknown = undated
                 ep.watchedAt = stamped
@@ -366,7 +377,7 @@ public enum SeriesMutations {
 
         case let .unmarkScope(seasonNumber):
             mutateHistory(&history) { sNum, ep in
-                guard (seasonNumber == nil || seasonNumber == sNum), ep.isAired, ep.mark != .skipped else { return }
+                guard seasonNumber.map({ $0 == sNum }) ?? (sNum > 0), ep.isWatched else { return }
                 ep.mark = .open
                 ep.dateUnknown = false
                 ep.watchedAt = nil

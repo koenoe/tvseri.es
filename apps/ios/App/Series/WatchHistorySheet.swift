@@ -980,9 +980,15 @@ struct WatchHistorySheet: View {
                 Button("Never for this series") {
                     beforeAskTarget = nil
                     Task {
-                        _ = try? await page.apply(.prefs(.init(neverAskBefore: true)))
-                        toast.show(MarkingCopy.neverAskMessage(title: resolvedSeries.title), undoLabel: "Undo") {
-                            _ = try? await page.apply(.prefs(.init(neverAskBefore: false)))
+                        do {
+                            try await page.apply(.prefs(.init(neverAskBefore: true)))
+                            page.showUndoable(
+                                MarkingCopy.neverAskMessage(title: resolvedSeries.title),
+                                undo: [.prefs(.init(neverAskBefore: false))],
+                                toast: toast
+                            )
+                        } catch {
+                            toast.show(MarkingCopy.errorMessage, isError: true)
                         }
                     }
                 }
@@ -1001,14 +1007,11 @@ struct WatchHistorySheet: View {
 
     private func markBeforeEpisodes(_ refs: [Episode.Ref], when: MarkWhen) {
         let word = refs.count == 1 ? "episode" : "episodes"
-        let items = refs.map { SeriesMarkCommand.EpisodeMarkItem(ref: $0, when: when) }
-        runBusyCodes(
-            Set(refs.map(\.code)),
-            command: .markEpisodes(items),
-            toastMessage: "Marked \(refs.count) earlier \(word) watched",
-            undo: .unmarkEpisodes(refs),
-            failureMessage: MarkingCopy.errorMessage
-        )
+        pressChips(refs, plan: MarkPlan(
+            prior: prior(refs),
+            commands: [.markEpisodes(refs.map { .init(ref: $0, when: when) })],
+            message: "Marked \(refs.count) earlier \(word) watched"
+        ))
     }
 
     /// Inline `DetailLine.tsx` (`bg-black/20`, `rounded-14`): shown under the
@@ -1130,107 +1133,54 @@ struct WatchHistorySheet: View {
 
     // MARK: - Actions
 
-    private func runBusyCodes(
-        _ codes: Set<String>,
-        commands: [SeriesMarkCommand],
-        toastMessage: String? = nil,
-        undo: [SeriesMarkCommand] = [],
-        failureMessage: String
-    ) {
+    /// The states of `refs` as the sheet shows them, for a press's Undo.
+    private func prior(_ refs: [Episode.Ref]) -> [EpisodeState] {
+        history?.states(of: refs) ?? []
+    }
+
+    /// Runs a press on some chips, keeping them busy until it lands.
+    private func pressChips(_ refs: [Episode.Ref], plan: MarkPlan) {
+        let codes = Set(refs.map(\.code))
         busyCodes.formUnion(codes)
         hapticTick += 1
         Task {
             defer { busyCodes.subtract(codes) }
-            do {
-                _ = try await page.applyAll(commands)
-                if let toastMessage {
-                    if !undo.isEmpty {
-                        toast.show(toastMessage, undoLabel: "Undo") {
-                            _ = try? await page.applyAll(undo)
-                        }
-                    } else {
-                        toast.show(toastMessage)
-                    }
-                }
-            } catch {
-                toast.show(failureMessage)
-            }
+            await page.press(plan, toast: toast)
         }
     }
 
-    private func runBusyCodes(
-        _ codes: Set<String>,
-        command: SeriesMarkCommand,
-        toastMessage: String? = nil,
-        undo: SeriesMarkCommand? = nil,
-        failureMessage: String
-    ) {
-        runBusyCodes(
-            codes,
-            commands: [command],
-            toastMessage: toastMessage,
-            undo: undo.map { [$0] } ?? [],
-            failureMessage: failureMessage
-        )
-    }
-
-    private func runScopeMutation(
-        command: SeriesMarkCommand,
-        toastMessage: String,
-        undo: [SeriesMarkCommand],
-        failureMessage: String
-    ) {
-        busyScope = true
-        hapticTick += 1
-        Task {
-            defer { busyScope = false }
-            do {
-                _ = try await page.apply(command)
-                if !undo.isEmpty {
-                    toast.show(toastMessage, undoLabel: "Undo") {
-                        _ = try? await page.applyAll(undo)
-                    }
-                } else {
-                    toast.show(toastMessage)
-                }
-            } catch {
-                toast.show(failureMessage, isError: true)
+    /// Runs a press on a whole season or the series, the scope buttons busy until it lands.
+    private func pressScope(_ outcome: MarkPlanOutcome) {
+        switch outcome {
+        case let .run(plan):
+            busyScope = true
+            hapticTick += 1
+            Task {
+                defer { busyScope = false }
+                await page.press(plan, toast: toast)
             }
+        case let .blocked(message):
+            toast.show(message)
+        case .nothing:
+            break
         }
     }
 
     private func handlePaintCommit(_ commit: ChipPaintCommit, season: Int) {
-        let currentSeasonEpisodes = history?.seasons.first(where: { $0.seasonNumber == season })?.episodes ?? []
         switch commit {
         case let .paint(refs, direction, _):
-            let codes = Set(refs.map(\.code))
-            let items = refs.map { SeriesMarkCommand.EpisodeMarkItem(ref: $0, when: .now) }
-            if direction == .mark {
-                let skippedCodes = currentSeasonEpisodes
-                    .filter { codes.contains($0.code) && $0.mark == .skipped }
-                    .map(\.code)
-                var undoCmds: [SeriesMarkCommand] = [.unmarkEpisodes(refs)]
-                if !skippedCodes.isEmpty {
-                    undoCmds.append(.prefs(.init(skip: skippedCodes)))
-                }
-                runBusyCodes(
-                    codes,
-                    commands: [.markEpisodes(items)],
-                    toastMessage: MarkingCopy.markedMessage(what: MarkingCopy.episodeRun(refs), when: "Just now"),
-                    undo: undoCmds,
-                    failureMessage: MarkingCopy.errorMessage
+            let plan = direction == .mark
+                ? MarkPlan(
+                    prior: prior(refs),
+                    commands: [.markEpisodes(refs.map { .init(ref: $0, when: .now) })],
+                    message: MarkingCopy.markedMessage(what: MarkingCopy.episodeRun(refs), when: "Just now")
                 )
-            } else {
-                let prior = history?.restoreItems(for: refs) ?? []
-                let restore = prior.isEmpty ? items : prior
-                runBusyCodes(
-                    codes,
-                    command: .unmarkEpisodes(refs),
-                    toastMessage: MarkingCopy.unmarkedRunMessage(refs),
-                    undo: .markEpisodes(restore),
-                    failureMessage: MarkingCopy.errorMessage
+                : MarkPlan(
+                    prior: prior(refs),
+                    commands: [.unmarkEpisodes(refs)],
+                    message: MarkingCopy.unmarkedRunMessage(refs)
                 )
-            }
+            pressChips(refs, plan: plan)
         case let .dateRun(refs, rangeText):
             withAnimation(.snappy(duration: 0.25)) {
                 inlineDate = .episodeRun(season: season, refs: refs, rangeText: rangeText)
@@ -1239,89 +1189,48 @@ struct WatchHistorySheet: View {
     }
 
     private func applyRunDate(refs: [Episode.Ref], rangeText: String, when: MarkWhen) {
-        let items = refs.map { SeriesMarkCommand.EpisodeMarkItem(ref: $0, when: when) }
-        let prior = history?.restoreItems(for: refs) ?? []
-        let priorSet = Set(prior.map { Episode.Ref(seasonNumber: $0.seasonNumber, episodeNumber: $0.episodeNumber) })
-        let wasUnwatched = refs.filter { !priorSet.contains($0) }
-        var undoCommands: [SeriesMarkCommand] = []
-        if !prior.isEmpty { undoCommands.append(.markEpisodes(prior)) }
-        if !wasUnwatched.isEmpty { undoCommands.append(.unmarkEpisodes(wasUnwatched)) }
-        runBusyCodes(
-            Set(refs.map(\.code)),
-            commands: [.markEpisodes(items)],
-            toastMessage: MarkingCopy.markedMessage(what: rangeText, when: whenLabel(when)),
-            undo: undoCommands,
-            failureMessage: MarkingCopy.errorMessage
-        )
+        pressChips(refs, plan: MarkPlan(
+            prior: prior(refs),
+            commands: [.markEpisodes(refs.map { .init(ref: $0, when: when) })],
+            message: MarkingCopy.markedMessage(what: rangeText, when: when.label())
+        ))
     }
 
     private func applyScopeDate(season: Int?, history: SeriesHistory, when: MarkWhen) {
-        let (command, undo) = history.scopeDateCommand(season: season, when: when)
-        let label = season.map { "Season \($0)" } ?? MarkingCopy.wholeShow
-        if case let .markEpisodes(items) = command {
-            runBusyCodes(
-                Set(items.map { Episode.Ref.formatCode(season: $0.seasonNumber, episode: $0.episodeNumber) }),
-                commands: [command],
-                toastMessage: MarkingCopy.markedMessage(what: label, when: whenLabel(when)),
-                undo: undo,
-                failureMessage: MarkingCopy.errorMessage
-            )
-        } else {
-            runScopeMutation(
-                command: command,
-                toastMessage: MarkingCopy.markedMessage(what: label, when: whenLabel(when)),
-                undo: undo,
-                failureMessage: MarkingCopy.errorMessage
-            )
-        }
+        guard let plan = history.scopeDatePlan(season: season, when: when) else { return }
+        pressChips(Array(plan.refs), plan: plan)
     }
 
     private func skipRefs(_ refs: [Episode.Ref]) {
         guard !refs.isEmpty else { return }
         let codes = refs.map(\.code)
-        let watchedPrior = history?.restoreItems(for: refs) ?? []
-        let watchedRefs = watchedPrior.map { Episode.Ref(seasonNumber: $0.seasonNumber, episodeNumber: $0.episodeNumber) }
-        var commands: [SeriesMarkCommand] = []
-        if !watchedRefs.isEmpty { commands.append(.unmarkEpisodes(watchedRefs)) }
-        commands.append(.prefs(.init(skip: codes)))
-        var undoCommands: [SeriesMarkCommand] = [.prefs(.init(unskip: codes))]
-        if !watchedPrior.isEmpty { undoCommands.append(.markEpisodes(watchedPrior)) }
+        let watched = prior(refs).filter { $0.mark.isWatched }.map(\.ref)
+        let unmark: [SeriesMarkCommand] = watched.isEmpty ? [] : [.unmarkEpisodes(watched)]
         let what = refs.count == 1 ? refs[0].code : MarkingCopy.episodeRun(refs)
-        runBusyCodes(
-            Set(codes),
-            commands: commands,
-            toastMessage: MarkingCopy.skippedMessage(what),
-            undo: undoCommands,
-            failureMessage: MarkingCopy.errorMessage
-        )
+        pressChips(refs, plan: MarkPlan(
+            prior: prior(refs),
+            commands: unmark + [.prefs(.init(skip: codes))],
+            message: MarkingCopy.skippedMessage(what)
+        ))
     }
 
     private func unskipRefs(_ refs: [Episode.Ref]) {
         guard !refs.isEmpty else { return }
-        let codes = refs.map(\.code)
         let what = refs.count == 1 ? refs[0].code : MarkingCopy.episodeRun(refs)
-        runBusyCodes(
-            Set(codes),
-            command: .prefs(.init(unskip: codes)),
-            toastMessage: MarkingCopy.unskippedMessage(what),
-            undo: .prefs(.init(skip: codes)),
-            failureMessage: MarkingCopy.errorMessage
-        )
+        pressChips(refs, plan: MarkPlan(
+            prior: prior(refs),
+            commands: [.prefs(.init(unskip: refs.map(\.code)))],
+            message: MarkingCopy.unskippedMessage(what)
+        ))
     }
 
     private func unmarkRefs(_ refs: [Episode.Ref], rangeText: String) {
         guard !refs.isEmpty else { return }
-        let prior = history?.restoreItems(for: refs) ?? []
-        let restore = prior.isEmpty
-            ? refs.map { SeriesMarkCommand.EpisodeMarkItem(ref: $0, when: .now) }
-            : prior
-        runBusyCodes(
-            Set(refs.map(\.code)),
-            command: .unmarkEpisodes(refs),
-            toastMessage: "Unmarked \(rangeText)",
-            undo: .markEpisodes(restore),
-            failureMessage: MarkingCopy.errorMessage
-        )
+        pressChips(refs, plan: MarkPlan(
+            prior: prior(refs),
+            commands: [.unmarkEpisodes(refs)],
+            message: "Unmarked \(rangeText)"
+        ))
     }
 
     private func handleChipTap(_ episode: SeriesHistory.EpisodeItem, season: Int) {
@@ -1351,137 +1260,49 @@ struct WatchHistorySheet: View {
         }
     }
 
+    /// The sheet's own words for a chip ("Marked S03E05 watched"); the
+    /// writes and Undo are the shared episode toggle's. "Before too" is asked
+    /// in the season card (`beforeAskCard`), not in the toast.
     private func toggleWatch(_ episode: SeriesHistory.EpisodeItem, season: Int) {
-        let ref = Episode.Ref(seasonNumber: season, episodeNumber: episode.episodeNumber)
+        let state = episode.state(season: season)
+        let ref = state.ref
+        let toggle = MarkPlan.toggle(state, title: nil, openBefore: [], neverAskBefore: true)
         if episode.isWatched {
             beforeAskTarget = nil
-            let priorWhen = episode.previousWhen ?? .now
-            runBusyCodes(
-                [episode.code],
-                command: .unmarkEpisodes([ref]),
-                toastMessage: "Unmarked \(episode.code)",
-                undo: .markEpisodes([.init(ref: ref, when: priorWhen)]),
-                failureMessage: MarkingCopy.errorMessage
-            )
-        } else {
-            let wasSkipped = episode.mark == .skipped
-            if !wasSkipped,
-               let currentHistory = history,
-               !currentHistory.neverAskBefore,
-               !currentHistory.openEpisodes(before: ref).isEmpty {
-                beforeAskTarget = ref
-            }
-            var undoCmds: [SeriesMarkCommand] = [.unmarkEpisodes([ref])]
-            if wasSkipped {
-                undoCmds.append(.prefs(.init(skip: [episode.code])))
-            }
-            runBusyCodes(
-                [episode.code],
-                commands: [.markEpisodes([.init(ref: ref, when: .now)])],
-                toastMessage: "Marked \(episode.code) watched",
-                undo: undoCmds,
-                failureMessage: MarkingCopy.errorMessage
-            )
+        } else if episode.mark != .skipped,
+                  let currentHistory = history,
+                  !currentHistory.neverAskBefore,
+                  !currentHistory.openEpisodes(before: ref).isEmpty {
+            beforeAskTarget = ref
         }
+        let message = episode.isWatched ? "Unmarked \(episode.code)" : "Marked \(episode.code) watched"
+        pressChips([ref], plan: MarkPlan(refs: toggle.refs, commands: toggle.commands, undo: toggle.undo, message: message))
     }
 
     private func applyEpisodeDate(_ episode: SeriesHistory.EpisodeItem, season: Int, when: MarkWhen) {
-        let ref = Episode.Ref(seasonNumber: season, episodeNumber: episode.episodeNumber)
-        let undoCmds: [SeriesMarkCommand] = if let previous = episode.previousWhen {
-            [.markEpisodes([.init(ref: ref, when: previous)])]
-        } else if episode.mark == .skipped {
-            [.unmarkEpisodes([ref]), .prefs(.init(skip: [episode.code]))]
-        } else {
-            [.unmarkEpisodes([ref])]
-        }
-        runBusyCodes(
-            [episode.code],
-            commands: [.markEpisodes([.init(ref: ref, when: when)])],
-            toastMessage: "Updated watch date for \(episode.code)",
-            undo: undoCmds,
-            failureMessage: MarkingCopy.errorMessage
-        )
+        let state = episode.state(season: season)
+        let dated = MarkPlan.date(state, title: nil, when: when)
+        pressChips([state.ref], plan: MarkPlan(
+            refs: dated.refs,
+            commands: dated.commands,
+            undo: dated.undo,
+            message: "Updated watch date for \(episode.code)"
+        ))
     }
 
     private func toggleSkip(_ episode: SeriesHistory.EpisodeItem, season: Int) {
-        let wasSkipped = episode.mark == .skipped
-        let wasWatched = episode.isWatched
-        if wasSkipped {
-            runBusyCodes(
-                [episode.code],
-                command: .prefs(.init(unskip: [episode.code])),
-                toastMessage: MarkingCopy.unskippedMessage(episode.code),
-                undo: .prefs(.init(skip: [episode.code])),
-                failureMessage: MarkingCopy.errorMessage
-            )
-        } else if let priorWhen = episode.previousWhen, wasWatched {
-            let parsedRef = Episode.Ref(seasonNumber: season, episodeNumber: episode.episodeNumber)
-            runBusyCodes(
-                [episode.code],
-                commands: [.unmarkEpisodes([parsedRef]), .prefs(.init(skip: [episode.code]))],
-                toastMessage: MarkingCopy.skippedMessage(episode.code),
-                undo: [.prefs(.init(unskip: [episode.code])), .markEpisodes([.init(ref: parsedRef, when: priorWhen)])],
-                failureMessage: MarkingCopy.errorMessage
-            )
-        } else {
-            runBusyCodes(
-                [episode.code],
-                command: .prefs(.init(skip: [episode.code])),
-                toastMessage: MarkingCopy.skippedMessage(episode.code),
-                undo: .prefs(.init(unskip: [episode.code])),
-                failureMessage: MarkingCopy.errorMessage
-            )
-        }
-    }
-
-    private func whenLabel(_ when: MarkWhen) -> String {
-        switch when {
-        case .now: "Just now"
-        case .unknown: "Don’t remember"
-        case .release: "Release dates"
-        case let .date(ms): RelativeDate.when(Date(timeIntervalSince1970: Double(ms) / 1000), now: .now, capital: true)
-        }
+        let state = episode.state(season: season)
+        pressChips([state.ref], plan: MarkPlan.toggleSkip(state, title: nil))
     }
 
     private func runMarkScope(season: Int?, when: ScopeMarkWhen) {
-        let what = season.map { "Season \($0)" } ?? MarkingCopy.wholeShow
-        let whenText = switch when {
-        case .now: "Just now"
-        case .unknown: "Don’t remember"
-        case let .date(ms): RelativeDate.when(Date(timeIntervalSince1970: Double(ms) / 1000), now: .now, capital: true)
-        }
-        let openRefs = history?.openEpisodes(inSeason: season) ?? []
-        let undo: [SeriesMarkCommand] = openRefs.isEmpty ? [] : [.unmarkEpisodes(openRefs)]
-        runScopeMutation(
-            command: .markScope(seasonNumber: season, when: when),
-            toastMessage: MarkingCopy.markedMessage(what: what, when: whenText),
-            undo: undo,
-            failureMessage: MarkingCopy.errorMessage
-        )
+        guard let history else { return }
+        pressScope(history.scopePlan(season: season, when: when))
     }
 
     private func runUnmarkScope(season: Int?) {
-        let what = season.map { "Season \($0)" } ?? MarkingCopy.wholeShow
-        let targetSeasons = if let season {
-            history?.seasons.filter { $0.seasonNumber == season } ?? []
-        } else {
-            history?.seasons ?? []
-        }
-        let watchedRefs = targetSeasons.flatMap { group in
-            group.episodes
-                .filter(\.isWatched)
-                .map { Episode.Ref(seasonNumber: group.seasonNumber, episodeNumber: $0.episodeNumber) }
-        }
-        let restore = history?.restoreItems(for: watchedRefs) ?? []
-        let undo: [SeriesMarkCommand] = restore.isEmpty
-            ? []
-            : [.markEpisodes(restore)]
-        runScopeMutation(
-            command: .unmarkScope(seasonNumber: season),
-            toastMessage: MarkingCopy.unmarkedMessage(what),
-            undo: undo,
-            failureMessage: MarkingCopy.errorMessage
-        )
+        guard let history else { return }
+        pressScope(history.scopePlan(season: season))
     }
 
     private func loadHistory(force: Bool = false) async {

@@ -420,177 +420,68 @@ private struct SeriesContent: View {
     private func paintSeasonRun(_ tiles: [EpisodeTile], unmark: Bool) {
         guard let page, !tiles.isEmpty else { return }
         let refs = tiles.map(\.ref)
-        let skippedCodes = tiles.filter { $0.mark == .skipped }.map(\.code)
-        let what = MarkingCopy.episodeRun(refs)
-        Task {
-            do {
-                if unmark {
-                    let restore = tiles.map { SeriesMarkCommand.EpisodeMarkItem(ref: $0.ref, when: $0.previousWhen) }
-                    _ = try await page.apply(.unmarkEpisodes(refs))
-                    toast.show(MarkingCopy.unmarkedRunMessage(refs), undoLabel: "Undo") {
-                        _ = try? await page.apply(.markEpisodes(restore))
-                    }
-                } else {
-                    let items = refs.map { SeriesMarkCommand.EpisodeMarkItem(ref: $0, when: .now) }
-                    var undoCommands: [SeriesMarkCommand] = [.unmarkEpisodes(refs)]
-                    if !skippedCodes.isEmpty {
-                        undoCommands.append(.prefs(.init(skip: skippedCodes)))
-                    }
-                    _ = try await page.apply(.markEpisodes(items))
-                    toast.show(MarkingCopy.markedMessage(what: what, when: "Just now"), undoLabel: "Undo") {
-                        _ = try? await page.applyAll(undoCommands)
-                    }
-                }
-            } catch {
-                toast.show(MarkingCopy.errorMessage, isError: true)
-            }
-        }
+        let plan = unmark
+            ? MarkPlan(
+                prior: tiles.map { $0.state() },
+                commands: [.unmarkEpisodes(refs)],
+                message: MarkingCopy.unmarkedRunMessage(refs)
+            )
+            : MarkPlan(
+                prior: tiles.map { $0.state() },
+                commands: [.markEpisodes(refs.map { .init(ref: $0, when: .now) })],
+                message: MarkingCopy.markedMessage(what: MarkingCopy.episodeRun(refs), when: "Just now")
+            )
+        Task { await page.press(plan, toast: toast) }
     }
 
     private func toggleEpisodeTile(_ episode: EpisodeTile) {
         guard let page else { return }
-        let wasWatched = episode.mark.isWatched
-        let wasSkipped = episode.mark == .skipped
-        let priorWhen = episode.previousWhen
-        let what = MarkingCopy.episodeLabel(episode.ref, title: episode.title)
-        let earlier: [Episode.Ref] = if !wasWatched, !wasSkipped,
-                                        page.me?.neverAskBefore != true,
-                                        let season = page.seasons[episode.seasonNumber] {
-            season.openEpisodes(before: episode.episodeNumber)
-        } else {
-            []
-        }
-        Task {
-            do {
-                if wasWatched {
-                    _ = try await page.apply(.unmarkEpisodes([episode.ref]))
-                    toast.show(MarkingCopy.unmarkedMessage(what), undoLabel: "Undo") {
-                        _ = try? await page.apply(.markEpisodes([.init(ref: episode.ref, when: priorWhen)]))
-                    }
-                } else {
-                    var undoCommands: [SeriesMarkCommand] = [.unmarkEpisodes([episode.ref])]
-                    if wasSkipped {
-                        undoCommands.append(.prefs(.init(skip: [episode.code])))
-                    }
-                    _ = try await page.apply(.markEpisodes([.init(ref: episode.ref, when: .now)]))
-                    let message = MarkingCopy.markedMessage(what: what, when: "Just now")
-                    if !earlier.isEmpty {
-                        let count = earlier.count
-                        toast.show(
-                            message,
-                            undoLabel: "Undo",
-                            undo: {
-                                _ = try? await page.applyAll(undoCommands)
-                            },
-                            extraLabel: MarkingCopy.beforeTooLabel(count: count),
-                            extra: {
-                                let items = earlier.map { SeriesMarkCommand.EpisodeMarkItem(ref: $0, when: .now) }
-                                do {
-                                    _ = try await page.apply(.markEpisodes(items))
-                                    toast.show(
-                                        MarkingCopy.markedMessage(what: MarkingCopy.beforeWhat(count: count), when: "Just now"),
-                                        undoLabel: "Undo"
-                                    ) {
-                                        _ = try? await page.apply(.unmarkEpisodes(earlier))
-                                    }
-                                } catch {
-                                    toast.show(MarkingCopy.errorMessage, isError: true)
-                                }
-                            }
-                        )
-                    } else {
-                        toast.show(message, undoLabel: "Undo") {
-                            _ = try? await page.applyAll(undoCommands)
-                        }
-                    }
-                }
-            } catch {
-                toast.show(MarkingCopy.errorMessage, isError: true)
-            }
-        }
-    }
-
-    private func toggleWholeSeries() {
-        guard let page else { return }
-        let allSkipped = page.history?.allAiredSkipped == true
-            || (page.me.map { $0.airedCount > 0 && $0.watchedCount == 0 && $0.progress.runs.allSatisfy { $0.state == .skipped || $0.state == .unaired } } ?? false)
-        runAction(
-            .toggleWholeSeries(
-                allWatched: page.me?.allWatched == true,
-                title: page.series?.title ?? MarkingCopy.wholeShow,
-                allSkipped: allSkipped
-            ),
-            failureMessage: MarkingCopy.errorMessage
+        let openBefore = page.seasons[episode.seasonNumber]?.openEpisodes(before: episode.episodeNumber) ?? []
+        let plan = MarkPlan.toggle(
+            episode.state(),
+            title: episode.title,
+            openBefore: openBefore,
+            neverAskBefore: page.me?.neverAskBefore == true
         )
+        Task { await page.press(plan, toast: toast) }
     }
 
+    /// The hero's eye: marks everything open, or unmarks it all when done.
+    private func toggleWholeSeries() {
+        pressWholeSeries(when: .now, toggles: true)
+    }
+
+    /// The eye's long press, "I don't remember when": marks only.
     private func markWholeSeriesUndated() {
-        guard let page else { return }
-        Task {
-            do {
-                _ = try await page.apply(.markScope(seasonNumber: nil, when: .unknown))
-                toast.show(
-                    MarkingCopy.markedMessage(what: MarkingCopy.wholeShow, when: "Don’t remember"),
-                    undoLabel: "Undo",
-                    undo: {
-                        _ = try? await page.apply(.unmarkScope(seasonNumber: nil))
-                    },
-                    extraLabel: MarkingCopy.useReleaseDates,
-                    extra: {
-                        await applyWholeSeriesReleaseDates()
-                    }
-                )
-            } catch {
-                toast.show(MarkingCopy.errorMessage)
-            }
-        }
+        pressWholeSeries(when: .unknown, toggles: false)
     }
 
-    /// Matches web `answerFirstTracking(seriesId, 'finished')`: marks every aired
-    /// episode `"I don't remember"` (`.unknown`) and dismisses the prompt card.
+    /// Matches web `answerFirstTracking(seriesId, 'finished')`: saves the answer
+    /// and marks every open aired episode "I don't remember", as two writes so a
+    /// failed mark never takes the answer back.
     private func finishWholeSeriesUnknown() {
-        guard let page else { return }
-        Task {
-            do {
-                _ = try await page.apply(.prefs(.init(firstTrackingAnswered: true)))
-                _ = try await page.apply(.markScope(seasonNumber: nil, when: .unknown))
-                toast.show(
-                    MarkingCopy.markedMessage(what: MarkingCopy.wholeShow, when: "Don’t remember"),
-                    undoLabel: "Undo",
-                    undo: {
-                        _ = try? await page.apply(.unmarkScope(seasonNumber: nil))
-                    },
-                    extraLabel: MarkingCopy.useReleaseDates,
-                    extra: {
-                        await applyWholeSeriesReleaseDates()
-                    }
-                )
-            } catch {
-                toast.show(MarkingCopy.errorMessage)
-            }
-        }
+        runMark(.prefs(.init(firstTrackingAnswered: true)), message: nil)
+        pressWholeSeries(when: .unknown, toggles: false)
     }
 
-    private func applyWholeSeriesReleaseDates() async {
-        guard let page, let history = try? await page.loadHistory() else {
-            toast.show(MarkingCopy.errorMessage)
-            return
-        }
-        let items = history.seasons.flatMap { group in
-            group.episodes.compactMap { ep -> SeriesMarkCommand.EpisodeMarkItem? in
-                guard ep.isAired, ep.mark != .skipped else { return nil }
-                return .init(
-                    ref: Episode.Ref(seasonNumber: group.seasonNumber, episodeNumber: ep.episodeNumber),
-                    when: .localRelease()
-                )
+    /// A whole-series press plans from the history fresh from the server, so
+    /// its Undo puts back exactly the episodes it changed. Without that
+    /// history nothing is written (the web's `refuseUnavailable`).
+    private func pressWholeSeries(when: ScopeMarkWhen, toggles: Bool) {
+        guard let page else { return }
+        Task {
+            guard let history = try? await page.freshHistory() else {
+                toast.show(MarkingCopy.unavailableMessage, isError: true)
+                return
             }
-        }
-        guard !items.isEmpty else { return }
-        do {
-            _ = try await page.apply(.markEpisodes(items))
-            toast.show(MarkingCopy.markedMessage(what: MarkingCopy.wholeShow, when: "Release dates"))
-        } catch {
-            toast.show(MarkingCopy.errorMessage)
+            switch history.scopePlan(season: nil, when: when, toggles: toggles) {
+            case let .run(plan):
+                await page.press(plan, toast: toast)
+            case let .blocked(message):
+                toast.show(message)
+            case .nothing:
+                break
+            }
         }
     }
 
@@ -624,13 +515,7 @@ private struct SeriesContent: View {
                 do {
                     _ = try await page.apply(command)
                     if let message {
-                        if let undo {
-                            toast.show(message, undoLabel: "Undo") {
-                                _ = try? await page.apply(undo)
-                            }
-                        } else {
-                            toast.show(message)
-                        }
+                        page.showUndoable(message, undo: undo.map { [$0] } ?? [], toast: toast)
                     }
                 } catch {
                     toast.show(failureMessage, isError: true)
@@ -651,17 +536,5 @@ private struct SeriesContent: View {
                 toast.show(MarkingCopy.errorMessage, isError: true)
             }
         }
-    }
-}
-
-extension SeriesPage {
-    /// Runs a compound sequence of mutations sequentially (used by multi-step
-    /// Undo actions such as unskip-and-restore or restoring multi-run dates).
-    func applyAll(_ commands: [SeriesMarkCommand]) async throws(LoadError) -> SeriesMe? {
-        var latest: SeriesMe?
-        for command in commands {
-            latest = try await apply(command)
-        }
-        return latest
     }
 }

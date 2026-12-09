@@ -11,6 +11,35 @@ public struct WatchRecord: Decodable, Sendable, Equatable {
         public var logo: String?
         /// "Netflix", "Plex", "Imported CSV"
         public var name: String
+
+        public init(label: String, logo: String?, name: String) {
+            self.label = label
+            self.logo = logo
+            self.name = name
+        }
+
+        /// The `WatchSource` wire value Undo sends back ("netflix-sync",
+        /// "plex", "csv"). The app's answer carries the words, not the id, so
+        /// it is read from the names the server words them with
+        /// (`watchSource/look.ts`, `APP_NAMES`); nil for anything this build
+        /// doesn't know, which restores the record untagged.
+        public var wireValue: String? {
+            switch label {
+            case "Imported CSV": return "csv"
+            case "Plex": return "plex"
+            default: return Self.syncServices[name].map { "\($0)-sync" }
+            }
+        }
+
+        private static let syncServices: [String: String] = [
+            "Apple TV+": "appletv",
+            "BBC iPlayer": "bbc",
+            "Disney+": "disney",
+            "HBO Max": "hbomax",
+            "Netflix": "netflix",
+            "Paramount+": "paramount",
+            "Prime Video": "prime",
+        ]
     }
 
     /// Epoch ms of the watch; nil when the words are whole.
@@ -32,10 +61,17 @@ public struct WatchRecord: Decodable, Sendable, Equatable {
         return text.replacingCharacters(in: range, with: when)
     }
 
-    /// Previous `MarkWhen` to restore on undo after unmarking this episode.
-    public var previousWhen: MarkWhen {
-        if let at { return .date(Int64(at)) }
-        return .unknown
+    /// This record as Undo puts it back. A record without a day has no time
+    /// in the answer; it goes back undated, stamped `now` as a fresh
+    /// "don't remember" mark is.
+    public func restore(undated: Bool, runtime: Int? = nil, now: Date = .now) -> RestoreWhen {
+        let dated = undated ? nil : at
+        return RestoreWhen(
+            watchedAt: Int64(dated ?? now.timeIntervalSince1970 * 1000),
+            dateUnknown: dated == nil,
+            source: source?.wireValue,
+            runtime: runtime
+        )
     }
 
     /// Which quick-pick in `InlineDatePanel` currently matches this record.

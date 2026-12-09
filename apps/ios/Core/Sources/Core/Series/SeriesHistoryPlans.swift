@@ -215,53 +215,19 @@ extension SeriesHistory {
             }
     }
 
-    /// Captures each ref's prior `MarkWhen` so Undo restores original watch dates instead of `.now`.
-    public func restoreItems(for refs: [Episode.Ref]) -> [SeriesMarkCommand.EpisodeMarkItem] {
-        var result: [SeriesMarkCommand.EpisodeMarkItem] = []
-        let bySeason = Dictionary(seasons.map { ($0.seasonNumber, $0) }, uniquingKeysWith: { _, latest in latest })
-        for ref in refs {
-            guard let ep = bySeason[ref.seasonNumber]?.episodes.first(where: { $0.episodeNumber == ref.episodeNumber }),
-                  let prior = ep.previousWhen else { continue }
-            result.append(SeriesMarkCommand.EpisodeMarkItem(ref: ref, when: prior))
-        }
-        return result
-    }
-
-    /// Builds the `SeriesMarkCommand` and compound Undo commands to date a whole
-    /// season (all aired non-skipped episodes, matching web `useSeasonSection.ts`)
-    /// or all open episodes of the whole series without losing prior dates on Undo.
-    public func scopeDateCommand(season: Int?, when: MarkWhen) -> (command: SeriesMarkCommand, undo: [SeriesMarkCommand]) {
-        if let season {
-            let allRefs = airedNonSkippedEpisodes(inSeason: season)
-            let previouslyWatched = restoreItems(for: allRefs)
-            let previouslyOpen = openEpisodes(inSeason: season)
-            if !allRefs.isEmpty {
-                let items = allRefs.map { SeriesMarkCommand.EpisodeMarkItem(ref: $0, when: when) }
-                var undoCmds: [SeriesMarkCommand] = []
-                if !previouslyOpen.isEmpty {
-                    undoCmds.append(.unmarkEpisodes(previouslyOpen))
-                }
-                if !previouslyWatched.isEmpty {
-                    undoCmds.append(.markEpisodes(previouslyWatched))
-                }
-                if undoCmds.isEmpty {
-                    undoCmds = [.unmarkScope(seasonNumber: season)]
-                }
-                return (.markEpisodes(items), undoCmds)
-            }
-        }
-        let openRefs = openEpisodes(inSeason: season)
-        if case .release = when, !openRefs.isEmpty {
-            let items = openRefs.map { SeriesMarkCommand.EpisodeMarkItem(ref: $0, when: when) }
-            return (.markEpisodes(items), [.unmarkEpisodes(openRefs)])
-        }
-        let scopeWhen: ScopeMarkWhen = switch when {
-        case .now, .release: .now
-        case .unknown: .unknown
-        case let .date(ms): .date(ms)
-        }
-        let undo: [SeriesMarkCommand] = openRefs.isEmpty ? [] : [.unmarkEpisodes(openRefs)]
-        return (.markScope(seasonNumber: season, when: scopeWhen), undo)
+    /// Dates a whole season (every aired episode not skipped, as web
+    /// `useSeasonSection.ts`) or the open episodes of the whole series with
+    /// `when`. Undo puts each episode back as it was: re-dated ones get their
+    /// own record, newly marked ones are unmarked.
+    public func scopeDatePlan(season: Int?, when: MarkWhen, now: Date = .now) -> MarkPlan? {
+        let what = season.map { "Season \($0)" } ?? MarkingCopy.wholeShow
+        let refs = season.map { airedNonSkippedEpisodes(inSeason: $0) } ?? openEpisodes(inSeason: nil)
+        guard !refs.isEmpty else { return nil }
+        return MarkPlan(
+            prior: states(of: refs, now: now),
+            commands: [.markEpisodes(refs.map { .init(ref: $0, when: when) })],
+            message: MarkingCopy.markedMessage(what: what, when: when.label(now: now))
+        )
     }
 }
 
@@ -367,13 +333,5 @@ extension SeriesHistory.EpisodeItem {
             return .release
         }
         return nil
-    }
-
-    /// Previous `MarkWhen` value to restore on undo after changing an episode's date.
-    public var previousWhen: MarkWhen? {
-        guard isWatched else { return nil }
-        if dateUnknown || watchedAt == nil { return .unknown }
-        if let ms = watchedAt { return .date(ms) }
-        return .now
     }
 }

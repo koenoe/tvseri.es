@@ -459,14 +459,16 @@ private struct SeriesContent: View {
         pressWholeSeries(when: .unknown, intent: .mark, answering: true)
     }
 
-    /// A whole-series press plans from the history the page holds (loaded
-    /// with the page, kept by every write), so it moves at once and its Undo
+    /// A whole-series press plans from the history the page holds (read with
+    /// the page, kept by every write), so it moves at once and its Undo
     /// puts back exactly the episodes it changed. Without a history it reads
     /// one first; when that fails nothing is written (the web's
     /// `refuseUnavailable`). One runs at a time (`busyScope`).
     private func pressWholeSeries(when: ScopeMarkWhen, intent: ScopeIntent, answering: Bool = false) {
         guard let page, !page.busyScope else { return }
-        if let history = page.history {
+        // Only a history the server answered on this visit: the device's
+        // copy may predate marks made elsewhere, and Undo restores from it.
+        if page.historyIsFresh, let history = page.history {
             pressWholeSeries(on: page, history: history, when: when, intent: intent, answering: answering)
             return
         }

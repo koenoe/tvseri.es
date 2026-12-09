@@ -303,6 +303,26 @@ struct SeriesPageTests {
         #expect(page.me?.lists == .init(favourite: false, watchlist: true))
     }
 
+    @Test func aPagesOwnWriteEchoedAfterItSettledNeverReloadsThePageAgain() async throws {
+        let h = Harness()
+        try await h.signIn()
+        try await answerMember(h)
+        let model = h.model()
+        let page = SeriesPage(id: 136315, region: "GB", model: model)
+        await page.load()
+
+        try await page.apply(.setInList(list: .favorites, value: false))
+        let revision = page.revision
+        let requests = await h.server.requests.count
+        // The screen hands the model's events to the page on its next update: after the write settled.
+        let echo = try #require(model.lastMutation)
+        page.syncExternalMutation(echo)
+        await page.externalRefresh?.value
+
+        #expect(page.revision == revision)
+        #expect(await h.server.requests.count == requests)
+    }
+
     private func marksRequests(_ h: Harness) async -> Int {
         await h.server.requests.filter { $0.url?.path().hasSuffix("/marks") == true }.count
     }
@@ -344,6 +364,8 @@ struct SeriesPageTests {
         let page = SeriesPage(id: 136315, region: "GB", model: h.model())
         await page.load()
         let s3e5 = Episode.Ref(seasonNumber: 3, episodeNumber: 5)
+        // A member's page reads the history with it, so a whole-series press can plan at once.
+        #expect(page.historyIsFresh)
         #expect(page.history?.mark(of: s3e5) == .next)
 
         let inFlight = Task { try await page.loadHistory() }

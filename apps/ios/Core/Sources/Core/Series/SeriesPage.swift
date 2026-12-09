@@ -27,6 +27,9 @@ public final class SeriesPage {
     public private(set) var meFailed = false
     /// Full watch history across regular seasons, loaded on demand for Watch History / "I'm up to…".
     public private(set) var history: SeriesHistory?
+    /// True once the server answered `history` on this visit (writes since
+    /// drawn on it); false while it is the device's copy from before.
+    public private(set) var historyIsFresh = false
     /// Episodes a press is writing now: a second press on any of them waits
     /// its turn instead of racing the first (`run(_:)`).
     public private(set) var savingEpisodes: Set<Episode.Ref> = []
@@ -51,6 +54,10 @@ public final class SeriesPage {
     /// made (its own and other surfaces'), each with the page as it was
     /// before it: a failed one is taken out and the ones after it drawn again.
     @ObservationIgnored private var pendingWrites: [PendingWrite] = []
+    /// Every write this page made: the model's events for them reach the page
+    /// again (through the screen's `lastMutation` observer, after the write
+    /// may have settled here) and are ignored, whenever they arrive.
+    @ObservationIgnored private var ownMutationIDs: Set<UUID> = []
     /// A server answer that came while later writes were pending: the last
     /// of them to settle reloads the page from it.
     @ObservationIgnored private var deferredAnswer: SeriesMe?
@@ -95,6 +102,7 @@ public final class SeriesPage {
             me = nil
             meFailed = false
             history = nil
+            historyIsFresh = false
         }
 
         async let seriesTask: Result<Series, LoadError> = loadSeriesResult()
@@ -120,6 +128,7 @@ public final class SeriesPage {
             me = nil
             meFailed = false
             history = nil
+            historyIsFresh = false
         }
 
         if stillSignedIn, let meResult {
@@ -147,6 +156,7 @@ public final class SeriesPage {
     public func reloadForPhaseChange() async {
         fresh.removeAll()
         history = nil
+        historyIsFresh = false
         // The model drops a session's writes with it: none of them settles here.
         pendingWrites.removeAll()
         deferredAnswer = nil
@@ -192,7 +202,8 @@ public final class SeriesPage {
         let previousRecommended = me?.season
         let newWatchedCount = newlyWatchedCount(for: command, seasons: seasons, history: history)
         let mutationID = UUID()
-        begin(PendingWrite(id: mutationID, own: true, command: command, newWatchedCount: newWatchedCount, prior: shown))
+        ownMutationIDs.insert(mutationID)
+        begin(PendingWrite(id: mutationID, command: command, newWatchedCount: newWatchedCount, prior: shown))
         do {
             let updated = try await model.applyMutation(
                 id,
@@ -261,6 +272,7 @@ public final class SeriesPage {
         guard let reloaded = try? await model.load(.seriesHistory(id), joining: false),
               model.phase == .signedIn, generation == historyGeneration else { return }
         history = reloaded
+        historyIsFresh = true
     }
 
     private func newlyWatchedCount(
@@ -290,12 +302,11 @@ public final class SeriesPage {
     /// mutated from another surface (Home Continue Watching Remote, context
     /// menu, Watchlist capsule, etc.).
     public func syncExternalMutation(_ mutation: AppModel.SeriesMutation) {
-        guard mutation.seriesID == id,
-              !pendingWrites.contains(where: { $0.id == mutation.id && $0.own }) else { return }
+        guard mutation.seriesID == id, !ownMutationIDs.contains(mutation.id) else { return }
         switch mutation.stage {
         case .optimistic:
             let newWatchedCount = newlyWatchedCount(for: mutation.command, seasons: seasons, history: history)
-            begin(PendingWrite(id: mutation.id, own: false, command: mutation.command, newWatchedCount: newWatchedCount, prior: shown))
+            begin(PendingWrite(id: mutation.id, command: mutation.command, newWatchedCount: newWatchedCount, prior: shown))
         case let .committed(updated):
             let previousRecommended = me?.season
             // A write the page never drew (it opened mid-write) still reloads it.
@@ -324,8 +335,6 @@ public final class SeriesPage {
 
     private struct PendingWrite {
         let id: UUID
-        /// Made by this page (`apply`), not another surface.
-        let own: Bool
         let command: SeriesMarkCommand
         let newWatchedCount: Int?
         /// The page as it was before this write.
@@ -469,11 +478,13 @@ public final class SeriesPage {
     public func loadHistory(force: Bool = false) async throws(LoadError) -> SeriesHistory {
         if !force, history == nil, let cached = model.stored(.seriesHistory(id)) {
             history = cached
+            historyIsFresh = false
         }
         let generation = historyGeneration
         let loaded = try await model.load(.seriesHistory(id), joining: !force)
         guard generation == historyGeneration, pendingWrites.isEmpty else { return history ?? loaded }
         history = loaded
+        historyIsFresh = true
         return loaded
     }
 

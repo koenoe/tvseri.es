@@ -14,6 +14,8 @@ import type { AppScenes } from '@tvseri.es/schemas';
  * Static Sign-In and error scenes for native apps (`GET /api/app/content/scenes`).
  * Zero-argument handler so Next prerenders it once at build time and serves it
  * straight from Vercel's Edge CDN with ETag revalidation and zero function runs.
+ * Not an `appRoute`/`publicAppRoute` on purpose: their gate reads the request,
+ * which a static prerender can't, and the app bundles these as its fallback.
  */
 const SCENES: AppScenes = {
   dataDown: {

@@ -154,7 +154,7 @@ function fillingOf(
       return toy ? { toy } : undefined;
     }
     default:
-      // TODO(app home): the viewer's own rows (`/home/me`)
+      // the viewer's own rows: `/home/me`'s
       return undefined;
   }
 }

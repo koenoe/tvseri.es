@@ -17,6 +17,7 @@ struct RemoteKeys: View {
     @Environment(AppModel.self) private var model
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @Environment(\.remoteDensity) private var density
+    @Environment(\.seriesHasAiredHint) private var hasAiredHint
     @State private var pressed: RemoteKey?
     @State private var pendingAction: MemberAction?
     @State private var confirmingStop = false
@@ -369,7 +370,7 @@ struct RemoteKeys: View {
 
     private var signedOutKeys: some View {
         let groups = RemoteKey.signedOut
-        let aired = page?.series?.prompt != nil
+        let aired = Series.hasAired(page?.series, me: page?.me, hint: hasAiredHint)
         return VStack(spacing: Spacing.s8) {
             if let big = groups.first?.first {
                 BigKey(

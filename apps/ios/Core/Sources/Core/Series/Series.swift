@@ -330,3 +330,15 @@ extension Screen where Value == Series {
         Screen(key: "series-\(id)-\(region)", path: "/api/app/series/\(id)", access: .public, query: ["region": region])
     }
 }
+
+extension Series {
+    /// Whether the series has aired, for the controls that mark it: the
+    /// member's state, else the series' answer (its prompt comes with the
+    /// premiere), else the opening tile's word. `series` is nil while the
+    /// page loads, so a key never turns off before anything has answered.
+    public static func hasAired(_ series: Series?, me: SeriesMe?, hint: Bool) -> Bool {
+        if let me { return me.airedCount > 0 }
+        if let series { return series.prompt != nil }
+        return hint
+    }
+}

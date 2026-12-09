@@ -288,31 +288,51 @@ public struct CSSObjectPosition: Sendable, Equatable {
     }
 }
 
-/// Pure random scene picker for rotating Sign-In stills without back-to-back repeats.
-public enum SignInScenePicker {
-    public static func pickInitial(count: Int) -> Int {
+/// Sign-in stills as a shuffled deck: every scene once before any repeats,
+/// kept across launches, and a fresh deck never opens on the scene just shown.
+/// A plain random pick only avoided back-to-back repeats, so with 12 scenes the
+/// same few kept coming round.
+public struct SignInSceneDeck: Codable, Equatable, Sendable {
+    public private(set) var order: [Int] = []
+    /// Where in `order` the scene on screen sits.
+    public private(set) var position = -1
+
+    public init() {}
+
+    public var current: Int? {
+        order.indices.contains(position) ? order[position] : nil
+    }
+
+    /// Moves to the next scene and returns its index.
+    public mutating func advance(count: Int, using generator: inout some RandomNumberGenerator) -> Int {
+        guard count > 1 else {
+            order = count == 1 ? [0] : []
+            position = order.isEmpty ? -1 : 0
+            return 0
+        }
+        let shown = current
+        // A changed scene list (the server's differs from the bundled one) starts a new deck.
+        if order.sorted() == Array(0..<count), position + 1 < order.count {
+            position += 1
+        } else {
+            var next = Array(0..<count).shuffled(using: &generator)
+            if let shown, next.first == shown {
+                next.swapAt(0, Int.random(in: 1..<count, using: &generator))
+            }
+            order = next
+            position = 0
+        }
+        return order[position]
+    }
+
+    /// The next scene from the deck kept in `defaults`, which it saves back.
+    public static func next(count: Int, defaults: UserDefaults = .standard) -> Int {
+        let key = "signInSceneDeck.v1"
+        var deck = defaults.data(forKey: key)
+            .flatMap { try? JSONDecoder().decode(Self.self, from: $0) } ?? Self()
         var generator = SystemRandomNumberGenerator()
-        return pickInitial(count: count, using: &generator)
-    }
-
-    public static func pickInitial(count: Int, using generator: inout some RandomNumberGenerator) -> Int {
-        guard count > 1 else { return 0 }
-        return Int.random(in: 0..<count, using: &generator)
-    }
-
-    public static func pickNext(after current: Int, count: Int) -> Int {
-        var generator = SystemRandomNumberGenerator()
-        return pickNext(after: current, count: count, using: &generator)
-    }
-
-    public static func pickNext(
-        after current: Int,
-        count: Int,
-        using generator: inout some RandomNumberGenerator
-    ) -> Int {
-        guard count > 1 else { return 0 }
-        let normalizedCurrent = ((current % count) + count) % count
-        let step = Int.random(in: 1..<count, using: &generator)
-        return (normalizedCurrent + step) % count
+        let index = deck.advance(count: count, using: &generator)
+        defaults.set(try? JSONEncoder().encode(deck), forKey: key)
+        return index
     }
 }

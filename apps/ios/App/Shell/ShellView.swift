@@ -43,7 +43,7 @@ struct ShellView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var tab: AppTab
     @State private var youSection: YouSection
-    @State private var signInSceneIndex = SignInScenePicker.pickInitial(count: AppScenes.bundledFallback.signIn.scenes.count)
+    @State private var signInSceneIndex = SignInSceneDeck.next(count: AppScenes.bundledFallback.signIn.scenes.count)
     @State private var shellToast = ToastCenter()
     @State private var settingsPresentation = DuoPresentationCoordinator<ShellSheet> { target, pose, wide in
         switch target {
@@ -323,10 +323,7 @@ struct ShellView: View {
             if phase != .signedIn {
                 settingsPresentation.close()
                 youPath = NavigationPath()
-                signInSceneIndex = SignInScenePicker.pickNext(
-                    after: signInSceneIndex,
-                    count: model.scenes.signIn.scenes.count
-                )
+                signInSceneIndex = SignInSceneDeck.next(count: model.scenes.signIn.scenes.count)
             }
         }
         .onChange(of: pose) { _, nextPose in
@@ -438,10 +435,7 @@ struct ShellView: View {
     private func selectTab(_ next: AppTab) {
         search.close()
         if next != tab && next == .you && model.phase != .signedIn {
-            signInSceneIndex = SignInScenePicker.pickNext(
-                after: signInSceneIndex,
-                count: model.scenes.signIn.scenes.count
-            )
+            signInSceneIndex = SignInSceneDeck.next(count: model.scenes.signIn.scenes.count)
         }
         tab = next
     }

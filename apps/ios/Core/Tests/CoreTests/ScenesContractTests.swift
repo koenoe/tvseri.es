@@ -36,7 +36,7 @@ struct ScenesContractTests {
         #expect(CSSObjectPosition.parse("150% -10%") == CSSObjectPosition(x: 1, y: 0))
     }
 
-    @Test func signInScenePickerNeverRepeatsCurrentIndex() {
+    @Test func signInSceneDeckShowsEverySceneBeforeRepeating() {
         struct FixedRNG: RandomNumberGenerator {
             var state: UInt64 = 0x1234_5678_9ABC_DEF0
             mutating func next() -> UInt64 {
@@ -46,19 +46,37 @@ struct ScenesContractTests {
         }
 
         var rng = FixedRNG()
-        #expect(SignInScenePicker.pickInitial(count: 0, using: &rng) == 0)
-        #expect(SignInScenePicker.pickInitial(count: 1, using: &rng) == 0)
-        #expect(SignInScenePicker.pickNext(after: 0, count: 0, using: &rng) == 0)
-        #expect(SignInScenePicker.pickNext(after: 0, count: 1, using: &rng) == 0)
+        var tiny = SignInSceneDeck()
+        #expect(tiny.advance(count: 0, using: &rng) == 0)
+        #expect(tiny.advance(count: 1, using: &rng) == 0)
 
-        var current = SignInScenePicker.pickInitial(count: 12, using: &rng)
-        #expect((0..<12).contains(current))
-        for _ in 0..<200 {
-            let next = SignInScenePicker.pickNext(after: current, count: 12, using: &rng)
-            #expect((0..<12).contains(next))
-            #expect(next != current)
-            current = next
+        // Every scene once per deck, and no repeat across a deck boundary.
+        var deck = SignInSceneDeck()
+        var shown: [Int] = []
+        for _ in 0..<(12 * 20) {
+            shown.append(deck.advance(count: 12, using: &rng))
         }
+        for start in stride(from: 0, to: shown.count, by: 12) {
+            #expect(Set(shown[start..<(start + 12)]) == Set(0..<12))
+        }
+        for (a, b) in zip(shown, shown.dropFirst()) {
+            #expect(a != b)
+        }
+
+        // A different scene count starts a fresh, in-range deck.
+        let next = deck.advance(count: 5, using: &rng)
+        #expect((0..<5).contains(next))
+    }
+
+    @Test func signInSceneDeckSurvivesRelaunch() {
+        let defaults = UserDefaults(suiteName: "SignInSceneDeckTests")!
+        defaults.removePersistentDomain(forName: "SignInSceneDeckTests")
+        var shown: [Int] = []
+        for _ in 0..<12 {
+            shown.append(SignInSceneDeck.next(count: 12, defaults: defaults))
+        }
+        #expect(Set(shown) == Set(0..<12))
+        defaults.removePersistentDomain(forName: "SignInSceneDeckTests")
     }
 
     @Test func scenesPublicReadUsesETagAndSendsNoBearer() async throws {

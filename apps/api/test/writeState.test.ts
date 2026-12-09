@@ -401,6 +401,29 @@ describe('a write answers the series’ new state when asked (?include=state)', 
     });
   });
 
+  it('a series’ status answers it too, for a client reading after its write', async () => {
+    seedUser();
+    const show = newShow();
+    await getSeriesFacts([show]);
+    await mark(show, [1], '');
+
+    const response = await request(`/me/series/${show}/status${STATE}`, {
+      as: USER_ID,
+    });
+    const { state, ...status } = await answer(response);
+
+    expect(status).toMatchObject({ isFavorited: false, isWatchlisted: false });
+    expect(state.series[String(show)]).toMatchObject({
+      library: { watching: true },
+      seriesState: { state: 'watching' },
+      upNext: { code: 'S01E02' },
+    });
+    expect(state.counts).toMatchObject({ all: 1, watching: 1 });
+    // without it, the status alone
+    const plain = await request(`/me/series/${show}/status`, { as: USER_ID });
+    expect(await plain.json()).not.toHaveProperty('state');
+  });
+
   it('asks TMDB nothing more than the write itself does', async () => {
     seedUser();
     const plain = newShow();

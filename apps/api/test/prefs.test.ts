@@ -1,7 +1,7 @@
 import { SeriesPrefsSchema, SeriesStatusSchema } from '@tvseri.es/schemas';
 import { SNOOZE_MS } from '@tvseri.es/utils';
 import type { SQSEvent } from 'aws-lambda';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { handler as scrobbleHandler } from '@/lambdas/scrobble';
 import { setCacheItem } from '@/lib/db/cache';
@@ -580,6 +580,44 @@ describe('a new watch ends a stop', () => {
       ).json()) as { stoppedAt: unknown };
       expect((await mark()).status).toBe(201);
       expect(await prefs()).toMatchObject({ paused: 'keep', stoppedAt });
+    }
+  });
+
+  it('the app’s Undo of a mark that ended it: unmark, then stop again at the same place and date', async () => {
+    setup();
+    seedWatched(USER_ID, SHOW, [[1, 1]]);
+    vi.useFakeTimers({ now: Date.UTC(2026, 10, 1), toFake: ['Date'] });
+    try {
+      await patch({ paused: 'stop' });
+      const stopped = await prefs();
+      expect(stopped.stoppedAt).toEqual({
+        at: Date.UTC(2026, 10, 1),
+        code: 'S01E01',
+      });
+
+      vi.setSystemTime(Date.UTC(2026, 10, 5));
+      expect((await post('/watched/batch', [batchRow(1, 2)])).status).toBe(201);
+      expect(await prefs()).toMatchObject({ paused: 'keep' });
+
+      vi.setSystemTime(Date.UTC(2026, 10, 6));
+      const { episode, tvSeries, userId } = batchRow(1, 2);
+      const unmarked = await post('/watched/batch/delete', [
+        {
+          episodeNumber: episode.episodeNumber,
+          seasonNumber: episode.seasonNumber,
+          tvSeries,
+          userId,
+        },
+      ]);
+      expect(unmarked.status).toBe(201);
+      expect((await patch({ paused: 'stop' })).status).toBe(200);
+
+      expect(await prefs()).toMatchObject({
+        paused: 'stop',
+        stoppedAt: stopped.stoppedAt,
+      });
+    } finally {
+      vi.useRealTimers();
     }
   });
 

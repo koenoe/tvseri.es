@@ -269,14 +269,18 @@ function toAppSeriesMe(
   };
 }
 
-/** Loads the viewer's parts, circle, facts, personalised provider and next episode still */
+/**
+ * Loads the viewer's parts, circle, facts, personalised provider and next
+ * episode still; from `view` when the caller read the marks already
+ */
 export async function answerSeriesMe(
   viewer: ViewerContext,
   series: SeriesDetails,
   fallbackRegion = 'US',
+  view: Promise<SeriesBase> = viewerViewOf(viewer, series),
 ): Promise<AppSeriesMe> {
-  const [view, facts, circle, user] = await Promise.all([
-    viewerViewOf(viewer, series),
+  const [marks, facts, circle, user] = await Promise.all([
+    view,
     seriesFactsOf(series),
     circleFor(viewer, series.id),
     viewer.user().catch((error: unknown) => {
@@ -291,7 +295,7 @@ export async function answerSeriesMe(
   ]);
   const region = user?.country || fallbackRegion;
   const services = user?.watchProviders ?? [];
-  const nextUp = nextEpisode(view);
+  const nextUp = nextEpisode(marks);
   const [season, whereResult] = await Promise.all([
     nextUp
       ? loadWallEpisodes(series.id, nextUp.seasonNumber)
@@ -316,5 +320,5 @@ export async function answerSeriesMe(
         name: where.name,
       }
     : null;
-  return toAppSeriesMe(series, view, facts, circle, episodes, provider);
+  return toAppSeriesMe(series, marks, facts, circle, episodes, provider);
 }

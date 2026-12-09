@@ -20,57 +20,15 @@ import {
   SeriesStatesQuerySchema,
   type SeriesViewerState,
 } from '@tvseri.es/schemas';
-import { isOver, listStateOf, seriesViewerState } from '@tvseri.es/utils';
 import * as v from 'valibot';
 
 import { TRENDING } from '../../fixtures/home/core.ts';
 import { MEMBER_LIBRARY } from '../../fixtures/home/library.ts';
 import { viewerFromAuthorization } from '../../fixtures/home/viewer.ts';
 import type { StubRoute } from '../types.ts';
-import {
-  catalogueShow,
-  episodesOf,
-  findShow,
-  lastAndNext,
-  type StubShow,
-  seasonNumbers,
-} from './show/catalog.ts';
 import { fail, isResponse, ok, requireViewer } from './show/http.ts';
-import { progressIn } from './show/placement.ts';
-import { profileStubShow } from './show/profile-shows.ts';
-import { type UserState, userState } from './show/store.ts';
-
-const markable = (id: number): StubShow | undefined =>
-  findShow(id) ?? catalogueShow(id) ?? profileStubShow(id);
-
-function stateOf(state: UserState, id: number): SeriesViewerState {
-  const listed = state.watchlist.has(id);
-  const show = markable(id);
-  if (!show) {
-    return { onWatchlist: listed, state: listed ? 'watchlist' : 'new' };
-  }
-  const progress = progressIn(state, show);
-  const list = listStateOf(progress);
-  const { next } = lastAndNext(show);
-  return seriesViewerState({
-    finished: list === 'watched',
-    inProgress: list === 'in_progress',
-    // the API parks a started show's watchlist entry, and no read counts it
-    onWatchlist: listed && !progress.started,
-    series: {
-      nextAirDate: next?.airDate,
-      over: isOver({ nextEpisodeToAir: next, status: show.status }),
-      progress: () => progress,
-      seasons: seasonNumbers(show).map((seasonNumber) => ({
-        episodeCount: episodesOf(show, seasonNumber).length,
-        seasonNumber,
-      })),
-    },
-    // the stub keeps no Up to date list: caught up is Finished's, and the
-    // rule says which by `over`
-    upToDate: false,
-  });
-}
+import { userState } from './show/store.ts';
+import { stateOf } from './show/viewerState.ts';
 
 const trendingId = (title: string) =>
   TRENDING.find((show) => show.title === title)?.id ?? 0;

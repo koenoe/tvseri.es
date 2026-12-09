@@ -1,10 +1,11 @@
 import 'server-only';
 
-import type { AppEpisode, AppSeason } from '@tvseri.es/schemas';
+import type { AppEpisode, AppSeason, SeriesDetails } from '@tvseri.es/schemas';
 
 import type { ViewerContext } from '@/auth/viewerContext';
 import { ApiError } from '@/lib/api/client';
 import { isUnavailable } from '@/lib/cache/unavailable';
+import type { SeriesBase } from '@/lib/marking/types';
 import { toSeasonRatingsView } from '@/lib/series/episodeRatings';
 import { isKnownEpisode } from '@/lib/series/episodes/episodeSteps';
 import {
@@ -15,6 +16,7 @@ import {
 } from '@/lib/series/loaders';
 import { toNumberParam } from '@/lib/series/numberParam';
 import { loadWallEpisodes } from '@/lib/series/pageLoaders';
+import type { ShowSeasonEpisodes } from '@/lib/series/seasonEpisodes';
 import { toShowSummary } from '@/lib/series/showSummary';
 
 import { AppNotFound } from '../appRoute';
@@ -63,6 +65,44 @@ export async function answerSeason(
     personal: viewer !== null,
     season,
     view,
+  });
+}
+
+/**
+ * The viewer's seasons `numbers` from one read of their marks (a write's
+ * answer), each with the episodes it was drawn from: the same cached reads
+ * as `answerSeason`, one wall a season. A season the series doesn't list,
+ * or whose episodes didn't load, is left out.
+ */
+export async function viewerSeasons(
+  series: SeriesDetails,
+  numbers: ReadonlyArray<number>,
+  view: SeriesBase,
+): Promise<
+  ReadonlyArray<Readonly<{ episodes: ShowSeasonEpisodes; season: AppSeason }>>
+> {
+  const { seasons } = toShowSummary(series);
+  const [binge, walls] = await Promise.all([
+    loadAiringBinge(series.id),
+    Promise.all(numbers.map((n) => loadWallEpisodes(series.id, n))),
+  ]);
+  return numbers.flatMap((number, index) => {
+    const season = seasons.find((item) => item.seasonNumber === number);
+    const episodes = walls[index];
+    return season && episodes
+      ? [
+          {
+            episodes,
+            season: toAppSeason({
+              binge,
+              episodes,
+              personal: true,
+              season,
+              view,
+            }),
+          },
+        ]
+      : [];
   });
 }
 

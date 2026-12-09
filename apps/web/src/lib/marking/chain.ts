@@ -9,6 +9,7 @@ import type { ActionResult } from '@/lib/actions/result';
 
 import type * as Actions from './actions';
 import type * as NotThisShowActions from './notThisShowActions';
+import { prefsPatchOf } from './prefsPatch';
 import { codeOf, parseCode } from './progress';
 import { restoreOf } from './restore';
 import type { ProgressItem } from './server/api';
@@ -202,22 +203,7 @@ export function callsFor(
       );
     } else if (op.kind === 'prefs') {
       calls.push(() =>
-        actions.updateSeriesPrefs(seriesId, {
-          ...(op.patch.neverAskBefore !== undefined
-            ? { neverAskBefore: op.patch.neverAskBefore }
-            : {}),
-          ...(op.patch.firstTrackingAnsweredAt !== undefined
-            ? {
-                firstTrackingAnswered:
-                  op.patch.firstTrackingAnsweredAt !== null,
-              }
-            : {}),
-          ...(op.patch.waitSeason !== undefined
-            ? { waitSeason: op.patch.waitSeason?.season ?? null }
-            : {}),
-          // the API places a stop itself (`stoppedAt`), never the client
-          ...(op.patch.paused !== undefined ? { paused: op.patch.paused } : {}),
-        }),
+        actions.updateSeriesPrefs(seriesId, prefsPatchOf(op.patch)),
       );
     }
   }

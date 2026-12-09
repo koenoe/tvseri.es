@@ -20,6 +20,7 @@ import * as v from 'valibot';
 
 import type { StubRequest, StubResponse, StubRoute } from '../types.ts';
 import { seriesPrefs, userState } from './show/store.ts';
+import { writeStateOf } from './show/viewerState.ts';
 import { fail, ok, viewerIdOf } from './user-profile/http.ts';
 import { isOutageId } from './user-profile/outage.ts';
 import { circlePeople } from './user-profile/pages-circle.ts';
@@ -93,6 +94,33 @@ const signedIn = (
     return fail(401, 'Authentication required');
   }
   return handle(owner, viewerOf(request));
+};
+
+/** The shows a mark watches a regular episode of: a special alone ends nothing */
+const newWatchingOf = ({
+  body,
+  params,
+}: StubRequest): ReadonlyArray<number> => {
+  if (params.sid !== undefined) {
+    return params.n === '0' ? [] : [Number(params.sid)];
+  }
+  const items = Array.isArray(body) ? (body as ReadonlyArray<unknown>) : [];
+  return [
+    ...new Set(
+      items.flatMap((item) => {
+        const { episode, tvSeries } = (item ?? {}) as {
+          episode?: { seasonNumber?: unknown };
+          tvSeries?: { id?: unknown };
+        };
+        const season = episode?.seasonNumber;
+        return typeof season === 'number' &&
+          season > 0 &&
+          typeof tvSeries?.id === 'number'
+          ? [tvSeries.id]
+          : [];
+      }),
+    ),
+  ];
 };
 
 /** Only the token's own id may write (`requireIsMe`) */
@@ -265,7 +293,7 @@ export const routes: readonly StubRoute[] = [
       // Skips and the first-tracking answer live where `PATCH /prefs` keeps
       // them (the show store); a stop is the Library's
       const marks = userState(viewerIdOf(request.headers) ?? '');
-      return ok({
+      const status = {
         isFavorited: entry.favouriteAt !== null,
         isWatchlisted: entry.watchlistAt !== null,
         prefs: {
@@ -277,10 +305,40 @@ export const routes: readonly StubRoute[] = [
           ...pausedOf(viewer, id, entry.stoppedAt),
           stoppedAt: stoppedPlaceOf(viewer, id),
         },
-      } satisfies SeriesStatus);
+      } satisfies SeriesStatus;
+      // `?include=state`: the show store's, which every write here reaches too
+      return ok(
+        marks && request.query.get('include') === 'state'
+          ? { ...status, state: writeStateOf(marks, id, Date.now()) }
+          : status,
+      );
     },
     path: '/me/series/:id/status',
   },
+  // New watching ends a stop or a snooze, as the API's (`afterWatching`):
+  // a mark of a regular episode, not Undo putting marks back
+  ...(
+    [
+      '/user/:id/watched/batch',
+      '/user/:id/watched/series/:sid',
+      '/user/:id/watched/series/:sid/season/:n',
+    ] as const
+  ).map(
+    (path): StubRoute => ({
+      handle: (request) =>
+        ownWrite(request, (owner) => {
+          if (request.query.get('restore') === 'true') {
+            return undefined;
+          }
+          for (const id of newWatchingOf(request)) {
+            setPaused(owner, id, 'keep');
+          }
+          return undefined;
+        }),
+      method: 'POST',
+      path,
+    }),
+  ),
   {
     handle: (request) => {
       const viewer = viewerOf(request);

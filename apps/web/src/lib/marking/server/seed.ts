@@ -1,6 +1,6 @@
 import 'server-only';
 
-import type { TvSeries } from '@tvseri.es/schemas';
+import type { SeriesStatus, TvSeries } from '@tvseri.es/schemas';
 
 import { seedFactsOf } from '../seasonInfo';
 import type { SeriesSeed } from '../types';
@@ -24,6 +24,8 @@ export async function readSeriesSeed(
   viewer: Readonly<{ accessToken: string; id: string }>,
   seriesId: number,
   show: Show | null | Promise<Show | null>,
+  /** The status read, when the caller wants more of it than the seed keeps */
+  statusRead?: Promise<SeriesStatus>,
 ): Promise<SeriesSeed | null> {
   const fetchedAt = Date.now();
   const [series, watched, status] = await Promise.all([
@@ -32,7 +34,7 @@ export async function readSeriesSeed(
       { accessToken: viewer.accessToken, userId: viewer.id },
       seriesId,
     ),
-    fetchSeriesStatus(viewer.accessToken, seriesId),
+    statusRead ?? fetchSeriesStatus(viewer.accessToken, seriesId),
   ]);
   return series
     ? { fetchedAt, ...seedFactsOf(series), seriesId, status, watched }

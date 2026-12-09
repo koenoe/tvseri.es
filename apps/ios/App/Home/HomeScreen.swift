@@ -274,6 +274,8 @@ struct HomeScreen: View {
                 // the loaded page's boxes, so nothing moves when it lands.
                 page(.placeholder, placeholder: true)
                     .placeholderState()
+                    // Its snapshot frames are kept apart from the loaded page's.
+                    .snapshotFramePrefix("placeholder-")
                     .transition(.opacity)
             }
         }
@@ -281,10 +283,7 @@ struct HomeScreen: View {
         .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: activeHome == nil)
     }
 
-    /// `placeholder` only names the snapshot frames (the loading page's
-    /// are kept apart from the loaded one's).
     private func page(_ home: Home, placeholder: Bool = false) -> some View {
-        let frame = placeholder ? "placeholder-" : ""
         let viewer = model.homeViewer
         let signedIn = model.phase == .signedIn
         let realMe = signedIn ? viewer.resolvedHomeMe(model: model) : nil
@@ -313,7 +312,6 @@ struct HomeScreen: View {
                         index: index,
                         sections: visibleSections,
                         becauseAnchor: becauseAnchor,
-                        frame: frame,
                         signedIn: signedIn,
                         me: me,
                         personalLoading: personalLoading,
@@ -370,7 +368,6 @@ struct HomeScreen: View {
         index: Int,
         sections: [Home.Section],
         becauseAnchor: Int,
-        frame: String,
         signedIn: Bool,
         me: HomeMe?,
         personalLoading: Bool,
@@ -380,7 +377,6 @@ struct HomeScreen: View {
         if section.kind == .spotlight {
             spotlightBlock(
                 section: section,
-                frame: frame,
                 signedIn: signedIn,
                 me: me,
                 personalLoading: personalLoading,
@@ -395,7 +391,7 @@ struct HomeScreen: View {
             HomeSectionView(section: section) {
                 Task { await load() }
             }
-            .recordsSnapshotFrame(frame + section.kind.rawValue)
+            .recordsSnapshotFrame(section.kind.rawValue)
             .padding(.top, gap(before: index, in: sections, hasTopPersonal: topPersonalPresent))
             .zIndex(1)
         }
@@ -414,7 +410,6 @@ struct HomeScreen: View {
     @ViewBuilder
     private func spotlightBlock(
         section: Home.Section,
-        frame: String,
         signedIn: Bool,
         me: HomeMe?,
         personalLoading: Bool,
@@ -437,7 +432,7 @@ struct HomeScreen: View {
                 ground: spotlightGround,
                 insets: insets
             )
-            .recordsSnapshotFrame(frame + section.kind.rawValue)
+            .recordsSnapshotFrame(section.kind.rawValue)
         }
 
         // Slot directly below Spotlight (signed in only; signed out starts

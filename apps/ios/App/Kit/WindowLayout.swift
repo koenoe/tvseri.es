@@ -17,6 +17,9 @@ nonisolated struct WindowLayout: Equatable {
     var leadingPane: CGFloat?
     /// The window's own size, bars and keyboard included.
     var size = CGSize(width: 466, height: 678)
+    /// The window's top safe area: the status bar's height where it runs
+    /// across the top (held tall), 0 where it sits in the vertical bar.
+    var safeTop: CGFloat = 0
 
     init() {}
 
@@ -29,6 +32,7 @@ nonisolated struct WindowLayout: Equatable {
     init(size: CGSize, insets: EdgeInsets, foldBand: CGFloat?) {
         let window = CGSize(width: size.width + insets.leading + insets.trailing, height: size.height + insets.top + insets.bottom)
         self.size = window
+        safeTop = insets.top
         pose = Pose(window)
         wide = window.width >= 768
         if pose == .wide {
@@ -47,6 +51,9 @@ extension EnvironmentValues {
     /// The window's size (`WindowLayout.size`): shapes, not layout, read it
     /// (the hero shade's side tint).
     @Entry var windowSize = CGSize(width: 466, height: 678)
+    /// The window's top safe area (`WindowLayout.safeTop`): where the
+    /// navigation bar's row starts, for the floating wordmark.
+    @Entry var windowSafeTop: CGFloat = 0
 }
 
 extension View {
@@ -80,6 +87,7 @@ private struct WindowLayoutReader: ViewModifier {
                     .environment(\.kitWide, layout.wide)
                     .environment(\.leadingPane, layout.leadingPane)
                     .environment(\.windowSize, layout.size)
+                    .environment(\.windowSafeTop, layout.safeTop)
             }
     }
 }

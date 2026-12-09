@@ -21,8 +21,13 @@ struct TileShadowTests {
             .tileShadow(size: size, radius: radius, shows: true), around: size)
         #expect(live.count == baked.count)
         let differences = zip(live, baked).map { abs(Int($0) - Int($1)) }
-        // Rendering rounds a channel by one level at most.
-        #expect(differences.max() ?? 0 <= 1)
+        // The bake composites the two faint shadows in 8 bits, which lands up
+        // to two levels darker on about 150 of 1.7M channels along the tile's
+        // sides (mean 0.05, measured 9 Dec): not visible. A 16-bit bake
+        // matches within one level but doubles each baked image, and the
+        // shadow is there for scroll speed, so 8 bits it stays.
+        #expect(differences.max() ?? 0 <= 2)
+        #expect(Double(differences.reduce(0, +)) / Double(differences.count) < 0.1)
         // And the shadow is there: the canvas isn't the plain ground.
         #expect(Set(baked).count > 3)
     }

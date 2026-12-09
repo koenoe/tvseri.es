@@ -15,6 +15,29 @@
         "dripFact": null,
         "episode": 2,
         "episodeTitle": "Fallen",
+        "facts": [
+          {
+            "highlight": false,
+            "icon": "clock",
+            "kind": "runtime",
+            "text": "58m",
+            "wideOnly": false
+          },
+          {
+            "highlight": true,
+            "icon": "onAir",
+            "kind": "latest",
+            "text": "Latest episode",
+            "wideOnly": true
+          },
+          {
+            "highlight": false,
+            "icon": "calendar",
+            "kind": "next",
+            "text": "Next Tue Nov 17",
+            "wideOnly": false
+          }
+        ],
         "hasMoreAiredSeasons": false,
         "isLatest": true,
         "lastWatchedAt": 1794340800000,
@@ -53,6 +76,29 @@
         "dripFact": null,
         "episode": 2,
         "episodeTitle": "Episode 2",
+        "facts": [
+          {
+            "highlight": false,
+            "icon": "clock",
+            "kind": "runtime",
+            "text": "1h 2m",
+            "wideOnly": false
+          },
+          {
+            "highlight": true,
+            "icon": "onAir",
+            "kind": "latest",
+            "text": "Latest episode",
+            "wideOnly": true
+          },
+          {
+            "highlight": false,
+            "icon": "calendar",
+            "kind": "next",
+            "text": "Next Tue Nov 17",
+            "wideOnly": false
+          }
+        ],
         "hasMoreAiredSeasons": false,
         "isLatest": true,
         "lastWatchedAt": 1793822400000,
@@ -91,6 +137,29 @@
         "dripFact": null,
         "episode": 6,
         "episodeTitle": "Episode 6",
+        "facts": [
+          {
+            "highlight": false,
+            "icon": "clock",
+            "kind": "runtime",
+            "text": "52m",
+            "wideOnly": false
+          },
+          {
+            "highlight": true,
+            "icon": "flag",
+            "kind": "finale",
+            "text": "Season finale",
+            "wideOnly": true
+          },
+          {
+            "highlight": false,
+            "icon": "calendar",
+            "kind": "next",
+            "text": "Next season TBA",
+            "wideOnly": false
+          }
+        ],
         "hasMoreAiredSeasons": false,
         "isLatest": false,
         "lastWatchedAt": 1793995200000,
@@ -125,6 +194,29 @@
         "dripFact": null,
         "episode": 5,
         "episodeTitle": "The Last Supper, Part 1",
+        "facts": [
+          {
+            "highlight": false,
+            "icon": "calendar",
+            "kind": "aired",
+            "text": "Aired Oct 2026",
+            "wideOnly": false
+          },
+          {
+            "highlight": false,
+            "icon": "clock",
+            "kind": "runtime",
+            "text": "58m",
+            "wideOnly": false
+          },
+          {
+            "highlight": false,
+            "icon": "season",
+            "kind": "left",
+            "text": "4 left · 3h 52m",
+            "wideOnly": false
+          }
+        ],
         "hasMoreAiredSeasons": true,
         "isLatest": false,
         "lastWatchedAt": 1793390400000,
@@ -163,6 +255,29 @@
         "dripFact": null,
         "episode": 2,
         "episodeTitle": "Episode with a long title that has to be clamped",
+        "facts": [
+          {
+            "highlight": false,
+            "icon": "calendar",
+            "kind": "aired",
+            "text": "Aired Oct 2026",
+            "wideOnly": false
+          },
+          {
+            "highlight": false,
+            "icon": "clock",
+            "kind": "runtime",
+            "text": "45m",
+            "wideOnly": false
+          },
+          {
+            "highlight": false,
+            "icon": "season",
+            "kind": "left",
+            "text": "9 left · 6h 45m",
+            "wideOnly": false
+          }
+        ],
         "hasMoreAiredSeasons": false,
         "isLatest": false,
         "lastWatchedAt": 1793217600000,
@@ -197,6 +312,29 @@
         "dripFact": null,
         "episode": 3,
         "episodeTitle": "Episode with a long title that has to be clamped",
+        "facts": [
+          {
+            "highlight": false,
+            "icon": "calendar",
+            "kind": "aired",
+            "text": "Aired Oct 2026",
+            "wideOnly": false
+          },
+          {
+            "highlight": false,
+            "icon": "clock",
+            "kind": "runtime",
+            "text": "45m",
+            "wideOnly": false
+          },
+          {
+            "highlight": false,
+            "icon": "season",
+            "kind": "left",
+            "text": "8 left · 6h",
+            "wideOnly": false
+          }
+        ],
         "hasMoreAiredSeasons": false,
         "isLatest": false,
         "lastWatchedAt": 1792699200000,
@@ -231,6 +369,29 @@
         "dripFact": null,
         "episode": 4,
         "episodeTitle": "Episode with a long title that has to be clamped",
+        "facts": [
+          {
+            "highlight": false,
+            "icon": "calendar",
+            "kind": "aired",
+            "text": "Aired Oct 2026",
+            "wideOnly": false
+          },
+          {
+            "highlight": false,
+            "icon": "clock",
+            "kind": "runtime",
+            "text": "45m",
+            "wideOnly": false
+          },
+          {
+            "highlight": false,
+            "icon": "season",
+            "kind": "left",
+            "text": "7 left · 5h 15m",
+            "wideOnly": false
+          }
+        ],
         "hasMoreAiredSeasons": false,
         "isLatest": false,
         "lastWatchedAt": 1792180800000,
@@ -265,6 +426,29 @@
         "dripFact": null,
         "episode": 5,
         "episodeTitle": "Episode with a long title that has to be clamped",
+        "facts": [
+          {
+            "highlight": false,
+            "icon": "calendar",
+            "kind": "aired",
+            "text": "Aired Oct 2026",
+            "wideOnly": false
+          },
+          {
+            "highlight": false,
+            "icon": "clock",
+            "kind": "runtime",
+            "text": "45m",
+            "wideOnly": false
+          },
+          {
+            "highlight": false,
+            "icon": "season",
+            "kind": "left",
+            "text": "6 left · 4h 30m",
+            "wideOnly": false
+          }
+        ],
         "hasMoreAiredSeasons": false,
         "isLatest": false,
         "lastWatchedAt": 1791662400000,

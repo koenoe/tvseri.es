@@ -28,6 +28,22 @@ export const AppFactSchema = v.strictObject({
   text: v.string(),
 });
 
+/**
+ * An icon both apps draw by name: the web's glyph of that name
+ * (`calendarGlyph`), the app's at its size (`calendar13`). A picklist: an
+ * icon a later server adds is one the app draws the text without
+ */
+export const AppIconSchema = v.picklist([
+  'calendar',
+  'clock',
+  'flag',
+  'onAir',
+  'season',
+  'users',
+]);
+
+export type AppIcon = v.InferOutput<typeof AppIconSchema>;
+
 /** A person as a list draws them: face, name, the role or character */
 export const AppPersonSchema = v.strictObject({
   id: v.number(),

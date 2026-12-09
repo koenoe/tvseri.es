@@ -88,6 +88,7 @@ export async function answerHomeMe(
   fallbackRegion: string,
 ): Promise<AppHomeMe> {
   const day = await getHomeDay();
+  const now = Date.now();
   const user = await viewer.user();
   const region = user?.country || fallbackRegion;
   const checkGetStarted =
@@ -161,6 +162,7 @@ export async function answerHomeMe(
     const items = upNextItems.map((item, index) =>
       continueItemOf(
         item,
+        now,
         index === 0 ? firstArt : index === 1 ? secondArt : null,
         index === 0 ? (firstSeries?.backdropColor ?? '') : '',
       ),

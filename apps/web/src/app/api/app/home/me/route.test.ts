@@ -43,6 +43,88 @@ describe('GET /api/app/home/me', () => {
     await expectContract('home-me', 'member', body);
   });
 
+  it('words each Continue watching card’s facts line as the web’s card does', async () => {
+    const res = await GET(appRequest('/home/me'), undefined);
+    const body = await res.json();
+    const factsOf = (title: string) =>
+      body.continueWatching.items.find(
+        (item: { title: string }) => item.title === title,
+      )?.facts;
+    // airing: runtime, Latest episode (wide only), the season's next date
+    expect(factsOf('Dexter: Resurrection')).toEqual([
+      {
+        highlight: false,
+        icon: 'clock',
+        kind: 'runtime',
+        text: '58m',
+        wideOnly: false,
+      },
+      {
+        highlight: true,
+        icon: 'onAir',
+        kind: 'latest',
+        text: 'Latest episode',
+        wideOnly: true,
+      },
+      {
+        highlight: false,
+        icon: 'calendar',
+        kind: 'next',
+        text: 'Next Tue Nov 17',
+        wideOnly: false,
+      },
+    ]);
+    // a finale: runtime, Season finale, Next season TBA
+    expect(factsOf('Black Doves')).toEqual([
+      {
+        highlight: false,
+        icon: 'clock',
+        kind: 'runtime',
+        text: '52m',
+        wideOnly: false,
+      },
+      {
+        highlight: true,
+        icon: 'flag',
+        kind: 'finale',
+        text: 'Season finale',
+        wideOnly: true,
+      },
+      {
+        highlight: false,
+        icon: 'calendar',
+        kind: 'next',
+        text: 'Next season TBA',
+        wideOnly: false,
+      },
+    ]);
+    // a season out in full: Aired month, runtime, what is left; another
+    // season's date is no next of this one
+    expect(factsOf('The Chosen')).toEqual([
+      {
+        highlight: false,
+        icon: 'calendar',
+        kind: 'aired',
+        text: 'Aired Oct 2026',
+        wideOnly: false,
+      },
+      {
+        highlight: false,
+        icon: 'clock',
+        kind: 'runtime',
+        text: '58m',
+        wideOnly: false,
+      },
+      {
+        highlight: false,
+        icon: 'season',
+        kind: 'left',
+        text: '4 left · 3h 52m',
+        wideOnly: false,
+      },
+    ]);
+  });
+
   it('includes library.started and excludes watchlist-only series from startedIds', async () => {
     const stub = vi.mocked(fetch).getMockImplementation();
     vi.mocked(fetch).mockImplementation(async (input, init) => {

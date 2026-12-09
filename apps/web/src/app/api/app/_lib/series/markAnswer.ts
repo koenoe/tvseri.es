@@ -15,6 +15,7 @@ import { sameRecord } from '@/lib/marking/state';
 import type { SeriesBase } from '@/lib/marking/types';
 import { loadAiringBinge } from '@/lib/series/loaders';
 
+import { upNextFactsOf } from '../home/itemMappers';
 import { toastOf } from './markToast';
 import { undoOf } from './markUndo';
 import { viewerSeasons } from './seasonAnswers';
@@ -121,9 +122,18 @@ export async function answerMark({
   ]);
   const before = { after, marked, prior };
   const placed = state?.series[String(series.id)];
+  const now = Date.now();
   return {
     placement:
-      state && placed ? { counts: state.counts, series: placed } : null,
+      state && placed
+        ? {
+            counts: state.counts,
+            series: placed,
+            upNextFacts: placed.upNext
+              ? upNextFactsOf(placed.upNext, now)
+              : null,
+          }
+        : null,
     seasons: seasons.map(({ season }) => season),
     series: me,
     toast: toastOf({
@@ -136,7 +146,7 @@ export async function answerMark({
             (episode) => episode.episodeNumber === ref.episodeNumber,
           )?.title,
       input,
-      now: Date.now(),
+      now,
       timeZone,
       title: series.title,
     }),

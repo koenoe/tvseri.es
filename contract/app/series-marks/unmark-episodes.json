@@ -75,7 +75,16 @@
         "title": "The Bear",
         "toWatch": 1
       }
-    }
+    },
+    "upNextFacts": [
+      {
+        "highlight": false,
+        "icon": "clock",
+        "kind": "runtime",
+        "text": "28m",
+        "wideOnly": false
+      }
+    ]
   },
   "seasons": [
     {

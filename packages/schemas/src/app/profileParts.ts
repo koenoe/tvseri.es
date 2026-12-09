@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 
-import { AppFactSchema } from './parts';
+import { AppFactSchema, AppIconSchema } from './parts';
 
 export const AppProfileProviderIconSchema = v.strictObject({
   logo: v.string(),
@@ -38,6 +38,21 @@ const AppContinueNextToAirSchema = v.strictObject({
   season: v.number(),
 });
 
+/**
+ * One fact of an Up next card's facts line, worded and ordered by the
+ * server (`ownerFacts`): "Aired Oct 2026", "58m", "Latest episode", "Next
+ * Tue Nov 17", "Next season TBA", "4 left · 3h 52m"
+ */
+export const AppUpNextFactSchema = v.strictObject({
+  /** The one fact the line draws in the highlight colour */
+  highlight: v.boolean(),
+  icon: AppIconSchema,
+  kind: v.picklist(['aired', 'finale', 'latest', 'left', 'next', 'runtime']),
+  text: v.string(),
+  /** Drawn only where the line is wide; a phone leaves it out */
+  wideOnly: v.boolean(),
+});
+
 export const AppContinueItemSchema = v.strictObject({
   /** `YYYY-MM-DD` of this next episode's air date, '' if unknown */
   airDate: v.string(),
@@ -54,6 +69,8 @@ export const AppContinueItemSchema = v.strictObject({
   dripFact: v.nullable(v.string()),
   episode: v.number(),
   episodeTitle: v.string(),
+  /** The card's facts line, in order */
+  facts: v.array(AppUpNextFactSchema),
   hasMoreAiredSeasons: v.boolean(),
   isLatest: v.boolean(),
   /** Epoch ms of the most recent watched episode; null if none */

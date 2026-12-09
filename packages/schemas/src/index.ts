@@ -5,6 +5,7 @@ export * from './app/home';
 export * from './app/homeMe';
 export * from './app/marks';
 export * from './app/me';
+export type { AppIcon } from './app/parts';
 export * from './app/profileCalendar';
 export * from './app/profileCircle';
 export * from './app/profileHistory';

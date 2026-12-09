@@ -11,6 +11,7 @@ import {
 import { UpdateSeriesPrefsSchema } from '../series-prefs';
 import { WatchedAtSchema } from '../watched';
 import { SeriesAfterWriteSchema } from '../write-state';
+import { AppUpNextFactSchema } from './profileParts';
 import { AppSeasonSchema } from './season';
 import { AppSeriesMeSchema } from './seriesMe';
 
@@ -139,6 +140,11 @@ export const AppSeriesMarkResultSchema = v.strictObject({
     v.strictObject({
       counts: LibraryCountsSchema,
       series: SeriesAfterWriteSchema,
+      /**
+       * The Continue watching card's facts line for the series' Up next
+       * after the write, as `/home/me` words it; null when it has none
+       */
+      upNextFacts: v.nullable(v.array(AppUpNextFactSchema)),
     }),
   ),
   /**

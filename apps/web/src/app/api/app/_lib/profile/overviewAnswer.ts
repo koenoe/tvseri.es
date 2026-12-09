@@ -398,6 +398,7 @@ async function buildOwnerOverview(
     upNextItems = rawUpNext.map((item, idx) =>
       continueItemOf(
         item,
+        now,
         idx === 0 ? firstArt : idx === 1 ? secondArt : null,
         idx === 0 ? knownColorOrEmpty(firstSeries?.backdropColor) : '',
       ),

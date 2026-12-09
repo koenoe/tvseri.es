@@ -1,43 +1,17 @@
-import {
-  calendarGlyph,
-  clockGlyph,
-  flagGlyph,
-  onAirGlyph,
-  seasonGlyph,
-  usersGlyph,
-} from '@/components/ui/icon/glyphs';
-import type { Glyph } from '@/components/ui/icon/types';
+import { GLYPH_BY_NAME } from '@/components/ui/icon/glyphByName';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 
-import type { UpNextFact } from './upNextCopy';
+import { FACT_LOOK, type UpNextFact } from './upNextCopy';
 import { UP_NEXT_FACTS } from './upNextLayout';
 
-const GLYPHS: Readonly<Record<UpNextFact['kind'], Glyph>> = {
-  aired: calendarGlyph,
-  finale: flagGlyph,
-  latest: onAirGlyph,
-  left: seasonGlyph,
-  next: calendarGlyph,
-  people: usersGlyph,
-  runtime: clockGlyph,
-  seasons: seasonGlyph,
-  status: flagGlyph,
-  total: clockGlyph,
-  trending: onAirGlyph,
-};
-
-/** What the phone leaves out ("58m · Next Sun Nov 15") */
-const DESKTOP_ONLY: ReadonlySet<UpNextFact['kind']> = new Set([
-  'latest',
-  'finale',
-]);
-
 function Fact({ fact }: Readonly<{ fact: UpNextFact }>) {
-  const className = DESKTOP_ONLY.has(fact.kind) ? 'max-md:hidden' : undefined;
+  const look = FACT_LOOK[fact.kind];
+  // what only a wide line has room for: a phone leaves it out
+  const className = look.wideOnly ? 'max-md:hidden' : undefined;
   const tone = fact.highlight ? 'highlight' : undefined;
   return (
-    <MetaItem className={className} icon={GLYPHS[fact.kind]} tone={tone}>
+    <MetaItem className={className} icon={GLYPH_BY_NAME[look.icon]} tone={tone}>
       {fact.text}
     </MetaItem>
   );

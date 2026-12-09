@@ -30,6 +30,24 @@ const seriesMe = await import('../me/route');
 
 const BEAR = '136315';
 
+/** S03E06 of a season out in full, no air date known: 28m, 5 left of 28m each */
+const UP_NEXT_S03E06_FACTS = [
+  {
+    highlight: false,
+    icon: 'clock',
+    kind: 'runtime',
+    text: '28m',
+    wideOnly: false,
+  },
+  {
+    highlight: false,
+    icon: 'season',
+    kind: 'left',
+    text: '5 left · 2h 20m',
+    wideOnly: false,
+  },
+];
+
 const post = (id: string, body: unknown, viewer?: string | null, query = '') =>
   POST(
     appRequest(`/series/${id}/marks${query}`, {
@@ -116,6 +134,8 @@ describe('POST /api/app/series/:id/marks', () => {
       favourite: true,
       watching: true,
     });
+    // the Continue watching card's new facts line, worded as `/home/me` does
+    expect(result.placement?.upNextFacts).toEqual(UP_NEXT_S03E06_FACTS);
     await expectContract('series-marks', 'mark-episodes', result);
   });
 

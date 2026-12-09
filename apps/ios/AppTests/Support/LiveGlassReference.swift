@@ -135,4 +135,85 @@ enum LiveGlassReference {
             }
         }
     }
+
+    /// The old `HeroShade` (ios/integrate-9dec): the sharp art dissolving
+    /// into the ambient through a `mask`, an offscreen pass every frame,
+    /// with the Spotlight's ink passed in as a value.
+    struct MaskedHeroShade: View {
+        let kind: tvseries.HeroShade.Kind
+        let backdrop: String
+        let color: String
+        var inkOverride: Color? = nil
+        var includeReachInFrame = false
+        let height: CGFloat
+
+        @Environment(\.windowSize) private var window
+
+        var body: some View {
+            layers(HeroShadeRecipe(kind, height: height, window: window))
+                .frame(maxWidth: .infinity)
+                .accessibilityHidden(true)
+        }
+
+        private func layers(_ recipe: HeroShadeRecipe) -> some View {
+            let ink = inkOverride ?? Color(ink: color)
+            let frameHeight = includeReachInFrame ? height + recipe.reach : height
+            return ZStack(alignment: .top) {
+                ambient(recipe, ink: ink, frameHeight: frameHeight)
+                Picture(backdrop, .hero)
+                    .frame(height: height)
+                    .frame(maxWidth: .infinity)
+                    .clipped()
+                    .mask { gradient(recipe.mask) { Color.black.opacity($0) } }
+                tints(recipe, ink: ink, frameHeight: frameHeight)
+            }
+            .frame(height: frameHeight, alignment: .top)
+        }
+
+        private func ambient(_ recipe: HeroShadeRecipe, ink: Color, frameHeight: CGFloat) -> some View {
+            let box = height + recipe.reach
+            return Picture(tvseries.HeroShade.ambientSource(backdrop), .ambient)
+                .frame(height: box)
+                .frame(maxWidth: .infinity)
+                .scaleEffect(1.18)
+                .overlay {
+                    LinearGradient(
+                        stops: [
+                            .init(color: ink.opacity(0), location: max(0, (height - recipe.fadeAbove) / box)),
+                            .init(color: ink.opacity(0.55), location: (height + recipe.fadeBelow) / box),
+                            .init(color: ink, location: 1),
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                }
+                .clipped()
+                .frame(height: frameHeight, alignment: .top)
+        }
+
+        private func tints(_ recipe: HeroShadeRecipe, ink: Color, frameHeight: CGFloat) -> some View {
+            let box = height + recipe.reach
+            let half = inkOverride.map { $0.mix(with: .black, by: 0.5) } ?? Color(halfInk: color)
+            return ZStack {
+                LinearGradient(
+                    stops: [
+                        .init(color: half.opacity(0.5), location: 0),
+                        .init(color: half.opacity(0.3), location: recipe.headerMid / box),
+                        .init(color: half.opacity(0), location: recipe.headerEnd / box),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                if recipe.sideStrength > 0 {
+                    gradient(recipe.side, from: .leading, to: .trailing) { ink.opacity($0 * recipe.sideStrength) }
+                }
+            }
+            .frame(height: box)
+            .frame(height: frameHeight, alignment: .top)
+        }
+
+        private func gradient(_ stops: HeroShadeRecipe.Stops, from: UnitPoint = .top, to: UnitPoint = .bottom, color: (Double) -> Color) -> LinearGradient {
+            LinearGradient(stops: stops.map { .init(color: color($0.alpha), location: $0.at) }, startPoint: from, endPoint: to)
+        }
+    }
 }

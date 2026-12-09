@@ -20,6 +20,9 @@ nonisolated struct HeroShadeRecipe: Equatable {
         let at: Double
     }
 
+    let kind: HeroShade.Kind
+    /// The hero's height (the sharp art's), at least 1.
+    let height: CGFloat
     /// The sharp art's mask over the hero's height (the web phone's).
     let mask: Stops
     /// How far the ambient glow runs past the hero's foot.
@@ -41,6 +44,8 @@ nonisolated struct HeroShadeRecipe: Equatable {
     /// The recipe for a hero `height` tall in a window of `window`.
     init(_ kind: HeroShade.Kind, height heroHeight: CGFloat, window: CGSize) {
         let height = max(heroHeight, 1)
+        self.kind = kind
+        self.height = height
         // The web phone's values are pixels on its phone band (show 520,
         // spotlight 470): turned into fractions of that band, then of this box.
         let band: CGFloat
@@ -63,6 +68,88 @@ nonisolated struct HeroShadeRecipe: Equatable {
         // The phone's 44 px blur on its band, relative to the box.
         blur = height * 44 / band
         sideStrength = Self.sideStrength(window)
+    }
+
+    /// The ambient's box: the hero and the glow's reach under it.
+    var box: CGFloat {
+        height + reach
+    }
+
+    /// The ink over the ambient, along the box: clear `fadeAbove` over the
+    /// hero's foot, 55% `fadeBelow` under it, the ink itself at the foot.
+    var fade: Stops {
+        [
+            Stop(alpha: 0, at: max(0, (height - fadeAbove) / box)),
+            Stop(alpha: 0.55, at: (height + fadeBelow) / box),
+            Stop(alpha: 1, at: 1),
+        ]
+    }
+
+    // MARK: - The veil
+
+    // The art used to dissolve into the ambient through `mask`, an offscreen
+    // pass on every frame: `art·m + U·(1−m)`, where U is the ambient under
+    // its ink `fade` (g). The same comes out of plain layers: the art drawn
+    // bare over U, then the ambient again at `veilAlpha` (baked into a small
+    // copy of its bitmap, `HeroVeil`) and the ink at `veilInk` (a gradient).
+    // Both are functions of the height on the art, 0 at its top, 1 at its
+    // foot.
+
+    /// The mask's alpha `y` down the art.
+    func maskAlpha(atArt y: Double) -> Double {
+        Self.alpha(mask, at: y)
+    }
+
+    /// The ink fade's alpha `y` down the art.
+    func fadeAlpha(atArt y: Double) -> Double {
+        Self.alpha(fade, at: y * height / box)
+    }
+
+    /// The ambient's alpha over the bare art: `(1−g)(1−m) / (1 − g(1−m))`.
+    func veilAlpha(atArt y: Double) -> Double {
+        let m = maskAlpha(atArt: y)
+        let g = fadeAlpha(atArt: y)
+        let cover = 1 - g * (1 - m)
+        // Only where the ink covers everything (g = 1, m = 0); the ambient
+        // under it doesn't show.
+        guard cover > 1e-9 else { return 1 }
+        return (1 - g) * (1 - m) / cover
+    }
+
+    /// The ink's alpha over the veiled art: `g·(1−m)`.
+    func veilInk(atArt y: Double) -> Double {
+        fadeAlpha(atArt: y) * (1 - maskAlpha(atArt: y))
+    }
+
+    /// `veilInk` as gradient stops down the art: every corner of either
+    /// ramp, and enough between them that the curve their product makes
+    /// stays within a tenth of an 8-bit level.
+    var veilInkStops: Stops {
+        let corners = mask.map(\.at) + fade.map { $0.at * box / height }
+        let grid = (0...Self.veilSteps).map { Double($0) / Double(Self.veilSteps) }
+        let places = Set((corners + grid).filter { $0 >= 0 && $0 <= 1 }).sorted()
+        return places.map { Stop(alpha: veilInk(atArt: $0), at: $0) }
+    }
+
+    private static let veilSteps = 64
+
+    /// Before the ambient's bake: the art fades into the ink alone, which
+    /// is what the page shows behind the hero.
+    var bareVeil: Stops {
+        mask.map { Stop(alpha: 1 - $0.alpha, at: $0.at) }
+    }
+
+    /// `stops` at `at`, held flat past both ends, as `LinearGradient` draws them.
+    static func alpha(_ stops: Stops, at: Double) -> Double {
+        guard let first = stops.first, let last = stops.last else { return 0 }
+        if at <= first.at { return first.alpha }
+        if at >= last.at { return last.alpha }
+        for (low, high) in zip(stops, stops.dropFirst()) where at <= high.at {
+            let span = high.at - low.at
+            guard span > 0 else { return high.alpha }
+            return low.alpha + (high.alpha - low.alpha) * (at - low.at) / span
+        }
+        return last.alpha
     }
 
     /// 0 for a window as tall as it is wide or taller, 1 from 4:3 landscape,

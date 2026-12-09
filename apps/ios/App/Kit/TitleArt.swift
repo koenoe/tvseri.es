@@ -81,10 +81,25 @@ struct TitleArt: View {
                 }
             }
             .frame(width: box.width, height: box.height, alignment: centred ? .bottom : .bottomLeading)
-            // The web's drop-shadow(0 2px 12px black/45) under tile and card logos.
-            .shadow(color: .black.opacity(variant == .hero ? 0 : 0.45), radius: 6, y: 2)
+            .modifier(LogoShadow(variant: variant))
             .accessibilityElement()
             .accessibilityLabel(title)
+        }
+    }
+}
+
+/// The web's drop-shadow(0 2px 12px black/45) under tile and card logos. A
+/// hero has none, and gets no shadow modifier at all: even a clear shadow
+/// renders the logo offscreen. The variant never changes for a view, so the
+/// branch never swaps its identity.
+private struct LogoShadow: ViewModifier {
+    let variant: TitleArt.Variant
+
+    func body(content: Content) -> some View {
+        if variant == .hero {
+            content
+        } else {
+            content.shadow(color: .black.opacity(0.45), radius: 6, y: 2)
         }
     }
 }

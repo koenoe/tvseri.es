@@ -31,6 +31,7 @@ struct YouScreen: View {
                     .padding(.horizontal, Spacing.page)
                     .padding(.top, Spacing.s16)
                 }
+                .ignoresSafeArea(.keyboard)
                 .background(Color(.ground))
             }
         }

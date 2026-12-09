@@ -165,6 +165,7 @@ struct SeriesFailure: View {
     @Environment(\.pose) private var pose
     @Environment(\.leadingPane) private var leadingPane
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.searchKeyboardLocked) private var searchKeyboardLocked
     @State private var visibleHeight: CGFloat = 0
 
     private var spec: ErrorSpec {
@@ -213,10 +214,12 @@ struct SeriesFailure: View {
             .padding(.bottom, Spacing.s32)
             .frame(maxWidth: .infinity, minHeight: visibleHeight, alignment: .bottomLeading)
         }
+        .ignoresSafeArea(.keyboard)
         .scrollBounceBehavior(.basedOnSize)
         .onScrollGeometryChange(for: CGFloat.self) { geometry in
             geometry.containerSize.height - geometry.contentInsets.top - geometry.contentInsets.bottom
         } action: { _, height in
+            guard !searchKeyboardLocked else { return }
             visibleHeight = max(0, height)
         }
         .background(alignment: .top) { stillView(s) }

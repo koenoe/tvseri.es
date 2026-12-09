@@ -81,8 +81,10 @@ struct ProfileShellView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.bottom, Spacing.s64)
         }
+        .ignoresSafeArea(.keyboard)
         .background(Color(.ground))
         .scrollIndicators(.hidden)
+        .scrollDismissesKeyboard(.interactively)
         .scrollDisabled(presentation.inPageTarget != nil)
         .modifier(
             ProfileOverlayHost(

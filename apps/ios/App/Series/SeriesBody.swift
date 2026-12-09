@@ -36,6 +36,7 @@ struct SeriesBody: View {
 
     @Environment(\.pose) private var pose
     @Environment(\.windowSize) private var windowSize
+    @Environment(\.searchKeyboardLocked) private var searchKeyboardLocked
     /// The first screen's height: the hero hangs from its foot.
     @State private var firstScreen: CGFloat = 0
 
@@ -105,12 +106,14 @@ struct SeriesBody: View {
         }
         // The art runs to the top edge, under the status bar and Back.
         .ignoresSafeArea(.container, edges: .top)
+        .ignoresSafeArea(.keyboard)
         // The hero hangs from the screen's foot closed and open wide (the
         // bar is at the side; the home indicator's inset counts as screen),
         // from the tab bar held tall.
         .onScrollGeometryChange(for: CGFloat.self) { [pose] geometry in
             geometry.containerSize.height + (pose == .tall ? -geometry.contentInsets.bottom : geometry.contentInsets.bottom)
         } action: { _, height in
+            guard !searchKeyboardLocked else { return }
             firstScreen = max(0, height)
         }
         .scrollIndicators(.hidden)

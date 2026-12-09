@@ -49,6 +49,7 @@ struct YouRoot: View {
                 .seriesNavigation()
                 .memberNavigation(path: binding)
         }
+        .ignoresSafeArea(.keyboard)
     }
 
     @ViewBuilder private var content: some View {

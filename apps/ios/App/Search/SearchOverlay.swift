@@ -136,6 +136,16 @@ struct SearchOverlay: View {
         .ignoresSafeArea(.all)
         .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape) { dismiss() }
+        // Hardware keyboard ⌘K / ⌘F closes Search while the overlay window is key.
+        .background {
+            Group {
+                Button("") { dismiss() }.keyboardShortcut("k", modifiers: .command)
+                Button("") { dismiss() }.keyboardShortcut("f", modifiers: .command)
+            }
+            .opacity(0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
         .onAppear {
             if let insets = activeKeyWindow?.safeAreaInsets {
                 fallbackWindowInsets = EdgeInsets(

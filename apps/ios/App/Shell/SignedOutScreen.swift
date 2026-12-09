@@ -12,6 +12,7 @@ struct SignedOutScreen: View {
 
     @Environment(\.pose) private var pose
     @Environment(\.leadingPane) private var leadingPane
+    @Environment(\.searchKeyboardLocked) private var searchKeyboardLocked
     @State private var visibleHeight: CGFloat = 0
     @State private var insets = EdgeInsets()
 
@@ -42,15 +43,19 @@ struct SignedOutScreen: View {
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
+            .ignoresSafeArea(.keyboard)
             .onScrollGeometryChange(for: CGFloat.self) { geometry in
                 geometry.containerSize.height - geometry.contentInsets.top - geometry.contentInsets.bottom
             } action: { _, height in
+                guard !searchKeyboardLocked else { return }
                 visibleHeight = max(0, height)
             }
 
             wordmarkOverlay
         }
+        .ignoresSafeArea(.keyboard)
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { nextInsets in
+            guard !searchKeyboardLocked else { return }
             insets = nextInsets
         }
         .overlay(alignment: .bottomTrailing) {

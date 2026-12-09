@@ -30,6 +30,7 @@ struct HomeScreen: View {
     )
     @Environment(\.spotlightScreenHeight) private var hostScreenHeight
     @Environment(\.homeStackCovered) private var stackCovered
+    @Environment(\.searchKeyboardLocked) private var searchKeyboardLocked
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -342,11 +343,18 @@ struct HomeScreen: View {
         // so scrolled-off cards never peek above the top during zoom scale-down
         // without cutting off the trailing bleed under the vertical bar.
         .ignoresSafeArea(.container, edges: .top)
+        .ignoresSafeArea(.keyboard)
         .clipShape(TopEdgeClip(topInset: insets.top > 0 ? insets.top : 120))
         .scrollIndicators(.hidden)
         .scrollDisabled(presentation.inPageTarget != nil)
-        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets = $0 }
-        .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: { screenHeight = $0 }
+        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: {
+            guard !searchKeyboardLocked else { return }
+            insets = $0
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: {
+            guard !searchKeyboardLocked else { return }
+            screenHeight = $0
+        }
         .environment(\.spotlightScreenHeight, hostScreenHeight > 0 ? hostScreenHeight : screenHeight)
         .background(SpotlightGroundFill(slides: spotlightSlides, ground: spotlightGround))
     }

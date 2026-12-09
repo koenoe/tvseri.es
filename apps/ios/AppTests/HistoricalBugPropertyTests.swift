@@ -853,9 +853,28 @@ struct HistoricalBugPropertyTests {
         #expect(shellText.contains(".ignoresSafeArea(.keyboard, edges: .bottom)"))
         #expect(!shellText.contains(".ignoresSafeArea(search.isOpen ? .keyboard"))
         #expect(shellText.contains("FrozenHorizontalBarSafeArea("))
+        #expect(shellText.contains("SearchWindowHost("))
         #expect(shellText.contains(".safeAreaInset(edge: .trailing"))
+        #expect(shellText.contains(".transaction { $0.animation = nil }"))
+        #expect(shellText.contains(".environment(\\.searchKeyboardLocked, lockTabBarInsets)"))
         #expect(shellText.contains("UIResponder.keyboardDidHideNotification"))
         #expect(shellText.contains("guard !lockTabBarInsets else { return }"))
+
+        for path in [
+            "Home/HomeScreen.swift",
+            "Profile/Shell/ProfileShellView.swift",
+            "Discover/DiscoverRoot.swift",
+            "You/YouScreen.swift",
+            "Series/SeriesBody.swift",
+            "Series/SeriesStates.swift",
+            "Kit/FullScreenMessage.swift",
+            "Shell/SignedOutScreen.swift",
+        ] {
+            let text = nonCommentLines(
+                try String(contentsOf: appRoot.appending(path: path), encoding: .utf8)
+            )
+            #expect(text.contains(".ignoresSafeArea(.keyboard)"), "\(path) must ignore .keyboard safe area")
+        }
     }
 
     @Test func draggableOverlaysUseGlobalCoordinateSpaceAndIsolateCardDragMotion() throws {
@@ -1468,6 +1487,168 @@ extension WindowSuites {
             window.layoutIfNeeded()
             try await Task.sleep(for: .milliseconds(100))
             return metrics
+        }
+
+        private struct ScrollViewSnapshot {
+            let windowFrame: CGRect
+            let boundsSize: CGSize
+            let adjustedContentInset: UIEdgeInsets
+            let contentOffset: CGPoint
+            let safeAreaInsets: UIEdgeInsets
+
+            var summary: String {
+                "frame=\(windowFrame) bounds=\(boundsSize) inset=\(adjustedContentInset) offset=\(contentOffset) safe=\(safeAreaInsets)"
+            }
+        }
+
+        @Test func liveShellViewBackgroundScrollViewNeverJumpsWhenSearchOpensClosedDuo() async throws {
+            guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else {
+                throw SnapshotWindow.SnapshotError.noScene
+            }
+
+            let scenarios: [(String, AppTab, YouSection, Bool, Bool)] = [
+                ("Home", AppTab.home, YouSection.overview, true, false),
+                ("Home-scrolled", AppTab.home, YouSection.overview, true, true),
+                ("Calendar", AppTab.you, YouSection.calendar, true, false),
+                ("Calendar-scrolled", AppTab.you, YouSection.calendar, true, true),
+                ("Discover", AppTab.discover, YouSection.overview, true, false),
+                ("You-placeholder", AppTab.you, YouSection.calendar, false, false),
+            ]
+
+            for (label, tab, section, refreshMe, scrollDown) in scenarios {
+                let model = DemoServices.model(.signedIn)
+                if refreshMe {
+                    await model.refresh()
+                }
+                let search = SearchState()
+                let root = ShellView(initialTab: tab, initialYouSection: section, search: search)
+                    .environment(model)
+                    .windowLayout()
+                    .tint(.white)
+
+                let controller = UIHostingController(rootView: root)
+                let window = UIWindow(windowScene: scene)
+                window.frame = CGRect(origin: .zero, size: SnapshotWindow.closed.size)
+                window.rootViewController = controller
+                window.makeKeyAndVisible()
+                defer {
+                    search.close()
+                    window.isHidden = true
+                }
+
+                window.layoutIfNeeded()
+                try await Task.sleep(for: .milliseconds(350))
+
+                let pageScrollView = try #require(
+                    findBackgroundScrollView(in: window),
+                    "Could not locate primary background UIScrollView for \(label)"
+                )
+                if scrollDown {
+                    let maxY = max(0, pageScrollView.contentSize.height - pageScrollView.bounds.height)
+                    let targetY = min(260, maxY)
+                    if targetY > 1 {
+                        pageScrollView.setContentOffset(CGPoint(x: 0, y: targetY), animated: false)
+                        window.layoutIfNeeded()
+                        try await Task.sleep(for: .milliseconds(100))
+                    }
+                }
+                let baseline = snapshotScrollView(pageScrollView, in: window)
+
+                final class KeyboardFlag: @unchecked Sendable {
+                    var value = false
+                }
+                let keyboardShown = KeyboardFlag()
+                let showObserver = NotificationCenter.default.addObserver(
+                    forName: UIResponder.keyboardWillShowNotification,
+                    object: nil,
+                    queue: .main
+                ) { _ in
+                    keyboardShown.value = true
+                }
+                defer { NotificationCenter.default.removeObserver(showObserver) }
+
+                search.open(focus: true)
+                for _ in 0..<30 where !keyboardShown.value {
+                    try await Task.sleep(for: .milliseconds(50))
+                }
+                #expect(keyboardShown.value, "[\(label)] Expected simulator keyboard to appear when opening Search")
+
+                for delay in [60, 120, 180] {
+                    try await Task.sleep(for: .milliseconds(delay))
+                    window.layoutIfNeeded()
+                    let sample = snapshotScrollView(pageScrollView, in: window)
+                    assertScrollViewUnchanged(label: "\(label)-open-\(delay)ms", baseline: baseline, sample: sample)
+                }
+
+                search.close()
+                for delay in [60, 120, 270] {
+                    try await Task.sleep(for: .milliseconds(delay))
+                    window.layoutIfNeeded()
+                    let sample = snapshotScrollView(pageScrollView, in: window)
+                    assertScrollViewUnchanged(label: "\(label)-close-\(delay)ms", baseline: baseline, sample: sample)
+                }
+            }
+        }
+
+        private func findBackgroundScrollView(in window: UIWindow) -> UIScrollView? {
+            var matches: [UIScrollView] = []
+            func collect(_ view: UIView) {
+                if let sv = view as? UIScrollView, sv.bounds.height > 300 {
+                    matches.append(sv)
+                }
+                for child in view.subviews {
+                    collect(child)
+                }
+            }
+            collect(window)
+            return matches.max {
+                ($0.bounds.height, $0.contentSize.height) < ($1.bounds.height, $1.contentSize.height)
+            }
+        }
+
+        private func snapshotScrollView(_ scrollView: UIScrollView, in window: UIWindow) -> ScrollViewSnapshot {
+            ScrollViewSnapshot(
+                windowFrame: scrollView.convert(scrollView.bounds, to: window),
+                boundsSize: scrollView.bounds.size,
+                adjustedContentInset: scrollView.adjustedContentInset,
+                contentOffset: scrollView.contentOffset,
+                safeAreaInsets: scrollView.safeAreaInsets
+            )
+        }
+
+        private func assertScrollViewUnchanged(
+            label: String,
+            baseline: ScrollViewSnapshot,
+            sample: ScrollViewSnapshot
+        ) {
+            #expect(
+                abs(sample.windowFrame.minY - baseline.windowFrame.minY) <= 1.0,
+                "[\(label)] windowFrame.minY jumped: baseline=(\(baseline.summary)) sample=(\(sample.summary))"
+            )
+            #expect(
+                abs(sample.windowFrame.height - baseline.windowFrame.height) <= 1.0,
+                "[\(label)] windowFrame.height jumped: baseline=(\(baseline.summary)) sample=(\(sample.summary))"
+            )
+            #expect(
+                abs(sample.windowFrame.width - baseline.windowFrame.width) <= 1.0,
+                "[\(label)] windowFrame.width jumped: baseline=(\(baseline.summary)) sample=(\(sample.summary))"
+            )
+            #expect(
+                abs(sample.contentOffset.y - baseline.contentOffset.y) <= 1.0,
+                "[\(label)] contentOffset.y jumped: baseline=(\(baseline.summary)) sample=(\(sample.summary))"
+            )
+            #expect(
+                abs(sample.adjustedContentInset.top - baseline.adjustedContentInset.top) <= 1.0,
+                "[\(label)] adjustedContentInset.top jumped: baseline=(\(baseline.summary)) sample=(\(sample.summary))"
+            )
+            #expect(
+                abs(sample.adjustedContentInset.bottom - baseline.adjustedContentInset.bottom) <= 1.0,
+                "[\(label)] adjustedContentInset.bottom jumped: baseline=(\(baseline.summary)) sample=(\(sample.summary))"
+            )
+            #expect(
+                abs(sample.safeAreaInsets.right - baseline.safeAreaInsets.right) <= 1.0,
+                "[\(label)] safeAreaInsets.right jumped: baseline=(\(baseline.summary)) sample=(\(sample.summary))"
+            )
         }
 
         private func whiteCardBounds(in image: UIImage) -> CGRect? {

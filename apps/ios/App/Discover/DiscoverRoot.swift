@@ -27,6 +27,7 @@ struct DiscoverRoot: View {
                 .padding(.horizontal, Spacing.page)
                 .padding(.top, Spacing.s24)
             }
+            .ignoresSafeArea(.keyboard)
             .background(Color(.ground))
             // For VoiceOver and the app switcher; the page draws its own.
             .navigationTitle(Text(.tabDiscover))
@@ -35,5 +36,6 @@ struct DiscoverRoot: View {
             .seriesNavigation()
             .memberNavigation(path: binding)
         }
+        .ignoresSafeArea(.keyboard)
     }
 }

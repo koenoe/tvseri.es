@@ -44,6 +44,7 @@ struct EpisodeWall: View {
                     FocusTile(focus: focus, standIn: standIn, tall: focusStandsTall)
                 }
                 .gridSpan(focusStandsTall ? .tall : .row)
+                .recordsSnapshotFrame("wall-focus")
             }
             ForEach(open) { episode in
                 if episode.mark == .unaired {
@@ -54,6 +55,7 @@ struct EpisodeWall: View {
                     WallTile(episode: episode, pill: .tile, episodes: episodes, locked: locked, onEpisode: onEpisode, onMarkEpisode: onMarkEpisode) {
                         EpisodeTileView(episode: episode, standIn: standIn)
                     }
+                    .recordsSnapshotFrame(episode.id == open.first?.id ? "wall-tile" : "")
                 }
             }
             if let fold = season.fold, visibleOpenCount(unfolded: false) < season.open.count {

@@ -1,0 +1,113 @@
+import Core
+import SwiftUI
+import Testing
+import UIKit
+@testable import tvseries
+
+extension WindowSuites {
+    /// The loading page against the loaded one on the demo stack, per Duo
+    /// pose: every block (`recordsSnapshotFrame`) within 2 pt in x, width
+    /// and height, and in y down to the first block whose size only the
+    /// answer knows, so nothing moves when the answer lands.
+    @MainActor
+    @Suite struct LoadingParityTests {
+        private static let poses = [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide]
+
+        /// Home's sections. The day's feature and toy cards are drawn as an
+        /// archive and a Versus card before the answer says which kinds they
+        /// are (`Home.placeholder`): their heights, and the y of everything
+        /// from the first of them down, come with the answer.
+        @Test(arguments: ["closed", "tall", "wide"])
+        func homesSectionsLandWhereTheirGhostsWere(_ poseName: String) async throws {
+            let pose = try #require(Self.poses.first { $0.name == poseName })
+            await SnapshotArtwork.home()
+            let loaded = try await FrameParity.frames(of: Self.home(.signedOut, pose: pose), in: pose)
+            let loading = try await FrameParity.frames(of: Self.home(.loading, pose: pose), in: pose, prefix: "placeholder-")
+            let order = loaded.sorted { $0.value.minY < $1.value.minY }.map(\.key)
+            let answerSized: Set<String> = ["feature", "toy"]
+            let firstUnsized = order.firstIndex { answerSized.contains($0) } ?? order.count
+            let misses = FrameParity.misses(
+                loading: loading,
+                loaded: loaded,
+                keys: order,
+                y: Set(order.prefix(through: max(0, firstUnsized))),
+                unsizedHeight: answerSized
+            )
+            #expect(!order.isEmpty)
+            #expect(misses.isEmpty, "\(poseName): \(misses.joined(separator: "; "))")
+        }
+
+        /// The series page's blocks, and the wall's Focus and first tile. The
+        /// wall holds as many tiles as the season has open episodes, which
+        /// only its answer says: the season block's height, and the y of the
+        /// blocks under it, come with the answer; the lower band's height
+        /// comes with the series' keywords and facts.
+        @Test(arguments: ["closed", "tall", "wide"])
+        func theSeriesBlocksLandWhereTheirGhostsWere(_ poseName: String) async throws {
+            let pose = try #require(Self.poses.first { $0.name == poseName })
+            await SnapshotArtwork.tulsaKing()
+            let loaded = try await FrameParity.frames(of: Self.series(.signedOut), in: pose)
+            let loading = try await FrameParity.frames(of: Self.series(.loading), in: pose)
+            let misses = FrameParity.misses(
+                loading: loading,
+                loaded: loaded,
+                keys: ["hero", "cast", "season", "wall-focus", "wall-tile", "recommendations", "lower"],
+                y: ["hero", "cast", "season", "wall-focus", "wall-tile"],
+                // The demo recording's tiles predate their overviews (two
+                // lines on a real tile), so their heights are checked on a
+                // real tile below (`aWallTileIsItsGhostsHeight`).
+                unsizedHeight: ["season", "lower", "wall-focus", "wall-tile"]
+            )
+            #expect(misses.isEmpty, "\(poseName): \(misses.joined(separator: "; "))")
+        }
+
+        /// The wall's tile and Focus against their ghosts at each pose's
+        /// column width, with an overview long enough for its two lines.
+        @Test(arguments: [("closed", 318.0), ("tall", 252.0), ("wide", 339.0)])
+        func aWallTileIsItsGhostsHeight(_ poseName: String, _ width: Double) throws {
+            let pose: Pose = poseName == "closed" ? .closed : poseName == "tall" ? .tall : .wide
+            let tile = try JSONDecoder().decode(EpisodeTile.self, from: Data(Self.tileJSON.utf8))
+            let focus = try JSONDecoder().decode(Season.Focus.self, from: Data(#"{"description":"","left":"9 left in Season 1 · 6h","episode":\#(Self.tileJSON)}"#.utf8))
+            let model = DemoServices.model(.signedOut)
+            var pairs: [(String, AnyView, AnyView)] = [
+                ("tile", AnyView(EpisodeTileView(episode: tile)), AnyView(TileGhost(look: .loading))),
+            ]
+            // Open wide Focus stands tall beside two tiles, as tall as their
+            // row: it has no height of its own to compare.
+            if pose != .wide {
+                pairs.append(("focus", AnyView(FocusTile(focus: focus)), AnyView(FocusGhost(tall: false, look: .loading))))
+            }
+            for (name, real, ghost) in pairs {
+                let realHeight = Self.height(of: real, width: width, pose: pose, model: model)
+                let ghostHeight = Self.height(of: ghost, width: width, pose: pose, model: model)
+                #expect(abs(realHeight - ghostHeight) <= FrameParity.tolerance, "\(poseName) \(name): ghost \(ghostHeight) vs real \(realHeight)")
+            }
+        }
+
+        private static func height(of view: AnyView, width: Double, pose: Pose, model: AppModel) -> CGFloat {
+            let sized = view
+                .frame(width: width)
+                .fixedSize(horizontal: false, vertical: true)
+                .environment(\.pose, pose)
+                .environment(model)
+            let host = UIHostingController(rootView: sized)
+            return host.sizeThatFits(in: CGSize(width: width, height: 4000)).height
+        }
+
+        private static let tileJSON = #"{"airDate":"2022-11-20","airDateText":"Nov 20, 2022","code":"S01E02","description":"Dwight builds his crew in Tulsa while his old family in New York starts to wonder what he is really up to out west, and whether he will ever come home.","episodeNumber":2,"mark":"open","record":null,"runtime":"38m","seasonNumber":1,"still":"","title":"Center of the Universe"}"#
+
+        private static func home(_ mode: DemoServices.Mode, pose: SnapshotWindow.Pose) -> some View {
+            HomeRoot()
+                .environment(DemoServices.model(mode))
+                .environment(\.spotlightScreenHeight, pose.size.height)
+        }
+
+        private static func series(_ mode: DemoServices.Mode) -> some View {
+            NavigationStack {
+                SeriesScreen(id: 153_312)
+                    .toolbarVisibility(.hidden, for: .navigationBar)
+            }
+            .environment(DemoServices.model(mode))
+        }
+    }
+}

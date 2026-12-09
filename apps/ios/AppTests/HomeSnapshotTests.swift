@@ -10,7 +10,9 @@ import UIKit
 /// beside it (`home-full-<pose>-frames.json`, points from the page's top
 /// left) for the crops; and the Spotlight's slides one by one, for the words
 /// block against short, tall and missing logos and hooks. Writes PNGs to
-/// `SNAPSHOT_DIR`; skipped without it, never gating a run.
+/// `SNAPSHOT_DIR`; skipped without it, never gating a run. The loading
+/// page's frames against the loaded page's are asserted, ungated, in
+/// `LoadingParityTests`.
 @MainActor
 @Suite(.serialized)
 struct HomeSnapshotTests {

@@ -49,7 +49,9 @@ struct WallSkeleton: View {
                 // Open wide Focus stands tall beside two tiles (`focusStandsTall`).
                 FocusGhost(tall: wide, look: look)
                     .gridSpan(wide ? .tall : .row)
+                    .recordsSnapshotFrame("wall-focus")
                 TileGhost(look: look)
+                    .recordsSnapshotFrame("wall-tile")
                 if pose != .closed {
                     TileGhost(look: look)
                 }
@@ -66,7 +68,7 @@ struct WallSkeleton: View {
 
 /// `FocusTile`'s box: the still, then NEXT UP, the title, the overview (two
 /// lines, three standing tall), the date and length, and what's left.
-private struct FocusGhost: View {
+struct FocusGhost: View {
     let tall: Bool
     let look: GhostLook
 
@@ -93,7 +95,7 @@ private struct FocusGhost: View {
 
 /// `EpisodeTileView`'s box: the still, then the code and title (`body`), two
 /// lines of overview and the date and length.
-private struct TileGhost: View {
+struct TileGhost: View {
     let look: GhostLook
 
     var body: some View {

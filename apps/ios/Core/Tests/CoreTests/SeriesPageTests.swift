@@ -1,5 +1,6 @@
 @testable import Core
 import Foundation
+import Synchronization
 import Testing
 
 /// The series page signed out: the series, then the season its wall opens
@@ -208,14 +209,13 @@ struct SeriesPageTests {
 }
 
 /// Counts calls across the server's sendable closure.
-private final class Counter: @unchecked Sendable {
-    private let lock = NSLock()
-    private var value = 0
+private final class Counter: Sendable {
+    private let value = Mutex(0)
 
     func next() -> Int {
-        lock.withLock {
-            value += 1
-            return value
+        value.withLock { count in
+            count += 1
+            return count
         }
     }
 }

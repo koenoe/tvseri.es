@@ -15,6 +15,7 @@ import CaptionGhost from '@/components/ui/tile/caption/CaptionGhost';
 import { POSTER_TILE } from '@/components/ui/tile/PosterTile';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
+import { DISCOVER_SECTIONS, essentialsAll } from '@/lib/discover/hubCopy';
 import { pluralCapped } from '@/lib/format/text';
 import landingPath from '@/lib/routing/landingPath';
 
@@ -47,7 +48,6 @@ export default async function EssentialsCard() {
   // without the logo, the name is the title
   const details = isUnavailable(found) ? null : found;
   const href = landingPath('network', network.slug);
-  const total = pluralCapped(essentials.total, 'series');
   // a phone has no logo beside it: the row names the network
   const named = `${network.name} series`;
   const phoneTotal = pluralCapped(essentials.total, named);
@@ -68,7 +68,7 @@ export default async function EssentialsCard() {
       {`All ${phoneTotal}`}
     </Link>
   );
-  const pill = <RowLink href={href} label={`All ${total}`} />;
+  const pill = <RowLink href={href} label={essentialsAll(essentials.total)} />;
   return (
     <EssentialsFrame all={all} pill={pill} title={title}>
       {essentials.items.map((show) => (
@@ -126,7 +126,7 @@ function EssentialsFailed() {
       inset="flush"
       placeholder={essentialsGhost}
       state="unavailable"
-      title="Essentials"
+      title={DISCOVER_SECTIONS.essentials.title}
     />
   );
 }

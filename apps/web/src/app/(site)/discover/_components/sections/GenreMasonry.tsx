@@ -7,8 +7,8 @@ import MetaRow from '@/components/ui/meta/MetaRow';
 import { GhostLine } from '@/components/ui/row/RowGhosts';
 import { TILE_INSET } from '@/components/ui/tile/tileInset';
 import cn from '@/lib/cn';
+import { countLine } from '@/lib/discover/hubTileModel';
 import { GENRE_TILES } from '@/lib/discover/hubTiles';
-import { pluralCapped } from '@/lib/format/text';
 import landingPath from '@/lib/routing/landingPath';
 import {
   GENRE_MASONRY,
@@ -80,7 +80,7 @@ export default function GenreMasonry({
     return {
       key: genre.slug,
       label: genre.name,
-      meta: count === undefined ? '' : pluralCapped(count, 'series'),
+      meta: countLine(count),
       value: counts ? (count ?? 0) : 1,
     };
   });

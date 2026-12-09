@@ -1,0 +1,47 @@
+{
+  "layout": "wide",
+  "lenses": [
+    {
+      "description": "By how a series leaves you feeling.",
+      "failed": false,
+      "id": "mood",
+      "tiles": [
+        {
+          "accent": "#c47840",
+          "focus": { "x": 0.5, "y": 0.3 },
+          "image": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/7hezSIqkDjhP7MNGFN9vRkyWgO9.jpg",
+          "line": "1,240 series",
+          "lineIcon": "sparkle",
+          "look": "mosaic",
+          "name": "Cosy",
+          "posters": [],
+          "target": { "kind": "mood", "slug": "cosy" },
+          "wordmark": null
+        }
+      ],
+      "title": "Mood"
+    }
+  ],
+  "sections": [
+    {
+      "cards": [],
+      "essentials": null,
+      "failed": false,
+      "id": "new-seasons",
+      "kind": "new-seasons",
+      "shows": [
+        {
+          "id": 95396,
+          "poster": "https://stub.test/img/poster/Severance.svg",
+          "title": "Severance",
+          "year": "2022"
+        }
+      ],
+      "subtitle": "Back this month",
+      "tiles": [],
+      "title": "New seasons"
+    }
+  ],
+  "subtitle": "Six ways into every series, and our all-time favourites. Every tile opens its own page.",
+  "title": "Discover"
+}

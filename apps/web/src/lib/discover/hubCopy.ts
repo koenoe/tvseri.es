@@ -1,3 +1,5 @@
+import { pluralCapped } from '@/lib/format/text';
+
 /**
  * Static titles and descriptions for the Discover hub shell.
  * Shared across web and native clients in a plain server-safe module.
@@ -37,6 +39,11 @@ export const DISCOVER_SECTIONS = {
     phone: 'Shortest first; a wider tile is a longer watch.',
     title: 'Duration',
   },
+  /** Today's network Essentials, opening the Network section */
+  essentials: {
+    id: 'essentials',
+    title: 'Essentials',
+  },
   genre: {
     desktopNote:
       'Width follows the number of series (√), one scale for all fifteen',
@@ -62,3 +69,27 @@ export const DISCOVER_SECTIONS = {
     title: 'Theme',
   },
 } as const;
+
+/** The Country and Language halves of their shared section, each its own name */
+export const WHERE_HALVES = {
+  country: 'Country',
+  language: 'Language',
+} as const;
+
+/** Essentials' "All" link: "All 1,234 series" */
+export const essentialsAll = (total: number): string =>
+  `All ${pluralCapped(total, 'series')}`;
+
+/** A Go deeper card's kind, as its label names it */
+export const GO_DEEPER_KIND = {
+  creator: 'Creator',
+  network: 'Network',
+  theme: 'Theme',
+} as const;
+
+/** A Go deeper card's kicker: where its trending series stands this week */
+export const goDeeperKicker = (rank: number): string => `No. ${rank} this week`;
+
+/** A Go deeper card's button: "HBO · 120 series" */
+export const goDeeperOpen = (name: string, total: number): string =>
+  `${name} · ${pluralCapped(total, 'series')}`;

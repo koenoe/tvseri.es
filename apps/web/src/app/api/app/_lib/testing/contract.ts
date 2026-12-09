@@ -3,6 +3,7 @@ import path from 'node:path';
 import {
   AppConfigAnswerSchema,
   AppCreditsSchema,
+  AppDiscoverSchema,
   AppEpisodeSchema,
   AppErrorSchema,
   AppHomeMeSchema,
@@ -43,6 +44,7 @@ import { expect } from 'vitest';
 export const APP_CONTRACT = {
   config: AppConfigAnswerSchema,
   credits: AppCreditsSchema,
+  discover: AppDiscoverSchema,
   episode: AppEpisodeSchema,
   error: AppErrorSchema,
   home: AppHomeSchema,

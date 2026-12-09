@@ -174,9 +174,9 @@ export default function DiscoverPage() {
         >
           {/* today's Essentials fails on its own: the network tiles stay */}
           <Streamed
-            id="essentials"
+            id={DISCOVER_SECTIONS.essentials.id}
             skeleton={<EssentialsSkeleton />}
-            title="Essentials"
+            title={DISCOVER_SECTIONS.essentials.title}
           >
             <EssentialsCard />
           </Streamed>

@@ -33,6 +33,11 @@ import {
 import { TILE_SHADOW_DEEP } from '@/components/ui/tile/tileShadow';
 import WatchedOverlay from '@/components/ui/tile/WatchedOverlay';
 import cn from '@/lib/cn';
+import {
+  GO_DEEPER_KIND,
+  goDeeperKicker,
+  goDeeperOpen,
+} from '@/lib/discover/hubCopy';
 import { pluralCapped } from '@/lib/format/text';
 import { formatCappedCount } from '@/lib/formatCount';
 import landingPath from '@/lib/routing/landingPath';
@@ -58,9 +63,9 @@ const PHONE_TITLE = cn('truncate', CARD_TITLE);
 const WHY = 'line-clamp-2 min-h-[2lh] text-body-sm text-white/60';
 
 const KIND = {
-  creator: { glyph: userGlyph, label: 'Creator' },
-  network: { glyph: variantBuildingGlyph, label: 'Network' },
-  theme: { glyph: tagGlyph, label: 'Theme' },
+  creator: { glyph: userGlyph, label: GO_DEEPER_KIND.creator },
+  network: { glyph: variantBuildingGlyph, label: GO_DEEPER_KIND.network },
+  theme: { glyph: tagGlyph, label: GO_DEEPER_KIND.theme },
 } as const;
 
 const POSTER_SIZES = '(min-width: 768px) 170px, 30vw';
@@ -97,8 +102,8 @@ export default function GoDeeperCard({
   const label = `From ${card.from.title} to ${card.to.name}`;
   const openLabel = `Open ${card.to.name}: ${count}`;
   const total = `All ${formatCappedCount(card.total)}`;
-  const button = `${card.to.name} · ${count}`;
-  const kicker = `No. ${card.from.rank} this week`;
+  const button = goDeeperOpen(card.to.name, card.total);
+  const kicker = goDeeperKicker(card.from.rank);
   const posters = card.items.slice(0, 3).map((show) => {
     const overlay = <WatchedOverlay id={show.id} />;
     const facts = [{ glyph: calendarGlyph, text: String(show.year ?? '') }];

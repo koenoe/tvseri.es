@@ -2,6 +2,9 @@ import Link from 'next/link';
 
 import NetworkWordmark from '@/components/ui/network/NetworkWordmark';
 import { GHOST_LOOK } from '@/components/ui/row/RowGhosts';
+import { DISCOVER_SECTIONS } from '@/lib/discover/hubCopy';
+
+const TITLE = DISCOVER_SECTIONS.essentials.title;
 
 /** The logo is 20px tall (17 on a phone): its file at 2× */
 const LOGO_HEIGHT_2X = 40;
@@ -54,7 +57,7 @@ export default function EssentialsTitle({
           name
         )}
       </Link>
-      Essentials
+      {TITLE}
     </span>
   );
 }
@@ -69,7 +72,7 @@ export function EssentialsTitleGhost() {
   return (
     <span className="inline-flex items-center gap-2.5 md:gap-3">
       <span aria-hidden className={LOGO_GHOST} />
-      Essentials
+      {TITLE}
     </span>
   );
 }

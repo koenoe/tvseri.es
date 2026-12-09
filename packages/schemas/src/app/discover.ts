@@ -98,12 +98,12 @@ export const AppDiscoverLensSchema = v.strictObject({
  * the app has no page for it (a creator's).
  */
 export const AppGoDeeperCardSchema = v.strictObject({
-  /** "Network", "Theme", "Creator" */
-  kindLabel: v.string(),
-  /** "No. 1 this week" */
-  kicker: v.string(),
   /** The trending series it starts from */
   from: v.string(),
+  /** "No. 1 this week" */
+  kicker: v.string(),
+  /** "Network", "Theme", "Creator" */
+  kindLabel: v.string(),
   /** "HBO · 120 series": the card's button */
   open: v.string(),
   shows: v.array(AppDiscoverShowSchema),
@@ -172,9 +172,9 @@ export const AppLandingChipSchema = v.strictObject({
 });
 
 export const AppLandingHeroSchema = v.strictObject({
+  chips: v.array(AppLandingChipSchema),
   /** Over the chips ("Themes nearby"); '' for none */
   chipsHeading: v.string(),
-  chips: v.array(AppLandingChipSchema),
   /** The kind, plural ("Genres"); '' on a kind with no index */
   crumb: v.string(),
   /** The kind's index the crumb opens; null when it's plain text */

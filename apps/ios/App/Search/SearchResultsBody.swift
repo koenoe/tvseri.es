@@ -69,7 +69,7 @@ struct SearchResultsBody: View {
 
     private func isSeriesWatched(_ id: Int) -> Bool {
         guard model.phase == .signedIn else { return false }
-        if let live = model.liveSeriesMe[id] {
+        if let live = model.seriesStore.entry(id).me {
             return live.allWatched
         }
         return model.homeViewer.watchedIds.contains(id)

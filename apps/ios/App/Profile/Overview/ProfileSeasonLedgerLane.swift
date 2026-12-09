@@ -13,7 +13,8 @@ struct ProfileSeasonLedgerLane: View {
     var onOpenHistory: (Int, String, String, String, String) -> Void = { _, _, _, _, _ in }
 
     @Environment(AppModel.self) private var model
-    @State private var settled: [String: Decision] = [:]
+    /// Each row's Undo, as its write's answer worded it.
+    @State private var undos: [String: [SeriesMarkCommand]] = [:]
 
     private enum Decision: Equatable {
         case watched
@@ -77,7 +78,7 @@ struct ProfileSeasonLedgerLane: View {
     private func openHoleCount(in active: ProfileLedger?) -> Int {
         guard let active else { return 0 }
         let settledForSeries = active.holes.prefix(3).count { hole in
-            settled[key(seriesID: active.seriesId, hole: hole)] != nil
+            decision(hole, seriesID: active.seriesId) != nil
         }
         return max(0, active.openCount - settledForSeries)
     }
@@ -147,8 +148,7 @@ struct ProfileSeasonLedgerLane: View {
     }
 
     private func holeRow(_ hole: ProfileLedger.Hole, active: ProfileLedger) -> some View {
-        let rowKey = key(seriesID: active.seriesId, hole: hole)
-        let decision = settled[rowKey]
+        let decision = decision(hole, seriesID: active.seriesId)
         let dateText = hole.airDateText.isEmpty ? "Air date unknown" : hole.airDateText
 
         return HStack(spacing: Spacing.s12) {
@@ -172,7 +172,7 @@ struct ProfileSeasonLedgerLane: View {
                     .foregroundStyle(.white.opacity(0.6))
 
                     Button("Undo") {
-                        undoHole(hole, seriesID: active.seriesId, prior: decision)
+                        undoHole(hole, seriesID: active.seriesId)
                     }
                     .kitFont(.caption, weight: .medium)
                     .foregroundStyle(.white.opacity(0.8))
@@ -206,61 +206,52 @@ struct ProfileSeasonLedgerLane: View {
         }
     }
 
-    private func markHoleWatched(_ hole: ProfileLedger.Hole, seriesID: Int) {
-        let rowKey = "\(seriesID)-\(hole.code)"
-        settled[rowKey] = .watched
-        let ref = Episode.Ref(seasonNumber: hole.season, episodeNumber: hole.episode)
-        let when: MarkWhen = hole.airDate.isEmpty ? .now : .localRelease()
-
-        Task {
-            do {
-                _ = try await model.applyMutation(
-                    seriesID,
-                    region: session.region,
-                    command: .markEpisodes([.init(ref: ref, when: when)])
-                )
-            } catch {
-                settled.removeValue(forKey: rowKey)
-                toast.show("Couldn’t mark \(hole.code) watched.", isError: true)
-            }
+    /// A hole as the store draws it: marked or skipped here or anywhere.
+    private func decision(_ hole: ProfileLedger.Hole, seriesID: Int) -> Decision? {
+        switch model.seriesStore.entry(seriesID).mark(of: hole.ref) {
+        case .watched?, .undated?: .watched
+        case .skipped?: .skipped
+        default: nil
         }
+    }
+
+    private func markHoleWatched(_ hole: ProfileLedger.Hole, seriesID: Int) {
+        let when: MarkWhen = hole.airDate.isEmpty ? .now : .localRelease()
+        settle(hole, seriesID: seriesID, command: .markEpisodes([.init(ref: hole.ref, when: when)]), failure: "Couldn’t mark \(hole.code) watched.")
     }
 
     private func skipHole(_ hole: ProfileLedger.Hole, seriesID: Int) {
-        let rowKey = "\(seriesID)-\(hole.code)"
-        settled[rowKey] = .skipped
+        settle(hole, seriesID: seriesID, command: .prefs(.init(skip: [hole.code])), failure: "Couldn’t skip \(hole.code).")
+    }
+
+    /// The row says what it did itself, so the write is quiet; its Undo is the answer's.
+    private func settle(_ hole: ProfileLedger.Hole, seriesID: Int, command: SeriesMarkCommand, failure: String) {
+        let rowKey = key(seriesID: seriesID, hole: hole)
         Task {
-            do {
-                _ = try await model.applyMutation(
-                    seriesID,
-                    region: session.region,
-                    command: .prefs(.init(skip: [hole.code]))
-                )
-            } catch {
-                settled.removeValue(forKey: rowKey)
-                toast.show("Couldn’t skip \(hole.code).", isError: true)
+            let result = await model.seriesStore.press(seriesID, MarkPlan(commands: [command], quiet: true))
+            if result.saved {
+                undos[rowKey] = result.undo
+            } else if case .failed = result.outcome {
+                toast.show(failure, isError: true)
             }
         }
     }
 
-    private func undoHole(_ hole: ProfileLedger.Hole, seriesID: Int, prior: Decision) {
-        let rowKey = "\(seriesID)-\(hole.code)"
-        settled.removeValue(forKey: rowKey)
-        let ref = Episode.Ref(seasonNumber: hole.season, episodeNumber: hole.episode)
-        let undoCommand: SeriesMarkCommand = switch prior {
-        case .watched: .unmarkEpisodes([ref])
-        case .skipped: .prefs(.init(unskip: [hole.code]))
-        }
-
+    private func undoHole(_ hole: ProfileLedger.Hole, seriesID: Int) {
+        let rowKey = key(seriesID: seriesID, hole: hole)
+        guard let undo = undos.removeValue(forKey: rowKey), !undo.isEmpty else { return }
         Task {
-            do {
-                _ = try await model.applyMutation(seriesID, region: session.region, command: undoCommand)
-            } catch {
-                settled[rowKey] = prior
+            let result = await model.seriesStore.undo(seriesID, undo)
+            if case .failed = result.outcome {
+                undos[rowKey] = undo
                 toast.show("Couldn’t undo \(hole.code).", isError: true)
             }
         }
     }
+}
+
+private extension ProfileLedger.Hole {
+    var ref: Episode.Ref { Episode.Ref(seasonNumber: season, episodeNumber: episode) }
 }
 
 private struct SeasonChartView: View {

@@ -1,112 +1,101 @@
 import Core
 import SwiftUI
 
-/// Runs a planned press and shows its toast, wherever it starts (a series
-/// page, a context menu, a Profile lane): the toast and its Undo show the
-/// moment the press starts, as the web's do, and a failure swaps in its
-/// error. Undo puts back exactly what the press changed, with the stop or
-/// wait it ended (`MarkWriter.perform`); the follow-up ("Mark the N before
-/// too", "Use release dates") is a press of its own; every failure says so,
-/// a partial save as one (the web's `copy.ts` words) with its Undo.
+/// Where a press's writes go: a series page (`SeriesPage`, which also
+/// moves its wall to Up next), or the store for a screen that shows no page
+/// (a context menu, a Profile lane, Home's Remote).
 @MainActor
-extension MarkWriter {
-    /// Returns true once the writes saved; false when they failed, or another
-    /// press is still writing the same episodes (nothing is shown then).
+protocol MarkTarget {
+    /// False when a write would land on a guessed state (the web's `refuseUnavailable`).
+    var canWrite: Bool { get }
+    func isSaving(_ plan: MarkPlan) -> Bool
+    func press(_ plan: MarkPlan) async -> SeriesStore.PressResult
+    func undo(_ commands: [SeriesMarkCommand]) async -> SeriesStore.PressResult
+}
+
+extension SeriesPage: MarkTarget {}
+
+/// A series no page shows: its writes go straight to the store.
+struct SeriesMarks: MarkTarget {
+    let store: SeriesStore
+    let id: Int
+
+    var canWrite: Bool { true }
+    func isSaving(_ plan: MarkPlan) -> Bool { store.entry(id).isSaving(plan) }
+    func press(_ plan: MarkPlan) async -> SeriesStore.PressResult { await store.press(id, plan) }
+    func undo(_ commands: [SeriesMarkCommand]) async -> SeriesStore.PressResult { await store.undo(id, commands) }
+}
+
+extension AppModel {
+    /// The writer for a series a screen shows without its page.
+    func marks(_ id: Int) -> SeriesMarks {
+        SeriesMarks(store: seriesStore, id: id)
+    }
+}
+
+/// Runs a press and shows its toast, wherever it starts: the server's words
+/// once it saved, with its Undo and the follow-up the press offers ("Mark
+/// the N before too", "Use release dates"); every failure says so, a partial
+/// save as one (the web's `copy.ts` words) with the Undo of what saved.
+@MainActor
+extension MarkTarget {
+    /// True once the writes saved; false when they failed, or another press
+    /// is still writing the same episodes (nothing is shown then).
     @discardableResult
-    func press(
-        _ plan: MarkPlan,
-        toast: ToastCenter?,
-        willUndo: (@MainActor () -> Void)? = nil,
-        afterUndo: (@MainActor () async -> Void)? = nil
-    ) async -> Bool {
-        // Nothing writes against a guessed state (the web's refuseUnavailable).
+    func press(_ plan: MarkPlan, toast: ToastCenter?, afterUndo: (@MainActor () async -> Void)? = nil) async -> Bool {
         guard canWrite else {
             toast?.show(MarkingCopy.unavailableMessage, isError: true)
             return false
         }
-        // Checked before the toast shows: a second tap on episodes still saving does nothing.
         guard !isSaving(plan) else { return false }
-        // Starts the writes now, so the double-tap guard is taken before anything else runs.
-        let write = Task.immediate { await self.perform(plan) }
-        if let message = plan.message {
-            var undo: (@MainActor () async -> Void)?
-            if !plan.undo.isEmpty {
-                undo = { @MainActor in
-                    guard case let .saved(undo) = await write.value else { return }
-                    willUndo?()
-                    await self.runUndo(undo, toast: toast, then: afterUndo)
-                }
-            }
-            var followUp: (@MainActor () async -> Void)?
-            if let next = plan.followUp {
-                followUp = { @MainActor in
-                    guard case .saved = await write.value else { return }
-                    await self.pressFollowUp(next, toast: toast, willUndo: willUndo, afterUndo: afterUndo)
-                }
-            }
-            toast?.show(
-                message,
-                undoLabel: undo == nil ? nil : "Undo",
-                undo: undo,
-                extraLabel: plan.followUp?.label,
-                extra: followUp
-            )
+        let result = await press(plan)
+        var undo: (@MainActor () async -> Void)?
+        if !result.undo.isEmpty {
+            let commands = result.undo
+            undo = { @MainActor in await self.runUndo(commands, toast: toast, then: afterUndo) }
         }
-        switch await write.value {
+        switch result.outcome {
         case .saved:
+            if let words = result.toast {
+                var followUp: (@MainActor () async -> Void)?
+                if let next = plan.followUp {
+                    followUp = { @MainActor in await self.pressFollowUp(next, toast: toast, afterUndo: afterUndo) }
+                }
+                toast?.show(
+                    words,
+                    undoLabel: undo == nil ? nil : "Undo",
+                    undo: undo,
+                    extraLabel: plan.followUp?.label,
+                    extra: followUp
+                )
+            }
+            return true
+        case .savedUnread:
             return true
         case .refused:
             return false
-        case let .failed(failure, undo):
-            if undo.isEmpty {
-                toast?.show(failure)
-            } else {
-                // Part of it saved: its Undo takes that part back.
-                toast?.show(failure.message, isError: true, undoLabel: "Undo") {
-                    willUndo?()
-                    await self.runUndo(undo, toast: toast, then: afterUndo)
-                }
-            }
+        case .failed:
+            let message = result.failureMessage ?? MarkingCopy.errorMessage
+            // Part of it saved: its Undo takes that part back.
+            toast?.show(message, isError: true, undoLabel: undo == nil ? nil : "Undo", undo: undo)
             return false
         }
     }
 
-    private func runUndo(
-        _ undo: [SeriesMarkCommand],
-        toast: ToastCenter?,
-        then: (@MainActor () async -> Void)?
-    ) async {
-        do {
-            try await applyAll(undo)
-        } catch {
-            toast?.show(error)
+    private func runUndo(_ commands: [SeriesMarkCommand], toast: ToastCenter?, then: (@MainActor () async -> Void)?) async {
+        let result = await undo(commands)
+        if let message = result.failureMessage {
+            toast?.show(message, isError: true)
         }
         await then?()
     }
 
-    private func pressFollowUp(
-        _ followUp: MarkPlan.FollowUp,
-        toast: ToastCenter?,
-        willUndo: (@MainActor () -> Void)?,
-        afterUndo: (@MainActor () async -> Void)?
-    ) async {
+    private func pressFollowUp(_ followUp: MarkPlan.FollowUp, toast: ToastCenter?, afterUndo: (@MainActor () async -> Void)?) async {
         switch followUp {
         case let .beforeToo(refs):
             await press(.beforeToo(refs), toast: toast, afterUndo: afterUndo)
-        case let .releaseDates(refs, what):
-            // The records as the first press left them, so Undo goes back to those.
-            guard let now = try? await freshHistory() else {
-                toast?.show(MarkingCopy.unavailableMessage, isError: true)
-                return
-            }
-            await press(.releaseDates(now.states(of: refs), what: what), toast: toast, afterUndo: afterUndo)
+        case let .releaseDates(refs, seasonNumber, wholeSeries):
+            await press(.releaseDates(refs, seasonNumber: seasonNumber, wholeSeries: wholeSeries), toast: toast, afterUndo: afterUndo)
         }
-    }
-}
-
-extension ToastCenter {
-    /// A press that didn't all save: the web's words, as an error.
-    func show(_ failure: MarkingFailure) {
-        show(failure.message, isError: true)
     }
 }

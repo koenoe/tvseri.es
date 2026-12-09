@@ -396,10 +396,10 @@ struct UpToPanelBody: View {
         }
     }
 
-    /// Saves from the history the form drew (`page.history`), so
-    /// the plan and its Undo are what the member saw.
+    /// Saves from the history the form drew (`page.history`), so the plan
+    /// is what the member saw.
     private func save(plan: UpToPlan, from history: SeriesHistory) async {
-        guard let press = history.upToPress(target: plan.target, when: whenKind.markWhen) else { return }
+        guard let press = history.upToPress(target: plan.target, when: whenKind) else { return }
         saving = true
         defer { saving = false }
         guard await page.press(press, toast: toast) else { return }

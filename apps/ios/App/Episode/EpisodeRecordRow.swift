@@ -16,7 +16,7 @@ struct EpisodeRecordRow: View {
     var startWithDatePicker = false
     @Binding var showingDatePanel: Bool
     var onToggleWatch: (() -> Void)? = nil
-    var onSetDate: ((MarkWhen) -> Void)? = nil
+    var onSetDate: ((DatePick) -> Void)? = nil
     var onToggleSkip: (() -> Void)? = nil
     var onSeeHistory: (() -> Void)? = nil
     var busy = false

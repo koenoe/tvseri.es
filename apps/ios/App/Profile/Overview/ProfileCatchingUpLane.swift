@@ -16,10 +16,6 @@ struct ProfileCatchingUpLane: View {
     @Environment(\.pose) private var pose
 
     @State private var expanded = false
-    /// The episode each series was marked through here, not a chip index:
-    /// the reloaded lane's chips start after it, so none of them is lit.
-    @State private var marks = LaneMarks()
-    @State private var busyIDs: Set<Int> = []
 
     var body: some View {
         let items = catchingUp.items
@@ -52,11 +48,6 @@ struct ProfileCatchingUpLane: View {
                 }
             }
         )
-        // A fresh answer is the truth: what this lane's presses kept since
-        // the last one would otherwise overrule it.
-        .onChange(of: catchingUp) { _, _ in
-            marks = LaneMarks()
-        }
     }
 
     private func rowView(_ item: ProfileOverview.CatchingUpItem) -> some View {
@@ -120,13 +111,13 @@ struct ProfileCatchingUpLane: View {
         let chips = Array(item.chips.prefix(visibleCap))
         let hiddenOverflow = max(item.overflowCount, item.chips.count - chips.count)
         let refs = chips.map { item.ref(of: $0) }
-        let anyMarked = refs.contains { marks.covers(item.seriesId, $0) }
+        let anyMarked = refs.contains { model.seriesStore.isWatched($0, of: item.seriesId) }
         let isOut = item.runway?.kind == .outNow
 
         return HStack(spacing: Spacing.s8) {
             HStack(spacing: Spacing.s6) {
                 ForEach(Array(chips.enumerated()), id: \.element.id) { index, chip in
-                    let active = marks.covers(item.seriesId, refs[index]) || (!anyMarked && index == 0)
+                    let active = model.seriesStore.isWatched(refs[index], of: item.seriesId) || (!anyMarked && index == 0)
                     Button {
                         markThroughChip(item, throughIndex: index)
                     } label: {
@@ -143,7 +134,7 @@ struct ProfileCatchingUpLane: View {
                             .padding(.vertical, -7)
                     }
                     .buttonStyle(.plain)
-                    .disabled(busyIDs.contains(item.seriesId))
+                    .disabled(!model.seriesStore.entry(item.seriesId).savingRefs.isDisjoint(with: refs))
                     .accessibilityLabel("Mark up to \(chip.code) watched")
                 }
             }
@@ -187,10 +178,11 @@ struct ProfileCatchingUpLane: View {
 
     private func nextUpLine(_ item: ProfileOverview.CatchingUpItem) -> some View {
         // The first chip after the ones marked here, while this answer still lists them.
-        let nextChip = marks.marked(item.seriesId).flatMap { last in
-            item.chips.first { item.ref(of: $0) > last }
+        let marked = item.chips.last { model.seriesStore.isWatched(item.ref(of: $0), of: item.seriesId) }
+        let nextChip = marked.flatMap { last in
+            item.chips.first { item.ref(of: $0) > item.ref(of: last) }
         }
-        let nextText: String = if let nextChip, item.chips.contains(where: { marks.covers(item.seriesId, item.ref(of: $0)) }) {
+        let nextText: String = if let nextChip {
             "\(nextChip.code) · \(nextChip.label)"
         } else if !item.nextTitle.isEmpty {
             "\(item.nextCode) \(item.nextTitle)"
@@ -234,22 +226,10 @@ struct ProfileCatchingUpLane: View {
     }
 
     private func markThroughChip(_ item: ProfileOverview.CatchingUpItem, throughIndex: Int) {
-        guard !busyIDs.contains(item.seriesId), throughIndex < item.chips.count else { return }
-        let prior = marks.marked(item.seriesId)
+        guard throughIndex < item.chips.count else { return }
         let refs = item.chips.prefix(throughIndex + 1).map { item.ref(of: $0) }
-        busyIDs.insert(item.seriesId)
-        marks.set(item.seriesId, through: refs.last)
-
-        Task {
-            defer { busyIDs.remove(item.seriesId) }
-            let writer = SeriesWriter(model: model, id: item.seriesId, region: session.region)
-            let saved = await writer.press(.laneRun(refs, series: item.title), toast: toast, willUndo: {
-                marks.set(item.seriesId, through: prior)
-            })
-            if !saved {
-                marks.set(item.seriesId, through: prior)
-            }
-        }
+        let marks = model.marks(item.seriesId)
+        Task { await marks.press(MarkPlan(commands: [.markEpisodes(refs.map { .init(ref: $0, when: .now) })]), toast: toast) }
     }
 }
 

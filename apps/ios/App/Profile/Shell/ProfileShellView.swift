@@ -19,7 +19,6 @@ struct ProfileShellView: View {
     @FocusState private var pageFieldFocused: Bool
     @State private var keyboardHeight: CGFloat = 0
     /// The reload a write asked for, waiting for the writes to stop coming.
-    @State private var writeReload: Task<Void, Never>?
     @State private var presentation = DuoPresentationCoordinator<ProfileOverlay>(
         surface: { target, pose, wide in
             switch target {
@@ -123,19 +122,10 @@ struct ProfileShellView: View {
             session.hydrateSection(profileSection(for: nextSection), model: model)
             Task { await loadActiveSection(force: false) }
         }
-        .onChange(of: model.profileStore.mutationGeneration) { _, _ in
-            // A run of writes (marking episode after episode) reloads once,
-            // after the last, as Home does; never joining a read already out,
-            // which may predate the write.
-            writeReload?.cancel()
-            writeReload = Task {
-                try? await Task.sleep(for: HomeViewer.writeReloadDelay)
-                guard !Task.isCancelled else { return }
-                await loadActiveSection(force: true)
-            }
-        }
-        .onDisappear {
-            writeReload?.cancel()
+        // A mark moves its series between lanes from the store; a bulk write
+        // places none, so the page showing reads again.
+        .onChange(of: model.profileStore.bulkGeneration) { _, _ in
+            Task { await loadActiveSection(force: true) }
         }
     }
 

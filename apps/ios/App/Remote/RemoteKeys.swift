@@ -170,7 +170,7 @@ struct RemoteKeys: View {
                 run(
                     .next,
                     page: page,
-                    action: .markNext(nextEpisode: remote.next.episode, nextMeta: remote.next.meta),
+                    action: .markNext,
                     isSuccessHaptic: true,
                     closeOnSuccess: true
                 )
@@ -243,7 +243,7 @@ struct RemoteKeys: View {
                         state: waitState,
                         isToggle: true
                     ) {
-                        run(.wait, page: page, action: .toggleWaitToBinge(wait: wait, title: seriesTitle))
+                        run(.wait, page: page, action: .toggleWaitToBinge(wait: wait))
                     }
                     .keyboardShortcut("b", modifiers: [])
                 }
@@ -273,12 +273,7 @@ struct RemoteKeys: View {
                     run(
                         .snooze,
                         page: page,
-                        action: .toggleSnooze(
-                            latched: snooze.latched,
-                            previousUntil: snooze.snoozedUntil,
-                            wasWaitingSeason: remote.wait?.latched == true ? remote.wait?.seasonNumber : nil,
-                            title: seriesTitle
-                        )
+                        action: .toggleSnooze(latched: snooze.latched)
                     )
                 }
                 .keyboardShortcut("s", modifiers: [])
@@ -297,12 +292,7 @@ struct RemoteKeys: View {
                         run(
                             .stop,
                             page: page,
-                            action: .toggleStop(
-                                latched: true,
-                                wasWaitingSeason: remote.wait?.latched == true ? remote.wait?.seasonNumber : nil,
-                                title: seriesTitle,
-                                meta: stop.meta
-                            )
+                            action: .toggleStop(latched: true)
                         )
                     } else {
                         confirmingStop = true
@@ -318,12 +308,7 @@ struct RemoteKeys: View {
                         run(
                             .stop,
                             page: page,
-                            action: .toggleStop(
-                                latched: false,
-                                wasWaitingSeason: remote.wait?.latched == true ? remote.wait?.seasonNumber : nil,
-                                title: seriesTitle,
-                                meta: stop.meta
-                            )
+                            action: .toggleStop(latched: false)
                         )
                     }
                     Button("Cancel", role: .cancel) {}
@@ -357,6 +342,8 @@ struct RemoteKeys: View {
                     onClose?()
                 }
             }
+        case .nothing:
+            break
         }
     }
 

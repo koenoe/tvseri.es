@@ -85,7 +85,6 @@ private struct EpisodeTileContextMenu: ViewModifier {
         let page = actions.page
         let plan = MarkPlan.toggle(
             episode.state(),
-            title: episode.title,
             openBefore: page.seasons[episode.seasonNumber]?.openEpisodes(before: episode.episodeNumber) ?? [],
             neverAskBefore: page.me?.neverAskBefore == true
         )
@@ -93,7 +92,7 @@ private struct EpisodeTileContextMenu: ViewModifier {
     }
 
     private func toggleSkip(actions: EpisodeMenuActions) {
-        let plan = MarkPlan.toggleSkip(episode.state(), title: episode.title)
+        let plan = MarkPlan.toggleSkip(episode.state())
         Task { await actions.page.press(plan, toast: actions.toast) }
     }
 }

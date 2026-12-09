@@ -109,7 +109,6 @@ struct ProfileVisitorWatchingNowSection: View {
                         model.press(
                             .watchlist,
                             seriesID: item.seriesId,
-                            region: session.region,
                             fallback: item.onWatchlist,
                             toast: toast,
                             signIn: webAuthenticationSession

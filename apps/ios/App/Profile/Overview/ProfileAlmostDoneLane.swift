@@ -16,13 +16,10 @@ struct ProfileAlmostDoneLane: View {
     @Environment(\.kitWide) private var kitWide
 
     @State private var expanded = false
-    /// Keyed by episode: after the reload, the series' next episode isn't watched.
-    @State private var marks = LaneMarks()
-    @State private var busyIDs: Set<Int> = []
 
     var body: some View {
         let items = almostDone.items
-        let remaining = items.filter { !marks.covers($0.seriesId, $0.ref) }
+        let remaining = items.filter { !model.seriesStore.isWatched($0.ref, of: $0.seriesId) }
         let limit = expanded ? items.count : 2
         let shown = Array(items.prefix(limit))
 
@@ -55,11 +52,6 @@ struct ProfileAlmostDoneLane: View {
                 }
             }
         )
-        // A fresh answer is the truth: what this lane's presses kept since
-        // the last one would otherwise overrule it.
-        .onChange(of: almostDone) { _, _ in
-            marks = LaneMarks()
-        }
     }
 
     private func rowView(_ item: ProfileOverview.AlmostDoneItem) -> some View {
@@ -70,7 +62,7 @@ struct ProfileAlmostDoneLane: View {
             season: item.season,
             episode: item.episode
         )
-        let isWatched = marks.covers(item.seriesId, item.ref)
+        let isWatched = model.seriesStore.isWatched(item.ref, of: item.seriesId)
         let toGoText = "\(item.toGo) to go"
         let done = item.seasonDone + (isWatched ? 1 : 0)
 
@@ -123,7 +115,7 @@ struct ProfileAlmostDoneLane: View {
                     glyph: .eye16,
                     activeGlyph: .eyeFilled16,
                     isActive: isWatched,
-                    isDisabled: busyIDs.contains(item.seriesId),
+                    isDisabled: model.seriesStore.entry(item.seriesId).savingRefs.contains(item.ref),
                     accessibilityLabel: isWatched ? "Undo mark \(item.code) watched" : "Mark \(item.code) watched"
                 ) {
                     toggleEpisodeWatched(item, currentlyWatched: isWatched)
@@ -133,23 +125,9 @@ struct ProfileAlmostDoneLane: View {
     }
 
     private func toggleEpisodeWatched(_ item: ProfileOverview.AlmostDoneItem, currentlyWatched: Bool) {
-        guard !busyIDs.contains(item.seriesId) else { return }
-        busyIDs.insert(item.seriesId)
-        let ref = item.ref
-        let prior = marks.marked(item.seriesId)
-        let plan = MarkPlan.laneToggle(currentlyWatched ? .justMarked(ref) : .open(ref), series: item.title)
-        marks.set(item.seriesId, through: currentlyWatched ? nil : ref)
-
-        Task {
-            defer { busyIDs.remove(item.seriesId) }
-            let writer = SeriesWriter(model: model, id: item.seriesId, region: session.region)
-            let saved = await writer.press(plan, toast: toast, willUndo: {
-                marks.set(item.seriesId, through: currentlyWatched ? ref : prior)
-            })
-            if !saved {
-                marks.set(item.seriesId, through: currentlyWatched ? ref : prior)
-            }
-        }
+        let plan = MarkPlan.toggle(EpisodeState(ref: item.ref, mark: currentlyWatched ? .watched : .open))
+        let marks = model.marks(item.seriesId)
+        Task { await marks.press(plan, toast: toast) }
     }
 }
 

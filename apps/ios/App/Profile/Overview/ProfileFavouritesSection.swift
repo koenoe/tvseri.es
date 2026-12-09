@@ -190,7 +190,6 @@ struct ProfileFavouritesSection: View {
                             model.press(
                                 .favorites,
                                 seriesID: slice.seriesId,
-                                region: session.region,
                                 fallback: slice.inFavourites,
                                 toast: toast,
                                 signIn: webAuthenticationSession

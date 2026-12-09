@@ -225,7 +225,6 @@ struct ProfileHistoryView: View {
                             model.press(
                                 .watchlist,
                                 seriesID: row.seriesId,
-                                region: session.region,
                                 fallback: row.onWatchlist,
                                 toast: toast,
                                 signIn: webAuthenticationSession

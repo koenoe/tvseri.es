@@ -207,7 +207,9 @@ const alexCore = (): Overview => ({
       runtime: 62,
       season: 4,
       seasonFinale: false,
-      seasonTotal: 8,
+      // a long season, so the airing tick lands between whole percents
+      // (12.5), as production's often do
+      seasonTotal: 16,
       seasonWatched: 1,
       timeLeftMinutes: 62,
       toWatch: 1,

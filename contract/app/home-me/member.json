@@ -45,7 +45,7 @@
       {
         "airDate": "2026-11-10",
         "airedCount": 1,
-        "airedPercent": 25,
+        "airedPercent": 12.5,
         "allOutOn": null,
         "backdrop": "https://assets.test/img/ds_got_bd.jpg",
         "backdropColor": "",
@@ -76,7 +76,7 @@
         "still": "",
         "timeLeftMinutes": 62,
         "title": "The Gilded Age",
-        "totalCount": 8,
+        "totalCount": 16,
         "toWatch": 1,
         "watchedCount": 1
       },

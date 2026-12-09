@@ -846,8 +846,16 @@ struct HistoricalBugPropertyTests {
         let webGlassText = nonCommentLines(
             try String(contentsOf: appRoot.appending(path: "Kit/WebGlass.swift"), encoding: .utf8)
         )
-        #expect(webGlassText.contains(".blur(radius: WebGlass.blurRadius)"))
+        // The card's frost is baked once per picture and size (`CardGlass`),
+        // never a live blur re-run on every scroll frame.
+        #expect(!webGlassText.contains(".blur("))
         #expect(!webGlassText.contains("opaque: true"))
+        #expect(webGlassText.contains("CardGlass(art: art, size: cardSize, pane: local)"))
+        let panelGlassText = nonCommentLines(
+            try String(contentsOf: appRoot.appending(path: "Kit/PanelGlass.swift"), encoding: .utf8)
+        )
+        #expect(!panelGlassText.contains(".blur("))
+        #expect(panelGlassText.contains("HeroGlass("))
         #expect(webGlassText.contains("barTintOpacity: Double = 0.03"))
         #expect(webGlassText.contains("pillTintOpacity: Double = 0.06"))
         #expect(!webGlassText.contains(".glassEffect("))
@@ -1865,7 +1873,8 @@ extension WindowSuites {
 
             let window = try SnapshotWindow.show(view, in: SnapshotWindow.closed)
             defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(150))
+            // The bar's frost is baked off the main thread, then fades in.
+            try await Task.sleep(for: .milliseconds(1500))
 
             let image = SnapshotWindow.draw(window)
             let cg = try #require(image.cgImage)

@@ -73,14 +73,18 @@ struct SeriesHero: View {
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(PanelGlass.heroSpace)) } action: { artFrame = $0 }
         }
         .coordinateSpace(.named(PanelGlass.heroSpace))
-        .environment(
-            \.panelGlassBackdrop,
-            PanelGlass.Backdrop(
-                backdrop: series.art.backdrop,
-                color: series.art.backdropColor,
-                height: artHeight,
-                frame: artFrame
-            )
+        .environment(\.panelGlassBackdrop, glassBackdrop)
+        // The Seen-before card's frost, ready before the card shows.
+        .prewarmHeroGlass(glassBackdrop, when: series.prompt != nil)
+    }
+
+    /// The hero under the content layer's frosted panels (`PanelGlass`).
+    private var glassBackdrop: PanelGlass.Backdrop {
+        PanelGlass.Backdrop(
+            backdrop: series.art.backdrop,
+            color: series.art.backdropColor,
+            height: artHeight,
+            frame: artFrame
         )
     }
 

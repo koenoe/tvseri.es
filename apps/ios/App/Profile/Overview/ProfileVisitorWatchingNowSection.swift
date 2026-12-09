@@ -51,13 +51,15 @@ struct ProfileVisitorWatchingNowSection: View {
             backdrop: item.backdrop
         )
 
+        let art = CardArt(backdrop: item.backdrop, poster: item.poster, color: item.backdropColor)
+
         return GeometryReader { cardProxy in
             let cardSize = cardProxy.size
 
             ZStack(alignment: .top) {
                 NavigationLink(value: route) {
                     ZStack(alignment: .bottomLeading) {
-                        visitorBackdrop(item, size: cardSize)
+                        CardBackdrop(art: art, size: cardSize)
 
                         VStack(alignment: .leading, spacing: kitWide ? Spacing.s24 : Spacing.s12) {
                             TitleArt(
@@ -76,7 +78,7 @@ struct ProfileVisitorWatchingNowSection: View {
                                 }
                             }
 
-                            episodeBar(item, cardSize: cardSize)
+                            episodeBar(item, art: art, cardSize: cardSize)
                         }
                         .padding(kitWide ? Spacing.s32 + Spacing.s4 : Spacing.s16)
                     }
@@ -130,23 +132,7 @@ struct ProfileVisitorWatchingNowSection: View {
         }
     }
 
-    private func visitorBackdrop(_ item: ProfileOverview.WatchingNow, size: CGSize) -> some View {
-        ZStack {
-            WebGlass.cardShadeInk
-            if !item.backdrop.isEmpty {
-                Picture(item.backdrop, .hero, slot: .card)
-            } else if !item.poster.isEmpty {
-                Picture(item.poster, .hero, slot: .card)
-            } else {
-                Color(ink: item.backdropColor)
-            }
-        }
-        .frame(width: size.width, height: size.height)
-        .clipped()
-        .overlay { WebCardHeroShade(size: size, kitWide: kitWide) }
-    }
-
-    private func episodeBar(_ item: ProfileOverview.WatchingNow, cardSize: CGSize) -> some View {
+    private func episodeBar(_ item: ProfileOverview.WatchingNow, art: CardArt, cardSize: CGSize) -> some View {
         let epTitle = item.episodeTitle.isEmpty ? item.title : item.episodeTitle
         return HStack(spacing: kitWide ? Spacing.s12 : 10) {
             BadgePill(text: item.code, variant: .code())
@@ -161,11 +147,10 @@ struct ProfileVisitorWatchingNowSection: View {
             WebBackdropGlass(
                 shape: RoundedRectangle(cornerRadius: 12),
                 tintOpacity: WebGlass.barTintOpacity,
+                art: art,
                 cardSize: cardSize,
                 coordinateSpace: Self.visitorGlassSpace
-            ) {
-                visitorBackdrop(item, size: cardSize)
-            }
+            )
         }
     }
 

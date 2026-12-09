@@ -32,7 +32,7 @@ public final class ScreenLoader: Sendable {
         /// A public answer the server gave at `at` (`load`'s freshness).
         struct Answered: Sendable {
             let value: any Sendable
-            let at: ContinuousClock.Instant
+            let at: Date
         }
 
         private let state = Mutex(State())
@@ -53,7 +53,7 @@ public final class ScreenLoader: Sendable {
         }
 
         /// The answer for `key` if the server gave it at `since` or later.
-        func answered<Value>(_ key: String, as type: Value.Type, since: ContinuousClock.Instant) -> Value? {
+        func answered<Value>(_ key: String, as type: Value.Type, since: Date) -> Value? {
             state.withLock { s in
                 guard let answered = s.cache.value(for: key) as? Answered, answered.at >= since else { return nil }
                 return answered.value as? Value
@@ -263,15 +263,15 @@ public final class ScreenLoader: Sendable {
     /// How long a public answer stands without asking again: a tile's
     /// press-down read and the page that opens from it, a quick back and
     /// forth. Member answers always ask, so a write is never hidden.
-    public static let publicFreshness: Duration = .seconds(30)
+    public static let publicFreshness: TimeInterval = 30
 
     private let client: APIClient
     private let store: any SnapshotStore
     private let inFlight = InFlight()
     private let memory = Memory()
-    private let now: @Sendable () -> ContinuousClock.Instant
+    private let now: @Sendable () -> Date
 
-    public init(client: APIClient, store: any SnapshotStore, now: @escaping @Sendable () -> ContinuousClock.Instant = { ContinuousClock.now }) {
+    public init(client: APIClient, store: any SnapshotStore, now: @escaping @Sendable () -> Date = Date.init) {
         self.client = client
         self.store = store
         self.now = now
@@ -340,7 +340,7 @@ public final class ScreenLoader: Sendable {
     public func load<Value>(_ screen: Screen<Value>, joining: Bool = true) async throws(LoadError) -> Value {
         let isMember = screen.access == .member
         if joining, !isMember, screen.persists,
-           let answered = memory.answered(screen.key, as: Value.self, since: now() - Self.publicFreshness) {
+           let answered = memory.answered(screen.key, as: Value.self, since: now().addingTimeInterval(-Self.publicFreshness)) {
             return answered
         }
         return try await inFlight.run(key: screen.key, isMember: isMember, joining: joining) { [self] ticket throws(LoadError) in

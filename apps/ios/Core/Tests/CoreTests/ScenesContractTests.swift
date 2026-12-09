@@ -96,6 +96,8 @@ struct ScenesContractTests {
         #expect(firstReq.url?.path() == "/api/app/content/scenes")
         #expect(firstReq.value(forHTTPHeaderField: "Authorization") == nil)
 
+        // Past the window in which a public answer stands without asking.
+        h.clock.advance(by: ScreenLoader.publicFreshness + 1)
         let second = try await h.services.screens.load(.scenes)
         #expect(second == first)
         let secondReq = try #require(await h.server.requests.last)

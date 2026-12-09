@@ -87,7 +87,11 @@ describe('PUT /api/app/me/watch-providers', () => {
     }
   });
 
-  it('names a pick from the phone’s region when the member has saved no country, as the read listed it', async () => {
+  /** rae with no saved country picks DE's own service, the phone saying `region`, the IP `ip` */
+  const pickWithoutCountry = async (
+    region: string | null,
+    ip: string,
+  ): Promise<Response> => {
     const state = settingsOf(VIEWERS.rae.id);
     if (!state) {
       throw new Error('rae has no settings state');
@@ -95,18 +99,49 @@ describe('PUT /api/app/me/watch-providers', () => {
     const before = state.user;
     state.user = { ...before, country: undefined };
     try {
-      const req = appRequest('/me/watch-providers', {
-        body: JSON.stringify({ providerIds: [9001] }),
-        method: 'PUT',
-        viewer: VIEWERS.rae.id,
-      });
-      req.headers.set('x-vercel-ip-country', 'DE');
-      const res = await PUT(req, undefined);
-      expect(res.status).toBe(200);
-      expect(saves()).toHaveLength(1);
+      const req = appRequest(
+        `/me/watch-providers${region ? `?region=${region}` : ''}`,
+        {
+          body: JSON.stringify({ providerIds: [9001] }),
+          method: 'PUT',
+          viewer: VIEWERS.rae.id,
+        },
+      );
+      req.headers.set('x-vercel-ip-country', ip);
+      return await PUT(req, undefined);
     } finally {
       state.user = before;
     }
+  };
+
+  it('names a pick from the phone’s region when the member has saved no country, as the read listed it, wherever the IP is', async () => {
+    const res = await pickWithoutCountry('DE', 'GB');
+    expect(res.status).toBe(200);
+    expect(saves()).toHaveLength(1);
+  });
+
+  it('never takes the IP’s country for the phone’s: without either, the shared default names the picks', async () => {
+    const res = await pickWithoutCountry(null, 'DE');
+    expect(res.status).toBe(502);
+    expect(saves()).toEqual([]);
+  });
+
+  it('names the picks from the region list the read listed them from (its cached read, with colours)', async () => {
+    await PUT(
+      appRequest('/me/watch-providers', {
+        body: JSON.stringify({ providerIds: [8] }),
+        method: 'PUT',
+      }),
+      undefined,
+    );
+    const reads = vi
+      .mocked(fetch)
+      .mock.calls.filter(
+        ([url]) =>
+          new URL(String(url)).pathname === '/discover/watch-providers',
+      )
+      .map(([url]) => new URL(String(url)).searchParams.get('include_colors'));
+    expect(reads).toEqual(['true']);
   });
 
   it('502s without saving when the region’s services can’t be read', async () => {
@@ -165,12 +200,14 @@ describe('PUT /api/app/me/watch-providers', () => {
   });
 });
 
-/** rae's Streaming services, from a phone in `country` */
-const read = (country = 'GB') => {
-  const req = appRequest('/me/watch-providers', { viewer: VIEWERS.rae.id });
-  req.headers.set('x-vercel-ip-country', country);
-  return GET(req, undefined);
-};
+/** rae's Streaming services, from a phone set to `country` (its `?region=`) */
+const read = (country = 'GB') =>
+  GET(
+    appRequest(`/me/watch-providers?region=${country}`, {
+      viewer: VIEWERS.rae.id,
+    }),
+    undefined,
+  );
 
 describe('GET /api/app/me/watch-providers', () => {
   it('answers the region, the member’s services in their order and the region’s services, as the web’s Settings', async () => {
@@ -228,6 +265,28 @@ describe('GET /api/app/me/watch-providers', () => {
     expect(region.line).toBe(
       'Chosen by you · decides which services and release dates you see',
     );
+  });
+
+  it('without a saved country, lists where the phone is, not where the IP is', async () => {
+    const state = settingsOf(VIEWERS.rae.id);
+    if (!state) {
+      throw new Error('rae has no settings state');
+    }
+    const before = state.user;
+    state.user = { ...before, country: undefined };
+    try {
+      const req = appRequest('/me/watch-providers?region=DE', {
+        viewer: VIEWERS.rae.id,
+      });
+      req.headers.set('x-vercel-ip-country', 'GB');
+      const { region } = await (await GET(req, undefined)).json();
+      expect(region.code).toBe('DE');
+      expect(region.line).toBe(
+        'Detected from your location · decides which services and release dates you see',
+      );
+    } finally {
+      state.user = before;
+    }
   });
 
   it('is a failed read when the region’s services can’t be read', async () => {

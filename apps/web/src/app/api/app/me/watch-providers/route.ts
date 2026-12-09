@@ -8,8 +8,9 @@ import {
 import * as v from 'valibot';
 
 import { setServicesFor } from '@/lib/account/services';
-import { ApiError, apiFetch } from '@/lib/api/client';
-import { resolveRegionFromHeaders } from '@/lib/geo';
+import { ApiError } from '@/lib/api/client';
+import { resolveRegionFromParam } from '@/lib/geo';
+import { loadRegionProviders } from '@/lib/watchProviders/regionProviders';
 
 import { appError, appRoute } from '../../_lib/appRoute';
 import { formatWatchesOn } from '../../_lib/profile/profileUser';
@@ -22,13 +23,14 @@ export const GET = appRoute(
     if (!user) {
       throw new ApiError(404, 'UserNotFound');
     }
-    return servicesAnswer(user, req.headers);
+    return servicesAnswer(user, req.nextUrl.searchParams.get('region'));
   },
 );
 
 /**
  * `PUT /api/app/me/watch-providers`: save selected streaming services for the
- * signed-in member (used by Overview's Get started step 1 and settings).
+ * signed-in member (Overview's Get started step 1 and Settings), named
+ * from the region the phone sends as `?region=` when no country is saved.
  * The save replaces the whole set, so it is all or nothing: a region list
  * that can't be read, or a picked id it can't name, is a 502 and nothing is
  * saved (a partial list would drop a service without a word).
@@ -47,11 +49,10 @@ export const PUT = appRoute(
     }
 
     const user = await viewer.user();
-    // The region the read listed the services for (`servicesAnswer`)
-    const region = resolveRegionFromHeaders(user, req.headers);
-    const regionProviders = await apiFetch<ReadonlyArray<WatchProvider>>(
-      '/discover/watch-providers',
-      { query: { region } },
+    // The region and the list the reads listed the services from
+    // (`servicesAnswer`, Get started), so a listed service can be saved
+    const regionProviders = await loadRegionProviders(
+      resolveRegionFromParam(user, req.nextUrl.searchParams.get('region')),
     );
 
     const byId = new Map<number, WatchProvider>();

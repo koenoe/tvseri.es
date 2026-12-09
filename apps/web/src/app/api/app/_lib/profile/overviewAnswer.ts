@@ -11,7 +11,6 @@ import {
   type TasteMatchResponse,
   type TvSeries,
   type WatchedItem,
-  type WatchProvider,
 } from '@tvseri.es/schemas';
 import {
   firstEpisodeOf,
@@ -28,6 +27,7 @@ import { isUnavailable } from '@/lib/cache/unavailable';
 import { LEVELS } from '@/lib/circle/levels';
 import { formatAirWeekdayDate } from '@/lib/format/airDate';
 import { statusLabel } from '@/lib/format/status';
+import { resolveRegionFromParam } from '@/lib/geo';
 import { STEP_ORDER, stepCopyFor } from '@/lib/home/getStartedCopy';
 
 const IOS_STEP_COPY = stepCopyFor('ios');
@@ -76,6 +76,7 @@ import { loadSeasonForWrite } from '@/lib/series/forWrite';
 import { loadSeriesOrNull } from '@/lib/series/loaders';
 import { sentenceText, yearSentence } from '@/lib/stats/sentence';
 import { loadYearSoFar } from '@/lib/stats/yearSoFar';
+import { loadRegionProviders } from '@/lib/watchProviders/regionProviders';
 import { streamingServices } from '@/lib/watchProviders/streamingServices';
 
 import { continueItemOf, thisWeekItemOf } from '../home/itemMappers';
@@ -155,14 +156,18 @@ async function buildYearSoFarBlock(
 export async function answerProfileOverview(
   viewer: ViewerContext,
   username: string,
-  fallbackRegion: string,
+  regionParam: string | null,
 ): Promise<AppProfileOverview> {
   const resolved = await requireAppProfile(viewer, username);
   const { isOwner, user } = resolved;
   const now = Date.now();
   const today = todayUtc(now);
-  const region =
-    (isOwner ? (await viewer.user())?.country : null) || fallbackRegion;
+  // The owner's saved country, else where the phone is: Get started's
+  // services are the ones the save names (`PUT /me/watch-providers`)
+  const region = resolveRegionFromParam(
+    isOwner ? await viewer.user() : null,
+    regionParam,
+  );
 
   const [
     followValues,
@@ -757,10 +762,9 @@ async function buildOwnerOverview(
     const myProviderIds = new Set(
       (meUser?.watchProviders ?? []).map((p) => p.id),
     );
+    // The save's own list, so every service shown can be saved
     const regionProviders = await optionalProfileRead(
-      apiFetch<ReadonlyArray<WatchProvider>>('/discover/watch-providers', {
-        query: { region },
-      }),
+      loadRegionProviders(region),
     );
     const takenForSeen = new Set<number>([
       ...borrowedIds,

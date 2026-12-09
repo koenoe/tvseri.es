@@ -12,7 +12,9 @@ import { describe, expect, it } from 'vitest';
  */
 const MODULES = {
   'components/remote/keys': () => import('@/components/remote/keys'),
+  'lib/account/usernameHint': () => import('@/lib/account/usernameHint'),
   'lib/connections/syncState': () => import('@/lib/connections/syncState'),
+  'lib/countries': () => import('@/lib/countries'),
   'lib/discover/country/madeFor': () =>
     import('@/lib/discover/country/madeFor'),
   'lib/discover/countryNames': () => import('@/lib/discover/countryNames'),
@@ -141,6 +143,7 @@ const MODULES = {
   'lib/stats/worldDots': () => import('@/lib/stats/worldDots'),
   'lib/watchProviders/pickWhere': () =>
     import('@/lib/watchProviders/pickWhere'),
+  'lib/watchProviders/region': () => import('@/lib/watchProviders/region'),
 } as const;
 
 const SRC = path.resolve(import.meta.dirname, '..');

@@ -33,6 +33,9 @@ export const PUT = appRoute(
     if (!user) {
       throw new ApiError(404, 'UserNotFound');
     }
-    return servicesAnswer({ ...user, country: region }, req.headers);
+    return servicesAnswer(
+      { ...user, country: region },
+      req.nextUrl.searchParams.get('region'),
+    );
   },
 );

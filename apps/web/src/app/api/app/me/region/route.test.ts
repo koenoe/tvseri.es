@@ -82,6 +82,27 @@ describe('PUT /api/app/me/region', () => {
     }
   });
 
+  it('says the region was detected when the phone is in the country chosen', async () => {
+    const state = rae();
+    const before = state.user;
+    try {
+      const res = await PUT(
+        appRequest('/me/region?region=NL', {
+          body: JSON.stringify({ region: 'NL' }),
+          method: 'PUT',
+          viewer: VIEWERS.rae.id,
+        }),
+        undefined,
+      );
+      const { region } = await res.json();
+      expect(region.line).toBe(
+        'Detected from your location · decides which services and release dates you see',
+      );
+    } finally {
+      state.user = before;
+    }
+  });
+
   it.each([
     ['a code that is no country code', '{"region":"Netherlands"}'],
     ['lower case', '{"region":"nl"}'],

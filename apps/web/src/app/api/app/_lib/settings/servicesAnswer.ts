@@ -12,7 +12,7 @@ import {
   regionName,
 } from '@tvseri.es/utils';
 import { listCountries } from '@/lib/countries';
-import { getRegionFromHeaders, resolveRegionFromHeaders } from '@/lib/geo';
+import { phoneRegion, resolveRegionFromParam } from '@/lib/geo';
 import { regionLine } from '@/lib/watchProviders/region';
 import { loadRegionProviders } from '@/lib/watchProviders/regionProviders';
 import { streamingServices } from '@/lib/watchProviders/streamingServices';
@@ -38,16 +38,17 @@ const countries = (): AppSettingsServices['countries'] => {
 
 /**
  * Settings' Streaming services as the web's section reads them
- * (`StreamingServicesSection`): the saved country, else where the phone is,
- * picks the region; the region picks the services (stores and aggregators
- * left out); the member's own come from their account. A region list that
- * can't be read fails the answer, as it fails the web's section.
+ * (`StreamingServicesSection`): the saved country, else where the phone is
+ * (`regionParam`, its `?region=`), picks the region; the region picks the
+ * services (stores and aggregators left out); the member's own come from
+ * their account. A region list that can't be read fails the answer, as it
+ * fails the web's section.
  */
 export async function servicesAnswer(
   user: User,
-  headers: Headers,
+  regionParam: string | null,
 ): Promise<AppSettingsServices> {
-  const code = resolveRegionFromHeaders(user, headers);
+  const code = resolveRegionFromParam(user, regionParam);
   const name = regionName(code);
   const providers = streamingServices(await loadRegionProviders(code));
   return {
@@ -56,7 +57,7 @@ export async function servicesAnswer(
     region: {
       code,
       inSentence: countryInSentence(name),
-      line: regionLine(code, getRegionFromHeaders(headers, null)),
+      line: regionLine(code, phoneRegion(regionParam)),
       name,
     },
     selected: (user.watchProviders ?? []).map(toService),

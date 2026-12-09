@@ -26,13 +26,20 @@ beforeEach(async () => {
   authClient.verify.mockImplementation(verifyStubToken);
 });
 
+/** rae, whose saved username the app sends along (`saved`), as the web's form holds it */
 const check = (username: string, viewer: string | null = VIEWERS.rae.id) =>
   GET(
-    appRequest(`/me/username-check?username=${encodeURIComponent(username)}`, {
-      viewer,
-    }),
+    appRequest(
+      `/me/username-check?username=${encodeURIComponent(username)}&saved=rae`,
+      { viewer },
+    ),
     undefined,
   );
+
+const profileReads = () =>
+  vi
+    .mocked(fetch)
+    .mock.calls.filter(([url]) => new URL(String(url)).pathname === '/me');
 
 const lookups = () =>
   vi
@@ -105,6 +112,23 @@ describe('GET /api/app/me/username-check', () => {
       'rule',
       await (await check('Rae Rivers')).json(),
     );
+  });
+
+  it('asks the API who has a name, never for the member’s profile: a check runs at every pause in typing', async () => {
+    await check('rae-rivers');
+    await check('rae');
+    expect(profileReads()).toEqual([]);
+  });
+
+  it('refuses a check without the saved username', async () => {
+    const res = await GET(
+      appRequest('/me/username-check?username=rae-rivers', {
+        viewer: VIEWERS.rae.id,
+      }),
+      undefined,
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: 'InvalidRequest' });
   });
 
   it('refuses a draft longer than a save takes, and 401s signed out', async () => {

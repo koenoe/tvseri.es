@@ -35,7 +35,7 @@ struct LibraryRootList: View {
     private var rows: some View {
         // Up next leads: the card above it opens its series, as everywhere.
         let destinations = LibraryDestination.menu + [.profile]
-        return VStack(spacing: LibraryMenuRow.spacing) {
+        return VStack(spacing: MenuRow.spacing) {
             ForEach(destinations, id: \.self) { destination in
                 LibraryMenuRow(
                     destination: destination,

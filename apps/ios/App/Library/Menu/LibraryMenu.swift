@@ -18,7 +18,7 @@ struct LibraryMenu: View {
                 .accessibilityAddTraits(.isHeader)
 
             ScrollView {
-                VStack(spacing: LibraryMenuRow.spacing) {
+                VStack(spacing: MenuRow.spacing) {
                     ForEach(LibraryDestination.menu, id: \.self) { destination in
                         row(destination)
                     }

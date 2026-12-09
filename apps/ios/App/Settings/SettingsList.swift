@@ -87,9 +87,9 @@ struct SettingsList: View {
         }
     }
 
-    /// Rows in one group sit `MenuRowLabel.spacing` apart.
+    /// Rows in one group sit `MenuRow.spacing` apart.
     private func group(@ViewBuilder _ rows: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: MenuRowLabel.spacing, content: rows)
+        VStack(alignment: .leading, spacing: MenuRow.spacing, content: rows)
     }
 
     @ViewBuilder

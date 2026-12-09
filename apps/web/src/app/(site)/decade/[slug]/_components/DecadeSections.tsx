@@ -14,6 +14,7 @@ import {
 import RowSkeleton from '@/components/ui/row/RowSkeleton';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
+import { DECADE_COPY, decadeEnd } from '@/lib/discover/decade/decadeCopy';
 import { LANDSCAPE_SIZE } from '@/lib/discover/decade/landscape';
 import {
   decadeOf,
@@ -225,7 +226,7 @@ export async function DecadeLandscapeSection({ params }: Props) {
 export function DecadeSectionsSkeleton() {
   return (
     <LandingSections placeholder start="loose">
-      <RowSkeleton id="missed" look="landing" title="Missed by most" />
+      <RowSkeleton id="missed" look="landing" title={DECADE_COPY.missed} />
       <LandingEndCard line={END_LINE.decade} title="" titleGhost />
     </LandingSections>
   );
@@ -242,17 +243,17 @@ export async function DecadeSections({ params }: Props) {
     notFound();
   }
   const rows = decadeRows(slug);
-  const endTitle = `That’s the ${decade.label}`;
+  const endTitle = decadeEnd(decade);
   return (
     <LandingSections start="loose">
-      <LandingRowSlot id="missed" title="Missed by most">
+      <LandingRowSlot id="missed" title={DECADE_COPY.missed}>
         <LandingRow
           id="missed"
           index={1}
           loaders={rows}
-          subtitle="Rated as well, seen by a fraction"
+          subtitle={DECADE_COPY.missedSubtitle}
           subtitleGlyph={EYE}
-          title="Missed by most"
+          title={DECADE_COPY.missed}
         />
       </LandingRowSlot>
       <LandingEndCard line={END_LINE.decade} title={endTitle} />

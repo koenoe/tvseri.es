@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { isCountrySlug } from '@/lib/discover/country/look';
 import { countryNames } from '@/lib/discover/countryNames';
 import { NOT_FOUND_METADATA } from '../../_discover/landing/notFoundMetadata';
 import CountryLanding, {
   CountryLandingShell,
-  isCountrySlug,
 } from '../_components/CountryLanding';
 
 // No `generateStaticParams`: each slug renders per request into the route's

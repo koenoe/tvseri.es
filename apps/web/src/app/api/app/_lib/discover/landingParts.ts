@@ -13,6 +13,7 @@ import {
   type StartFor,
   type StartPick,
 } from '@/lib/discover/data/whereToStart';
+import { formatShows } from '@/lib/discover/format';
 import { INDEX_COPY } from '@/lib/discover/indexCopy';
 import {
   type PlannedRow,
@@ -321,3 +322,7 @@ export async function landingSpotlight(
     title: spot.title,
   };
 }
+
+/** The hero's count ("16,900 series"); none while unknown or unreadable */
+export const countText = (count: number | null | Unavailable) =>
+  isUnavailable(count) || count === null ? null : formatShows(count);

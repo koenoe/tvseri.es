@@ -1,9 +1,5 @@
-import { DURATION_TILES, hasEnoughPosters } from '@tvseri.es/constants';
-import {
-  DURATION_BUCKETS,
-  type DurationBucket,
-  EXACT_COUNT_BUCKETS,
-} from '@tvseri.es/schemas';
+import { hasEnoughPosters } from '@tvseri.es/constants';
+import { type DurationBucket, EXACT_COUNT_BUCKETS } from '@tvseri.es/schemas';
 import { notFound } from 'next/navigation';
 import { type ReactNode, Suspense } from 'react';
 
@@ -18,7 +14,14 @@ import {
   getDurationPage,
   getDurationTiles,
 } from '@/lib/discover/data/duration';
-import { pluralCapped } from '@/lib/format/text';
+import {
+  DURATION_LIST_TITLE,
+  durationCount,
+  durationEnd,
+  durationEntryOf,
+  durationRange,
+} from '@/lib/discover/duration/durationCopy';
+import { LANDING_CRUMB } from '@/lib/discover/landingCopy';
 import {
   END_LINE,
   LandingCrumb,
@@ -40,19 +43,12 @@ import { loadMoreDuration } from './loadMoreDuration';
 
 const TITLE_ID = 'duration-title';
 const LIST_ID = 'duration-list';
-/** The page's heading names the list: this only names the grid for screen readers */
-const LIST_TITLE = 'All series';
+const LIST_TITLE = DURATION_LIST_TITLE;
 
 /** The page's ground: the site's own (a length has no colour of its own) */
 const GROUND = DEFAULT_PAGE_COLOR;
 
-const crumb = <LandingCrumb href="/discover#duration" label="Duration" />;
-
-/** The length a slug names, or null */
-export const durationEntryOf = (slug: string) =>
-  DURATION_BUCKETS.includes(slug as DurationBucket)
-    ? DURATION_TILES[slug as DurationBucket]
-    : null;
+const crumb = <LandingCrumb {...LANDING_CRUMB.duration} />;
 
 function HeroFrame({ children }: Readonly<{ children: ReactNode }>) {
   return (
@@ -97,9 +93,8 @@ async function DurationCount({ bucket }: Readonly<{ bucket: DurationBucket }>) {
   if (!tile.exact) {
     return null;
   }
-  const { noun } = DURATION_TILES[bucket];
   return (
-    <MetaItem icon={seasonGlyph}>{pluralCapped(tile.count, noun)}</MetaItem>
+    <MetaItem icon={seasonGlyph}>{durationCount(bucket, tile.count)}</MetaItem>
   );
 }
 
@@ -128,10 +123,6 @@ async function DurationShows({ bucket }: Readonly<{ bucket: DurationBucket }>) {
   );
 }
 
-/** "Under 6 hours" → "That’s under 6 hours"; "The long haul" → "That’s the long haul" */
-const endTitle = (name: string) =>
-  `That’s ${name.charAt(0).toLowerCase()}${name.slice(1)}`;
-
 export default async function DurationLanding({
   params,
 }: Readonly<{ params: Promise<{ slug: string }> }>) {
@@ -141,9 +132,10 @@ export default async function DurationLanding({
     notFound();
   }
   const bucket = slug as DurationBucket;
-  const hasRange = entry.range !== entry.name;
+  const range = durationRange(entry);
+  const hasRange = range !== null;
   const hasCount = EXACT_COUNT_BUCKETS.has(bucket);
-  const end = endTitle(entry.name);
+  const end = durationEnd(entry.name);
   return (
     <LandingPage ground={GROUND}>
       <HeroFrame>
@@ -154,9 +146,7 @@ export default async function DurationLanding({
             the meta line would be empty, so it takes no room at all */}
         {hasRange || hasCount ? (
           <MetaRow className="mt-2">
-            {hasRange ? (
-              <MetaItem icon={clockGlyph}>{entry.range}</MetaItem>
-            ) : null}
+            {hasRange ? <MetaItem icon={clockGlyph}>{range}</MetaItem> : null}
             {hasCount ? (
               <Suspense fallback={<LandingShowCountSkeleton />}>
                 <DurationCount bucket={bucket} />

@@ -5,12 +5,19 @@ import GuardedSection from '@/components/ui/row/GuardedSection';
 import RowError from '@/components/ui/row/RowError';
 import RowSkeleton from '@/components/ui/row/RowSkeleton';
 import { isUnavailable } from '@/lib/cache/unavailable';
+import {
+  COUNTRY_COPY,
+  COUNTRY_FRESH_SHELL,
+  countryTitles,
+  newFrom,
+} from '@/lib/discover/country/countryCopy';
 import { secondRow } from '@/lib/discover/country/madeFor';
 import { countryRowLoaders } from '@/lib/discover/country/rows';
 import type { CountryNames } from '@/lib/discover/countryNames';
 import { getLandingFacts } from '@/lib/discover/data/facts';
 import { getWhereToStart } from '@/lib/discover/data/whereToStart';
 import { fillStartSlots } from '@/lib/discover/landing/startSlots';
+import { START_TITLE } from '@/lib/discover/landingCopy';
 import {
   END_LINE,
   LandingEndCard,
@@ -24,10 +31,6 @@ import { SwitchGhost } from '../../_discover/landing/skeletons';
 
 /** Rows of `countryRowLoaders` (0 is Where to start's picks) */
 const ROW = { fresh: 2, second: 1 } as const;
-/** The country landing words the weekend pick its own way */
-const KICKERS = { weekend: 'One weekend' } as const;
-
-const newTitle = (name: string) => `New from ${name}`;
 
 async function CountryStart({ code }: Readonly<{ code: string }>) {
   const picks = await getWhereToStart('country', code);
@@ -38,7 +41,7 @@ async function CountryStart({ code }: Readonly<{ code: string }>) {
   return (
     <WhereToStart
       id="country-start"
-      kickers={KICKERS}
+      kickers={COUNTRY_COPY.startKickers}
       picks={slots}
       second="network"
     />
@@ -54,11 +57,16 @@ async function CountryRows({
   slug,
 }: Readonly<{ names: CountryNames; slug: string }>) {
   const facts = await getLandingFacts('country', slug);
-  const freshTitle = newTitle(names.name);
+  const titles = countryTitles(names);
+  const freshTitle = titles.fresh;
   if (isUnavailable(facts)) {
     return (
       <>
-        <RowError id="country-made-for" state="unavailable" title="Made for" />
+        <RowError
+          id="country-made-for"
+          state="unavailable"
+          title={COUNTRY_COPY.madeFor}
+        />
         <RowError id="country-new" state="unavailable" title={freshTitle} />
       </>
     );
@@ -68,19 +76,23 @@ async function CountryRows({
   }
   const second = secondRow(facts.madeFor);
   const loaders = countryRowLoaders(names.code, second);
-  const bestTitle = `Best from ${names.name}`;
-  const freshPhoneTitle = `New from ${names.proseShort}`;
+  const bestTitle = titles.best;
+  const freshPhoneTitle = titles.freshPhone;
   return (
     <>
       {second.kind === 'made-for' ? (
-        <LandingRowSlot id="country-made-for" switcher title="Made for">
+        <LandingRowSlot
+          id="country-made-for"
+          switcher
+          title={COUNTRY_COPY.madeFor}
+        >
           <LandingRow
             id="country-made-for"
             index={ROW.second}
             loaders={loaders}
-            switchLabel="Broadcaster"
+            switchLabel={COUNTRY_COPY.madeForSwitch}
             tabs={second.tabs}
-            title="Made for"
+            title={COUNTRY_COPY.madeFor}
           />
         </LandingRowSlot>
       ) : (
@@ -99,7 +111,7 @@ async function CountryRows({
           index={ROW.fresh}
           loaders={loaders}
           phoneTitle={freshPhoneTitle}
-          subtitle="First aired in the last 3 years"
+          subtitle={COUNTRY_COPY.freshSubtitle}
           subtitleGlyph={calendarGlyph}
           title={freshTitle}
         />
@@ -114,7 +126,7 @@ async function CountryRows({
  * a bar.
  */
 function CountryRowsSkeleton({ name }: Readonly<{ name?: string }>) {
-  const freshTitle = name ? newTitle(name) : 'New';
+  const freshTitle = name ? newFrom(name) : COUNTRY_FRESH_SHELL;
   const nameGhost = !name;
   return (
     <>
@@ -122,7 +134,7 @@ function CountryRowsSkeleton({ name }: Readonly<{ name?: string }>) {
         id="country-made-for"
         look="landing"
         switcher={<SwitchGhost />}
-        title="Made for"
+        title={COUNTRY_COPY.madeFor}
       />
       <RowSkeleton
         id="country-new"
@@ -138,7 +150,7 @@ function CountryRowsSkeleton({ name }: Readonly<{ name?: string }>) {
 export function CountrySectionsSkeleton() {
   return (
     <LandingSections placeholder start="loose">
-      <WhereToStartSkeleton title="Where to start" />
+      <WhereToStartSkeleton title={START_TITLE} />
       <CountryRowsSkeleton />
       <LandingEndCard line={END_LINE.country} title="" titleGhost />
     </LandingSections>
@@ -152,14 +164,15 @@ export default function CountrySections({
   names,
   slug,
 }: Readonly<{ names: CountryNames; slug: string }>) {
-  const endPhoneTitle = `That’s ${names.prose}`;
-  const endTitle = `That’s ${names.name}`;
+  const titles = countryTitles(names);
+  const endPhoneTitle = titles.endPhone;
+  const endTitle = titles.end;
   return (
     <LandingSections start="loose">
       <GuardedSection
         fallback={<WhereToStartSkeleton />}
         id="country-start"
-        title="Where to start"
+        title={START_TITLE}
       >
         <CountryStart code={names.code} />
       </GuardedSection>

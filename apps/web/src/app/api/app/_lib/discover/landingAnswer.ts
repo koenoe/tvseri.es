@@ -11,15 +11,23 @@ import { CACHE_HEADERS } from '@/app/api/cacheHeaders';
 import { END_LINE } from '@/lib/discover/endLines';
 
 import { AppNotFound, degradedIf } from '../appRoute';
+import { countryLanding } from './landing/country';
+import { decadeLanding } from './landing/decade';
+import { durationLanding } from './landing/duration';
 import { genreLanding } from './landing/genre';
+import { languageLanding } from './landing/language';
 import { networkLanding } from './landing/network';
 import { themeLanding } from './landing/theme';
 import type { LandingParts } from './landing/types';
 
 const BUILDERS: Readonly<
-  Partial<Record<AppLandingKind, (slug: string) => Promise<LandingParts>>>
+  Record<AppLandingKind, (slug: string) => Promise<LandingParts>>
 > = {
+  country: countryLanding,
+  decade: decadeLanding,
+  duration: durationLanding,
   genre: genreLanding,
+  language: languageLanding,
   network: networkLanding,
   theme: themeLanding,
 };
@@ -27,18 +35,17 @@ const BUILDERS: Readonly<
 /**
  * A Discover landing as its web page draws it: the hero, the sections in
  * the page's order (one it steps aside left out), the end card. 404 for a
- * kind that has none, or where the page calls `notFound()`.
+ * kind that isn't one, or where the page calls `notFound()`.
  */
 export async function landingAnswer(
   kind: string,
   slug: string,
 ): Promise<AppLanding> {
   const parsed = v.safeParse(AppLandingKindSchema, kind);
-  const build = parsed.success ? BUILDERS[parsed.output] : undefined;
-  if (!parsed.success || !build) {
+  if (!parsed.success) {
     throw new AppNotFound();
   }
-  const parts = await build(slug);
+  const parts = await BUILDERS[parsed.output](slug);
   const sections = parts.sections.filter((section) => section !== null);
   return degradedIf(
     {

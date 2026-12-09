@@ -1,0 +1,79 @@
+{
+  "end": {
+    "line": "Try another language next.",
+    "title": "That’s Japanese"
+  },
+  "ground": "#211122",
+  "hero": {
+    "chips": [],
+    "chipsHeading": "",
+    "crumb": "Languages",
+    "crumbTarget": {
+      "kind": "language",
+      "slug": null
+    },
+    "facts": [],
+    "line": "",
+    "logo": null,
+    "meta": [
+      {
+        "icon": "language",
+        "text": "Japanese"
+      },
+      {
+        "icon": "season",
+        "text": "16,900 series"
+      }
+    ],
+    "spotlight": null,
+    "title": "日本語"
+  },
+  "kind": "language",
+  "sections": [
+    {
+      "failed": false,
+      "icon": "user",
+      "id": "start",
+      "kind": "row",
+      "picks": [],
+      "ranked": [],
+      "shows": [
+        {
+          "id": 100096,
+          "poster": "https://stub.test/img/poster/Attack%20on%20Titan.svg",
+          "title": "Attack on Titan",
+          "year": ""
+        },
+        {
+          "id": 100102,
+          "poster": "https://stub.test/img/poster/One%20Piece.svg",
+          "title": "One Piece",
+          "year": ""
+        },
+        {
+          "id": 100100,
+          "poster": "https://stub.test/img/poster/Death%20Note.svg",
+          "title": "Death Note",
+          "year": ""
+        },
+        {
+          "id": 100097,
+          "poster": "https://stub.test/img/poster/Alice%20in%20Borderland.svg",
+          "title": "Alice in Borderland",
+          "year": ""
+        },
+        {
+          "id": 100098,
+          "poster": "https://stub.test/img/poster/Fullmetal%20Alchemist%3A%20Brotherhood.svg",
+          "title": "Fullmetal Alchemist: Brotherhood",
+          "year": ""
+        }
+      ],
+      "subtitle": "Most rated",
+      "switchLabel": "",
+      "tabs": [],
+      "title": "Start here"
+    }
+  ],
+  "slug": "ja"
+}

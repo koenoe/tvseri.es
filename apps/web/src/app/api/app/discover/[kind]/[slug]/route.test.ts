@@ -245,6 +245,171 @@ describe('GET /api/app/discover/:kind/:slug', () => {
     });
   });
 
+  describe('decade', () => {
+    it('answers the years, the count and Missed by most; the landscape is the web’s own', async () => {
+      const res = await landing('decade', '2010s');
+      expect(res.status).toBe(200);
+      expect(res.headers.get('cache-control')).toBe(MEDIUM);
+      const body = await res.json();
+      expect(body.hero).toMatchObject({
+        chips: [],
+        crumb: 'Decades',
+        crumbTarget: { kind: 'decade', slug: null },
+        facts: [],
+        logo: null,
+        meta: [
+          { icon: 'calendar', text: '2010 to 2019' },
+          // the web's cap (`formatShows`)
+          { icon: 'season', text: '20,000+ series' },
+        ],
+        spotlight: null,
+        title: '2010s',
+      });
+      expect(body.ground).toMatch(/^#[0-9a-f]{6}$/);
+      expect(headings(body.sections)).toEqual([['row', 'Missed by most']]);
+      expect(body.sections[0]).toMatchObject({
+        icon: 'eye',
+        subtitle: 'Rated as well, seen by a fraction',
+      });
+      expect(body.end).toEqual({
+        line: 'Try another decade next.',
+        title: 'That’s the 2010s',
+      });
+      await expectContract('discover-landing', 'decade', body);
+    });
+
+    it('answers Missed by most failed and only the outage life while the API is down', async () => {
+      failing(/^\/discover(\/landing)?/);
+      const res = await landing('decade', '2010s');
+      expect(res.status).toBe(200);
+      expect(res.headers.get('cache-control')).toBe(OUTAGE);
+      const body = await res.json();
+      expect(body.hero.meta).toEqual([
+        { icon: 'calendar', text: '2010 to 2019' },
+      ]);
+      expect(body.sections).toMatchObject([
+        { failed: true, kind: 'row', shows: [], title: 'Missed by most' },
+      ]);
+    });
+  });
+
+  describe('language', () => {
+    it('answers the native title, the count and Start here; the title wall is the web’s own', async () => {
+      const res = await landing('language', 'ja');
+      expect(res.status).toBe(200);
+      expect(res.headers.get('cache-control')).toBe(MEDIUM);
+      const body = await res.json();
+      expect(body.hero).toMatchObject({
+        crumb: 'Languages',
+        crumbTarget: { kind: 'language', slug: null },
+        meta: [
+          { icon: 'language', text: 'Japanese' },
+          { icon: 'season', text: '16,900 series' },
+        ],
+        spotlight: null,
+        title: '日本語',
+      });
+      expect(headings(body.sections)).toEqual([['row', 'Start here']]);
+      expect(body.sections[0]).toMatchObject({
+        icon: 'user',
+        subtitle: 'Most rated',
+      });
+      expect(body.end).toEqual({
+        line: 'Try another language next.',
+        title: 'That’s Japanese',
+      });
+      await expectContract('discover-landing', 'language', body);
+    });
+  });
+
+  describe('country', () => {
+    it('answers the name, Where to start, Made for and New from in the phone’s words', async () => {
+      const res = await landing('country', 'gb');
+      expect(res.status).toBe(200);
+      expect(res.headers.get('cache-control')).toBe(MEDIUM);
+      const body = await res.json();
+      expect(body.hero).toMatchObject({
+        crumb: 'Countries',
+        crumbTarget: { kind: 'country', slug: null },
+        meta: [
+          { icon: 'globe', text: 'GB' },
+          { icon: 'season', text: '7,240 series' },
+          { icon: 'language', text: 'Mostly in English' },
+        ],
+        spotlight: null,
+        title: 'United Kingdom',
+      });
+      expect(headings(body.sections)).toEqual([
+        ['start', 'Where to start'],
+        ['switch', 'Made for'],
+        ['row', 'New from the UK'],
+      ]);
+      expect(body.sections[0].id).toBe('country-start');
+      // the country's own kicker and a network for the second fact
+      expect(
+        body.sections[0].picks.map(({ kicker }: { kicker: string }) => kicker),
+      ).toContain('One weekend');
+      expect(body.sections[0].picks[0].meta[1].icon).toBe('variantTv');
+      expect(body.sections[1]).toMatchObject({ switchLabel: 'Broadcaster' });
+      expect(
+        body.sections[1].tabs.map(({ name }: { name: string }) => name),
+        // the stub has too few Channel 4 series for a tab, as on the web
+      ).toEqual(['BBC One', 'ITV1']);
+      expect(body.sections[2]).toMatchObject({
+        icon: 'calendar',
+        subtitle: 'First aired in the last 3 years',
+      });
+      expectNoRepeats(body.sections.slice(1));
+      expect(body.end).toEqual({
+        line: 'Try another country next.',
+        title: 'That’s the United Kingdom',
+      });
+      await expectContract('discover-landing', 'country', body);
+    });
+  });
+
+  describe('duration', () => {
+    it('answers the length, its range, its exact count and the first page of its series', async () => {
+      const res = await landing('duration', 'under-6-hours');
+      expect(res.status).toBe(200);
+      expect(res.headers.get('cache-control')).toBe(MEDIUM);
+      const body = await res.json();
+      expect(body.ground).toBe('#1c2223');
+      expect(body.hero).toMatchObject({
+        crumb: 'Duration',
+        // the crumb goes back to the hub's lens: the app's own tab
+        crumbTarget: null,
+        line: 'Miniseries under six hours in all.',
+        spotlight: null,
+        title: 'Under 6 hours',
+      });
+      expect(body.hero.meta[0]).toEqual({ icon: 'clock', text: 'Under 6 h' });
+      expect(body.hero.meta[1]).toMatchObject({
+        icon: 'season',
+        text: expect.stringMatching(/^[\d,]+\+? miniseries$/),
+      });
+      expect(headings(body.sections)).toEqual([['grid', 'All series']]);
+      expect(body.sections[0].shows.length).toBeGreaterThanOrEqual(3);
+      expect(body.end).toEqual({
+        line: 'Try another length next.',
+        title: 'That’s under 6 hours',
+      });
+      await expectContract('discover-landing', 'duration', body);
+    });
+
+    it('answers the grid failed and only the outage life while the lengths can’t be read', async () => {
+      failing(/^\/duration/);
+      const res = await landing('duration', 'under-6-hours');
+      expect(res.status).toBe(200);
+      expect(res.headers.get('cache-control')).toBe(OUTAGE);
+      const body = await res.json();
+      expect(body.hero.meta).toEqual([{ icon: 'clock', text: 'Under 6 h' }]);
+      expect(body.sections).toMatchObject([
+        { failed: true, kind: 'grid', shows: [], title: 'All series' },
+      ]);
+    });
+  });
+
   describe('genre', () => {
     it('answers the hero and sections in the page’s order, with its words', async () => {
       const res = await landing('genre', 'crime');

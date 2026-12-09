@@ -4,7 +4,9 @@ import { type ReactNode, Suspense } from 'react';
 import { languageGlyph, variantTGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
+import { LANDING_CRUMB } from '@/lib/discover/landingCopy';
 import { htmlLang, scriptTabs } from '@/lib/discover/language/language';
+import { LANGUAGE_COPY } from '@/lib/discover/language/languageCopy';
 import { languageName } from '@/lib/discover/languageName';
 import {
   LandingCrumb,
@@ -18,7 +20,7 @@ import ScriptSwitch from './ScriptSwitch';
 
 const TITLE_ID = 'language-title';
 
-const crumb = <LandingCrumb href="/language" label="Languages" />;
+const crumb = <LandingCrumb {...LANDING_CRUMB.language} />;
 
 /** The hero without the shared hero's tile */
 export function LanguageHeroFrame({
@@ -65,7 +67,7 @@ export async function LanguageHeading({
           <LandingShowCount slug={slug} type="language" />
         </Suspense>
         <MetaItem className="max-md:hidden" icon={variantTGlyph}>
-          Titles as they were written
+          {LANGUAGE_COPY.written}
         </MetaItem>
       </MetaRow>
       {tabs.length > 0 ? <ScriptSwitch tabs={tabs} /> : null}

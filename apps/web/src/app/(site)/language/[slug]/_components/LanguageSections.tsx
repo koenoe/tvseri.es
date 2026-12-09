@@ -6,6 +6,10 @@ import { GHOST_LOOK, GhostLine } from '@/components/ui/row/RowGhosts';
 import RowSkeleton from '@/components/ui/row/RowSkeleton';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
+import {
+  LANGUAGE_COPY,
+  languageTitles,
+} from '@/lib/discover/language/languageCopy';
 import { getTitleWall, languageRows } from '@/lib/discover/language/loaders';
 import { languageName } from '@/lib/discover/languageName';
 import {
@@ -72,7 +76,7 @@ function TitleWallSkeleton({
 export function LanguageSectionsSkeleton() {
   return (
     <LandingSections placeholder start="loose">
-      <RowSkeleton id="start" look="landing" title="Start here" />
+      <RowSkeleton id="start" look="landing" title={LANGUAGE_COPY.start} />
       <TitleWallSkeleton />
       <LandingEndCard line={END_LINE.language} title="" titleGhost />
     </LandingSections>
@@ -99,20 +103,21 @@ export default async function LanguageSections({ params }: Props) {
   if (!language) {
     notFound();
   }
-  const wallTitle = `More in ${language.english}`;
+  const titles = languageTitles(language);
+  const wallTitle = titles.wall;
   const skeleton = <TitleWallSkeleton title={wallTitle} />;
   const loaders = languageRows(slug);
-  const endTitle = `That’s ${language.english}`;
+  const endTitle = titles.end;
   return (
     <LandingSections start="loose">
-      <LandingRowSlot id="start" title="Start here">
+      <LandingRowSlot id="start" title={LANGUAGE_COPY.start}>
         <LandingRow
           id="start"
           index={0}
           loaders={loaders}
-          subtitle="Most rated"
+          subtitle={LANGUAGE_COPY.startSubtitle}
           subtitleGlyph={userGlyph}
-          title="Start here"
+          title={LANGUAGE_COPY.start}
         />
       </LandingRowSlot>
       <GuardedSection fallback={skeleton} id="wall" title={wallTitle}>

@@ -9,8 +9,10 @@ import {
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import { isUnavailable } from '@/lib/cache/unavailable';
+import { mostlyIn } from '@/lib/discover/country/countryCopy';
 import type { CountryNames } from '@/lib/discover/countryNames';
 import { getLandingFacts } from '@/lib/discover/data/facts';
+import { LANDING_CRUMB } from '@/lib/discover/landingCopy';
 import {
   formatShows,
   LandingCrumb,
@@ -22,7 +24,7 @@ import {
 
 const TITLE_ID = 'country-title';
 
-const countryCrumb = <LandingCrumb href="/country" label="Countries" />;
+const countryCrumb = <LandingCrumb {...LANDING_CRUMB.country} />;
 
 /**
  * The hero's frame: it ends 600 from the top of the
@@ -82,7 +84,7 @@ export default function CountryHero({
           </Suspense>
         </MetaItem>
         <MetaItem className="max-md:hidden" icon={languageGlyph}>
-          {names.languageName ? `Mostly in ${names.languageName}` : null}
+          {mostlyIn(names.languageName)}
         </MetaItem>
       </MetaRow>
     </CountryHeroFrame>

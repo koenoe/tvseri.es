@@ -4,7 +4,9 @@ import { type ReactNode, Suspense } from 'react';
 import { calendarGlyph, userGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
+import { decadeYears } from '@/lib/discover/decade/decadeCopy';
 import { decadeOf } from '@/lib/discover/decade/loaders';
+import { LANDING_CRUMB } from '@/lib/discover/landingCopy';
 import {
   LandingCrumb,
   LandingShowCount,
@@ -16,7 +18,7 @@ import {
 
 const TITLE_ID = 'decade-title';
 
-const crumb = <LandingCrumb href="/decade" label="Decades" />;
+const crumb = <LandingCrumb {...LANDING_CRUMB.decade} />;
 
 export function DecadeHeroFrame({
   children,
@@ -52,9 +54,7 @@ export async function DecadeHeading({
         {decade.label}
       </LandingTitle>
       <MetaRow className="mt-2">
-        <MetaItem icon={calendarGlyph}>
-          {`${decade.from} to ${decade.to}`}
-        </MetaItem>
+        <MetaItem icon={calendarGlyph}>{decadeYears(decade)}</MetaItem>
         <Suspense fallback={countSkeleton}>
           <LandingShowCount
             className="max-md:hidden"

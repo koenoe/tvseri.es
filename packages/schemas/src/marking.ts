@@ -146,17 +146,23 @@ export type BulkLibraryOp = (typeof BULK_LIBRARY_OPS)[number];
 
 export const BULK_LIBRARY_MAX = 50;
 
+/**
+ * One bulk command's shows: one to `BULK_LIBRARY_MAX`, so a request's
+ * fan-out stays bounded (the web's and the app's command alike)
+ */
+export const bulkLibraryList = <
+  const Item extends v.GenericSchema<unknown, unknown>,
+>(
+  item: Item,
+) => v.pipe(v.array(item), v.minLength(1), v.maxLength(BULK_LIBRARY_MAX));
+
 export const BulkLibraryInputSchema = v.object({
   /** Each show, with its original added date for a re-add (Undo) */
-  items: v.pipe(
-    v.array(
-      v.object({
-        addedAt: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0))),
-        id: PositiveIdSchema,
-      }),
-    ),
-    v.minLength(1),
-    v.maxLength(BULK_LIBRARY_MAX),
+  items: bulkLibraryList(
+    v.object({
+      addedAt: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0))),
+      id: PositiveIdSchema,
+    }),
   ),
   op: v.picklist(BULK_LIBRARY_OPS),
 });

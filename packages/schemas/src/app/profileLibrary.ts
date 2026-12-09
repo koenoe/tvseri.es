@@ -1,6 +1,8 @@
 import * as v from 'valibot';
 
 import { LibraryShelfSchema, WatchingFilterSchema } from '../library-page';
+import { bulkLibraryList } from '../marking';
+import { PositiveIdSchema } from '../positive-id';
 import { AppProfileRelationKindSchema } from './profileParts';
 
 const AppLibraryCountsSchema = v.strictObject({
@@ -86,7 +88,8 @@ const AppProfileBulkActionSchema = v.picklist([
 
 export const AppProfileBulkInputSchema = v.strictObject({
   action: AppProfileBulkActionSchema,
-  seriesIds: v.array(v.number()),
+  /** The web's bulk command's limits (`BulkLibraryInputSchema`) */
+  seriesIds: bulkLibraryList(PositiveIdSchema),
 });
 
 export const AppProfileBulkResultSchema = v.strictObject({

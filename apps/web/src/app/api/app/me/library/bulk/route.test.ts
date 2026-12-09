@@ -43,6 +43,41 @@ describe('POST /api/app/me/library/bulk', () => {
     await expectContract('profile-bulk', 'favourites-add', body);
   });
 
+  it.each([
+    [
+      'more than the web’s 50 at once',
+      Array.from({ length: 51 }, (_, i) => i + 1),
+    ],
+    ['a negative id', [-1]],
+    ['a zero id', [0]],
+    ['a fractional id', [1.5]],
+  ])('400s %s, as the web’s bulk command does', async (_case, seriesIds) => {
+    const res = await POST(
+      appRequest('/me/library/bulk', {
+        body: JSON.stringify({ action: 'stop', seriesIds }),
+        method: 'POST',
+      }),
+      undefined,
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: 'InvalidRequest' });
+  });
+
+  it('takes 50 at once', async () => {
+    const { SHOWS } = await import(
+      '../../../../../../../e2e/stub-api/fixtures/user-profile/shows.ts'
+    );
+    const seriesIds = Array.from({ length: 50 }, () => SHOWS.pitt.id);
+    const res = await POST(
+      appRequest('/me/library/bulk', {
+        body: JSON.stringify({ action: 'stop', seriesIds }),
+        method: 'POST',
+      }),
+      undefined,
+    );
+    expect(res.status).toBe(200);
+  });
+
   it('400s invalid payloads and 401s signed out', async () => {
     expect(
       (

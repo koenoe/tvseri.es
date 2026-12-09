@@ -24,7 +24,7 @@ const store = createAppConfigStore({
   schema: AppConfigSchema,
 });
 
-type Command = 'get' | 'edit';
+type Command = 'get' | 'edit' | 'purge';
 
 type CliOptions = Readonly<{
   command: Command;
@@ -40,9 +40,10 @@ type CliOptions = Readonly<{
 const USAGE = `Usage:
   pnpm app-config get [--stage <stage>] [--profile <name>] [--region <region>] [--table <name>]
   pnpm app-config edit --stage <stage> [--profile <name>] [--region <region>] [--table <name>] [--distribution <id>] [--no-invalidate] [--yes]
+  pnpm app-config purge --stage <stage> [--profile <name>] [--distribution <id>]
 
 Options:
-  --stage <stage>         Target SST stage (defaults to "production" on get; required on edit)
+  --stage <stage>         Target SST stage (defaults to "production" on get; required on edit and purge)
   --profile <name>        AWS profile (defaults to AWS_PROFILE, tvseries-production, or tvseries-dev)
   --region <region>       DynamoDB region (defaults to AWS_REGION or "eu-west-2")
   --table <name>          Override DynamoDB Connections table name
@@ -77,14 +78,16 @@ function parseCli(argv: ReadonlyArray<string>): CliOptions | 'help' {
   }
 
   const command = positionals[0];
-  if (command !== 'get' && command !== 'edit') {
-    throw new Error(`Unknown command "${command}". Expected "get" or "edit".`);
+  if (command !== 'get' && command !== 'edit' && command !== 'purge') {
+    throw new Error(
+      `Unknown command "${command}". Expected "get", "edit" or "purge".`,
+    );
   }
 
   const stage = values.stage ?? (command === 'get' ? 'production' : undefined);
   if (!stage) {
     throw new Error(
-      '--stage <stage> is required for "edit" (e.g. --stage production).',
+      `--stage <stage> is required for "${command}" (e.g. --stage production).`,
     );
   }
 
@@ -197,6 +200,47 @@ async function confirmWrite(
   }
 }
 
+/**
+ * Drops the API's CDN copy of `/config` (kept a year, `CACHE_LIFE.config`):
+ * after a save, or alone (`purge`) when a save's purge failed or was skipped
+ */
+async function purgeConfig(
+  cf: CloudFrontClient,
+  distributionId: string,
+  reference: string,
+): Promise<void> {
+  const response = await cf.send(
+    new CreateInvalidationCommand({
+      DistributionId: distributionId,
+      InvalidationBatch: {
+        CallerReference: `app-config-${reference}-${Date.now()}`,
+        Paths: {
+          Items: ['/config'],
+          Quantity: 1,
+        },
+      },
+    }),
+  );
+  console.log(
+    `Created CloudFront invalidation ${response.Invalidation?.Id ?? 'unknown'} on ${distributionId} for /config.`,
+  );
+  console.log(
+    'Note: Vercel readAppConfig() refreshes within 5 minutes (CACHE_LIFE.config).',
+  );
+}
+
+async function runPurge(
+  cf: CloudFrontClient,
+  options: CliOptions,
+): Promise<void> {
+  const distributionId = await resolveApiDistribution(
+    cf,
+    options.stage,
+    options.distribution,
+  );
+  await purgeConfig(cf, distributionId, 'purge');
+}
+
 async function runGet(ddb: DynamoDBClient, options: CliOptions): Promise<void> {
   const tableName = await resolveConnectionsTable(
     ddb,
@@ -291,7 +335,10 @@ async function runEdit(
     !record.invalid &&
     JSON.stringify(parsed.output) === JSON.stringify(record.value)
   ) {
-    console.log('No changes.');
+    // A rerun after a failed or skipped purge lands here: say how to purge
+    console.log(
+      `No changes. To drop the CDN's /config copy anyway: pnpm app-config purge --stage ${options.stage}`,
+    );
     return;
   }
 
@@ -324,24 +371,7 @@ async function runEdit(
   );
 
   if (distributionId) {
-    const response = await cf.send(
-      new CreateInvalidationCommand({
-        DistributionId: distributionId,
-        InvalidationBatch: {
-          CallerReference: `app-config-${written.version}-${Date.now()}`,
-          Paths: {
-            Items: ['/config'],
-            Quantity: 1,
-          },
-        },
-      }),
-    );
-    console.log(
-      `Created CloudFront invalidation ${response.Invalidation?.Id ?? 'unknown'} on ${distributionId} for /config.`,
-    );
-    console.log(
-      'Note: Vercel readAppConfig() refreshes within 5 minutes (CACHE_LIFE.config).',
-    );
+    await purgeConfig(cf, distributionId, String(written.version));
   }
 }
 
@@ -359,6 +389,10 @@ async function main(): Promise<void> {
 
   if (parsed.command === 'get') {
     await runGet(ddb, parsed);
+    return;
+  }
+  if (parsed.command === 'purge') {
+    await runPurge(cf, parsed);
     return;
   }
 

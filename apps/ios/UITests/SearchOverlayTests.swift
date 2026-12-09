@@ -1,7 +1,7 @@
 import XCTest
 
 /// Search in the app's window (DESIGN.md, Search): the hardware keyboard's
-/// ⌘K and ⌘F open it and ⌘F closes it, a signed-in member's `@handle` finds members
+/// ⌘K and ⌘F open and close it, a signed-in member's `@handle` finds members
 /// and opens their profile, and, for a screen recording, Search opened and
 /// closed upright and on its side with the screen held still around it.
 final class SearchOverlayTests: XCTestCase {
@@ -9,13 +9,10 @@ final class SearchOverlayTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// ⌘K and ⌘F open Search from Home and ⌘F closes it with its field
-    /// focused, each key reported on its own. The app has had focus first
-    /// (Search opened from the tab bar's circle): straight after launch the
-    /// simulator delivers neither key. Nor does it deliver ⌘K while a text
-    /// field is focused, as it keeps that for its software-keyboard toggle
-    /// (not even the focused field's own key handler hears it), so ⌘K
-    /// closing Search is a check on the device.
+    /// ⌘K and ⌘F each close Search with its field focused, open it from
+    /// Home and close the Search they opened, each key reported on its own.
+    /// The simulator drops the first key typed after launch, whichever it
+    /// is, so one plain keystroke goes first.
     @MainActor
     func testCommandKAndCommandFOpenAndCloseSearch() {
         continueAfterFailure = true
@@ -27,17 +24,22 @@ final class SearchOverlayTests: XCTestCase {
         let field = app.textFields["Search series and people"]
 
         _ = openSearch(in: app)
-        app.typeKey("f", modifierFlags: .command)
-        XCTAssertTrue(field.waitForNonExistence(timeout: 5), "⌘F didn't close focused Search")
+        app.typeKey("x", modifierFlags: [])
         closeIfOpen(field, in: app)
 
         for key in ["k", "f"] {
             let name = "⌘\(key.uppercased())"
+            _ = openSearch(in: app)
+            app.typeKey(key, modifierFlags: .command)
+            XCTAssertTrue(field.waitForNonExistence(timeout: 5), "\(name) didn't close focused Search")
+            closeIfOpen(field, in: app)
+
             app.typeKey(key, modifierFlags: .command)
             XCTAssertTrue(field.waitForExistence(timeout: 5), "\(name) didn't open Search from Home")
-            if field.exists {
-                XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "\(name) opened Search without its keyboard")
-            }
+            guard field.exists else { continue }
+            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "\(name) opened Search without its keyboard")
+            app.typeKey(key, modifierFlags: .command)
+            XCTAssertTrue(field.waitForNonExistence(timeout: 5), "\(name) didn't close the Search it opened")
             closeIfOpen(field, in: app)
         }
     }

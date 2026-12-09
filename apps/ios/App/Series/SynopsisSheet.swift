@@ -2,9 +2,10 @@ import Core
 import SwiftUI
 
 /// The full synopsis from Read more (Overlays · Panels): a fitted sheet closed
-/// and held tall (20/24 pt side padding, 16 pt top, 28 pt bottom, sized snugly
-/// to its paragraphs up to `.large`), and `SynopsisPanelBody` inside
-/// `SeriesInspector` open wide.
+/// and held tall (16 pt top, 28 pt bottom, sized snugly to its paragraphs up
+/// to `.large`), and `SynopsisPanelBody` inside `SeriesInspector` open wide.
+/// The paragraphs run in the page's readable column, at its left inset and
+/// width (owner's call), so the pre-measured height is the sheet's height.
 struct SynopsisSheet: View {
     let series: Series
     /// Pre-measured height from the hero (`SynopsisProbe`) so the sheet rises
@@ -14,19 +15,27 @@ struct SynopsisSheet: View {
 
     @Environment(\.pose) private var pose
     @State private var measuredHeight: CGFloat = 0
+    /// The sheet's own left edge in the window, so the column's window inset becomes the sheet's.
+    @State private var sheetMinX: CGFloat = 0
+
+    /// Without a measured column (before the page has laid out), the old side padding.
+    private var sidePadding: CGFloat { pose == .tall ? Spacing.s24 : Spacing.s20 }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 SynopsisParagraphs(text: series.description)
+                    .frame(width: column?.width, alignment: .leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, pose == .tall ? Spacing.s24 : Spacing.s20)
+                    .padding(.leading, column.map { max(0, $0.minX - sheetMinX) } ?? sidePadding)
+                    .padding(.trailing, column == nil ? sidePadding : 0)
                     .padding(.top, Self.top)
                     .padding(.bottom, Self.bottom)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measuredHeight = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX } action: { sheetMinX = $0 }
             .navigationTitle(Text(.synopsis))
             .toolbarTitleDisplayMode(.inline)
             .sheetChrome()

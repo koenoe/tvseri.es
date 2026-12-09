@@ -1,6 +1,7 @@
 import path from 'node:path';
 
 import {
+  AppConfigAnswerSchema,
   AppCreditsSchema,
   AppEpisodeSchema,
   AppErrorSchema,
@@ -37,6 +38,7 @@ import { expect } from 'vitest';
  * (`error` holds the failed answers every endpoint shares).
  */
 export const APP_CONTRACT = {
+  config: AppConfigAnswerSchema,
   credits: AppCreditsSchema,
   episode: AppEpisodeSchema,
   error: AppErrorSchema,

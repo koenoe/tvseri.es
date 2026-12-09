@@ -23,7 +23,8 @@ export const CACHE_LIFE = {
   /**
    * The web's `use cache` profile for `readAppConfig()` (read by `/api/app/*`'s
    * build gate): 5 minutes fresh, 5 more served stale while revalidating
-   * against CloudFront (`configOrigin`).
+   * against CloudFront (`configOrigin`). Also the CDN life of the app's copy
+   * (`/api/app/config`), so an edit reaches the apps within about 10 minutes.
    */
   config: {
     maxAge: 300,

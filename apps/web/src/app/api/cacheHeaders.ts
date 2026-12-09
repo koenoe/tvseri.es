@@ -6,6 +6,11 @@ import { cacheControlHeader } from '@tvseri.es/constants';
  * revalidate with the CDN.
  */
 export const CACHE_HEADERS = {
+  /**
+   * The app's config copy (`/api/app/config`): as short as the cached
+   * record it is read from, so an edit reaches the apps within minutes
+   */
+  config: cacheControlHeader('config', { scope: 'cdn' }),
   medium: cacheControlHeader('medium', { scope: 'cdn' }),
   short: cacheControlHeader('short', { scope: 'cdn' }),
   /** An answer built from a failed read: rebuilt by the next visit 30 s on */

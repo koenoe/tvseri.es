@@ -1638,10 +1638,10 @@ extension WindowSuites {
             let scenarios: [(String, AppTab, LibraryDestination?, Bool, Bool)] = [
                 ("Home", AppTab.home, nil, true, false),
                 ("Home-scrolled", AppTab.home, nil, true, true),
-                ("Library-watching", AppTab.library, .watching, true, false),
-                ("Library-watching-scrolled", AppTab.library, .watching, true, true),
+                ("Calendar", AppTab.library, .calendar, true, false),
+                ("Calendar-scrolled", AppTab.library, .calendar, true, true),
                 ("Discover", AppTab.discover, nil, true, false),
-                ("Library-placeholder", AppTab.library, .watching, false, false),
+                ("Library-placeholder", AppTab.library, .calendar, false, false),
             ]
 
             for (label, tab, section, refreshMe, scrollDown) in scenarios {

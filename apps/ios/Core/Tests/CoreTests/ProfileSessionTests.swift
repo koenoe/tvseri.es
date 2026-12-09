@@ -397,4 +397,35 @@ struct LibrarySelectionTests {
         #expect(full != nil)
         #expect(bulkCalls.withLock { $0 } == 1)
     }
+
+    /// The Paused lane's Undo of Stop all: one bulk `unstop`, as the web's
+    /// (`bulk.ts`), never a write per series; each series' stop ends at once.
+    @MainActor
+    @Test func undoOfStopAllIsOneBulkUnstop() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let model = h.model()
+        let answer = Data(try String(decoding: Contract.data("app/profile-bulk/favourites-add.json"), as: UTF8.self)
+            .replacingOccurrences(of: #""updatedCount": 1"#, with: #""updatedCount": 2"#).utf8)
+        let requests = Mutex([URLRequest]())
+        await h.server.answerAPI { request in
+            requests.withLock { $0.append(request) }
+            return (200, [:], answer)
+        }
+        var stopped = try JSONDecoder().decode(SeriesMe.self, from: Contract.data("app/series-me/partway.json"))
+        stopped.remote.stop.latched = true
+        model.recordSeriesMe(stopped, for: 11)
+        model.recordSeriesMe(stopped, for: 12)
+
+        let session = ProfileSession(username: "alex", region: "GB")
+        let result = await session.applyBulk(action: .unstop, seriesIds: [11, 12], model: model)
+
+        #expect(result?.updatedCount == 2)
+        let sent = requests.withLock { $0 }
+        #expect(sent.map { $0.url?.path() } == ["/api/app/me/library/bulk"])
+        let body = try JSONSerialization.jsonObject(with: sent.first?.httpBody ?? Data()) as? NSDictionary
+        #expect(body == ["action": "unstop", "seriesIds": [11, 12]])
+        #expect(model.liveSeriesMe[11]?.remote.stop.latched == false)
+        #expect(model.liveSeriesMe[12]?.remote.stop.latched == false)
+    }
 }

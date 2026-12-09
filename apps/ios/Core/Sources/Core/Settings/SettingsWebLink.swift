@@ -32,7 +32,12 @@ public struct SettingsWebLink: Decodable, Sendable, Equatable, Identifiable {
     /// The page on the website at `host`. Only a path on our own site is
     /// opened: a config edit can't send members to another site.
     public func url(host: String) -> URL? {
-        guard path.hasPrefix("/"), !path.hasPrefix("//"), !path.contains("\\") else { return nil }
+        // As the server's schema: browsers drop tabs and line breaks, so
+        // "/\t/host" would read as "//host".
+        let unsafe = CharacterSet.whitespacesAndNewlines.union(.controlCharacters)
+        guard path.hasPrefix("/"), !path.hasPrefix("//"), !path.contains("\\"),
+              !path.unicodeScalars.contains(where: unsafe.contains)
+        else { return nil }
         var components = URLComponents()
         components.scheme = "https"
         components.host = host

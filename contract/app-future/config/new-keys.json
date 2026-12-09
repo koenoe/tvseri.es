@@ -1,5 +1,6 @@
 {
   "settings": {
+    "rows": [],
     "webLinks": [
       {
         "badge": "New",
@@ -14,8 +15,7 @@
         "subtitle": "Watch along with your circle",
         "title": "Watch parties"
       }
-    ],
-    "rows": []
+    ]
   },
   "switches": {}
 }

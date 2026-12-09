@@ -53,7 +53,7 @@ struct SettingsTests {
         ])
     }
 
-    @Test(arguments: ["https://evil.example/x", "//evil.example/x", "settings/import", "", "/\\evil.example"])
+    @Test(arguments: ["https://evil.example/x", "//evil.example/x", "settings/import", "", "/\\evil.example", "/\t/evil.example", "/settings /import"])
     func aLinkThatIsntAPathOnTheSiteLeadsNowhere(_ path: String) {
         let link = SettingsWebLink(kind: .importHistory, title: "Import", subtitle: "", path: path)
 

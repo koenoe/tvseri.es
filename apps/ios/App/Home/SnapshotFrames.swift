@@ -29,7 +29,19 @@ private struct SnapshotFrameRecorder: ViewModifier {
     @Environment(\.snapshotFramePrefix) private var prefix
 
     func body(content: Content) -> some View {
-        content.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { SnapshotFrames.frames[prefix + name] = $0 }
+        // The prefix rides with the frame: a placeholder page that becomes
+        // the loaded one in place records again under the new key even when
+        // nothing moved.
+        content.onGeometryChange(for: Keyed.self) { Keyed(key: prefix + name, frame: $0.frame(in: .global)) } action: {
+            // An empty name records nothing (a row's other tiles).
+            guard !name.isEmpty else { return }
+            SnapshotFrames.frames[$0.key] = $0.frame
+        }
+    }
+
+    private nonisolated struct Keyed: Equatable, Sendable {
+        let key: String
+        let frame: CGRect
     }
 }
 

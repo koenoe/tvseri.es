@@ -22,17 +22,44 @@ struct ProfileOverviewView: View {
         let sectionGap: CGFloat = kitWide ? Spacing.s48 : Spacing.s32
 
         Group {
-            if let overview = session.overview {
-            let isOwner = overview.identity.isOwner
-            let isDayZero = overview.identity.isDayZero
+            if session.overview == nil, session.overviewError != nil {
+                RetryLine(message: "Overview didn’t load.") {
+                    Task { await session.loadOverview(model: model, force: true) }
+                }
+                .padding(.horizontal, Spacing.page)
+            } else {
+                // One tree: the real lanes on a placeholder answer until the
+                // overview lands, then on the answer. Each block pulses itself.
+                let loading = session.overview == nil
+                let overview = session.overview ?? .placeholder(owner: session.isOwnProfile(model: model))
+                page(overview, loading: loading, sectionGap: sectionGap)
+                    .placeholderPage(loading)
+                    .snapshotFramePrefix(loading ? "placeholder-" : "")
+            }
+        }
+        .navigationDestination(item: $proofRoute) { route in
+            SeriesScreen(id: route.id)
+        }
+    }
 
-            LazyVStack(alignment: .leading, spacing: sectionGap) {
+    private func page(_ overview: ProfileOverview, loading: Bool, sectionGap: CGFloat) -> some View {
+        let isOwner = overview.identity.isOwner
+        let isDayZero = overview.identity.isDayZero
+
+        return LazyVStack(alignment: .leading, spacing: sectionGap) {
+            // One block in the lazy stack (its parts `sectionGap` apart, as
+            // the stack would set them), so it pulses and measures as one.
+            VStack(alignment: .leading, spacing: sectionGap) {
                 if let owner = overview.owner {
                     ownerMain(owner: owner, isDayZero: isDayZero, sectionGap: sectionGap)
                 } else if let visitor = overview.visitor {
                     visitorMain(visitor: visitor, identity: overview.identity)
                 }
+            }
+            .ghostPulse(loading)
+            .recordsSnapshotFrame("overview-main")
 
+            Group {
                 if let favourites = overview.favourites {
                     ProfileFavouritesSection(
                         session: session,
@@ -49,7 +76,11 @@ struct ProfileOverviewView: View {
                 } else {
                     failed("Favourites")
                 }
+            }
+            .ghostPulse(loading)
+            .recordsSnapshotFrame("overview-favourites")
 
+            Group {
                 if let recentlyWatched = overview.recentlyWatched {
                     ProfileRecentlyWatchedSection(
                         stacks: recentlyWatched,
@@ -60,23 +91,15 @@ struct ProfileOverviewView: View {
                 } else {
                     failed("Recently watched")
                 }
+            }
+            .ghostPulse(loading)
+            .recordsSnapshotFrame("overview-recent")
 
-                tailRow(overview: overview, isOwner: isOwner)
-            }
-            .padding(.horizontal, Spacing.page)
-        } else if session.overviewError != nil {
-            RetryLine(message: "Overview didn’t load.") {
-                Task { await session.loadOverview(model: model, force: true) }
-            }
-            .padding(.horizontal, Spacing.page)
-        } else {
-            ProfileOverviewSkeleton()
-                .padding(.horizontal, Spacing.page)
+            tailRow(overview: overview, isOwner: isOwner)
+                .ghostPulse(loading)
+                .recordsSnapshotFrame("overview-tail")
         }
-        }
-        .navigationDestination(item: $proofRoute) { route in
-            SeriesScreen(id: route.id)
-        }
+        .padding(.horizontal, Spacing.page)
     }
 
     /// A part of the answer this build couldn't read: the web's failed block

@@ -419,12 +419,10 @@ struct ContinueWatchingGhost: View {
             VStack(alignment: .leading, spacing: 0) {
                 // Floating top bar (`UP_NEXT_TOP`)
                 HStack(alignment: .center, spacing: Spacing.s8) {
-                    Capsule()
-                        .fill(.white.opacity(0.08))
+                    Ghost(shape: Capsule())
                         .frame(width: kitWide ? 208 : 176, height: kitWide ? 32 : 28)
                     Spacer(minLength: 0)
-                    Circle()
-                        .fill(.white.opacity(0.08))
+                    Ghost(shape: Circle())
                         .frame(width: 40, height: 40)
                 }
                 .padding(.horizontal, kitWide ? Spacing.s16 : Spacing.s12)
@@ -434,13 +432,11 @@ struct ContinueWatchingGhost: View {
 
                 // Bottom body (`UP_NEXT_BODY`): logo + facts + inset bar
                 VStack(alignment: .leading, spacing: kitWide ? Spacing.s20 : Spacing.s12) {
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(.white.opacity(0.08))
+                    Ghost(shape: RoundedRectangle(cornerRadius: 8))
                         .frame(width: kitWide ? 220 : 168, height: kitWide ? 64 : 48)
                         .frame(height: kitWide ? 84 : 64, alignment: .bottomLeading)
 
-                    Capsule()
-                        .fill(.white.opacity(0.08))
+                    Ghost(shape: Capsule())
                         .frame(width: kitWide ? 240 : 192, height: 14)
 
                     upNextBarGhost
@@ -450,52 +446,44 @@ struct ContinueWatchingGhost: View {
         }
         .frame(maxWidth: .infinity)
         .frame(minHeight: cardHeight, idealHeight: cardHeight, maxHeight: kitWide ? .infinity : cardHeight)
-        .background(.white.opacity(0.05), in: shape)
-        .overlay {
-            shape.strokeBorder(.white.opacity(0.1), lineWidth: 1)
-        }
+        // Flat, as the web's `FLAT`: no border on a ghost.
+        .background { Ghost(shape: shape) }
     }
 
     private var upNextBarGhost: some View {
         let barShape = RoundedRectangle(cornerRadius: 12)
         return VStack(alignment: .leading, spacing: Spacing.s12) {
             HStack(spacing: Spacing.s12 - Spacing.s2) {
-                RoundedRectangle(cornerRadius: 6)
-                    .fill(.white.opacity(0.1))
+                Ghost(shape: RoundedRectangle(cornerRadius: 6))
                     .frame(width: 52, height: 22)
-                Capsule()
-                    .fill(.white.opacity(0.08))
+                Ghost(shape: Capsule())
                     .frame(width: kitWide ? 160 : 128, height: 16)
                 Spacer(minLength: 0)
             }
 
             HStack(spacing: Spacing.s16) {
-                Capsule()
-                    .fill(.white.opacity(0.1))
+                Ghost(shape: Capsule())
                     .frame(maxWidth: .infinity)
                     .frame(height: 4)
-                Capsule()
-                    .fill(.white.opacity(0.08))
+                Ghost(shape: Capsule())
                     .frame(width: 132, height: 12)
             }
             .frame(height: 10)
         }
         .padding(kitWide ? Spacing.s20 : 14)
-        .background(.white.opacity(0.06), in: barShape)
+        .background { Ghost(shape: barShape) }
     }
 
     private func inProgressLaneGhost(rows: Int) -> some View {
         let shape = RoundedRectangle(cornerRadius: 12)
         return VStack(alignment: .leading, spacing: Spacing.s8) {
             HStack(spacing: 10) {
-                Circle()
-                    .fill(Color.cyan.opacity(0.45))
+                Ghost(shape: Circle())
                     .frame(width: 8, height: 8)
                 Text("In progress")
                     .kitFont(.title3)
                     .foregroundStyle(.white)
-                Capsule()
-                    .fill(.white.opacity(0.1))
+                Ghost(shape: Capsule())
                     .frame(width: 28, height: 22)
                 Spacer(minLength: 0)
             }
@@ -506,8 +494,7 @@ struct ContinueWatchingGhost: View {
             VStack(spacing: 0) {
                 ForEach(0..<rows, id: \.self) { index in
                     if index > 0 {
-                        Rectangle()
-                            .fill(.white.opacity(0.08))
+                        Ghost(shape: Rectangle())
                             .frame(height: 1)
                     }
                     inProgressRowGhost
@@ -517,53 +504,33 @@ struct ContinueWatchingGhost: View {
         }
         .padding(kitWide ? 18 : Spacing.s16)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background(.white.opacity(0.03), in: shape)
-        .overlay {
-            shape.fill(
-                LinearGradient(
-                    stops: [
-                        .init(color: .white.opacity(0.05), location: 0),
-                        .init(color: .clear, location: 0.35),
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            )
-        }
-        .overlay {
-            shape.strokeBorder(.white.opacity(0.1), lineWidth: 0.75)
-        }
+        // The lane's glass as a flat ghost (`FLAT`).
+        .background { Ghost(shape: shape) }
     }
 
     private var inProgressRowGhost: some View {
         HStack(alignment: .center, spacing: Spacing.s16) {
-            RoundedRectangle(cornerRadius: 6)
-                .fill(.white.opacity(0.08))
+            Ghost(shape: RoundedRectangle(cornerRadius: 6))
                 .frame(width: 48, height: 72)
 
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 10) {
-                    Capsule()
-                        .fill(.white.opacity(0.08))
+                    Ghost(shape: Capsule())
                         .frame(maxWidth: 112)
                         .frame(height: 16)
                     Spacer(minLength: 0)
-                    Capsule()
-                        .fill(.white.opacity(0.06))
+                    Ghost(shape: Capsule())
                         .frame(width: 44, height: 12)
                 }
 
-                Capsule()
-                    .fill(.white.opacity(0.1))
+                Ghost(shape: Capsule())
                     .frame(maxWidth: .infinity)
                     .frame(height: 6)
 
                 HStack(spacing: 10) {
-                    RoundedRectangle(cornerRadius: 6)
-                        .fill(.white.opacity(0.08))
+                    Ghost(shape: RoundedRectangle(cornerRadius: 6))
                         .frame(width: 52, height: 22)
-                    Capsule()
-                        .fill(.white.opacity(0.06))
+                    Ghost(shape: Capsule())
                         .frame(maxWidth: 96)
                         .frame(height: 12)
                     Spacer(minLength: 0)
@@ -572,8 +539,7 @@ struct ContinueWatchingGhost: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            Circle()
-                .fill(.white.opacity(0.08))
+            Ghost(shape: Circle())
                 .frame(width: 40, height: 40)
         }
     }
@@ -595,27 +561,16 @@ struct ContinueWatchingProfileLabel: View {
     }
 }
 
+/// "Your profile" still to come: the real capsule, its label sizing the
+/// box unseen, drawn as a flat ghost (`ghostFace`).
 struct ContinueWatchingProfileGhost: View {
     var showCount = false
 
     var body: some View {
         Button {} label: {
             ContinueWatchingProfileLabel(count: showCount ? 12 : nil)
-                .opacity(0)
-                .overlay {
-                    HStack(spacing: Spacing.s8) {
-                        Circle()
-                            .fill(.white.opacity(0.14))
-                            .frame(width: 13, height: 13)
-                        Capsule()
-                            .fill(.white.opacity(0.14))
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 11)
-                    }
-                }
         }
         .buttonStyle(.borderedCapsule(.sm))
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        .ghostFace(Capsule())
     }
 }

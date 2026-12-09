@@ -19,91 +19,101 @@ struct ProfileHistoryView: View {
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
 
     var body: some View {
-        if let history = session.history {
-            let isEmpty = history.months.isEmpty && history.cameFrom?.active == nil && session.historyMonth == nil
-            let safeCameFromSources = history.cameFrom?.sources.filter { $0.id != .csv } ?? []
-            let hasJump = !history.jump.years.isEmpty || (history.jump.thisWeek?.count ?? 0) > 0
-
-            VStack(alignment: .leading, spacing: Spacing.s20) {
-                if kitWide {
-                    VStack(alignment: .leading, spacing: Spacing.s8) {
-                        ProfileSectionHead(
-                            title: "History",
-                            trailing: {
-                                if history.episodesCount > 0 {
-                                    Text("\(history.episodesCount.formatted()) episodes")
-                                        .kitFont(.meta)
-                                        .monospacedDigit()
-                                        .foregroundStyle(.white.opacity(0.6))
-                                }
-                            }
-                        )
-
-                        Text(
-                            history.isOwner
-                                ? "Everything you watched, by day, newest first. One row is one series on one day."
-                                : "What @\(history.username) watched, by day, newest first."
-                        )
-                        .kitFont(.meta)
-                        .foregroundStyle(.white.opacity(0.6))
-                    }
-                }
-
-                if let cameFrom = history.cameFrom,
-                   let activeSource = cameFrom.active,
-                   activeSource != .csv {
-                    filterStatusBanner(cameFrom: cameFrom, activeSource: activeSource)
-                }
-
-                if let newer = history.newerMonth {
-                    DashedFoldPill(title: "Back to \(newer.title)", compact: true) {
-                        Task { await session.loadHistory(model: model, month: newer.key) }
-                    }
-                }
-
-                if isEmpty {
-                    dayZeroView(isOwner: history.isOwner, username: history.username)
-                } else if let filterZero = history.filterZero {
-                    filterZeroCard(filterZero)
-                } else {
-                    LazyVStack(alignment: .leading, spacing: Spacing.s20) {
-                        ForEach(history.months) { month in
-                            monthSection(
-                                month,
-                                isOwner: history.isOwner,
-                                hasActiveSource: history.cameFrom?.active != nil && history.cameFrom?.active != .csv,
-                                hasSources: !safeCameFromSources.isEmpty,
-                                hasJump: hasJump
-                            )
-                        }
-                    }
-                }
-
-                if history.nextCursor != nil {
-                    DashedFoldPill(
-                        title: "Load older history",
-                        isLoading: session.loadingMoreHistory
-                    ) {
-                        Task { await session.loadMoreHistory(model: model) }
-                    }
-                }
-
-                if let undatedLine = history.undatedLine, !undatedLine.isEmpty {
-                    Text(undatedLine)
-                        .kitFont(.meta)
-                        .foregroundStyle(.white.opacity(0.6))
-                }
-            }
-            .padding(.horizontal, Spacing.page)
-        } else if session.historyError != nil {
+        if session.history == nil, session.historyError != nil {
             RetryLine(message: "History didn’t load.") {
                 Task { await session.loadHistory(model: model) }
             }
             .padding(.horizontal, Spacing.page)
         } else {
-            historySkeleton
-                .padding(.horizontal, Spacing.page)
+            // One tree: the real months and rows on a placeholder answer
+            // until the history lands. Each block pulses itself.
+            let loading = session.history == nil
+            content(session.history ?? .placeholder, loading: loading)
+                .placeholderPage(loading)
+                .snapshotFramePrefix(loading ? "placeholder-" : "")
         }
+    }
+
+    @ViewBuilder
+    private func content(_ history: ProfileHistory, loading: Bool) -> some View {
+        let isEmpty = history.months.isEmpty && history.cameFrom?.active == nil && session.historyMonth == nil
+        let safeCameFromSources = history.cameFrom?.sources.filter { $0.id != .csv } ?? []
+        let hasJump = !history.jump.years.isEmpty || (history.jump.thisWeek?.count ?? 0) > 0
+
+        VStack(alignment: .leading, spacing: Spacing.s20) {
+            if kitWide {
+                VStack(alignment: .leading, spacing: Spacing.s8) {
+                    ProfileSectionHead(
+                        title: "History",
+                        trailing: {
+                            if history.episodesCount > 0 {
+                                Text("\(history.episodesCount.formatted()) episodes")
+                                    .kitFont(.meta)
+                                    .monospacedDigit()
+                                    .foregroundStyle(.white.opacity(0.6))
+                            }
+                        }
+                    )
+
+                    Text(
+                        history.isOwner
+                            ? "Everything you watched, by day, newest first. One row is one series on one day."
+                            : "What @\(history.username) watched, by day, newest first."
+                    )
+                    .kitFont(.meta)
+                    .foregroundStyle(.white.opacity(0.6))
+                }
+                .ghostPulse(loading)
+            }
+
+            if let cameFrom = history.cameFrom,
+               let activeSource = cameFrom.active,
+               activeSource != .csv {
+                filterStatusBanner(cameFrom: cameFrom, activeSource: activeSource)
+            }
+
+            if let newer = history.newerMonth {
+                DashedFoldPill(title: "Back to \(newer.title)", compact: true) {
+                    Task { await session.loadHistory(model: model, month: newer.key) }
+                }
+            }
+
+            if isEmpty {
+                dayZeroView(isOwner: history.isOwner, username: history.username)
+            } else if let filterZero = history.filterZero {
+                filterZeroCard(filterZero)
+            } else {
+                LazyVStack(alignment: .leading, spacing: Spacing.s20) {
+                    ForEach(Array(history.months.enumerated()), id: \.element.id) { index, month in
+                        monthSection(
+                            month,
+                            isOwner: history.isOwner,
+                            hasActiveSource: history.cameFrom?.active != nil && history.cameFrom?.active != .csv,
+                            hasSources: !safeCameFromSources.isEmpty,
+                            hasJump: hasJump
+                        )
+                        .ghostPulse(loading)
+                        .recordsSnapshotFrame("history-month-\(index)")
+                    }
+                }
+            }
+
+            if history.nextCursor != nil {
+                DashedFoldPill(
+                    title: "Load older history",
+                    isLoading: session.loadingMoreHistory
+                ) {
+                    Task { await session.loadMoreHistory(model: model) }
+                }
+            }
+
+            if let undatedLine = history.undatedLine, !undatedLine.isEmpty {
+                Text(undatedLine)
+                    .kitFont(.meta)
+                    .foregroundStyle(.white.opacity(0.6))
+            }
+        }
+        .padding(.horizontal, Spacing.page)
     }
 
     private func filterStatusBanner(
@@ -282,14 +292,5 @@ struct ProfileHistoryView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.s16)
         .background(.white.opacity(0.05), in: shape)
-    }
-
-    private var historySkeleton: some View {
-        VStack(alignment: .leading, spacing: Spacing.s16) {
-            Ghost(shape: .rect(cornerRadius: 12)).frame(height: 88)
-            Ghost(shape: .rect(cornerRadius: 12)).frame(height: 180)
-            Ghost(shape: .rect(cornerRadius: 12)).frame(height: 88)
-        }
-        .placeholderState()
     }
 }

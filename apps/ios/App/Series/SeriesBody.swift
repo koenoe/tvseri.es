@@ -72,11 +72,16 @@ struct SeriesBody: View {
                     onToggleWatchlist: onToggleWatchlist,
                     onMarkWholeUndated: onMarkWholeUndated
                 )
+                .recordsSnapshotFrame("hero")
                 // The boards' next screen: Created by, 32/36 under it the cast
                 // faces (`CreatorsAndCast`), then 32 to the season block.
+                // Redacted while loading; each block pulses on its own
+                // (`placeholderPage`), never the page as one layer.
                 VStack(alignment: .leading, spacing: 0) {
                     VStack(alignment: .leading, spacing: Spacing.s32) {
                         CreatorsAndCast(series: series) { onOpenSheet(.credits) }
+                            .ghostPulse(loading)
+                            .recordsSnapshotFrame("cast")
                         if loading || page == nil {
                             SeasonGhost()
                         } else if let page {
@@ -91,18 +96,23 @@ struct SeriesBody: View {
                                 onOpenSeasonPanel: { onOpenSheet(.season) }
                             )
                             .environment(\.episodeMenuActions, episodeMenuActions)
+                            .recordsSnapshotFrame("season")
                         }
                     }
                     .padding(.horizontal, Spacing.page)
                     .padding(.top, pose == .closed ? Spacing.s8 : Spacing.s16)
                     if !series.recommendations.isEmpty {
                         RecommendationsRow(recommendations: series.recommendations)
+                            .ghostPulse(loading)
+                            .recordsSnapshotFrame("recommendations")
                             .padding(.top, pose.sectionGap)
                     }
                     LowerBand(series: series)
+                        .ghostPulse(loading)
+                        .recordsSnapshotFrame("lower")
                         .padding(.top, pose.sectionGap)
                 }
-                .placeholderState(loading)
+                .placeholderPage(loading)
             }
         }
         // The art runs to the top edge, under the status bar and Back.

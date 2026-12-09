@@ -256,31 +256,25 @@ struct HomeScreen: View {
         // Hydrate disk-cached Home synchronously on frame 0 so warm launches
         // never flash a 1-frame skeleton before `.task` runs.
         let activeHome = home ?? model.stored(.home)
-        Group {
-            if let activeHome {
-                page(activeHome)
-                    .transition(.opacity)
-            } else if failed {
-                FullScreenMessage {
-                    Text(.homeUnavailable)
-                        .kitFont(.title1)
-                        .foregroundStyle(.white)
-                } action: {
-                    Button { Task { await load() } } label: { Text(.tryAgain) }
-                        .buttonStyle(.primaryCapsule)
-                }
-            } else {
-                // The real page on a placeholder answer: the first frame has
-                // the loaded page's boxes, so nothing moves when it lands.
-                page(.placeholder, placeholder: true)
-                    .placeholderState()
-                    // Its snapshot frames are kept apart from the loaded page's.
-                    .snapshotFramePrefix("placeholder-")
-                    .transition(.opacity)
+        let loading = activeHome == nil
+        if loading && failed {
+            FullScreenMessage {
+                Text(.homeUnavailable)
+                    .kitFont(.title1)
+                    .foregroundStyle(.white)
+            } action: {
+                Button { Task { await load() } } label: { Text(.tryAgain) }
+                    .buttonStyle(.primaryCapsule)
             }
+        } else {
+            // One tree: the real page on a placeholder answer until Home
+            // lands, then the same views on the answer, so nothing is rebuilt
+            // and nothing moves. Each section pulses itself, never the page.
+            page(activeHome ?? .placeholder, placeholder: loading)
+                .placeholderPage(loading)
+                // Its snapshot frames are kept apart from the loaded page's.
+                .snapshotFramePrefix(loading ? "placeholder-" : "")
         }
-        // A quick crossfade in place from the placeholder to the page.
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: activeHome == nil)
     }
 
     private func page(_ home: Home, placeholder: Bool = false) -> some View {
@@ -318,18 +312,21 @@ struct HomeScreen: View {
                         placeholder: placeholder,
                         topPersonalPresent: topPersonalPresent
                     )
+                    .ghostPulse(placeholder)
                 }
                 if signedIn,
                    !visibleSections.contains(where: { $0.kind == .toy }),
                    let ifYouLiked = me?.ifYouLiked {
                     IfYouLikedCard(data: ifYouLiked)
                         .placeholderState(personalLoading && !placeholder)
+                        .ghostPulse(placeholder)
                         .padding(.top, pose.sectionGap)
                         .zIndex(1)
                 }
                 if signedIn, let moreGenre = me?.moreGenre {
                     MoreGenreSection(data: moreGenre)
                         .placeholderState(personalLoading && !placeholder)
+                        .ghostPulse(placeholder)
                         .padding(.top, pose.sectionGap)
                         .zIndex(1)
                 }
@@ -560,7 +557,7 @@ struct HomeScreen: View {
     private func openHistoryByID(_ seriesID: Int) {
         let region = Locale.appRegion
         let page = SeriesPage(id: seriesID, region: region, model: model)
-        let resolved = model.stored(.series(seriesID, region: region)) ?? Series.placeholder(ground: "", id: seriesID)
+        let resolved = model.stored(.series(seriesID, region: region)) ?? Series.untitled(id: seriesID)
         Task { await page.load() }
         openRemoteHistory(page: page, series: resolved, fromContextMenu: true)
     }

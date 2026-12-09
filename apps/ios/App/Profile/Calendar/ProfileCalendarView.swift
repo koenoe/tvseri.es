@@ -14,73 +14,87 @@ struct ProfileCalendarView: View {
     @Environment(\.kitWide) private var kitWide
 
     var body: some View {
-        if let calendar = session.calendar {
-            let nothing = calendar.days.isEmpty && calendar.noDateYet.total == 0
-            VStack(alignment: .leading, spacing: Spacing.s24) {
-                if kitWide, !nothing {
-                    ProfileSectionHead(
-                        title: "Calendar",
-                        trailing: {
-                            if !calendar.summary.isEmpty {
-                                Text(calendar.summary)
-                                    .kitFont(.meta)
-                                    .monospacedDigit()
-                                    .foregroundStyle(.white.opacity(0.6))
-                            }
-                        }
-                    )
-                }
-
-                if nothing {
-                    emptyView(isOwner: calendar.isOwner, username: calendar.username)
-                } else {
-                    let activeMonth = session.selectedCalendarMonth ?? calendar.months.first?.key ?? ""
-                    ProfileCalendarMonthCard(
-                        calendar: calendar,
-                        revision: session.calendarRevision,
-                        activeMonth: activeMonth,
-                        selectedDay: session.selectedCalendarDay,
-                        onSelectMonth: { key in
-                            session.selectedCalendarMonth = key
-                            session.selectedCalendarDay = nil
-                        },
-                        onJumpToday: {
-                            let todayMonth = String(calendar.today.prefix(7))
-                            if calendar.months.contains(where: { $0.key == todayMonth }) {
-                                session.selectedCalendarMonth = todayMonth
-                            } else if let first = calendar.months.first?.key {
-                                session.selectedCalendarMonth = first
-                            }
-                            if calendar.days.contains(where: { $0.date == calendar.today }) {
-                                session.selectedCalendarDay = calendar.today
-                                onOpenDay(calendar.today, .zero)
-                            }
-                        },
-                        onSelectDay: { date, frame in
-                            session.selectedCalendarDay = date
-                            onOpenDay(date, frame)
-                        },
-                        onOpenNextMonth: { key in
-                            session.selectedCalendarMonth = key
-                            session.selectedCalendarDay = nil
-                        }
-                    )
-
-                    if calendar.noDateYet.total > 0 {
-                        ProfileCalendarNoDateYet(noDateYet: calendar.noDateYet)
-                    }
-                }
-            }
-            .padding(.horizontal, Spacing.page)
-        } else if session.calendarError != nil {
+        if session.calendar == nil, session.calendarError != nil {
             RetryLine(message: "Calendar didn’t load.") {
                 Task { await session.loadCalendar(model: model, force: true) }
             }
             .padding(.horizontal, Spacing.page)
         } else {
-            calendarSkeleton
-                .padding(.horizontal, Spacing.page)
+            // One tree: this month's real grid on a placeholder answer until
+            // the calendar lands. Each block pulses itself.
+            let loading = session.calendar == nil
+            content(session.calendar ?? Self.placeholder, loading: loading)
+                .placeholderPage(loading)
+                .snapshotFramePrefix(loading ? "placeholder-" : "")
         }
+    }
+
+    /// Built once: its month is today's.
+    private static let placeholder = ProfileCalendar.placeholder()
+
+    @ViewBuilder
+    private func content(_ calendar: ProfileCalendar, loading: Bool) -> some View {
+        let nothing = calendar.days.isEmpty && calendar.noDateYet.total == 0
+        VStack(alignment: .leading, spacing: Spacing.s24) {
+            if kitWide, !nothing {
+                ProfileSectionHead(
+                    title: "Calendar",
+                    trailing: {
+                        if !calendar.summary.isEmpty {
+                            Text(calendar.summary)
+                                .kitFont(.meta)
+                                .monospacedDigit()
+                                .foregroundStyle(.white.opacity(0.6))
+                        }
+                    }
+                )
+            }
+
+            if nothing {
+                emptyView(isOwner: calendar.isOwner, username: calendar.username)
+            } else {
+                let activeMonth = session.selectedCalendarMonth ?? calendar.months.first?.key ?? ""
+                ProfileCalendarMonthCard(
+                    calendar: calendar,
+                    revision: session.calendarRevision,
+                    activeMonth: activeMonth,
+                    selectedDay: session.selectedCalendarDay,
+                    onSelectMonth: { key in
+                        session.selectedCalendarMonth = key
+                        session.selectedCalendarDay = nil
+                    },
+                    onJumpToday: {
+                        let todayMonth = String(calendar.today.prefix(7))
+                        if calendar.months.contains(where: { $0.key == todayMonth }) {
+                            session.selectedCalendarMonth = todayMonth
+                        } else if let first = calendar.months.first?.key {
+                            session.selectedCalendarMonth = first
+                        }
+                        if calendar.days.contains(where: { $0.date == calendar.today }) {
+                            session.selectedCalendarDay = calendar.today
+                            onOpenDay(calendar.today, .zero)
+                        }
+                    },
+                    onSelectDay: { date, frame in
+                        session.selectedCalendarDay = date
+                        onOpenDay(date, frame)
+                    },
+                    onOpenNextMonth: { key in
+                        session.selectedCalendarMonth = key
+                        session.selectedCalendarDay = nil
+                    }
+                )
+                .ghostPulse(loading)
+                .recordsSnapshotFrame("calendar-month")
+
+                if calendar.noDateYet.total > 0 {
+                    ProfileCalendarNoDateYet(noDateYet: calendar.noDateYet)
+                        .ghostPulse(loading)
+                        .recordsSnapshotFrame("calendar-nodate")
+                }
+            }
+        }
+        .padding(.horizontal, Spacing.page)
     }
 
     private func emptyView(isOwner: Bool, username: String) -> some View {
@@ -121,13 +135,5 @@ struct ProfileCalendarView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(pose == .closed ? Spacing.s20 : Spacing.s24 + Spacing.s4)
         .background(.black.opacity(0.22), in: shape)
-    }
-
-    private var calendarSkeleton: some View {
-        VStack(alignment: .leading, spacing: Spacing.s16) {
-            Ghost(shape: .rect(cornerRadius: 16)).frame(height: 360)
-            Ghost(shape: .rect(cornerRadius: 16)).frame(height: 140)
-        }
-        .placeholderState()
     }
 }

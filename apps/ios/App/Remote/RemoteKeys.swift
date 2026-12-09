@@ -16,6 +16,7 @@ struct RemoteKeys: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @Environment(\.remoteDensity) private var density
     @State private var pressed: RemoteKey?
     @State private var pendingAction: MemberAction?
     @State private var confirmingStop = false
@@ -49,8 +50,12 @@ struct RemoteKeys: View {
         }
     }
 
+    /// Before the viewer's state answers: Next up checking, Edit watch
+    /// history ready (it needs no state), and the keys that show state as
+    /// flat ghosts in their own boxes, never stateless keys.
     private func loadingMemberKeys(page: SeriesPage) -> some View {
-        VStack(spacing: Spacing.s8) {
+        let key = RoundedRectangle(cornerRadius: density.keyRadius)
+        return VStack(spacing: Spacing.s8) {
             BigKey(
                 title: LocalizedStringResource(stringLiteral: "Checking…"),
                 glyph: .eye20,
@@ -70,7 +75,9 @@ struct RemoteKeys: View {
                     }
                 }
                 KeyButton(title: .addToFavourites, glyph: .heart20, state: .off) {}
+                    .ghostFace(key, fill: .rkLine)
                 KeyButton(title: .addToWatchlist, glyph: .bookmark20, state: .off) {}
+                    .ghostFace(key, fill: .rkLine)
             }
 
             SectionHead(title: Text("This series"), systemName: "stop.circle")
@@ -82,12 +89,14 @@ struct RemoteKeys: View {
                     meta: "Checking…",
                     state: .off
                 ) {}
+                .ghostFace(key, fill: .rkLine)
                 KeyButton(
                     title: LocalizedStringResource(stringLiteral: "Stop watching"),
                     systemName: "stop.circle",
                     meta: "Checking…",
                     state: .off
                 ) {}
+                .ghostFace(key, fill: .rkLine)
             }
         }
     }

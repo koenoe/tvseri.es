@@ -121,6 +121,8 @@ struct UpToPanelBody: View {
         let seasons = series.seasons.filter { $0.number > 0 }
         let columns = [GridItem(.adaptive(minimum: 60), spacing: Spacing.s8)]
         let timeString = openedAt.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
+        // The selected season's own size, so its grid doesn't grow on load.
+        let chips = Series.SeasonOption.ghostChips(seasons.first { $0.number == selectedSeason })
 
         return VStack(alignment: .leading, spacing: Spacing.s16) {
             if showQuestionHeading {
@@ -158,7 +160,7 @@ struct UpToPanelBody: View {
             }
 
             LazyVGrid(columns: columns, spacing: Spacing.s12 + Spacing.s2) {
-                ForEach(0..<10, id: \.self) { _ in
+                ForEach(0..<chips, id: \.self) { _ in
                     Ghost(shape: RoundedRectangle(cornerRadius: 9))
                         .frame(height: 30)
                 }

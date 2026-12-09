@@ -131,7 +131,9 @@ struct Picture: View {
         switch kind {
         case .poster, .tile: Color.white.opacity(0.05)
         case .still: Color.black
-        case .hero, .ambient, .logo, .face: Color.clear
+        // A face's ring holds its place while it loads (`Face.tsx`).
+        case .face: Circle().fill(.white.opacity(0.1))
+        case .hero, .ambient, .logo: Color.clear
         }
     }
 
@@ -139,8 +141,7 @@ struct Picture: View {
     @ViewBuilder private var fallback: some View {
         if redactionReasons.contains(.placeholder) {
             switch kind {
-            case .poster: Color.white.opacity(0.08)
-            case .tile, .still: Color.white.opacity(0.05)
+            case .poster, .tile, .still: Color.white.opacity(0.05)
             case .hero, .ambient, .logo: Color.clear
             case .face: Circle().fill(.white.opacity(0.1))
             }

@@ -176,87 +176,48 @@ struct ThisWeekGhost: View {
     }
 }
 
+/// The header's Calendar capsule still to come, a flat ghost in its box.
 private struct ThisWeekCalendarGhost: View {
     var body: some View {
         Button {} label: {
             CapsuleLabel(verbatim: "Calendar", glyph: .arrowRight16, size: .sm)
-                .opacity(0)
-                .overlay {
-                    HStack(spacing: Spacing.s8) {
-                        Capsule()
-                            .fill(.white.opacity(0.14))
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 11)
-                        Circle()
-                            .fill(.white.opacity(0.14))
-                            .frame(width: 14, height: 14)
-                    }
-                }
         }
         .buttonStyle(.borderedCapsule(.sm))
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        .ghostFace(Capsule())
     }
 }
 
+/// `ScheduleTicketView`'s box still to come (the web's `TicketGhost`): the
+/// stub's count and unit, the poster, then the title, the code and label,
+/// and the date, each in its own line box.
 struct ScheduleTicketGhost: View {
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            RoundedRectangle(cornerRadius: 6)
-                .fill(.white.opacity(0.08))
-                .frame(width: 56, height: 84)
+        HStack(spacing: 0) {
+            // The real stub, in its placeholder state.
+            TicketStub(countdown: nil, kind: .episode)
+                .redacted(reason: .placeholder)
+                .frame(width: 78)
 
-            VStack(alignment: .leading, spacing: Spacing.s8) {
-                Capsule()
-                    .fill(.white.opacity(0.08))
-                    .frame(maxWidth: 128)
-                    .frame(height: 15)
-                    .frame(height: 20, alignment: .center)
+            HStack(alignment: .top, spacing: 14) {
+                Ghost(shape: RoundedRectangle(cornerRadius: 6))
+                    .frame(width: 56, height: 84)
 
-                HStack(spacing: Spacing.s8) {
-                    RoundedRectangle(cornerRadius: 6)
-                        .fill(.white.opacity(0.08))
-                        .frame(width: 54, height: 22)
-                    Capsule()
-                        .fill(.white.opacity(0.06))
-                        .frame(maxWidth: 72)
-                        .frame(height: 12)
+                VStack(alignment: .leading, spacing: Spacing.s8) {
+                    GhostLine(.bodySm, weight: .semibold, width: .points(128))
+                    HStack(spacing: Spacing.s8) {
+                        Ghost(shape: RoundedRectangle(cornerRadius: 6))
+                            .frame(width: 54, height: 22)
+                        GhostLine(.caption, weight: .medium, width: .points(72))
+                    }
+                    GhostLine(.meta, width: .points(84))
                 }
-
-                HStack(spacing: Spacing.s6) {
-                    Circle()
-                        .fill(.white.opacity(0.06))
-                        .frame(width: 12, height: 12)
-                    Capsule()
-                        .fill(.white.opacity(0.06))
-                        .frame(maxWidth: 78)
-                        .frame(height: 12)
-                }
-                .frame(height: 20, alignment: .center)
+                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, Spacing.s16)
+            .padding(.trailing, Spacing.s16)
+            .padding(.vertical, 14)
         }
-        .padding(.horizontal, Spacing.s16)
-        .padding(.vertical, 14)
-        .padding(.leading, 78)
         .frame(minHeight: 88)
-        .background(alignment: .leading) {
-            VStack(spacing: Spacing.s4) {
-                Capsule()
-                    .fill(.white.opacity(0.08))
-                    .frame(width: 20, height: 18)
-                Capsule()
-                    .fill(.white.opacity(0.06))
-                    .frame(width: 32, height: 10)
-            }
-            .frame(width: 78)
-            .frame(maxHeight: .infinity)
-            .overlay(alignment: .trailing) {
-                DashedVerticalRule()
-                    .stroke(.white.opacity(0.14), style: StrokeStyle(lineWidth: 2, dash: [4, 4]))
-                    .frame(width: 2)
-            }
-        }
         .background(.white.opacity(0.05))
         .clipShape(TicketShape(stub: 78))
         .accessibilityHidden(true)

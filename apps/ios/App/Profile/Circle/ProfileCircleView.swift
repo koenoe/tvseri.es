@@ -22,37 +22,48 @@ struct ProfileCircleView: View {
     }
 
     var body: some View {
-        if let circle = session.circle {
-            VStack(alignment: .leading, spacing: Spacing.s24) {
-                if kitWide {
-                    ProfileSectionHead(
-                        title: "Circle",
-                        trailing: {
-                            let followersWord = circle.followerCount == 1 ? "follower" : "followers"
-                            Text("\(circle.followingCount.formatted()) following · \(circle.followerCount.formatted()) \(followersWord)")
-                                .kitFont(.meta)
-                                .monospacedDigit()
-                                .foregroundStyle(.white.opacity(0.6))
-                        }
-                    )
-                }
+        if session.circle == nil, session.circleError != nil {
+            RetryLine(message: "Circle didn’t load.") {
+                Task { await session.loadCircle(model: model, force: true) }
+            }
+            .padding(.horizontal, Spacing.page)
+        } else {
+            // One tree: the real rows on a placeholder answer until the
+            // circle lands. Each block pulses itself.
+            let loading = session.circle == nil
+            content(session.circle ?? .placeholder(owner: session.isOwnProfile(model: model)), loading: loading)
+                .placeholderPage(loading)
+                .snapshotFramePrefix(loading ? "placeholder-" : "")
+        }
+    }
 
+    private func content(_ circle: ProfileCircle, loading: Bool) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s24) {
+            if kitWide {
+                ProfileSectionHead(
+                    title: "Circle",
+                    trailing: {
+                        let followersWord = circle.followerCount == 1 ? "follower" : "followers"
+                        Text("\(circle.followingCount.formatted()) following · \(circle.followerCount.formatted()) \(followersWord)")
+                            .kitFont(.meta)
+                            .monospacedDigit()
+                            .foregroundStyle(.white.opacity(0.6))
+                    }
+                )
+                .ghostPulse(loading)
+            }
+
+            Group {
                 if circle.isOwner {
                     ownerBody(circle)
                 } else {
                     visitorBody(circle)
                 }
             }
-            .padding(.horizontal, Spacing.page)
-        } else if session.circleError != nil {
-            RetryLine(message: "Circle didn’t load.") {
-                Task { await session.loadCircle(model: model, force: true) }
-            }
-            .padding(.horizontal, Spacing.page)
-        } else {
-            circleSkeleton
-                .padding(.horizontal, Spacing.page)
+            .ghostPulse(loading)
+            .recordsSnapshotFrame("circle-body")
         }
+        .padding(.horizontal, Spacing.page)
     }
 
     private func ownerBody(_ circle: ProfileCircle) -> some View {
@@ -100,6 +111,7 @@ struct ProfileCircleView: View {
                             ) {
                                 Task { await toggleFollow(username: person.username, currentlyFollowing: liveFollowing) }
                             }
+                            .recordsSnapshotFrame(person.id == circle.ownerFollowing.first?.id ? "circle-row" : "")
                         }
                     }
                 }
@@ -249,14 +261,5 @@ struct ProfileCircleView: View {
         if followers == 0 { return "\(how)." }
         if followers == 1 { return "\(how); the person below already follows you." }
         return "\(how); the \(followers) people below already follow you."
-    }
-
-    private var circleSkeleton: some View {
-        VStack(spacing: Spacing.s12) {
-            Ghost(shape: .rect(cornerRadius: 16)).frame(height: 100)
-            Ghost(shape: .rect(cornerRadius: 16)).frame(height: 100)
-            Ghost(shape: .rect(cornerRadius: 16)).frame(height: 100)
-        }
-        .placeholderState()
     }
 }

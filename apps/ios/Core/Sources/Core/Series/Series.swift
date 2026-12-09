@@ -239,6 +239,19 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
             return "\(state) · \(count)"
         }
 
+        /// The episode count the subtitle names ("2024 · 10 episodes" → 10),
+        /// for a loading grid of the season's size; nil when it names none
+        /// ("Announced").
+        public var episodeCount: Int? {
+            for part in sub.split(separator: " · ").reversed() {
+                let words = part.split(separator: " ")
+                if words.count == 2, words[1] == "episodes" || words[1] == "episode", let count = Int(words[0]) {
+                    return count
+                }
+            }
+            return nil
+        }
+
         public init(name: String, number: Int, sub: String) {
             self.name = name
             self.number = number

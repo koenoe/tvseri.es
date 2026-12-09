@@ -221,6 +221,9 @@ public final class ProfileSession {
         do throws(LoadError) {
             let fresh = try await model.load(.profileOverview(username: username, region: region), joining: joining)
             overview = fresh
+            if fresh.identity.isOwner {
+                model.recordFollowing(count: fresh.identity.followingCount)
+            }
             if let ledger = fresh.owner?.seasonLedger?.active {
                 activeLedger = ledger
             } else if fresh.owner?.seasonLedger?.shows.isEmpty == true {
@@ -277,6 +280,7 @@ public final class ProfileSession {
                 try await model.follow(username: target)
             }
             store.recordFollow(confirmed, username: target)
+            model.recordFollowChange(following: !currentlyFollowing)
             return true
         } catch {
             return false

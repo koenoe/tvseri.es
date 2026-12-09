@@ -18,6 +18,9 @@ extension ProfileSession {
         do throws(LoadError) {
             let fresh = try await model.load(.profileCircle(username: username), joining: joining)
             circle = fresh
+            if fresh.isOwner {
+                model.recordFollowing(count: fresh.followingCount)
+            }
             seenGeneration[.circle] = generation
             if let followers = fresh.visitorFollowers {
                 socialPages[.followers] = followers

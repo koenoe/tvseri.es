@@ -13,13 +13,17 @@ struct GlassCircle: ButtonStyle {
     var roomy = true
 
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.redactionReasons) private var redaction
 
     func makeBody(configuration: Configuration) -> some View {
         let reach = max(0, (44 - diameter) / 2)
+        // On a placeholder answer it's a flat ghost circle (the web's
+        // `ghostCircle`): no glass, no glyph.
+        let ghost = redaction.contains(.placeholder)
         configuration.label
-            .opacity(isEnabled ? 1 : 0.32)
+            .opacity(ghost ? 0 : isEnabled ? 1 : 0.32)
             .frame(width: diameter, height: diameter)
-            .modifier(GlassCircleSurface(enabled: isEnabled))
+            .modifier(GlassCircleSurface(enabled: isEnabled, ghost: ghost))
             .padding(reach)
             .contentShape(.rect)
             .padding(roomy ? 0 : -reach)
@@ -28,9 +32,12 @@ struct GlassCircle: ButtonStyle {
 
 private struct GlassCircleSurface: ViewModifier {
     let enabled: Bool
+    var ghost = false
 
     func body(content: Content) -> some View {
-        if enabled {
+        if ghost {
+            content.background { Ghost(shape: Circle()) }
+        } else if enabled {
             content.glassEffect(.regular.interactive(), in: .circle)
         } else {
             content.glassEffect(.regular, in: .circle)

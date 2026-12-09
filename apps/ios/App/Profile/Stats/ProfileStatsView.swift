@@ -14,8 +14,15 @@ struct ProfileStatsView: View {
     var body: some View {
         // The picker reads whichever year is loaded, so it stays while the
         // picked year loads or fails; the numbers below are only ever the
-        // picked year's (`session.stats`).
-        if let anyStats = session.anyStats {
+        // picked year's (`session.stats`). Before any answer, and while a
+        // picked year loads, the real sections draw on a placeholder answer
+        // (one tree, a pulse per section).
+        if session.anyStats == nil, session.statsError != nil {
+            retry
+                .padding(.horizontal, Spacing.page)
+        } else {
+            let loading = session.anyStats == nil
+            let anyStats = session.anyStats ?? .placeholder
             let sectionGap: CGFloat = kitWide ? 64 : Spacing.s48
 
             LazyVStack(alignment: .leading, spacing: sectionGap) {
@@ -30,6 +37,8 @@ struct ProfileStatsView: View {
                         },
                         onOpenMore: onOpenYears
                     )
+                    .placeholderState(loading)
+                    .recordsSnapshotFrame("stats-years")
                     .padding(.bottom, -Spacing.s16)
                 }
 
@@ -38,17 +47,22 @@ struct ProfileStatsView: View {
                 } else if session.statsError != nil {
                     retry
                 } else {
-                    statsSkeleton
+                    let yearLoading = placeholder(year: session.selectedStatsYear)
+                    yearBody(yearLoading)
+                        .placeholderState()
                 }
             }
             .padding(.horizontal, Spacing.page)
-        } else if session.statsError != nil {
-            retry
-                .padding(.horizontal, Spacing.page)
-        } else {
-            statsSkeleton
-                .padding(.horizontal, Spacing.page)
+            .snapshotFramePrefix(loading ? "placeholder-" : "")
         }
+    }
+
+    /// The placeholder answer as the picked year's.
+    private func placeholder(year: Int) -> ProfileStats {
+        var stats = ProfileStats.placeholder
+        stats.year = year
+        stats.isCurrentYear = year == session.currentYear
+        return stats
     }
 
     private var retry: some View {
@@ -77,6 +91,7 @@ struct ProfileStatsView: View {
                 glance: glance,
                 shareURL: shareURL
             )
+            .recordsSnapshotFrame("stats-glance")
         } else {
             failed("\(String(stats.year)) at a glance")
         }
@@ -228,14 +243,5 @@ struct ProfileStatsView: View {
         } else {
             whenWatches(stats)
         }
-    }
-
-    private var statsSkeleton: some View {
-        VStack(spacing: Spacing.s20) {
-            Ghost(shape: .rect(cornerRadius: 16)).frame(height: 180)
-            Ghost(shape: .rect(cornerRadius: 16)).frame(height: 220)
-            Ghost(shape: .rect(cornerRadius: 16)).frame(height: 160)
-        }
-        .placeholderState()
     }
 }

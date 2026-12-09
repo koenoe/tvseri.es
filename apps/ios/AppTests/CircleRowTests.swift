@@ -43,4 +43,20 @@ struct CircleRowTests {
         let lineManySize = lineManyVC.sizeThatFits(in: CGSize(width: 390, height: 200))
         #expect(lineManySize.height <= 34)
     }
+
+    /// The reserved line (`CircleRowHint`) is the row's exact box: one
+    /// person named, and four with the "+N" pill, phone and open wide.
+    @Test(arguments: [(1, false), (4, false), (1, true), (4, true)])
+    func theReservedLineIsTheRowsHeight(_ people: Int, _ wide: Bool) throws {
+        let me = try sampleMe(circleCount: people)
+        let row = CircleRowHint.Row(people: people, taste: people)
+        let real = height(of: CircleRow(me: me, variant: .line, onOpenCircle: {}), wide: wide)
+        let ghost = height(of: CircleLineGhost(row: row, maxNamed: wide ? 2 : 1, showing: true), wide: wide)
+        #expect(abs(real - ghost) <= 2, "\(people) people, wide \(wide): ghost \(ghost) vs real \(real)")
+    }
+
+    private func height(of view: some View, wide: Bool) -> CGFloat {
+        let host = UIHostingController(rootView: view.environment(\.kitWide, wide))
+        return host.sizeThatFits(in: CGSize(width: wide ? 730 : 390, height: 200)).height
+    }
 }

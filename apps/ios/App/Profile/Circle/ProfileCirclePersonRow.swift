@@ -20,6 +20,7 @@ struct ProfileCirclePersonRow: View {
     var onToggleFollow: () -> Void
 
     @Environment(\.kitWide) private var kitWide
+    @Environment(\.redactionReasons) private var redaction
 
     init(
         ownerRow: ProfileCircle.OwnerRow,
@@ -251,8 +252,15 @@ struct ProfileCirclePersonRow: View {
         }
     }
 
-    @ViewBuilder
+    /// A flat ghost in its own box until the viewer's follow state is known
+    /// (the row drawn on a placeholder answer).
     private var followButton: some View {
+        followControl
+            .ghostFace(Capsule(), active: redaction.contains(.placeholder))
+    }
+
+    @ViewBuilder
+    private var followControl: some View {
         let label = isFollowing ? "Following" : (followsYou ? "Follow back" : "Follow")
         let content = HStack(spacing: Spacing.s8) {
             GlyphIcon(glyph: isFollowing ? .userCheck15 : .userPlus15, size: 16, textStyle: .subheadline)

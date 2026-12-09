@@ -31,129 +31,142 @@ struct ProfileLibraryView: View {
     }
 
     var body: some View {
-        if let library = session.library {
-            VStack(alignment: .leading, spacing: kitWide ? Spacing.s24 : Spacing.s16) {
-                ProfileLibraryShelfChips(
-                    counts: library.counts,
-                    activeShelf: session.libraryShelf ?? library.shelf
-                ) { shelf in
-                    isSelecting = false
-                    selection.clear()
-                    isFindOpen = false
-                    session.libraryShelf = shelf
-                    Task { await session.selectShelf(shelf, model: model) }
-                }
-
-                VStack(alignment: .leading, spacing: kitWide ? 28 : Spacing.s20) {
-                    ProfileLibraryToolbar(
-                        library: library,
-                        activeFilter: session.libraryFilter ?? library.filter,
-                        query: $session.libraryQuery,
-                        isFindOpen: $isFindOpen,
-                        isSelecting: $isSelecting,
-                        findFocus: findFocus,
-                        onOpenStatus: onOpenStatus,
-                        onSelectSort: { sort in
-                            Task { await session.loadLibrary(model: model, sort: sort) }
-                        },
-                        onToggleWithFilter: { tapped in
-                            let clearing = library.withFilter == tapped
-                            Task {
-                                await session.loadLibrary(
-                                    model: model,
-                                    withFilter: clearing ? nil : tapped,
-                                    clearWithFilter: clearing
-                                )
-                            }
-                        },
-                        onSubmitQuery: { next in
-                            queryTask?.cancel()
-                            Task { await session.loadLibrary(model: model, q: next) }
-                        }
-                    )
-
-                    if library.sort == "az", !library.letters.isEmpty {
-                        azRail(letters: library.letters, active: library.fromLetter)
-                    }
-
-                    if library.before > 0, let earlier = library.earlierLabel {
-                        DashedFoldPill(
-                            title: earlier,
-                            isLoading: session.loadingMoreLibrary
-                        ) {
-                            Task { await session.loadEarlierLibrary(model: model) }
-                        }
-                    }
-
-                    if library.items.isEmpty {
-                        let hasFilter = !library.q.isEmpty || library.filter != nil || library.withFilter != nil || library.fromLetter != nil
-                        ProfileLibraryEmptyView(
-                            empty: library.empty,
-                            hasActiveFilter: hasFilter
-                        ) {
-                            session.libraryQuery = ""
-                            session.libraryFilter = nil
-                            Task {
-                                await session.loadLibrary(
-                                    model: model,
-                                    q: "",
-                                    clearFilter: true,
-                                    clearLetter: true,
-                                    clearWithFilter: true
-                                )
-                            }
-                        }
-                    } else {
-                        tilesGrid(library)
-                    }
-
-                    if library.nextCursor != nil {
-                        DashedFoldPill(
-                            title: "Show more",
-                            isLoading: session.loadingMoreLibrary
-                        ) {
-                            Task { await session.loadMoreLibrary(model: model) }
-                        }
-                    }
-
-                    if isSelecting,
-                       let bulk = library.bulkAction,
-                       (!selection.isEmpty || kitWide) {
-                        ProfileLibraryBulkBar(
-                            selectedCount: selection.count,
-                            action: bulk,
-                            isApplying: session.isApplyingBulk,
-                            onApply: { applyBulk(bulk) },
-                            onCancel: {
-                                isSelecting = false
-                                selection.clear()
-                            }
-                        )
-                    }
-                }
-            }
-            .padding(.horizontal, Spacing.page)
-            .onChange(of: session.libraryQuery) { _, next in
-                queryTask?.cancel()
-                queryTask = Task {
-                    try? await Task.sleep(for: .milliseconds(250))
-                    guard !Task.isCancelled else { return }
-                    await session.loadLibrary(model: model, q: next)
-                }
-            }
-            .onChange(of: isSelecting) { _, selecting in
-                if !selecting {
-                    selection.clear()
-                }
-            }
-        } else if session.libraryError != nil {
+        if session.library == nil, session.libraryError != nil {
             RetryLine(message: "Library didn’t load.") {
                 Task { await session.loadLibrary(model: model) }
             }
             .padding(.horizontal, Spacing.page)
         } else {
-            librarySkeleton
-                .padding(.horizontal, Spacing.page)
+            // One tree: the real chips, toolbar and tiles on a placeholder
+            // answer until the library lands. Each block pulses itself.
+            let loading = session.library == nil
+            let library = session.library ?? .placeholder(owner: session.isOwnProfile(model: model))
+            content(library, loading: loading)
+                .placeholderPage(loading)
+                .snapshotFramePrefix(loading ? "placeholder-" : "")
+        }
+    }
+
+    private func content(_ library: ProfileLibrary, loading: Bool) -> some View {
+        VStack(alignment: .leading, spacing: kitWide ? Spacing.s24 : Spacing.s16) {
+            ProfileLibraryShelfChips(
+                counts: library.counts,
+                activeShelf: session.libraryShelf ?? library.shelf
+            ) { shelf in
+                isSelecting = false
+                selection.clear()
+                isFindOpen = false
+                session.libraryShelf = shelf
+                Task { await session.selectShelf(shelf, model: model) }
+            }
+            .ghostPulse(loading)
+            .recordsSnapshotFrame("library-shelves")
+
+            VStack(alignment: .leading, spacing: kitWide ? 28 : Spacing.s20) {
+                ProfileLibraryToolbar(
+                    library: library,
+                    activeFilter: session.libraryFilter ?? library.filter,
+                    query: $session.libraryQuery,
+                    isFindOpen: $isFindOpen,
+                    isSelecting: $isSelecting,
+                    findFocus: findFocus,
+                    onOpenStatus: onOpenStatus,
+                    onSelectSort: { sort in
+                        Task { await session.loadLibrary(model: model, sort: sort) }
+                    },
+                    onToggleWithFilter: { tapped in
+                        let clearing = library.withFilter == tapped
+                        Task {
+                            await session.loadLibrary(
+                                model: model,
+                                withFilter: clearing ? nil : tapped,
+                                clearWithFilter: clearing
+                            )
+                        }
+                    },
+                    onSubmitQuery: { next in
+                        queryTask?.cancel()
+                        Task { await session.loadLibrary(model: model, q: next) }
+                    }
+                )
+                .ghostPulse(loading)
+                .recordsSnapshotFrame("library-toolbar")
+
+                if library.sort == "az", !library.letters.isEmpty {
+                    azRail(letters: library.letters, active: library.fromLetter)
+                }
+
+                if library.before > 0, let earlier = library.earlierLabel {
+                    DashedFoldPill(
+                        title: earlier,
+                        isLoading: session.loadingMoreLibrary
+                    ) {
+                        Task { await session.loadEarlierLibrary(model: model) }
+                    }
+                }
+
+                if library.items.isEmpty {
+                    let hasFilter = !library.q.isEmpty || library.filter != nil || library.withFilter != nil || library.fromLetter != nil
+                    ProfileLibraryEmptyView(
+                        empty: library.empty,
+                        hasActiveFilter: hasFilter
+                    ) {
+                        session.libraryQuery = ""
+                        session.libraryFilter = nil
+                        Task {
+                            await session.loadLibrary(
+                                model: model,
+                                q: "",
+                                clearFilter: true,
+                                clearLetter: true,
+                                clearWithFilter: true
+                            )
+                        }
+                    }
+                } else {
+                    tilesGrid(library)
+                        .ghostPulse(loading)
+                        .recordsSnapshotFrame("library-tiles")
+                }
+
+                if library.nextCursor != nil {
+                    DashedFoldPill(
+                        title: "Show more",
+                        isLoading: session.loadingMoreLibrary
+                    ) {
+                        Task { await session.loadMoreLibrary(model: model) }
+                    }
+                }
+
+                if isSelecting,
+                   let bulk = library.bulkAction,
+                   (!selection.isEmpty || kitWide) {
+                    ProfileLibraryBulkBar(
+                        selectedCount: selection.count,
+                        action: bulk,
+                        isApplying: session.isApplyingBulk,
+                        onApply: { applyBulk(bulk) },
+                        onCancel: {
+                            isSelecting = false
+                            selection.clear()
+                        }
+                    )
+                }
+            }
+        }
+        .padding(.horizontal, Spacing.page)
+        .onChange(of: session.libraryQuery) { _, next in
+            queryTask?.cancel()
+            queryTask = Task {
+                try? await Task.sleep(for: .milliseconds(250))
+                guard !Task.isCancelled else { return }
+                await session.loadLibrary(model: model, q: next)
+            }
+        }
+        .onChange(of: isSelecting) { _, selecting in
+            if !selecting {
+                selection.clear()
+            }
         }
     }
 
@@ -243,6 +256,7 @@ struct ProfileLibraryView: View {
                         onOpenRemote(tile, frame)
                     }
                 )
+                .recordsSnapshotFrame(tile.id == library.items.first?.id ? "library-tile" : "")
             }
         }
     }
@@ -270,20 +284,5 @@ struct ProfileLibraryView: View {
                 toast.show(MarkingCopy.errorMessage, isError: true)
             }
         }
-    }
-
-    private var librarySkeleton: some View {
-        let count = Self.columnCount(for: pose)
-        let columns = Array(
-            repeating: GridItem(.flexible(), spacing: kitWide ? Spacing.s16 : Spacing.s12),
-            count: count
-        )
-        return LazyVGrid(columns: columns, spacing: kitWide ? 28 : Spacing.s20) {
-            ForEach(0..<8, id: \.self) { _ in
-                Ghost(shape: .rect(cornerRadius: 10))
-                    .aspectRatio(2 / 3, contentMode: .fit)
-            }
-        }
-        .placeholderState()
     }
 }

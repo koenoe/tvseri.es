@@ -32,6 +32,43 @@ extension AppModel {
         }
     }
 
+    /// What `seriesID`'s page reserves for Your circle before the member's
+    /// answer (`CircleRowHint`): nothing signed out or for another member.
+    public func circleRowReserve(seriesID: Int) -> CircleRowHint.Reserve {
+        guard phase == .signedIn, let member = me?.id else { return .nothing }
+        return circleHint(for: member).reserve(seriesID: seriesID)
+    }
+
+    /// The member's own following count, from their profile or Circle.
+    public func recordFollowing(count: Int) {
+        updateCircleHint { $0.recordFollowing(count: count) }
+    }
+
+    /// A follow or unfollow the member made: following someone is known; after
+    /// an unfollow the count isn't, until their profile says it again.
+    public func recordFollowChange(following: Bool) {
+        updateCircleHint { $0.followsNobody = following ? false : nil }
+    }
+
+    private func circleHint(for member: String) -> CircleRowHint {
+        if let circleHint, circleHint.u == member { return circleHint }
+        let hint = CircleRowHint.load(member: member, from: defaults) ?? CircleRowHint(member: member)
+        circleHint = hint
+        return hint
+    }
+
+    /// Changes the member's hint and keeps it when it changed; the store's
+    /// series (`SeriesStore.onMe`) and the profile's reads feed it.
+    func updateCircleHint(_ change: (inout CircleRowHint) -> Void) {
+        guard phase == .signedIn, let member = me?.id else { return }
+        var hint = circleHint(for: member)
+        let before = hint
+        change(&hint)
+        guard hint != before else { return }
+        circleHint = hint
+        hint.save(to: defaults)
+    }
+
     /// A page on the website the app talks to, for Share.
     public func webURL(_ path: String) -> URL? {
         var components = URLComponents()

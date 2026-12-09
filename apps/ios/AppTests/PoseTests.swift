@@ -1,5 +1,6 @@
 import Core
 import CoreGraphics
+import Foundation
 import Testing
 @testable import tvseries
 
@@ -26,6 +27,22 @@ struct PlaceholderTests {
         #expect(Home.placeholder.sections.first?.kind == .spotlight)
         #expect(Series.placeholder.seasons.isEmpty)
         #expect(!Series.placeholder.description.isEmpty)
+    }
+
+    @Test func theProfilePlaceholdersDecode() throws {
+        for owner in [true, false] {
+            #expect(ProfileOverview.placeholder(owner: owner).identity.isOwner == owner)
+            #expect(!ProfileLibrary.placeholder(owner: owner).items.isEmpty)
+            #expect(ProfileCircle.placeholder(owner: owner).isOwner == owner)
+        }
+        #expect(!ProfileHistory.placeholder.months.isEmpty)
+        #expect(ProfileStats.placeholder.glance != nil)
+        // The calendar's month is today's, with today's tickets.
+        let today = try #require(Calendar(identifier: .gregorian).date(from: DateComponents(year: 2027, month: 2, day: 9)))
+        let calendar = ProfileCalendar.placeholder(today: today)
+        #expect(calendar.today == "2027-02-09")
+        #expect(calendar.months.map(\.key) == ["2027-02", "2027-03"])
+        #expect(calendar.days.map(\.date) == ["2027-02-09"])
     }
 
     @Test func theEpisodePlaceholderDecodes() {

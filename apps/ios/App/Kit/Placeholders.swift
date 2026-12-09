@@ -73,6 +73,17 @@ extension Series {
     }
 }
 
+extension Series {
+    /// A series known only by its id, for a sheet opened before it answers:
+    /// the placeholder without its title, so the sheet ghosts the title
+    /// instead of printing the placeholder's words.
+    @MainActor static func untitled(id: Int) -> Series {
+        var copy = placeholder(ground: "", id: id)
+        copy.title = ""
+        return copy
+    }
+}
+
 private enum Placeholders {
     /// `Series.placeholder(ground:)`'s answers, one per colour seen.
     @MainActor static var grounded: [String: Series] = [:]

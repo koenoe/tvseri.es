@@ -50,9 +50,12 @@ public enum DecodeSlot: Hashable, Sendable, CaseIterable {
         self == .ambient ? 1 : displayScale
     }
 
-    /// The width in pixels to ask the image server for.
-    public func pixelWidth(on displayScale: CGFloat) -> Int {
-        Int((points.width * scale(on: displayScale)).rounded(.up))
+    /// The width in pixels to ask the image server for: the box's, or less
+    /// where the caller knows the slot never draws that wide (`drawnUpTo`, in
+    /// points). The decode keeps the box, and a smaller file is never
+    /// enlarged, so the processor and its cache entries stay the same.
+    public func pixelWidth(on displayScale: CGFloat, drawnUpTo width: CGFloat? = nil) -> Int {
+        Int((min(width ?? points.width, points.width) * scale(on: displayScale)).rounded(.up))
     }
 
     /// How every fetch for this slot asks Kingfisher (the view, a prefetch,

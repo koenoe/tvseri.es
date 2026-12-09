@@ -20,6 +20,7 @@ struct PosterRow: View {
     let source: String
 
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.pose) private var pose
     @State private var prefetch = RowPrefetch()
 
     var body: some View {
@@ -46,9 +47,9 @@ struct PosterRow: View {
         prefetch.tilesShow(indices, addresses: addresses, displayScale: displayScale)
     }
 
-    /// The addresses the tiles will draw, at the poster slot's size.
+    /// The addresses the tiles will draw.
     private var addresses: [URL?] {
-        items.map { Picture.address($0.poster, slot: .poster, displayScale: displayScale) }
+        items.map { Picture.address($0.poster, slot: .poster, pose: pose, displayScale: displayScale) }
     }
 }
 

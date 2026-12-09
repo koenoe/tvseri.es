@@ -65,16 +65,23 @@ struct SearchStateTests {
         #expect(state.query == "bear")
     }
 
+    /// Open → result → Home reselected (or any tab selected) → the stack pops
+    /// to root: Search stays hidden. `close()` is what `ShellView.selectTab`
+    /// does for every tab selection, the current tab included.
     @Test
-    func tabSwitchDropsReturnTarget() {
+    func tabSelectionAfterOpeningAResultHidesSearchAndNothingRestoresIt() {
         let state = makeState()
         let model = DemoServices.model(.signedOut)
         state.open(focus: true)
         state.updateQuery("bear", model: model)
         state.recordOpened(id: 136315, title: "The Bear", poster: "", year: "2022", from: .home, priorDepth: 0)
-        state.dropForTabSwitch()
+        state.handleStackChange(tab: .home, depth: 1, model: model)
 
-        state.handleStackChange(tab: .home, depth: 0, model: model)
+        state.close()
+        for tab in [AppTab.home, .discover, .you] {
+            state.handleStackChange(tab: tab, depth: 0, model: model)
+        }
         #expect(!state.isOpen)
+        #expect(state.query.isEmpty)
     }
 }

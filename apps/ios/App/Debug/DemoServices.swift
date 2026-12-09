@@ -76,6 +76,8 @@ private struct DemoTransport: HTTPTransport {
             return (Data(), Self.response(url, 200))
         case ("GET", "/api/app/home"):
             return (Data(DemoHomeData.home.utf8), Self.response(url, 200))
+        case ("GET", "/api/app/search"):
+            return (Self.search(url), Self.response(url, 200))
         case let ("GET", path) where path.hasPrefix("/api/app/series/"):
             return (Data(Self.series(path).utf8), Self.response(url, 200))
         case let ("GET", path) where path.hasPrefix("/api/app/u/"):
@@ -179,6 +181,19 @@ private struct DemoTransport: HTTPTransport {
         default:
             return "{}"
         }
+    }
+
+    /// Search answers The Bear for any query, so UITests can open a result.
+    private static func search(_ url: URL) -> Data {
+        let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+            .queryItems?.first { $0.name == "q" }?.value ?? ""
+        let answer: [String: Any] = [
+            "first": "series",
+            "people": [],
+            "query": query,
+            "series": [["hasAired": true, "id": 136315, "poster": "", "title": "The Bear", "year": "2022"]],
+        ]
+        return (try? JSONSerialization.data(withJSONObject: answer)) ?? Data()
     }
 
     private static func response(_ url: URL, _ status: Int) -> HTTPURLResponse {

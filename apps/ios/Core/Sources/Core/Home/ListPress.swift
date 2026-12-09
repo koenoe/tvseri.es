@@ -99,7 +99,7 @@ extension AppModel {
         case .favorites:
             SeriesAction.toggleFavourite(currentlyOn: isOn, quiet: true).plan()
         }
-        guard case let .run(command, _, _) = plan else {
+        guard case let .run(markPlan) = plan, let command = markPlan.commands.first else {
             if case let .blocked(message) = plan { return .blocked(message) }
             return .ignored
         }

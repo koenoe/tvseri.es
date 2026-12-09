@@ -68,6 +68,7 @@ struct LibrarySplitView: View {
         // first layout can show the menu held tall over the page.
         .task(id: layout) { navigation.adopt(layout) }
         .environment(navigation)
+        .environment(\.openLibrarySettings, onOpenSettings)
         .profilePresenter(presenter)
         .task(id: session.username) {
             guard !session.username.isEmpty else { return }

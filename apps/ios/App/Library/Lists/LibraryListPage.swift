@@ -4,8 +4,8 @@ import SwiftUI
 /// One shelf as a screen of its own (`X-list-*`): its large title and count,
 /// the active filter under it, and the shelf's grid. Its two controls sit in
 /// the system toolbar as one group, so the Duo moves them to its vertical
-/// bar: Filter (one sheet of Find, Status on Watching, and Sort) and Select
-/// for the bulk bar. Each tile's ⋯ opens the Remote.
+/// bar: Filter (one sheet of Find, Status on Watching, and Sort) and ⋯
+/// (Select for the bulk bar, Settings). Each tile's ⋯ opens the Remote.
 struct LibraryListPage: View {
     let destination: LibraryDestination
     @Bindable var session: ProfileSession
@@ -13,6 +13,8 @@ struct LibraryListPage: View {
     @Environment(AppModel.self) private var model
     @Environment(ProfilePresenter.self) private var presenter
     @Environment(\.kitWide) private var kitWide
+    @Environment(\.legibilityWeight) private var legibility
+    @Environment(\.openLibrarySettings) private var openSettings
     @State private var controls = ProfileLibraryControls()
     @FocusState private var findFocused: Bool
 
@@ -122,8 +124,9 @@ struct LibraryListPage: View {
         .accessibilityLabel("Filter: \(text)")
     }
 
-    /// Plain system items in one group, so iOS draws them as one glass
-    /// group and the Duo moves them, glyph and label, into its vertical bar.
+    /// Plain system items in one group, as Mail's: Filter and ⋯ (Select,
+    /// then Settings), so iOS draws one glass group and the Duo moves it,
+    /// glyph and label, into its vertical bar. Select mode swaps ⋯ for Done.
     @ToolbarContentBuilder
     private func toolbar(_ library: ProfileLibrary?) -> some ToolbarContent {
         if let library {
@@ -131,14 +134,28 @@ struct LibraryListPage: View {
                 Button { presenter.open(.libraryFilter) } label: {
                     Label("Filter", systemImage: "line.3.horizontal.decrease")
                 }
-                if library.isOwner, library.bulkAction != nil, !library.items.isEmpty || controls.isSelecting {
-                    Button {
-                        controls.isSelecting.toggle()
+                if controls.isSelecting {
+                    Button("Done") { controls.isSelecting = false }
+                } else {
+                    Menu {
+                        if library.isOwner, library.bulkAction != nil, !library.items.isEmpty {
+                            Section {
+                                Button { controls.isSelecting = true } label: {
+                                    Label {
+                                        Text("Select")
+                                    } icon: {
+                                        Glyph.complete16.systemImage(bold: legibility == .bold)
+                                    }
+                                }
+                            }
+                        }
+                        Section {
+                            Button(action: openSettings) {
+                                Label(.settings, glyph: .settings22, bold: legibility == .bold)
+                            }
+                        }
                     } label: {
-                        Label(
-                            controls.isSelecting ? "Done" : "Select",
-                            systemImage: controls.isSelecting ? "checkmark.circle.fill" : "checkmark.circle"
-                        )
+                        Label("More", systemImage: "ellipsis")
                     }
                 }
             }

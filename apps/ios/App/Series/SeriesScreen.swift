@@ -19,7 +19,7 @@ struct SeriesScreen: View {
     @Namespace private var placeholderEpisodes
 
     var body: some View {
-        let region = Locale.current.region?.identifier ?? "US"
+        let region = Locale.appRegion
         let activeSeries = page?.series ?? model.stored(.series(id, region: region))
         SeriesContent(
             id: id,

@@ -603,7 +603,7 @@ public enum SeriesMutations {
         item.seasonDone = nextDone
         item.toWatch = nextToWatch
         if let mins = item.timeLeftMinutes, item.runtime > 0 {
-            item.timeLeftMinutes = max(0, mins - item.runtime * count)
+            item.timeLeftMinutes = max(0, mins - Int((item.runtime * Double(count)).rounded()))
         }
         if nextToWatch == 0 || (nextDone >= item.totalCount && item.totalCount > 0) {
             cw.items.remove(at: index)

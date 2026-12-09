@@ -53,7 +53,7 @@ public struct SeriesHistory: Decodable, Sendable, Equatable {
             episodeNumber = try c.decode(Int.self, forKey: .episodeNumber)
             mark = try c.decode(EpisodeMark.self, forKey: .mark)
             runtime = try c.decodeIfPresent(Int.self, forKey: .runtime) ?? 0
-            source = try? c.decodeIfPresent(WatchRecord.Source.self, forKey: .source)
+            source = c.section(WatchRecord.Source.self, forKey: .source)
             title = try c.decode(String.self, forKey: .title)
             watchedAt = try c.decodeIfPresent(Int64.self, forKey: .watchedAt)
         }

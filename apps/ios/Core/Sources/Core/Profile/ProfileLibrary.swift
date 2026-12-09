@@ -239,7 +239,8 @@ extension ProfileLibrary: Decodable {
         total = try c.decode(Int.self, forKey: .total)
         username = try c.decode(String.self, forKey: .username)
         withFilter = try c.decodeIfPresent(WithFilter.self, forKey: .withFilter)
-        items = c.lossySection([Tile].self, forKey: .items) ?? []
+        // A list that failed is a failed read, never an empty shelf.
+        items = try c.lossyList([Tile].self, forKey: .items)
         letters = c.lossySection([String].self, forKey: .letters) ?? []
         sorts = c.lossySection([SortOption].self, forKey: .sorts) ?? []
         counts = c.section(Counts.self, forKey: .counts)

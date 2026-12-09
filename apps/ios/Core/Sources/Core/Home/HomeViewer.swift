@@ -274,7 +274,7 @@ public final class HomeViewer {
             reset()
             return
         }
-        let normalizedRegion = region.isEmpty ? "US" : region.uppercased()
+        let normalizedRegion = Locale.regionCode(region)
         lastRegion = normalizedRegion
         let screen = Screen<HomeMe>.homeMe(region: normalizedRegion)
         if homeMe == nil, let cached = model.stored(screen) {

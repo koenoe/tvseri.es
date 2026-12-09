@@ -7,7 +7,7 @@ extension Screen where Value == ProfileOverview {
         region: String = Locale.appRegion
     ) -> Screen<ProfileOverview> {
         let handle = normalizedHandle(username)
-        let code = region.uppercased()
+        let code = Locale.regionCode(region)
         return Screen(
             key: "profile-overview-\(handle)-\(code)",
             path: "/api/app/u/\(handle)/overview",

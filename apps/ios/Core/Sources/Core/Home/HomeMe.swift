@@ -49,7 +49,7 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         public var nextSeasonTba: Bool
         public var nextToAir: NextToAir?
         public var poster: String
-        public var runtime: Int
+        public var runtime: Double
         public var season: Int
         public var seasonDone: Int
         public var seasonFinale: Bool
@@ -93,7 +93,7 @@ public struct HomeMe: Decodable, Sendable, Equatable {
             nextSeasonTba = try c.decodeIfPresent(Bool.self, forKey: .nextSeasonTba) ?? false
             nextToAir = try c.decodeIfPresent(NextToAir.self, forKey: .nextToAir)
             poster = try c.decode(String.self, forKey: .poster)
-            runtime = try c.decode(Int.self, forKey: .runtime)
+            runtime = try c.decode(Double.self, forKey: .runtime)
             season = try c.decode(Int.self, forKey: .season)
             watchedCount = try c.decode(Int.self, forKey: .watchedCount)
             totalCount = try c.decode(Int.self, forKey: .totalCount)
@@ -111,6 +111,21 @@ public struct HomeMe: Decodable, Sendable, Equatable {
     public struct ContinueWatching: Decodable, Sendable, Equatable {
         public var count: Int
         public var items: [ContinueItem]
+
+        public init(count: Int, items: [ContinueItem]) {
+            self.count = count
+            self.items = items
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case count, items
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            count = try c.decode(Int.self, forKey: .count)
+            items = try c.decode(Lossy<ContinueItem>.self, forKey: .items).elements
+        }
     }
 
     public struct ThisWeekItem: Decodable, Sendable, Equatable, Identifiable {
@@ -271,22 +286,25 @@ public struct HomeMe: Decodable, Sendable, Equatable {
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        becauseYouWatched = try c.decodeIfPresent(BecauseYouWatched.self, forKey: .becauseYouWatched)
-        connectedBy = try c.decodeIfPresent(Home.Toy.ConnectedBy.self, forKey: .connectedBy)
-        continueWatching = try c.decodeIfPresent(ContinueWatching.self, forKey: .continueWatching)
+        // The id lists drive every viewer-specific control, so they stay
+        // strict; every row is its own part (`section`), so one this build
+        // can't read hides that row, never the whole personal Home.
         day = try c.decode(String.self, forKey: .day)
-        getStarted = try c.decodeIfPresent(GetStarted.self, forKey: .getStarted)
         hiddenIds = try c.decode([Int].self, forKey: .hiddenIds)
-        ifYouLiked = try c.decodeIfPresent(IfYouLiked.self, forKey: .ifYouLiked)
-        inProgressIds = try c.decodeIfPresent([Int].self, forKey: .inProgressIds) ?? []
-        moreGenre = try c.decodeIfPresent(MoreGenre.self, forKey: .moreGenre)
-        pickOne = try c.decodeIfPresent([Home.Tile].self, forKey: .pickOne)
-        spotlightLines = try c.decode([String: String].self, forKey: .spotlightLines)
-        startedIds = try c.decodeIfPresent([Int].self, forKey: .startedIds)
-        thisWeek = try c.decode([ThisWeekItem].self, forKey: .thisWeek)
-        versusLine = try c.decodeIfPresent(String.self, forKey: .versusLine)
         watchedIds = try c.decode([Int].self, forKey: .watchedIds)
         watchlistIds = try c.decode([Int].self, forKey: .watchlistIds)
+        inProgressIds = c.section([Int].self, forKey: .inProgressIds) ?? []
+        startedIds = c.section([Int].self, forKey: .startedIds)
+        becauseYouWatched = c.section(BecauseYouWatched.self, forKey: .becauseYouWatched)
+        connectedBy = c.section(Home.Toy.ConnectedBy.self, forKey: .connectedBy)
+        continueWatching = c.section(ContinueWatching.self, forKey: .continueWatching)
+        getStarted = c.section(GetStarted.self, forKey: .getStarted)
+        ifYouLiked = c.section(IfYouLiked.self, forKey: .ifYouLiked)
+        moreGenre = c.section(MoreGenre.self, forKey: .moreGenre)
+        pickOne = c.lossySection([Home.Tile].self, forKey: .pickOne)
+        spotlightLines = c.section([String: String].self, forKey: .spotlightLines) ?? [:]
+        thisWeek = c.lossySection([ThisWeekItem].self, forKey: .thisWeek) ?? []
+        versusLine = c.section(String.self, forKey: .versusLine)
     }
 
     public var watchedSet: Set<Int> { Set(watchedIds) }
@@ -300,7 +318,7 @@ extension Screen where Value == HomeMe {
     public static func homeMe(
         region: String = Locale.appRegion
     ) -> Screen {
-        let code = region.isEmpty ? "US" : region.uppercased()
+        let code = Locale.regionCode(region)
         return Screen(
             key: "home-me-\(code)",
             path: "/api/app/home/me",

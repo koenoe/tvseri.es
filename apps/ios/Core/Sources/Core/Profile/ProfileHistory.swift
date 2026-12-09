@@ -161,7 +161,8 @@ extension ProfileHistory: Decodable {
         filterZero = c.section(FilterZero.self, forKey: .filterZero)
         newerMonth = c.section(NewerMonth.self, forKey: .newerMonth)
         jump = c.section(Jump.self, forKey: .jump) ?? Jump()
-        months = c.lossySection([Month].self, forKey: .months) ?? []
+        // A list that failed is a failed read, never "Nothing watched yet".
+        months = try c.lossyList([Month].self, forKey: .months)
     }
 }
 

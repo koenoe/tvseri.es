@@ -93,7 +93,7 @@ public final class ProfileSession {
         currentYear: Int = Calendar(identifier: .gregorian).component(.year, from: .now)
     ) {
         self.username = username.trimmingCharacters(in: CharacterSet(charactersIn: "@ ")).lowercased()
-        self.region = region.uppercased()
+        self.region = Locale.regionCode(region)
         self.currentYear = currentYear
         self.selectedStatsYear = currentYear
     }

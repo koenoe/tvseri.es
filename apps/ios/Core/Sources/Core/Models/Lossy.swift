@@ -3,6 +3,8 @@
 /// whole answer.
 struct Lossy<Element: Decodable>: Decodable {
     var elements: [Element]
+    /// How many items didn't decode.
+    var skipped = 0
 
     init(from decoder: any Decoder) throws {
         var container = try decoder.unkeyedContainer()
@@ -10,8 +12,11 @@ struct Lossy<Element: Decodable>: Decodable {
         while !container.isAtEnd {
             if let element = try? container.decode(Element.self) {
                 elements.append(element)
-            } else if (try? container.decode(Skipped.self)) == nil {
+            } else if (try? container.decode(Skipped.self)) != nil {
+                skipped += 1
+            } else {
                 // Not even an object: nothing moves the container on.
+                skipped += 1
                 break
             }
         }

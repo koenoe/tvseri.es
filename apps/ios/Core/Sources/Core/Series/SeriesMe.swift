@@ -313,7 +313,7 @@ extension Screen where Value == SeriesMe {
         _ id: Int,
         region: String = Locale.appRegion
     ) -> Screen {
-        let code = region.isEmpty ? "US" : region.uppercased()
+        let code = Locale.regionCode(region)
         return Screen(
             key: "series-\(id)-me-\(code)",
             path: "/api/app/series/\(id)/me",

@@ -109,7 +109,7 @@ struct UpNextCardView: View {
                 MetaItem(text: "Aired \(monthYear)", glyph: .calendar13)
             }
             if item.runtime > 0 {
-                MetaItem(text: DurationFormat.minutes(item.runtime), glyph: .clock13)
+                MetaItem(text: DurationFormat.minutes(Int(item.runtime.rounded())), glyph: .clock13)
             }
             if item.isLatest && kitWide {
                 MetaItem(text: "Latest episode", glyph: .trending13, color: .white)

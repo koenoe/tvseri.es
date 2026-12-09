@@ -12,4 +12,20 @@ extension KeyedDecodingContainer {
     func lossySection<T: Decodable>(_ type: [T].Type, forKey key: Key) -> [T]? {
         section(Lossy<T>.self, forKey: key)?.elements
     }
+
+    /// A screen's own list (a shelf's tiles, a diary's months): an item that
+    /// doesn't decode is skipped, but a list that's missing, isn't a list, or
+    /// lost every item fails the answer, so the screen shows its failed block
+    /// instead of an empty state it doesn't have.
+    func lossyList<T: Decodable>(_ type: [T].Type, forKey key: Key) throws -> [T] {
+        let list = try decode(Lossy<T>.self, forKey: key)
+        if list.elements.isEmpty && list.skipped > 0 {
+            throw DecodingError.dataCorruptedError(
+                forKey: key,
+                in: self,
+                debugDescription: "None of the \(list.skipped) items decoded"
+            )
+        }
+        return list.elements
+    }
 }

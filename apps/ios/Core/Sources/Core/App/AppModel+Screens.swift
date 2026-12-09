@@ -8,10 +8,11 @@ extension AppModel {
 
     /// A screen's current answer. A 426 or an ended session reaches the
     /// model's one handler (Update, or signed out) as from any other screen;
-    /// the screen keeps what it painted for every other failure.
-    public func load<Value>(_ screen: Screen<Value>) async throws(LoadError) -> Value {
+    /// the screen keeps what it painted for every other failure. `joining:
+    /// false` is for a reload after a write (`ScreenLoader.load(_:joining:)`).
+    public func load<Value>(_ screen: Screen<Value>, joining: Bool = true) async throws(LoadError) -> Value {
         do {
-            return try await services.screens.load(screen)
+            return try await services.screens.load(screen, joining: joining)
         } catch {
             if case let .api(api) = error { await handle(api) }
             throw error

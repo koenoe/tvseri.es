@@ -1,5 +1,6 @@
 import Core
 import Foundation
+import Synchronization
 import Testing
 
 /// The one cache: the last answer per screen with its ETag, painted first and
@@ -206,5 +207,92 @@ struct ScreenLoaderTests {
         await entered.release()
         let peerValue = try await peer.value
         #expect(peerValue == Greeting(text: "shared"))
+    }
+    @Test func aLoadAfterEndSessionResumesTheEndedSessionsWaitersInsteadOfOrphaningThem() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let entered = ManualGate()
+        await h.server.onAPIRequest {
+            await entered.wait()
+        }
+        await h.server.answerAPI { _ in
+            (200, ["ETag": #""v1""#], Data(#"{"text":"next"}"#.utf8))
+        }
+        let (loader, _) = loader(h)
+        let settled = Settled()
+
+        let ended = Task {
+            let outcome = await Task { try await loader.load(screen) }.result
+            await settled.mark()
+            return outcome
+        }
+        await entered.waitUntilEntered()
+        loader.endSession()
+        // The ended session's request is still held at the server: a new
+        // load of the same key replaces its entry.
+        let next = Task { try await loader.load(screen) }
+
+        let deadline = ContinuousClock.now + .seconds(2)
+        while await !settled.done, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(await settled.done)
+        await entered.release()
+        if await settled.done {
+            let outcome = await ended.value
+            #expect(throws: LoadError.api(.transport(.cancelled))) {
+                _ = try outcome.get()
+            }
+        }
+        #expect(try await next.value == Greeting(text: "next"))
+    }
+
+    @Test func aLoadThatMayNotJoinAsksAgainAndALateOlderAnswerNeverOverwritesIt() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let older = ManualGate()
+        let newer = ManualGate()
+        let arrivals = Counter()
+        await h.server.onAPIRequest {
+            if arrivals.next() == 1 {
+                await older.wait()
+            } else {
+                await newer.wait()
+            }
+        }
+        let answers = Counter()
+        await h.server.answerAPI { _ in
+            let n = answers.next()
+            return (200, ["ETag": "\"v\(n)\""], Data(#"{"text":"answer \#(n)"}"#.utf8))
+        }
+        let (loader, _) = loader(h)
+
+        // A read that left before a write…
+        let before = Task { try await loader.load(screen) }
+        await older.waitUntilEntered()
+        // …and the reload after it, which must not share that read.
+        let after = Task { try await loader.load(screen, joining: false) }
+        await newer.waitUntilEntered()
+
+        await newer.release()
+        #expect(try await after.value == Greeting(text: "answer 1"))
+        await older.release()
+        #expect(try await before.value == Greeting(text: "answer 2"))
+        #expect(loader.stored(screen) == Greeting(text: "answer 1"))
+    }
+}
+
+private actor Settled {
+    private(set) var done = false
+    func mark() { done = true }
+}
+
+private final class Counter: Sendable {
+    private let value = Mutex(0)
+    func next() -> Int {
+        value.withLock { v in
+            v += 1
+            return v
+        }
     }
 }

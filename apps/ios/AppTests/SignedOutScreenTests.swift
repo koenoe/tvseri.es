@@ -37,25 +37,35 @@ extension WindowSuites {
             }
         }
 
+        /// An iPhone other than the Duo: phone width, its status bar across
+        /// the top with the clock on the left.
+        private static let iPhone = SnapshotWindow.Pose(name: "iphone", size: CGSize(width: 402, height: 874), bar: 0)
+
         /// The top inset the device gives each pose, on top of the
         /// simulator's own (closed: none on top, 84 for its bar, 34 for the
-        /// home indicator, in every pose): closed and open wide the status
-        /// bar sits in the vertical bar, so the window's top inset stays 0;
-        /// held tall it runs across the top.
+        /// home indicator, in every pose): closed and open wide the Duo's
+        /// status bar sits in the vertical bar, so the window's top inset
+        /// stays 0; held tall, and on another iPhone, it runs across the top.
         private static func deviceInsets(_ pose: SnapshotWindow.Pose) -> UIEdgeInsets {
-            UIEdgeInsets(top: pose.name == "tall" ? 44 : 0, left: 0, bottom: 0, right: 0)
+            let top: CGFloat = switch pose.name {
+            case "tall": 44
+            case "iphone": 62
+            default: 0
+            }
+            return UIEdgeInsets(top: top, left: 0, bottom: 0, right: 0)
         }
 
         /// The wordmark in the same spot on Home and You, centred on the
         /// line of the system's top-right controls (closed and open wide the
         /// status pill's clock in the vertical bar; held tall the status
-        /// bar's row, the window's top inset), and the words
+        /// bar's row, the window's top inset; on another iPhone, whose clock
+        /// is top-left, 16 under the status bar), and the words
         /// anchored to the foot, a fixed distance above the bottom safe area,
         /// in every pose. Writes `you-<pose>.png` beside `home-<pose>.png` to
         /// `SNAPSHOT_DIR`, and `*-guide.png` with the controls' line drawn.
         @Test func wordmarkSitsOnTheControlsLineAndWordsAtTheFoot() async throws {
-            let feet: [String: CGFloat] = ["closed": 30, "tall": 32, "wide": 42]
-            for pose in SnapshotWindow.all {
+            let feet: [String: CGFloat] = ["closed": 30, "tall": 32, "wide": 42, "iphone": 30]
+            for pose in SnapshotWindow.all + [Self.iPhone] {
                 let home = try await draw(HomeRoot(), in: pose, name: "home")
                 let homeMark = try #require(home.frames["wordmark"], "Home drew no wordmark \(pose.name)")
                 let you = try await draw(YouRoot(signInSceneIndex: 0), in: pose, name: "you")
@@ -77,7 +87,8 @@ extension WindowSuites {
             let frames: [String: CGRect]
             /// Where the window's bottom safe area starts.
             let bottom: CGFloat
-            /// The centre line of the system's top-right controls.
+            /// Where the wordmark's centre belongs: the line of the system's
+            /// top-right controls.
             let controlLine: CGFloat
         }
 
@@ -87,10 +98,18 @@ extension WindowSuites {
             let window = try SnapshotWindow.show(hosted, in: pose, systemInsets: Self.deviceInsets(pose))
             defer { window.isHidden = true }
             try await Task.sleep(for: .milliseconds(1200))
-            // The status bar's row from the window's own top inset (what
-            // the device gave it), or the pill's clock in the vertical bar.
+            // From the window's own top inset (what the device gave it):
+            // the status bar's row held tall, the pill's clock in the
+            // vertical bar, or 16 under the status bar on another iPhone
+            // (the line through a 20 pt wordmark's centre).
             let windowTop = window.rootViewController?.view.safeAreaInsets.top ?? 0
-            let line = windowTop > 0 ? windowTop / 2 : FloatingWordmark.verticalBarClockLine
+            let line: CGFloat = if pose.name == "tall" {
+                windowTop / 2
+            } else if windowTop == 0 {
+                FloatingWordmark.verticalBarClockLine
+            } else {
+                windowTop + 16 + 10
+            }
             if let folderPath = Self.snapshotDir {
                 let folder = URL(filePath: folderPath)
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

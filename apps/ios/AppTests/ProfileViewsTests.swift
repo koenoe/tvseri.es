@@ -169,8 +169,7 @@ extension WindowSuites {
                     Color(.ground).ignoresSafeArea()
                     ClosedBottomCard(
                         item: Optional(target),
-                        sizing: { _ in .expandable },
-                        overlayGrabber: { _ in false },
+                        style: { _ in ClosedCardStyle(sizing: .expandable) },
                         onClose: {}
                     ) { _ in
                         VStack(alignment: .leading, spacing: 2) {

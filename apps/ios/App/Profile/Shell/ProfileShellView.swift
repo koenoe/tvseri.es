@@ -12,7 +12,6 @@ struct ProfileShellView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
-    @Environment(\.kitWide) private var kitWide
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @FocusState private var pageFieldFocused: Bool
@@ -105,7 +104,7 @@ struct ProfileShellView: View {
                     presenter.openRemote(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color, frame: frame, model: model)
                 },
                 onOpenRemoteFromMenu: { seriesID, title, poster, backdrop, color in
-                    presenter.openRemote(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color, frame: .zero, fromContextMenu: true, model: model)
+                    presenter.openRemote(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color, frame: .zero, model: model)
                 },
                 onOpenHistory: { seriesID, title, poster, backdrop, color in
                     presenter.openHistory(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color, model: model)

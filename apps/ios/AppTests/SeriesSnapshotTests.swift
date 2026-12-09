@@ -54,6 +54,7 @@ struct SeriesSnapshotTests {
             ("synopsis", .storyline),
             ("remote", .remote),
             ("episode", .episode(Episode.Ref(seasonNumber: 4, episodeNumber: 1))),
+            ("history", .history(season: nil)),
         ]
         for pose in SnapshotWindow.all {
             // Open wide the Remote is the bar's ⋯ popover, and the snapshot

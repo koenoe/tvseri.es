@@ -2,11 +2,11 @@ import SwiftUI
 
 /// The web's `PANEL_GLASS` (`bg-white/9 backdrop-blur-[14px]`): the frosted
 /// panel of the series page's content layer, the Seen-before card and the
-/// cast's "+N" circle. When a hero backdrop context is provided (`SeriesHero`),
-/// blurs the aligned hero shade directly with a true 14 pt Gaussian blur under
-/// 9% white — zero UIKit tinting, zero Liquid Glass bubble rims, identical to
-/// Safari's `backdrop-filter: blur(14px)`. Falls back to `.ultraThinMaterial`
-/// outside a hero context, and to solid `#2a2f30` with Reduce Transparency.
+/// cast's "+N" circle. Under a hero (`SeriesHero` hands it the backdrop) it
+/// shows the hero blurred 14 pt under 9% white, baked once (`HeroGlass`)
+/// rather than blurred live on every scroll frame: zero UIKit tinting, zero
+/// Liquid Glass rims, as Safari's `backdrop-filter: blur(14px)` draws it.
+/// Elsewhere `.ultraThinMaterial`; `solid` is Reduce Transparency's look.
 struct PanelGlass: ViewModifier {
     enum Look: Hashable {
         /// True 14 pt Gaussian frosted glass + white/9; solid with Reduce Transparency.
@@ -15,7 +15,7 @@ struct PanelGlass: ViewModifier {
         case solid
     }
 
-    struct Backdrop: Equatable, Sendable {
+    nonisolated struct Backdrop: Equatable, Sendable {
         let backdrop: String
         let color: String
         let height: CGFloat
@@ -23,6 +23,8 @@ struct PanelGlass: ViewModifier {
     }
 
     nonisolated static let heroSpace = "tvseries.panelGlass.hero"
+    /// The web's `backdrop-blur-[14px]`.
+    nonisolated static let blurRadius: CGFloat = 14
 
     let shape: AnyShape
 
@@ -39,14 +41,8 @@ struct PanelGlass: ViewModifier {
             if let hero = backdrop, hero.frame.width > 0 {
                 GeometryReader { proxy in
                     let local = proxy.frame(in: .named(Self.heroSpace))
-                    let coverHeight = max(hero.frame.height, local.maxY - hero.frame.minY + 40)
-                    ZStack(alignment: .top) {
-                        Color(ink: hero.color)
-                        HeroShade(kind: .show, backdrop: hero.backdrop, color: hero.color, height: hero.height)
-                    }
-                    .frame(width: hero.frame.width, height: coverHeight, alignment: .top)
-                    .blur(radius: 14)
-                    .offset(x: hero.frame.minX - local.minX, y: hero.frame.minY - local.minY)
+                    HeroGlass(hero: hero, cover: max(hero.frame.height, local.maxY - hero.frame.minY + 40))
+                        .offset(x: hero.frame.minX - local.minX, y: hero.frame.minY - local.minY)
                 }
                 .overlay(shape.fill(.white.opacity(0.09)))
                 .clipShape(shape)

@@ -11,8 +11,8 @@ import { PICTURE_LAYER } from '@/components/ui/picture/pictureSurface';
 import { TILE_HOVER_WIDE } from '@/components/ui/tile/tileHover';
 import WatchedLabel from '@/components/ui/tile/WatchedLabel';
 import cn from '@/lib/cn';
+import type { LandscapeShow } from '@/lib/discover/decade/landscape';
 import { useIsWatched } from '@/lib/marking/useWatched';
-import type { LandscapeShow } from '../_data/landscape';
 
 /** A cell and the one tile hover (`tileHover`: a 3% grow, above its neighbours); the selected cell keeps its white ring */
 const CELL = `group relative block size-full cursor-pointer overflow-hidden rounded-12 bg-[#1b1d22] text-left image-rim aria-pressed:after:shadow-[inset_0_0_0_2px_#fff] ${TILE_HOVER_WIDE}`;

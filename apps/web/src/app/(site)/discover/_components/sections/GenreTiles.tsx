@@ -1,6 +1,6 @@
 import { isUnavailable } from '@/lib/cache/unavailable';
 
-import { getGenreCounts } from '../../_data/rows';
+import { getGenreCounts } from '@/lib/discover/hub/rows';
 import GenreMasonry from './GenreMasonry';
 
 /** Without their counts every tile still opens its landing */

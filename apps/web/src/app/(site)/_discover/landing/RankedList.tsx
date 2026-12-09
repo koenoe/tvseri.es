@@ -22,6 +22,7 @@ import ArrowButton from '@/components/ui/row/ArrowButton';
 import TileLink from '@/components/ui/tile/TileLink';
 import WatchedLabel from '@/components/ui/tile/WatchedLabel';
 import cn from '@/lib/cn';
+import type { RankedShow } from '@/lib/discover/landing/types';
 import { useIsWatched } from '@/lib/marking/useWatched';
 import showPath from '@/lib/routing/showPath';
 import {
@@ -34,14 +35,6 @@ import {
   showMoreLabel,
 } from './ranked';
 import SeenNote from './SeenNote';
-
-export type RankedShow = Readonly<{
-  id: number;
-  slug: string;
-  title: string;
-  year: number | null;
-  network: string | null;
-}>;
 
 /** Desktop: 10 a page in two columns of 5 */
 const PAGE = 10;

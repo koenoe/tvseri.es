@@ -40,10 +40,11 @@ export {
   formatShows,
   keywordLabel,
 } from '@/lib/discover/format';
+export type { RowLoader } from '@/lib/discover/landing/planRow';
+export { toRowShow } from '@/lib/discover/landing/types';
 export { default as LandingChipRow } from './LandingChipRow';
 export { default as LandingEndCard } from './LandingEndCard';
 export {
-  type LandingChip,
   LandingChips,
   LandingCrumb,
   LandingFacts,
@@ -68,8 +69,7 @@ export {
   LandingShowGridSkeleton,
 } from './LandingShowGrid';
 export { default as LandingStart } from './LandingStart';
-export type { RowLoader } from './planRow';
-export { default as RankedList, type RankedShow } from './RankedList';
+export { default as RankedList } from './RankedList';
 export { default as Spotlight } from './Spotlight';
 export {
   LandingHeroDetailsSkeleton,
@@ -82,5 +82,4 @@ export {
   TitleLineGhost,
   WhereToStartSkeleton,
 } from './skeletons';
-export { toRowShow } from './types';
 export { default as WhereToStart } from './WhereToStart';

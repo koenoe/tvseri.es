@@ -2,16 +2,14 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { type ComponentProps, Profiler, useLayoutEffect } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-
+import { neverRepeat } from '@/lib/discover/landing/neverRepeat';
+import type { RowShow } from '@/lib/discover/landing/types';
 import MarkingProvider, {
   useMarkingStoreApi,
 } from '@/lib/marking/MarkingProvider';
 import type { MarkingStoreApi } from '@/lib/marking/store';
-
 import LandingShowRow from './LandingShowRow';
 import { LandingSwitchProvider } from './LandingSwitch';
-import { neverRepeat } from './neverRepeat';
-import type { RowShow } from './types';
 
 // TileLink prefetches on intent through the app router
 vi.mock('next/navigation', () => ({

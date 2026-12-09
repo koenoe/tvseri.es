@@ -11,10 +11,9 @@ import {
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import cn from '@/lib/cn';
+import type { LandscapeShow } from '@/lib/discover/decade/landscape';
 import type { ControlStatesRead } from '@/lib/marking/controlState';
 import showPath from '@/lib/routing/showPath';
-
-import type { LandscapeShow } from '../_data/landscape';
 
 type Show = Pick<
   LandscapeShow,

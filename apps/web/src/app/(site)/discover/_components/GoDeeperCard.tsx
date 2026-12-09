@@ -1,4 +1,3 @@
-import type { GoDeeperCardView } from '@/app/(site)/_discover/data/goDeeper';
 import ButtonContent from '@/components/ui/button/ButtonContent';
 import {
   BUTTON_ICON_SIZE,
@@ -33,6 +32,7 @@ import {
 import { TILE_SHADOW_DEEP } from '@/components/ui/tile/tileShadow';
 import WatchedOverlay from '@/components/ui/tile/WatchedOverlay';
 import cn from '@/lib/cn';
+import type { GoDeeperCardView } from '@/lib/discover/data/goDeeper';
 import {
   GO_DEEPER_KIND,
   goDeeperKicker,

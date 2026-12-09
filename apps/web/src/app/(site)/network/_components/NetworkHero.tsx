@@ -1,5 +1,4 @@
 import { Suspense } from 'react';
-import { getNetworkDetails } from '@/app/(site)/_discover/data/network';
 import PageName from '@/components/header/PageName';
 import {
   calendarGlyph,
@@ -11,11 +10,12 @@ import MetaRow from '@/components/ui/meta/MetaRow';
 import { GHOST_FILL, GHOST_LOOK } from '@/components/ui/row/RowGhosts';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
+import { getLandingFacts } from '@/lib/discover/data/facts';
+import { getNetworkDetails } from '@/lib/discover/data/network';
 import { LANDING_CRUMB } from '@/lib/discover/landingCopy';
 import type { NetworkLook } from '@/lib/discover/network/look';
+import { getNetworkSince } from '@/lib/discover/network/since';
 import { sinceLine } from '@/lib/discover/network/sinceLine';
-
-import { getLandingFacts } from '../../_discover/data/facts';
 import {
   formatShows,
   LandingCrumb,
@@ -23,7 +23,6 @@ import {
   SpotlightSkeleton,
 } from '../../_discover/landing';
 import PerBreakpoint from '../../_discover/landing/PerBreakpoint';
-import { getNetworkSince } from '../_data/since';
 import NetworkLogo from './NetworkLogo';
 import NetworkSpotlight from './NetworkSpotlight';
 

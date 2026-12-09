@@ -3,8 +3,8 @@ import type { Glyph } from '@/components/ui/icon/types';
 import GuardedSection from '@/components/ui/row/GuardedSection';
 import RowSkeleton from '@/components/ui/row/RowSkeleton';
 import { START_TITLE } from '@/lib/discover/landingCopy';
+import { THEME_ROW, themeNextTabs, themeRows } from '@/lib/discover/theme/rows';
 import { THEME_COPY, themeTitles } from '@/lib/discover/theme/themeCopy';
-
 import {
   END_LINE,
   LandingChipRow,
@@ -16,7 +16,6 @@ import {
   WhereToStartSkeleton,
 } from '../../_discover/landing';
 import { SwitchGhost } from '../../_discover/landing/skeletons';
-import { THEME_ROW, themeNextTabs, themeRows } from '../_data/rows';
 import { themeForSlug } from './themeSlug';
 
 /** The star's outline (a row subtitle takes a plain glyph) */

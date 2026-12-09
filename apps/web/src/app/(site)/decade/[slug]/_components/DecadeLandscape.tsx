@@ -2,11 +2,11 @@
 
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useState } from 'react';
+import type { LandscapeShow } from '@/lib/discover/decade/landscape';
 import whenIdle from '@/lib/lazy/whenIdle';
 import type { ControlStatesRead } from '@/lib/marking/controlState';
 import { PHONE } from '@/lib/media/breakpoints';
 import { matchesNow } from '@/lib/media/useMediaQuery';
-import type { LandscapeShow } from '../_data/landscape';
 import DecadeCard from './DecadeCard';
 import DecadeListRow from './DecadeListRow';
 import TreemapTile from './TreemapTile';

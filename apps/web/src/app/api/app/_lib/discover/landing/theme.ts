@@ -1,21 +1,20 @@
 import 'server-only';
 
 import { themeBySlug } from '@tvseri.es/constants';
-
-import { getLandingFacts } from '@/app/(site)/_discover/data/facts';
-import { themeLook } from '@/app/(site)/theme/_data/look';
-import {
-  getThemeSpotlight,
-  THEME_ROW,
-  themeNextTabs,
-  themeRows,
-} from '@/app/(site)/theme/_data/rows';
 import { isUnavailable } from '@/lib/cache/unavailable';
+import { getLandingFacts } from '@/lib/discover/data/facts';
 import {
   formatSeasons,
   formatShows,
   keywordLabel,
 } from '@/lib/discover/format';
+import { themeLook } from '@/lib/discover/theme/look';
+import {
+  getThemeSpotlight,
+  THEME_ROW,
+  themeNextTabs,
+  themeRows,
+} from '@/lib/discover/theme/rows';
 import {
   mostlyLine,
   THEME_COPY,

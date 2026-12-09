@@ -10,12 +10,12 @@ import {
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import { isUnavailable } from '@/lib/cache/unavailable';
+import { getLandingFacts } from '@/lib/discover/data/facts';
 import { LANDING_CRUMB } from '@/lib/discover/landingCopy';
+import { getThemeSpotlight } from '@/lib/discover/theme/rows';
 import { mostlyLine, THEME_COPY } from '@/lib/discover/theme/themeCopy';
 import { loadSeriesStates } from '@/lib/marking/server/seriesStates';
 import landingPath from '@/lib/routing/landingPath';
-
-import { getLandingFacts } from '../../_discover/data/facts';
 import {
   formatSeasons,
   formatShows,
@@ -28,7 +28,6 @@ import {
   Spotlight,
   SpotlightSkeleton,
 } from '../../_discover/landing';
-import { getThemeSpotlight } from '../_data/rows';
 import { themeForSlug } from './themeSlug';
 
 const TITLE_ID = 'theme-title';

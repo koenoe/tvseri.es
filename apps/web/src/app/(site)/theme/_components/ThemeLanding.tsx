@@ -1,12 +1,12 @@
 import { Suspense } from 'react';
 import { LANDING_CRUMB } from '@/lib/discover/landingCopy';
+import { themeLook } from '@/lib/discover/theme/look';
 import {
   LandingCrumb,
   LandingHeroSkeleton,
   LandingPage,
   LandingShell,
 } from '../../_discover/landing';
-import { themeLook } from '../_data/look';
 import ThemeHero from './ThemeHero';
 import ThemeSections, { ThemeSectionsSkeleton } from './ThemeSections';
 import { themeForSlug } from './themeSlug';

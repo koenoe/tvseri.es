@@ -2,7 +2,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { StartPick } from '../data/whereToStart';
+import type { StartPick } from '@/lib/discover/data/whereToStart';
 import WhereToStart from './WhereToStart';
 
 // TileLink prefetches on intent through the app router

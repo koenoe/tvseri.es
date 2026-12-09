@@ -5,10 +5,8 @@ import { PHONE_MOTION } from '@/components/ui/dialog/dialogMotion';
 import { BACKDROP } from '@/components/ui/dialog/dialogStyles';
 import ModalShell from '@/components/ui/dialog/ModalShell';
 import SheetHandle from '@/components/ui/dialog/SheetHandle';
-
+import type { LandscapeShow } from '@/lib/discover/decade/landscape';
 import type { ControlStatesRead } from '@/lib/marking/controlState';
-
-import type { LandscapeShow } from '../_data/landscape';
 import { DecadeCardActions, DecadeCardText } from './DecadeCard';
 
 // The phone sheet (it swipes down to close; the dim and Escape close it too)

@@ -15,14 +15,13 @@ import cn from '@/lib/cn';
 import { countryNames } from '@/lib/discover/countryNames';
 import { INDEX_COPY, type IndexKind } from '@/lib/discover/indexCopy';
 import { languageName } from '@/lib/discover/languageName';
-
+import { decadeChips, networkChips } from '@/lib/discover/lists/indexChips';
+import { getIndexChips } from '@/lib/discover/lists/lists';
 import { INDEX_END_LINE } from '../landing';
-import { decadeChips, networkChips } from './indexChips';
 import LandingIndex, {
   LandingIndexChips,
   LandingIndexSkeleton,
 } from './LandingIndex';
-import { getIndexChips } from './lists';
 
 const INDEX_GLYPHS: Readonly<Record<IndexKind, Glyph>> = {
   country: globeGlyph,

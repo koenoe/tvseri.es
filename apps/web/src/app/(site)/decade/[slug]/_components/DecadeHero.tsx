@@ -4,7 +4,7 @@ import { type ReactNode, Suspense } from 'react';
 import { calendarGlyph, userGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
-
+import { decadeOf } from '@/lib/discover/decade/loaders';
 import {
   LandingCrumb,
   LandingShowCount,
@@ -13,7 +13,6 @@ import {
   PlainHeadingSkeleton,
   PlainHeroFrame,
 } from '../../../_discover/landing';
-import { decadeOf } from '../_data/loaders';
 
 const TITLE_ID = 'decade-title';
 

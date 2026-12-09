@@ -3,9 +3,9 @@ import { notFound } from 'next/navigation';
 
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { countryNames } from '@/lib/discover/countryNames';
+import { getLandingColour } from '@/lib/discover/data/leadColour';
+import { getWhereToStart } from '@/lib/discover/data/whereToStart';
 import { landingLook } from '@/lib/discover/landingLook';
-import { getLandingColour } from '../../_discover/data/leadColour';
-import { getWhereToStart } from '../../_discover/data/whereToStart';
 import { LandingPage, LandingShell } from '../../_discover/landing';
 import CountryDotMap from './CountryDotMap';
 import CountryHero, { CountryHeroSkeleton } from './CountryHero';

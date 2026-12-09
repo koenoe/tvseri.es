@@ -6,9 +6,11 @@ import RowError from '@/components/ui/row/RowError';
 import RowSkeleton from '@/components/ui/row/RowSkeleton';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { secondRow } from '@/lib/discover/country/madeFor';
+import { countryRowLoaders } from '@/lib/discover/country/rows';
 import type { CountryNames } from '@/lib/discover/countryNames';
-import { getLandingFacts } from '../../_discover/data/facts';
-import { getWhereToStart } from '../../_discover/data/whereToStart';
+import { getLandingFacts } from '@/lib/discover/data/facts';
+import { getWhereToStart } from '@/lib/discover/data/whereToStart';
+import { fillStartSlots } from '@/lib/discover/landing/startSlots';
 import {
   END_LINE,
   LandingEndCard,
@@ -19,8 +21,6 @@ import {
   WhereToStartSkeleton,
 } from '../../_discover/landing';
 import { SwitchGhost } from '../../_discover/landing/skeletons';
-import { fillStartSlots } from '../../_discover/landing/startSlots';
-import { countryRowLoaders } from '../_data/rows';
 
 /** Rows of `countryRowLoaders` (0 is Where to start's picks) */
 const ROW = { fresh: 2, second: 1 } as const;

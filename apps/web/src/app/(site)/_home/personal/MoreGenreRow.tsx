@@ -1,10 +1,10 @@
 import type { MoreGenre } from '@tvseri.es/schemas';
-import type { ShowSummary } from '@/app/(site)/_discover/data/summaries';
 import { bookmarkGlyph } from '@/components/ui/icon/glyphs';
 import type { Glyph } from '@/components/ui/icon/types';
 import LengthFacts from '@/components/ui/meta/LengthFacts';
 import Row from '@/components/ui/row/Row';
 import BackdropTile from '@/components/ui/tile/BackdropTile';
+import type { ShowSummary } from '@/lib/discover/data/summaries';
 import { moreGenreTitle } from '@/lib/home/homeCopy';
 
 import { moreGenreLength, watchlistShareLine } from './format';

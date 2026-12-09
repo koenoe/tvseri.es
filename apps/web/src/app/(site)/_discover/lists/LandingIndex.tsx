@@ -8,9 +8,9 @@ import MetaRow from '@/components/ui/meta/MetaRow';
 import { RowErrorCard } from '@/components/ui/row/RowError';
 import { GHOST_LOOK } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
+import type { LandingChip } from '@/lib/discover/landing/types';
 
 import {
-  type LandingChip,
   LandingCrumb,
   LandingEndCard,
   LandingHero,

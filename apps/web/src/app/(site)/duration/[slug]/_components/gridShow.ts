@@ -1,6 +1,6 @@
 import { formatRuntime } from '@tvseri.es/utils';
 
-import type { DurationTileShow } from '../../../_discover/data/duration';
+import type { DurationTileShow } from '@/lib/discover/data/duration';
 import type { GridShow } from '../../../_discover/landing/showGrid';
 
 export const toGridShow = (show: DurationTileShow): GridShow => ({

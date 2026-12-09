@@ -1,16 +1,8 @@
 import 'server-only';
 
 import { genreLine } from '@tvseri.es/constants';
-
-import { getLandingFacts } from '@/app/(site)/_discover/data/facts';
-import { genreLook } from '@/app/(site)/genre/_data/look';
-import {
-  GENRE_ROW,
-  genreKindTabs,
-  genreRows,
-  getBestInGenre,
-} from '@/app/(site)/genre/_data/rows';
 import { isUnavailable } from '@/lib/cache/unavailable';
+import { getLandingFacts } from '@/lib/discover/data/facts';
 import { formatShows, keywordLabel } from '@/lib/discover/format';
 import { bestTitle } from '@/lib/discover/genre/bestTitle';
 import {
@@ -19,6 +11,13 @@ import {
   genreTitles,
 } from '@/lib/discover/genre/genreCopy';
 import { genreFacts, oftenWith } from '@/lib/discover/genre/genreHero';
+import { genreLook } from '@/lib/discover/genre/look';
+import {
+  GENRE_ROW,
+  genreKindTabs,
+  genreRows,
+  getBestInGenre,
+} from '@/lib/discover/genre/rows';
 import { genreNameBySlug } from '@/lib/discover/genreNames';
 
 import { AppNotFound } from '../../appRoute';

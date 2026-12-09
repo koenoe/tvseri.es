@@ -1,5 +1,5 @@
+import { getThemeHubTiles } from '@/lib/discover/hub/loaders';
 import { THEME_TILES } from '@/lib/discover/hubTiles';
-import { getThemeHubTiles } from '../../_data/loaders';
 import { SECTION_GLYPHS } from '../sectionGlyphs';
 import HubTile from '../tile/HubTile';
 import TileGhost from '../tile/TileGhost';

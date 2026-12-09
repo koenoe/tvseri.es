@@ -1,6 +1,6 @@
 import { isUnavailable } from '@/lib/cache/unavailable';
 
-import { getDurationHubTiles } from '../../_data/loaders';
+import { getDurationHubTiles } from '@/lib/discover/hub/loaders';
 import { SECTION_GLYPHS } from '../sectionGlyphs';
 import HubTile from '../tile/HubTile';
 import DurationRow, {

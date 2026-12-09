@@ -6,6 +6,7 @@ import ChipCloud from '@/components/ui/button/ChipCloud';
 import { chevronRightGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
+import type { LandingChip } from '@/lib/discover/landing/types';
 import type { LandingFact } from '@/lib/discover/types';
 
 type HeroProps = Readonly<{
@@ -209,8 +210,6 @@ export function LandingFacts({
     </dl>
   );
 }
-
-export type LandingChip = Readonly<{ href: string; label: string }>;
 
 /**
  * The chips' place, shared with its placeholder: wrapping onto rows as a

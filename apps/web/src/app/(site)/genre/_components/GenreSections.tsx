@@ -8,8 +8,13 @@ import {
   genreLower,
   genreTitles,
 } from '@/lib/discover/genre/genreCopy';
+import {
+  GENRE_ROW,
+  genreKindTabs,
+  genreRows,
+  getBestInGenre,
+} from '@/lib/discover/genre/rows';
 import { START_TITLE } from '@/lib/discover/landingCopy';
-
 import {
   END_LINE,
   LandingChipRow,
@@ -23,12 +28,6 @@ import {
   WhereToStartSkeleton,
 } from '../../_discover/landing';
 import { SwitchGhost } from '../../_discover/landing/skeletons';
-import {
-  GENRE_ROW,
-  genreKindTabs,
-  genreRows,
-  getBestInGenre,
-} from '../_data/rows';
 import { genreForSlug } from './genreSlug';
 
 /**

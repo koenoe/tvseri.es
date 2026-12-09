@@ -6,11 +6,10 @@ import { seasonGlyph, tagGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import { isUnavailable } from '@/lib/cache/unavailable';
+import { getLandingFacts } from '@/lib/discover/data/facts';
 import { genreFacts, oftenWith } from '@/lib/discover/genre/genreHero';
 import { LANDING_CRUMB } from '@/lib/discover/landingCopy';
 import landingPath from '@/lib/routing/landingPath';
-
-import { getLandingFacts } from '../../_discover/data/facts';
 import {
   formatShows,
   keywordLabel,

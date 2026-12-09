@@ -14,6 +14,13 @@ import {
 import RowSkeleton from '@/components/ui/row/RowSkeleton';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
+import { LANDSCAPE_SIZE } from '@/lib/discover/decade/landscape';
+import {
+  decadeOf,
+  decadeRows,
+  getLandscape,
+} from '@/lib/discover/decade/loaders';
+import { layoutTreemap } from '@/lib/discover/decade/treemap';
 import { loadSeriesStates } from '@/lib/marking/server/seriesStates';
 import {
   END_LINE,
@@ -23,9 +30,6 @@ import {
   LandingSections,
   type PlaceholderLook,
 } from '../../../_discover/landing';
-import { LANDSCAPE_SIZE } from '../_data/landscape';
-import { decadeOf, decadeRows, getLandscape } from '../_data/loaders';
-import { layoutTreemap } from '../_data/treemap';
 import DecadeLandscape from './DecadeLandscape';
 
 type Props = Readonly<{ params: Promise<{ slug: string }> }>;

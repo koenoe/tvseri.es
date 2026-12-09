@@ -3,30 +3,28 @@ import 'server-only';
 import { hasEnoughPosters } from '@tvseri.es/constants';
 import type { AppIcon, AppLandingKind } from '@tvseri.es/schemas';
 import { formatRuntime } from '@tvseri.es/utils';
-
-import {
-  getWhereToStart,
-  type StartFor,
-  type StartPick,
-} from '@/app/(site)/_discover/data/whereToStart';
-import {
-  type PlannedRow,
-  visibleShows,
-} from '@/app/(site)/_discover/landing/neverRepeat';
-import {
-  keptShows,
-  planRow,
-  type RowLoader,
-} from '@/app/(site)/_discover/landing/planRow';
-import type { RankedShow } from '@/app/(site)/_discover/landing/RankedList';
-import { keptSlots } from '@/app/(site)/_discover/landing/startSlots';
-import type { RowShow } from '@/app/(site)/_discover/landing/types';
 import {
   isUnavailable,
   UNAVAILABLE,
   type Unavailable,
 } from '@/lib/cache/unavailable';
+import {
+  getWhereToStart,
+  type StartFor,
+  type StartPick,
+} from '@/lib/discover/data/whereToStart';
 import { INDEX_COPY } from '@/lib/discover/indexCopy';
+import {
+  type PlannedRow,
+  visibleShows,
+} from '@/lib/discover/landing/neverRepeat';
+import {
+  keptShows,
+  planRow,
+  type RowLoader,
+} from '@/lib/discover/landing/planRow';
+import { keptSlots } from '@/lib/discover/landing/startSlots';
+import type { RankedShow, RowShow } from '@/lib/discover/landing/types';
 import {
   LANDING_CRUMB,
   START_TITLE,

@@ -1,22 +1,21 @@
 import 'server-only';
 
 import { networkBySlug } from '@tvseri.es/constants';
-
-import { getLandingFacts } from '@/app/(site)/_discover/data/facts';
+import { isUnavailable } from '@/lib/cache/unavailable';
+import { getLandingFacts } from '@/lib/discover/data/facts';
 import {
   DEFAULT_LOGO_RATIO,
   getNetworkDetails,
-} from '@/app/(site)/_discover/data/network';
-import { networkRowLoaders } from '@/app/(site)/network/_data/rows';
-import { getNetworkSince } from '@/app/(site)/network/_data/since';
-import { getNetworkSpotlight } from '@/app/(site)/network/_data/spotlight';
-import { isUnavailable } from '@/lib/cache/unavailable';
+} from '@/lib/discover/data/network';
 import { formatShows } from '@/lib/discover/format';
 import { bestOf } from '@/lib/discover/network/bestOf';
 import { networkLook } from '@/lib/discover/network/look';
 import { networkTitles } from '@/lib/discover/network/networkCopy';
 import { originalsLine } from '@/lib/discover/network/originals';
+import { networkRowLoaders } from '@/lib/discover/network/rows';
+import { getNetworkSince } from '@/lib/discover/network/since';
 import { sinceLine } from '@/lib/discover/network/sinceLine';
+import { getNetworkSpotlight } from '@/lib/discover/network/spotlight';
 
 import { AppNotFound } from '../../appRoute';
 import {

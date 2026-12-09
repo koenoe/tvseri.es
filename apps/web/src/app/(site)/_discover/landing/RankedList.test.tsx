@@ -3,9 +3,10 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import MotionProvider from '@/components/motion/MotionProvider';
+import type { RankedShow } from '@/lib/discover/landing/types';
 import MarkingProvider from '@/lib/marking/MarkingProvider';
 
-import RankedList, { type RankedShow } from './RankedList';
+import RankedList from './RankedList';
 
 // TileLink prefetches on intent
 vi.mock('next/navigation', () => ({

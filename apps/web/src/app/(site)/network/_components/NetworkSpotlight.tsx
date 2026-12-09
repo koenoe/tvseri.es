@@ -6,10 +6,9 @@ import {
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import { isUnavailable } from '@/lib/cache/unavailable';
+import { getNetworkSpotlight } from '@/lib/discover/network/spotlight';
 import { loadSeriesStates } from '@/lib/marking/server/seriesStates';
-
 import { Spotlight, SpotlightSkeleton } from '../../_discover/landing';
-import { getNetworkSpotlight } from '../_data/spotlight';
 
 /**
  * Its most popular returning show, the Watchlist + Seen it control in the

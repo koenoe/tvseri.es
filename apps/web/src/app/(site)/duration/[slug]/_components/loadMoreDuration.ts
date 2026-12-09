@@ -5,7 +5,7 @@ import * as v from 'valibot';
 
 import { isUnavailable } from '@/lib/cache/unavailable';
 
-import { getDurationPage } from '../../../_discover/data/duration';
+import { getDurationPage } from '@/lib/discover/data/duration';
 import { durationCursor, durationPageOf } from './durationCursor';
 import { toGridShow } from './gridShow';
 

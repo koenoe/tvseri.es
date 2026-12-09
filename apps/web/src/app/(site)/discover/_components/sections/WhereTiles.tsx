@@ -1,5 +1,5 @@
+import { getWhereHubTiles } from '@/lib/discover/hub/loaders';
 import type { HubTileView } from '@/lib/discover/hubTileModel';
-import { getWhereHubTiles } from '../../_data/loaders';
 import { SECTION_GLYPHS } from '../sectionGlyphs';
 import HubTile from '../tile/HubTile';
 import WherePair, {

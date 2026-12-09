@@ -6,6 +6,7 @@ import { GHOST_LOOK, GhostLine } from '@/components/ui/row/RowGhosts';
 import RowSkeleton from '@/components/ui/row/RowSkeleton';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
+import { getTitleWall, languageRows } from '@/lib/discover/language/loaders';
 import { languageName } from '@/lib/discover/languageName';
 import {
   END_LINE,
@@ -16,7 +17,6 @@ import {
   type PlaceholderLook,
   SectionPlaceholder,
 } from '../../../_discover/landing';
-import { getTitleWall, languageRows } from '../_data/loaders';
 import TitleWall from './TitleWall';
 
 type Props = Readonly<{ params: Promise<{ slug: string }> }>;

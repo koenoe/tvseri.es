@@ -2,28 +2,21 @@ import 'server-only';
 
 import { hasEnoughPosters } from '@tvseri.es/constants';
 import type { AppDiscover } from '@tvseri.es/schemas';
-
-import {
-  type GoDeeperView,
-  getGoDeeper,
-} from '@/app/(site)/_discover/data/goDeeper';
+import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
+import { type GoDeeperView, getGoDeeper } from '@/lib/discover/data/goDeeper';
 import {
   DEFAULT_LOGO_RATIO,
   getNetworkDetails,
-} from '@/app/(site)/_discover/data/network';
-import { withYear } from '@/app/(site)/discover/_data/hubShow';
+} from '@/lib/discover/data/network';
+import { withYear } from '@/lib/discover/hub/hubShow';
 import {
   getDecadeHubTiles,
   getDurationHubTiles,
   getNetworkHubTiles,
   getThemeHubTiles,
   getWhereHubTiles,
-} from '@/app/(site)/discover/_data/loaders';
-import {
-  getAllTimeFavourites,
-  getGenreCounts,
-} from '@/app/(site)/discover/_data/rows';
-import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
+} from '@/lib/discover/hub/loaders';
+import { getAllTimeFavourites, getGenreCounts } from '@/lib/discover/hub/rows';
 import {
   DISCOVER_HUB_SUBTITLE,
   DISCOVER_PAGE_TITLE,

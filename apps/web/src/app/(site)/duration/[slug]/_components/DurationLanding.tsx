@@ -14,12 +14,11 @@ import MetaRow from '@/components/ui/meta/MetaRow';
 import GuardedSection from '@/components/ui/row/GuardedSection';
 import RowError from '@/components/ui/row/RowError';
 import { isUnavailable } from '@/lib/cache/unavailable';
-import { pluralCapped } from '@/lib/format/text';
-
 import {
   getDurationPage,
   getDurationTiles,
-} from '../../../_discover/data/duration';
+} from '@/lib/discover/data/duration';
+import { pluralCapped } from '@/lib/format/text';
 import {
   END_LINE,
   LandingCrumb,

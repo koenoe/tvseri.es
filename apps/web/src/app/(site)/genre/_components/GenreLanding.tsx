@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { genreLook } from '@/lib/discover/genre/look';
 import { LANDING_CRUMB } from '@/lib/discover/landingCopy';
 import {
   LandingCrumb,
@@ -6,7 +7,6 @@ import {
   LandingPage,
   LandingShell,
 } from '../../_discover/landing';
-import { genreLook } from '../_data/look';
 import GenreHero from './GenreHero';
 import GenreSections, { GenreSectionsSkeleton } from './GenreSections';
 import { genreForSlug } from './genreSlug';

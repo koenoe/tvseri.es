@@ -1,11 +1,5 @@
 import { hasEnoughPosters } from '@tvseri.es/constants';
 import Link from 'next/link';
-
-import { getGoDeeper } from '@/app/(site)/_discover/data/goDeeper';
-import {
-  DEFAULT_LOGO_RATIO,
-  getNetworkDetails,
-} from '@/app/(site)/_discover/data/network';
 import { arrowRightGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { SectionError } from '@/components/ui/row/RowError';
@@ -15,11 +9,15 @@ import CaptionGhost from '@/components/ui/tile/caption/CaptionGhost';
 import { POSTER_TILE } from '@/components/ui/tile/PosterTile';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
+import { getGoDeeper } from '@/lib/discover/data/goDeeper';
+import {
+  DEFAULT_LOGO_RATIO,
+  getNetworkDetails,
+} from '@/lib/discover/data/network';
+import { withYear } from '@/lib/discover/hub/hubShow';
 import { DISCOVER_SECTIONS, essentialsAll } from '@/lib/discover/hubCopy';
 import { pluralCapped } from '@/lib/format/text';
 import landingPath from '@/lib/routing/landingPath';
-
-import { withYear } from '../../_data/hubShow';
 import EssentialsTitle, { EssentialsTitleGhost } from '../EssentialsTitle';
 import HubPoster from '../HubPoster';
 import EssentialsFrame, {

@@ -15,6 +15,7 @@ import PosterArt from '@/components/ui/tile/PosterArt';
 import TileLink from '@/components/ui/tile/TileLink';
 import WatchedOverlay from '@/components/ui/tile/WatchedOverlay';
 import cn from '@/lib/cn';
+import type { StartPick } from '@/lib/discover/data/whereToStart';
 import {
   START_TITLE,
   type StartKickers,
@@ -22,7 +23,6 @@ import {
   startKicker,
 } from '@/lib/discover/landingCopy';
 import showPath from '@/lib/routing/showPath';
-import type { StartPick } from '../data/whereToStart';
 import SeenNote from './SeenNote';
 
 const START_CARD = cn(

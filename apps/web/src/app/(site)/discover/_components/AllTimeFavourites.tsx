@@ -6,8 +6,8 @@ import RowSkeleton from '@/components/ui/row/RowSkeleton';
 import RankedTile from '@/components/ui/tile/RankedTile';
 import WatchedOverlay from '@/components/ui/tile/WatchedOverlay';
 import { isUnavailable } from '@/lib/cache/unavailable';
+import { getAllTimeFavourites } from '@/lib/discover/hub/rows';
 import { DISCOVER_SECTIONS } from '@/lib/discover/hubCopy';
-import { getAllTimeFavourites } from '../_data/rows';
 
 const ID = DISCOVER_SECTIONS.allTimeFavourites.id;
 const HEADING = {

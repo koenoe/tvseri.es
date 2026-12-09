@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { PHONE_MOTION } from '@/components/ui/dialog/dialogMotion';
 
-import type { LandscapeShow } from '../_data/landscape';
+import type { LandscapeShow } from '@/lib/discover/decade/landscape';
 import DecadeLandscape from './DecadeLandscape';
 import DecadeSheet from './DecadeSheet';
 

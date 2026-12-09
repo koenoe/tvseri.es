@@ -4,11 +4,11 @@ import { variantFilmStripGlyph } from '@/components/ui/icon/glyphs';
 import RowError from '@/components/ui/row/RowError';
 import RowSkeleton from '@/components/ui/row/RowSkeleton';
 import { isUnavailable } from '@/lib/cache/unavailable';
+import { getLandingFacts } from '@/lib/discover/data/facts';
 import { bestOf } from '@/lib/discover/network/bestOf';
 import { networkTitles } from '@/lib/discover/network/networkCopy';
 import { originalsLine } from '@/lib/discover/network/originals';
-
-import { getLandingFacts } from '../../_discover/data/facts';
+import { networkRowLoaders } from '@/lib/discover/network/rows';
 import {
   END_LINE,
   LandingEndCard,
@@ -17,7 +17,6 @@ import {
   LandingSections,
 } from '../../_discover/landing';
 import { SwitchGhost } from '../../_discover/landing/skeletons';
-import { networkRowLoaders } from '../_data/rows';
 import type { NetworkEntry } from './NetworkHero';
 
 /** Rows below the tile (`networkRowLoaders` index 0 is the tile's show) */

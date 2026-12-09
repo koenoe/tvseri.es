@@ -75,12 +75,16 @@ public final class AppModel {
     @ObservationIgnored var seriesWrites: [Int: SeriesWrites] = [:]
 
     @ObservationIgnored let services: AppServices
+    @ObservationIgnored let defaults: UserDefaults
+    /// The member's `CircleRowHint`, read from the defaults once.
+    @ObservationIgnored var circleHint: CircleRowHint?
 
     /// The host the sign-in's https callback comes back to.
     public var callbackHost: String { services.callbackHost }
 
     public init(services: AppServices, defaults: UserDefaults = .standard) {
         self.services = services
+        self.defaults = defaults
         self.homeViewer = HomeViewer(defaults: defaults)
         phase = services.hasSession ? .signedIn : .signedOut
         me = services.screens.stored(.me)
@@ -234,6 +238,8 @@ public final class AppModel {
         lastMutation = nil
         homeViewer.reset()
         profileStore.reset()
+        circleHint = nil
+        CircleRowHint.clear(from: defaults)
         if phase != .updateRequired {
             phase = .signedOut
         }

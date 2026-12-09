@@ -149,3 +149,82 @@ private struct CircleNamedPerson: View {
         }
     }
 }
+
+/// Your circle's line under the progress line, its box decided before the
+/// member's answer by `CircleRowHint` (the web's `circle-line` slot) and
+/// kept for the visit: when this series' last answer here had the row, its
+/// exact box with a flat ghost of it from the first frame; else nothing,
+/// and the row fades in when it comes. The Seen-before card hosts the row
+/// instead while it shows (`inCard`).
+struct CircleLineSlot: View {
+    let seriesID: Int
+    let me: SeriesMe?
+    let inCard: Bool
+    let topPadding: CGFloat
+    let onOpenCircle: (() -> Void)?
+
+    @Environment(AppModel.self) private var model
+    @Environment(\.kitWide) private var kitWide
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Decided on the first frame: what the page reads never resizes it.
+    @State private var decided: CircleRowHint.Reserve?
+
+    var body: some View {
+        let signedIn = model.phase == .signedIn
+        let reserve = decided ?? Self.reserve(model: model, seriesID: seriesID, me: me, typeSize: typeSize)
+        let row: SeriesMe? = if signedIn, let me, !me.knownCircle.isEmpty, onOpenCircle != nil { me } else { nil }
+        let reservedRow: CircleRowHint.Row? = if case let .row(shape) = reserve, !inCard { shape } else { nil }
+        Group {
+            if !inCard, let row, let onOpenCircle {
+                CircleRow(me: row, variant: .line, onOpenCircle: onOpenCircle)
+                    .transition(.opacity)
+            } else if let reservedRow {
+                // Kept, unseen and still, once the answer has no row: the box holds.
+                CircleLineGhost(row: reservedRow, maxNamed: kitWide ? 2 : 1, showing: me == nil)
+            }
+        }
+        .padding(.top, (row != nil && !inCard) || reservedRow != nil ? topPadding : 0)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.24), value: row != nil && !inCard)
+        .onAppear {
+            if decided == nil { decided = reserve }
+        }
+    }
+
+    /// The box before the answer: only while the member's answer is still to
+    /// come, and not at the accessibility sizes, where the row wraps.
+    static func reserve(model: AppModel, seriesID: Int, me: SeriesMe?, typeSize: DynamicTypeSize) -> CircleRowHint.Reserve {
+        guard me == nil, !typeSize.isAccessibilitySize else { return .nothing }
+        return model.circleRowReserve(seriesID: seriesID)
+    }
+}
+
+/// `CircleRow`'s `.line` box still to come: the icon, a name and its state
+/// per person it names, and the "+N in your circle" pill (30 tall) when it
+/// names fewer than it has.
+private struct CircleLineGhost: View {
+    let row: CircleRowHint.Row
+    let maxNamed: Int
+    let showing: Bool
+
+    var body: some View {
+        let naming = row.naming(maxNamed: maxNamed)
+        HStack(spacing: Spacing.s8 + Spacing.s2) {
+            Ghost(shape: RoundedRectangle(cornerRadius: 4))
+                .frame(width: 19, height: 12)
+            HStack(spacing: 7) {
+                ForEach(0..<naming.named, id: \.self) { _ in
+                    GhostLine(.meta, width: .points(128))
+                }
+            }
+            if naming.rest > 0 {
+                Ghost(shape: Capsule())
+                    .frame(width: 132, height: 30)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
+        .opacity(showing ? 1 : 0)
+        .ghostPulse(showing)
+        .accessibilityHidden(true)
+    }
+}

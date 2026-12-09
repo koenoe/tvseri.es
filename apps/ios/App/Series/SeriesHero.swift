@@ -207,14 +207,15 @@ private struct HeroBlock: View {
             }
 
             // Standalone Circle row sits under ProgressLine whenever the
-            // Seen-before card is not hosting it.
-            if signedIn, let me, !showsPromptCard, !me.knownCircle.isEmpty, let onOpenCircle {
-                CircleRow(me: me, variant: .line, onOpenCircle: onOpenCircle)
-                    .padding(.top, blockTop)
-                    .frame(maxWidth: promptWidth, alignment: .leading)
-                    .transition(.opacity)
-                    .animation(reduceMotion ? nil : .easeOut(duration: 0.24), value: showsPromptCard)
-            }
+            // Seen-before card (or its ghost) is not hosting it.
+            CircleLineSlot(
+                seriesID: series.id,
+                me: me,
+                inCard: showsPromptCard || (promptState == .ghost && !promptGone),
+                topPadding: blockTop,
+                onOpenCircle: onOpenCircle
+            )
+            .frame(maxWidth: promptWidth, alignment: .leading)
 
             if rendersPromptCard, let prompt = series.prompt {
                 SeenBeforePrompt(
@@ -256,7 +257,7 @@ private struct HeroBlock: View {
                     value: promptShut
                 )
             } else if promptState == .ghost, !promptGone {
-                PromptGhost(topPadding: blockTop, pulse: !loading)
+                PromptGhost(seriesID: series.id, topPadding: blockTop, pulse: !loading)
                     .frame(maxWidth: promptWidth, alignment: .leading)
             }
 
@@ -331,7 +332,6 @@ private struct HeroBlock: View {
                 hasAired: series.prompt != nil,
                 me: me,
                 loading: model.phase == .signedIn && me == nil && !meFailed,
-                pulseLoading: !loading && model.phase == .signedIn && me == nil && !meFailed,
                 locked: model.phase == .signedIn && meFailed && me == nil,
                 wholeSeriesBusy: wholeSeriesBusy,
                 onToggleWholeSeries: onToggleWholeSeries,

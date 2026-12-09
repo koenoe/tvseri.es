@@ -93,6 +93,23 @@ extension WindowSuites {
             #expect(window.rootViewController?.presentedViewController != nil, "UIKit presents the second sheet")
         }
 
+        /// Two sheets asked for in one moment: the second is really up.
+        @Test func twoSheetsInOneMomentLandOnTheSecond() async throws {
+            let presenter = OverlayPresenter<Target>()
+            let window = try SnapshotWindow.show(host(presenter), in: SnapshotWindow.tall)
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .milliseconds(300))
+
+            presenter.open(.first)
+            presenter.open(.second)
+
+            try await until { presenter.sheetTarget == .second && window.rootViewController?.presentedViewController != nil }
+            try await Task.sleep(for: .milliseconds(800))
+            #expect(presenter.sheetTarget == .second)
+            #expect(!presenter.isDismissing)
+            #expect(window.rootViewController?.presentedViewController != nil, "UIKit shows the second sheet")
+        }
+
         /// Opened and folded in one moment: UIKit never shows the sheet, so
         /// no `onDismiss` comes; the card must come anyway.
         @Test func aSheetFoldedAsItOpensBecomesTheCard() async throws {

@@ -47,6 +47,9 @@ struct ShellView: View {
     @State private var shellToast = ToastCenter()
     /// Settings, and a series' watch history asked for from Search.
     @State private var overlays = OverlayPresenter<ShellSheet>()
+    /// Watch history asked for from a Search result, waiting for Search's
+    /// window to have gone.
+    @State private var historyAfterSearch: SeriesOverlayTarget?
     @State private var search: SearchState
     @State private var homePath = NavigationPath()
     @State private var discoverPath = NavigationPath()
@@ -167,7 +170,8 @@ struct ShellView: View {
             .background {
                 SearchWindowHost(
                     isPresented: search.isOpen,
-                    reduceMotion: reduceMotion
+                    reduceMotion: reduceMotion,
+                    onDismissed: { openHistoryAfterSearch() }
                 ) {
                     SearchOverlay(
                         search: search,
@@ -261,6 +265,7 @@ struct ShellView: View {
         }
         .onChange(of: search.isOpen) { _, open in
             if open {
+                historyAfterSearch = nil
                 if !searchBarFrozen || lockedBarPose == nil {
                     engageSearchKeyboardLock()
                 }
@@ -432,13 +437,17 @@ struct ShellView: View {
         let page = SeriesPage(id: seriesID, region: region, model: model)
         let resolved = model.stored(.series(seriesID, region: region)) ?? Series.untitled(id: seriesID)
         Task { await page.load() }
-        let target = SeriesOverlayTarget(page: page, fallbackSeries: resolved)
-        // Search hands over once it has gone.
+        // Search hands over once its window has gone (`SearchWindowHost`).
+        historyAfterSearch = SeriesOverlayTarget(page: page, fallbackSeries: resolved)
         withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
             search.close()
-        } completion: {
-            overlays.open(.series(.history(target)))
         }
+    }
+
+    private func openHistoryAfterSearch() {
+        guard let target = historyAfterSearch else { return }
+        historyAfterSearch = nil
+        overlays.open(.series(.history(target)))
     }
 
     private func openFromSearch(id: Int, title: String, poster: String, year: String, hasAired: Bool = true) {

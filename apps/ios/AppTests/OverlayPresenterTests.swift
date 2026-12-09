@@ -160,8 +160,25 @@ struct OverlayPresenterTests {
         // Folded in the same moment: UIKit never presented it, so no
         // `onDismiss` will come.
         tall.syncLayout(pose: .closed, wide: false)
+        #expect(tall.cardTarget == nil, "the clearing change settles first")
+
+        animations.finish()
         #expect(tall.cardTarget == .history)
         #expect(!tall.isDismissing)
+    }
+
+    @Test func aSheetUIKitHadBegunEndsOnItsDismissal() {
+        let animations = Animations()
+        let tall = presenter(.tall, animations)
+        tall.open(.remote)
+        tall.open(.history)
+        // UIKit was already presenting the Remote: it appears, then goes.
+        tall.sheetDidAppear()
+        animations.finish()
+        #expect(tall.sheetTarget == nil, "the Remote is still coming down")
+
+        tall.sheetDidDismiss()
+        #expect(tall.sheetTarget == .history)
     }
 
     // MARK: - Mid-dismiss requests queue

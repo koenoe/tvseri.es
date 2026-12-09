@@ -23,9 +23,9 @@ final class SearchOverlayTests: XCTestCase {
         XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 30))
         let field = app.textFields["Search series and people"]
 
-        _ = openSearch(in: app)
+        // On Home, where a plain key does nothing.
         app.typeKey("x", modifierFlags: [])
-        closeIfOpen(field, in: app)
+        XCTAssertFalse(field.exists)
 
         for key in ["k", "f"] {
             let name = "⌘\(key.uppercased())"

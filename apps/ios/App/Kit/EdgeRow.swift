@@ -2,8 +2,11 @@ import SwiftUI
 
 /// Every horizontal row (DESIGN.md, poster rows): edge to edge, under the
 /// vertical bar, its first tile on the page margin and the next one peeking
-/// past the visible edge, with native free-momentum scrolling (no magnetic
-/// deceleration braking). The row's caller gives it no horizontal padding: the margin
+/// past the visible edge. A flick travels as far as its momentum takes it and
+/// lands with a tile on the page margin, as the web's `snap-x snap-mandatory`
+/// (`row.css`): `.viewAligned(limitBehavior: .never)`, since the default
+/// `.automatic` limits a swipe to one page in compact widths (closed and held
+/// tall), which read as a row that won't flick. The row's caller gives it no horizontal padding: the margin
 /// is the scroll content's, the page margin plus the safe area on that side,
 /// so the first tile lines up with the section header above it and the last
 /// one scrolls clear of the bar.
@@ -20,7 +23,11 @@ struct EdgeRow<Content: View>: View {
             LazyHStack(alignment: .top, spacing: spacing ?? pose.gutter) {
                 content
             }
+            .scrollTargetLayout()
         }
+        // Aligns to the content margin below, so a tile lands on the page
+        // margin, not at x = 0.
+        .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
         .contentMargins(.leading, Spacing.page + insets.leading, for: .scrollContent)
         .contentMargins(.trailing, Spacing.page + insets.trailing, for: .scrollContent)
         .scrollIndicators(.hidden)

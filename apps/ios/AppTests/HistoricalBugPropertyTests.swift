@@ -870,8 +870,9 @@ struct HistoricalBugPropertyTests {
         let edgeRowText = nonCommentLines(
             try String(contentsOf: appRoot.appending(path: "Kit/EdgeRow.swift"), encoding: .utf8)
         )
-        #expect(!edgeRowText.contains(".scrollTargetBehavior(.viewAligned"))
-        #expect(!edgeRowText.contains(".scrollTargetLayout()"))
+        // Snaps tile by tile without the default one-page flick limit.
+        #expect(edgeRowText.contains(".scrollTargetBehavior(.viewAligned(limitBehavior: .never))"))
+        #expect(edgeRowText.contains(".scrollTargetLayout()"))
 
         for path in [
             "Profile/Overview/ProfileOwnerUpNextSection.swift",
@@ -1917,7 +1918,7 @@ extension WindowSuites {
                 findHorizontalScrollView(in: window),
                 "Could not locate horizontal UIScrollView in EdgeRow"
             )
-            #expect(scrollView.decelerationRate == .normal)
+            #expect(scrollView.decelerationRate == .normal, "decelerationRate: \(scrollView.decelerationRate.rawValue)")
             #expect(!scrollView.isPagingEnabled)
         }
     }

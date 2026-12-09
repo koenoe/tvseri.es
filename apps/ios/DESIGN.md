@@ -379,6 +379,7 @@ From Guide · Chrome.
 - **Elastic stretch on every full-bleed hero** (series hero, Home's Spotlight): pulled down past the top, the art stays pinned and scales from its top edge, then springs back with the scroll view; one modifier, `elasticHero()` (Kit/ElasticHero.swift).
 - **Remote popover (open wide):** the system's popover motion from the bar's ⋯.
 - **Spotlight:** native paging scroll view (`scrollTargetBehavior(.paging)`) so swipes track the finger cleanly without firing a slide's link; fractional scroll position continuously interpolates one unified ground colour across both slides' fades and the entire Home background in lockstep. 8 s auto-advance pauses on touch, offscreen, while covered by Search (`searchOverlayOpen`) or a pushed route (`homeStackCovered`), with Reduce Motion and with VoiceOver, so zoom-back returns seamlessly to the exact slide and colour.
+- **Rows:** every horizontal row (`EdgeRow`) flicks as far as its momentum takes it and lands with a tile on the page margin, as the web's `snap-x snap-mandatory` (`row.css`): `.viewAligned(limitBehavior: .never)`, never the default limit, which holds a swipe to one page closed and held tall.
 - Context menu previews keep the tile's radius as they lift.
 - Reduce Motion: nothing travels, fades stay.
 

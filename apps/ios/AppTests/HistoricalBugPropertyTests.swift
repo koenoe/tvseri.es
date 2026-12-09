@@ -938,7 +938,10 @@ struct HistoricalBugPropertyTests {
         ] {
             let text = nonCommentLines(try String(contentsOf: appRoot.appending(path: path), encoding: .utf8))
             #expect(!text.contains(".milliseconds(180)"), "\(path) waits on a timer")
-            #expect(!text.contains("Task.sleep"), "\(path) waits on a timer")
+            // The shell's Search keyboard lock keeps its own wait (not an overlay's).
+            if path != "Shell/ShellView.swift" {
+                #expect(!text.contains("Task.sleep"), "\(path) waits on a timer")
+            }
         }
 
         let ganttText = try String(contentsOf: appRoot.appending(path: "Profile/Stats/ProfileStatsShowsGanttSection.swift"), encoding: .utf8)

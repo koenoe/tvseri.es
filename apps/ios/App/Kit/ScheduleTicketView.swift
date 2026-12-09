@@ -105,7 +105,7 @@ struct ScheduleTicketView: View {
             hasAired: nextAired
         )
         let spokenLabel = accessibilityLabelText(countdown: countdown, isPast: isPast, dateText: dateText)
-        let showProvider = (compactLayout || pose != .closed) && provider != nil && !(provider?.logo.isEmpty ?? true)
+        let showProvider = pose != .closed && !compactLayout && provider != nil && !(provider?.logo.isEmpty ?? true)
         let posterWidth: CGFloat = compactLayout ? 48 : 56
         let posterHeight: CGFloat = compactLayout ? 72 : 84
 
@@ -147,7 +147,7 @@ struct ScheduleTicketView: View {
                                     HStack(spacing: Spacing.s4) {
                                         GlyphIcon(glyph: .binge13, size: 12)
                                             .foregroundStyle(.white.opacity(0.6))
-                                        if compactLayout || pose != .closed {
+                                        if pose != .closed && !compactLayout {
                                             Text("Waiting to binge")
                                                 .kitFont(.caption)
                                                 .foregroundStyle(.white.opacity(0.6))
@@ -158,7 +158,7 @@ struct ScheduleTicketView: View {
                                     HStack(spacing: Spacing.s4) {
                                         GlyphIcon(glyph: .bookmark13, size: 12)
                                             .foregroundStyle(.white.opacity(0.6))
-                                        if compactLayout || pose != .closed {
+                                        if pose != .closed && !compactLayout {
                                             Text("Watchlist")
                                                 .kitFont(.caption)
                                                 .foregroundStyle(.white.opacity(0.6))

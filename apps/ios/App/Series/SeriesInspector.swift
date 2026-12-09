@@ -164,7 +164,7 @@ struct SeriesInspector: View {
     /// Horizontal-only swipe right to dismiss the Open Wide right-pane
     /// inspector without interfering with vertical scrolling inside it.
     private var inspectorRightSwipe: some Gesture {
-        DragGesture(minimumDistance: 16)
+        DragGesture(minimumDistance: 16, coordinateSpace: .global)
             .onChanged { value in
                 let dx = value.translation.width
                 let dy = abs(value.translation.height)
@@ -293,7 +293,9 @@ struct SeriesInspector: View {
                 .fixedSize(horizontal: false, vertical: true)
             CappedHeightLayout(maxHeight: maxHeight) {
                 ViewThatFits(in: .vertical) {
-                    paragraphs
+                    ClosedCardDragSurface {
+                        paragraphs
+                    }
                     ScrollView {
                         paragraphs
                     }
@@ -491,5 +493,17 @@ struct SeriesInspector: View {
         case .storyline, .circle, .upTo, .season, .remote, .episode, .history:
             return series.title
         }
+    }
+}
+
+private struct ClosedCardDragSurface<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    @Environment(\.closedCardDrag) private var closedCardDrag
+
+    var body: some View {
+        content()
+            .contentShape(.rect)
+            .closedCardHeaderDrag(closedCardDrag)
     }
 }

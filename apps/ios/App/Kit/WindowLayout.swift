@@ -62,6 +62,10 @@ private struct WindowLayoutReader: ViewModifier {
 
     func body(content: Content) -> some View {
         Color.clear
+            // Ignore keyboard safe-area changes at the root so raising the
+            // software keyboard (e.g. Search on Closed Duo) never shrinks the
+            // overlay host or bounces background tabs.
+            .ignoresSafeArea(.keyboard)
             // Measure an independent background root so child `.ignoresSafeArea` /
             // environment reads never feed back into `.onGeometryChange`.
             .onGeometryChange(for: WindowLayout.self) { proxy in

@@ -1,13 +1,72 @@
 import SwiftUI
 
 /// Height behaviour of `ClosedBottomCard` on Closed Duo.
-enum ClosedBottomCardSizing: Equatable, Sendable {
+nonisolated enum ClosedBottomCardSizing: Equatable, Sendable {
     /// Hugs its content height up to the screen's max height (Synopsis, Remote).
     case fit
     /// Starts at ~52% height and drags between medium and full height (Cast & crew).
     case expandable
     /// Opens at full available height (Episode, Settings).
     case large
+}
+
+/// Resolution of a release gesture on a `ClosedBottomCard`.
+nonisolated enum ClosedCardDragOutcome: Equatable, Sendable {
+    case dismiss
+    case collapseToMedium
+    case expandToLarge
+    case snapBack
+}
+
+/// Pure drag physics and detent decisions for `ClosedBottomCard`.
+nonisolated enum ClosedCardDragMath {
+    static func outcome(
+        dy: CGFloat,
+        predicted: CGFloat,
+        sizing: ClosedBottomCardSizing,
+        expanded: Bool
+    ) -> ClosedCardDragOutcome {
+        if sizing == .expandable && expanded {
+            if dy > 200 || predicted > 420 {
+                return .dismiss
+            }
+            if dy > 80 || predicted > 160 {
+                return .collapseToMedium
+            }
+            return .snapBack
+        }
+        if dy > 90 || predicted > 180 {
+            return .dismiss
+        }
+        if sizing == .expandable && !expanded && (dy < -44 || predicted < -110) {
+            return .expandToLarge
+        }
+        return .snapBack
+    }
+
+    /// Smooth drag offset during finger tracking: downward tracks 1:1; upward
+    /// on a collapsed `.expandable` card gives gentle rubber-band feedback
+    /// without re-laying out the card's `ScrollView` mid-drag.
+    static func liveOffset(
+        dy: CGFloat,
+        sizing: ClosedBottomCardSizing,
+        expanded: Bool
+    ) -> CGFloat {
+        if dy > 0 { return dy }
+        if sizing == .expandable && !expanded && dy < 0 {
+            return max(-18, dy * 0.18)
+        }
+        return 0
+    }
+}
+
+/// Per-frame drag translation isolated in an `@Observable` reference object so
+/// 120 Hz tracking only updates the scrim opacity and card `.offset(y:)` leaf
+/// wrappers without re-evaluating `ClosedBottomCard.body` or its `ScrollView`.
+@MainActor
+@Observable
+final class ClosedCardMotion {
+    var dragOffset: CGFloat = 0
 }
 
 /// The app's one bar-clearing bottom sheet on Closed Duo (`pose == .closed`):
@@ -44,13 +103,12 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var expanded = false
-    @State private var dragOffset: CGFloat = 0
+    @State private var motion = ClosedCardMotion()
 
     var body: some View {
         GeometryReader { proxy in
             let maxHeight = max(240, proxy.size.height - Spacing.s12 - Spacing.s8)
             let mediumHeight = max(280, proxy.size.height * 0.52)
-            let scrimOpacity = 0.28 * max(0, 1 - Double(max(0, dragOffset) / 260))
 
             ZStack(alignment: .bottom) {
                 if item != nil {
@@ -58,11 +116,7 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
                     // sheet's sole "Close" control (matching native UIKit
                     // sheets, while `.accessibilityAction(.escape)` covers the
                     // scrub gesture). Fades in place, never slides.
-                    Color.black.opacity(scrimOpacity)
-                        .ignoresSafeArea()
-                        .contentShape(.rect)
-                        .onTapGesture { onClose() }
-                        .accessibilityHidden(true)
+                    ClosedCardScrim(motion: motion, onClose: onClose)
                         .transition(.opacity)
                         .zIndex(0)
                 }
@@ -74,34 +128,38 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
                     let dragEnabled = allowsDragDismiss(item)
                     let grabberOverlaid = overlayGrabber(item)
 
-                    cardBody(
-                        item: item,
-                        sizing: itemSizing,
-                        lightSurface: isLight,
-                        dragEnabled: dragEnabled,
-                        grabberOverlaid: grabberOverlaid,
-                        maxHeight: maxHeight,
-                        mediumHeight: mediumHeight
-                    )
-                    .environment(\.closedCardDrag, dragEnabled ? ClosedCardDrag(
-                        onChanged: { handleDragChanged($0, sizing: itemSizing) },
-                        onEnded: { dy, predicted in handleDragEnded(dy: dy, predicted: predicted, sizing: itemSizing) },
-                        onExpand: itemSizing == .expandable ? {
-                            if !expanded {
-                                withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) {
-                                    expanded = true
+                    ClosedCardDragTransform(motion: motion) {
+                        cardBody(
+                            item: item,
+                            sizing: itemSizing,
+                            lightSurface: isLight,
+                            dragEnabled: dragEnabled,
+                            grabberOverlaid: grabberOverlaid,
+                            maxHeight: maxHeight,
+                            mediumHeight: mediumHeight
+                        )
+                        .environment(\.closedCardDrag, dragEnabled ? ClosedCardDrag(
+                            onChanged: { handleDragChanged($0, sizing: itemSizing) },
+                            onEnded: { dy, predicted in handleDragEnded(dy: dy, predicted: predicted, sizing: itemSizing) },
+                            onExpand: itemSizing == .expandable ? {
+                                if !expanded {
+                                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) {
+                                        expanded = true
+                                    }
                                 }
-                            }
-                        } : nil
-                    ) : nil)
-                    .background { background(item, expanded) }
-                    .overlay {
-                        shape.strokeBorder(isLight ? Color.rkLine : .white.opacity(0.12), lineWidth: 0.5)
-                            .allowsHitTesting(false)
+                            } : nil
+                        ) : nil)
+                        .overlay {
+                            shape.strokeBorder(isLight ? Color.rkLine : .white.opacity(0.12), lineWidth: 0.5)
+                                .allowsHitTesting(false)
+                        }
+                        .clipShape(shape)
+                        .background {
+                            background(item, expanded)
+                                .clipShape(shape)
+                                .shadow(color: .black.opacity(0.36), radius: 24, y: 10)
+                        }
                     }
-                    .clipShape(shape)
-                    .shadow(color: .black.opacity(0.36), radius: 24, y: 10)
-                    .offset(y: max(0, dragOffset))
                     .padding(.leading, Spacing.s8)
                     .padding(.trailing, trailingPadding)
                     .padding(.bottom, Spacing.s8)
@@ -115,6 +173,7 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            .animation(reduceMotion ? .none : .snappy(duration: 0.28), value: item != nil)
         }
         // Extend to the physical bottom edge (matching native sheets and the
         // right vertical glass tab bar pill, 8 pt above the display bezel).
@@ -123,7 +182,7 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
         .onChange(of: item) { _, next in
             if next != nil {
                 expanded = false
-                dragOffset = 0
+                motion.dragOffset = 0
             }
         }
     }
@@ -181,7 +240,7 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
                 }
             }
             .frame(maxWidth: .infinity)
-            .frame(height: expanded ? maxHeight : mediumHeight)
+            .frame(height: expanded ? maxHeight : mediumHeight, alignment: .top)
         case .large:
             if grabberOverlaid {
                 ZStack(alignment: .top) {
@@ -227,7 +286,7 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
     }
 
     private func sheetDrag(for sizing: ClosedBottomCardSizing) -> some Gesture {
-        DragGesture(minimumDistance: 8)
+        DragGesture(minimumDistance: 8, coordinateSpace: .global)
             .onChanged { value in
                 handleDragChanged(value.translation.height, sizing: sizing)
             }
@@ -241,24 +300,82 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
     }
 
     private func handleDragChanged(_ dy: CGFloat, sizing: ClosedBottomCardSizing) {
-        if dy > 0 {
-            dragOffset = dy
-        } else if sizing == .expandable && !expanded && dy < -30 {
-            expanded = true
-        }
+        motion.dragOffset = ClosedCardDragMath.liveOffset(
+            dy: dy,
+            sizing: sizing,
+            expanded: expanded
+        )
     }
 
     private func handleDragEnded(dy: CGFloat, predicted: CGFloat, sizing: ClosedBottomCardSizing) {
-        if sizing == .expandable && expanded && (dy > 80 || predicted > 160) {
-            expanded = false
-            withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) { dragOffset = 0 }
-        } else if dy > 90 || predicted > 180 {
+        switch ClosedCardDragMath.outcome(
+            dy: dy,
+            predicted: predicted,
+            sizing: sizing,
+            expanded: expanded
+        ) {
+        case .dismiss:
             onClose()
-        } else if sizing == .expandable && !expanded && (dy < -50 || predicted < -120) {
-            expanded = true
-            withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) { dragOffset = 0 }
+        case .collapseToMedium:
+            withAnimation(reduceMotion ? .none : .snappy(duration: 0.28)) {
+                expanded = false
+                motion.dragOffset = 0
+            }
+        case .expandToLarge:
+            withAnimation(reduceMotion ? .none : .snappy(duration: 0.28)) {
+                expanded = true
+                motion.dragOffset = 0
+            }
+        case .snapBack:
+            withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
+                motion.dragOffset = 0
+            }
+        }
+    }
+}
+
+private struct ClosedCardScrim: View {
+    let motion: ClosedCardMotion
+    let onClose: () -> Void
+
+    var body: some View {
+        let scrimOpacity = 0.28 * max(0, 1 - Double(max(0, motion.dragOffset) / 260))
+        Color.black.opacity(scrimOpacity)
+            .ignoresSafeArea()
+            .contentShape(.rect)
+            .onTapGesture { onClose() }
+            .accessibilityHidden(true)
+    }
+}
+
+private struct ClosedCardDragTransform<Content: View>: View {
+    let motion: ClosedCardMotion
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        content()
+            .offset(y: motion.dragOffset)
+    }
+}
+
+extension View {
+    /// Attaches global-space swipe-to-dismiss/expand on a card header when hosted
+    /// inside `ClosedBottomCard` (`closedCardDrag != nil`). Global coordinate
+    /// space prevents the offset feedback jitter caused by `.local` drags.
+    @ViewBuilder
+    func closedCardHeaderDrag(_ drag: ClosedCardDrag?) -> some View {
+        if let drag {
+            simultaneousGesture(
+                DragGesture(minimumDistance: 8, coordinateSpace: .global)
+                    .onChanged { value in
+                        drag.onChanged(value.translation.height)
+                    }
+                    .onEnded { value in
+                        drag.onEnded(value.translation.height, value.predictedEndTranslation.height)
+                    }
+            )
         } else {
-            withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) { dragOffset = 0 }
+            self
         }
     }
 }

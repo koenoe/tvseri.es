@@ -628,8 +628,8 @@ struct HistoricalBugPropertyTests {
             contentsOf: appRoot.appending(path: "Shell/ShellView.swift"),
             encoding: .utf8
         )
-        #expect(shellText.contains(".ignoresSafeArea(search.isOpen ? .keyboard"), "ShellView TabView must ignore keyboard while search is open")
-        #expect(shellText.contains("guard !search.isOpen else { return }"), "ShellView.updateTabInsets must short-circuit while search is open")
+        #expect(shellText.contains(".ignoresSafeArea(.keyboard, edges: .bottom)"), "ShellView TabView must unconditionally ignore keyboard on bottom edge")
+        #expect(shellText.contains("guard !lockTabBarInsets else { return }"), "ShellView.updateTabInsets must short-circuit while Search or its keyboard dismiss is active")
 
         let searchOverlayText = try String(
             contentsOf: appRoot.appending(path: "Search/SearchOverlay.swift"),
@@ -752,6 +752,297 @@ struct HistoricalBugPropertyTests {
         host.view.frame = CGRect(x: 0, y: 0, width: 380, height: 620)
         host.view.layoutIfNeeded()
         #expect(!containsNavigationController(host), "In-card SettingsSheet must not host a UINavigationController")
+    }
+
+    @Test func thisWeekGhostMatchesLoadedTicketHeightAndSplashNeverCancelsHomeMe() throws {
+        let model = DemoServices.model(.signedIn)
+        let sampleItem = HomeMe.placeholderFull.thisWeek[0]
+        for width in [CGFloat(336), CGFloat(400)] {
+            let loadedHost = UIHostingController(
+                rootView: ScheduleTicketView(item: sampleItem)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: width)
+                    .environment(model)
+                    .environment(\.pose, width < 380 ? .closed : .wide)
+            )
+            let ghostHost = UIHostingController(
+                rootView: ScheduleTicketGhost()
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: width)
+            )
+            let loadedSize = loadedHost.sizeThatFits(in: CGSize(width: width, height: 400))
+            let ghostSize = ghostHost.sizeThatFits(in: CGSize(width: width, height: 400))
+            #expect(ghostSize.height >= 100, "ScheduleTicketGhost collapsed at width \(width): \(ghostSize.height)")
+            #expect(
+                abs(ghostSize.height - loadedSize.height) <= 4,
+                "Ticket ghost height \(ghostSize.height) diverged from loaded ticket \(loadedSize.height) at width \(width)"
+            )
+        }
+
+        for (pose, width) in [(Pose.closed, CGFloat(336)), (.wide, CGFloat(887))] {
+            let sectionHost = UIHostingController(
+                rootView: ThisWeekGhost(count: 2)
+                    .frame(width: width)
+                    .environment(\.pose, pose)
+            )
+            let measured = sectionHost.sizeThatFits(in: CGSize(width: width, height: 600))
+            #expect(measured.height >= 160, "ThisWeekGhost collapsed in \(pose): \(measured.height)")
+            #expect(measured.width <= width + 0.5, "ThisWeekGhost overflowed width \(width) in \(pose)")
+        }
+
+        let appRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appending(path: "App")
+
+        let pictureText = try String(contentsOf: appRoot.appending(path: "Kit/Picture.swift"), encoding: .utf8)
+        #expect(pictureText.contains("redactionReasons.contains(.placeholder)"), "Picture must avoid ArtPlaceholder under .placeholder redaction")
+
+        let splashText = nonCommentLines(
+            try String(contentsOf: appRoot.appending(path: "Shell/LaunchSplashOverlay.swift"), encoding: .utf8)
+        )
+        #expect(splashText.contains("waitUpTo("), "LaunchSplashOverlay must use non-cancelling waitUpTo")
+        #expect(!splashText.contains("raceWithTimeout("), "LaunchSplashOverlay must not cancel home/homeMe fetches on splash timeout")
+
+        let homeScreenText = try String(contentsOf: appRoot.appending(path: "Home/HomeScreen.swift"), encoding: .utf8)
+        #expect(homeScreenText.contains("ThisWeekGhost("), "HomeScreen must render ThisWeekGhost while personal rows load")
+    }
+
+    @Test func upNextGlassClosedRemoteSlideAndStatsGliderMatchSpec() throws {
+        let appRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appending(path: "App")
+
+        let upNextText = try String(contentsOf: appRoot.appending(path: "Kit/UpNextCardView.swift"), encoding: .utf8)
+        #expect(upNextText.contains(".glassEffect(.regular, in: shape)"))
+        #expect(!upNextText.contains(".ambient"))
+        #expect(!upNextText.contains(".blur("))
+
+        let closedCardText = try String(contentsOf: appRoot.appending(path: "Kit/ClosedBottomCard.swift"), encoding: .utf8)
+        #expect(closedCardText.contains("value: item != nil"))
+
+        let profileShellText = try String(contentsOf: appRoot.appending(path: "Profile/Shell/ProfileShellView.swift"), encoding: .utf8)
+        #expect(profileShellText.contains("asyncTransition:"))
+        #expect(!profileShellText.contains("frame == .zero ? .milliseconds(180)"))
+
+        let homeText = try String(contentsOf: appRoot.appending(path: "Home/HomeScreen.swift"), encoding: .utf8)
+        #expect(!homeText.contains("anchor == .zero ? .milliseconds(180)"))
+
+        let ganttText = try String(contentsOf: appRoot.appending(path: "Profile/Stats/ProfileStatsShowsGanttSection.swift"), encoding: .utf8)
+        #expect(ganttText.contains("StatsTimelineMath.visibleRows"))
+        #expect(ganttText.contains("overviewRows = prepared.phoneTopRows"))
+        #expect(ganttText.contains("rows: overviewRows"))
+    }
+
+    @Test func searchOverlayNeverJumpsOrReflowsBackgroundOnClosedDuo() throws {
+        let appRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appending(path: "App")
+
+        let windowLayoutText = nonCommentLines(
+            try String(contentsOf: appRoot.appending(path: "Kit/WindowLayout.swift"), encoding: .utf8)
+        )
+        #expect(windowLayoutText.contains(".ignoresSafeArea(.keyboard)"))
+        #expect(windowLayoutText.contains(".overlay {"))
+
+        let shellText = nonCommentLines(
+            try String(contentsOf: appRoot.appending(path: "Shell/ShellView.swift"), encoding: .utf8)
+        )
+        #expect(shellText.contains(".ignoresSafeArea(.keyboard, edges: .bottom)"))
+        #expect(!shellText.contains(".ignoresSafeArea(search.isOpen ? .keyboard"))
+        #expect(shellText.contains("FrozenHorizontalBarSafeArea("))
+        #expect(shellText.contains(".safeAreaInset(edge: .trailing"))
+        #expect(shellText.contains("UIResponder.keyboardDidHideNotification"))
+        #expect(shellText.contains("guard !lockTabBarInsets else { return }"))
+    }
+
+    @Test func draggableOverlaysUseGlobalCoordinateSpaceAndIsolateCardDragMotion() throws {
+        let appRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appending(path: "App")
+
+        let closedCardText = nonCommentLines(
+            try String(contentsOf: appRoot.appending(path: "Kit/ClosedBottomCard.swift"), encoding: .utf8)
+        )
+        #expect(closedCardText.contains("coordinateSpace: .global"))
+        #expect(!closedCardText.contains("@State private var dragOffset"))
+        #expect(closedCardText.contains("ClosedCardMotion"))
+        let clipRange = try #require(closedCardText.range(of: ".clipShape(shape)"))
+        let afterFirstClip = String(closedCardText[clipRange.upperBound...])
+        let paddingRange = try #require(afterFirstClip.range(of: ".padding(.leading, Spacing.s8)"))
+        let cardDecorationTail = String(afterFirstClip[..<paddingRange.lowerBound])
+        #expect(
+            cardDecorationTail.contains(".background {") && cardDecorationTail.contains(".shadow("),
+            "ClosedBottomCard must draw its drop shadow inside .background on a clipped solid shape, not on the live ScrollView"
+        )
+
+        for path in [
+            "Series/WatchHistorySheet.swift",
+            "Settings/SettingsSheet.swift",
+            "Episode/EpisodeSheet.swift",
+        ] {
+            let text = nonCommentLines(
+                try String(contentsOf: appRoot.appending(path: path), encoding: .utf8)
+            )
+            #expect(text.contains(".closedCardHeaderDrag("), "\(path) must use shared global-space .closedCardHeaderDrag")
+            #expect(!text.contains("DragGesture(minimumDistance: 8)"), "\(path) must not duplicate raw .local DragGesture")
+        }
+
+        let searchText = nonCommentLines(
+            try String(contentsOf: appRoot.appending(path: "Search/SearchOverlay.swift"), encoding: .utf8)
+        )
+        #expect(searchText.contains("DragGesture(minimumDistance: 12, coordinateSpace: .global)"))
+
+        let inspectorText = nonCommentLines(
+            try String(contentsOf: appRoot.appending(path: "Series/SeriesInspector.swift"), encoding: .utf8)
+        )
+        #expect(inspectorText.contains("DragGesture(minimumDistance: 16, coordinateSpace: .global)"))
+
+        let toastText = nonCommentLines(
+            try String(contentsOf: appRoot.appending(path: "Kit/Toast.swift"), encoding: .utf8)
+        )
+        #expect(toastText.contains("DragGesture(minimumDistance: 8, coordinateSpace: .global)"))
+
+        // Exhaustive detent + dismiss physics properties.
+        for sizing in [ClosedBottomCardSizing.fit, .expandable, .large] {
+            for expanded in [false, true] {
+                #expect(
+                    ClosedCardDragMath.outcome(dy: 250, predicted: 250, sizing: sizing, expanded: expanded) == .dismiss,
+                    "Decisive downward drag must dismiss \(sizing) expanded=\(expanded)"
+                )
+                #expect(
+                    ClosedCardDragMath.outcome(dy: 40, predicted: 450, sizing: sizing, expanded: expanded) == .dismiss,
+                    "Fast downward flick must dismiss \(sizing) expanded=\(expanded)"
+                )
+                #expect(
+                    ClosedCardDragMath.outcome(dy: 30, predicted: 40, sizing: sizing, expanded: expanded) == .snapBack,
+                    "Small downward drag must snap back for \(sizing) expanded=\(expanded)"
+                )
+                #expect(
+                    ClosedCardDragMath.liveOffset(dy: 42, sizing: sizing, expanded: expanded) == 42,
+                    "Downward liveOffset must track 1:1"
+                )
+            }
+        }
+
+        #expect(ClosedCardDragMath.outcome(dy: 100, predicted: 140, sizing: .expandable, expanded: true) == .collapseToMedium)
+        #expect(ClosedCardDragMath.outcome(dy: 100, predicted: 140, sizing: .expandable, expanded: false) == .dismiss)
+        #expect(ClosedCardDragMath.outcome(dy: 100, predicted: 140, sizing: .fit, expanded: false) == .dismiss)
+        #expect(ClosedCardDragMath.outcome(dy: 100, predicted: 140, sizing: .large, expanded: false) == .dismiss)
+        #expect(ClosedCardDragMath.outcome(dy: -60, predicted: -130, sizing: .expandable, expanded: false) == .expandToLarge)
+        #expect(ClosedCardDragMath.outcome(dy: -60, predicted: -130, sizing: .fit, expanded: false) == .snapBack)
+        #expect(ClosedCardDragMath.outcome(dy: -60, predicted: -130, sizing: .large, expanded: false) == .snapBack)
+
+        let rubber = ClosedCardDragMath.liveOffset(dy: -200, sizing: .expandable, expanded: false)
+        #expect(rubber >= -18 && rubber < 0)
+        #expect(ClosedCardDragMath.liveOffset(dy: -200, sizing: .expandable, expanded: true) == 0)
+        #expect(ClosedCardDragMath.liveOffset(dy: -200, sizing: .fit, expanded: false) == 0)
+        #expect(ClosedCardDragMath.liveOffset(dy: -200, sizing: .large, expanded: false) == 0)
+    }
+
+    @Test func calendarCompactHeaderAndSeasonSelectorMatchWeb() throws {
+        let appRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appending(path: "App")
+
+        let calendarCardText = nonCommentLines(
+            try String(contentsOf: appRoot.appending(path: "Profile/Calendar/ProfileCalendarMonthCard.swift"), encoding: .utf8)
+        )
+        #expect(
+            calendarCardText.contains("if kitWide && !month.summary.isEmpty"),
+            "Calendar month summary must only appear visually on Open Wide (hidden on compact/Closed Duo like web max-md:sr-only)"
+        )
+        #expect(
+            calendarCardText.contains("month.summary") && calendarCardText.contains(".accessibilityLabel("),
+            "Calendar month header must keep month.summary in its VoiceOver accessibility label"
+        )
+
+        let seasonPanelText = nonCommentLines(
+            try String(contentsOf: appRoot.appending(path: "Series/SeasonPanel.swift"), encoding: .utf8)
+        )
+        #expect(
+            seasonPanelText.contains("if let nextUp = page.me?.nextUp {"),
+            "SeasonPanel must always render the Continue/Start row when nextUp exists"
+        )
+        #expect(
+            !seasonPanelText.contains("nextUp.seasonNumber != selected"),
+            "SeasonPanel must show Continue/Start even when nextUp's season is already selected"
+        )
+        #expect(
+            !seasonPanelText.contains("Image(systemName: \"checkmark\")"),
+            "SeasonOptionRow must match web and not render a checkmark on selected seasons"
+        )
+        #expect(seasonPanelText.contains("isSelected ? .semibold : .medium"))
+        #expect(seasonPanelText.contains(".background(isSelected ? .white.opacity(0.1) : .clear"))
+        #expect(seasonPanelText.contains(".accessibilityAddTraits(isSelected ? .isSelected : [])"))
+    }
+
+    @Test func calendarDayClosedCardNeverClipsHeaderOrTruncatesWaitingTag() throws {
+        let appRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appending(path: "App")
+
+        let closedCardText = nonCommentLines(
+            try String(contentsOf: appRoot.appending(path: "Kit/ClosedBottomCard.swift"), encoding: .utf8)
+        )
+        #expect(closedCardText.contains(".frame(height: expanded ? maxHeight : mediumHeight, alignment: .top)"))
+
+        let overlayHostText = nonCommentLines(
+            try String(contentsOf: appRoot.appending(path: "Profile/Shell/ProfileOverlayHost.swift"), encoding: .utf8)
+        )
+        let dayRange = try #require(overlayHostText.range(of: "private var closedCalendarDayOverlay"))
+        let afterDay = String(overlayHostText[dayRange.upperBound...])
+        let wideRange = try #require(afterDay.range(of: "private var wideCalendarDayOverlay"))
+        let daySection = String(afterDay[..<wideRange.lowerBound])
+        #expect(daySection.contains("sizing: { _ in .fit }"))
+        #expect(daySection.contains("maxScrollHeight:"))
+
+        let ticketText = nonCommentLines(
+            try String(contentsOf: appRoot.appending(path: "Kit/ScheduleTicketView.swift"), encoding: .utf8)
+        )
+        #expect(ticketText.contains("pose != .closed && !compactLayout"))
+        #expect(!ticketText.contains("compactLayout || pose != .closed"))
+
+        let model = DemoServices.model(.signedIn)
+        let decoder = JSONDecoder()
+        let baseCalendar = try decoder.decode(ProfileCalendar.self, from: Data(DemoProfileData.calendarOwner.utf8))
+        let baseDay = try #require(baseCalendar.days.first { !$0.tickets.isEmpty })
+        let baseTicket = try #require(baseDay.tickets.first)
+
+        for count in [3, 8] {
+            var day = baseDay
+            day.tickets = (0..<count).map { index in
+                var copy = baseTicket
+                copy.seriesId = baseTicket.seriesId + index
+                copy.episode = baseTicket.episode + index
+                return copy
+            }
+            var calendar = baseCalendar
+            calendar.days = [day] + Array(baseCalendar.days.dropFirst())
+
+            let host = UIHostingController(
+                rootView: ProfileCalendarDayContent(
+                    calendar: calendar,
+                    selectedDate: .constant(day.date),
+                    showHeader: false,
+                    asSheet: false,
+                    maxScrollHeight: 480,
+                    onNavigate: {},
+                    onDismiss: {}
+                )
+                .frame(width: 334)
+                .environment(model)
+                .environment(\.pose, .closed)
+            )
+            let measured = host.sizeThatFits(in: CGSize(width: 334, height: 600))
+            #expect(measured.height >= 180, "Calendar Day content collapsed with \(count) tickets: \(measured.height)")
+            #expect(measured.height <= 480.5, "Calendar Day content overflowed maxScrollHeight with \(count) tickets: \(measured.height)")
+        }
     }
 
     private func containsNavigationController(_ controller: UIViewController) -> Bool {
@@ -1073,6 +1364,110 @@ extension WindowSuites {
             #expect(minLitX < Int(16) * scale, "Expected meta text to start on leading edge, got minLitX=\(minLitX)")
             #expect(centroidFraction < 0.45, "Single-fact label should align leading, got centroid \(centroidFraction)")
             #expect(maxFraction < 0.65, "Single-fact label must not push to trailing edge, got max \(maxFraction)")
+        }
+
+        @Test func closedDuoTabContentAndWindowLayoutStayFixedWhenKeyboardHidesBar() async throws {
+            let pose = SnapshotWindow.closed
+            let normalMetrics = try await measureFrozenBarAndKeyboardMetrics(
+                pose: pose,
+                simulatedBarInset: 84,
+                freezeActive: false,
+                trailingBarInset: 84
+            )
+            let keyboardHiddenBarMetrics = try await measureFrozenBarAndKeyboardMetrics(
+                pose: pose,
+                simulatedBarInset: 0,
+                freezeActive: true,
+                trailingBarInset: 84
+            )
+
+            #expect(abs(normalMetrics.safeContentWidth - 382) <= 0.5, "Baseline safe width \(normalMetrics.safeContentWidth) != 382")
+            #expect(
+                abs(keyboardHiddenBarMetrics.safeContentWidth - normalMetrics.safeContentWidth) <= 0.5,
+                "Safe content width jumped from \(normalMetrics.safeContentWidth) to \(keyboardHiddenBarMetrics.safeContentWidth)"
+            )
+            #expect(
+                abs(normalMetrics.fullBleedWidth - pose.size.width) <= 0.5,
+                "Baseline full-bleed width \(normalMetrics.fullBleedWidth) != \(pose.size.width)"
+            )
+            #expect(
+                abs(keyboardHiddenBarMetrics.fullBleedWidth - pose.size.width) <= 0.5,
+                "Full-bleed width \(keyboardHiddenBarMetrics.fullBleedWidth) != \(pose.size.width)"
+            )
+            #expect(
+                abs(keyboardHiddenBarMetrics.safeTrailingInset - 84) <= 0.5,
+                "Frozen safe trailing inset dropped to \(keyboardHiddenBarMetrics.safeTrailingInset)"
+            )
+            #expect(
+                abs(keyboardHiddenBarMetrics.safeContentHeight - normalMetrics.safeContentHeight) <= 0.5,
+                "Content height changed from \(normalMetrics.safeContentHeight) to \(keyboardHiddenBarMetrics.safeContentHeight)"
+            )
+        }
+
+        private struct FrozenBarMetrics {
+            var safeContentWidth: CGFloat = 0
+            var safeTrailingInset: CGFloat = 0
+            var fullBleedWidth: CGFloat = 0
+            var safeContentHeight: CGFloat = 0
+        }
+
+        private func measureFrozenBarAndKeyboardMetrics(
+            pose: SnapshotWindow.Pose,
+            simulatedBarInset: CGFloat,
+            freezeActive: Bool,
+            trailingBarInset: CGFloat
+        ) async throws -> FrozenBarMetrics {
+            guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else {
+                throw SnapshotWindow.SnapshotError.noScene
+            }
+
+            var metrics = FrozenBarMetrics()
+            let probe = VStack(spacing: 0) {
+                Color.clear
+                    .frame(height: 20)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: {
+                        metrics.safeContentWidth = $0
+                    }
+                Color.clear
+                    .frame(height: 20)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: {
+                        metrics.fullBleedWidth = $0
+                    }
+                    .ignoresSafeArea(.container, edges: .horizontal)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.trailing } action: {
+                metrics.safeTrailingInset = $0
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+                metrics.safeContentHeight = $0
+            }
+            .modifier(
+                FrozenHorizontalBarSafeArea(
+                    active: freezeActive,
+                    leading: 0,
+                    trailing: trailingBarInset
+                )
+            )
+            .safeAreaInset(edge: .trailing, spacing: 0) {
+                Color.clear
+                    .frame(width: simulatedBarInset)
+                    .allowsHitTesting(false)
+            }
+            .windowLayout()
+
+            let controller = UIHostingController(rootView: probe)
+            controller.safeAreaRegions = []
+
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(origin: .zero, size: pose.size)
+            window.rootViewController = controller
+            window.makeKeyAndVisible()
+            defer { window.isHidden = true }
+
+            window.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(100))
+            return metrics
         }
 
         private func whiteCardBounds(in image: UIImage) -> CGRect? {

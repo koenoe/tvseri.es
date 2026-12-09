@@ -15,18 +15,23 @@ struct ProfileShellView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var toast = ToastCenter()
-    @State private var presentation = DuoPresentationCoordinator<ProfileOverlay> { target, pose, wide in
-        switch target {
-        case .remote, .history, .calendarDay:
-            switch pose {
-            case .tall: .sheet
-            case .closed: .card
-            case .wide: wide ? .panel : .card
+    @State private var presentation = DuoPresentationCoordinator<ProfileOverlay>(
+        surface: { target, pose, wide in
+            switch target {
+            case .remote, .history, .calendarDay:
+                switch pose {
+                case .tall: .sheet
+                case .closed: .card
+                case .wide: wide ? .panel : .card
+                }
+            case .social, .libraryStatus, .historyCameFrom, .historyJump, .statsYears:
+                pose == .closed ? .card : .sheet
             }
-        case .social, .libraryStatus, .historyCameFrom, .historyJump, .statsYears:
-            pose == .closed ? .card : .sheet
+        },
+        asyncTransition: { updates in
+            withAnimation(.snappy(duration: 0.25), updates)
         }
-    }
+    )
 
     var body: some View {
         let subpage = section != .overview
@@ -115,6 +120,9 @@ struct ProfileShellView: View {
                 },
                 onOpenRemote: { seriesID, title, poster, backdrop, color, frame in
                     openRemote(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color, frame: frame)
+                },
+                onOpenRemoteFromMenu: { seriesID, title, poster, backdrop, color in
+                    openRemote(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color, frame: .zero, fromContextMenu: true)
                 },
                 onOpenHistory: { seriesID, title, poster, backdrop, color in
                     openHistory(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color)
@@ -232,7 +240,8 @@ struct ProfileShellView: View {
         poster: String,
         backdrop: String,
         color: String,
-        frame: CGRect
+        frame: CGRect,
+        fromContextMenu: Bool = false
     ) {
         let page = SeriesPage(id: seriesID, region: session.region, model: model)
         let placeholder = placeholderSeries(id: seriesID, title: title, poster: poster, backdrop: backdrop, color: color)
@@ -245,7 +254,7 @@ struct ProfileShellView: View {
         )
         Task { await page.load() }
         withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
-            presentation.open(.remote(target), after: frame == .zero ? .milliseconds(180) : .zero)
+            presentation.open(.remote(target), after: fromContextMenu ? .milliseconds(180) : .zero)
         }
     }
 

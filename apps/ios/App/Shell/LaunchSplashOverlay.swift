@@ -210,27 +210,24 @@ struct LaunchSplashOverlay: View {
         var home = model.stored(.home)
         var me = model.phase == .signedIn ? model.homeViewer.resolvedHomeMe(model: model) : nil
 
-        if home == nil {
+        let needsHome = home == nil
+        let needsMe = model.phase == .signedIn && me == nil
+        if needsHome || needsMe {
             let budget = clock.now.duration(to: deadline)
             if budget > .zero {
-                await raceWithTimeout(budget) {
-                    _ = try? await model.load(.home)
-                    if model.phase == .signedIn {
-                        await model.homeViewer.load(model: model)
-                    }
+                await waitUpTo(budget) {
+                    async let homeFetch: Void = {
+                        if needsHome { _ = try? await model.load(.home) }
+                    }()
+                    async let meFetch: Void = {
+                        if needsMe { await model.homeViewer.load(model: model) }
+                    }()
+                    _ = await (homeFetch, meFetch)
                 }
                 home = model.stored(.home)
                 if model.phase == .signedIn {
                     me = model.homeViewer.resolvedHomeMe(model: model)
                 }
-            }
-        } else if model.phase == .signedIn, me == nil {
-            let budget = clock.now.duration(to: deadline)
-            if budget > .zero {
-                await raceWithTimeout(budget) {
-                    await model.homeViewer.load(model: model)
-                }
-                me = model.homeViewer.resolvedHomeMe(model: model)
             }
         }
 
@@ -249,16 +246,25 @@ struct LaunchSplashOverlay: View {
         }
     }
 
-    private func raceWithTimeout(_ budget: Duration, work: @escaping @MainActor () async -> Void) async {
-        let task = Task { @MainActor in
-            await work()
+    @MainActor
+    private func waitUpTo(_ budget: Duration, work: @escaping @MainActor () async -> Void) async {
+        await withCheckedContinuation { continuation in
+            var resumed = false
+            let resumeOnce: @MainActor () -> Void = {
+                guard !resumed else { return }
+                resumed = true
+                continuation.resume()
+            }
+            let timer = Task { @MainActor in
+                try? await Task.sleep(for: budget)
+                resumeOnce()
+            }
+            Task { @MainActor in
+                await work()
+                timer.cancel()
+                resumeOnce()
+            }
         }
-        let timeout = Task {
-            try? await Task.sleep(for: budget)
-            task.cancel()
-        }
-        await task.value
-        timeout.cancel()
     }
 }
 

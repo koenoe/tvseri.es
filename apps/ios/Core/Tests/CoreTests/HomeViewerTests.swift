@@ -1,5 +1,6 @@
 import Core
 import Foundation
+import Synchronization
 import Testing
 
 @MainActor
@@ -417,5 +418,48 @@ struct HomeViewerTests {
         #expect(relaunchedModel.homeViewer.watchlistIds == [76331])
         #expect(relaunchedModel.homeViewer.hiddenIds == [136315, 76331])
         #expect(!relaunchedModel.homeViewer.loadedOnce)
+    }
+
+    @Test func cancelledConcurrentCallerNeverDropsLiveHomeMeLoad() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let gate = ManualGate()
+        let requestCount = Mutex(0)
+        let body = sampleHomeMeJSON(hiddenIds: [136315, 76331], watchlistIds: [76331], watchedIds: [136315])
+
+        await h.server.onAPIPath { path in
+            if path == "/api/app/home/me" {
+                requestCount.withLock { $0 += 1 }
+                await gate.wait()
+            }
+        }
+        await h.server.answerAPI { request in
+            if request.url?.path() == "/api/app/home/me" {
+                return (200, [:], body)
+            }
+            return (404, [:], Data())
+        }
+
+        let model = h.model()
+        let homeTask = Task {
+            await model.homeViewer.load(model: model, region: "GB")
+        }
+        let splashTask = Task {
+            await model.homeViewer.load(model: model, region: "GB")
+        }
+
+        await gate.waitUntilEntered()
+        // Simulate splash deadline elapsing (timeout stops awaiting) without losing Home's load.
+        splashTask.cancel()
+        await splashTask.value
+
+        await gate.release()
+        await homeTask.value
+
+        #expect(model.homeViewer.homeMe != nil)
+        #expect(model.homeViewer.loadedOnce)
+        #expect(!model.homeViewer.personalFailed)
+        #expect(model.homeViewer.watchedIds == [136315])
+        #expect(requestCount.withLock { $0 } == 1)
     }
 }

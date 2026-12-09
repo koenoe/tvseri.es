@@ -181,7 +181,7 @@ struct ProfileCalendarMonthCard: View {
                     }
                     .lineLimit(1)
 
-                    if !month.summary.isEmpty {
+                    if kitWide && !month.summary.isEmpty {
                         Text(month.summary)
                             .kitFont(.meta)
                             .monospacedDigit()
@@ -190,6 +190,8 @@ struct ProfileCalendarMonthCard: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(month.summary.isEmpty || kitWide ? "\(month.label) \(month.year)" : "\(month.label) \(month.year), \(month.summary)")
                 .id(month.key)
                 .transition(slideTransition)
             }

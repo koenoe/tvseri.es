@@ -255,15 +255,7 @@ struct WatchHistorySheet: View {
         .padding(.top, closedCardDrag != nil ? Spacing.s20 : Spacing.s12)
         .padding(.bottom, Spacing.s4)
         .contentShape(.rect)
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 8)
-                .onChanged { value in
-                    closedCardDrag?.onChanged(value.translation.height)
-                }
-                .onEnded { value in
-                    closedCardDrag?.onEnded(value.translation.height, value.predictedEndTranslation.height)
-                }
-        )
+        .closedCardHeaderDrag(closedCardDrag)
     }
 
     private var horizontalPadding: CGFloat {

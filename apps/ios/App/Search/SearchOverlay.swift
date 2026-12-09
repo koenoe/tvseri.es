@@ -333,7 +333,7 @@ struct SearchOverlay: View {
     }
 
     private var dismissDrag: some Gesture {
-        DragGesture(minimumDistance: 12)
+        DragGesture(minimumDistance: 12, coordinateSpace: .global)
             .onChanged { value in
                 guard value.translation.height > 0 else { return }
                 dragOffset = value.translation.height

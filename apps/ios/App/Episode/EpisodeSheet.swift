@@ -121,15 +121,7 @@ struct EpisodeSheet: View {
         .padding(.top, closedCardDrag != nil ? Spacing.s20 : Spacing.s16)
         .padding(.bottom, Spacing.s8)
         .contentShape(.rect)
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 8)
-                .onChanged { value in
-                    closedCardDrag?.onChanged(value.translation.height)
-                }
-                .onEnded { value in
-                    closedCardDrag?.onEnded(value.translation.height, value.predictedEndTranslation.height)
-                }
-        )
+        .closedCardHeaderDrag(closedCardDrag)
     }
 
     private var current: Episode.Ref { ref ?? start }

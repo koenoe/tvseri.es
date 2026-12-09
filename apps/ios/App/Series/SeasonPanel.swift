@@ -79,7 +79,7 @@ struct SeasonPanelBody: View {
 
     var body: some View {
         let content = VStack(alignment: .leading, spacing: Spacing.s12) {
-            if let nextUp = page.me?.nextUp, nextUp.seasonNumber != selected {
+            if let nextUp = page.me?.nextUp {
                 continuePill(nextUp)
             }
             if hasSearch {
@@ -161,7 +161,7 @@ struct SeasonPanelBody: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 GlyphIcon(systemName: "chevron.right", size: 13, textStyle: .subheadline, weight: .semibold)
-                    .foregroundStyle(Color.cyan)
+                    .foregroundStyle(.white.opacity(0.6))
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, Spacing.s12)
@@ -239,7 +239,7 @@ private struct SeasonOptionRow: View {
                 HStack(alignment: .center, spacing: Spacing.s12) {
                     VStack(alignment: .leading, spacing: Spacing.s2) {
                         Text(option.name)
-                            .kitFont(.bodySm, weight: .semibold)
+                            .kitFont(.bodySm, weight: isSelected ? .semibold : .medium)
                             .foregroundStyle(.white)
                             .lineLimit(1)
                         if !option.sub.isEmpty {
@@ -265,12 +265,6 @@ private struct SeasonOptionRow: View {
                                 .monospacedDigit()
                                 .foregroundStyle(isPink ? Color.pinkLight : .white.opacity(0.75))
                                 .lineLimit(1)
-                        }
-                        if isSelected {
-                            Image(systemName: "checkmark")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(.white)
-                                .accessibilityHidden(true)
                         }
                     }
                 }

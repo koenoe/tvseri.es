@@ -21,6 +21,7 @@ struct ContinueWatchingSection: View {
     let continueWatching: HomeMe.ContinueWatching?
     var onOpenYou: (YouSection) -> Void = { _ in }
     var onOpenRemote: (HomeMe.ContinueItem, CGRect) -> Void = { _, _ in }
+    var onOpenRemoteFromMenu: ((HomeMe.ContinueItem) -> Void)? = nil
     var onOpenHistory: (HomeMe.ContinueItem) -> Void = { _ in }
 
     @Environment(\.pose) private var pose
@@ -153,6 +154,7 @@ struct ContinueWatchingSection: View {
                         item: head,
                         stretchToRow: true,
                         onOpenRemote: onOpenRemote,
+                        onOpenRemoteFromMenu: onOpenRemoteFromMenu,
                         onOpenHistory: onOpenHistory
                     )
                         .frame(width: leadingPane)
@@ -166,6 +168,7 @@ struct ContinueWatchingSection: View {
                     UpNextCardView(
                         item: head,
                         onOpenRemote: onOpenRemote,
+                        onOpenRemoteFromMenu: onOpenRemoteFromMenu,
                         onOpenHistory: onOpenHistory
                     )
                     if !rest.isEmpty {
@@ -335,7 +338,13 @@ struct ContinueWatchingSection: View {
                     title: item.title,
                     nextCode: item.code,
                     nextTitle: item.episodeTitle,
-                    onOpenRemote: { onOpenRemote(item, .zero) },
+                    onOpenRemote: {
+                        if let onOpenRemoteFromMenu {
+                            onOpenRemoteFromMenu(item)
+                        } else {
+                            onOpenRemote(item, .zero)
+                        }
+                    },
                     onOpenHistory: { onOpenHistory(item) }
                 ),
                 in: RoundedRectangle(cornerRadius: 8)

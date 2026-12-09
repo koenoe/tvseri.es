@@ -20,6 +20,11 @@ struct ProfileStatsShowsGanttSection: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private nonisolated struct ScrollMetrics: Equatable {
+        let offsetX: CGFloat
+        let contentWidth: CGFloat
+    }
+
     @State private var sortMode = SortMode.order
     @State private var expandedAll = false
     @State private var selectedQuarter = 0
@@ -27,6 +32,7 @@ struct ProfileStatsShowsGanttSection: View {
     @State private var scrollOffsetX: CGFloat = 0
     @State private var scrollPosition = ScrollPosition(edge: .leading)
     @State private var hasInitializedScroll = false
+    @State private var scrollContentReady = false
     @State private var syncingQuarterFromScroll = false
     @State private var targetQuarter: Int? = nil
     @State private var prepared: TimelinePreparedData?
@@ -35,9 +41,10 @@ struct ProfileStatsShowsGanttSection: View {
 
     var body: some View {
         let resolved = resolvedPreparedData
-        let sorted = resolved.sorted
         let initialCap = kitWide ? StatsTimelineMath.wideRowLimit : StatsTimelineMath.phoneRowLimit
-        let visible = expandedAll ? sorted : Array(sorted.prefix(initialCap))
+        let visible = expandedAll
+            ? resolved.allSorted
+            : (kitWide ? resolved.wideTopRows : resolved.phoneTopRows)
         let shape = RoundedRectangle(cornerRadius: 16)
 
         VStack(alignment: .leading, spacing: Spacing.s16) {
@@ -80,8 +87,8 @@ struct ProfileStatsShowsGanttSection: View {
             .padding(.vertical, 14)
             .background(.black.opacity(0.22), in: shape)
 
-            if sorted.count > initialCap {
-                DashedFoldPill(totalCount: sorted.count, expanded: $expandedAll)
+            if resolved.allSorted.count > initialCap {
+                DashedFoldPill(totalCount: resolved.allSorted.count, expanded: $expandedAll)
             }
         }
         .onAppear {
@@ -136,7 +143,7 @@ struct ProfileStatsShowsGanttSection: View {
         let trackWidth = CGFloat(StatsTimelineMath.phoneTrackWidth)
         let effectiveViewport = max(1, viewportWidth)
         let maxScroll = max(0, trackWidth - effectiveViewport)
-        let overviewRows = Array(prepared.sorted.prefix(StatsTimelineMath.phoneRowLimit))
+        let overviewRows = prepared.phoneTopRows
         let startsPx = prepared.startsPx
         let rowHeight: CGFloat = typeSize.isAccessibilitySize ? 68 : 56
 
@@ -202,10 +209,15 @@ struct ProfileStatsShowsGanttSection: View {
                 targetQuarter = nil
             }
         }
-        .onScrollGeometryChange(for: CGFloat.self) { geometry in
-            geometry.contentOffset.x
-        } action: { _, rawX in
-            let clamped = max(0, min(maxScroll, rawX))
+        .onScrollGeometryChange(for: ScrollMetrics.self) { geometry in
+            ScrollMetrics(offsetX: geometry.contentOffset.x, contentWidth: geometry.contentSize.width)
+        } action: { _, metrics in
+            if !scrollContentReady && metrics.contentWidth >= trackWidth - 1 {
+                scrollContentReady = true
+                initializePhoneQuarterIfReady()
+            }
+            guard hasInitializedScroll else { return }
+            let clamped = max(0, min(maxScroll, metrics.offsetX))
             guard abs(scrollOffsetX - clamped) > 0.5 else { return }
             scrollOffsetX = clamped
             if let target = targetQuarter {
@@ -285,7 +297,7 @@ struct ProfileStatsShowsGanttSection: View {
 
                 ForEach(visible) { row in
                     let startWeek = max(0, min(StatsTimelineMath.weeksCount - 1, row.firstWeek))
-                    let endWeek = max(startWeek, min(StatsTimelineMath.weeksCount - 1, row.lastWeek)) + 1
+                    let endWeek = max(startWeek + 1, min(StatsTimelineMath.weeksCount, row.lastWeek))
                     let offLeft = fromWeek >= Double(endWeek)
                     let offRight = toWeek <= Double(startWeek)
                     let spanText = spanTextBySeriesID[row.seriesId] ?? ""
@@ -455,7 +467,7 @@ struct ProfileStatsShowsGanttSection: View {
     }
 
     private func initializePhoneQuarterIfReady() {
-        guard !kitWide, !hasInitializedScroll, viewportWidth > 0 else { return }
+        guard !kitWide, !hasInitializedScroll, viewportWidth > 0, scrollContentReady else { return }
         hasInitializedScroll = true
         let resolved = resolvedPreparedData
         let trackWidth = CGFloat(StatsTimelineMath.phoneTrackWidth)
@@ -467,6 +479,7 @@ struct ProfileStatsShowsGanttSection: View {
             currentWeekIndex: currentWeekIndex
         )
         let startX = CGFloat(min(startsPx[opening], Double(maxScroll)))
+        targetQuarter = opening
         syncingQuarterFromScroll = true
         selectedQuarter = opening
         syncingQuarterFromScroll = false
@@ -492,7 +505,9 @@ private nonisolated struct TimelinePreparedData: Equatable, Sendable {
     let shows: ProfileStats.Shows
     let year: Int
     let sortMode: ProfileStatsShowsGanttSection.SortMode
-    let sorted: [ProfileStats.ShowRow]
+    let allSorted: [ProfileStats.ShowRow]
+    let phoneTopRows: [ProfileStats.ShowRow]
+    let wideTopRows: [ProfileStats.ShowRow]
     let monthTicks: [StatsTimelineMath.MonthTick]
     let startsPx: [Double]
     let spanTextBySeriesID: [Int: String]
@@ -505,12 +520,22 @@ private nonisolated struct TimelinePreparedData: Equatable, Sendable {
         self.shows = shows
         self.year = year
         self.sortMode = sortMode
-        self.sorted = switch sortMode {
-        case .order:
-            shows.items.sorted { $0.orderIndex < $1.orderIndex }
-        case .hours:
-            shows.items.sorted { $0.totalMinutes > $1.totalMinutes }
-        }
+        let sortByHours = sortMode == .hours
+        self.allSorted = StatsTimelineMath.visibleRows(
+            from: shows.items,
+            sortByHours: sortByHours,
+            cap: nil
+        )
+        self.phoneTopRows = StatsTimelineMath.visibleRows(
+            from: shows.items,
+            sortByHours: sortByHours,
+            cap: StatsTimelineMath.phoneRowLimit
+        )
+        self.wideTopRows = StatsTimelineMath.visibleRows(
+            from: shows.items,
+            sortByHours: sortByHours,
+            cap: StatsTimelineMath.wideRowLimit
+        )
         let ticks = StatsTimelineMath.monthStarts(year: year)
         self.monthTicks = ticks
         self.startsPx = [0, 3, 6, 9].map { monthIndex in
@@ -640,7 +665,7 @@ private nonisolated struct GanttTrackCanvas: View, Equatable {
             let width = size.width
             let weekWidth = width / CGFloat(StatsTimelineMath.weeksCount)
             let first = max(0, min(StatsTimelineMath.weeksCount - 1, row.firstWeek))
-            let last = max(first, min(StatsTimelineMath.weeksCount - 1, row.lastWeek)) + 1
+            let last = max(first + 1, min(StatsTimelineMath.weeksCount, row.lastWeek))
             let spanX = CGFloat(first) * weekWidth
             let spanW = max(weekWidth, CGFloat(last - first) * weekWidth)
             let barY = (size.height - barHeight) / 2

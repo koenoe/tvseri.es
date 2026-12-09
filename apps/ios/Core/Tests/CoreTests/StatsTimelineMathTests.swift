@@ -64,8 +64,69 @@ struct StatsTimelineMathTests {
         let mid = StatsTimelineMath.scrollForWindow(left: 80, overviewWidth: 320, maxScroll: maxScroll)
         #expect(abs(mid - StatsTimelineMath.phoneTrackWidth * 0.25) < 0.01)
 
-        #expect(StatsTimelineMath.monthSpan(firstWeek: 8, lastWeek: 11, year: 2026) == "Feb – Mar")
-        #expect(StatsTimelineMath.monthSpan(firstWeek: 10, lastWeek: 11, year: 2026) == "Mar")
+        #expect(StatsTimelineMath.monthSpan(firstWeek: 8, lastWeek: 12, year: 2026) == "Feb – Mar")
+        #expect(StatsTimelineMath.monthSpan(firstWeek: 10, lastWeek: 12, year: 2026) == "Mar")
         #expect(StatsTimelineMath.monthsInView(fromWeek: 0, toWeek: 13, year: 2026) == "January to March")
+    }
+
+    @Test func visibleRowsSelectsTopByHoursAcrossFullYearBeforeWatchedOrder() throws {
+        var jsonItems: [String] = []
+        // 16 early Q1 shows with low hours (orderIndex 0..<16)
+        for index in 0..<16 {
+            jsonItems.append("""
+            {
+              "activeWeeks": [0, 1],
+              "backdropColor": "",
+              "episodeCount": 2,
+              "firstWeek": 0,
+              "lastWeek": 2,
+              "orderIndex": \(index),
+              "poster": "",
+              "runtimeText": "2h",
+              "seriesId": \(100 + index),
+              "slug": "q1-\(index)",
+              "status": "finished",
+              "title": "Q1 Show \(index)",
+              "totalMinutes": \(60 + index)
+            }
+            """)
+        }
+        // 4 late Q4 shows with high hours (orderIndex 16..<20)
+        for offset in 0..<4 {
+            let orderIndex = 16 + offset
+            jsonItems.append("""
+            {
+              "activeWeeks": [40, 50],
+              "backdropColor": "",
+              "episodeCount": 20,
+              "firstWeek": 40,
+              "lastWeek": 51,
+              "orderIndex": \(orderIndex),
+              "poster": "",
+              "runtimeText": "20h",
+              "seriesId": \(200 + offset),
+              "slug": "q4-\(offset)",
+              "status": "still-watching",
+              "title": "Q4 Hit \(offset)",
+              "totalMinutes": \(1000 + offset * 100)
+            }
+            """)
+        }
+
+        let payload = "[\(jsonItems.joined(separator: ","))]"
+        let rows = try JSONDecoder().decode([ProfileStats.ShowRow].self, from: Data(payload.utf8))
+
+        let orderCap16 = StatsTimelineMath.visibleRows(from: rows, sortByHours: false, cap: 16)
+        #expect(orderCap16.count == 16)
+        // Includes ALL 4 Q4 hits spanning into week 50 despite late orderIndex, ordered by orderIndex.
+        for offset in 0..<4 {
+            #expect(orderCap16.contains { $0.seriesId == 200 + offset })
+        }
+        #expect(orderCap16.map(\.orderIndex) == orderCap16.map(\.orderIndex).sorted())
+        #expect(orderCap16.contains { $0.lastWeek == 51 })
+
+        let hoursCap16 = StatsTimelineMath.visibleRows(from: rows, sortByHours: true, cap: 16)
+        #expect(hoursCap16.count == 16)
+        #expect(hoursCap16.prefix(4).map(\.seriesId) == [203, 202, 201, 200])
     }
 }

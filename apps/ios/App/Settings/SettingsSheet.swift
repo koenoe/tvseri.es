@@ -116,11 +116,7 @@ struct SettingsSheet: View {
         .frame(height: 60)
         .padding(.horizontal, Spacing.s16)
         .contentShape(.rect)
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 8)
-                .onChanged { closedCardDrag?.onChanged($0.translation.height) }
-                .onEnded { closedCardDrag?.onEnded($0.translation.height, $0.predictedEndTranslation.height) }
-        )
+        .closedCardHeaderDrag(closedCardDrag)
     }
 
     private var cardTitle: Text {

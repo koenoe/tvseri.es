@@ -20,6 +20,8 @@ struct TicketStub: View {
     var isThisWeek = false
     var isPast = false
 
+    @Environment(\.redactionReasons) private var redactionReasons
+
     init(countdown: RelativeDate.Countdown?, finale: Bool = false) {
         self.countdown = countdown
         self.kind = finale ? .finale : .premiere
@@ -35,18 +37,30 @@ struct TicketStub: View {
     }
 
     var body: some View {
+        let isPlaceholder = redactionReasons.contains(.placeholder)
         let accent: Color = switch kind {
         case .premiere: .pinkLight
         case .finale: .cyan
         case .episode: .white
         }
-        let fill: Color = switch kind {
-        case .premiere: Color.pink.opacity(0.07)
-        case .finale: Color.cyan.opacity(0.05)
-        case .episode: .clear
+        let fill: Color = if isPlaceholder {
+            .clear
+        } else {
+            switch kind {
+            case .premiere: Color.pink.opacity(0.07)
+            case .finale: Color.cyan.opacity(0.05)
+            case .episode: .clear
+            }
         }
         VStack(spacing: Spacing.s4) {
-            if isThisWeek && isPast {
+            if isPlaceholder {
+                Capsule()
+                    .fill(.white.opacity(0.08))
+                    .frame(width: 20, height: 18)
+                Capsule()
+                    .fill(.white.opacity(0.06))
+                    .frame(width: 32, height: 10)
+            } else if isThisWeek && isPast {
                 Text("AIRED")
                     .kitFont(.overline)
                     .foregroundStyle(.white.opacity(0.6))
@@ -94,7 +108,7 @@ struct TicketStub: View {
     }
 }
 
-private nonisolated struct DashedVerticalRule: Shape {
+nonisolated struct DashedVerticalRule: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()
         path.move(to: CGPoint(x: rect.midX, y: rect.minY))

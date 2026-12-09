@@ -60,6 +60,7 @@ struct Picture: View {
     var onFailure: (() -> Void)?
 
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.redactionReasons) private var redactionReasons
     /// Sources that failed to load, by their API URL.
     @State private var failed: Set<String> = []
 
@@ -136,12 +137,21 @@ struct Picture: View {
 
     /// What stands in for a missing or failed picture.
     @ViewBuilder private var fallback: some View {
-        switch kind {
-        case .poster: ArtPlaceholder(title: title, radius: radius)
-        case .tile: Color.white.opacity(0.05)
-        case .still: ArtPlaceholder(title: "", radius: 12)
-        case .hero, .ambient, .logo: Color.clear
-        case .face: Circle().fill(.white.opacity(0.1))
+        if redactionReasons.contains(.placeholder) {
+            switch kind {
+            case .poster: Color.white.opacity(0.08)
+            case .tile, .still: Color.white.opacity(0.05)
+            case .hero, .ambient, .logo: Color.clear
+            case .face: Circle().fill(.white.opacity(0.1))
+            }
+        } else {
+            switch kind {
+            case .poster: ArtPlaceholder(title: title, radius: radius)
+            case .tile: Color.white.opacity(0.05)
+            case .still: ArtPlaceholder(title: "", radius: 12)
+            case .hero, .ambient, .logo: Color.clear
+            case .face: Circle().fill(.white.opacity(0.1))
+            }
         }
     }
 

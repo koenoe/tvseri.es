@@ -154,7 +154,7 @@ private nonisolated struct MinimapBarcodeCanvas: View, Equatable {
             for (rowIndex, row) in rows.enumerated() {
                 let y = topOffset + CGFloat(rowIndex) * rowPitch
                 let startWeek = max(0, min(StatsTimelineMath.weeksCount - 1, row.firstWeek))
-                let endWeek = max(startWeek, min(StatsTimelineMath.weeksCount - 1, row.lastWeek)) + 1
+                let endWeek = max(startWeek + 1, min(StatsTimelineMath.weeksCount, row.lastWeek))
 
                 let spanX = CGFloat(startWeek) * weekWidth
                 let spanW = max(weekWidth, CGFloat(endWeek - startWeek) * weekWidth)

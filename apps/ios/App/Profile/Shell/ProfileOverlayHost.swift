@@ -414,7 +414,7 @@ struct ProfileOverlayHost: ViewModifier {
 
         ClosedBottomCard(
             item: target,
-            sizing: { _ in .expandable },
+            sizing: { _ in .fit },
             overlayGrabber: { _ in false },
             onClose: {
                 session.selectedCalendarDay = nil
@@ -424,37 +424,43 @@ struct ProfileOverlayHost: ViewModifier {
             }
         ) { item in
             let day = session.calendar?.days.first { $0.date == (session.selectedCalendarDay ?? item.date) }
-            HStack(alignment: .center, spacing: Spacing.s12) {
-                CloseCircleButton {
-                    session.selectedCalendarDay = nil
-                    withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-                        presentation.close()
+            VStack(spacing: 0) {
+                HStack(alignment: .center, spacing: Spacing.s12) {
+                    CloseCircleButton {
+                        session.selectedCalendarDay = nil
+                        withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
+                            presentation.close()
+                        }
                     }
-                }
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(ProfileCalendarDayContent.longHeading(session.selectedCalendarDay ?? item.date))
-                        .kitFont(.body, weight: .semibold)
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                    if let summary = day?.summary, !summary.isEmpty {
-                        Text(summary)
-                            .kitFont(.caption)
-                            .foregroundStyle(.white.opacity(0.6))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(ProfileCalendarDayContent.longHeading(session.selectedCalendarDay ?? item.date))
+                            .kitFont(.body, weight: .semibold)
+                            .foregroundStyle(.white)
                             .lineLimit(1)
+                        if let summary = day?.summary, !summary.isEmpty {
+                            Text(summary)
+                                .kitFont(.caption)
+                                .foregroundStyle(.white.opacity(0.6))
+                                .lineLimit(1)
+                        }
                     }
+                    Spacer(minLength: 0)
                 }
-                Spacer(minLength: 0)
+                .padding(.horizontal, Spacing.s16)
+                .padding(.vertical, Spacing.s12)
+                Rectangle()
+                    .fill(.white.opacity(0.08))
+                    .frame(height: 0.5)
             }
-            .padding(.horizontal, Spacing.s16)
-            .padding(.vertical, Spacing.s12)
-        } content: { _, _ in
+        } content: { _, maxContentHeight in
             if let calendar = session.calendar {
                 ProfileCalendarDayContent(
                     calendar: calendar,
                     selectedDate: activeDate,
                     showHeader: false,
                     asSheet: false,
+                    maxScrollHeight: max(180, maxContentHeight - Spacing.s16),
                     onNavigate: {
                         session.selectedCalendarDay = nil
                         presentation.close()
@@ -464,15 +470,12 @@ struct ProfileOverlayHost: ViewModifier {
                         presentation.close()
                     }
                 )
+                .padding(.top, Spacing.s12)
                 .padding(.horizontal, Spacing.s16)
                 .padding(.bottom, Spacing.s16)
             }
-        } background: { _, expanded in
-            ZStack {
-                CardLiquidGlassFill()
-                Color(.ground).opacity(expanded ? 1 : 0)
-            }
-            .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: expanded)
+        } background: { _, _ in
+            CardLiquidGlassFill()
         }
     }
 

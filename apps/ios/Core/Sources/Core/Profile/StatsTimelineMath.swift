@@ -125,12 +125,47 @@ public nonisolated enum StatsTimelineMath {
         return min(max((left * phoneTrackWidth) / overviewWidth, 0), maxScroll)
     }
 
+    /// Matches web `buildTimeline` + `rowsToShow` (`showsModel.ts`):
+    /// ranks every series by `totalMinutes` descending (tie-break `orderIndex`),
+    /// filters to `rank < cap` when capped (16 phone, 20 desktop), and orders the
+    /// result by `orderIndex` (watched order) or `rank` (most hours).
+    public static func visibleRows(
+        from items: [ProfileStats.ShowRow],
+        sortByHours: Bool,
+        cap: Int?
+    ) -> [ProfileStats.ShowRow] {
+        let byHours = items.enumerated().sorted { lhs, rhs in
+            if lhs.element.totalMinutes != rhs.element.totalMinutes {
+                return lhs.element.totalMinutes > rhs.element.totalMinutes
+            }
+            return lhs.element.orderIndex < rhs.element.orderIndex
+        }
+        var rankByOffset: [Int: Int] = [:]
+        rankByOffset.reserveCapacity(items.count)
+        for (rank, entry) in byHours.enumerated() {
+            rankByOffset[entry.offset] = rank
+        }
+        let filtered = items.enumerated().filter { offset, _ in
+            guard let cap else { return true }
+            return (rankByOffset[offset] ?? offset) < cap
+        }
+        if sortByHours {
+            return filtered
+                .sorted { (rankByOffset[$0.offset] ?? $0.offset) < (rankByOffset[$1.offset] ?? $1.offset) }
+                .map(\.element)
+        }
+        return filtered
+            .sorted { $0.element.orderIndex < $1.element.orderIndex }
+            .map(\.element)
+    }
+
     /// Short month range (`"Mar"` or `"Jan – Mar"`) shown when a row's span sits off-screen.
+    /// `lastWeek` from the API is exclusive (`end`, matching `showsModel.ts`).
     public static func monthSpan(firstWeek: Int, lastWeek: Int, year: Int) -> String {
         let clampedStart = max(0, min(weeksCount - 1, firstWeek))
-        let clampedEnd = max(clampedStart, min(weeksCount - 1, lastWeek))
+        let lastInclusive = max(clampedStart, min(weeksCount - 1, lastWeek - 1))
         let first = shortMonths[monthOfWeek(clampedStart, year: year)]
-        let last = shortMonths[monthOfWeek(clampedEnd, year: year)]
+        let last = shortMonths[monthOfWeek(lastInclusive, year: year)]
         return first == last ? first : "\(first) – \(last)"
     }
 

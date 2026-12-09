@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import Synchronization
 
 /// Lightweight pre-paint layout hint persisted in `UserDefaults` (matching web's
 /// `data-home-slot` / `data-home-week` cookies) so Home and Series Hero reserve
@@ -125,10 +126,19 @@ public final class HomeViewer {
     public private(set) var togglingWatchlist: Set<Int> = []
     public private(set) var promptAnsweredIds: Set<Int> = []
 
+    private struct ActiveLoad {
+        let id: UUID
+        let region: String
+        let generation: UInt64
+        let task: Task<Void, Never>
+    }
+
     /// Per-mutation rollback snapshots keyed by `SeriesMutation.id` so
     /// overlapping optimistic mutations never clobber each other's rollback state.
     @ObservationIgnored private var rollbackSnapshots: [UUID: Snapshot] = [:]
-    @ObservationIgnored private var loadToken: UInt64 = 0
+    @ObservationIgnored private var sessionGeneration: UInt64 = 0
+    @ObservationIgnored private var loadSequence: UInt64 = 0
+    @ObservationIgnored private var activeLoad: ActiveLoad?
     @ObservationIgnored private let defaults: UserDefaults
 
     public init(defaults: UserDefaults = .standard) {
@@ -247,33 +257,105 @@ public final class HomeViewer {
         }
     }
 
-    public func load(model: AppModel, region: String = Locale.current.region?.identifier ?? "US") async {
+    public func load(model: AppModel, region: String = Locale.current.region?.identifier ?? "US", force: Bool = false) async {
         guard model.phase == .signedIn else {
             reset()
             return
         }
-        loadToken &+= 1
-        let token = loadToken
-        let screen = Screen<HomeMe>.homeMe(region: region)
+        let normalizedRegion = region.isEmpty ? "US" : region.uppercased()
+        let screen = Screen<HomeMe>.homeMe(region: normalizedRegion)
         if homeMe == nil, let cached = model.stored(screen) {
             apply(cached, markLoaded: false)
         }
-        do {
-            let fresh = try await model.load(screen)
-            guard model.phase == .signedIn, !Task.isCancelled, token == loadToken else { return }
-            apply(fresh)
-            personalFailed = false
-        } catch {
-            guard model.phase == .signedIn, !Task.isCancelled, token == loadToken else { return }
-            personalFailed = (homeMe == nil)
+        let gen = sessionGeneration
+        if !force,
+           let existing = activeLoad,
+           existing.region == normalizedRegion,
+           existing.generation == gen {
+            await awaitShared(existing.task)
+            return
         }
-        // Marks the initial /home/me attempt complete so Home/Spotlight settle out of
-        // loading skeletons on failure; `hasPromptLibrary` stays false until `startedIds` lands.
-        loadedOnce = true
+        loadSequence &+= 1
+        let seq = loadSequence
+        let id = UUID()
+        let created = Task<Void, Never> { @MainActor [weak self] in
+            defer {
+                if self?.activeLoad?.id == id {
+                    self?.activeLoad = nil
+                }
+            }
+            do {
+                let fresh = try await model.load(screen)
+                guard let self,
+                      model.phase == .signedIn,
+                      self.sessionGeneration == gen,
+                      self.loadSequence == seq else {
+                    return
+                }
+                self.apply(fresh)
+                self.personalFailed = false
+            } catch {
+                guard let self,
+                      model.phase == .signedIn,
+                      self.sessionGeneration == gen,
+                      self.loadSequence == seq else {
+                    return
+                }
+                self.personalFailed = (self.homeMe == nil)
+            }
+            // Marks the initial /home/me attempt complete so Home/Spotlight settle out of
+            // loading skeletons on failure; `hasPromptLibrary` stays false until `startedIds` lands.
+            self?.loadedOnce = true
+        }
+        activeLoad = ActiveLoad(id: id, region: normalizedRegion, generation: gen, task: created)
+        await awaitShared(created)
+    }
+
+    private func awaitShared(_ task: Task<Void, Never>) async {
+        struct WaitState {
+            var finished = false
+            var continuation: CheckedContinuation<Void, Never>?
+        }
+        let state = Mutex(WaitState())
+        let resume: @Sendable () -> Void = {
+            let cont: CheckedContinuation<Void, Never>? = state.withLock { s in
+                guard !s.finished else { return nil }
+                s.finished = true
+                let c = s.continuation
+                s.continuation = nil
+                return c
+            }
+            cont?.resume()
+        }
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                let shouldResumeNow: Bool = state.withLock { s in
+                    if s.finished || Task.isCancelled {
+                        s.finished = true
+                        return true
+                    }
+                    s.continuation = continuation
+                    return false
+                }
+                if shouldResumeNow {
+                    continuation.resume()
+                    return
+                }
+                Task {
+                    await task.value
+                    resume()
+                }
+            }
+        } onCancel: {
+            resume()
+        }
     }
 
     public func reset() {
-        loadToken &+= 1
+        sessionGeneration &+= 1
+        loadSequence &+= 1
+        activeLoad?.task.cancel()
+        activeLoad = nil
         homeMe = nil
         loadedOnce = false
         personalFailed = false
@@ -418,7 +500,7 @@ public final class HomeViewer {
                 inProgressIds.remove(mutation.seriesID)
                 watchedIds.remove(mutation.seriesID)
             }
-            Task { await load(model: model) }
+            Task { await load(model: model, force: true) }
         case .reverted:
             if let prior = rollbackSnapshots.removeValue(forKey: mutation.id) {
                 homeMe = prior.homeMe

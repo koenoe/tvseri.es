@@ -9,6 +9,7 @@ struct ProfileCalendarDayContent: View {
     @Binding var selectedDate: String
     var showHeader = true
     var asSheet = false
+    var maxScrollHeight: CGFloat? = nil
     var onNavigate: () -> Void
     var onDismiss: () -> Void
 
@@ -45,6 +46,8 @@ struct ProfileCalendarDayContent: View {
                 ? PageSlideTransition.curve
                 : .easeOut(duration: 0.2)
 
+            let hasFooter = prevDay != nil || nextDay != nil
+
             VStack(alignment: .leading, spacing: Spacing.s12) {
                 ZStack(alignment: .topLeading) {
                     VStack(alignment: .leading, spacing: Spacing.s12) {
@@ -67,17 +70,8 @@ struct ProfileCalendarDayContent: View {
 
                         if asSheet {
                             ScrollView {
-                                VStack(spacing: Spacing.s12) {
-                                    ForEach(day.tickets) { ticket in
-                                        ScheduleTicketView(
-                                            day: day,
-                                            ticket: ticket,
-                                            show: showsByID[ticket.seriesId],
-                                            onBeforeNavigate: onNavigate
-                                        )
-                                    }
-                                }
-                                .padding(.vertical, 2)
+                                ticketsList(day: day, showsByID: showsByID)
+                                    .padding(.vertical, 2)
                             }
                             .scrollIndicators(.hidden)
                             .scrollBounceBehavior(.basedOnSize)
@@ -88,17 +82,22 @@ struct ProfileCalendarDayContent: View {
                                     closedCardDrag?.onExpand?()
                                 }
                             }
-                        } else {
-                            VStack(spacing: Spacing.s12) {
-                                ForEach(day.tickets) { ticket in
-                                    ScheduleTicketView(
-                                        day: day,
-                                        ticket: ticket,
-                                        show: showsByID[ticket.seriesId],
-                                        onBeforeNavigate: onNavigate
-                                    )
+                        } else if let maxScrollHeight {
+                            let listCap = max(120, maxScrollHeight - (hasFooter ? 60 : 12))
+                            CappedHeightLayout(maxHeight: listCap) {
+                                ViewThatFits(in: .vertical) {
+                                    ticketsList(day: day, showsByID: showsByID)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    ScrollView {
+                                        ticketsList(day: day, showsByID: showsByID)
+                                            .padding(.vertical, 2)
+                                    }
+                                    .scrollIndicators(.hidden)
+                                    .scrollBounceBehavior(.basedOnSize)
                                 }
                             }
+                        } else {
+                            ticketsList(day: day, showsByID: showsByID)
                         }
                     }
                     .id(day.date)
@@ -122,6 +121,22 @@ struct ProfileCalendarDayContent: View {
             .sensoryFeedback(.selection, trigger: selectedDate)
         } else {
             EmptyView()
+        }
+    }
+
+    private func ticketsList(
+        day: ProfileCalendar.Day,
+        showsByID: [Int: ProfileCalendar.Show]
+    ) -> some View {
+        VStack(spacing: Spacing.s12) {
+            ForEach(day.tickets) { ticket in
+                ScheduleTicketView(
+                    day: day,
+                    ticket: ticket,
+                    show: showsByID[ticket.seriesId],
+                    onBeforeNavigate: onNavigate
+                )
+            }
         }
     }
 

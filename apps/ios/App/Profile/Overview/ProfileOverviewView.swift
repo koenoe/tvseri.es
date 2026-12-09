@@ -11,6 +11,7 @@ struct ProfileOverviewView: View {
     var onSelectSection: (YouSection) -> Void = { _ in }
     var onOpenLibrary: (ProfileLibrary.Shelf, ProfileLibrary.WithFilter?) -> Void = { _, _ in }
     var onOpenRemote: (Int, String, String, String, String, CGRect) -> Void = { _, _, _, _, _, _ in }
+    var onOpenRemoteFromMenu: ((Int, String, String, String, String) -> Void)? = nil
     var onOpenHistory: (Int, String, String, String, String) -> Void = { _, _, _, _, _ in }
 
     @Environment(AppModel.self) private var model
@@ -86,6 +87,7 @@ struct ProfileOverviewView: View {
             ProfileOwnerUpNextSection(
                 upNext: owner.upNext,
                 onOpenRemote: onOpenRemote,
+                onOpenRemoteFromMenu: onOpenRemoteFromMenu,
                 onOpenHistory: onOpenHistory
             )
         }

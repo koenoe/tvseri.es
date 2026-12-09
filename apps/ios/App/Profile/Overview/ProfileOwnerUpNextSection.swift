@@ -8,6 +8,7 @@ import SwiftUI
 struct ProfileOwnerUpNextSection: View {
     let upNext: ProfileOverview.UpNext
     var onOpenRemote: (Int, String, String, String, String, CGRect) -> Void = { _, _, _, _, _, _ in }
+    var onOpenRemoteFromMenu: ((Int, String, String, String, String) -> Void)? = nil
     var onOpenHistory: (Int, String, String, String, String) -> Void = { _, _, _, _, _ in }
 
     @Environment(\.kitWide) private var kitWide
@@ -40,6 +41,26 @@ struct ProfileOwnerUpNextSection: View {
                             continueItem.backdropColor,
                             frame
                         )
+                    },
+                    onOpenRemoteFromMenu: { continueItem in
+                        if let onOpenRemoteFromMenu {
+                            onOpenRemoteFromMenu(
+                                continueItem.seriesId,
+                                continueItem.title,
+                                continueItem.poster,
+                                continueItem.backdrop,
+                                continueItem.backdropColor
+                            )
+                        } else {
+                            onOpenRemote(
+                                continueItem.seriesId,
+                                continueItem.title,
+                                continueItem.poster,
+                                continueItem.backdrop,
+                                continueItem.backdropColor,
+                                .zero
+                            )
+                        }
                     },
                     onOpenHistory: { continueItem in
                         onOpenHistory(

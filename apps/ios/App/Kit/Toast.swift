@@ -125,7 +125,7 @@ struct ToastOverlay: View {
                     .shadow(color: .black.opacity(0.32), radius: 16, y: 8)
                     .offset(y: max(0, dragY))
                     .gesture(
-                        DragGesture(minimumDistance: 8)
+                        DragGesture(minimumDistance: 8, coordinateSpace: .global)
                             .onChanged { value in
                                 center.pause()
                                 if value.translation.height > 0 {

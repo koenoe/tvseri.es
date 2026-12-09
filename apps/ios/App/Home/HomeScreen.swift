@@ -459,7 +459,12 @@ struct HomeScreen: View {
                         getStarted: me.getStarted,
                         continueWatching: me.continueWatching,
                         onOpenYou: onOpenYou,
-                        onOpenRemote: openContinueRemote,
+                        onOpenRemote: { item, anchor in
+                            openContinueRemote(item, anchor: anchor, fromContextMenu: false)
+                        },
+                        onOpenRemoteFromMenu: { item in
+                            openContinueRemote(item, anchor: .zero, fromContextMenu: true)
+                        },
                         onOpenHistory: { openContinueHistory($0, fromContextMenu: true) }
                     )
                     .modifier(ConditionalPlaceholder(active: personalLoading && !placeholder))
@@ -468,13 +473,19 @@ struct HomeScreen: View {
                 }
             }
             if let me, !me.thisWeek.isEmpty {
-                ThisWeekSection(
-                    items: me.thisWeek,
-                    onOpenCalendar: { onOpenYou(.calendar) }
-                )
-                .modifier(ConditionalPlaceholder(active: personalLoading && !placeholder))
-                .padding(.top, hasTopHeroCard ? pose.sectionGap : pose.spotlightToSection)
-                .zIndex(1)
+                if personalLoading && !placeholder {
+                    ThisWeekGhost(count: me.thisWeek.count)
+                        .padding(.top, hasTopHeroCard ? pose.sectionGap : pose.spotlightToSection)
+                        .zIndex(1)
+                } else {
+                    ThisWeekSection(
+                        items: me.thisWeek,
+                        onOpenCalendar: { onOpenYou(.calendar) }
+                    )
+                    .modifier(ConditionalPlaceholder(active: personalLoading && !placeholder))
+                    .padding(.top, hasTopHeroCard ? pose.sectionGap : pose.spotlightToSection)
+                    .zIndex(1)
+                }
             }
         }
     }
@@ -492,7 +503,7 @@ struct HomeScreen: View {
         }
     }
 
-    private func openContinueRemote(_ item: HomeMe.ContinueItem, anchor: CGRect) {
+    private func openContinueRemote(_ item: HomeMe.ContinueItem, anchor: CGRect, fromContextMenu: Bool = false) {
         let region = Locale.current.region?.identifier ?? "US"
         let page = SeriesPage(id: item.seriesId, region: region, model: model)
         Task { await page.load() }
@@ -513,7 +524,7 @@ struct HomeScreen: View {
         withAnimation(spring) {
             presentation.open(
                 .remote(target),
-                after: anchor == .zero ? .milliseconds(180) : .zero
+                after: fromContextMenu ? .milliseconds(180) : .zero
             )
         }
     }

@@ -9,11 +9,10 @@ struct UpNextCardView: View {
     var source = "continue-watching"
     var stretchToRow = false
     var onOpenRemote: (HomeMe.ContinueItem, CGRect) -> Void = { _, _ in }
+    var onOpenRemoteFromMenu: ((HomeMe.ContinueItem) -> Void)? = nil
     var onOpenHistory: (HomeMe.ContinueItem) -> Void = { _ in }
 
     @Environment(\.kitWide) private var kitWide
-
-    private static let cardGlassSpace = "tvseries.upNext.cardGlass"
 
     var body: some View {
         let route = SeriesRoute(
@@ -47,7 +46,7 @@ struct UpNextCardView: View {
 
                             ownerFactsRow
 
-                            progressBarCard(toWatch: toWatch, progress: watchedRatio, cardSize: cardSize)
+                            progressBarCard(toWatch: toWatch, progress: watchedRatio)
                         }
                         .padding(kitWide ? Spacing.s24 + Spacing.s4 : Spacing.s16)
                     }
@@ -66,14 +65,20 @@ struct UpNextCardView: View {
                         title: item.title,
                         nextCode: item.code,
                         nextTitle: item.episodeTitle,
-                        onOpenRemote: { onOpenRemote(item, .zero) },
+                        onOpenRemote: {
+                            if let onOpenRemoteFromMenu {
+                                onOpenRemoteFromMenu(item)
+                            } else {
+                                onOpenRemote(item, .zero)
+                            }
+                        },
                         onOpenHistory: { onOpenHistory(item) }
                     ),
                     in: shape
                 )
 
                 HStack(alignment: .center, spacing: Spacing.s8) {
-                    topLeftPill(cardSize: cardSize)
+                    topLeftPill
                     Spacer(minLength: 0)
                     MoreCircleButton(accessibilityLabel: "More actions for \(item.title)") { frame in
                         onOpenRemote(item, frame)
@@ -82,7 +87,6 @@ struct UpNextCardView: View {
                 .padding(.horizontal, kitWide ? Spacing.s16 : Spacing.s12)
                 .padding(.top, kitWide ? Spacing.s16 : Spacing.s12)
             }
-            .coordinateSpace(.named(Self.cardGlassSpace))
         }
         .frame(maxWidth: .infinity)
         .frame(minHeight: cardHeight, idealHeight: cardHeight, maxHeight: stretchToRow ? .infinity : cardHeight)
@@ -129,7 +133,7 @@ struct UpNextCardView: View {
     }
 
     @ViewBuilder
-    private func topLeftPill(cardSize: CGSize) -> some View {
+    private var topLeftPill: some View {
         if let allOut = item.allOutOn, RelativeDate.daysTo(airDate: allOut, now: .now) == 0 {
             HStack(spacing: Spacing.s6) {
                 GlyphIcon(glyph: .binge13, size: 12)
@@ -161,7 +165,7 @@ struct UpNextCardView: View {
             .padding(.trailing, 12)
             .frame(height: kitWide ? 32 : 28)
             .background {
-                frostedGlass(shape: Capsule(), tintOpacity: 0.06, cardSize: cardSize)
+                liquidGlass(shape: Capsule())
             }
         }
     }
@@ -214,63 +218,13 @@ struct UpNextCardView: View {
         }
     }
 
-    private func ambientBackdrop(size: CGSize) -> some View {
-        let sourceURL = !item.backdrop.isEmpty ? item.backdrop : item.poster
-        return ZStack {
-            if !sourceURL.isEmpty {
-                Picture(sourceURL, .ambient)
-            } else {
-                Color(ink: item.backdropColor)
-            }
-        }
-        .frame(width: size.width, height: size.height)
-        .clipped()
-        .overlay(Color.ink.opacity(0.25))
+    private func liquidGlass<S: InsettableShape>(shape: S) -> some View {
+        Color.clear
+            .glassEffect(.regular, in: shape)
+            .allowsHitTesting(false)
     }
 
-    private func frostedGlass<S: InsettableShape>(
-        shape: S,
-        tintOpacity: Double,
-        cardSize: CGSize
-    ) -> some View {
-        GeometryReader { proxy in
-            let local = proxy.frame(in: .named(Self.cardGlassSpace))
-            ambientBackdrop(size: cardSize)
-                .offset(x: -local.minX, y: -local.minY)
-        }
-        .overlay(shape.fill(.white.opacity(tintOpacity)))
-        .overlay {
-            shape.fill(
-                LinearGradient(
-                    stops: [
-                        .init(color: .white.opacity(0.06), location: 0),
-                        .init(color: .clear, location: 0.35),
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            )
-        }
-        .clipShape(shape)
-        .overlay {
-            shape.strokeBorder(
-                LinearGradient(
-                    stops: [
-                        .init(color: .white.opacity(0.16), location: 0),
-                        .init(color: .white.opacity(0.06), location: 0.5),
-                        .init(color: .white.opacity(0.04), location: 1),
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                ),
-                lineWidth: 0.75
-            )
-        }
-        .shadow(color: .black.opacity(0.22), radius: 10, y: 6)
-        .allowsHitTesting(false)
-    }
-
-    private func progressBarCard(toWatch: Int, progress: Double, cardSize: CGSize) -> some View {
+    private func progressBarCard(toWatch: Int, progress: Double) -> some View {
         let barShape = RoundedRectangle(cornerRadius: 12)
         let episodeDisplayTitle = item.episodeTitle.isEmpty ? item.title : item.episodeTitle
         let airedShare = min(1, max(0, item.airedPercent / 100))
@@ -307,7 +261,7 @@ struct UpNextCardView: View {
         }
         .padding(kitWide ? Spacing.s20 : 14)
         .background {
-            frostedGlass(shape: barShape, tintOpacity: 0.03, cardSize: cardSize)
+            liquidGlass(shape: barShape)
         }
     }
 

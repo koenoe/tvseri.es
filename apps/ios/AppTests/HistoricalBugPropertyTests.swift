@@ -612,7 +612,8 @@ struct HistoricalBugPropertyTests {
         )
         #expect(!monthCardText.contains("Grid("), "ProfileCalendarMonthCard must use VStack/HStack rows instead of 2D Grid")
         #expect(!monthCardText.contains("GridRow"), "ProfileCalendarMonthCard must not use GridRow")
-        #expect(monthCardText.contains("monthCellsCache"), "ProfileCalendarMonthCard must cache computed month grid cells")
+        #expect(monthCardText.contains("cellsByMonth"), "ProfileCalendarMonthCard must build each month's grid cells once per calendar answer, never in body")
+        #expect(!monthCardText.contains("cachedIndex.calendar == calendar"), "ProfileCalendarMonthCard must not compare whole calendars on every render")
         #expect(!monthCardText.contains("String(format:"), "ProfileCalendarMonthCard must avoid String(format:) in month generation")
 
         let dayCellText = try String(
@@ -798,13 +799,16 @@ struct HistoricalBugPropertyTests {
         #expect(week.count >= 4, "The placeholder week needs a fourth ticket for the 4+ hint")
         for count in [3, 4] {
             let width = CGFloat(336)
+            // Each at its own height: the section stretches to a taller offer.
             let ghostHost = UIHostingController(
                 rootView: ThisWeekGhost(count: count)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(width: width)
                     .environment(\.pose, .closed)
             )
             let loadedHost = UIHostingController(
                 rootView: ThisWeekSection(items: Array(week.prefix(count)))
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(width: width)
                     .environment(model)
                     .environment(\.pose, .closed)

@@ -270,7 +270,7 @@ struct MoreGenreSection: View {
     @Environment(\.pose) private var pose
 
     var body: some View {
-        let cardWidth: CGFloat = pose == .closed ? 260 : 320
+        let cardWidth = pose.backdropWidth
         VStack(alignment: .leading, spacing: Spacing.headGap) {
             SectionHeader(
                 verbatim: data.title,

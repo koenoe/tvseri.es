@@ -17,6 +17,14 @@ struct PoseTests {
     func aWindowsSizeGivesItsPose(_ size: CGSize, _ pose: Pose) {
         #expect(Pose(size) == pose)
     }
+
+    /// A 16:9 row card (More {genre}) is the web's backdrop tile at the
+    /// Duo's widths (`row-tiles-backdrop`): 1 + 0.25 peek closed, 2 + 0.25
+    /// held tall, 2 + 0.27 open wide.
+    @Test(arguments: [(Pose.closed, 337.6), (.tall, 272.4), (.wide, 390.7)])
+    func aBackdropCardIsTheWebsRowTile(_ pose: Pose, _ width: Double) {
+        #expect(abs(pose.backdropWidth - width) < 0.1, "\(pose): \(pose.backdropWidth)")
+    }
 }
 
 /// The loading states' placeholder answers decode (they're force-decoded at

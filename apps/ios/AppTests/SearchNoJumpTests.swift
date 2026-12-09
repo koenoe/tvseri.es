@@ -142,7 +142,7 @@ extension WindowSuites {
         nonisolated final class CloseWatch: @unchecked Sendable {
             private(set) var stacks: [String] = []
             private var watching = true
-            nonisolated(unsafe) private let search: SearchState
+            private let search: SearchState
 
             @MainActor init(_ search: SearchState) { self.search = search }
 

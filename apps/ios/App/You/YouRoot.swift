@@ -1,12 +1,14 @@
 import Core
 import SwiftUI
 
-/// The You tab. Signed out it's the one signed-out screen with nothing up
-/// top; signed in the member's page, with a gear for Settings top right (at
-/// the top of the vertical bar), as the Menu board approves.
+/// The You tab. Signed out it renders the Option A rotating `SignedOutScreen`
+/// (`S04E01 · SIGN IN NEEDED`); signed in it renders the member's screen with
+/// a gear for Settings top trailing.
 struct YouRoot: View {
     private let externalSection: Binding<YouSection>?
     private let externalPath: Binding<NavigationPath>?
+    private let signInSceneIndex: Int
+    private let onKeepBrowsing: () -> Void
     private let onOpenSettings: () -> Void
     @State private var localSection = YouSection.overview
     @State private var localPath = NavigationPath()
@@ -17,10 +19,14 @@ struct YouRoot: View {
     init(
         section: Binding<YouSection>? = nil,
         path: Binding<NavigationPath>? = nil,
+        signInSceneIndex: Int = 0,
+        onKeepBrowsing: @escaping () -> Void = {},
         onOpenSettings: @escaping () -> Void = {}
     ) {
         self.externalSection = section
         self.externalPath = path
+        self.signInSceneIndex = signInSceneIndex
+        self.onKeepBrowsing = onKeepBrowsing
         self.onOpenSettings = onOpenSettings
     }
 
@@ -47,7 +53,12 @@ struct YouRoot: View {
         if model.phase == .signedIn {
             YouScreen(section: externalSection ?? $localSection)
         } else {
-            SignedOutScreen(line: .signedOutProfile)
+            let signIn = model.scenes.signIn
+            let fallback = AppScenes.bundledFallback.signIn.scenes[0]
+            let scene = signIn.scenes.isEmpty
+                ? fallback
+                : signIn.scenes[((signInSceneIndex % signIn.scenes.count) + signIn.scenes.count) % signIn.scenes.count]
+            SignedOutScreen(signIn: signIn, scene: scene, onKeepBrowsing: onKeepBrowsing)
         }
     }
 }

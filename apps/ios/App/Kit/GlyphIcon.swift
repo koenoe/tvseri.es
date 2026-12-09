@@ -9,7 +9,15 @@ extension Glyph {
     /// The SF Symbol for this icon, or `nil` where only the web's mark fits.
     var symbol: String? {
         switch self {
-        case .binge13, .skipped13: nil
+        case .binge13, .skipped13,
+            .plus12, .pencil15, .userCheck15, .userPlus15, .users15,
+            .calendarDays18, .history18, .library18, .overview18, .stats18, .users18,
+            .calendarDays20, .library20, .overview20, .stats20, .users20,
+            .bookmark13, .check13, .check16, .chevronRight13, .close16,
+            .complete13, .complete16, .eye16, .eyeFilled16, .flag13, .flag16,
+            .heart13, .heart16, .heartFilled16, .history13, .inbox16, .onAir13,
+            .pauseCircle16, .play16, .progress13, .ring13, .show13, .sort16,
+            .sparkle10, .sparkle13, .stop13, .stop16, .undo13, .users13, .users16: nil
         case .calendar13, .calendar22: "calendar"
         case .clock13: "clock"
         case .eye13, .eye20, .eye24: "eye"
@@ -23,7 +31,7 @@ extension Glyph {
         case .heart20, .heart24: "heart"
         case .heartFilled24: "heart.fill"
         case .history20: "clock.arrow.circlepath"
-        case .compass22: "safari"
+        case .layoutGrid22: "square.grid.2x2"
         case .home22: "house"
         case .library22: "books.vertical"
         case .more22: "ellipsis"
@@ -54,14 +62,15 @@ extension Glyph {
     /// The boards' size for this icon, in points.
     var pointSize: CGFloat {
         switch self {
-        case .trending12: 12
-        case .binge13, .calendar13, .clock13, .eye13, .external13, .season13, .skipped13, .star13, .tag13, .trending13, .user13, .variantBurst13: 13
+        case .sparkle10: 10
+        case .plus12, .trending12: 12
+        case .binge13, .bookmark13, .calendar13, .check13, .chevronRight13, .clock13, .complete13, .eye13, .external13, .flag13, .heart13, .history13, .onAir13, .progress13, .ring13, .season13, .show13, .skipped13, .sparkle13, .star13, .stop13, .tag13, .trending13, .undo13, .user13, .users13, .variantBurst13: 13
         case .info14, .variantFilmStrip14, .variantHourglass14: 14
-        case .chevronDown15: 15
-        case .plus16, .variantDice16, .swap16, .shuffle16, .link16, .chevronRight16, .chevronLeft16, .chevronDown16, .arrowRight16, .tv16, .pin16: 16
-        case .refresh18: 18
-        case .bookmark20, .eye20, .heart20, .history20: 20
-        case .calendar22, .compass22, .home22, .library22, .more22, .search22, .settings22, .share22, .userRound22: 22
+        case .chevronDown15, .pencil15, .userCheck15, .userPlus15, .users15: 15
+        case .plus16, .variantDice16, .swap16, .shuffle16, .link16, .chevronRight16, .chevronLeft16, .chevronDown16, .arrowRight16, .tv16, .pin16, .check16, .close16, .complete16, .eye16, .eyeFilled16, .flag16, .heart16, .heartFilled16, .inbox16, .pauseCircle16, .play16, .sort16, .stop16, .users16: 16
+        case .calendarDays18, .history18, .library18, .overview18, .refresh18, .stats18, .users18: 18
+        case .bookmark20, .calendarDays20, .eye20, .heart20, .history20, .library20, .overview20, .stats20, .users20: 20
+        case .calendar22, .layoutGrid22, .home22, .library22, .more22, .search22, .settings22, .share22, .userRound22: 22
         case .bookmark24, .bookmarkFilled24, .eye24, .heart24, .heartFilled24: 24
         }
     }
@@ -157,8 +166,18 @@ struct GlyphIcon: View {
                 .scaledToFit()
                 .frame(width: fitted.width, height: fitted.height)
         } else if let glyph {
+            let target = scaledSize
             Image(glyph.image(bold: bold))
+                .resizable()
+                .scaledToFit()
+                .frame(width: target, height: target)
         }
+    }
+
+    private var scaledSize: CGFloat {
+        guard let textStyle else { return size }
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
+        return UIFontMetrics(forTextStyle: textStyle.uiKit).scaledValue(for: size, compatibleWith: traits)
     }
 
     private var fittedBox: CGSize {

@@ -1,87 +1,226 @@
-import AuthenticationServices
+import Artwork
 import Core
 import SwiftUI
 
-/// The one screen for everything that needs an account (Signed out · needs
-/// an account): the web's 401 page made native. The Cheers still on top
-/// fading into its ground, S04E01 · Sign in needed, the web's headline, one
-/// line naming what lives in the account, Sign in, and the still's quote.
-/// Open wide the still fills the screen, the words bottom left and clear of
-/// the fold, the credit bottom right.
+/// The Option A rotating Sign-In screen shown on the `You` tab when signed out
+/// (`S04E01 · SIGN IN NEEDED`). Keeps one view tree across all three Duo poses
+/// (Closed, Held Tall, Open Wide) matching `tvseries-ios-signed-out-signin-explorations.html`.
 struct SignedOutScreen: View {
-    /// "Your {thing} lives in your account…": the only part that changes.
-    let line: LocalizedStringResource
+    let signIn: AppScenes.SignIn
+    let scene: AppScenes.SignInScene
+    var onKeepBrowsing: () -> Void = {}
 
     @Environment(\.pose) private var pose
-    @State private var visibleHeight: CGFloat = 0
     @Environment(\.leadingPane) private var leadingPane
-
-    /// The still's calm area, measured on the web (`SIGN_IN_STILL.ground`).
-    static let ground = Color(.sRGB, red: 0x16 / 255, green: 0x19 / 255, blue: 0x1D / 255)
+    @State private var visibleHeight: CGFloat = 0
+    @State private var insets = EdgeInsets()
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                Spacer(minLength: pose == .wide ? Spacing.s48 : stillHeight * 0.62)
-                SignedOutWords(line: line, showsCredit: pose != .wide)
+        let ground = Color(ink: scene.ground)
+
+        ZStack(alignment: .topLeading) {
+            ground.ignoresSafeArea()
+
+            still(ground: ground)
+                .ignoresSafeArea()
+                .accessibilityHidden(true)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Spacer(minLength: Spacing.s64)
+                    SignedOutWords(
+                        signIn: signIn,
+                        scene: scene,
+                        showsCredit: pose != .wide,
+                        onKeepBrowsing: onKeepBrowsing
+                    )
                     .frame(maxWidth: wordsWidth, alignment: .leading)
+                }
+                .padding(.horizontal, horizontalPadding)
+                .padding(.bottom, bottomPadding)
+                .frame(maxWidth: .infinity, minHeight: visibleHeight, alignment: .bottomLeading)
             }
-            .padding(.horizontal, Spacing.page)
-            .padding(.bottom, Spacing.s32)
-            .frame(maxWidth: .infinity, minHeight: visibleHeight, alignment: .bottomLeading)
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+            .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                geometry.containerSize.height - geometry.contentInsets.top - geometry.contentInsets.bottom
+            } action: { _, height in
+                visibleHeight = max(0, height)
+            }
+
+            wordmarkOverlay
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .onScrollGeometryChange(for: CGFloat.self) { geometry in
-            geometry.containerSize.height - geometry.contentInsets.top - geometry.contentInsets.bottom
-        } action: { _, height in
-            visibleHeight = max(0, height)
+        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { nextInsets in
+            insets = nextInsets
         }
-        .background(alignment: .top) { still }
-        .background(Self.ground)
         .overlay(alignment: .bottomTrailing) {
-            // Open wide the credit moves from under the words to the corner:
-            // shown or hidden in place, so folding keeps one tree.
-            StillCredit()
+            // Open wide the credit sits bottom-trailing while staying mounted across poses.
+            StillCredit(quote: scene.quote, credit: scene.credit, alignment: .trailing)
+                .frame(maxWidth: 340, alignment: .trailing)
                 .padding(.trailing, Spacing.page)
-                .padding(.bottom, Spacing.s32)
+                .padding(.bottom, 42)
                 .opacity(pose == .wide ? 1 : 0)
                 .accessibilityHidden(pose != .wide)
         }
     }
 
-    private var still: some View {
-        Image(.stillCheers)
+    private var wordmarkOverlay: some View {
+        let logoHeight: CGFloat = pose == .wide ? 24 : 20
+        let topInset: CGFloat = if pose == .tall, insets.top >= 88 {
+            insets.top - 22 - logoHeight / 2
+        } else {
+            max(Spacing.s20, insets.top + Spacing.s16)
+        }
+        let leadingPad: CGFloat = pose == .wide ? 40 : Spacing.page
+
+        return Image("BrandWordmark")
             .resizable()
-            .scaledToFill()
-            .frame(height: pose == .wide ? nil : stillHeight)
-            .frame(maxWidth: .infinity, maxHeight: pose == .wide ? .infinity : nil)
-            .clipped()
-            .overlay {
-                // The web's still scrims (error/scrims.ts) in the still's
-                // ground: the top's, then from the foot (phone) or the left
-                // and the foot (desktop, open wide).
-                LinearGradient(stops: [.init(color: .black.opacity(0.5), location: 0), .init(color: .black.opacity(0), location: 0.2)], startPoint: .top, endPoint: .bottom)
-                // The left scrim open wide only; the foot's stops per pose.
-                LinearGradient(stops: [.init(color: Self.ground.opacity(0.95), location: 0), .init(color: Self.ground.opacity(0.86), location: 0.32), .init(color: Self.ground.opacity(0), location: 0.64)], startPoint: .leading, endPoint: .trailing)
-                    .opacity(pose == .wide ? 1 : 0)
-                LinearGradient(stops: footScrim, startPoint: .bottom, endPoint: .top)
-            }
-            .ignoresSafeArea()
+            .aspectRatio(contentMode: .fit)
+            .frame(height: logoHeight)
+            .foregroundStyle(.white)
+            .shadow(color: .black.opacity(0.35), radius: 8, y: 1)
+            .padding(.leading, leadingPad)
+            .padding(.top, topInset)
+            .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
 
-    /// The foot's scrim: the desktop's open wide, the phone's otherwise.
-    private var footScrim: [Gradient.Stop] {
-        pose == .wide
-            ? [.init(color: Self.ground.opacity(0.92), location: 0), .init(color: Self.ground.opacity(0), location: 0.44)]
-            : [.init(color: Self.ground, location: 0), .init(color: Self.ground.opacity(0.9), location: 0.36), .init(color: Self.ground.opacity(0), location: 0.74)]
+    private func still(ground: Color) -> some View {
+        let focal = CSSObjectPosition.parse(pose == .wide ? scene.position : scene.phonePosition)
+        return FocalStillImage(
+            backdrop: scene.backdrop,
+            isSeverance: scene.id == "severance",
+            focalPoint: UnitPoint(x: focal.x, y: focal.y)
+        )
+        .frame(height: pose == .wide ? nil : stillHeight)
+        .frame(maxWidth: .infinity, maxHeight: pose == .wide ? .infinity : nil)
+        .clipped()
+        .overlay {
+            LinearGradient(
+                stops: [
+                    .init(color: .black.opacity(0.5), location: 0),
+                    .init(color: .black.opacity(0), location: 0.2),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            LinearGradient(
+                stops: [
+                    .init(color: ground.opacity(0.95), location: 0),
+                    .init(color: ground.opacity(0.86), location: 0.32),
+                    .init(color: ground.opacity(0), location: 0.64),
+                ],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+            .opacity(pose == .wide ? 1 : 0)
+            LinearGradient(stops: footScrim(ground: ground), startPoint: .bottom, endPoint: .top)
+        }
     }
 
-    /// The web's phone frame, the top 520 pt.
-    private var stillHeight: CGFloat { 520 }
+    private func footScrim(ground: Color) -> [Gradient.Stop] {
+        pose == .wide
+            ? [.init(color: ground.opacity(0.92), location: 0), .init(color: ground.opacity(0), location: 0.44)]
+            : [.init(color: ground, location: 0), .init(color: ground.opacity(0.9), location: 0.36), .init(color: ground.opacity(0), location: 0.74)]
+    }
+
+    private var stillHeight: CGFloat {
+        switch pose {
+        case .closed: 520
+        case .tall: 670
+        case .wide: 670
+        }
+    }
+
+    private var horizontalPadding: CGFloat {
+        switch pose {
+        case .closed: Spacing.page
+        case .tall: 36
+        case .wide: 40
+        }
+    }
+
+    private var bottomPadding: CGFloat {
+        switch pose {
+        case .closed: 30
+        case .tall: Spacing.s32
+        case .wide: 42
+        }
+    }
 
     private var wordsWidth: CGFloat {
-        let width = leadingPane ?? .infinity
-        return min(width, Spacing.readingWidth)
+        switch pose {
+        case .closed: .infinity
+        case .tall: 560
+        case .wide: min(leadingPane ?? 470, 470)
+        }
+    }
+}
+
+/// Renders either the bundled Severance asset or a remote TMDB `w1280` still
+/// cropped to a CSS `object-position` focal point without distortion.
+private struct FocalStillImage: View {
+    let backdrop: String?
+    let isSeverance: Bool
+    let focalPoint: UnitPoint
+
+    @State private var pixelSize: CGSize?
+    @State private var remoteFailed = false
+
+    private static let defaultAspectRatio: CGSize = CGSize(width: 16, height: 9)
+
+    var body: some View {
+        GeometryReader { proxy in
+            let container = proxy.size
+            let natural = pixelSize ?? Self.defaultAspectRatio
+            let scale = max(
+                container.width / max(1, natural.width),
+                container.height / max(1, natural.height)
+            )
+            let drawn = CGSize(width: natural.width * scale, height: natural.height * scale)
+            let offsetX = (container.width - drawn.width) * focalPoint.x
+            let offsetY = (container.height - drawn.height) * focalPoint.y
+
+            Group {
+                if let backdrop, !backdrop.isEmpty, !remoteFailed, let url = URL(string: backdrop) {
+                    RemoteImage(
+                        url,
+                        slot: .hero,
+                        contentMode: .fill,
+                        alignment: .center,
+                        onLoad: { loaded in
+                            if loaded.width > 0, loaded.height > 0 {
+                                pixelSize = loaded
+                            }
+                        },
+                        onFailure: {
+                            remoteFailed = true
+                        },
+                        loading: {
+                            if isSeverance {
+                                Image(.stillSeverance).resizable().scaledToFill()
+                            } else {
+                                Color.clear
+                            }
+                        }
+                    )
+                    .id(url)
+                } else if isSeverance || remoteFailed {
+                    Image(.stillSeverance)
+                        .resizable()
+                        .scaledToFill()
+                } else {
+                    Color.clear
+                }
+            }
+            .frame(width: drawn.width, height: drawn.height)
+            .offset(x: offsetX, y: offsetY)
+            .frame(width: container.width, height: container.height, alignment: .topLeading)
+            .clipped()
+        }
+        .onChange(of: backdrop) { _, _ in
+            pixelSize = nil
+            remoteFailed = false
+        }
     }
 }

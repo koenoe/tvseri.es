@@ -38,10 +38,10 @@ enum Glyph: CaseIterable {
     case history20
     /// `calendar.svg` at 22 pt
     case calendar22
-    /// `compass.svg` at 22 pt
-    case compass22
     /// `home.svg` at 22 pt
     case home22
+    /// `layout-grid.svg` at 22 pt
+    case layoutGrid22
     /// `library.svg` at 22 pt
     case library22
     /// `more.svg` at 22 pt
@@ -102,6 +102,98 @@ enum Glyph: CaseIterable {
     case variantHourglass14
     /// `refresh.svg` at 18 pt
     case refresh18
+    /// `plus.svg` at 12 pt
+    case plus12
+    /// `pencil.svg` at 15 pt
+    case pencil15
+    /// `user-check.svg` at 15 pt
+    case userCheck15
+    /// `user-plus.svg` at 15 pt
+    case userPlus15
+    /// `users.svg` at 15 pt
+    case users15
+    /// `calendar-days.svg` at 18 pt
+    case calendarDays18
+    /// `history.svg` at 18 pt
+    case history18
+    /// `library.svg` at 18 pt
+    case library18
+    /// `overview.svg` at 18 pt
+    case overview18
+    /// `stats.svg` at 18 pt
+    case stats18
+    /// `users.svg` at 18 pt
+    case users18
+    /// `calendar-days.svg` at 20 pt
+    case calendarDays20
+    /// `library.svg` at 20 pt
+    case library20
+    /// `overview.svg` at 20 pt
+    case overview20
+    /// `stats.svg` at 20 pt
+    case stats20
+    /// `users.svg` at 20 pt
+    case users20
+    /// `bookmark.svg` at 13 pt
+    case bookmark13
+    /// `check.svg` at 13 pt
+    case check13
+    /// `check.svg` at 16 pt
+    case check16
+    /// `chevron-right.svg` at 13 pt
+    case chevronRight13
+    /// `close.svg` at 16 pt
+    case close16
+    /// `complete.svg` at 13 pt
+    case complete13
+    /// `complete.svg` at 16 pt
+    case complete16
+    /// `eye.svg` at 16 pt
+    case eye16
+    /// `eye-filled.svg` at 16 pt
+    case eyeFilled16
+    /// `flag.svg` at 13 pt
+    case flag13
+    /// `flag.svg` at 16 pt
+    case flag16
+    /// `heart.svg` at 13 pt
+    case heart13
+    /// `heart.svg` at 16 pt
+    case heart16
+    /// `heart-filled.svg` at 16 pt
+    case heartFilled16
+    /// `history.svg` at 13 pt
+    case history13
+    /// `inbox.svg` at 16 pt
+    case inbox16
+    /// `on-air.svg` at 13 pt
+    case onAir13
+    /// `pause-circle.svg` at 16 pt
+    case pauseCircle16
+    /// `play.svg` at 16 pt
+    case play16
+    /// `progress.svg` at 13 pt
+    case progress13
+    /// `ring.svg` at 13 pt
+    case ring13
+    /// `show.svg` at 13 pt
+    case show13
+    /// `sort.svg` at 16 pt
+    case sort16
+    /// `sparkle.svg` at 10 pt
+    case sparkle10
+    /// `sparkle.svg` at 13 pt
+    case sparkle13
+    /// `stop.svg` at 13 pt
+    case stop13
+    /// `stop.svg` at 16 pt
+    case stop16
+    /// `undo.svg` at 13 pt
+    case undo13
+    /// `users.svg` at 13 pt
+    case users13
+    /// `users.svg` at 16 pt
+    case users16
 
     /// The image for the reader's legibility weight.
     func image(bold: Bool) -> ImageResource {
@@ -130,8 +222,8 @@ enum Glyph: CaseIterable {
         case .heart20: "glyph.heart.20"
         case .history20: "glyph.history.20"
         case .calendar22: "glyph.calendar.22"
-        case .compass22: "glyph.compass.22"
         case .home22: "glyph.home.22"
+        case .layoutGrid22: "glyph.layout-grid.22"
         case .library22: "glyph.library.22"
         case .more22: "glyph.more.22"
         case .search22: "glyph.search.22"
@@ -162,6 +254,52 @@ enum Glyph: CaseIterable {
         case .variantFilmStrip14: "glyph.variant-film-strip.14"
         case .variantHourglass14: "glyph.variant-hourglass.14"
         case .refresh18: "glyph.refresh.18"
+        case .plus12: "glyph.plus.12"
+        case .pencil15: "glyph.pencil.15"
+        case .userCheck15: "glyph.user-check.15"
+        case .userPlus15: "glyph.user-plus.15"
+        case .users15: "glyph.users.15"
+        case .calendarDays18: "glyph.calendar-days.18"
+        case .history18: "glyph.history.18"
+        case .library18: "glyph.library.18"
+        case .overview18: "glyph.overview.18"
+        case .stats18: "glyph.stats.18"
+        case .users18: "glyph.users.18"
+        case .calendarDays20: "glyph.calendar-days.20"
+        case .library20: "glyph.library.20"
+        case .overview20: "glyph.overview.20"
+        case .stats20: "glyph.stats.20"
+        case .users20: "glyph.users.20"
+        case .bookmark13: "glyph.bookmark.13"
+        case .check13: "glyph.check.13"
+        case .check16: "glyph.check.16"
+        case .chevronRight13: "glyph.chevron-right.13"
+        case .close16: "glyph.close.16"
+        case .complete13: "glyph.complete.13"
+        case .complete16: "glyph.complete.16"
+        case .eye16: "glyph.eye.16"
+        case .eyeFilled16: "glyph.eye-filled.16"
+        case .flag13: "glyph.flag.13"
+        case .flag16: "glyph.flag.16"
+        case .heart13: "glyph.heart.13"
+        case .heart16: "glyph.heart.16"
+        case .heartFilled16: "glyph.heart-filled.16"
+        case .history13: "glyph.history.13"
+        case .inbox16: "glyph.inbox.16"
+        case .onAir13: "glyph.on-air.13"
+        case .pauseCircle16: "glyph.pause-circle.16"
+        case .play16: "glyph.play.16"
+        case .progress13: "glyph.progress.13"
+        case .ring13: "glyph.ring.13"
+        case .show13: "glyph.show.13"
+        case .sort16: "glyph.sort.16"
+        case .sparkle10: "glyph.sparkle.10"
+        case .sparkle13: "glyph.sparkle.13"
+        case .stop13: "glyph.stop.13"
+        case .stop16: "glyph.stop.16"
+        case .undo13: "glyph.undo.13"
+        case .users13: "glyph.users.13"
+        case .users16: "glyph.users.16"
         }
     }
 }

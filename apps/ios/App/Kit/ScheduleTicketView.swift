@@ -1,0 +1,245 @@
+import Artwork
+import Core
+import SwiftUI
+
+/// Perforated TV schedule ticket (`TicketShape` + `TicketStub` + poster + metadata):
+/// shared by Home's "This week for you" and Profile Overview's "Coming up" tickets.
+struct ScheduleTicketView: View {
+    let seriesID: Int
+    let title: String
+    let poster: String
+    let color: String
+    let season: Int
+    let episode: Int?
+    let airDate: String
+    let daysToGo: Int?
+    let code: String?
+    let label: String
+    let note: String?
+    let isPremiere: Bool
+    let isFinale: Bool
+    let waiting: Bool
+    let onWatchlist: Bool
+    let provider: (logo: String, name: String)?
+    let dateTextOverride: String?
+    let compactLayout: Bool
+    let source: String
+    var onBeforeNavigate: (() -> Void)? = nil
+
+    init(item: HomeMe.ThisWeekItem, source: String = "this-week") {
+        self.seriesID = item.seriesId
+        self.title = item.title
+        self.poster = item.poster
+        self.color = item.color
+        self.season = item.season
+        self.episode = nil
+        self.airDate = item.airDate
+        self.daysToGo = RelativeDate.daysTo(airDate: item.airDate, now: .now)
+        self.code = item.code
+        self.label = item.label
+        self.note = item.note
+        self.isPremiere = item.kind == .premiere
+        self.isFinale = item.kind == .finale
+        self.waiting = item.waiting
+        self.onWatchlist = item.onWatchlist
+        self.provider = item.provider.map { (logo: $0.logo, name: $0.name) }
+        self.dateTextOverride = item.facts.first
+        self.compactLayout = false
+        self.source = source
+        self.onBeforeNavigate = nil
+    }
+
+    @Environment(\.pose) private var pose
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let isPast = (daysToGo ?? 0) < 0
+        let countdown = daysToGo.flatMap { $0 >= 0 ? RelativeDate.countdownOf(daysToGo: $0) : nil }
+        let stubKind: TicketStub.Kind = if isFinale {
+            .finale
+        } else if isPremiere {
+            .premiere
+        } else {
+            .episode
+        }
+        let labelColor: Color = stubKind == .finale ? .cyan : .pinkLight
+        let dateText = dateTextOverride?.isEmpty == false
+            ? (dateTextOverride ?? airDate)
+            : (WatchDateCalendar.formatAirWeekdayDate(airDate) ?? airDate)
+        let nextAired = daysToGo.map { $0 <= 0 } ?? false
+        let route = SeriesRoute(
+            id: seriesID,
+            source: source,
+            color: color,
+            season: season,
+            episode: episode,
+            hasAired: nextAired
+        )
+        let spokenLabel = accessibilityLabelText(countdown: countdown, isPast: isPast, dateText: dateText)
+        let showProvider = (compactLayout || pose != .closed) && provider != nil && !(provider?.logo.isEmpty ?? true)
+        let posterWidth: CGFloat = compactLayout ? 48 : 56
+        let posterHeight: CGFloat = compactLayout ? 72 : 84
+
+        NavigationLink(value: route) {
+            ZStack(alignment: .topTrailing) {
+                HStack(spacing: 0) {
+                    TicketStub(countdown: countdown, kind: stubKind, isThisWeek: true, isPast: isPast)
+                        .frame(width: 78)
+
+                    HStack(alignment: .top, spacing: compactLayout ? Spacing.s12 : 14) {
+                        Picture(poster, .poster, radius: 6, title: title)
+                            .frame(width: posterWidth, height: posterHeight)
+
+                        VStack(alignment: .leading, spacing: compactLayout ? Spacing.s6 : Spacing.s8) {
+                            Text(title)
+                                .kitFont(.bodySm, weight: .semibold)
+                                .foregroundStyle(.white)
+                                .lineLimit(1)
+                                .padding(.trailing, showProvider ? Spacing.s24 : 0)
+
+                            if code != nil || !label.isEmpty || (note?.isEmpty == false) {
+                                if typeSize.isAccessibilitySize {
+                                    FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s4) {
+                                        middleRowContent(labelColor: labelColor, includeNote: true, singleLine: false)
+                                    }
+                                } else {
+                                    ViewThatFits(in: .horizontal) {
+                                        middleRow(labelColor: labelColor, includeNote: true)
+                                        middleRow(labelColor: labelColor, includeNote: false)
+                                    }
+                                }
+                            }
+
+                            HStack(spacing: Spacing.s8) {
+                                MetaItem(text: dateText, glyph: .calendar13)
+                                    .fixedSize(horizontal: true, vertical: false)
+                                Spacer(minLength: Spacing.s4)
+                                if waiting {
+                                    HStack(spacing: Spacing.s4) {
+                                        GlyphIcon(glyph: .binge13, size: 12)
+                                            .foregroundStyle(.white.opacity(0.6))
+                                        if compactLayout || pose != .closed {
+                                            Text("Waiting to binge")
+                                                .kitFont(.caption)
+                                                .foregroundStyle(.white.opacity(0.6))
+                                                .lineLimit(1)
+                                        }
+                                    }
+                                } else if onWatchlist {
+                                    HStack(spacing: Spacing.s4) {
+                                        GlyphIcon(glyph: .bookmark13, size: 12)
+                                            .foregroundStyle(.white.opacity(0.6))
+                                        if compactLayout || pose != .closed {
+                                            Text("Watchlist")
+                                                .kitFont(.caption)
+                                                .foregroundStyle(.white.opacity(0.6))
+                                                .lineLimit(1)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.leading, compactLayout ? 14 : Spacing.s16)
+                    .padding(.trailing, Spacing.s16)
+                    .padding(.vertical, compactLayout ? Spacing.s12 : 14)
+                }
+
+                if showProvider, let provider {
+                    LogoMark(url: provider.logo, slot: .icon) {
+                        Color.white.opacity(0.1)
+                    }
+                    .frame(width: 20, height: 20)
+                    .clipShape(RoundedRectangle(cornerRadius: compactLayout ? 5 : 6))
+                    .padding(.top, Spacing.s12)
+                    .padding(.trailing, Spacing.s16)
+                    .accessibilityLabel(provider.name)
+                }
+            }
+            .frame(minHeight: compactLayout ? 84 : 88)
+            .background(.white.opacity(0.05))
+            .clipShape(TicketShape(stub: 78))
+        }
+        .buttonStyle(TileButton())
+        .simultaneousGesture(TapGesture().onEnded {
+            onBeforeNavigate?()
+        })
+        .seriesZoomSource(route)
+        .accessibilityLabel(spokenLabel)
+        .seriesContextMenu(
+            for: route.id,
+            context: .thisWeek(nextAired: nextAired),
+            in: TicketShape(stub: 78)
+        )
+    }
+
+    private func middleRow(labelColor: Color, includeNote: Bool) -> some View {
+        HStack(spacing: Spacing.s8) {
+            middleRowContent(labelColor: labelColor, includeNote: includeNote, singleLine: true)
+        }
+    }
+
+    @ViewBuilder
+    private func middleRowContent(
+        labelColor: Color,
+        includeNote: Bool,
+        singleLine: Bool
+    ) -> some View {
+        if let code, !code.isEmpty {
+            BadgePill(text: code, variant: .code(minWidth: compactLayout ? 50 : 54, height: compactLayout ? 20 : 22))
+        }
+        if !label.isEmpty {
+            Text(label)
+                .kitFont(.caption, weight: .medium)
+                .foregroundStyle(labelColor)
+                .lineLimit(singleLine ? 1 : nil)
+                .fixedSize(horizontal: singleLine, vertical: !singleLine)
+        }
+        if includeNote, let note, !note.isEmpty {
+            Text(note)
+                .kitFont(.caption)
+                .foregroundStyle(.white.opacity(0.6))
+                .lineLimit(singleLine ? 1 : nil)
+                .fixedSize(horizontal: singleLine, vertical: !singleLine)
+        }
+    }
+
+    private func accessibilityLabelText(
+        countdown: RelativeDate.Countdown?,
+        isPast: Bool,
+        dateText: String
+    ) -> String {
+        let stubText: String? = if isPast {
+            "Aired"
+        } else if let countdown {
+            switch countdown.unit {
+            case .today: "Today"
+            case .day: countdown.count == 1 ? "1 day" : "\(countdown.count) days"
+            case .week: countdown.count == 1 ? "1 week" : "\(countdown.count) weeks"
+            case .month: countdown.count == 1 ? "1 month" : "\(countdown.count) months"
+            }
+        } else {
+            nil
+        }
+        let statusText: String? = if waiting {
+            "Waiting to binge"
+        } else if onWatchlist {
+            "Watchlist"
+        } else {
+            nil
+        }
+        return [
+            title,
+            stubText,
+            code,
+            label.isEmpty ? nil : label,
+            note,
+            dateText,
+            statusText,
+        ]
+        .compactMap { $0 }
+        .filter { !$0.isEmpty }
+        .joined(separator: ", ")
+    }
+}

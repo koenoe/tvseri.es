@@ -64,6 +64,9 @@ public final class AppModel {
     /// Signed-in viewer's Home overlay, optimistic Continue Watching &
     /// Watchlist sets, and persisted pre-paint slot hints.
     public let homeViewer: HomeViewer
+    /// Shared Sign-In & error scenes (`GET /api/app/content/scenes`), hydrated
+    /// synchronously from disk cache or bundled snapshot fallback.
+    public internal(set) var scenes: AppScenes
 
     /// Latest mutation ID dispatched per series so an earlier failing write
     /// never overwrites a newer committed write on rollback.
@@ -79,6 +82,7 @@ public final class AppModel {
         self.homeViewer = HomeViewer(defaults: defaults)
         phase = services.hasSession ? .signedIn : .signedOut
         me = services.screens.stored(.me)
+        scenes = services.screens.stored(.scenes) ?? .bundledFallback
         if phase == .signedIn {
             homeViewer.hydrateCached(model: self)
         }

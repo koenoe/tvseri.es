@@ -48,6 +48,18 @@ public enum RelativeDate {
         return words.lowercased()
     }
 
+    /// Formats an optional Unix millisecond timestamp using `when(_:now:capital:)`,
+    /// returning `fallback` (`"No date"`) when missing.
+    public static func when(
+        epochMs: Double?,
+        now: Date = .now,
+        capital: Bool = true,
+        fallback: String = "No date"
+    ) -> String {
+        guard let epochMs, epochMs > 0 else { return fallback }
+        return when(Date(timeIntervalSince1970: epochMs / 1000), now: now, capital: capital)
+    }
+
     /// `formatCountdown`: an upcoming tile's line, "Fri · in 3 days",
     /// "Fri · tomorrow", "Fri · today" (a past day is today), or "Date to be
     /// announced" without a valid `YYYY-MM-DD`.
@@ -79,7 +91,26 @@ public enum RelativeDate {
         parseDay(airDate).map { day($0) - day(now) }
     }
 
+    /// `memberSince`: `"today"` on the UTC day of joining, else `"Nov 2024"`;
+    /// `nil` when `createdAt` is not a readable ISO-8601 timestamp.
+    public static func memberSince(from createdAt: String, now: Date) -> String? {
+        guard let joined = parseISO(createdAt) else { return nil }
+        if day(joined) == day(now) { return "today" }
+        let parts = utc.dateComponents([.year, .month], from: joined)
+        guard let month = parts.month, let year = parts.year, (1...12).contains(month) else {
+            return nil
+        }
+        return "\(months[month - 1]) \(year)"
+    }
+
     // MARK: Private
+
+    private static func parseISO(_ text: String) -> Date? {
+        if let parsed = try? Date.ISO8601FormatStyle(includingFractionalSeconds: true, timeZone: .gmt).parse(text) {
+            return parsed
+        }
+        return try? Date.ISO8601FormatStyle(includingFractionalSeconds: false, timeZone: .gmt).parse(text)
+    }
 
     /// Whole UTC days since the epoch.
     private static func day(_ date: Date) -> Int {

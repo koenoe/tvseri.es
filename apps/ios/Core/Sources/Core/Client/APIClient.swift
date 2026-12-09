@@ -41,10 +41,20 @@ public final class APIClient: Sendable {
     ///     then comes back as a 304.
     public func get(_ path: String, query: KeyValuePairs<String, String> = [:], ifNoneMatch: String? = nil, access: Access = .member) async throws(APIError) -> APIResponse {
         let items = query.map { URLQueryItem(name: $0.key, value: $0.value) }
-        return try await send(APIRequest(method: "GET", path: path, query: items, ifNoneMatch: ifNoneMatch, access: access))
+        return try await get(path, queryItems: items, ifNoneMatch: ifNoneMatch, access: access)
     }
 
-    /// A `POST` with a JSON body (marking writes, list toggles, series prefs).
+    public func get(_ path: String, queryItems: [URLQueryItem], ifNoneMatch: String? = nil, access: Access = .member) async throws(APIError) -> APIResponse {
+        try await send(APIRequest(method: "GET", path: path, query: queryItems, ifNoneMatch: ifNoneMatch, access: access))
+    }
+
+    /// A `POST` without a body (e.g. following a member).
+    public func post(_ path: String, query: KeyValuePairs<String, String> = [:]) async throws(APIError) -> APIResponse {
+        let items = query.map { URLQueryItem(name: $0.key, value: $0.value) }
+        return try await send(APIRequest(method: "POST", path: path, query: items))
+    }
+
+    /// A `POST` with a JSON body (marking writes, list toggles, series prefs, bulk actions).
     public func post<Body: Encodable>(
         _ path: String,
         query: KeyValuePairs<String, String> = [:],
@@ -53,6 +63,23 @@ public final class APIClient: Sendable {
         let items = query.map { URLQueryItem(name: $0.key, value: $0.value) }
         let data = (try? JSONEncoder().encode(body)) ?? Data()
         return try await send(APIRequest(method: "POST", path: path, query: items, body: data))
+    }
+
+    /// A `PUT` with a JSON body (watch providers).
+    public func put<Body: Encodable>(
+        _ path: String,
+        query: KeyValuePairs<String, String> = [:],
+        json body: Body
+    ) async throws(APIError) -> APIResponse {
+        let items = query.map { URLQueryItem(name: $0.key, value: $0.value) }
+        let data = (try? JSONEncoder().encode(body)) ?? Data()
+        return try await send(APIRequest(method: "PUT", path: path, query: items, body: data))
+    }
+
+    /// A `DELETE` without a body (e.g. unfollowing a member).
+    public func delete(_ path: String, query: KeyValuePairs<String, String> = [:]) async throws(APIError) -> APIResponse {
+        let items = query.map { URLQueryItem(name: $0.key, value: $0.value) }
+        return try await send(APIRequest(method: "DELETE", path: path, query: items))
     }
 
     /// A `DELETE` with a JSON body (the account's deletion).

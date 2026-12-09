@@ -57,7 +57,7 @@ struct ThisWeekSection: View {
                     let rest = items.count - Self.phoneShown
                     VStack(spacing: Spacing.s8) {
                         ForEach(visible) { item in
-                            thisWeekTicket(item)
+                            ScheduleTicketView(item: item)
                         }
                         if rest > 0 {
                             Button {
@@ -82,7 +82,7 @@ struct ThisWeekSection: View {
                 } else {
                     EdgeRow {
                         ForEach(items) { item in
-                            thisWeekTicket(item)
+                            ScheduleTicketView(item: item)
                                 .frame(width: 400)
                         }
                     }
@@ -96,199 +96,6 @@ struct ThisWeekSection: View {
             CapsuleLabel(verbatim: "Calendar", glyph: .arrowRight16, size: .sm)
         }
         .buttonStyle(.borderedCapsule(.sm))
-    }
-
-    private func thisWeekTicket(_ item: HomeMe.ThisWeekItem) -> some View {
-        let route = SeriesRoute(
-            id: item.seriesId,
-            source: "this-week",
-            color: item.color,
-            season: item.season,
-            hasAired: item.inferredHasAired()
-        )
-        let days = RelativeDate.daysTo(airDate: item.airDate, now: .now)
-        let isPast = (days ?? 0) < 0
-        let countdown = days.flatMap { $0 >= 0 ? RelativeDate.countdownOf(daysToGo: $0) : nil }
-        let stubKind: TicketStub.Kind = switch item.kind {
-        case .finale: .finale
-        case .premiere: .premiere
-        case .episode, .unknown: .episode
-        }
-        let labelColor: Color = stubKind == .finale ? .cyan : .pinkLight
-        let dateText = WatchDateCalendar.formatAirWeekdayDate(item.airDate) ?? item.facts.first ?? item.airDate
-        let nextAired = days.map { $0 <= 0 } ?? false
-        let spokenLabel = thisWeekAccessibilityLabel(
-            item: item,
-            countdown: countdown,
-            isPast: isPast,
-            dateText: dateText
-        )
-
-        return NavigationLink(value: route) {
-            ZStack(alignment: .topTrailing) {
-                HStack(spacing: 0) {
-                    TicketStub(countdown: countdown, kind: stubKind, isThisWeek: true, isPast: isPast)
-                        .frame(width: 78)
-
-                    HStack(alignment: .top, spacing: 14) {
-                        Picture(item.poster, .poster, radius: 6, title: item.title)
-                            .frame(width: 56, height: 84)
-
-                        VStack(alignment: .leading, spacing: Spacing.s8) {
-                            Text(item.title)
-                                .kitFont(.bodySm, weight: .semibold)
-                                .foregroundStyle(.white)
-                                .lineLimit(1)
-                                .padding(.trailing, (pose != .closed && item.provider != nil) ? Spacing.s24 : 0)
-
-                            if item.code != nil || !item.label.isEmpty || (item.note?.isEmpty == false) {
-                                if typeSize.isAccessibilitySize {
-                                    FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s4) {
-                                        thisWeekMiddleRowContent(item: item, labelColor: labelColor, includeNote: true, singleLine: false)
-                                    }
-                                } else {
-                                    ViewThatFits(in: .horizontal) {
-                                        thisWeekMiddleRow(item: item, labelColor: labelColor, includeNote: true)
-                                        thisWeekMiddleRow(item: item, labelColor: labelColor, includeNote: false)
-                                    }
-                                }
-                            }
-
-                            HStack(spacing: Spacing.s8) {
-                                MetaItem(text: dateText, glyph: .calendar13)
-                                Spacer(minLength: Spacing.s4)
-                                if item.waiting {
-                                    HStack(spacing: Spacing.s4) {
-                                        GlyphIcon(glyph: .binge13, size: 12)
-                                            .foregroundStyle(.white.opacity(0.6))
-                                        if pose != .closed {
-                                            Text("Waiting to binge")
-                                                .kitFont(.caption)
-                                                .foregroundStyle(.white.opacity(0.6))
-                                                .lineLimit(1)
-                                        }
-                                    }
-                                } else if item.onWatchlist {
-                                    HStack(spacing: Spacing.s4) {
-                                        GlyphIcon(glyph: .bookmark20, size: 12)
-                                            .foregroundStyle(.white.opacity(0.6))
-                                        if pose != .closed {
-                                            Text("Watchlist")
-                                                .kitFont(.caption)
-                                                .foregroundStyle(.white.opacity(0.6))
-                                                .lineLimit(1)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.horizontal, Spacing.s16)
-                    .padding(.vertical, 14)
-                }
-
-                if pose != .closed, let provider = item.provider, !provider.logo.isEmpty {
-                    LogoMark(url: provider.logo, slot: .icon) {
-                        Color.white.opacity(0.1)
-                    }
-                    .frame(width: 20, height: 20)
-                    .clipShape(RoundedRectangle(cornerRadius: 6))
-                    .padding(.top, Spacing.s12)
-                    .padding(.trailing, Spacing.s16)
-                    .accessibilityLabel(provider.name)
-                }
-            }
-            .frame(minHeight: 88)
-            .background(.white.opacity(0.05))
-            .clipShape(TicketShape(stub: 78))
-        }
-        .buttonStyle(TileButton())
-        .seriesZoomSource(route)
-        .accessibilityLabel(spokenLabel)
-        .seriesContextMenu(
-            for: route.id,
-            context: .thisWeek(nextAired: nextAired),
-            in: TicketShape(stub: 78)
-        )
-    }
-
-    private func thisWeekMiddleRow(item: HomeMe.ThisWeekItem, labelColor: Color, includeNote: Bool) -> some View {
-        HStack(spacing: Spacing.s8) {
-            thisWeekMiddleRowContent(item: item, labelColor: labelColor, includeNote: includeNote, singleLine: true)
-        }
-    }
-
-    @ViewBuilder
-    private func thisWeekMiddleRowContent(
-        item: HomeMe.ThisWeekItem,
-        labelColor: Color,
-        includeNote: Bool,
-        singleLine: Bool
-    ) -> some View {
-        if let code = item.code, !code.isEmpty {
-            Text(code)
-                .kitFont(.caption, weight: .semibold)
-                .monospacedDigit()
-                .foregroundStyle(.white.opacity(0.9))
-                .padding(.horizontal, Spacing.s6)
-                .frame(minHeight: 20)
-                .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
-                .fixedSize(horizontal: true, vertical: false)
-        }
-        if !item.label.isEmpty {
-            Text(item.label)
-                .kitFont(.caption, weight: .medium)
-                .foregroundStyle(labelColor)
-                .lineLimit(singleLine ? 1 : nil)
-                .fixedSize(horizontal: singleLine, vertical: !singleLine)
-        }
-        if includeNote, let note = item.note, !note.isEmpty {
-            Text(note)
-                .kitFont(.caption)
-                .foregroundStyle(.white.opacity(0.6))
-                .lineLimit(singleLine ? 1 : nil)
-                .fixedSize(horizontal: singleLine, vertical: !singleLine)
-        }
-    }
-
-    private func thisWeekAccessibilityLabel(
-        item: HomeMe.ThisWeekItem,
-        countdown: RelativeDate.Countdown?,
-        isPast: Bool,
-        dateText: String
-    ) -> String {
-        let stubText: String? = if isPast {
-            "Aired"
-        } else if let countdown {
-            switch countdown.unit {
-            case .today: "Today"
-            case .day: countdown.count == 1 ? "1 day" : "\(countdown.count) days"
-            case .week: countdown.count == 1 ? "1 week" : "\(countdown.count) weeks"
-            case .month: countdown.count == 1 ? "1 month" : "\(countdown.count) months"
-            }
-        } else {
-            nil
-        }
-        let statusText: String? = if item.waiting {
-            "Waiting to binge"
-        } else if item.onWatchlist {
-            "Watchlist"
-        } else {
-            nil
-        }
-        return [
-            item.title,
-            stubText,
-            item.code,
-            item.label.isEmpty ? nil : item.label,
-            item.note,
-            dateText,
-            statusText,
-        ]
-        .compactMap { $0 }
-        .filter { !$0.isEmpty }
-        .joined(separator: ", ")
     }
 }
 

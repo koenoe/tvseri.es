@@ -84,6 +84,8 @@ struct SearchOverlay: View {
     /// never double-counted.
     var leadingBarInset: CGFloat = 0
     var trailingBarInset: CGFloat = 0
+    var topSafeInset: CGFloat = 0
+    var bottomSafeInset: CGFloat = 0
     var onOpenYou: () -> Void = {}
     let onOpenSeries: (Int, String, String, String, Bool) -> Void
 
@@ -91,53 +93,57 @@ struct SearchOverlay: View {
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
     @Environment(\.leadingPane) private var leadingPane
+    @Environment(\.windowSize) private var windowSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var fieldFocused: Bool
     @State private var dragOffset: CGFloat = 0
     @State private var keyboardEndFrame: CGRect = .zero
+    @State private var fallbackWindowInsets: EdgeInsets = EdgeInsets()
 
     var body: some View {
-        // Measure safe-area insets OUTSIDE `.ignoresSafeArea(.all)` so full-bleed
-        // overlay bounds never zero out status bar / Home indicator clearances.
-        GeometryReader { safeProxy in
-            GeometryReader { proxy in
-                let container = proxy.frame(in: .global)
-                let layout = SearchOverlayLayout.resolve(
-                    container: container,
-                    safeArea: safeProxy.safeAreaInsets,
-                    keyboardEndFrame: keyboardEndFrame,
-                    pose: pose,
-                    kitWide: kitWide,
-                    leadingPane: leadingPane,
-                    leadingBarInset: leadingBarInset,
-                    trailingBarInset: trailingBarInset
-                )
+        let container = CGRect(origin: .zero, size: windowSize)
+        let layout = SearchOverlayLayout.resolve(
+            container: container,
+            safeArea: effectiveSafeArea,
+            keyboardEndFrame: keyboardEndFrame,
+            pose: pose,
+            kitWide: kitWide,
+            leadingPane: leadingPane,
+            leadingBarInset: leadingBarInset,
+            trailingBarInset: trailingBarInset
+        )
 
-                ZStack(alignment: .bottom) {
-                    Color(.ground)
-                        .opacity(0.7)
-                        .contentShape(.rect)
-                        .onTapGesture { dismiss() }
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityLabel(Text(.searchClose))
+        ZStack(alignment: .bottom) {
+            Color(.ground)
+                .opacity(0.7)
+                .contentShape(.rect)
+                .onTapGesture { dismiss() }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel(Text(.searchClose))
 
-                    card
-                        .frame(maxWidth: maxCardWidth, maxHeight: layout.maxCardHeight)
-                        .offset(y: max(0, dragOffset))
-                        .gesture(canSwipeDown ? dismissDrag : nil)
-                        .frame(maxWidth: .infinity, alignment: kitWide ? .trailing : .center)
-                        .padding(.top, layout.top)
-                        .padding(.bottom, layout.bottom)
-                        .padding(.leading, layout.leading)
-                        .padding(.trailing, layout.trailing)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            }
-            .ignoresSafeArea(.all)
+            card
+                .frame(maxWidth: maxCardWidth, maxHeight: layout.maxCardHeight, alignment: .bottom)
+                .offset(y: max(0, dragOffset))
+                .gesture(canSwipeDown ? dismissDrag : nil)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: kitWide ? .bottomTrailing : .bottom)
+                .padding(.top, layout.top)
+                .padding(.bottom, layout.bottom)
+                .padding(.leading, layout.leading)
+                .padding(.trailing, layout.trailing)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        .ignoresSafeArea(.all)
         .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape) { dismiss() }
         .onAppear {
+            if let insets = activeKeyWindow?.safeAreaInsets {
+                fallbackWindowInsets = EdgeInsets(
+                    top: insets.top,
+                    leading: insets.left,
+                    bottom: insets.bottom,
+                    trailing: insets.right
+                )
+            }
             search.syncAuthScope(signedIn: model.phase == .signedIn)
             search.session.onEnterAheadMatch = { first in
                 fieldFocused = false
@@ -168,15 +174,17 @@ struct SearchOverlay: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
-            let endFrame = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect) ?? .zero
+            let endFrame = Self.keyboardFrame(from: note.userInfo, in: activeKeyWindow)
             let duration = (note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double) ?? 0.25
-            withAnimation(reduceMotion ? nil : .easeOut(duration: duration)) {
+            let animation: Animation? = (reduceMotion || duration <= 0) ? nil : .easeOut(duration: duration)
+            withAnimation(animation) {
                 keyboardEndFrame = endFrame
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { note in
             let duration = (note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double) ?? 0.25
-            withAnimation(reduceMotion ? nil : .easeOut(duration: duration)) {
+            let animation: Animation? = (reduceMotion || duration <= 0) ? nil : .easeOut(duration: duration)
+            withAnimation(animation) {
                 keyboardEndFrame = .zero
             }
         }
@@ -329,6 +337,31 @@ struct SearchOverlay: View {
                     }
                 }
             }
+    }
+
+    private var effectiveSafeArea: EdgeInsets {
+        EdgeInsets(
+            top: topSafeInset > 0 ? topSafeInset : fallbackWindowInsets.top,
+            leading: leadingBarInset,
+            bottom: bottomSafeInset > 0 ? bottomSafeInset : fallbackWindowInsets.bottom,
+            trailing: trailingBarInset
+        )
+    }
+
+    private var activeKeyWindow: UIWindow? {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first(where: { $0.keyWindow != nil })?
+            .keyWindow
+    }
+
+    static func keyboardFrame(from userInfo: [AnyHashable: Any]?, in window: UIWindow?) -> CGRect {
+        let rawValue = userInfo?[UIResponder.keyboardFrameEndUserInfoKey]
+        let rawFrame: CGRect = (rawValue as? NSValue)?.cgRectValue
+            ?? (rawValue as? CGRect)
+            ?? .zero
+        guard !rawFrame.isEmpty, let window else { return rawFrame }
+        return window.convert(rawFrame, from: window.screen.coordinateSpace)
     }
 
     private func dismiss() {

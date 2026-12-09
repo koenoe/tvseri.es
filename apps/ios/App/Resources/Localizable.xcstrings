@@ -889,42 +889,6 @@
         }
       }
     },
-    "signedOutKicker": {
-      "comment": "The signed-out screen's kicker beside S04E01, as the web's 401 page.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign in needed"
-          }
-        }
-      }
-    },
-    "signedOutProfile": {
-      "comment": "The signed-out screen's body on the You tab.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your profile lives in your account. Sign in with an email code, and you’re straight back here."
-          }
-        }
-      }
-    },
-    "signedOutTitle": {
-      "comment": "The signed-out screen's headline, as the web's 401 page.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign in, so we know your name."
-          }
-        }
-      }
-    },
     "spotlightPage": {
       "comment": "The Spotlight's page control, for VoiceOver: the slide showing and how many there are.",
       "extractionState": "manual",
@@ -957,30 +921,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Show"
-          }
-        }
-      }
-    },
-    "stillCheersCredit": {
-      "comment": "The credit for the signed-out screen's Cheers still, as the web's.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cheers · the theme song"
-          }
-        }
-      }
-    },
-    "stillCheersQuote": {
-      "comment": "The quote under the signed-out screen's Cheers still, as the web's.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“Where everybody knows your name.”"
           }
         }
       }

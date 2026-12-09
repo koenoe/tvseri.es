@@ -12,6 +12,7 @@ struct DesignSystemGuardrailTests {
             #expect(asset.hasSuffix(".22"), "Tab \(tab) must use a 22 pt Glyph asset, got \(asset)")
         }
         #expect(AppTab.search.glyph == .search22)
+        #expect(AppTab.discover.glyph == .layoutGrid22)
     }
 
     @Test func sheetCloseAndMoreCircleSizesMatchSpec() {

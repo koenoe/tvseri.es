@@ -67,6 +67,8 @@ private struct DemoTransport: HTTPTransport {
             return (Data(#"{"error":"UpgradeRequired"}"#.utf8), Self.response(url, 426))
         }
         switch (request.httpMethod ?? "GET", url.path()) {
+        case ("GET", "/api/app/content/scenes"):
+            return (AppScenes.bundledJSONData, Self.response(url, 200))
         case ("GET", "/api/app/me"):
             let body = #"{"email":"alex@example.com","id":"01STUBALEX0000000000000000","name":"Alex Example","region":"GB","username":"alex"}"#
             return (Data(body.utf8), Self.response(url, 200))

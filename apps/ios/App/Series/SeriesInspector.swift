@@ -463,7 +463,7 @@ struct SeriesInspector: View {
         case .credits: String(localized: .allCastAndCrew)
         case .storyline: String(localized: .synopsis)
         case .circle: "Your circle"
-        case .upTo: "I'm up to…"
+        case .upTo: "I’m up to…"
         case .season: String(localized: .seriesSeasonMenu)
         case .remote, .episode, .history: series.title
         }

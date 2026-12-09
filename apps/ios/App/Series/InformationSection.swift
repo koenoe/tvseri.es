@@ -153,7 +153,7 @@ private struct FactItem: View {
 
 /// Confidence meter (DESIGN.md, Components): 3 steps 3 wide, 5 / 7 / 9 tall,
 /// gap 1.5, current colour at 60% / 14%.
-private struct ConfidenceMeter: View {
+struct ConfidenceMeter: View {
     let confidence: Series.NextSeason.Confidence?
 
     private static let heights: [CGFloat] = [5, 7, 9]

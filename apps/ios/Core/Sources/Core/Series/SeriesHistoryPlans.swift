@@ -45,7 +45,7 @@ public enum UpToWhen: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .now: "Just now"
         case .release: "On release dates"
-        case .unknown: "I don't remember"
+        case .unknown: "I don’t remember"
         }
     }
 
@@ -53,7 +53,7 @@ public enum UpToWhen: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .now: "just now"
         case .release: "on release dates"
-        case .unknown: "I don't remember when"
+        case .unknown: "I don’t remember when"
         }
     }
 
@@ -334,7 +334,7 @@ extension SeriesHistory.EpisodeItem {
         if mark == .skipped { return "Skipped" }
         if isWatched {
             if dateUnknown || watchedAt == nil {
-                return "Watched · don't remember when"
+                return "Watched · don’t remember when"
             }
             if let ms = watchedAt {
                 let when = RelativeDate.when(Date(timeIntervalSince1970: Double(ms) / 1000), now: now, capital: false)

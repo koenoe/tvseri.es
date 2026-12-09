@@ -198,7 +198,7 @@ public final class ScreenLoader: Sendable {
         }
         let response: APIResponse
         do throws(APIError) {
-            response = try await client.get(screen.path, query: screen.query, ifNoneMatch: ifNoneMatch, access: screen.access)
+            response = try await client.get(screen.path, queryItems: screen.queryItems, ifNoneMatch: ifNoneMatch, access: screen.access)
         } catch {
             // Gone on the server: what was kept for it is gone too.
             if error == .notFound { store.remove(screen.key) }

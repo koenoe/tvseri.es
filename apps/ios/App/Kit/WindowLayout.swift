@@ -61,17 +61,21 @@ private struct WindowLayoutReader: ViewModifier {
     @State private var layout = WindowLayout()
 
     func body(content: Content) -> some View {
-        content
-            .environment(\.pose, layout.pose)
-            .environment(\.kitWide, layout.wide)
-            .environment(\.leadingPane, layout.leadingPane)
-            .environment(\.windowSize, layout.size)
-            // The root's own size: the window, which nothing inside can change.
+        Color.clear
+            // Measure an independent background root so child `.ignoresSafeArea` /
+            // environment reads never feed back into `.onGeometryChange`.
             .onGeometryChange(for: WindowLayout.self) { proxy in
                 let band = proxy.reservedRegions(kind: .division, options: .includeInactive)
                     .first { $0.frame.height > $0.frame.width && $0.frame.minX > 0 }
                     .map(\.frame.minX)
                 return WindowLayout(size: proxy.size, insets: proxy.safeAreaInsets, foldBand: band)
             } action: { layout = $0 }
+            .overlay {
+                content
+                    .environment(\.pose, layout.pose)
+                    .environment(\.kitWide, layout.wide)
+                    .environment(\.leadingPane, layout.leadingPane)
+                    .environment(\.windowSize, layout.size)
+            }
     }
 }

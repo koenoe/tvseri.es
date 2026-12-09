@@ -8,7 +8,7 @@ enum AppTab: CaseIterable, Hashable {
     var glyph: Glyph {
         switch self {
         case .home: .home22
-        case .discover: .compass22
+        case .discover: .layoutGrid22
         case .you: .userRound22
         case .search: .search22
         }

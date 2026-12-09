@@ -18,6 +18,19 @@ extension AppModel {
         }
     }
 
+    /// Refreshes the shared Sign-In & error scenes from `/api/app/content/scenes`
+    /// using conditional ETag/304 caching, keeping the cached or bundled fallback on error.
+    public func refreshScenes() async {
+        do {
+            let fresh = try await load(.scenes)
+            if fresh != scenes {
+                scenes = fresh
+            }
+        } catch {
+            // Keep cached or bundled fallback on transient outage.
+        }
+    }
+
     /// Records the latest known `SeriesMe` in the reactive in-memory cache and
     /// syncs the viewer's prompt suppression state when signed in.
     public func recordSeriesMe(_ me: SeriesMe, for seriesID: Int) {

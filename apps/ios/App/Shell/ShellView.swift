@@ -14,6 +14,7 @@ struct ShellView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var tab = AppTab.home
     @State private var youSection = YouSection.overview
+    @State private var signInSceneIndex = SignInScenePicker.pickInitial(count: AppScenes.bundledFallback.signIn.scenes.count)
     @State private var shellToast = ToastCenter()
     @State private var settingsPresentation = DuoPresentationCoordinator<ShellSheet> { target, pose, wide in
         switch target {
@@ -33,9 +34,10 @@ struct ShellView: View {
     @State private var youPath = NavigationPath()
     @State private var tabLeadingInset: CGFloat = 0
     @State private var tabTrailingInset: CGFloat = 0
+    @State private var tabTopInset: CGFloat = 0
+    @State private var tabBottomInset: CGFloat = 0
 
     var body: some View {
-        let signedIn = model.phase == .signedIn
         @Bindable var settingsPresentation = settingsPresentation
 
         ZStack {
@@ -61,9 +63,15 @@ struct ShellView: View {
                 } label: {
                     Label(tab: .tabDiscover, glyph: AppTab.discover.glyph, bold: bold)
                 }
-                if signedIn {
-                    Tab(value: AppTab.you) {
-                        YouRoot(section: $youSection, path: $youPath) {
+                Tab(value: AppTab.you) {
+                    YouRoot(
+                        section: $youSection,
+                        path: $youPath,
+                        signInSceneIndex: signInSceneIndex,
+                        onKeepBrowsing: {
+                            tab = .home
+                        },
+                        onOpenSettings: {
                             if search.isOpen {
                                 withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
                                     search.close()
@@ -73,13 +81,13 @@ struct ShellView: View {
                                 settingsPresentation.open(.settings)
                             }
                         }
-                        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
-                            guard tab == .you else { return }
-                            updateTabInsets(insets)
-                        }
-                    } label: {
-                        Label(tab: .tabYou, glyph: AppTab.you.glyph, bold: bold)
+                    )
+                    .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
+                        guard tab == .you else { return }
+                        updateTabInsets(insets)
                     }
+                } label: {
+                    Label(tab: .tabYou, glyph: AppTab.you.glyph, bold: bold)
                 }
                 if #available(iOS 27.0, *) {
                     Tab(value: AppTab.search, role: .prominent) {
@@ -98,12 +106,17 @@ struct ShellView: View {
             .tabBarMinimizeBehavior(.onScrollDown)
             .scrollDisabled(search.isOpen || settingsPresentation.inPageTarget != nil)
             .environment(\.searchOverlayOpen, search.isOpen)
+            .environment(\.openSearchWithQuery, { query in
+                openSearch(with: query)
+            })
 
             if search.isOpen {
                 SearchOverlay(
                     search: search,
                     leadingBarInset: tabLeadingInset,
                     trailingBarInset: tabTrailingInset,
+                    topSafeInset: tabTopInset,
+                    bottomSafeInset: tabBottomInset,
                     onOpenYou: {
                         withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
                             openYou(.overview)
@@ -215,6 +228,7 @@ struct ShellView: View {
                 }
             }
         }
+        .task { await model.refreshScenes() }
         // Settings and Search history belong to the signed-in member: close with the session.
         .onAppear { settingsPresentation.syncLayout(pose: pose, wide: kitWide) }
         .onChange(of: model.phase) { _, phase in
@@ -222,9 +236,11 @@ struct ShellView: View {
             search.close()
             if phase != .signedIn {
                 settingsPresentation.close()
-                if tab == .you {
-                    tab = .home
-                }
+                youPath = NavigationPath()
+                signInSceneIndex = SignInScenePicker.pickNext(
+                    after: signInSceneIndex,
+                    count: model.scenes.signIn.scenes.count
+                )
             }
         }
         .onChange(of: pose) { _, nextPose in
@@ -292,6 +308,12 @@ struct ShellView: View {
             } else {
                 if next != tab {
                     search.dropForTabSwitch()
+                    if next == .you && model.phase != .signedIn {
+                        signInSceneIndex = SignInScenePicker.pickNext(
+                            after: signInSceneIndex,
+                            count: model.scenes.signIn.scenes.count
+                        )
+                    }
                 }
                 tab = next
             }
@@ -315,12 +337,31 @@ struct ShellView: View {
         }
     }
 
+    private func openSearch(with query: String) {
+        if settingsPresentation.activeTarget != nil {
+            withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
+                settingsPresentation.close()
+            }
+        }
+        search.query = query
+        search.updateQuery(query, model: model)
+        withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
+            search.open(focus: true)
+        }
+    }
+
     private func updateTabInsets(_ insets: EdgeInsets) {
         if (pose == .closed || pose == .wide) && insets.leading == 0 && insets.trailing == 0 && (tabLeadingInset > 0 || tabTrailingInset > 0) {
             return
         }
         tabLeadingInset = insets.leading
         tabTrailingInset = insets.trailing
+        if insets.top > 0 {
+            tabTopInset = insets.top
+        }
+        if pose != .tall || tabBottomInset == 0 || insets.bottom < 120 {
+            tabBottomInset = insets.bottom
+        }
     }
 
     private func openHistoryFromSearch(seriesID: Int) {

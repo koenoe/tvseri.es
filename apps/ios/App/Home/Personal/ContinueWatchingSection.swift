@@ -149,7 +149,12 @@ struct ContinueWatchingSection: View {
 
             if kitWide && !rest.isEmpty {
                 HStack(alignment: .top, spacing: Spacing.foldGap) {
-                    upNextCard(head, stretchToRow: true)
+                    UpNextCardView(
+                        item: head,
+                        stretchToRow: true,
+                        onOpenRemote: onOpenRemote,
+                        onOpenHistory: onOpenHistory
+                    )
                         .frame(width: leadingPane)
                         .frame(maxHeight: .infinity, alignment: .top)
                     inProgressLane(count: data.count, rows: rest)
@@ -158,7 +163,11 @@ struct ContinueWatchingSection: View {
                 .fixedSize(horizontal: false, vertical: true)
             } else {
                 VStack(alignment: .leading, spacing: Spacing.s12) {
-                    upNextCard(head)
+                    UpNextCardView(
+                        item: head,
+                        onOpenRemote: onOpenRemote,
+                        onOpenHistory: onOpenHistory
+                    )
                     if !rest.isEmpty {
                         inProgressLane(count: data.count, rows: rest)
                     }
@@ -169,367 +178,6 @@ struct ContinueWatchingSection: View {
             }
         }
         .padding(.horizontal, Spacing.page)
-    }
-
-    // MARK: - Full-bleed UpNextCard (matching web `UpNextCard.tsx` + `UpNextBar.tsx` + `BAR_GLASS`)
-
-    private static let cardGlassSpace = "tvseries.upNext.cardGlass"
-
-    private func upNextCard(_ item: HomeMe.ContinueItem, stretchToRow: Bool = false) -> some View {
-        let route = SeriesRoute(
-            id: item.seriesId,
-            source: "continue-watching",
-            color: item.backdropColor,
-            season: item.season,
-            episode: item.episode
-        )
-        let shape = RoundedRectangle(cornerRadius: 12)
-        let toWatch = item.toWatch
-        let watchedRatio = item.totalCount > 0 ? min(1, Double(item.seasonDone) / Double(item.totalCount)) : 0
-        let cardHeight: CGFloat = kitWide ? 420 : 360
-
-        return GeometryReader { cardProxy in
-            let cardSize = cardProxy.size
-
-            ZStack(alignment: .top) {
-                NavigationLink(value: route) {
-                    ZStack(alignment: .bottomLeading) {
-                        // Full-bleed backdrop + web `UpNextArt.tsx` shades
-                        upNextBackdrop(item: item, size: cardSize)
-
-                        // Bottom body (`UP_NEXT_BODY`): TitleArt + ownerFacts + frosted BAR_GLASS bar
-                        VStack(alignment: .leading, spacing: kitWide ? Spacing.s20 : Spacing.s12) {
-                            TitleArt(
-                                logo: item.logo,
-                                title: item.title,
-                                variant: .hero,
-                                box: CGSize(width: kitWide ? 280 : 200, height: kitWide ? 84 : 64),
-                                lines: 2
-                            )
-
-                            // Meta facts line (`upNextCopy.ts:ownerFacts`)
-                            ownerFactsRow(item: item)
-
-                            // Inset web `BAR_GLASS` (`bg-white/[0.03] backdrop-blur-[12px]` + inner sheen)
-                            upNextBar(item: item, toWatch: toWatch, progress: watchedRatio, cardSize: cardSize)
-                        }
-                        .padding(kitWide ? Spacing.s24 + Spacing.s4 : Spacing.s16)
-                    }
-                    .frame(width: cardSize.width, height: cardSize.height)
-                    .background(Color(.groundDeep))
-                    .clipShape(shape)
-                    .overlay {
-                        // Web `CardRim`: crisp 1 pt white/10 outer rim
-                        shape.strokeBorder(.white.opacity(0.1), lineWidth: 1)
-                    }
-                }
-                .buttonStyle(TileButton())
-                .seriesZoomSource(route)
-                .seriesContextMenu(
-                    for: route.id,
-                    context: .continueWatching(
-                        title: item.title,
-                        nextCode: item.code,
-                        nextTitle: item.episodeTitle,
-                        onOpenRemote: { onOpenRemote(item, .zero) },
-                        onOpenHistory: { onOpenHistory(item) }
-                    ),
-                    in: shape
-                )
-
-                // Floating top bar (`UP_NEXT_TOP`): frosted GlassPill + uniform Liquid Glass ⋯ circle
-                HStack(alignment: .center, spacing: Spacing.s8) {
-                    topLeftPill(item: item, cardSize: cardSize)
-                    Spacer(minLength: 0)
-                    MoreCircleButton(accessibilityLabel: "More actions for \(item.title)") { frame in
-                        onOpenRemote(item, frame)
-                    }
-                }
-                .padding(.horizontal, kitWide ? Spacing.s16 : Spacing.s12)
-                .padding(.top, kitWide ? Spacing.s16 : Spacing.s12)
-            }
-            .coordinateSpace(.named(Self.cardGlassSpace))
-        }
-        .frame(maxWidth: .infinity)
-        .frame(minHeight: cardHeight, idealHeight: cardHeight, maxHeight: stretchToRow ? .infinity : cardHeight)
-        .shadow(color: .black.opacity(0.18), radius: 14, y: 6)
-    }
-
-    /// Web's `ownerFacts(item, now)` (`upNextCopy.ts:136-154`).
-    private func ownerFactsRow(item: HomeMe.ContinueItem) -> some View {
-        let quiet = !item.isLatest && !item.seasonFinale
-        return FlowLayout(spacing: Spacing.s12, lineSpacing: Spacing.s4) {
-            if quiet, !item.airDate.isEmpty, let monthYear = WatchDateCalendar.formatMonthYear(item.airDate) {
-                MetaItem(text: "Aired \(monthYear)", glyph: .calendar13)
-            }
-            if item.runtime > 0 {
-                MetaItem(text: DurationFormat.minutes(item.runtime), glyph: .clock13)
-            }
-            if item.isLatest {
-                MetaItem(text: "Latest episode", glyph: .trending13, color: .white)
-            }
-            if item.seasonFinale {
-                MetaItem(text: "Season finale", glyph: .star13, color: .cyan)
-            }
-            if let next = item.nextToAir,
-               next.season == item.season,
-               let days = RelativeDate.daysTo(airDate: next.airDate, now: .now),
-               days > 0,
-               let formatted = WatchDateCalendar.formatAirWeekdayDate(next.airDate) {
-                MetaItem(text: "Next \(formatted)", glyph: .calendar13)
-            } else if item.nextToAir == nil, item.nextSeasonTba {
-                MetaItem(text: "Next season TBA", glyph: .calendar13)
-            }
-            if quiet, item.toWatch > 1 {
-                let leftText: String = if let mins = item.timeLeftMinutes, mins > 0 {
-                    "\(item.toWatch) left · \(DurationFormat.minutes(mins))"
-                } else {
-                    "\(item.toWatch) left"
-                }
-                MetaItem(text: leftText, glyph: .season13)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func topLeftPill(item: HomeMe.ContinueItem, cardSize: CGSize) -> some View {
-        if let allOut = item.allOutOn, RelativeDate.daysTo(airDate: allOut, now: .now) == 0 {
-            HStack(spacing: Spacing.s6) {
-                GlyphIcon(glyph: .binge13, size: 12)
-                    .foregroundStyle(Color.cyan)
-                Text("All \(item.totalCount) out today")
-                    .kitFont(.caption, weight: .semibold)
-                    .foregroundStyle(Color.cyan)
-                    .lineLimit(1)
-            }
-            .padding(.leading, 10)
-            .padding(.trailing, 12)
-            .frame(height: kitWide ? 32 : 28)
-            .background {
-                Capsule()
-                    .fill(Color.cyan.opacity(0.16))
-                    .overlay { Capsule().strokeBorder(Color.cyan.opacity(0.32), lineWidth: 0.75) }
-            }
-        } else if let lastMs = item.lastWatchedAt, let lastCode = item.lastWatchedCode, !lastCode.isEmpty {
-            let when = RelativeDate.when(Date(timeIntervalSince1970: lastMs / 1000), now: .now, capital: false)
-            HStack(spacing: Spacing.s6) {
-                Image(systemName: "clock.arrow.circlepath")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.8))
-                Text("Last watched \(lastCode) \(when)")
-                    .kitFont(.caption, weight: .medium)
-                    .foregroundStyle(.white.opacity(0.85))
-                    .lineLimit(1)
-            }
-            .padding(.leading, 10)
-            .padding(.trailing, 12)
-            .frame(height: kitWide ? 32 : 28)
-            .background {
-                cardFrostedGlass(
-                    shape: Capsule(),
-                    tintOpacity: 0.06,
-                    item: item,
-                    cardSize: cardSize
-                )
-            }
-        }
-    }
-
-    private func upNextBackdrop(item: HomeMe.ContinueItem, size: CGSize) -> some View {
-        ZStack {
-            if !item.backdrop.isEmpty {
-                Picture(item.backdrop, .hero, slot: .card)
-            } else if !item.poster.isEmpty {
-                Picture(item.poster, .hero, slot: .card)
-            } else {
-                Color(ink: item.backdropColor)
-            }
-        }
-        .frame(width: size.width, height: size.height)
-        .clipped()
-        .overlay {
-            if kitWide {
-                ZStack {
-                    LinearGradient(
-                        stops: [
-                            .init(color: Color.ink.opacity(0.7), location: 0),
-                            .init(color: Color.ink.opacity(0.28), location: 0.5),
-                            .init(color: .clear, location: 1),
-                        ],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                    RadialGradient(
-                        stops: [
-                            .init(color: .clear, location: 0),
-                            .init(color: Color.ink.opacity(0.7), location: 1),
-                        ],
-                        center: .center,
-                        startRadius: 80,
-                        endRadius: max(size.width, size.height) * 0.65
-                    )
-                }
-            } else {
-                // Web `PHONE_SHADE`: rgb(22 27 29) 0% -> 0.5 at 45% -> 0 at 100%
-                LinearGradient(
-                    stops: [
-                        .init(color: Color.ink, location: 0),
-                        .init(color: Color.ink.opacity(0.5), location: 0.45),
-                        .init(color: .clear, location: 1),
-                    ],
-                    startPoint: .bottom,
-                    endPoint: .top
-                )
-            }
-        }
-    }
-
-    /// True Safari-parity `GLASS` / `BAR_GLASS` (`backdrop-blur-[12px] bg-white/[0.03]`
-    /// + inner top sheen `inset 0 7px 14px white/0.03`, `inset 0 0.5px white/0.12`,
-    /// zero muddy UIKit `.ultraThinMaterial` tinting).
-    private func cardFrostedGlass<S: InsettableShape>(
-        shape: S,
-        tintOpacity: Double,
-        item: HomeMe.ContinueItem,
-        cardSize: CGSize
-    ) -> some View {
-        GeometryReader { proxy in
-            let local = proxy.frame(in: .named(Self.cardGlassSpace))
-            upNextBackdrop(item: item, size: cardSize)
-                .blur(radius: 12)
-                .offset(x: -local.minX, y: -local.minY)
-        }
-        .overlay(shape.fill(.white.opacity(tintOpacity)))
-        .overlay {
-            // Web `GLASS` top inner sheen (`inset 0 7px 14px white/0.03`)
-            shape.fill(
-                LinearGradient(
-                    stops: [
-                        .init(color: .white.opacity(0.06), location: 0),
-                        .init(color: .clear, location: 0.35),
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            )
-        }
-        .clipShape(shape)
-        .overlay {
-            // Web `GLASS` crisp top specular edge (`inset 0 0.25px white/0.12`, `0.5px white/0.06`)
-            shape.strokeBorder(
-                LinearGradient(
-                    stops: [
-                        .init(color: .white.opacity(0.16), location: 0),
-                        .init(color: .white.opacity(0.06), location: 0.5),
-                        .init(color: .white.opacity(0.04), location: 1),
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                ),
-                lineWidth: 0.75
-            )
-        }
-        .shadow(color: .black.opacity(0.22), radius: 10, y: 6)
-        .allowsHitTesting(false)
-    }
-
-    private func upNextBar(
-        item: HomeMe.ContinueItem,
-        toWatch: Int,
-        progress: Double,
-        cardSize: CGSize
-    ) -> some View {
-        let barShape = RoundedRectangle(cornerRadius: 12)
-        let episodeDisplayTitle = item.episodeTitle.isEmpty ? item.title : item.episodeTitle
-        let airedShare = min(1, max(0, item.airedPercent / 100))
-        let airing = item.airedPercent < 100
-        let countLabel = item.seasonDone > item.watchedCount
-            ? "\(item.seasonDone) of \(item.totalCount) done"
-            : "\(item.watchedCount) of \(item.totalCount) watched"
-
-        return VStack(alignment: .leading, spacing: Spacing.s12) {
-            HStack(spacing: Spacing.s12 - Spacing.s2) {
-                Text(item.code)
-                    .kitFont(.caption, weight: .semibold)
-                    .monospacedDigit()
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, Spacing.s8)
-                    .frame(height: 22)
-                    .background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 6))
-                Text(episodeDisplayTitle)
-                    .kitFont(.title3)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-            }
-
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Spacing.s16) {
-                    upNextProgressBar(airing: airing, airedShare: airedShare, progress: progress)
-                        .frame(minWidth: 72)
-
-                    upNextCountRow(countLabel: countLabel, toWatch: toWatch)
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
-                }
-
-                VStack(alignment: .leading, spacing: Spacing.s6) {
-                    upNextProgressBar(airing: airing, airedShare: airedShare, progress: progress)
-                    upNextCountRow(countLabel: countLabel, toWatch: toWatch)
-                }
-            }
-        }
-        .padding(kitWide ? Spacing.s20 : 14)
-        .background {
-            cardFrostedGlass(
-                shape: barShape,
-                tintOpacity: 0.03,
-                item: item,
-                cardSize: cardSize
-            )
-        }
-    }
-
-    private func upNextProgressBar(airing: Bool, airedShare: Double, progress: Double) -> some View {
-        GeometryReader { proxy in
-            let w = proxy.size.width
-            ZStack(alignment: .leading) {
-                Capsule()
-                    .fill(.white.opacity(0.12))
-                    .frame(height: 4)
-                if airing {
-                    Capsule()
-                        .fill(.white.opacity(0.3))
-                        .frame(width: w * airedShare, height: 4)
-                }
-                Capsule()
-                    .fill(.white)
-                    .frame(width: w * progress, height: 4)
-                if airing {
-                    RoundedRectangle(cornerRadius: 1)
-                        .fill(.white.opacity(0.7))
-                        .frame(width: 2, height: 10)
-                        .offset(x: max(0, w * airedShare - 1))
-                }
-            }
-            .frame(maxHeight: .infinity)
-        }
-        .frame(height: 10)
-    }
-
-    private func upNextCountRow(countLabel: String, toWatch: Int) -> some View {
-        HStack(spacing: 0) {
-            Text(countLabel)
-                .kitFont(.meta, weight: .semibold)
-                .monospacedDigit()
-                .foregroundStyle(.white.opacity(0.85))
-            if toWatch > 0 {
-                Text(" · \(toWatch) to watch")
-                    .kitFont(.meta)
-                    .monospacedDigit()
-                    .foregroundStyle(.white.opacity(0.6))
-            }
-        }
     }
 
     // MARK: - In progress lane (matching web `HOME_LANE` `BAR_GLASS` + `InProgressRow.tsx`)
@@ -633,7 +281,7 @@ struct ContinueWatchingSection: View {
                         }
 
                         // Row 2: 6 pt segment bar right under title (uses seasonWatched like web)
-                        segmentBar(done: item.watchedCount, total: item.totalCount)
+                        SegmentBarView(done: item.watchedCount, total: item.totalCount)
 
                         // Row 3: S02E02 code badge + drip fact OR time to finish (10 pt under segments)
                         HStack(spacing: 10) {
@@ -706,30 +354,6 @@ struct ContinueWatchingSection: View {
             ContinueWatchingProfileLabel(count: count)
         }
         .buttonStyle(.borderedCapsule(.sm))
-    }
-
-    @ViewBuilder
-    private func segmentBar(done: Int, total: Int) -> some View {
-        if total > 0 && total <= 30 {
-            HStack(spacing: 4) {
-                ForEach(0..<total, id: \.self) { index in
-                    Capsule()
-                        .fill(index < done ? Color.white : Color.white.opacity(0.14))
-                        .frame(height: 6)
-                }
-            }
-        } else {
-            let ratio = total > 0 ? min(1, Double(done) / Double(total)) : 0
-            GeometryReader { proxy in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(.white.opacity(0.14))
-                    Capsule()
-                        .fill(.white)
-                        .frame(width: proxy.size.width * ratio)
-                }
-            }
-            .frame(height: 6)
-        }
     }
 }
 

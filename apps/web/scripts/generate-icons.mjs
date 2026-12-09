@@ -38,7 +38,7 @@ export const target = path.join(
 // trip knip's unused-export check.
 // compass and settings: the iOS app's Discover tab and You's gear (Lucide),
 // kept out of the web's set until the web uses them.
-const SKIP = new Set(['compass', 'pause', 'settings']);
+const SKIP = new Set(['compass', 'layout-grid', 'pause', 'settings']);
 
 // The doc comment above a glyph, keyed by its file; a line break starts a
 // new line of a block comment.
@@ -204,8 +204,8 @@ const IOS_GLYPHS = [
   ['history', 20],
   // Tabs, the bar's Share and ⋯.
   ['calendar', 22],
-  ['compass', 22],
   ['home', 22],
+  ['layout-grid', 22],
   ['library', 22],
   ['more', 22],
   ['search', 22],
@@ -246,12 +246,61 @@ const IOS_GLYPHS = [
   ['variant-film-strip', 14],
   ['variant-hourglass', 14],
   ['refresh', 18],
+  // Profile tabs & identity (the web's exact Lucide glyphs):
+  ['plus', 12],
+  ['pencil', 15],
+  ['user-check', 15],
+  ['user-plus', 15],
+  ['users', 15],
+  ['calendar-days', 18],
+  ['history', 18],
+  ['library', 18],
+  ['overview', 18],
+  ['stats', 18],
+  ['users', 18],
+  ['calendar-days', 20],
+  ['library', 20],
+  ['overview', 20],
+  ['stats', 20],
+  ['users', 20],
+  // Profile overview & subpage glyphs (web Lucide SVGs):
+  ['bookmark', 13],
+  ['check', 13],
+  ['check', 16],
+  ['chevron-right', 13],
+  ['close', 16],
+  ['complete', 13],
+  ['complete', 16],
+  ['eye', 16],
+  ['eye-filled', 16],
+  ['flag', 13],
+  ['flag', 16],
+  ['heart', 13],
+  ['heart', 16],
+  ['heart-filled', 16],
+  ['history', 13],
+  ['inbox', 16],
+  ['on-air', 13],
+  ['pause-circle', 16],
+  ['play', 16],
+  ['progress', 13],
+  ['ring', 13],
+  ['show', 13],
+  ['sort', 16],
+  ['sparkle', 10],
+  ['sparkle', 13],
+  ['stop', 13],
+  ['stop', 16],
+  ['undo', 13],
+  ['users', 13],
+  ['users', 16],
 ];
 
 // Stroke per point size, in viewBox units: the boards' (Guide-Chrome: tabs,
 // Search and Account at 22 pt, 1.7; meta at 13, 1.7; the hero's circles at
 // 24, 1.8; the rank pill at 12, 1.7; buttons at 16, 2). Bold Text steps it up, as it steps SF Symbols up a weight.
 const IOS_STROKE = {
+  10: { bold: 2.2, regular: 1.7 },
   12: { bold: 2.2, regular: 1.7 },
   13: { bold: 2.2, regular: 1.7 },
   14: { bold: 2.3, regular: 1.8 },

@@ -21,6 +21,7 @@ let package = Package(
                 .product(name: "Valet", package: "Valet"),
                 .product(name: "Pulse", package: "Pulse"),
             ],
+            resources: [.copy("Resources/scenes.json")],
             swiftSettings: swiftSettings
         ),
         .testTarget(

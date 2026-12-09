@@ -392,6 +392,7 @@ struct ProgressLineLayout: Layout {
 struct ProgressTrack: View {
     let aired: Double
     let airing: Bool
+    var watched: Double? = nil
 
     static let height: CGFloat = 4
     /// How far the tick reaches past the track, above and below.
@@ -400,24 +401,33 @@ struct ProgressTrack: View {
     @Environment(\.displayScale) private var displayScale
 
     var body: some View {
-        let share = min(1, max(0, aired / 100))
+        let airedShare = min(1, max(0, aired / 100))
+        let watchedShare = watched.map { min(1, max(0, $0 / 100)) }
         RoundedRectangle(cornerRadius: 2)
             .fill(.white.opacity(0.12))
             .frame(height: Self.height)
             .overlay(alignment: .leading) {
                 GeometryReader { proxy in
-                    RoundedRectangle(cornerRadius: 2)
-                        .fill(.white.opacity(0.3))
-                        .frame(width: snapped(proxy.size.width * share), height: Self.height)
+                    ZStack(alignment: .leading) {
+                        RoundedRectangle(cornerRadius: 2)
+                            .fill(.white.opacity(0.3))
+                            .frame(width: snapped(proxy.size.width * airedShare), height: Self.height)
+
+                        if let watchedShare {
+                            RoundedRectangle(cornerRadius: 2)
+                                .fill(.white)
+                                .frame(width: snapped(proxy.size.width * watchedShare), height: Self.height)
+                        }
+                    }
                 }
             }
             .overlay(alignment: .leading) {
-                if airing {
+                if airing, aired < 100 {
                     GeometryReader { proxy in
                         RoundedRectangle(cornerRadius: 1)
                             .fill(.white.opacity(0.7))
                             .frame(width: 2, height: Self.height + Self.tickReach * 2)
-                            .offset(x: snapped(proxy.size.width * share) - 1, y: -Self.tickReach)
+                            .offset(x: snapped(proxy.size.width * airedShare) - 1, y: -Self.tickReach)
                     }
                 }
             }

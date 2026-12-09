@@ -58,7 +58,7 @@ struct SeriesHistoryPlansTests {
         ])
         #expect(plan.hintLine(in: history) == "Up to S02E02 Middle · marks 3 (S01E03–S02E02) · unmarks 2 (S02E03–S02E04)")
         let go = plan.actionState(when: .unknown)
-        #expect(go.label == "Mark 3 episodes · I don't remember when")
+        #expect(go.label == "Mark 3 episodes · I don’t remember when")
         #expect(!go.disabled)
         #expect(plan.savedMessage() == "Marked 3 episodes watched · unmarked 2")
     }
@@ -162,7 +162,7 @@ struct SeriesHistoryPlansTests {
             source: nil, title: "Three", watchedAt: nil
         )
         #expect(undated.activeDateChoice(now: now, calendar: cal) == .unknown)
-        #expect(undated.statusLine(now: now) == "Watched · don't remember when")
+        #expect(undated.statusLine(now: now) == "Watched · don’t remember when")
         #expect(undated.previousWhen == .unknown)
 
         let watchedWeekend = SeriesHistory.EpisodeItem(

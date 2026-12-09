@@ -36,8 +36,9 @@ final class LaunchTests: XCTestCase {
         shoot("discover")
 
         app.buttons["You"].tap()
-        XCTAssertTrue(app.staticTexts["Sign in, so we know your name."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["S04E01"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Sign in"].exists)
+        XCTAssertTrue(app.buttons["Keep browsing"].exists)
         XCTAssertFalse(app.buttons["Settings"].exists)
         shoot("signed-out-you")
     }
@@ -103,7 +104,8 @@ final class LaunchTests: XCTestCase {
         XCTAssertTrue(deleted.waitForExistence(timeout: 10))
         shoot("account-deleted")
         deleted.buttons.firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Sign in, so we know your name."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["S04E01"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Sign in"].exists)
     }
 
     @MainActor
@@ -114,7 +116,8 @@ final class LaunchTests: XCTestCase {
 
         app.buttons["Sign out"].tap()
 
-        XCTAssertTrue(app.staticTexts["Sign in, so we know your name."].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["S04E01"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Sign in"].exists)
         XCTAssertTrue(app.buttons["You"].isSelected)
     }
 

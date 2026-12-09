@@ -33,6 +33,12 @@ struct RelativeDateTests {
         let expected: Expected
     }
 
+    private struct MemberSinceCase: Decodable {
+        let createdAt: String
+        let expected: String?
+        let now: Double
+    }
+
     private func cases<Case: Decodable>(_ name: String, as: Case.Type) throws -> [Case] {
         try JSONDecoder().decode(Rule<Case>.self, from: Contract.data("rules/relative-date/\(name).json")).cases
     }
@@ -57,6 +63,12 @@ struct RelativeDateTests {
         for c in try cases("countdownOf", as: CountdownOfCase.self) {
             let countdown = RelativeDate.countdownOf(daysToGo: c.daysToGo)
             #expect(countdown.count == c.expected.count && countdown.unit.rawValue == c.expected.unit, "\(c.daysToGo) days")
+        }
+    }
+
+    @Test func memberSinceMatchesTheWeb() throws {
+        for c in try cases("memberSince", as: MemberSinceCase.self) {
+            #expect(RelativeDate.memberSince(from: c.createdAt, now: date(c.now)) == c.expected, "\(c.createdAt) at \(c.now)")
         }
     }
 }

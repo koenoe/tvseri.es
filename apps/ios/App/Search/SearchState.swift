@@ -132,3 +132,15 @@ final class SearchState {
         isOpen = true
     }
 }
+
+private struct OpenSearchWithQueryKey: EnvironmentKey {
+    static let defaultValue: (@MainActor @Sendable (String) -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    /// Opens the shell Search overlay prefilled with an initial query (e.g. `"@"` for "Find people").
+    var openSearchWithQuery: (@MainActor @Sendable (String) -> Void)? {
+        get { self[OpenSearchWithQueryKey.self] }
+        set { self[OpenSearchWithQueryKey.self] = newValue }
+    }
+}

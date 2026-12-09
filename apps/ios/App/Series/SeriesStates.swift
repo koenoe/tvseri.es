@@ -153,43 +153,50 @@ private extension Pose {
 }
 
 /// Web-parity error pages for a failed or missing series (`ErrorState.tsx`,
-/// `DataDownView.tsx`, `NotFoundView.tsx`):
-/// - `.unavailable`: `S05E03 · CAN’T LOAD SERIES`, Friends still (`#16110c`),
-///   "Our series data is on a break.", "Try again" + "Go back", Ross quote.
-/// - `.notFound`: `S04E04 · PAGE NOT FOUND`, Lost still (`#121813`),
-///   "This page is lost.", "Go back", Jack quote.
+/// `DataDownView.tsx`, `NotFoundView.tsx`), driven by `AppModel.scenes`
+/// (`GET /api/app/content/scenes`):
+/// - `.unavailable`: `dataDown` (`S05E03 · CAN’T LOAD SERIES`, Friends still)
+/// - `.notFound`: `notFound` (`S04E04 · PAGE NOT FOUND`, Lost still)
 struct SeriesFailure: View {
     let failure: SeriesPage.Failure
     let retry: () -> Void
 
+    @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
     @Environment(\.leadingPane) private var leadingPane
     @Environment(\.dismiss) private var dismiss
     @State private var visibleHeight: CGFloat = 0
 
     private var spec: ErrorSpec {
+        let scenes = model.scenes
         switch failure {
         case .notFound:
-            ErrorSpec(
+            let notFound = scenes.notFound
+            let still = notFound.stills.first { $0.id == "lost" }
+                ?? notFound.stills.first
+                ?? AppScenes.bundledFallback.notFound.stills[0]
+            return ErrorSpec(
                 image: Image(.stillLost),
-                ground: Color(.sRGB, red: 0x12 / 255, green: 0x18 / 255, blue: 0x13 / 255),
-                code: "S04E04",
-                kicker: "Page not found",
-                title: "This page is lost.",
-                body: "The link is broken, or this series isn’t here anymore.",
-                quote: "“We have to go back.”",
-                credit: "Lost · Jack, S03E22"
+                ground: Color(ink: still.ground),
+                code: notFound.code,
+                kicker: notFound.kicker,
+                title: still.headline,
+                body: notFound.body,
+                quote: still.quote ?? "",
+                credit: still.credit
             )
         case .unavailable:
-            ErrorSpec(
+            let dataDown = scenes.dataDown
+            let still = dataDown.still
+            return ErrorSpec(
                 image: Image(.stillFriends),
-                ground: Color(.sRGB, red: 0x16 / 255, green: 0x11 / 255, blue: 0x0C / 255),
-                code: "S05E03",
-                kicker: "Can’t load series",
-                title: "Our series data is on a break.",
-                body: "TMDB, where our series info comes from, isn’t answering. Your watch history is safe. Try again in a minute.",
-                quote: "“We were on a break!”",
-                credit: "Friends · Ross, season 3"
+                ground: Color(ink: still.ground),
+                code: dataDown.code,
+                kicker: dataDown.kicker,
+                title: dataDown.title,
+                body: dataDown.body,
+                quote: still.quote ?? "",
+                credit: still.credit
             )
         }
     }
@@ -275,9 +282,11 @@ struct SeriesFailure: View {
 
     private func creditBlock(_ s: ErrorSpec) -> some View {
         VStack(alignment: pose == .wide ? .trailing : .leading, spacing: Spacing.s4) {
-            Text(s.quote)
-                .kitFont(.bodySm)
-                .foregroundStyle(.white.opacity(0.8))
+            if !s.quote.isEmpty {
+                Text(s.quote)
+                    .kitFont(.bodySm)
+                    .foregroundStyle(.white.opacity(0.8))
+            }
             Text(s.credit)
                 .kitFont(.caption)
                 .foregroundStyle(.white.opacity(0.6))

@@ -119,6 +119,28 @@ extension WindowSuites {
             }
         }
 
+        /// A failed Pick one, feature or toy keeps the box its skeleton card
+        /// takes on the loading page, per kind and pose, so a retry that
+        /// lands moves the page below no more than a first load does.
+        @Test(arguments: ["closed", "tall", "wide"])
+        func aFailedCardKeepsItsSkeletonsHeight(_ poseName: String) async throws {
+            let pose = try #require(Self.poses.first { $0.name == poseName })
+            for kind: Home.Kind in [.pickOne, .feature, .toy] {
+                let skeleton = try #require(Home.placeholder.sections.first { $0.kind == kind })
+                var failed = skeleton
+                failed.failed = true
+                failed.items = []
+                failed.feature = nil
+                failed.toy = nil
+                let drawn = try await FrameParity.frames(of: Self.section(HomeSectionView(section: skeleton, retry: {})), in: pose)
+                let failing = try await FrameParity.frames(of: Self.section(HomeSectionView(section: failed, retry: {})), in: pose)
+                let card = try #require(drawn["section"], "\(poseName) \(kind): no card")
+                let box = try #require(failing["section"], "\(poseName) \(kind): no failed box")
+                #expect(card.height > 100, "\(poseName) \(kind): the card is \(card.height) tall")
+                #expect(abs(card.height - box.height) <= FrameParity.tolerance, "\(poseName) \(kind): failed \(box.height) vs card \(card.height)")
+            }
+        }
+
         /// This week's tickets stack 12 apart closed, the web's phone
         /// (`WEEK_ITEM`'s 12 inside each ticket): a second ticket adds its
         /// own height and the gap.

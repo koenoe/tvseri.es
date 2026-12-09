@@ -5,13 +5,19 @@ import SwiftUI
 /// beside it (open wide).
 struct SettingsPageView: View {
     let page: SettingsNavigation.Page
-    let episodes: Int?
+    let identity: ProfileIdentity?
+    let identityFailed: Bool
+    let data: SettingsData
     let onOpenLicence: (Acknowledgement) -> Void
 
     var body: some View {
         switch page {
+        case .section(.profile):
+            ProfileSettingsView(identity: identity, identityFailed: identityFailed, services: data.services?.selected)
+        case .section(.services):
+            StreamingServicesView(data: data)
         case .section(.yourData):
-            YourDataView(episodes: episodes)
+            YourDataView(episodes: identity?.episodesCount, data: data)
         case .section(.acknowledgements):
             AcknowledgementsView(onOpen: onOpenLicence)
         case let .licence(id):

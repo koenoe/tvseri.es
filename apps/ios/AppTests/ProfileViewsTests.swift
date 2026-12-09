@@ -27,7 +27,11 @@ extension WindowSuites {
             _ = try decoder.decode(ProfileStats.self, from: Data(DemoProfileData.statsCurrent.utf8))
             _ = try decoder.decode(ProfileFollowResult.self, from: Data(DemoProfileData.followResult(following: true).utf8))
             _ = try decoder.decode(ProfileFollowResult.self, from: Data(DemoProfileData.followResult(following: false).utf8))
-            _ = try decoder.decode(ProfileWatchProvidersResult.self, from: Data(DemoProfileData.watchProvidersUpdated.utf8))
+            let kept = try decoder.decode(ProfileWatchProvidersResult.self, from: DemoSettingsData.saved(Data(#"{"providerIds":[8,350]}"#.utf8)))
+            #expect(kept.services.map(\.id) == [8, 350])
+            _ = try decoder.decode(SettingsServices.self, from: DemoSettingsData.services())
+            _ = try decoder.decode(SettingsCounts.self, from: Data(DemoSettingsData.counts.utf8))
+            _ = try decoder.decode(UsernameCheck.self, from: DemoSettingsData.usernameCheck(URL(string: "https://www.tvseri.es/api/app/me/username-check?username=avery")!))
             _ = try decoder.decode(ProfileBulkResult.self, from: Data(DemoProfileData.bulkResult.utf8))
 
             let steps = try #require(dayZero.owner?.getStarted?.steps)

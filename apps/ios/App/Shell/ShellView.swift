@@ -325,6 +325,7 @@ struct ShellView: View {
             navigation: $settingsNavigation,
             leadingBarInset: tabLeadingInset,
             trailingBarInset: tabTrailingInset,
+            toast: shellToast,
             onClose: { overlays.close() }
         )
     }

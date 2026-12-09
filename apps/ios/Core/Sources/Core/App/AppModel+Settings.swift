@@ -1,0 +1,83 @@
+import Foundation
+
+extension AppModel {
+    public enum ProfileSaveOutcome: Sendable, Equatable {
+        case saved
+        /// 409: the username is someone else's.
+        case taken
+        /// 400: the server's rules refused a field.
+        case invalid
+        case failed
+    }
+
+    /// Saves the member's name and username (`PUT /api/app/me`, the web
+    /// form's `updateProfileFor`) and holds the member the server answers.
+    public func saveProfile(name: String, username: String) async -> ProfileSaveOutcome {
+        struct Payload: Encodable {
+            let name: String
+            let username: String
+        }
+        let response: APIResponse
+        do {
+            response = try await services.client.put("/api/app/me", json: Payload(name: name, username: username))
+        } catch .unexpectedStatus(409) {
+            return .taken
+        } catch .unexpectedStatus(400) {
+            return .invalid
+        } catch {
+            await handle(error)
+            return .failed
+        }
+        guard phase == .signedIn, let saved = try? JSONDecoder().decode(Me.self, from: response.body) else {
+            return .failed
+        }
+        if let previous = me?.username, previous != saved.username {
+            // Kept under the old handle: the profile now answers at the new one.
+            services.screens.remove(.profileOverview(username: previous))
+        }
+        services.screens.save(response, for: .me)
+        me = saved
+        return .saved
+    }
+
+    /// The server's hint for a draft username (`GET /api/app/me/username-check`).
+    public func checkUsername(_ draft: String) async throws(LoadError) -> UsernameCheck {
+        try await sendProfileRequest(UsernameCheck.self) {
+            try await services.client.get("/api/app/me/username-check", query: ["username": draft])
+        }
+    }
+
+    /// Saves the member's country (`PUT /api/app/me/region`) and keeps the
+    /// Streaming services page the server answers for it.
+    public func changeRegion(_ code: String) async throws(LoadError) -> SettingsServices {
+        struct Payload: Encodable {
+            let region: String
+        }
+        var kept: APIResponse?
+        let answer = try await sendProfileRequest(SettingsServices.self) {
+            let response = try await services.client.put("/api/app/me/region", json: Payload(region: code))
+            kept = response
+            return response
+        }
+        if let kept { services.screens.save(kept, for: .settingsServices) }
+        recordRegion(answer.region.code)
+        return answer
+    }
+
+    /// After a services save, the page's list is the one the API kept.
+    func recordSavedServices(_ result: ProfileWatchProvidersResult) {
+        guard var page = services.screens.stored(.settingsServices),
+              let body = try? JSONEncoder().encode({ page.selected = result.services; return page }())
+        else { return }
+        services.screens.save(APIResponse(status: 200, body: body, etag: nil), for: .settingsServices)
+    }
+
+    private func recordRegion(_ code: String) {
+        guard var member = me, member.region != code else { return }
+        member.region = code
+        me = member
+        if let body = try? JSONEncoder().encode(member) {
+            services.screens.save(APIResponse(status: 200, body: body, etag: nil), for: .me)
+        }
+    }
+}

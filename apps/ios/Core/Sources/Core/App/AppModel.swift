@@ -29,7 +29,7 @@ public final class AppModel {
 
     public private(set) var phase: Phase
     /// The signed-in member, painted from the last answer first.
-    public private(set) var me: Me?
+    public internal(set) var me: Me?
     public private(set) var notice: Notice?
     public private(set) var isSigningIn = false
     public private(set) var signInError: SignInError?

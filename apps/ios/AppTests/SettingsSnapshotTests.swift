@@ -15,7 +15,18 @@ extension WindowSuites {
         private nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
 
         private enum State: String, CaseIterable {
-            case list, yourData = "your-data", signedOut = "signed-out", loading
+            case list, profile, services, yourData = "your-data", signedOut = "signed-out", loading
+            /// The member has loaded; the page's own answer hasn't.
+            case servicesLoading = "services-loading", yourDataLoading = "your-data-loading"
+
+            var section: SettingsSection? {
+                switch self {
+                case .profile: .profile
+                case .services, .servicesLoading: .services
+                case .yourData, .yourDataLoading: .yourData
+                case .list, .signedOut, .loading: nil
+                }
+            }
         }
 
         @Test(.enabled(if: folder != nil))
@@ -50,20 +61,38 @@ extension WindowSuites {
             }
         }
 
+        /// A page's skeleton holds its loaded boxes: the region card and
+        /// Your data's numbers land where their ghosts were.
+        @Test(arguments: ["closed", "tall", "wide"])
+        func thePagesSkeletonsHoldTheirBoxes(_ poseName: String) async throws {
+            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+            for (loadedState, loadingState, key) in [(State.services, State.servicesLoading, "settings-region"), (.yourData, .yourDataLoading, "settings-stats")] {
+                let loaded = try await FrameParity.frames(of: try await Self.host(loadedState, pose: pose), in: pose)
+                let loading = try await FrameParity.frames(of: try await Self.host(loadingState, pose: pose), in: pose)
+                let real = try #require(loaded[key], "\(poseName): the page drew no \(key)")
+                let ghost = try #require(loading[key], "\(poseName): the skeleton drew no \(key)")
+                for (edge, a, b) in [("x", real.minX, ghost.minX), ("y", real.minY, ghost.minY), ("width", real.width, ghost.width), ("height", real.height, ghost.height)] {
+                    #expect(abs(a - b) <= FrameParity.tolerance, "\(poseName) \(key) \(edge): \(b) loading, \(a) loaded")
+                }
+            }
+        }
+
         // MARK: - Host
 
         private static func host(_ state: State, pose: SnapshotWindow.Pose) async throws -> some View {
             let model: AppModel = switch state {
             case .signedOut: DemoServices.model(.signedOut)
             case .loading: DemoServices.model(.signedIn, latency: .seconds(600))
-            case .list, .yourData: DemoServices.model(.signedIn)
+            case .servicesLoading: DemoServices.model(.signedIn, hanging: ["/api/app/me/watch-providers"])
+            case .yourDataLoading: DemoServices.model(.signedIn, hanging: ["/api/app/me/counts"])
+            case .list, .profile, .services, .yourData: DemoServices.model(.signedIn)
             }
-            if state == .list || state == .yourData {
+            if state != .signedOut, state != .loading {
                 await model.refresh()
                 _ = try? await model.load(.profileOverview(username: try #require(model.me?.username)))
             }
             var navigation = SettingsNavigation()
-            if state == .yourData { navigation.open(.yourData) }
+            if let section = state.section { navigation.open(section) }
             return Host(navigation: navigation, bar: pose.bar).environment(model)
         }
 
@@ -71,9 +100,10 @@ extension WindowSuites {
             @SwiftUI.State var navigation: SettingsNavigation
             let bar: CGFloat
             @SwiftUI.State private var presenter = OverlayPresenter<ShellSheet>()
+            @SwiftUI.State private var toast = ToastCenter()
 
             var body: some View {
-                let forms = SettingsForms(navigation: $navigation, trailingBarInset: bar, onClose: { presenter.close() })
+                let forms = SettingsForms(navigation: $navigation, trailingBarInset: bar, toast: toast, onClose: { presenter.close() })
                 Color(.ground)
                     .ignoresSafeArea()
                     .duoOverlays(presenter, trailingBarInset: bar) { _ in

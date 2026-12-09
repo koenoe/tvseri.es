@@ -61,6 +61,18 @@
         }
       }
     },
+    "addService": {
+      "comment": "VoiceOver: adds a service to the member's list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add %@"
+          }
+        }
+      }
+    },
     "addToFavourites": {
       "comment": "A Remote key.",
       "extractionState": "manual",
@@ -153,6 +165,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "The cast and crew didn’t load."
+          }
+        }
+      }
+    },
+    "checkingUsername": {
+      "comment": "Profile: while the server checks a new username, as the web's form.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking tvseri.es/u/%@…"
           }
         }
       }
@@ -385,6 +409,18 @@
         }
       }
     },
+    "dragToReorder": {
+      "comment": "Streaming services: after the line about the order.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⋮⋮ Drag to reorder"
+          }
+        }
+      }
+    },
     "editWatchHistory": {
       "comment": "A Remote key.",
       "extractionState": "manual",
@@ -477,6 +513,90 @@
           "stringUnit": {
             "state": "translated",
             "value": "Favourite"
+          }
+        }
+      }
+    },
+    "fieldEmail": {
+      "comment": "Profile: the email field's label.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email"
+          }
+        }
+      }
+    },
+    "fieldEmailNote": {
+      "comment": "Profile: under the email field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You sign in with it, so it can’t be changed here."
+          }
+        }
+      }
+    },
+    "fieldName": {
+      "comment": "Profile: the name field's label.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        }
+      }
+    },
+    "fieldNameNote": {
+      "comment": "Profile: under the name field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private. Visitors only see your username."
+          }
+        }
+      }
+    },
+    "fieldUsername": {
+      "comment": "Profile: the username field's label.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Username"
+          }
+        }
+      }
+    },
+    "filterServices": {
+      "comment": "Streaming services: the filter field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter services"
+          }
+        }
+      }
+    },
+    "heroWatchedSeries": {
+      "comment": "Settings hero: the member's watched series, counted.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ watched series"
           }
         }
       }
@@ -613,6 +733,18 @@
         }
       }
     },
+    "matchingQuery": {
+      "comment": "Streaming services: while a filter is typed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matching “%@”"
+          }
+        }
+      }
+    },
     "moreActions": {
       "comment": "The series page's ⋯: opens the Remote. %@ is the series name. The web's ⋯ label.",
       "extractionState": "manual",
@@ -625,6 +757,66 @@
         }
       }
     },
+    "moveDown": {
+      "comment": "A service's Move menu.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move down"
+          }
+        }
+      }
+    },
+    "moveService": {
+      "comment": "VoiceOver and the grip's menu: moves a service in the list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move %@"
+          }
+        }
+      }
+    },
+    "moveToBottom": {
+      "comment": "A service's Move menu.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to bottom"
+          }
+        }
+      }
+    },
+    "moveToTop": {
+      "comment": "A service's Move menu.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to top"
+          }
+        }
+      }
+    },
+    "moveUp": {
+      "comment": "A service's Move menu.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move up"
+          }
+        }
+      }
+    },
     "nextEpisode": {
       "comment": "The episode sheet's › button.",
       "extractionState": "manual",
@@ -633,6 +825,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Next episode"
+          }
+        }
+      }
+    },
+    "noServiceMatches": {
+      "comment": "Streaming services: the filter found nothing.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No service matches. Try fewer letters."
           }
         }
       }
@@ -697,6 +901,66 @@
         }
       }
     },
+    "popularIn": {
+      "comment": "Streaming services: the region's services. %@ is the region in a sentence.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Popular in %@"
+          }
+        }
+      }
+    },
+    "previewAccessibility": {
+      "comment": "VoiceOver: the profile preview card.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview of your profile"
+          }
+        }
+      }
+    },
+    "previewEpisodes": {
+      "comment": "Profile preview: episodes counted, then finished series.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@ finished"
+          }
+        }
+      }
+    },
+    "previewLabel": {
+      "comment": "Profile: under the preview card.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview · how visitors see you"
+          }
+        }
+      }
+    },
+    "previewPeople": {
+      "comment": "Profile preview: followers counted, then following.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@ following"
+          }
+        }
+      }
+    },
     "previousEpisode": {
       "comment": "The episode sheet's ‹ button.",
       "extractionState": "manual",
@@ -721,6 +985,66 @@
         }
       }
     },
+    "profile": {
+      "comment": "Settings section: the member's name and username.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profile"
+          }
+        }
+      }
+    },
+    "profileLede": {
+      "comment": "Profile's line under its title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How you appear on tvseri.es."
+          }
+        }
+      }
+    },
+    "profileLine": {
+      "comment": "Settings' Profile row: the member's handle.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "@%@"
+          }
+        }
+      }
+    },
+    "profileLineNamed": {
+      "comment": "Settings' Profile row: the handle, then the member's name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "@%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "profileSaved": {
+      "comment": "Toast after saving the profile.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profile saved"
+          }
+        }
+      }
+    },
     "readMore": {
       "comment": "Opens the whole description.",
       "extractionState": "manual",
@@ -729,6 +1053,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "Read more"
+          }
+        }
+      }
+    },
+    "regionChange": {
+      "comment": "Streaming services: opens the country list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change"
+          }
+        }
+      }
+    },
+    "regionChoose": {
+      "comment": "VoiceOver: the country list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose your country"
+          }
+        }
+      }
+    },
+    "regionChosen": {
+      "comment": "Toast after changing the region.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Region: %@"
+          }
+        }
+      }
+    },
+    "regionNoMatch": {
+      "comment": "Streaming services: the country search found nothing.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No country matches."
+          }
+        }
+      }
+    },
+    "regionSearch": {
+      "comment": "Streaming services: the country list's search field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search %lld countries"
           }
         }
       }
@@ -757,6 +1141,18 @@
         }
       }
     },
+    "removeService": {
+      "comment": "VoiceOver: removes a service from the member's list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove %@"
+          }
+        }
+      }
+    },
     "rollAgain": {
       "comment": "Pick one for me: shows another series.",
       "extractionState": "manual",
@@ -765,6 +1161,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Roll again"
+          }
+        }
+      }
+    },
+    "saveChanges": {
+      "comment": "Profile: saves a changed form.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save changes"
+          }
+        }
+      }
+    },
+    "savedForm": {
+      "comment": "Profile: the form's button when nothing is changed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved"
+          }
+        }
+      }
+    },
+    "saveFailed": {
+      "comment": "Toast when a Settings write fails: the web's words.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t save that. It’s back as it was."
           }
         }
       }
@@ -853,6 +1285,30 @@
         }
       }
     },
+    "serviceAdded": {
+      "comment": "Toast after adding a service.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added %@"
+          }
+        }
+      }
+    },
+    "serviceRemoved": {
+      "comment": "Toast after removing a service.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removed %@"
+          }
+        }
+      }
+    },
     "settings": {
       "comment": "You's gear and the settings sheet's title.",
       "extractionState": "manual",
@@ -877,8 +1333,8 @@
         }
       }
     },
-    "showAllPeople": {
-      "comment": "A cast and crew section’s fold: the web’s “Show all N”. %lld is the section’s people.",
+    "showAllCount": {
+      "comment": "A folded list's button: every item, counted (Cast & crew, Streaming services' Popular).",
       "extractionState": "manual",
       "localizations": {
         "en-GB": {
@@ -993,6 +1449,78 @@
           "stringUnit": {
             "state": "translated",
             "value": "Show"
+          }
+        }
+      }
+    },
+    "statEpisodes": {
+      "comment": "Your data: under the episodes count.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "episodes"
+          }
+        }
+      }
+    },
+    "statFirstMark": {
+      "comment": "Your data: under the year of the first mark.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your first mark"
+          }
+        }
+      }
+    },
+    "statHours": {
+      "comment": "Your data: under the hours count.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hours"
+          }
+        }
+      }
+    },
+    "statSeries": {
+      "comment": "Your data: under the watched series count.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "watched series"
+          }
+        }
+      }
+    },
+    "streamingServices": {
+      "comment": "Settings section: the region and the services the member pays for.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Streaming services"
+          }
+        }
+      }
+    },
+    "streamingServicesLede": {
+      "comment": "Streaming services' line under its title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where to watch lists these first on every series, and Discover can filter by them."
           }
         }
       }
@@ -1213,6 +1741,18 @@
         }
       }
     },
+    "undo": {
+      "comment": "A toast's button: takes the change back.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo"
+          }
+        }
+      }
+    },
     "update": {
       "comment": "Update screen: opens the store page.",
       "extractionState": "manual",
@@ -1317,6 +1857,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "Everything you’ve marked, yours to take or delete."
+          }
+        }
+      }
+    },
+    "yourDataLine": {
+      "comment": "Settings' Your data row.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your numbers · delete account"
+          }
+        }
+      }
+    },
+    "yourServices": {
+      "comment": "Streaming services: the member's own list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your services"
+          }
+        }
+      }
+    },
+    "yourServicesMany": {
+      "comment": "Streaming services: several picked, in the member's order.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where to watch shows the highest one that streams a series."
+          }
+        }
+      }
+    },
+    "yourServicesNone": {
+      "comment": "Streaming services: no service picked. %@ is the region in a sentence (\"the United Kingdom\").",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None yet. Add the ones you pay for from **Popular in %@** below."
+          }
+        }
+      }
+    },
+    "yourServicesOne": {
+      "comment": "Streaming services: one service picked.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where to watch shows this one on every series it streams. Add another to set an order."
           }
         }
       }

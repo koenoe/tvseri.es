@@ -9,10 +9,10 @@ import Testing
 struct SettingsTests {
     // MARK: Rows
 
-    @Test func signedInShowsYourDataTheWebRowsAndSignOut() {
+    @Test func signedInShowsTheAccountsSectionsTheWebRowsAndSignOut() {
         let rows = SettingsRows(signedIn: true, config: .bundled)
 
-        #expect(rows.sections == [.yourData, .acknowledgements])
+        #expect(rows.sections == [.profile, .services, .yourData, .acknowledgements])
         #expect(rows.webLinks.map(\.kind) == [.connectedApps, .importHistory, .exportHistory])
         #expect(rows.showsMember)
         #expect(rows.showsSignOut)
@@ -159,7 +159,7 @@ struct SettingsTests {
         var navigation = SettingsNavigation()
         let sections = SettingsRows(signedIn: true, config: .bundled).sections
 
-        #expect(navigation.shown(in: sections) == .yourData)
+        #expect(navigation.shown(in: sections) == .profile)
 
         navigation.open(.acknowledgements)
 

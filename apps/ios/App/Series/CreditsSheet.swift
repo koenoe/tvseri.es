@@ -259,7 +259,7 @@ private struct ShowAllBar: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: Spacing.s8) {
-                Text(open ? String(localized: .showFewer) : String(localized: .showAllPeople(count)))
+                Text(open ? String(localized: .showFewer) : String(localized: .showAllCount(count)))
                     .kitFont(.bodySm, weight: .medium)
                 GlyphIcon(glyph: .chevronDown15, textStyle: .subheadline)
                     .rotationEffect(.degrees(open ? 180 : 0))

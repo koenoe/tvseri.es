@@ -2,8 +2,10 @@ import SwiftUI
 
 /// The web's `FindField` on a shelf: "Find in <shelf>", clearing with its ×.
 /// The page's own text field, kept clear of the keyboard (`ProfilePageField`).
+/// Settings' finds say what they search (`prompt`, "Filter services").
 struct ProfileLibraryFindField: View {
     let title: String
+    var prompt: String?
     @Binding var query: String
     var findFocus: FocusState<Bool>.Binding
     var onSubmitQuery: (String) -> Void
@@ -14,7 +16,7 @@ struct ProfileLibraryFindField: View {
                 .foregroundStyle(.white.opacity(0.5))
                 .accessibilityHidden(true)
 
-            TextField("Find in \(title)", text: $query)
+            TextField(prompt ?? "Find in \(title)", text: $query)
                 .kitFont(.meta)
                 .foregroundStyle(.white)
                 .submitLabel(.search)

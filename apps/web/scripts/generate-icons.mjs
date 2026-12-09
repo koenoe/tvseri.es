@@ -308,6 +308,18 @@ const IOS_GLYPHS = [
   ['log-out', 16],
   ['external', 16],
   ['trash', 16],
+  // Settings' Profile and Streaming services: the hero's watched series at
+  // 13 and its row at 18; the email's lock, a service's grip and its Move
+  // menu, and Change region's search, at the buttons' 16.
+  ['tv', 13],
+  ['tv', 18],
+  ['lock', 16],
+  ['grip', 16],
+  ['move-top', 16],
+  ['arrow-up', 16],
+  ['arrow-down', 16],
+  ['move-bottom', 16],
+  ['search', 16],
 ];
 
 // Stroke per point size, in viewBox units: the boards' (Guide-Chrome: tabs,

@@ -2108,16 +2108,6 @@ nonisolated enum DemoProfileData {
         #"{"followerCount":6,"following":\#(following ? "true" : "false")}"#
     }
 
-    static let watchProvidersUpdated = #"""
-    {
-      "watchesOn": [
-        { "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg", "name": "Netflix" },
-        { "logo": "https://image.tmdb.org/t/p/w92/6uhKBfmtzFqOcLousHwZuzcrScK.jpg", "name": "Apple TV" }
-      ],
-      "watchesOnExtra": 0
-    }
-    """#
-
     static let bulkResult = #"""
     {
       "counts": { "all": 12, "favourites": 5, "finished": 3, "stopped": 1, "upToDate": 2, "watching": 2, "watchlist": 4 },

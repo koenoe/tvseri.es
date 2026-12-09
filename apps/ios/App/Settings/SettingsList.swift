@@ -12,6 +12,7 @@ struct SettingsList: View {
     let shown: SettingsSection?
     let identity: ProfileIdentity?
     let identityFailed: Bool
+    let data: SettingsData
     let onOpen: (SettingsSection) -> Void
     let onSignIn: () -> Void
 
@@ -21,7 +22,13 @@ struct SettingsList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: split ? 14 : Spacing.s24) {
             if rows.showsMember {
-                SettingsHero(handle: model.me?.username, identity: identity, identityFailed: identityFailed)
+                SettingsHero(
+                    handle: model.me?.username,
+                    identity: identity,
+                    identityFailed: identityFailed,
+                    series: data.counts?.series,
+                    seriesPending: data.counts == nil && !data.countsFailed
+                )
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .recordsSnapshotFrame("settings-hero")
                     .padding(.horizontal, split ? Spacing.s12 : 0)
@@ -122,15 +129,35 @@ struct SettingsList: View {
     }
 
     private func sectionRow(_ section: SettingsSection) -> some View {
-        Button { onOpen(section) } label: {
+        let subtitle = subtitle(section)
+        return Button { onOpen(section) } label: {
             MenuRowLabel(
                 glyph: section.glyph,
                 title: section.title,
+                subtitle: subtitle.text,
+                subtitlePending: subtitle.pending,
                 accessory: split ? .none : .chevron,
                 selected: split && shown == section
             )
         }
         .buttonStyle(.menuRow)
+    }
+
+    /// A section row's line: what it holds now, a ghost until that's known.
+    private func subtitle(_ section: SettingsSection) -> (text: String?, pending: Bool) {
+        switch section {
+        case .profile:
+            guard let me = model.me else { return (nil, true) }
+            let name = me.name.flatMap { $0.isEmpty ? nil : $0 }
+            return (name.map { String(localized: .profileLineNamed(me.username, $0)) } ?? String(localized: .profileLine(me.username)), false)
+        case .services:
+            guard let page = data.services else { return (nil, !data.servicesFailed) }
+            return (ServicesShelf.line(region: page.region.name, services: page.selected), false)
+        case .yourData:
+            return model.me == nil ? (nil, true) : (String(localized: .yourDataLine), false)
+        case .acknowledgements:
+            return (nil, false)
+        }
     }
 
     private var divider: some View {
@@ -155,6 +182,8 @@ struct SettingsList: View {
 extension SettingsSection {
     var title: String {
         switch self {
+        case .profile: String(localized: .profile)
+        case .services: String(localized: .streamingServices)
         case .yourData: String(localized: .yourData)
         case .acknowledgements: String(localized: .acknowledgements)
         }
@@ -162,6 +191,8 @@ extension SettingsSection {
 
     var glyph: Glyph {
         switch self {
+        case .profile: .userRound18
+        case .services: .tv18
         case .yourData: .database18
         case .acknowledgements: .info18
         }

@@ -162,12 +162,14 @@ extension AppModel {
         struct Payload: Encodable {
             let providerIds: [Int]
         }
-        return try await sendProfileRequest(ProfileWatchProvidersResult.self) {
+        let result = try await sendProfileRequest(ProfileWatchProvidersResult.self) {
             try await services.client.put(
                 "/api/app/me/watch-providers",
                 json: Payload(providerIds: providerIds)
             )
         }
+        recordSavedServices(result)
+        return result
     }
 
     /// Loads one series' Season ledger (`GET /api/app/me/ledger/[id]`).
@@ -192,7 +194,7 @@ extension AppModel {
         }
     }
 
-    private func sendProfileRequest<Value: Decodable>(
+    func sendProfileRequest<Value: Decodable>(
         _ type: Value.Type,
         _ work: () async throws -> APIResponse
     ) async throws(LoadError) -> Value {

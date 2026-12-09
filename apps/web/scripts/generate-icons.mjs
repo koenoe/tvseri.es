@@ -186,11 +186,12 @@ ${body}
 // Duo boards draw it. A glyph needed at a second size gets a second entry.
 const IOS_GLYPHS = [
   // Meta lines: year, seasons, genres, a Spotlight rank, a person's role and
-  // known-for, as the web's MetaItem at 13 pt.
+  // known-for, a fact's network, as the web's MetaItem at 13 pt.
   ['binge', 13],
   ['calendar', 13],
   ['clock', 13],
   ['eye', 13],
+  ['network', 13],
   ['season', 13],
   ['skipped', 13],
   ['star', 13],

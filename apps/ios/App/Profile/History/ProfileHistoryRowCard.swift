@@ -164,7 +164,7 @@ struct ProfileHistoryRowCard: View {
 
                     Spacer(minLength: Spacing.s4)
 
-                    if let source = visibleSource(row.source) {
+                    if let source = row.source {
                         sourceView(source)
                     }
 
@@ -238,7 +238,7 @@ struct ProfileHistoryRowCard: View {
             .seriesZoomSource(route)
 
             HStack(spacing: kitWide ? Spacing.s20 : Spacing.s12) {
-                if let source = visibleSource(row.source) {
+                if let source = row.source {
                     sourceView(source)
                 }
 
@@ -369,7 +369,7 @@ struct ProfileHistoryRowCard: View {
 
                         Spacer(minLength: 0)
 
-                        if let lineSource = visibleSource(episode.source),
+                        if let lineSource = episode.source,
                            let logo = lineSource.logo, !logo.isEmpty {
                             LogoMark(url: logo, slot: .icon) {
                                 Color.clear
@@ -409,14 +409,5 @@ struct ProfileHistoryRowCard: View {
         .padding(.leading, indentLeading)
         .padding(.trailing, trailingPad)
         .padding(.bottom, kitWide ? Spacing.s8 : Spacing.s6)
-    }
-
-    private func visibleSource(_ source: WatchRecord.Source?) -> WatchRecord.Source? {
-        guard let source else { return nil }
-        let lower = (source.name + " " + source.label).lowercased()
-        if lower.contains("csv") || lower.contains("import") {
-            return nil
-        }
-        return source
     }
 }

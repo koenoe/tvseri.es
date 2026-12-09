@@ -42,7 +42,7 @@ struct SeriesStoreCircleHintTests {
     private static func me(circle states: [String]) throws -> SeriesMe {
         var json = try #require(JSONSerialization.jsonObject(with: Contract.data("app/series-me/partway.json")) as? [String: Any])
         json["circle"] = states.enumerated().map { index, state in
-            ["id": "p\(index)", "sharedCount": 3, "state": state, "username": "person\(index)"] as [String: Any]
+            ["id": "p\(index)", "sharedCount": 3, "sharedLine": "3 shared series", "state": state, "username": "person\(index)"] as [String: Any]
         }
         return try JSONDecoder().decode(SeriesMe.self, from: JSONSerialization.data(withJSONObject: json))
     }

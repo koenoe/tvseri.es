@@ -193,18 +193,21 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
         public var upTo: String
     }
 
-    /// A fact of the hero's meta line, typed so the app picks its icon by
-    /// kind (the web's `HeroMeta`), not by position.
+    /// A fact of a meta line (`AppFactSchema`): the hero's, a Home tile's,
+    /// This week's. The server names its icon; its kind says what it is
+    /// (the hero shortens genres by whole names).
     public struct MetaFact: Decodable, Sendable, Equatable {
         public enum Kind: String, OpenEnum {
             case date, seasons, genres, keyword, network, recommendation
             case unknown
         }
 
+        public var icon: AppIcon
         public var kind: Kind
         public var text: String
 
-        public init(kind: Kind, text: String) {
+        public init(icon: AppIcon, kind: Kind, text: String) {
+            self.icon = icon
             self.kind = kind
             self.text = text
         }
@@ -265,8 +268,8 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
     public var description: String
     /// The hero's meta line: "2022", "5 seasons", "Comedy, Drama".
     public var facts: [String]
-    /// The same line typed by kind; nil in answers cached before it shipped.
-    public var meta: [MetaFact]?
+    /// The same line with each fact's kind and icon.
+    public var meta: [MetaFact]
     public var id: Int
     public var imdb: IMDb?
     /// The Information block, in the web's order.

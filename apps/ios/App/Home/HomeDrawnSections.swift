@@ -1,10 +1,11 @@
 import Core
 
 extension Home {
-    /// The sections this build draws, so an empty section adds no orphan
-    /// header or gap (matching web's `Sections.tsx` / `PosterRow.tsx`).
-    var drawnSections: [Section] {
-        sections.filter(\.isDrawn)
+    /// The sections this build draws for the viewer (`sections(for:)`), so
+    /// an empty section adds no orphan header or gap (matching web's
+    /// `Sections.tsx` / `PosterRow.tsx`).
+    func drawnSections(for me: HomeMe?) -> [Section] {
+        sections(for: me).filter(\.isDrawn)
     }
 }
 

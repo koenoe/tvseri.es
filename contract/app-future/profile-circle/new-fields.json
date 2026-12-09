@@ -1,5 +1,24 @@
 {
   "capped": false,
+  "copy": {
+    "capped": null,
+    "counts": "8 following · 6 followers",
+    "description": "The people you follow, closest taste first. A row opens their profile.",
+    "followers": null,
+    "following": {
+      "count": 8,
+      "empty": {
+        "line": "Follow someone from their profile.",
+        "title": "You don’t follow anyone yet"
+      },
+      "title": "You follow"
+    },
+    "matchKey": {
+      "text": "Series you both favourited count 3, both finished 2, any other shared series 1. Under 5 shared series there is no level yet.",
+      "title": "How a match is made"
+    },
+    "title": "Circle"
+  },
   "followerCount": 6,
   "followingCount": 8,
   "futureField": true,
@@ -14,6 +33,8 @@
       "levelWord": null,
       "proofLine": "Not enough shared yet: 2 series",
       "sharedCount": 2,
+      "sharedLine": "2 shared series",
+      "tags": [],
       "username": "sam",
       "watching": {
         "seriesId": 990090,
@@ -29,6 +50,8 @@
       "levelWord": null,
       "proofLine": "Not enough shared yet: 2 series",
       "sharedCount": 2,
+      "sharedLine": "2 shared series",
+      "tags": [],
       "username": "noor",
       "watching": {
         "seriesId": 990005,
@@ -46,6 +69,8 @@
       "levelWord": "Super match",
       "proofLine": "You both like The Pitt and watch Severance",
       "sharedCount": 34,
+      "sharedLine": "34 shared series",
+      "tags": ["Follows you"],
       "username": "juno",
       "watching": {
         "seriesId": 990006,
@@ -61,6 +86,8 @@
       "levelWord": "Very high match",
       "proofLine": "You both watch The White Lotus and MobLand",
       "sharedCount": 27,
+      "sharedLine": "27 shared series",
+      "tags": [],
       "username": "tamsin",
       "watching": {
         "seriesId": 990014,
@@ -76,6 +103,8 @@
       "levelWord": "High match",
       "proofLine": "You both watch The Gilded Age and The White Lotus",
       "sharedCount": 19,
+      "sharedLine": "19 shared series",
+      "tags": [],
       "username": "oskar",
       "watching": {
         "seriesId": 990005,
@@ -91,6 +120,8 @@
       "levelWord": "Medium match",
       "proofLine": "You both watch Severance and The White Lotus",
       "sharedCount": 12,
+      "sharedLine": "12 shared series",
+      "tags": [],
       "username": "bea",
       "watching": {
         "seriesId": 990018,
@@ -106,6 +137,8 @@
       "levelWord": "Low match",
       "proofLine": "You share MobLand and four more",
       "sharedCount": 5,
+      "sharedLine": "5 shared series",
+      "tags": [],
       "username": "leo",
       "watching": {
         "seriesId": 990015,
@@ -121,6 +154,8 @@
       "levelWord": "Very low match",
       "proofLine": "Different taste: you share Black Doves and MobLand",
       "sharedCount": 6,
+      "sharedLine": "6 shared series",
+      "tags": [],
       "username": "rumi",
       "watching": null
     },
@@ -132,6 +167,8 @@
       "levelWord": null,
       "proofLine": "Not enough shared yet: 2 series",
       "sharedCount": 2,
+      "sharedLine": "2 shared series",
+      "tags": [],
       "username": "ivo",
       "watching": {
         "seriesId": 990019,
@@ -147,6 +184,8 @@
       "levelWord": null,
       "proofLine": "Not enough shared yet: 2 series",
       "sharedCount": 2,
+      "sharedLine": "2 shared series",
+      "tags": ["Follows you"],
       "username": "wren",
       "watching": {
         "seriesId": 990010,

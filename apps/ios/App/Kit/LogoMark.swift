@@ -15,10 +15,11 @@ struct LogoMark<Fallback: View>: View {
     @ViewBuilder let fallback: Fallback
 
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.pose) private var pose
     @State private var failed: String?
 
     var body: some View {
-        if failed != url, let address = Picture.address(url, slot: slot, displayScale: displayScale) {
+        if failed != url, let address = Picture.address(url, slot: slot, pose: pose, displayScale: displayScale) {
             RemoteImage(address, slot: slot, contentMode: .fit, alignment: alignment) {
                 failed = url
             } loading: {

@@ -4,6 +4,10 @@ import SwiftUI
 /// Web `MatchKey` (`circle/_components/MatchKey.tsx`): explains how shared
 /// favourite, finished, and watched series score taste compatibility across all 6 tiers.
 struct ProfileCircleMatchKey: View {
+    /// The server's words (`copy.matchKey`).
+    let title: String
+    let text: String
+
     private static let tiers: [(SeriesMe.TasteLevel, String)] = [
         (.super, "Super"),
         (.veryHigh, "Very high"),
@@ -16,14 +20,14 @@ struct ProfileCircleMatchKey: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 16)
         VStack(alignment: .leading, spacing: 0) {
-            Text("How a match is made")
+            Text(title)
                 .font(
                     Font.custom(KitFont.Face.inter.name, size: 15, relativeTo: .headline)
                         .weight(.semibold)
                 )
                 .foregroundStyle(.white)
 
-            Text("Series you both favourited count 3, both finished 2, any other shared series 1. Under 5 shared series there is no level yet.")
+            Text(text)
                 .kitFont(.bodySm)
                 .foregroundStyle(.white.opacity(0.7))
                 .padding(.top, Spacing.s12)

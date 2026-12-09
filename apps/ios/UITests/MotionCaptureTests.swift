@@ -21,7 +21,7 @@ final class MotionCaptureTests: XCTestCase {
 
         // A series, then its hero pulled down 220 pt, held for 6 s.
         let tile = app.buttons["VisionQuest"]
-        for _ in 0..<4 where !tile.isHittable { app.swipeUp() }
+        tile.swipeOnScreen(in: app, swipes: 4)
         tile.tap()
         XCTAssertTrue(app.buttons["More actions for The Bear"].waitForExistence(timeout: 10))
         sleep(3)

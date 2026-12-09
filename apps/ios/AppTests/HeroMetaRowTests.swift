@@ -8,9 +8,9 @@ import UIKit
 struct HeroMetaRowTests {
     @Test func variantsShortenGenresWholeBeforeDroppingFacts() {
         let facts = [
-            HeroFact(kind: .date, text: "2026–"),
-            HeroFact(kind: .seasons, text: "1 season"),
-            HeroFact(kind: .genres, text: "Crime, Drama, Mystery"),
+            HeroFact(kind: .date, icon: .calendar, text: "2026–"),
+            HeroFact(kind: .seasons, icon: .season, text: "1 season"),
+            HeroFact(kind: .genres, icon: .tag, text: "Crime, Drama, Mystery"),
         ]
 
         let variants = HeroMetaRow.variants(for: facts).map { $0.map(\.text) }
@@ -26,9 +26,9 @@ struct HeroMetaRowTests {
 
     @Test func variantsDropSingleGenreWholeInsteadOfCutting() {
         let facts = [
-            HeroFact(kind: .date, text: "2025–"),
-            HeroFact(kind: .seasons, text: "2 seasons"),
-            HeroFact(kind: .genres, text: "Action & Adventure"),
+            HeroFact(kind: .date, icon: .calendar, text: "2025–"),
+            HeroFact(kind: .seasons, icon: .season, text: "2 seasons"),
+            HeroFact(kind: .genres, icon: .tag, text: "Action & Adventure"),
         ]
 
         let variants = HeroMetaRow.variants(for: facts).map { $0.map(\.text) }
@@ -42,9 +42,9 @@ struct HeroMetaRowTests {
 
     @Test func tightClosedRowKeepsSingleLineHeightWithoutOverflow() {
         let facts = [
-            HeroFact(kind: .date, text: "1997–"),
-            HeroFact(kind: .seasons, text: "29 seasons"),
-            HeroFact(kind: .genres, text: "Comedy, Animation"),
+            HeroFact(kind: .date, icon: .calendar, text: "1997–"),
+            HeroFact(kind: .seasons, icon: .season, text: "29 seasons"),
+            HeroFact(kind: .genres, icon: .tag, text: "Comedy, Animation"),
         ]
         let rating = Series.ContentRating(label: "Rated TV-MA", value: "TV-MA")
         let provider = Series.Provider(label: "fuboTV", logo: "", name: "fuboTV")

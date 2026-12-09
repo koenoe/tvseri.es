@@ -115,14 +115,17 @@
   ],
   "meta": [
     {
+      "icon": "calendar",
       "kind": "date",
       "text": "2026"
     },
     {
+      "icon": "season",
       "kind": "seasons",
       "text": "1 season"
     },
     {
+      "icon": "tag",
       "kind": "genres",
       "text": "Drama"
     }

@@ -19,6 +19,8 @@ struct YouScreen: View {
         Group {
             if let session {
                 ProfileShellView(session: session, section: $section, onOpenSettings: onOpenSettings)
+                    // A new member signed in: a new shell, with its own overlays.
+                    .id(ObjectIdentifier(session))
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: Spacing.s24) {

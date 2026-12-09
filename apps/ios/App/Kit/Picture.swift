@@ -60,9 +60,14 @@ struct Picture: View {
     var onFailure: (() -> Void)?
 
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.pose) private var pose
     @Environment(\.redactionReasons) private var redactionReasons
     /// Sources that failed to load, by their API URL.
     @State private var failed: Set<String> = []
+    /// The source and address last drawn. A fold asks for the same picture
+    /// at another size: the last one stays drawn until it arrives, then gives
+    /// way without a fade, so nothing blinks or reloads in sight.
+    @State private var drawn: (source: String, address: URL)?
 
     init(
         _ url: String,
@@ -103,21 +108,35 @@ struct Picture: View {
     @ViewBuilder private var layers: some View {
         let candidates = PictureSource.candidates(url, kind: kind, standIn: standIn)
         if let source = PictureSource.current(candidates, failed: failed),
-           let address = Self.address(source, slot: slot, displayScale: displayScale) {
+           let address = Self.address(source, slot: slot, pose: pose, displayScale: displayScale) {
+            let resized = drawn.flatMap { $0.source == source && $0.address != address ? $0.address : nil }
             RemoteImage(
                 address,
                 slot: slot,
-                contentMode: kind == .logo ? .fit : .fill,
-                alignment: kind == .logo ? .bottomLeading : .center,
-                onLoad: onLoad
+                contentMode: contentMode,
+                alignment: alignment,
+                fades: resized == nil,
+                onLoad: { size in
+                    // Only a slot whose file follows the pose needs it.
+                    if Self.drawnUpTo(slot, pose: .closed) != nil, drawn?.address != address {
+                        drawn = (source, address)
+                    }
+                    onLoad?(size)
+                }
             ) {
                 failed.insert(source)
                 if PictureSource.current(candidates, failed: failed) == nil { onFailure?() }
             } loading: {
-                loadingFrame
+                if let resized {
+                    RemoteImage(resized, slot: slot, contentMode: contentMode, alignment: alignment) {} loading: {
+                        loadingFrame
+                    }
+                } else {
+                    loadingFrame
+                }
             }
-            // A new source is a new image (Kingfisher keeps a view's first
-            // URL); a pose change keeps the address, so it never reloads.
+            // A new address is a new image (Kingfisher keeps a view's first
+            // URL): another source, or a poster's size across the fold.
             .id(address)
             .accessibilityHidden(true)
         } else {
@@ -125,6 +144,9 @@ struct Picture: View {
                 .accessibilityHidden(true)
         }
     }
+
+    private var contentMode: SwiftUI.ContentMode { kind == .logo ? .fit : .fill }
+    private var alignment: Alignment { kind == .logo ? .bottomLeading : .center }
 
     /// The frame behind a picture while it loads: the web's, never a pulse.
     @ViewBuilder private var loadingFrame: some View {
@@ -156,16 +178,28 @@ struct Picture: View {
         }
     }
 
-    /// The address a picture is fetched from for `slot`: the TMDB size of
-    /// its kind at the slot's fixed width, so prefetching and drawing agree.
-    static func address(_ url: String, slot: DecodeSlot, displayScale: CGFloat) -> URL? {
+    /// The address a picture is fetched from for `slot` in `pose`: the TMDB
+    /// size of its kind at the widest the slot draws in that pose. Every
+    /// fetch goes through here (drawing, prefetching, warming, baking), so
+    /// they all ask for the same file.
+    static func address(_ url: String, slot: DecodeSlot, pose: Pose, displayScale: CGFloat) -> URL? {
         guard !url.isEmpty else { return nil }
-        return URL(string: TMDBImage.sized(url, pixels: slot.pixelWidth(on: displayScale)))
+        let pixels = slot.pixelWidth(on: displayScale, drawnUpTo: drawnUpTo(slot, pose: pose))
+        return URL(string: TMDBImage.sized(url, pixels: pixels))
     }
 
     /// The address for a kind's own slot.
-    static func address(_ url: String, kind: Kind, displayScale: CGFloat) -> URL? {
-        address(url, slot: kind.slot, displayScale: displayScale)
+    static func address(_ url: String, kind: Kind, pose: Pose, displayScale: CGFloat) -> URL? {
+        address(url, slot: kind.slot, pose: pose, displayScale: displayScale)
+    }
+
+    /// The widest a slot draws in `pose` where that's under its box. Closed,
+    /// a poster is at most the row's 140 (420 px on the Duo: TMDB's w500,
+    /// not the open rows' w780). The other slots ask for the same file in
+    /// every pose: a closed one-column episode wall still draws a still 336
+    /// wide (w1280), and heroes and cards span the closed screen (w1920).
+    static func drawnUpTo(_ slot: DecodeSlot, pose: Pose) -> CGFloat? {
+        slot == .poster && pose == .closed ? Pose.closed.posterWidth : nil
     }
 }
 

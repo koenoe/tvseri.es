@@ -48,9 +48,7 @@ final class LaunchTests: XCTestCase {
         let app = launch("signedOut")
         let tile = app.buttons["VisionQuest"]
         XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 10))
-        for _ in 0..<4 where !tile.isHittable {
-            app.swipeUp()
-        }
+        XCTAssertTrue(tile.swipeOnScreen(in: app, swipes: 4), "the Top Picks poster never came into view")
 
         tile.tap()
 

@@ -1,0 +1,6 @@
+#include "Release.xcconfig"
+
+// Measurement builds (perf UITests, Instruments): Release's optimised,
+// console-free binary, plus the demo stack (`-TVSDemo`) the smoothness
+// suite launches. Never `DEBUG`, so no snapshot-frame recorders run.
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEMO $(inherited)

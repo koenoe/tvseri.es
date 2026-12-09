@@ -10,6 +10,42 @@
   "inProgressIds": [],
   "moreGenre": null,
   "pickOne": null,
+  "sections": [
+    {
+      "failed": false,
+      "feature": null,
+      "items": [
+        {
+          "airDate": "",
+          "backdrop": "",
+          "color": "",
+          "facts": [],
+          "hasAired": true,
+          "id": 249042,
+          "label": "",
+          "line": "",
+          "logo": "",
+          "logoRatio": null,
+          "meta": [],
+          "poster": "https://assets.test/img/adolescence.jpg",
+          "title": "Adolescence"
+        }
+      ],
+      "kind": "top-picks",
+      "subtitle": "",
+      "title": "Top Picks for November",
+      "toy": null
+    },
+    {
+      "failed": false,
+      "feature": null,
+      "items": [],
+      "kind": "mood-board",
+      "subtitle": "",
+      "title": "Mood board",
+      "toy": null
+    }
+  ],
   "spotlightLines": {
     "136315": "Like Succession, which you favourited"
   },

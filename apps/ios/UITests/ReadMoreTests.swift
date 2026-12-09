@@ -15,19 +15,20 @@ final class ReadMoreTests: XCTestCase {
     func testReadMoreOpensSynopsisAndHomeStillTakesTaps() throws {
         for (pose, orientation) in [("closed", UIDeviceOrientation.portrait), ("wide", .landscapeLeft)] {
             for entrance in ["spotlight", "poster", "pick"] {
-                run(entrance: entrance, pose: pose, orientation: orientation)
+                try run(entrance: entrance, pose: pose, orientation: orientation)
             }
         }
     }
 
     @MainActor
-    private func run(entrance: String, pose: String, orientation: UIDeviceOrientation) {
+    private func run(entrance: String, pose: String, orientation: UIDeviceOrientation) throws {
         let name = "readmore-\(entrance)-\(pose)"
-        XCUIDevice.shared.orientation = orientation
+        XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = ["-TVSDemo", "signedOut"]
         app.launch()
         defer { app.terminate() }
+        if orientation == .landscapeLeft { try turnWide(app) }
         guard app.buttons["Home"].waitForExistence(timeout: 30) else {
             return XCTFail("\(name): Home never showed")
         }
@@ -38,12 +39,12 @@ final class ReadMoreTests: XCTestCase {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.2)).tap()
         case "poster":
             let tile = app.buttons["VisionQuest"]
-            for _ in 0..<5 where !tile.isHittable { app.swipeUp() }
+            tile.swipeOnScreen(in: app)
             tile.tap()
         default:
             // The Pick card's result: Home's title link (`pick-one`).
             let card = app.buttons["pick-one"].firstMatch
-            for _ in 0..<8 where !(card.exists && card.isHittable) { app.swipeUp() }
+            card.swipeOnScreen(in: app, swipes: 8)
             guard card.exists else {
                 shoot("\(name)-0-no-pick-card")
                 return XCTFail("\(name): the Pick card never came into view")
@@ -83,7 +84,7 @@ final class ReadMoreTests: XCTestCase {
 
         // Home must still take taps: a poster opens its series.
         let tile = app.buttons["VisionQuest"]
-        for _ in 0..<5 where !tile.isHittable { app.swipeUp() }
+        tile.swipeOnScreen(in: app)
         tile.tap()
         let reopened = page.waitForExistence(timeout: 10)
         shoot("\(name)-4-poster-after")

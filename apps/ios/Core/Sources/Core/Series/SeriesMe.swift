@@ -200,6 +200,8 @@ public struct SeriesMe: Decodable, Sendable, Equatable {
         public var id: String
         public var level: TasteLevel?
         public var sharedCount: Int
+        /// "34 shared series", the count beside the level.
+        public var sharedLine: String
         public var state: CircleState
         public var stopped: Stopped?
         public var username: String

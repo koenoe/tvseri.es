@@ -49,8 +49,13 @@ public struct ProfileStats: Sendable, Equatable {
         public var episodeCount: Int
         public var firstWeek: Int
         public var lastWeek: Int
+        /// "Jan – Feb", "Apr": where the row's line sits, for a window that
+        /// misses it.
+        public var months: String
         public var orderIndex: Int
         public var poster: String
+        /// 0 = most hours (ties in the order watched).
+        public var rank: Int
         public var runtimeText: String
         public var seriesId: Int
         public var slug: String

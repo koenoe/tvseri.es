@@ -41,6 +41,9 @@ public struct SeriesMarkResult: Decodable, Sendable, Equatable {
 public struct SeriesPlacement: Decodable, Sendable, Equatable {
     public var counts: ProfileLibrary.Counts
     public var series: Series
+    /// The Continue watching card's facts line for the Up next after the
+    /// write, as `/home/me` words it; nil when it has none.
+    public var upNextFacts: [UpNextFact]?
 
     public struct Series: Decodable, Sendable, Equatable {
         /// False when the server hasn't stored the series' facts: `upNext`
@@ -79,7 +82,7 @@ public struct SeriesPlacement: Decodable, Sendable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case counts, series
+        case counts, series, upNextFacts
     }
 
     private struct CountsAnswer: Decodable {
@@ -105,6 +108,7 @@ public struct SeriesPlacement: Decodable, Sendable, Equatable {
             watchlist: n.watchlist
         )
         series = try c.decode(Series.self, forKey: .series)
+        upNextFacts = c.section([UpNextFact].self, forKey: .upNextFacts)
     }
 }
 
@@ -156,7 +160,8 @@ public struct LibraryOn: Decodable, Sendable, Equatable {
 }
 
 /// The series' Up next item (`UpNextItemSchema`): the parts a Continue
-/// watching card takes from it. Its art stays the card's own.
+/// watching card takes from it. Its art stays the card's own, and its facts
+/// line comes worded beside it (`SeriesPlacement.upNextFacts`).
 public struct UpNext: Decodable, Sendable, Equatable {
     public struct NextToAir: Decodable, Sendable, Equatable {
         public var airDate: String
@@ -164,22 +169,18 @@ public struct UpNext: Decodable, Sendable, Equatable {
         public var season: Int
     }
 
-    public var airDate: String?
     public var allOutOn: String?
     public var allOutSeasons: [Int]?
     public var code: String
     public var episode: Int
     public var episodeTitle: String?
     public var firstEpisodeNumber: Int?
-    public var isLatest: Bool
     public var lastWatchedAt: Double?
     public var lastWatchedCode: String?
-    public var nextSeasonTba: Bool
     public var nextToAir: NextToAir?
     public var runtime: Double?
     public var season: Int
     public var seasonDone: Int?
-    public var seasonFinale: Bool
     public var seasonTotal: Int
     public var seasonWatched: Int
     public var timeLeftMinutes: Double?

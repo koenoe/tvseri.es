@@ -252,9 +252,9 @@ struct HomeScreen: View {
     }
 
     @ViewBuilder private var content: some View {
-        // Hydrate disk-cached Home synchronously on frame 0 so warm launches
-        // never flash a 1-frame skeleton before `.task` runs.
-        let activeHome = home ?? model.stored(.home)
+        // Memory only: the splash restored the device's Home off the main
+        // thread under its cover (`LaunchSplashOverlay.prewarm`).
+        let activeHome = home ?? model.cached(.home)
         let loading = activeHome == nil
         if loading && failed {
             FullScreenMessage {
@@ -285,13 +285,8 @@ struct HomeScreen: View {
         // and the feed below never shift when personal rows arrive.
         let personalLoading = signedIn && realMe == nil && !viewer.loadedOnce
         let me: HomeMe? = realMe ?? (personalLoading ? HomeMe.placeholder(for: viewer.slotHint) : nil)
-        let spotlightSlides = home.sections.first { $0.kind == .spotlight }?.items ?? []
-        let visibleSections: [Home.Section] = home.drawnSections.compactMap { section in
-            if section.kind == .spotlight { return section }
-            if section.kind == .toy, signedIn, me?.ifYouLiked != nil { return section }
-            let adapted = viewer.adapted(section, signedIn: signedIn, me: realMe)
-            return adapted.isDrawn ? adapted : nil
-        }
+        let visibleSections = home.drawnSections(for: realMe)
+        let spotlightSlides = visibleSections.first { $0.kind == .spotlight }?.items ?? []
         let topPersonalPresent = hasTopPersonal(signedIn: signedIn, me: me)
         let becauseAnchor = visibleSections.firstIndex { $0.kind == .pickOne }
             ?? visibleSections.firstIndex { $0.kind == .topPicks }
@@ -561,7 +556,9 @@ struct HomeScreen: View {
 
     private func load() async {
         failed = false
-        home = home ?? model.stored(.home)
+        if home == nil {
+            home = await model.restore(.home)
+        }
         async let viewerTask: Void = model.homeViewer.load(model: model)
         do {
             let fresh = try await model.load(.home)

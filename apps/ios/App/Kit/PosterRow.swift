@@ -20,10 +20,10 @@ struct PosterRow: View {
     let source: String
 
     @Environment(\.displayScale) private var displayScale
-    @State private var prefetcher = ArtworkPrefetcher()
+    @State private var prefetch = RowPrefetch()
 
     var body: some View {
-        EdgeRow {
+        EdgeRow(onTilesShow: tilesShow) {
             ForEach(items) { item in
                 PosterTile(
                     id: item.id,
@@ -35,12 +35,20 @@ struct PosterRow: View {
                 )
             }
         }
-        .onAppear {
-            // The addresses the tiles will draw, at the poster slot's size.
-            let urls = items.compactMap { Picture.address($0.poster, slot: .poster, displayScale: displayScale) }
-            prefetcher.prefetch(urls, slot: .poster, displayScale: displayScale)
+        .onScrollVisibilityChange(threshold: 0.01) { shows in
+            prefetch.rowShows(shows, addresses: addresses, displayScale: displayScale)
         }
-        .onDisappear { prefetcher.stop() }
+        .onDisappear { prefetch.stop() }
+    }
+
+    private func tilesShow(_ ids: [Int]) {
+        let indices = ids.compactMap { id in items.firstIndex { $0.id == id } }
+        prefetch.tilesShow(indices, addresses: addresses, displayScale: displayScale)
+    }
+
+    /// The addresses the tiles will draw, at the poster slot's size.
+    private var addresses: [URL?] {
+        items.map { Picture.address($0.poster, slot: .poster, displayScale: displayScale) }
     }
 }
 

@@ -12,6 +12,9 @@ import SwiftUI
 /// one scrolls clear of the bar.
 struct EdgeRow<Content: View>: View {
     var spacing: CGFloat?
+    /// Told which tiles show (their `ForEach` ids, at least half in view) as
+    /// the row scrolls, for a row that fetches ahead (`PosterRow`).
+    var onTilesShow: (([Int]) -> Void)?
     @ViewBuilder let content: Content
 
     @Environment(\.pose) private var pose
@@ -25,6 +28,7 @@ struct EdgeRow<Content: View>: View {
             }
             .scrollTargetLayout()
         }
+        .modifier(TilesShowing(action: onTilesShow))
         // Aligns to the content margin below, so a tile lands on the page
         // margin, not at x = 0.
         .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
@@ -38,6 +42,20 @@ struct EdgeRow<Content: View>: View {
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: {
             guard !searchKeyboardLocked else { return }
             insets = $0
+        }
+    }
+}
+
+/// Tracks the row's showing tiles only where someone asks, so the other rows
+/// carry no tracker. Fixed per row, so the branch never flips.
+private struct TilesShowing: ViewModifier {
+    let action: (([Int]) -> Void)?
+
+    func body(content: Content) -> some View {
+        if let action {
+            content.onScrollTargetVisibilityChange(idType: Int.self, threshold: 0.5, action)
+        } else {
+            content
         }
     }
 }

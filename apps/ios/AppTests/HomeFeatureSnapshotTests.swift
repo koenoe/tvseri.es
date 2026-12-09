@@ -24,8 +24,7 @@ struct HomeFeatureSnapshotTests {
     @Test(.enabled(if: folder != nil))
     func everyFeatureCard() async throws {
         let folder = URL(filePath: try #require(Self.folder))
-        let features = Self.kinds.compactMap { entry in DemoFeatureData.feature(entry.kind).map { (entry.name, $0) } }
-        #expect(features.count == Self.kinds.count)
+        let features = try Self.kinds.map { entry in (entry.name, try #require(try DemoFeatureData.feature(entry.kind))) }
         await artwork(features.map { $0.1 })
         for pose in Self.poses {
             for (name, feature) in features {

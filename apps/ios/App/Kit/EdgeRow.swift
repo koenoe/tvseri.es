@@ -74,6 +74,17 @@ extension Pose {
         }
     }
 
+    /// A 16:9 card's width per pose: the web's `row-tiles-backdrop` by the
+    /// same rule. Closed (466, 1 + 0.25 peek, gap 12) 337.6; held tall (669,
+    /// 2 + 0.25, gap 12) 272.4; open wide (951, 2 + 0.27, gap 16) 390.7.
+    var backdropWidth: CGFloat {
+        switch self {
+        case .closed: (466 - Spacing.page - Spacing.s12) / 1.25
+        case .tall: (669 - Spacing.page - 2 * Spacing.s12) / 2.25
+        case .wide: (951 - Spacing.page - 2 * Spacing.s16) / 2.27
+        }
+    }
+
     /// r10, r12 from 768 (the web's `--tile-radius`, Guide · Components).
     var posterRadius: CGFloat {
         self == .wide ? 12 : 10

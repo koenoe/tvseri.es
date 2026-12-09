@@ -121,7 +121,7 @@ struct ContinueWatchingSection: View {
     // MARK: - Continue watching (Up next + In progress lane)
 
     private func continueSection(head: HomeMe.ContinueItem, data: HomeMe.ContinueWatching) -> some View {
-        let rest = Array(data.items.dropFirst().prefix(kitWide ? 3 : 1))
+        let rest = data.laneRows(wide: kitWide)
         let sideBySide = kitWide && !rest.isEmpty
         return VStack(alignment: .leading, spacing: kitWide ? Spacing.s24 : 22) {
             ContinueWatchingHeader(showsLink: pose != .closed) {
@@ -170,23 +170,28 @@ struct ContinueWatchingSection: View {
 /// `UpNextCardGhost.tsx`: real section title, full-bleed dark card with no
 /// dashed poster frame, inset progress bar ghost, and `In progress` lane.
 struct ContinueWatchingGhost: View {
+    /// The viewer's last answer, or on a cold launch the placeholder cut to
+    /// the saved hint's count: its lane rows are the ghost's, so the card
+    /// and lane land where their ghosts were.
+    let data: HomeMe.ContinueWatching
+
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
 
     var body: some View {
-        let rows = kitWide ? 3 : 1
+        let rows = data.laneRows(wide: kitWide).count
         VStack(alignment: .leading, spacing: kitWide ? Spacing.s24 : 22) {
             ContinueWatchingHeader(showsLink: pose != .closed) {
                 ContinueWatchingProfileGhost(showCount: false)
             }
 
             ContinueWatchingPanes(
-                sideBySide: kitWide,
-                card: { upNextCardGhost },
-                lane: inProgressLaneGhost(rows: rows),
+                sideBySide: kitWide && rows > 0,
+                card: { upNextCardGhost(stretchToRow: kitWide && rows > 0) },
+                lane: rows > 0 ? inProgressLaneGhost(rows: rows) : nil,
                 footer: {
                     if pose == .closed {
-                        ContinueWatchingProfileGhost(showCount: true)
+                        ContinueWatchingProfileGhost(showCount: rows > 0)
                     }
                 }
             )
@@ -196,7 +201,9 @@ struct ContinueWatchingGhost: View {
         .padding(.horizontal, Spacing.page)
     }
 
-    private var upNextCardGhost: some View {
+    /// As tall as the row beside a lane open wide, as `UpNextCardView`'s
+    /// `stretchToRow`; its own height otherwise.
+    private func upNextCardGhost(stretchToRow: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: 12)
         let cardHeight: CGFloat = kitWide ? 420 : 360
 
@@ -230,7 +237,7 @@ struct ContinueWatchingGhost: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(minHeight: cardHeight, idealHeight: cardHeight, maxHeight: kitWide ? .infinity : cardHeight)
+        .frame(minHeight: cardHeight, idealHeight: cardHeight, maxHeight: stretchToRow ? .infinity : cardHeight)
         // Flat, as the web's `FLAT`: no border on a ghost.
         .background { Ghost(shape: shape) }
     }
@@ -357,5 +364,14 @@ struct ContinueWatchingProfileGhost: View {
         }
         .buttonStyle(.borderedCapsule(.sm))
         .ghostFace(Capsule())
+    }
+}
+
+extension HomeMe.ContinueWatching {
+    /// The In progress lane under or beside the Up next card: the next three
+    /// open wide, the next one otherwise, none for a single series. The
+    /// section and its ghost both read it.
+    func laneRows(wide: Bool) -> [HomeMe.ContinueItem] {
+        Array(items.dropFirst().prefix(wide ? 3 : 1))
     }
 }

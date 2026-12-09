@@ -120,4 +120,21 @@ struct HomeContractTests {
 
         #expect(home.sections.map(\.kind) == [.topPicks])
     }
+
+    /// A feature or toy whose read failed comes as its failed state with no
+    /// card in it (the web's `homeSections`): Home keeps its place and its
+    /// Try again, as it does for a row, rather than leaving it out until the
+    /// next read brings the whole card in.
+    @Test func aFailedFeatureOrToyKeepsItsPlace() throws {
+        let json = #"""
+        {"day":"2026-12-07","sections":[
+        {"failed":true,"feature":null,"items":[],"kind":"feature","subtitle":"","title":"Today’s feature","toy":null},
+        {"failed":true,"feature":null,"items":[],"kind":"toy","subtitle":"","title":"Today’s toy","toy":null}
+        ]}
+        """#
+        let home = try JSONDecoder().decode(Home.self, from: Data(json.utf8))
+
+        #expect(home.sections.map(\.kind) == [.feature, .toy])
+        #expect(home.sections.map(\.failed) == [true, true])
+    }
 }

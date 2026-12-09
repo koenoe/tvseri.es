@@ -3,8 +3,9 @@ import SwiftUI
 /// One canonical floating `⋯` button across cards and rows (`DESIGN.md` Kit):
 /// 40 pt interactive Liquid Glass circle inside a 44 pt hit target, 16 pt
 /// semibold `ellipsis` glyph (matching the hero circles and Series toolbar `⋯`).
-/// Optionally reports its global frame so `RemotePopoverOverlay` can morph out
-/// of the exact tapped button open wide.
+/// Open wide it hands its frame in the window to the action, so
+/// `RemotePopoverOverlay` can morph out of the exact tapped button; the frame
+/// is read at the tap (`WindowFrameReader`), never tracked while scrolling.
 struct MoreCircleButton: View {
     static let defaultDiameter: CGFloat = 40
 
@@ -13,36 +14,19 @@ struct MoreCircleButton: View {
     let action: (CGRect) -> Void
 
     @Environment(\.pose) private var pose
-    @State private var frameBox = MoreButtonFrameBox()
+    @State private var anchor = WindowFrameReader()
 
     var body: some View {
+        let wide = pose == .wide
         Button {
-            action(frameBox.rect)
+            action(wide ? anchor.frame : .zero)
         } label: {
             Image(systemName: "ellipsis")
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(.white)
         }
         .buttonStyle(.glassCircle(diameter, roomy: false))
-        .modifier(WideMoreFrameObserver(enabled: pose == .wide, box: frameBox))
+        .windowFrame(anchor, enabled: wide)
         .accessibilityLabel(accessibilityLabel)
-    }
-}
-
-@MainActor
-private final class MoreButtonFrameBox {
-    var rect: CGRect = .zero
-}
-
-private struct WideMoreFrameObserver: ViewModifier {
-    let enabled: Bool
-    let box: MoreButtonFrameBox
-
-    func body(content: Content) -> some View {
-        if enabled {
-            content.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { box.rect = $0 }
-        } else {
-            content
-        }
     }
 }

@@ -644,7 +644,8 @@ struct HistoricalBugPropertyTests {
             .appending(path: "App")
 
         let moreButtonText = try String(contentsOf: appRoot.appending(path: "Kit/MoreCircleButton.swift"), encoding: .utf8)
-        #expect(moreButtonText.contains("pose == .wide"), "MoreCircleButton must scope onGeometryChange strictly to .wide")
+        #expect(!moreButtonText.contains("onGeometryChange"), "MoreCircleButton must read its frame at the tap, not on every scroll frame")
+        #expect(moreButtonText.contains("pose == .wide"), "MoreCircleButton must hand its frame only open wide")
         #expect(!moreButtonText.contains("frame ="), "MoreCircleButton must not mutate @State frame during scrolling")
 
         let upNextText = try String(contentsOf: appRoot.appending(path: "Kit/UpNextCardView.swift"), encoding: .utf8)

@@ -13,6 +13,8 @@ struct ProfileOutNowLane: View {
     @Environment(AppModel.self) private var model
     @State private var expanded = false
     @State private var watchedKeys: Set<String> = []
+    /// The episode each row's eye marked, so taking it back removes only that.
+    @State private var markedRefs: [String: Episode.Ref] = [:]
     @State private var busyKeys: Set<String> = []
 
     var body: some View {
@@ -147,6 +149,10 @@ struct ProfileOutNowLane: View {
         }
     }
 
+    /// The eye marks one episode, as the web's (`OutNowRow`): the new one, or
+    /// the season's next to watch for a complete season; never the whole
+    /// season, so Undo (and a second press) takes back only that episode and
+    /// never deletes or re-dates the rest of the season's history.
     private func toggleOutNowWatched(_ item: ProfileOverview.OutNowItem, currentlyWatched: Bool) {
         guard !busyKeys.contains(item.id) else { return }
         busyKeys.insert(item.id)
@@ -155,26 +161,44 @@ struct ProfileOutNowLane: View {
         } else {
             watchedKeys.insert(item.id)
         }
-
-        let command: SeriesMarkCommand
-        let undoCommand: SeriesMarkCommand
-        if item.kind == .seasonComplete {
-            command = currentlyWatched ? .unmarkScope(seasonNumber: item.season) : .markScope(seasonNumber: item.season, when: .now)
-            undoCommand = currentlyWatched ? .markScope(seasonNumber: item.season, when: .now) : .unmarkScope(seasonNumber: item.season)
-        } else {
-            let ref = Episode.Ref(seasonNumber: item.season, episodeNumber: item.episode)
-            command = currentlyWatched ? .unmarkEpisodes([ref]) : .markEpisodes([.init(ref: ref, when: .now)])
-            undoCommand = currentlyWatched ? .markEpisodes([.init(ref: ref, when: .now)]) : .unmarkEpisodes([ref])
-        }
+        let region = session.region
 
         Task {
             defer { busyKeys.remove(item.id) }
+            let target: EyeTarget = if currentlyWatched {
+                markedRefs[item.id].map(EyeTarget.episode) ?? .unavailable
+            } else {
+                await episodeToMark(item, region: region)
+            }
+            if case .seasonWatched = target {
+                // Nothing open in the season: it is watched, and nothing is written.
+                return
+            }
+            guard case let .episode(ref) = target else {
+                if currentlyWatched {
+                    watchedKeys.insert(item.id)
+                } else {
+                    watchedKeys.remove(item.id)
+                }
+                toast.show(MarkingCopy.unavailableMessage, isError: true)
+                return
+            }
+            let unmark: SeriesMarkCommand = .unmarkEpisodes([ref])
             do {
-                _ = try await model.applyMutation(item.seriesId, region: session.region, command: command)
-                if !currentlyWatched {
-                    toast.show("Marked \(item.code) watched", undoLabel: "Undo") {
+                if currentlyWatched {
+                    _ = try await model.applyMutation(item.seriesId, region: region, command: unmark)
+                    markedRefs[item.id] = nil
+                } else {
+                    _ = try await model.applyMutation(
+                        item.seriesId,
+                        region: region,
+                        command: .markEpisodes([.init(ref: ref, when: .now)])
+                    )
+                    markedRefs[item.id] = ref
+                    toast.show("Marked \(ref.code) watched", undoLabel: "Undo") {
                         watchedKeys.remove(item.id)
-                        _ = try? await model.applyMutation(item.seriesId, region: session.region, command: undoCommand)
+                        markedRefs[item.id] = nil
+                        _ = try? await model.applyMutation(item.seriesId, region: region, command: unmark)
                     }
                 }
             } catch {
@@ -186,5 +210,24 @@ struct ProfileOutNowLane: View {
                 toast.show("Couldn’t update \(item.title).", isError: true)
             }
         }
+    }
+
+    private enum EyeTarget {
+        case episode(Episode.Ref)
+        case seasonWatched
+        /// The series' state didn't load: refused, as the web's `refuseUnavailable`.
+        case unavailable
+    }
+
+    /// A new episode is unwatched by being listed. A complete season marks
+    /// its next to watch, from the series' own state.
+    private func episodeToMark(_ item: ProfileOverview.OutNowItem, region: String) async -> EyeTarget {
+        guard item.kind == .seasonComplete else {
+            return .episode(Episode.Ref(seasonNumber: item.season, episodeNumber: item.episode))
+        }
+        guard let me = try? await model.load(.seriesMe(item.seriesId, region: region)) else { return .unavailable }
+        guard let next = me.nextUp, next.seasonNumber <= item.season else { return .seasonWatched }
+        // Still before this season: it starts at its first episode (the web's E01).
+        return .episode(next.seasonNumber == item.season ? next : Episode.Ref(seasonNumber: item.season, episodeNumber: 1))
     }
 }

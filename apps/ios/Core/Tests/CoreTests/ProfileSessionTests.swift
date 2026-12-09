@@ -249,6 +249,88 @@ struct ProfileSessionTests {
         #expect(decoded.jump.years.isEmpty)
     }
 
+    /// The other side of decoding part by part: every part today's server
+    /// sends decodes, so a model that drifts from the contract fails here
+    /// instead of shipping as a failed block that never goes away.
+    @Test func everyPartOfTodaysAnswersDecodes() throws {
+        func present(_ object: [String: Any], _ key: String) -> Bool {
+            object[key].map { !($0 is NSNull) } ?? false
+        }
+        let decoder = JSONDecoder()
+
+        for file in try Contract.files("app", "profile-overview") {
+            let json = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+            let overview = try decoder.decode(ProfileOverview.self, from: Data(contentsOf: file))
+            let name = file.lastPathComponent
+            #expect(overview.favourites != nil, "\(name): favourites")
+            #expect(overview.recentlyWatched?.count == (json["recentlyWatched"] as? [Any])?.count, "\(name): recentlyWatched")
+            #expect(present(json, "yearSoFar") == (overview.yearSoFar != nil), "\(name): yearSoFar")
+            if let owner = json["owner"] as? [String: Any], let decoded = overview.owner {
+                let parts: [(String, Bool)] = [
+                    ("almostDone", decoded.almostDone != nil), ("catchingUp", decoded.catchingUp != nil),
+                    ("circle", decoded.circle != nil), ("comingUp", decoded.comingUp != nil),
+                    ("getStarted", decoded.getStarted != nil), ("outNow", decoded.outNow != nil),
+                    ("paused", decoded.paused != nil), ("pickOne", decoded.pickOne != nil),
+                    ("seasonLedger", decoded.seasonLedger != nil), ("upNext", decoded.upNext != nil),
+                ]
+                for (key, decodedPart) in parts {
+                    #expect(present(owner, key) == decodedPart, "\(name): owner.\(key)")
+                }
+            }
+            if let visitor = json["visitor"] as? [String: Any], let decoded = overview.visitor {
+                let parts: [(String, Bool)] = [
+                    ("alsoWatching", decoded.alsoWatching != nil), ("bothWatch", decoded.bothWatch != nil),
+                    ("match", decoded.match != nil), ("tasteSplit", decoded.tasteSplit != nil),
+                    ("watchingNow", decoded.watchingNow != nil), ("watchlist", decoded.watchlist != nil),
+                ]
+                for (key, decodedPart) in parts {
+                    #expect(present(visitor, key) == decodedPart, "\(name): visitor.\(key)")
+                }
+            }
+        }
+
+        for file in try Contract.files("app", "profile-stats") {
+            let json = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+            let stats = try decoder.decode(ProfileStats.self, from: Data(contentsOf: file))
+            let name = file.lastPathComponent
+            let parts: [(String, Bool)] = [
+                ("biggestNight", stats.biggestNight != nil), ("countries", stats.countries != nil),
+                ("everyDay", stats.everyDay != nil), ("finished", stats.finished != nil),
+                ("firstAndLast", stats.firstAndLast != nil), ("glance", stats.glance != nil),
+                ("newOrBack", stats.newOrBack != nil), ("services", stats.services != nil),
+                ("shows", stats.shows != nil), ("when", stats.when != nil),
+            ]
+            for (key, decodedPart) in parts {
+                #expect(present(json, key) == decodedPart, "\(name): \(key)")
+            }
+            #expect(stats.genres?.count == (json["genres"] as? [Any])?.count, "\(name): genres")
+            #expect(stats.popularUnwatched?.count == (json["popularUnwatched"] as? [Any])?.count, "\(name): popularUnwatched")
+            #expect(stats.years.count == (json["years"] as? [Any])?.count, "\(name): years")
+        }
+
+        for file in try Contract.files("app", "profile-library") {
+            let json = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+            let library = try decoder.decode(ProfileLibrary.self, from: Data(contentsOf: file))
+            let name = file.lastPathComponent
+            #expect(library.items.count == (json["items"] as? [Any])?.count, "\(name): items")
+            #expect(library.counts != nil, "\(name): counts")
+            #expect(present(json, "empty") == (library.empty != nil), "\(name): empty")
+            #expect(present(json, "bulkAction") == (library.bulkAction != nil), "\(name): bulkAction")
+        }
+
+        for file in try Contract.files("app", "profile-history") {
+            let json = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+            let history = try decoder.decode(ProfileHistory.self, from: Data(contentsOf: file))
+            let name = file.lastPathComponent
+            let months = json["months"] as? [[String: Any]] ?? []
+            let rows = months.flatMap { ($0["days"] as? [[String: Any]] ?? []).flatMap { $0["rows"] as? [Any] ?? [] } }
+            #expect(history.months.flatMap { $0.days.flatMap(\.rows) }.count == rows.count, "\(name): rows")
+            #expect(present(json, "cameFrom") == (history.cameFrom != nil), "\(name): cameFrom")
+            let years = (json["jump"] as? [String: Any])?["years"] as? [Any]
+            #expect(history.jump.years.count == years?.count, "\(name): jump")
+        }
+    }
+
     // MARK: - Lane marks
 
     @Test func aLaneMarkCoversItsEpisodeNotTheSeriesNextOne() {

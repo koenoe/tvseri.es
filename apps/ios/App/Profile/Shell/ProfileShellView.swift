@@ -85,9 +85,6 @@ struct ProfileShellView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.bottom, Spacing.s64)
             }
-            // Kept for Search: its keyboard never moves the page behind it. A
-            // page's own field is kept clear by hand instead (`ProfilePageField`).
-            .ignoresSafeArea(.keyboard)
             .contentMargins(.bottom, pageFieldFocused ? keyboardHeight : 0, for: .scrollContent)
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { note in
                 keyboardHeight = ProfilePageField.keyboardHeight(note)
@@ -102,6 +99,9 @@ struct ProfileShellView: View {
                 }
             }
         }
+        // Kept for Search: its keyboard never moves the page behind it. A
+        // page's own field is kept clear by hand instead (`ProfilePageField`).
+        .ignoresSafeArea(.keyboard)
         .background(Color(.ground))
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)

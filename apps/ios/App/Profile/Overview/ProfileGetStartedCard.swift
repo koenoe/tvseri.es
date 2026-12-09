@@ -260,16 +260,22 @@ struct ProfileGetStartedCard: View {
 
     /// The web's "Seen it" (`markSeen`, `lib/marking/showActions.ts`): marks
     /// what is open with no date, so this year's Stats and History stay
-    /// untouched, and never unmarks. It decides from the series' own state
-    /// first; Undo takes back only what this press marked, which the app
-    /// knows only when nothing was watched before it.
+    /// untouched, and never unmarks (the server's mark-scope leaves watched
+    /// and skipped episodes as they are). It decides from the series' own
+    /// state first; Undo takes back only what this press marked, which the
+    /// app knows only when nothing was watched before it.
     private func markAlreadySeen(_ show: ProfileOverview.GetStarted.Show) {
         guard !seenSeriesIDs.contains(show.seriesId) else { return }
         seenSeriesIDs.insert(show.seriesId)
         let region = session.region
         Task {
-            let prior = try? await model.load(.seriesMe(show.seriesId, region: region))
-            if prior?.allWatched == true {
+            // Without the series' state nothing is written, as the web refuses (`refuseUnavailable`).
+            guard let prior = try? await model.load(.seriesMe(show.seriesId, region: region)) else {
+                seenSeriesIDs.remove(show.seriesId)
+                toast.show(MarkingCopy.unavailableMessage, isError: true)
+                return
+            }
+            if prior.allWatched {
                 toast.show(MarkingCopy.seenMessage)
                 return
             }
@@ -285,7 +291,7 @@ struct ProfileGetStartedCard: View {
                 return
             }
             let message = MarkingCopy.seenMessage(title: show.title)
-            guard let prior, prior.watchedCount == 0 else {
+            guard prior.watchedCount == 0 else {
                 toast.show(message)
                 return
             }

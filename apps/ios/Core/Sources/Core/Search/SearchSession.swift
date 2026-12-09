@@ -30,6 +30,7 @@ public struct SearchRecentSeries: Codable, Equatable, Identifiable, Sendable {
 public final class SearchSession {
     public nonisolated static let maxQueryLength = 100
     public nonisolated static let maxRecent = 4
+    public nonisolated static let cachedQueries = 50
     public nonisolated static let signedOutRecentKey = "searchRecentSeries"
     public nonisolated static let signedInRecentKey = "searchRecentSeries.member"
 
@@ -53,8 +54,10 @@ public final class SearchSession {
     @ObservationIgnored private var scheduledKey = ""
     @ObservationIgnored private var inFlightKey: String?
     @ObservationIgnored private var enterAheadKey: String?
-    @ObservationIgnored private var cache: [String: SearchResults] = [:]
-    @ObservationIgnored private var memberCache: [String: [SearchMe.MemberResult]] = [:]
+    /// Typed queries' answers, for backspacing and re-typing: the last
+    /// `cachedQueries`, so a long session's typing doesn't pile up.
+    @ObservationIgnored private var cache = LRUCache<String, SearchResults>(capacity: SearchSession.cachedQueries)
+    @ObservationIgnored private var memberCache = LRUCache<String, [SearchMe.MemberResult]>(capacity: SearchSession.cachedQueries)
     @ObservationIgnored private var signedInScope = false
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let debounce: Duration
@@ -225,8 +228,8 @@ public final class SearchSession {
         let raw = failedQuery ?? query
         let key = Self.normalizedKey(raw)
         guard !key.isEmpty else { return }
-        cache.removeValue(forKey: key)
-        memberCache.removeValue(forKey: key)
+        cache.remove(key)
+        memberCache.remove(key)
         scheduleSearch(
             for: key,
             displayQuery: raw.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -276,7 +279,7 @@ public final class SearchSession {
         let isHandleQuery = Self.isValidHandleQuery(key)
 
         // Instant hit from in-memory cache (backspacing / re-typing).
-        if isHandleQuery, signedIn, let cachedMembers = memberCache[key] {
+        if isHandleQuery, signedIn, let cachedMembers = memberCache.value(for: key) {
             cancelAllTasks()
             lastSubmittedKey = key
             members = cachedMembers
@@ -294,7 +297,7 @@ public final class SearchSession {
             onSearchResults?(answer)
             return
         }
-        if !isHandleQuery, let cached = cache[key] {
+        if !isHandleQuery, let cached = cache.value(for: key) {
             cancelAllTasks()
             lastSubmittedKey = key
             results = cached
@@ -352,7 +355,7 @@ public final class SearchSession {
                     self.inFlightKey = nil
                     self.finishRequestTimers()
                     self.members = meAnswer.members
-                    self.memberCache[key] = meAnswer.members
+                    self.memberCache.set(meAnswer.members, for: key)
                     let answer = SearchResults(
                         first: .series,
                         people: [],
@@ -373,7 +376,7 @@ public final class SearchSession {
 
                 self.inFlightKey = nil
                 self.finishRequestTimers()
-                self.cache[key] = answer
+                self.cache.set(answer, for: key)
                 self.results = answer
                 self.members = []
                 self.failedQuery = nil

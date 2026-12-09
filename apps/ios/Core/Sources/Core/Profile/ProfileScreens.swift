@@ -58,7 +58,8 @@ extension Screen where Value == ProfileLibrary {
             key: key,
             path: "/api/app/u/\(handle)/library",
             access: .member,
-            queryItems: items
+            queryItems: items,
+            persists: (cursor ?? "").isEmpty && (before ?? 0) <= 0 && (q ?? "").isEmpty
         )
     }
 }
@@ -103,7 +104,8 @@ extension Screen where Value == ProfileHistory {
             key: key,
             path: "/api/app/u/\(handle)/history",
             access: .member,
-            queryItems: items
+            queryItems: items,
+            persists: (cursor ?? "").isEmpty
         )
     }
 }

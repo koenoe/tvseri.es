@@ -93,16 +93,73 @@ struct ScreenLoaderTests {
         #expect(loader.stored(screen) == Greeting(text: "hello"))
     }
 
-    @Test func removeAllForgetsEverySnapshot() async throws {
+    @Test func endingTheSessionForgetsEverySnapshotInMemoryAndOnDisk() async throws {
         let h = Harness()
         try await h.signIn()
         await h.server.answerAPI { _ in (200, [:], Data(#"{"text":"hello"}"#.utf8)) }
         let (loader, store) = loader(h)
         _ = try await loader.load(screen)
 
+        // `AppServices.endSession()`: the loader first, then the store.
+        loader.endSession()
         store.removeAll()
 
         #expect(loader.stored(screen) == nil)
+    }
+
+    @Test func storedKeepsTheDecodedAnswerInMemorySoABodyMayAskForIt() async throws {
+        let h = Harness()
+        try await h.signIn()
+        await h.server.answerAPI { _ in (200, [:], Data(#"{"text":"hello"}"#.utf8)) }
+        let (loader, store) = loader(h)
+        _ = try await loader.load(screen)
+
+        // Gone from the disk behind the loader's back: memory still answers.
+        store.remove(screen.key)
+        #expect(loader.stored(screen) == Greeting(text: "hello"))
+
+        // The loader's own remove forgets both.
+        loader.remove(screen)
+        #expect(loader.stored(screen) == nil)
+    }
+
+    @Test func aDiskSnapshotIsDecodedOnceThenServedFromMemory() async throws {
+        let h = Harness()
+        let (loader, store) = loader(h)
+        store.write(Snapshot(body: Data(#"{"text":"kept"}"#.utf8), etag: nil), for: screen.key)
+
+        #expect(loader.stored(screen) == Greeting(text: "kept"))
+        store.remove(screen.key)
+        #expect(loader.stored(screen) == Greeting(text: "kept"))
+    }
+
+    @Test func aPageThatDoesntPersistNeverReachesTheDisk() async throws {
+        let h = Harness()
+        try await h.signIn()
+        await h.server.answerAPI { _ in (200, ["ETag": #""v1""#], Data(#"{"text":"page 2"}"#.utf8)) }
+        let (loader, store) = loader(h)
+        let page = Screen<Greeting>(key: "greeting|cursor-2", path: "/api/app/greeting", persists: false)
+
+        #expect(try await loader.load(page) == Greeting(text: "page 2"))
+        _ = try await loader.load(page)
+
+        #expect(store.read(page.key) == nil)
+        #expect(loader.stored(page) == nil)
+        // Never revalidated either: nothing kept to revalidate.
+        #expect(await h.server.requests.last?.value(forHTTPHeaderField: "If-None-Match") == nil)
+    }
+
+    @Test func theMemoryCacheDropsTheLeastRecentlyUsedAnswer() {
+        var cache = LRUCache<String, Int>(capacity: 2)
+        cache.set(1, for: "a")
+        cache.set(2, for: "b")
+        _ = cache.value(for: "a")
+        cache.set(3, for: "c")
+
+        #expect(cache.value(for: "b") == nil)
+        #expect(cache.value(for: "a") == 1)
+        #expect(cache.value(for: "c") == 3)
+        #expect(cache.count == 2)
     }
 
     @Test func concurrentLoadsForTheSameScreenShareOneRequest() async throws {

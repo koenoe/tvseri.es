@@ -4,8 +4,53 @@ import Synchronization
 /// Loads a screen's answer, painting the stored one first: `stored(_:)` for the
 /// first frame, then `load(_:)`, which revalidates with the stored ETag and
 /// deduplicates concurrent in-flight requests for the same screen key. A 304
-/// paints the stored snapshot; it's never an error.
+/// paints the stored snapshot; it's never an error. Decoded answers are kept
+/// in memory in front of the disk (`Memory`), so a view may ask `stored(_:)`
+/// in its body.
 public final class ScreenLoader: Sendable {
+    /// The last decoded answers, most recently used kept. Filled by a read of
+    /// the disk and by a fresh answer that reached the disk; emptied with the
+    /// session, so a member's answers never outlive it.
+    private final class Memory: Sendable {
+        /// Enough for every screen a session moves between (Home, a few
+        /// series with their seasons, a profile's pages), small enough that
+        /// it never grows with how long the app stays open.
+        static let capacity = 64
+
+        private struct State {
+            var cache = LRUCache<String, any Sendable>(capacity: Memory.capacity)
+            /// Bumped by `removeAll()`: a disk read that started before it
+            /// lands nowhere.
+            var generation: UInt64 = 0
+        }
+
+        private let state = Mutex(State())
+
+        var generation: UInt64 { state.withLock { $0.generation } }
+
+        func value<Value>(_ key: String, as type: Value.Type) -> Value? {
+            state.withLock { $0.cache.value(for: key) as? Value }
+        }
+
+        func set(_ value: any Sendable, for key: String, ifGeneration generation: UInt64? = nil) {
+            state.withLock { s in
+                if let generation, generation != s.generation { return }
+                s.cache.set(value, for: key)
+            }
+        }
+
+        func remove(_ key: String) {
+            state.withLock { $0.cache.remove(key) }
+        }
+
+        func removeAll() {
+            state.withLock { s in
+                s.generation &+= 1
+                s.cache.removeAll()
+            }
+        }
+    }
+
     private final class InFlight: Sendable {
         /// What a request's work needs to know to write its answer: its
         /// session and whether a fresher request for the key superseded it.
@@ -186,6 +231,7 @@ public final class ScreenLoader: Sendable {
     private let client: APIClient
     private let store: any SnapshotStore
     private let inFlight = InFlight()
+    private let memory = Memory()
 
     public init(client: APIClient, store: any SnapshotStore) {
         self.client = client
@@ -196,21 +242,36 @@ public final class ScreenLoader: Sendable {
     /// ending session from recreating snapshots after `SnapshotStore.removeAll()`.
     public func endSession() {
         inFlight.endSession()
+        memory.removeAll()
     }
 
-    /// The last answer kept on the device, without the network.
+    /// The last answer kept on the device, without the network: from memory
+    /// when it's there, else decoded from the disk once and kept in memory.
     public func stored<Value>(_ screen: Screen<Value>) -> Value? {
-        store.read(screen.key).flatMap { try? decode(Value.self, $0.body) }
+        guard screen.persists else { return nil }
+        if let kept = memory.value(screen.key, as: Value.self) {
+            return kept
+        }
+        let generation = memory.generation
+        guard let decoded = store.read(screen.key).flatMap({ try? decode(Value.self, $0.body) }) else {
+            return nil
+        }
+        memory.set(decoded, for: screen.key, ifGeneration: generation)
+        return decoded
     }
 
     /// Saves a fresh server response directly into the snapshot store (e.g.
     /// the refreshed `SeriesMe` returned by `POST /api/app/series/:id/marks`).
     public func save<Value>(_ response: APIResponse, for screen: Screen<Value>) {
+        guard screen.persists else { return }
+        // The next `stored(_:)` decodes this one from the disk.
+        memory.remove(screen.key)
         store.write(Snapshot(body: response.body, etag: response.etag), for: screen.key)
     }
 
     /// Evicts one cached screen snapshot (e.g. after a mutation invalidates it).
     public func remove<Value>(_ screen: Screen<Value>) {
+        memory.remove(screen.key)
         store.remove(screen.key)
     }
 
@@ -222,7 +283,7 @@ public final class ScreenLoader: Sendable {
     public func load<Value>(_ screen: Screen<Value>, joining: Bool = true) async throws(LoadError) -> Value {
         let isMember = screen.access == .member
         return try await inFlight.run(key: screen.key, isMember: isMember, joining: joining) { [self] ticket throws(LoadError) in
-            let snapshot = store.read(screen.key)
+            let snapshot = screen.persists ? store.read(screen.key) : nil
             let kept = snapshot.flatMap { try? decode(Value.self, $0.body) }
             let etag = kept == nil ? nil : snapshot?.etag
 
@@ -231,6 +292,7 @@ public final class ScreenLoader: Sendable {
                 if let kept { return kept }
                 // A 304 we didn't ask for (no usable snapshot): ask in full.
                 _ = inFlight.writeIfCurrent(ticket) {
+                    memory.remove(screen.key)
                     store.remove(screen.key)
                 }
                 return try storeFresh(screen, await get(screen, ifNoneMatch: nil), ticket: ticket, as: Value.self)
@@ -250,7 +312,10 @@ public final class ScreenLoader: Sendable {
             response = try await client.get(screen.path, queryItems: screen.queryItems, ifNoneMatch: ifNoneMatch, access: screen.access)
         } catch {
             // Gone on the server: what was kept for it is gone too.
-            if error == .notFound { store.remove(screen.key) }
+            if error == .notFound {
+                memory.remove(screen.key)
+                store.remove(screen.key)
+            }
             throw .api(error)
         }
         if Task.isCancelled {
@@ -272,6 +337,8 @@ public final class ScreenLoader: Sendable {
             throw .undecodable
         }
         let wrote = inFlight.writeIfCurrent(ticket) {
+            guard screen.persists else { return }
+            memory.set(decoded, for: screen.key)
             store.write(Snapshot(body: response.body, etag: response.etag), for: screen.key)
         }
         if !wrote {

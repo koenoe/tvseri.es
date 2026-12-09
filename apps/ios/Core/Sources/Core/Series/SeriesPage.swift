@@ -27,8 +27,6 @@ public final class SeriesPage {
     public private(set) var meFailed = false
     /// Full watch history across regular seasons, loaded on demand for Watch History / "I'm up to…".
     public private(set) var history: SeriesHistory?
-    /// True while a marking write is in flight.
-    public private(set) var marking = false
     /// Episodes a press is writing now: a second press on any of them waits
     /// its turn instead of racing the first (`run(_:)`).
     public private(set) var savingEpisodes: Set<Episode.Ref> = []
@@ -46,15 +44,14 @@ public final class SeriesPage {
     /// True once the member explicitly picks a season from the menu; until then
     /// the page tracks `me.season` (the active UP NEXT season).
     @ObservationIgnored private var userPickedSeason = false
-    /// Count of in-flight marking writes triggered through `apply(_:)`.
-    @ObservationIgnored private var inFlightMutations = 0
     /// Identifiers of own in-flight mutations so `syncExternalMutation` ignores
     /// its own echo even across overlapping writes.
     @ObservationIgnored private var ownMutationIDs: Set<UUID> = []
     /// Monotonic sequence bumped per `apply(_:)` so an earlier failure never rolls
     /// back state written by a newer overlapping mutation.
     @ObservationIgnored private var mutationSequence: UInt64 = 0
-    /// The reload after another surface's committed write (tests await it).
+    /// Test hook: the reload after another surface's committed write, so a
+    /// test can await it. Nothing in the app reads it.
     @ObservationIgnored var externalRefresh: Task<Void, Never>?
     /// Optimistic snapshot for an external mutation in flight.
     @ObservationIgnored private var externalSnapshots: [UUID: (me: SeriesMe?, seasons: [Int: Season], history: SeriesHistory?)] = [:]
@@ -203,14 +200,8 @@ public final class SeriesPage {
         mutationSequence &+= 1
         let seq = mutationSequence
         let mutationID = UUID()
-        inFlightMutations += 1
-        marking = true
         ownMutationIDs.insert(mutationID)
-        defer {
-            inFlightMutations = max(0, inFlightMutations - 1)
-            marking = inFlightMutations > 0
-            ownMutationIDs.remove(mutationID)
-        }
+        defer { ownMutationIDs.remove(mutationID) }
 
         do {
             let updated = try await model.applyMutation(

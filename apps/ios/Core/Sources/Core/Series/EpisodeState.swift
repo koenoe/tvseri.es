@@ -21,29 +21,29 @@ public struct EpisodeState: Sendable, Equatable {
     }
 }
 
-extension EpisodeTile {
-    /// This tile before a press, its record ready for Undo.
-    public func state(now: Date = .now) -> EpisodeState {
-        EpisodeState(
+extension EpisodeState {
+    /// An episode as a surface draws it (its mark and the record's words),
+    /// its record ready for Undo.
+    init(ref: Episode.Ref, mark: EpisodeMark, drawn record: WatchRecord?, now: Date) {
+        self.init(
             ref: ref,
             mark: mark,
-            record: mark.isWatched
-                ? (record ?? WatchRecord(text: "")).restore(undated: mark == .undated, now: now)
-                : nil
+            record: mark.isWatched ? (record ?? WatchRecord(text: "")).restore(undated: mark == .undated, now: now) : nil
         )
+    }
+}
+
+extension EpisodeTile {
+    /// This wall tile before a press.
+    public func state(now: Date = .now) -> EpisodeState {
+        EpisodeState(ref: ref, mark: mark, drawn: record, now: now)
     }
 }
 
 extension Episode {
     /// The open episode sheet's episode before a press.
     public func state(now: Date = .now) -> EpisodeState {
-        EpisodeState(
-            ref: ref,
-            mark: mark,
-            record: mark.isWatched
-                ? (record ?? WatchRecord(text: "")).restore(undated: mark == .undated, now: now)
-                : nil
-        )
+        EpisodeState(ref: ref, mark: mark, drawn: record, now: now)
     }
 }
 

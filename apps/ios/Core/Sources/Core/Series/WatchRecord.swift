@@ -64,13 +64,12 @@ public struct WatchRecord: Decodable, Sendable, Equatable {
     /// This record as Undo puts it back. A record without a day has no time
     /// in the answer; it goes back undated, stamped `now` as a fresh
     /// "don't remember" mark is.
-    public func restore(undated: Bool, runtime: Int? = nil, now: Date = .now) -> RestoreWhen {
+    public func restore(undated: Bool, now: Date = .now) -> RestoreWhen {
         let dated = undated ? nil : at
         return RestoreWhen(
             watchedAt: Int64(dated ?? now.timeIntervalSince1970 * 1000),
             dateUnknown: dated == nil,
-            source: source?.wireValue,
-            runtime: runtime
+            source: source?.wireValue
         )
     }
 

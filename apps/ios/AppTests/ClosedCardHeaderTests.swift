@@ -15,7 +15,7 @@ extension WindowSuites {
             let pose = SnapshotWindow.closed
             let root = ClosedBottomCard(
                 item: 1,
-                sizing: { _ in .expandable },
+                style: { _ in ClosedCardStyle(sizing: .expandable) },
                 onClose: {},
                 header: { _ in
                     Color.red.frame(height: 56).recordsSnapshotFrame("card-header")

@@ -78,30 +78,6 @@ struct ProfileLibraryStatusSheet: View {
         selected: Bool,
         action: @escaping () -> Void
     ) -> some View {
-        Button(action: action) {
-            HStack(spacing: 10) {
-                GlyphIcon(glyph: glyph, size: 16)
-                    .foregroundStyle(selected ? Color.ink : .white.opacity(0.75))
-                    .frame(width: 20)
-                    .accessibilityHidden(true)
-
-                Text(title)
-                    .kitFont(.body, weight: selected ? .semibold : .regular)
-                    .foregroundStyle(selected ? Color.ink : .white)
-                    .lineLimit(1)
-
-                Spacer(minLength: 0)
-
-                Text(count.formatted())
-                    .kitFont(.bodySm)
-                    .monospacedDigit()
-                    .foregroundStyle(selected ? Color.ink.opacity(0.6) : .white.opacity(0.6))
-            }
-            .padding(.horizontal, Spacing.s12)
-            .frame(minHeight: 44)
-            .background(selected ? Color.white : .clear, in: .rect(cornerRadius: 10))
-            .contentShape(.rect(cornerRadius: 10))
-        }
-        .buttonStyle(.plain)
+        LibraryFilterRow(title: title, count: count, glyph: glyph, selected: selected, action: action)
     }
 }

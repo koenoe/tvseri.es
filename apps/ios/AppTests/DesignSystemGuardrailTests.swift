@@ -13,6 +13,7 @@ struct DesignSystemGuardrailTests {
         }
         #expect(AppTab.search.glyph == .search22)
         #expect(AppTab.discover.glyph == .layoutGrid22)
+        #expect(AppTab.library.glyph == .library22)
     }
 
     @Test func sheetCloseAndMoreCircleSizesMatchSpec() {

@@ -6,7 +6,17 @@ import SwiftUI
 /// responsive toolbar (`SortMenu`, `FindField`, `Status` sheet, visitor filter chips,
 /// owner `Select`), Duo `3 / 4 / 4` poster grid, A–Z jump rail, pagination, and bulk bar.
 struct ProfileLibraryView: View {
+    /// Where the shelf's controls live: the member's profile draws the chips
+    /// and its own toolbar; the Library's list screens put them in the system
+    /// toolbar, so the grid starts at once.
+    enum Chrome {
+        case inPage
+        case systemToolbar
+    }
+
     @Bindable var session: ProfileSession
+    @Bindable var controls: ProfileLibraryControls
+    var chrome = Chrome.inPage
     let toast: ToastCenter
     var onOpenStatus: () -> Void = {}
     var onOpenRemote: (ProfileLibrary.Tile, CGRect) -> Void = { _, _ in }
@@ -17,9 +27,6 @@ struct ProfileLibraryView: View {
     @Environment(\.kitWide) private var kitWide
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
 
-    @State private var isSelecting = false
-    @State private var selection = LibrarySelection()
-    @State private var isFindOpen = false
     @State private var queryTask: Task<Void, Never>?
 
     static func columnCount(for pose: Pose) -> Int {
@@ -49,48 +56,50 @@ struct ProfileLibraryView: View {
 
     private func content(_ library: ProfileLibrary, loading: Bool) -> some View {
         VStack(alignment: .leading, spacing: kitWide ? Spacing.s24 : Spacing.s16) {
-            ProfileLibraryShelfChips(
-                counts: library.counts,
-                activeShelf: session.libraryShelf ?? library.shelf
-            ) { shelf in
-                isSelecting = false
-                selection.clear()
-                isFindOpen = false
-                session.libraryShelf = shelf
-                Task { await session.selectShelf(shelf, model: model) }
+            if chrome == .inPage {
+                ProfileLibraryShelfChips(
+                    counts: library.counts,
+                    activeShelf: session.libraryShelf ?? library.shelf
+                ) { shelf in
+                    controls.reset()
+                    session.libraryShelf = shelf
+                    Task { await session.selectShelf(shelf, model: model) }
+                }
+                .ghostPulse(loading)
+                .recordsSnapshotFrame("library-shelves")
             }
-            .ghostPulse(loading)
-            .recordsSnapshotFrame("library-shelves")
 
             VStack(alignment: .leading, spacing: kitWide ? 28 : Spacing.s20) {
-                ProfileLibraryToolbar(
-                    library: library,
-                    activeFilter: session.libraryFilter ?? library.filter,
-                    query: $session.libraryQuery,
-                    isFindOpen: $isFindOpen,
-                    isSelecting: $isSelecting,
-                    findFocus: findFocus,
-                    onOpenStatus: onOpenStatus,
-                    onSelectSort: { sort in
-                        Task { await session.loadLibrary(model: model, sort: sort) }
-                    },
-                    onToggleWithFilter: { tapped in
-                        let clearing = library.withFilter == tapped
-                        Task {
-                            await session.loadLibrary(
-                                model: model,
-                                withFilter: clearing ? nil : tapped,
-                                clearWithFilter: clearing
-                            )
+                if chrome == .inPage {
+                    ProfileLibraryToolbar(
+                        library: library,
+                        activeFilter: session.libraryFilter ?? library.filter,
+                        query: $session.libraryQuery,
+                        isFindOpen: $controls.isFindOpen,
+                        isSelecting: $controls.isSelecting,
+                        findFocus: findFocus,
+                        onOpenStatus: onOpenStatus,
+                        onSelectSort: { sort in
+                            Task { await session.loadLibrary(model: model, sort: sort) }
+                        },
+                        onToggleWithFilter: { tapped in
+                            let clearing = library.withFilter == tapped
+                            Task {
+                                await session.loadLibrary(
+                                    model: model,
+                                    withFilter: clearing ? nil : tapped,
+                                    clearWithFilter: clearing
+                                )
+                            }
+                        },
+                        onSubmitQuery: { next in
+                            queryTask?.cancel()
+                            Task { await session.loadLibrary(model: model, q: next) }
                         }
-                    },
-                    onSubmitQuery: { next in
-                        queryTask?.cancel()
-                        Task { await session.loadLibrary(model: model, q: next) }
-                    }
-                )
-                .ghostPulse(loading)
-                .recordsSnapshotFrame("library-toolbar")
+                    )
+                    .ghostPulse(loading)
+                    .recordsSnapshotFrame("library-toolbar")
+                }
 
                 if library.sort == "az", !library.letters.isEmpty {
                     azRail(letters: library.letters, active: library.fromLetter)
@@ -138,17 +147,16 @@ struct ProfileLibraryView: View {
                     }
                 }
 
-                if isSelecting,
+                if controls.isSelecting,
                    let bulk = library.bulkAction,
-                   (!selection.isEmpty || kitWide) {
+                   (!controls.selection.isEmpty || kitWide) {
                     ProfileLibraryBulkBar(
-                        selectedCount: selection.count,
+                        selectedCount: controls.selection.count,
                         action: bulk,
                         isApplying: session.isApplyingBulk,
                         onApply: { applyBulk(bulk) },
                         onCancel: {
-                            isSelecting = false
-                            selection.clear()
+                            controls.isSelecting = false
                         }
                     )
                 }
@@ -161,11 +169,6 @@ struct ProfileLibraryView: View {
                 try? await Task.sleep(for: .milliseconds(250))
                 guard !Task.isCancelled else { return }
                 await session.loadLibrary(model: model, q: next)
-            }
-        }
-        .onChange(of: isSelecting) { _, selecting in
-            if !selecting {
-                selection.clear()
             }
         }
     }
@@ -236,10 +239,10 @@ struct ProfileLibraryView: View {
                     tile: adjusted,
                     isOwner: library.isOwner,
                     showHeart: showHearts,
-                    isSelecting: isSelecting,
-                    isSelected: selection.contains(tile.id),
+                    isSelecting: controls.isSelecting,
+                    isSelected: controls.selection.contains(tile.id),
                     onToggleSelect: {
-                        if selection.toggle(tile.id) == .capped {
+                        if controls.selection.toggle(tile.id) == .capped {
                             toast.show(LibrarySelection.cappedMessage, isError: true)
                         }
                     },
@@ -273,12 +276,11 @@ struct ProfileLibraryView: View {
     }
 
     private func applyBulk(_ bulk: ProfileLibrary.BulkAction) {
-        let ids = Array(selection.ids)
+        let ids = Array(controls.selection.ids)
         Task {
             let result = await session.applyBulk(action: bulk.kind, seriesIds: ids, model: model)
             if let result {
-                selection.clear()
-                isSelecting = false
+                controls.isSelecting = false
                 toast.show("Updated \(result.updatedCount) series")
             } else {
                 toast.show(MarkingCopy.errorMessage, isError: true)

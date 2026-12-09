@@ -1,16 +1,30 @@
 import SwiftUI
 
-/// Where the Library tab is: the chosen destination, whether the collapsed
-/// split view shows it or the root list, and what's pushed on top of it.
-/// Held above the split view (in the shell), so folding, which swaps the
-/// split view between its collapsed and side-by-side forms, keeps all three.
+/// Where the Library tab is: the chosen destination, how the split view
+/// shows the menu, and what's pushed on top of the page. Held above the
+/// split view (in the shell), so folding and turning, which change the split
+/// view's form, keep all of it.
 @MainActor
 @Observable
 final class LibraryNavigation {
+    /// How the split view lays out the menu for the window's pose.
+    enum Layout {
+        /// Closed: collapsed as iOS does, the root list pushing each page.
+        case collapsed
+        /// Held tall: the page fills the screen and the menu slides over it
+        /// from the leading edge, as Mail on the Duo (owner, 9 Dec).
+        case slideOver
+        /// Open wide: the menu always beside the page.
+        case sideBySide
+    }
+
     /// The destination the viewer chose; nil until they choose one.
     private(set) var selection: LibraryDestination?
-    /// Collapsed (closed and held tall): the root list or the chosen page.
+    private(set) var layout = Layout.sideBySide
+    /// Collapsed: the root list or the chosen page.
     var compactColumn = NavigationSplitViewColumn.sidebar
+    /// Held tall the system's sidebar toggle sets this; open wide it's `.all`.
+    var columnVisibility = NavigationSplitViewVisibility.all
     /// Series and members pushed over the destination.
     var path = NavigationPath()
 
@@ -19,17 +33,34 @@ final class LibraryNavigation {
         if selection != nil { compactColumn = .detail }
     }
 
-    /// The page the detail column shows: open wide always has one, so
-    /// until the viewer picks, it's Up next.
+    /// The page the detail column shows: held tall and open wide always
+    /// have one, so until the viewer picks, it's Up next.
     var shown: LibraryDestination { selection ?? .upNext }
 
-    /// A menu row or the root list's row: that page, with nothing pushed on it.
+    /// Whether the menu slides over the page now (held tall, toggled open).
+    var isMenuOverPage: Bool { layout == .slideOver && columnVisibility != .detailOnly }
+
+    /// The window's pose changed: held tall starts on the page with the menu
+    /// put away; open wide shows it beside the page.
+    func adopt(_ next: Layout) {
+        layout = next
+        switch next {
+        case .slideOver: columnVisibility = .detailOnly
+        case .sideBySide, .collapsed: columnVisibility = .all
+        }
+    }
+
+    /// A menu row or the root list's row: that page, with nothing pushed on
+    /// it. Held tall the menu slides away to show it.
     func select(_ destination: LibraryDestination) {
         if selection != destination || !path.isEmpty {
             path = NavigationPath()
         }
         selection = destination
         compactColumn = .detail
+        if layout == .slideOver {
+            columnVisibility = .detailOnly
+        }
     }
 
     /// A route pushed over the page (a series, a member): collapsed at the

@@ -7,7 +7,7 @@ import SwiftUI
 /// shared editorial sections in the web's order (signed out starts directly
 /// with Top picks).
 struct HomeScreen: View {
-    var onOpenYou: (YouSection) -> Void = { _ in }
+    var onOpenLibrary: (LibraryDestination) -> Void = { _ in }
 
     @Environment(AppModel.self) private var model
     @State private var home: Home?
@@ -458,7 +458,7 @@ struct HomeScreen: View {
                     ContinueWatchingSection(
                         getStarted: me.getStarted,
                         continueWatching: me.continueWatching,
-                        onOpenYou: onOpenYou,
+                        onOpenLibrary: onOpenLibrary,
                         onOpenRemote: { item, anchor in
                             openContinueRemote(item, anchor: anchor, fromContextMenu: false)
                         },
@@ -480,7 +480,7 @@ struct HomeScreen: View {
                 } else {
                     ThisWeekSection(
                         items: me.thisWeek,
-                        onOpenCalendar: { onOpenYou(.calendar) }
+                        onOpenCalendar: { onOpenLibrary(.calendar) }
                     )
                     .placeholderState(personalLoading && !placeholder)
                     .padding(.top, hasTopHeroCard ? pose.sectionGap : pose.spotlightToSection)

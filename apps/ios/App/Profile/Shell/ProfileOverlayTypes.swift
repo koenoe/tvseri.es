@@ -7,6 +7,8 @@ enum ProfileOverlay: Identifiable, Equatable {
     case history(ProfileHistoryTarget)
     case calendarDay(ProfileCalendarDayTarget)
     case libraryStatus
+    /// The Library's Filter: Status and Sort in one sheet.
+    case libraryFilter
     case historyCameFrom
     case historyJump
     case statsYears
@@ -17,6 +19,7 @@ enum ProfileOverlay: Identifiable, Equatable {
         case let .history(target): "history-\(target.id.uuidString)"
         case let .calendarDay(target): "calendar-\(target.date)"
         case .libraryStatus: "library-status"
+        case .libraryFilter: "library-filter"
         case .historyCameFrom: "history-came-from"
         case .historyJump: "history-jump"
         case .statsYears: "stats-years"

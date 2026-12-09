@@ -29,8 +29,8 @@ struct FrozenHorizontalBarSafeArea: ViewModifier {
     }
 }
 
-/// The app shell: Home · Discover · You in one pill + detached Search circle
-/// (always visible, signed out or signed in; `You` shows Option A's rotating
+/// The app shell: Home · Discover · Library in one pill + detached Search circle
+/// (always visible, signed out or signed in; `Library` shows Option A's rotating
 /// Sign-In screen when signed out). Settings and session messages hang here
 /// above the tabs so a tab switch never drops one.
 struct ShellView: View {
@@ -42,7 +42,7 @@ struct ShellView: View {
     @Environment(\.legibilityWeight) private var legibility
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var tab: AppTab
-    @State private var youSection: YouSection
+    @State private var library: LibraryNavigation
     @State private var signInSceneIndex = SignInSceneDeck.next(count: AppScenes.bundledFallback.signIn.scenes.count)
     @State private var shellToast = ToastCenter()
     @State private var settingsPresentation = DuoPresentationCoordinator<ShellSheet> { target, pose, wide in
@@ -60,7 +60,6 @@ struct ShellView: View {
     @State private var search: SearchState
     @State private var homePath = NavigationPath()
     @State private var discoverPath = NavigationPath()
-    @State private var youPath = NavigationPath()
     @State private var tabLeadingInset: CGFloat = 0
     @State private var tabTrailingInset: CGFloat = 0
     @State private var tabTopInset: CGFloat = 0
@@ -72,11 +71,11 @@ struct ShellView: View {
 
     init(
         initialTab: AppTab = .home,
-        initialYouSection: YouSection = .overview,
+        initialLibrary: LibraryDestination? = nil,
         search: SearchState? = nil
     ) {
         _tab = State(initialValue: initialTab)
-        _youSection = State(initialValue: initialYouSection)
+        _library = State(initialValue: LibraryNavigation(selection: initialLibrary))
         _search = State(initialValue: search ?? SearchState())
     }
 
@@ -88,7 +87,7 @@ struct ShellView: View {
                 Tab(value: AppTab.home) {
                     HomeRoot(
                         path: $homePath,
-                        onOpenYou: { openYou($0) }
+                        onOpenLibrary: { openLibrary($0) }
                     )
                     .ignoresSafeArea(.keyboard)
                     .modifier(
@@ -122,10 +121,9 @@ struct ShellView: View {
                 } label: {
                     Label(tab: .tabDiscover, glyph: AppTab.discover.glyph, bold: bold)
                 }
-                Tab(value: AppTab.you) {
-                    YouRoot(
-                        section: $youSection,
-                        path: $youPath,
+                Tab(value: AppTab.library) {
+                    LibraryRoot(
+                        navigation: library,
                         signInSceneIndex: signInSceneIndex,
                         onKeepBrowsing: {
                             selectTab(.home)
@@ -150,11 +148,11 @@ struct ShellView: View {
                         )
                     )
                     .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
-                        guard tab == .you else { return }
+                        guard tab == .library else { return }
                         updateTabInsets(insets)
                     }
                 } label: {
-                    Label(tab: .tabYou, glyph: AppTab.you.glyph, bold: bold)
+                    Label(tab: .tabLibrary, glyph: AppTab.library.glyph, bold: bold)
                 }
                 if #available(iOS 27.0, *) {
                     Tab(value: AppTab.search, role: .prominent) {
@@ -191,7 +189,7 @@ struct ShellView: View {
                         bottomSafeInset: tabBottomInset,
                         onOpenYou: {
                             withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
-                                openYou(.overview)
+                                openLibrary(.profile)
                             }
                         },
                         onOpenMember: { username in
@@ -322,7 +320,7 @@ struct ShellView: View {
             search.close()
             if phase != .signedIn {
                 settingsPresentation.close()
-                youPath = NavigationPath()
+                library.popToRoot()
                 signInSceneIndex = SignInSceneDeck.next(count: model.scenes.signIn.scenes.count)
             }
         }
@@ -378,8 +376,8 @@ struct ShellView: View {
         .onChange(of: discoverPath.count) { _, depth in
             search.handleStackChange(tab: .discover, depth: depth, model: model)
         }
-        .onChange(of: youPath.count) { _, depth in
-            search.handleStackChange(tab: .you, depth: depth, model: model)
+        .onChange(of: library.path.count) { _, depth in
+            search.handleStackChange(tab: .library, depth: depth, model: model)
         }
         .alert(Text(model.signInError?.message ?? .signInUnavailable), isPresented: showsSignInError) {}
         .alert(Text(.accountDeletedTitle), isPresented: showsNotice) {} message: {
@@ -434,16 +432,16 @@ struct ShellView: View {
     /// root, which would otherwise read as Back and bring Search back over it.
     private func selectTab(_ next: AppTab) {
         search.close()
-        if next != tab && next == .you && model.phase != .signedIn {
+        if next != tab && next == .library && model.phase != .signedIn {
             signInSceneIndex = SignInSceneDeck.next(count: model.scenes.signIn.scenes.count)
         }
         tab = next
     }
 
-    private func openYou(_ section: YouSection) {
-        youSection = section
+    private func openLibrary(_ destination: LibraryDestination) {
+        library.select(destination)
         search.close()
-        tab = .you
+        tab = .library
     }
 
     private func openMemberFromSearch(username: String) {
@@ -454,8 +452,8 @@ struct ShellView: View {
             homePath.append(route)
         case .discover:
             discoverPath.append(route)
-        case .you:
-            youPath.append(route)
+        case .library:
+            library.push(route)
         }
     }
 
@@ -565,10 +563,10 @@ struct ShellView: View {
             let prior = discoverPath.count
             search.recordOpened(id: id, title: title, poster: poster, year: year, from: .discover, priorDepth: prior)
             discoverPath.append(route)
-        case .you:
-            let prior = youPath.count
-            search.recordOpened(id: id, title: title, poster: poster, year: year, from: .you, priorDepth: prior)
-            youPath.append(route)
+        case .library:
+            let prior = library.path.count
+            search.recordOpened(id: id, title: title, poster: poster, year: year, from: .library, priorDepth: prior)
+            library.push(route)
         }
     }
 

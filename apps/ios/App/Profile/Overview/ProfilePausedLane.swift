@@ -21,8 +21,12 @@ struct ProfilePausedLane: View {
 
     var body: some View {
         let visible = items.filter { !dismissedIDs.contains($0.seriesId) && !setAside($0.seriesId) }
-        let limit = expanded ? visible.count : 3
-        let shown = Array(visible.prefix(limit))
+        let shownIDs = Self.shownIDs(
+            items: items,
+            dismissed: dismissedIDs,
+            setAside: setAside,
+            expanded: expanded
+        )
 
         ProfileLaneCard(
             title: "Paused",
@@ -46,7 +50,10 @@ struct ProfilePausedLane: View {
                             : "No series in progress has gone 3 months without a watch."
                     )
                 } else {
-                    VStack(alignment: .leading, spacing: 10) {
+                    // Each gap rides on the row below it, so a row that's
+                    // answered folds out with its gap (`FoldAway`) and the
+                    // next one, past the first three, folds in.
+                    VStack(alignment: .leading, spacing: 0) {
                         Text("Not watched in over 3 months. Still watching?")
                             .kitFont(.caption)
                             .foregroundStyle(.white.opacity(0.6))
@@ -54,12 +61,16 @@ struct ProfilePausedLane: View {
                             .padding(.bottom, Spacing.s4)
                             .padding(.horizontal, Spacing.s2)
 
-                        ForEach(shown) { item in
-                            pausedRow(item)
+                        ForEach(items) { item in
+                            FoldAway(shown: shownIDs.contains(item.seriesId)) {
+                                pausedRow(item)
+                                    .padding(.top, 10)
+                            }
                         }
 
                         if visible.count > 3 {
                             DashedFoldPill(totalCount: visible.count, expanded: $expanded)
+                                .padding(.top, 10)
                         }
                     }
                 }
@@ -70,6 +81,18 @@ struct ProfilePausedLane: View {
         .onChange(of: items) { _, _ in
             dismissedIDs = []
         }
+    }
+
+    /// The rows the lane shows: still paused (not answered here, not stopped
+    /// or snoozed in the store), the first three unless it's unfolded.
+    static func shownIDs(
+        items: [ProfileOverview.PausedItem],
+        dismissed: Set<Int>,
+        setAside: (Int) -> Bool,
+        expanded: Bool
+    ) -> Set<Int> {
+        let visible = items.filter { !dismissed.contains($0.seriesId) && !setAside($0.seriesId) }
+        return Set((expanded ? visible : Array(visible.prefix(3))).map(\.seriesId))
     }
 
     private func pausedRow(_ item: ProfileOverview.PausedItem) -> some View {

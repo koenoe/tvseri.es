@@ -66,4 +66,48 @@ struct LibraryNavigationTests {
         #expect(navigation.compactColumn == .sidebar)
         #expect(navigation.selection == .calendar)
     }
+
+    @Test func heldTallStartsOnThePageWithTheMenuPutAway() {
+        let navigation = LibraryNavigation()
+        navigation.adopt(.slideOver)
+        #expect(navigation.columnVisibility == .detailOnly)
+        #expect(!navigation.isMenuOverPage)
+        #expect(navigation.shown == .upNext)
+    }
+
+    @Test func heldTallTheToggleSlidesTheMenuOverAndAChoiceClosesIt() {
+        let navigation = LibraryNavigation()
+        navigation.adopt(.slideOver)
+        // The system's sidebar toggle writes the visibility.
+        navigation.columnVisibility = .all
+        #expect(navigation.isMenuOverPage)
+        navigation.select(.history)
+        #expect(navigation.columnVisibility == .detailOnly)
+        #expect(!navigation.isMenuOverPage)
+        #expect(navigation.shown == .history)
+    }
+
+    @Test func openWideTheMenuStaysBesideThePage() {
+        let navigation = LibraryNavigation()
+        navigation.adopt(.sideBySide)
+        navigation.select(.watchlist)
+        #expect(navigation.columnVisibility == .all)
+        #expect(!navigation.isMenuOverPage)
+    }
+
+    @Test func foldingAndUnfoldingKeepTheSelection() {
+        let navigation = LibraryNavigation()
+        navigation.adopt(.slideOver)
+        navigation.select(.calendar)
+        navigation.adopt(.collapsed)
+        // Closed, the chosen page is the one pushed over the root list.
+        #expect(navigation.selection == .calendar)
+        #expect(navigation.compactColumn == .detail)
+        navigation.adopt(.sideBySide)
+        #expect(navigation.shown == .calendar)
+        #expect(navigation.columnVisibility == .all)
+        navigation.adopt(.slideOver)
+        #expect(navigation.shown == .calendar)
+        #expect(navigation.columnVisibility == .detailOnly)
+    }
 }

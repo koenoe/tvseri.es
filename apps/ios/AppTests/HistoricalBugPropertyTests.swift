@@ -938,7 +938,7 @@ struct HistoricalBugPropertyTests {
             "Home/HomeScreen.swift",
             "Profile/Shell/ProfileShellView.swift",
             "Discover/DiscoverRoot.swift",
-            "You/YouScreen.swift",
+            "Library/LibraryRoot.swift",
             "Series/SeriesBody.swift",
             "Series/SeriesStates.swift",
             "Kit/FullScreenMessage.swift",
@@ -1635,13 +1635,13 @@ extension WindowSuites {
                 throw SnapshotWindow.SnapshotError.noScene
             }
 
-            let scenarios: [(String, AppTab, YouSection, Bool, Bool)] = [
-                ("Home", AppTab.home, YouSection.overview, true, false),
-                ("Home-scrolled", AppTab.home, YouSection.overview, true, true),
-                ("Calendar", AppTab.you, YouSection.calendar, true, false),
-                ("Calendar-scrolled", AppTab.you, YouSection.calendar, true, true),
-                ("Discover", AppTab.discover, YouSection.overview, true, false),
-                ("You-placeholder", AppTab.you, YouSection.calendar, false, false),
+            let scenarios: [(String, AppTab, LibraryDestination?, Bool, Bool)] = [
+                ("Home", AppTab.home, nil, true, false),
+                ("Home-scrolled", AppTab.home, nil, true, true),
+                ("Library-watching", AppTab.library, .watching, true, false),
+                ("Library-watching-scrolled", AppTab.library, .watching, true, true),
+                ("Discover", AppTab.discover, nil, true, false),
+                ("Library-placeholder", AppTab.library, .watching, false, false),
             ]
 
             for (label, tab, section, refreshMe, scrollDown) in scenarios {
@@ -1650,7 +1650,7 @@ extension WindowSuites {
                     await model.refresh()
                 }
                 let search = SearchState()
-                let root = ShellView(initialTab: tab, initialYouSection: section, search: search)
+                let root = ShellView(initialTab: tab, initialLibrary: section, search: search)
                     .environment(model)
                     .windowLayout()
                     .tint(.white)

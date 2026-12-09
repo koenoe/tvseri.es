@@ -1105,14 +1105,14 @@
         }
       }
     },
-    "tabYou": {
-      "comment": "Tab: the member's own profile, settings behind its gear.",
+    "tabLibrary": {
+      "comment": "Tab: the member's own Library (Up next, their shelves, Calendar, History, Circle, Your year and profile), settings behind its gear.",
       "extractionState": "manual",
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
-            "value": "You"
+            "value": "Library"
           }
         }
       }

@@ -44,6 +44,8 @@ struct ProfileOverlayHost: ViewModifier {
                     calendarDaySheet(target)
                 case .libraryStatus:
                     libraryStatusSheetView(asSheet: true)
+                case .libraryFilter:
+                    LibraryListFilterSheet(session: session, asSheet: true) { closeAnimated() }
                 case .historyCameFrom:
                     historyCameFromSheetView(asSheet: true)
                 case .historyJump:
@@ -154,6 +156,7 @@ struct ProfileOverlayHost: ViewModifier {
     @ViewBuilder private var closedPickerOverlay: some View {
         let target: ProfilePickerOverlayTarget? = switch presentation.cardTarget {
         case .libraryStatus: .libraryStatus
+        case .libraryFilter: .libraryFilter
         case .historyCameFrom: .historyCameFrom
         case .historyJump: .historyJump
         case .statsYears: .statsYears
@@ -190,6 +193,8 @@ struct ProfileOverlayHost: ViewModifier {
             switch item {
             case .libraryStatus:
                 libraryStatusSheetView(asSheet: false)
+            case .libraryFilter:
+                LibraryListFilterSheet(session: session, asSheet: false) { closeAnimated() }
             case .historyCameFrom:
                 historyCameFromSheetView(asSheet: false)
             case .historyJump:
@@ -506,6 +511,7 @@ private struct ProfileCalendarDaySheetView: View {
 
 private enum ProfilePickerOverlayTarget: Equatable {
     case libraryStatus
+    case libraryFilter
     case historyCameFrom
     case historyJump
     case statsYears
@@ -513,6 +519,7 @@ private enum ProfilePickerOverlayTarget: Equatable {
     var title: String {
         switch self {
         case .libraryStatus: "Status"
+        case .libraryFilter: "Filter"
         case .historyCameFrom: "Came from"
         case .historyJump: "Jump to"
         case .statsYears: "Years"

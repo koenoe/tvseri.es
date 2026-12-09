@@ -20,7 +20,7 @@ final class ProfilePresenter {
                 case .closed: .card
                 case .wide: wide ? .panel : .card
                 }
-            case .libraryStatus, .historyCameFrom, .historyJump, .statsYears:
+            case .libraryStatus, .libraryFilter, .historyCameFrom, .historyJump, .statsYears:
                 pose == .closed ? .card : .sheet
             }
         },

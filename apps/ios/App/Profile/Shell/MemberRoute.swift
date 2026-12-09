@@ -16,18 +16,21 @@ extension View {
     /// Registers `MemberRoute` navigation destinations and injects a `MemberNavigator`
     /// for pushes initiated inside sheets or overlays.
     func memberNavigation(path: Binding<NavigationPath>? = nil) -> some View {
-        modifier(MemberNavigation(path: path))
+        memberNavigation { route in path?.wrappedValue.append(route) }
+    }
+
+    /// The same, for a stack whose pushes go through its owner (the Library's).
+    func memberNavigation(push: @escaping (MemberRoute) -> Void) -> some View {
+        modifier(MemberNavigation(push: push))
     }
 }
 
 private struct MemberNavigation: ViewModifier {
-    let path: Binding<NavigationPath>?
+    let push: (MemberRoute) -> Void
 
     func body(content: Content) -> some View {
         content
-            .environment(MemberNavigator { route in
-                path?.wrappedValue.append(route)
-            })
+            .environment(MemberNavigator(handler: push))
             .navigationDestination(for: MemberRoute.self) { route in
                 MemberProfileScreen(
                     username: route.username,

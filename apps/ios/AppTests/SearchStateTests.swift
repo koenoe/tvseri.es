@@ -78,7 +78,7 @@ struct SearchStateTests {
         state.handleStackChange(tab: .home, depth: 1, model: model)
 
         state.close()
-        for tab in [AppTab.home, .discover, .you] {
+        for tab in [AppTab.home, .discover, .library] {
             state.handleStackChange(tab: tab, depth: 0, model: model)
         }
         #expect(!state.isOpen)

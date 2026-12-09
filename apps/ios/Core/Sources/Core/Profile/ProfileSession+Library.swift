@@ -77,14 +77,21 @@ extension ProfileSession {
         }
     }
 
-    public func selectShelf(_ shelf: ProfileLibrary.Shelf, model: AppModel) async {
+    /// A shelf opened afresh: no filter, sort, find or letter carried over
+    /// from the last one; `withFilter` is a member's New / Shared lens.
+    public func selectShelf(
+        _ shelf: ProfileLibrary.Shelf,
+        withFilter: ProfileLibrary.WithFilter? = nil,
+        model: AppModel
+    ) async {
+        libraryShelf = shelf
         libraryFilter = nil
         libraryFromLetter = nil
         libraryQuery = ""
         librarySort = nil
-        libraryWith = nil
+        libraryWith = withFilter
         libraryBeforeCount = 0
-        await loadLibrary(model: model, shelf: shelf, filter: nil, fromLetter: nil, withFilter: nil)
+        await loadLibrary(model: model, shelf: shelf, filter: nil, fromLetter: nil, withFilter: withFilter)
     }
 
     public func loadMoreLibrary(model: AppModel) async {

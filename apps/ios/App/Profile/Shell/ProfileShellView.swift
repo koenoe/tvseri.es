@@ -2,9 +2,10 @@ import Core
 import SwiftUI
 import UIKit
 
-/// Shared Duo-adaptive Profile container used by both `YouScreen` (signed-in
-/// owner) and `MemberProfileScreen` (pushed member profile). Keeps a single
-/// view tree and per-window `ProfileSession` across Closed, Tall, and Wide poses.
+/// A member's profile (`MemberProfileScreen`, pushed from Circle or Search)
+/// with the web's six tabs. Keeps a single view tree, its `ProfileSession`
+/// and its presentation host (`ProfilePresenter`) across Closed, Tall and
+/// Wide poses. The owner's own pages live in the Library tab.
 struct ProfileShellView: View {
     @Bindable var session: ProfileSession
     @Binding var section: YouSection
@@ -15,27 +16,19 @@ struct ProfileShellView: View {
     @Environment(\.kitWide) private var kitWide
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var toast = ToastCenter()
+    @State private var presenter: ProfilePresenter
+    @State private var libraryControls = ProfileLibraryControls()
     @FocusState private var pageFieldFocused: Bool
     @State private var keyboardHeight: CGFloat = 0
-    /// The reload a write asked for, waiting for the writes to stop coming.
-    @State private var presentation = DuoPresentationCoordinator<ProfileOverlay>(
-        surface: { target, pose, wide in
-            switch target {
-            case .remote, .history, .calendarDay:
-                switch pose {
-                case .tall: .sheet
-                case .closed: .card
-                case .wide: wide ? .panel : .card
-                }
-            case .libraryStatus, .historyCameFrom, .historyJump, .statsYears:
-                pose == .closed ? .card : .sheet
-            }
-        },
-        asyncTransition: { updates in
-            withAnimation(.snappy(duration: 0.25), updates)
-        }
-    )
+
+    init(session: ProfileSession, section: Binding<YouSection>, onOpenSettings: @escaping () -> Void = {}) {
+        self.session = session
+        self._section = section
+        self.onOpenSettings = onOpenSettings
+        self._presenter = State(initialValue: ProfilePresenter(session: session))
+    }
+
+    private var toast: ToastCenter { presenter.toast }
 
     var body: some View {
         let subpage = section != .overview
@@ -107,22 +100,19 @@ struct ProfileShellView: View {
         .background(Color(.ground))
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
-        .scrollDisabled(presentation.inPageTarget != nil)
-        .modifier(
-            ProfileOverlayHost(
-                presentation: presentation,
-                session: session,
-                toast: toast,
-                onOpenHistory: { page, series in
-                    openRemoteHistory(page: page, series: series)
-                }
-            )
-        )
+        .scrollDisabled(presenter.presentation.inPageTarget != nil)
+        .profilePresenter(presenter)
+        // A shell handed another member's session starts a host of its own.
+        .onChange(of: ObjectIdentifier(session)) { _, _ in
+            presenter = ProfilePresenter(session: session)
+        }
         .task(id: session.username) {
             session.hydrateSection(profileSection(for: section), model: model)
             await loadActiveSection(force: false)
         }
         .onChange(of: section) { _, nextSection in
+            // A section left behind keeps no select mode or open Find.
+            libraryControls.reset()
             session.hydrateSection(profileSection(for: nextSection), model: model)
             Task { await loadActiveSection(force: false) }
         }
@@ -145,13 +135,13 @@ struct ProfileShellView: View {
                     openLibrary(shelf: shelf, withFilter: withFilter)
                 },
                 onOpenRemote: { seriesID, title, poster, backdrop, color, frame in
-                    openRemote(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color, frame: frame)
+                    presenter.openRemote(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color, frame: frame, model: model)
                 },
                 onOpenRemoteFromMenu: { seriesID, title, poster, backdrop, color in
-                    openRemote(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color, frame: .zero, fromContextMenu: true)
+                    presenter.openRemote(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color, fromContextMenu: true, model: model)
                 },
                 onOpenHistory: { seriesID, title, poster, backdrop, color in
-                    openHistory(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color)
+                    presenter.openHistory(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color, model: model)
                 }
             )
         case .calendar:
@@ -161,22 +151,24 @@ struct ProfileShellView: View {
                     section = targetSection
                 },
                 onOpenDay: { date, frame in
-                    openCalendarDay(date: date, frame: frame)
+                    presenter.openCalendarDay(date: date, frame: frame)
                 }
             )
         case .library:
             ProfileLibraryView(
                 session: session,
+                controls: libraryControls,
                 toast: toast,
-                onOpenStatus: { openOverlay(.libraryStatus) },
+                onOpenStatus: { presenter.open(.libraryStatus) },
                 onOpenRemote: { tile, frame in
-                    openRemote(
+                    presenter.openRemote(
                         seriesID: tile.id,
                         title: tile.title,
                         poster: tile.poster,
                         backdrop: "",
                         color: "",
-                        frame: frame
+                        frame: frame,
+                        model: model
                     )
                 },
                 findFocus: $pageFieldFocused
@@ -185,16 +177,17 @@ struct ProfileShellView: View {
             ProfileHistoryView(
                 session: session,
                 toast: toast,
-                onOpenCameFrom: { openOverlay(.historyCameFrom) },
-                onOpenJump: { openOverlay(.historyJump) },
+                onOpenCameFrom: { presenter.open(.historyCameFrom) },
+                onOpenJump: { presenter.open(.historyJump) },
                 onOpenRemote: { row, frame in
-                    openRemote(
+                    presenter.openRemote(
                         seriesID: row.seriesId,
                         title: row.title,
                         poster: row.poster,
                         backdrop: "",
                         color: row.backdropColor,
-                        frame: frame
+                        frame: frame,
+                        model: model
                     )
                 }
             )
@@ -204,7 +197,7 @@ struct ProfileShellView: View {
             ProfileStatsView(
                 session: session,
                 toast: toast,
-                onOpenYears: { openOverlay(.statsYears) }
+                onOpenYears: { presenter.open(.statsYears) }
             )
         }
     }
@@ -252,92 +245,9 @@ struct ProfileShellView: View {
     }
 
     private func openLibrary(shelf: ProfileLibrary.Shelf, withFilter: ProfileLibrary.WithFilter?) {
-        session.libraryShelf = shelf
-        session.libraryFilter = nil
-        session.libraryFromLetter = nil
-        session.libraryQuery = ""
-        session.librarySort = nil
-        session.libraryWith = withFilter
-        session.libraryBeforeCount = 0
         section = .library
         Task {
-            await session.loadLibrary(model: model, shelf: shelf, withFilter: withFilter)
-        }
-    }
-
-    private func openOverlay(_ overlay: ProfileOverlay) {
-        withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
-            presentation.open(overlay)
-        }
-    }
-
-    private func openRemote(
-        seriesID: Int,
-        title: String,
-        poster: String,
-        backdrop: String,
-        color: String,
-        frame: CGRect,
-        fromContextMenu: Bool = false
-    ) {
-        let page = SeriesPage(id: seriesID, region: session.region, model: model)
-        let placeholder = placeholderSeries(id: seriesID, title: title, poster: poster, backdrop: backdrop, color: color)
-        let target = ProfileRemoteTarget(
-            seriesID: seriesID,
-            title: title,
-            anchorFrame: frame,
-            page: page,
-            fallbackSeries: placeholder
-        )
-        Task { await page.load() }
-        withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
-            presentation.open(.remote(target), after: fromContextMenu ? .milliseconds(180) : .zero)
-        }
-    }
-
-    private func openHistory(
-        seriesID: Int,
-        title: String,
-        poster: String,
-        backdrop: String,
-        color: String
-    ) {
-        let page = SeriesPage(id: seriesID, region: session.region, model: model)
-        let placeholder = placeholderSeries(id: seriesID, title: title, poster: poster, backdrop: backdrop, color: color)
-        Task { await page.load() }
-        openRemoteHistory(page: page, series: placeholder, afterContextMenu: true)
-    }
-
-    private func placeholderSeries(
-        id: Int,
-        title: String,
-        poster: String,
-        backdrop: String,
-        color: String
-    ) -> Series {
-        var series = Series.placeholder(ground: color, id: id)
-        series.title = title
-        series.art.poster = poster
-        series.art.backdrop = backdrop
-        return series
-    }
-
-    private func openCalendarDay(date: String, frame: CGRect) {
-        session.selectedCalendarDay = date
-        withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
-            presentation.open(.calendarDay(ProfileCalendarDayTarget(date: date, anchorFrame: frame)))
-        }
-    }
-
-    private func openRemoteHistory(page: SeriesPage, series: Series, afterContextMenu: Bool = false) {
-        let target = ProfileHistoryTarget(page: page, fallbackSeries: series)
-        let hadRemotePanel: Bool = if case .remote = presentation.inPageTarget { true } else { false }
-        withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
-            presentation.open(
-                .history(target),
-                dismissFirst: hadRemotePanel,
-                after: afterContextMenu ? .milliseconds(180) : .zero
-            )
+            await session.selectShelf(shelf, withFilter: withFilter, model: model)
         }
     }
 }

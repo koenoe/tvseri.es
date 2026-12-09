@@ -68,7 +68,7 @@ extension WindowSuites {
             for pose in SnapshotWindow.all + [Self.iPhone] {
                 let home = try await draw(HomeRoot(), in: pose, name: "home")
                 let homeMark = try #require(home.frames["wordmark"], "Home drew no wordmark \(pose.name)")
-                let you = try await draw(YouRoot(signInSceneIndex: 0), in: pose, name: "you")
+                let you = try await draw(LibraryRoot(navigation: LibraryNavigation(), signInSceneIndex: 0), in: pose, name: "you")
                 let youMark = try #require(you.frames["wordmark"], "You drew no wordmark \(pose.name)")
                 let words = try #require(you.frames["signed-out-words"])
                 let foot = try #require(feet[pose.name])
@@ -135,7 +135,7 @@ extension WindowSuites {
         @Test func youRootSignedOutPreservesStateAcrossPoseChanges() async throws {
             let log = RequestLog()
             let model = AppModel(services: DemoServices.services(.signedOut, log: log))
-            let root = YouRoot(signInSceneIndex: 0)
+            let root = LibraryRoot(navigation: LibraryNavigation(), signInSceneIndex: 0)
                 .environment(model)
 
             let window = try SnapshotWindow.show(root, in: SnapshotWindow.closed)
@@ -151,7 +151,7 @@ extension WindowSuites {
 
             let image = SnapshotWindow.draw(window)
             #expect(image.pngData()?.isEmpty == false)
-            #expect(log.all.count == initialCount, "folding YouRoot signed out issued unexpected requests: \(log.all.dropFirst(initialCount))")
+            #expect(log.all.count == initialCount, "folding LibraryRoot signed out issued unexpected requests: \(log.all.dropFirst(initialCount))")
         }
     }
 }

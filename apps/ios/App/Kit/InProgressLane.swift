@@ -1,0 +1,166 @@
+import Core
+import SwiftUI
+
+/// The web's `InProgressLane` + `InProgressRow` (`HOME_LANE` on `BAR_GLASS`):
+/// `• In progress` with its count, then a row per series after the one the
+/// Up next card holds: poster, title and `N to go`, the segment bar, the
+/// episode code with the drip fact or time to finish, and `⋯` for the Remote.
+/// One lane for Home's Continue watching and the Library's Up next.
+struct InProgressLane: View {
+    let count: Int
+    let rows: [HomeMe.ContinueItem]
+    var onOpenRemote: (HomeMe.ContinueItem, CGRect) -> Void = { _, _ in }
+    var onOpenRemoteFromMenu: ((HomeMe.ContinueItem) -> Void)? = nil
+    var onOpenHistory: (HomeMe.ContinueItem) -> Void = { _ in }
+    /// The Library's lane links to the whole Watching shelf; Home's doesn't.
+    var onAll: (() -> Void)?
+
+    @Environment(\.kitWide) private var kitWide
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 12)
+        return VStack(alignment: .leading, spacing: Spacing.s8) {
+            HStack(spacing: 10) {
+                Circle()
+                    .fill(Color.cyan)
+                    .frame(width: 8, height: 8)
+                Text("In progress")
+                    .kitFont(.title3)
+                    .foregroundStyle(.white)
+                Text("\(count)")
+                    .kitFont(.caption, weight: .semibold)
+                    .monospacedDigit()
+                    .foregroundStyle(.white.opacity(0.8))
+                    .padding(.horizontal, Spacing.s8)
+                    .frame(height: 22)
+                    .background(.white.opacity(0.1), in: .capsule)
+                Spacer(minLength: 0)
+                if let onAll {
+                    ProfileHeadLink(title: "All in progress", action: onAll)
+                }
+            }
+            .padding(.horizontal, 2)
+            .padding(.top, 2)
+            .padding(.bottom, 6)
+
+            VStack(spacing: 0) {
+                ForEach(Array(rows.enumerated()), id: \.element.id) { index, item in
+                    if index > 0 {
+                        Rectangle()
+                            .fill(.white.opacity(0.08))
+                            .frame(height: 1)
+                    }
+                    inProgressRow(item)
+                        .padding(.vertical, kitWide ? 14 : 12)
+                }
+            }
+        }
+        .padding(kitWide ? 18 : Spacing.s16)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .background {
+            // Web `HOME_LANE` (`BAR_GLASS` surface: `bg-white/[0.03]` + top sheen + top-lit specular hairline)
+            WebGlassChrome(shape: shape, tintOpacity: WebGlass.barTintOpacity, includeDropShadow: true)
+        }
+    }
+
+    private func inProgressRow(_ item: HomeMe.ContinueItem) -> some View {
+        let route = SeriesRoute(id: item.seriesId, source: "in-progress", color: item.backdropColor, season: item.season)
+        let toGo = item.toWatch
+
+        return HStack(alignment: .center, spacing: Spacing.s16) {
+            NavigationLink(value: route) {
+                HStack(alignment: .center, spacing: Spacing.s16) {
+                    Picture(item.poster, .poster, radius: 6, title: item.title)
+                        .frame(width: 48, height: 72)
+                        .shadow(color: .black.opacity(0.55), radius: 8, y: 6)
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        // Row 1: Title + "4 to go" right-aligned
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            Text(item.title)
+                                .kitFont(.bodySm, weight: .semibold)
+                                .foregroundStyle(.white)
+                                .lineLimit(1)
+                            Spacer(minLength: 0)
+                            if toGo > 0 {
+                                Text("\(toGo) to go")
+                                    .kitFont(.caption)
+                                    .monospacedDigit()
+                                    .foregroundStyle(.white.opacity(0.6))
+                                    .lineLimit(1)
+                            }
+                        }
+
+                        // Row 2: 6 pt segment bar right under title (uses seasonWatched like web)
+                        SegmentBarView(done: item.watchedCount, total: item.totalCount)
+
+                        // Row 3: S02E02 code badge + drip fact OR time to finish (10 pt under segments)
+                        HStack(spacing: 10) {
+                            Text(item.code)
+                                .kitFont(.caption, weight: .semibold)
+                                .monospacedDigit()
+                                .foregroundStyle(.white.opacity(0.9))
+                                .padding(.horizontal, Spacing.s6)
+                                .frame(height: 22)
+                                .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
+
+                            if let drip = item.dripFact, !drip.isEmpty {
+                                HStack(spacing: Spacing.s4) {
+                                    GlyphIcon(glyph: .binge13, size: 12)
+                                        .foregroundStyle(.white.opacity(0.6))
+                                    Text(drip)
+                                        .kitFont(.meta)
+                                        .monospacedDigit()
+                                        .foregroundStyle(.white.opacity(0.6))
+                                        .lineLimit(1)
+                                }
+                            } else if let finishMinutes = item.timeLeftMinutes, finishMinutes > 0 {
+                                HStack(spacing: Spacing.s4) {
+                                    GlyphIcon(glyph: .clock13, size: 12)
+                                        .foregroundStyle(.white.opacity(0.6))
+                                    let suffix = kitWide ? " to finish the season" : " to finish"
+                                    Text("\(DurationFormat.minutes(finishMinutes))\(suffix)")
+                                        .kitFont(.meta)
+                                        .monospacedDigit()
+                                        .foregroundStyle(.white.opacity(0.6))
+                                        .lineLimit(1)
+                                }
+                            } else if !item.episodeTitle.isEmpty {
+                                Text(item.episodeTitle)
+                                    .kitFont(.meta)
+                                    .foregroundStyle(.white.opacity(0.6))
+                                    .lineLimit(1)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.top, Spacing.s4)
+                    }
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .seriesZoomSource(route)
+            .seriesContextMenu(
+                for: route.id,
+                context: .continueWatching(
+                    title: item.title,
+                    nextCode: item.code,
+                    nextTitle: item.episodeTitle,
+                    onOpenRemote: {
+                        if let onOpenRemoteFromMenu {
+                            onOpenRemoteFromMenu(item)
+                        } else {
+                            onOpenRemote(item, .zero)
+                        }
+                    },
+                    onOpenHistory: { onOpenHistory(item) }
+                ),
+                in: RoundedRectangle(cornerRadius: 8)
+            )
+
+            MoreCircleButton(accessibilityLabel: "More actions for \(item.title)") { frame in
+                onOpenRemote(item, frame)
+            }
+        }
+    }
+}

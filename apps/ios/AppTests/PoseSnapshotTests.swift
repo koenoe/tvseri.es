@@ -21,8 +21,8 @@ extension WindowSuites {
             case series, home
             /// The series hero on bright art (South Park's), for the shade's legibility.
             case seriesBright
-            /// The shell's own screens: You signed out, and Update.
-            case you, update
+            /// The shell's own screens: Library signed out, and Update.
+            case library, update
 
             /// Screens with a loading state worth drawing.
             var loads: Bool { self == .home || self == .series }
@@ -63,7 +63,7 @@ extension WindowSuites {
             case .home: await SnapshotArtwork.home()
             case .series: await SnapshotArtwork.series()
             case .seriesBright: await SnapshotArtwork.series(bright: true)
-            case .you, .update: break
+            case .library, .update: break
             }
         }
 
@@ -79,7 +79,7 @@ extension WindowSuites {
                     NavigationStack { SeriesScreen(id: 136_315).toolbarVisibility(.hidden, for: .navigationBar) }
                 case .seriesBright:
                     NavigationStack { SeriesScreen(id: 2190).toolbarVisibility(.hidden, for: .navigationBar) }
-                case .you: YouRoot()
+                case .library: LibraryRoot(navigation: LibraryNavigation())
                 case .update: UpdateView()
                 }
             }

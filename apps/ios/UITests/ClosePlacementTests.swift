@@ -11,10 +11,11 @@ final class ClosePlacementTests: XCTestCase {
     @MainActor
     func testSettingsCloseSitsOnTheLeadingSide() throws {
         for (pose, orientation) in [("closed", UIDeviceOrientation.portrait), ("wide", .landscapeLeft)] {
-            XCUIDevice.shared.orientation = orientation
+            XCUIDevice.shared.orientation = .portrait
             let app = XCUIApplication()
             app.launchArguments = ["-TVSDemo", "signedIn"]
             app.launch()
+            if orientation == .landscapeLeft { try turnWide(app) }
             XCTAssertTrue(app.buttons["You"].waitForExistence(timeout: 30))
             app.buttons["You"].tap()
             let gear = app.buttons["Settings"]
@@ -23,9 +24,11 @@ final class ClosePlacementTests: XCTestCase {
             let close = app.buttons["Close"].firstMatch
             XCTAssertTrue(close.waitForExistence(timeout: 10))
             sleep(1)
-            // The leading half of the sheet's bar.
-            let sheet = app.navigationBars.firstMatch.frame
-            XCTAssertLessThan(close.frame.midX, sheet.midX, "Close isn't on the leading side (\(pose))")
+            // The leading half of the sheet's bar: before its centred title.
+            // The sheet's bar isn't exposed as a NavigationBar (iOS 27).
+            let title = app.staticTexts["Settings"].firstMatch
+            XCTAssertTrue(title.exists)
+            XCTAssertLessThan(close.frame.midX, title.frame.midX, "Close isn't on the leading side (\(pose))")
             let shot = XCUIScreen.main.screenshot()
             let attachment = XCTAttachment(screenshot: shot)
             attachment.name = "close-leading-\(pose)"

@@ -10,17 +10,14 @@ final class WidePushTests: XCTestCase {
     }
 
     @MainActor
-    func testAPosterInARowOpensItsSeriesInTheWidePose() {
+    func testAPosterInARowOpensItsSeriesInTheWidePose() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-TVSDemo", "signedOut"]
         app.launch()
-        XCUIDevice.shared.orientation = .landscapeLeft
+        try turnWide(app)
         XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 10))
         let tile = app.buttons["VisionQuest"]
-        for _ in 0..<5 where !tile.isHittable {
-            app.swipeUp()
-        }
-        XCTAssertTrue(tile.isHittable, "the Top Picks poster never came into view")
+        XCTAssertTrue(tile.swipeOnScreen(in: app), "the Top Picks poster never came into view")
 
         tile.tap()
 

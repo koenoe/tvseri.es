@@ -17,10 +17,11 @@ final class TransitionFramesTests: XCTestCase {
         let folder = try XCTUnwrap(ProcessInfo.processInfo.environment["SNAPSHOT_DIR"], "frames only on the review runner")
         for (pose, orientation) in [("closed", UIDeviceOrientation.portrait), ("wide", .landscapeLeft)] {
             for entrance in ["spotlight", "poster"] {
-                XCUIDevice.shared.orientation = orientation
+                XCUIDevice.shared.orientation = .portrait
                 let app = XCUIApplication()
                 app.launchArguments = ["-TVSDemo", "signedOut"]
                 app.launch()
+                if orientation == .landscapeLeft { try turnWide(app) }
                 XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 60))
                 // A slide opens its own series (the demo answers with its art and title).
                 let page = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "More actions for")).firstMatch
@@ -30,10 +31,7 @@ final class TransitionFramesTests: XCTestCase {
                     app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.2)).tap()
                 } else {
                     let tile = app.buttons["VisionQuest"]
-                    for _ in 0..<5 where !tile.isHittable {
-                        app.swipeUp()
-                    }
-                    XCTAssertTrue(tile.isHittable, "the Top Picks poster never came into view")
+                    XCTAssertTrue(tile.swipeOnScreen(in: app), "the Top Picks poster never came into view")
                     tile.tap()
                 }
                 try burst(folder, "push-\(entrance)-\(pose)")

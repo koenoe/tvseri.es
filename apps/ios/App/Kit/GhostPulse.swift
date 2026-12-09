@@ -53,7 +53,6 @@ private struct GhostPulse: ViewModifier {
     @Environment(\.insideGhostPulse) private var insidePulse
     @State private var appeared = false
     @State private var visible = true
-    @State private var phaseDelay: Double = 0
 
     func body(content: Content) -> some View {
         let own = active && !insidePulse
@@ -63,30 +62,16 @@ private struct GhostPulse: ViewModifier {
         // curve never reaches the content's own layout or changes.
         content
             .environment(\.insideGhostPulse, insidePulse || active)
-            .animation(pulsing ? Self.pulse.delay(phaseDelay) : .default) { view in
+            .animation(pulsing ? Self.pulse : .default) { view in
                 view.opacity(pulsing ? 0.4 : 1)
             }
-            .onScrollVisibilityChange(threshold: 0.01) { isVisible in
-                if isVisible { phaseDelay = Self.delayToNextCycle() }
-                visible = isVisible
-            }
-            .onAppear {
-                phaseDelay = Self.delayToNextCycle()
-                appeared = true
-            }
+            .onScrollVisibilityChange(threshold: 0.01) { visible = $0 }
+            .onAppear { appeared = true }
             .onDisappear { appeared = false }
     }
 
     /// 1.2 s each way, ease in-out, alternating, forever.
     private static let pulse = Animation.easeInOut(duration: 1.2).repeatForever(autoreverses: true)
-
-    /// Blocks that start apart (a section scrolled into view) wait at full
-    /// for the shared 2.4 s cycle, so every block on screen dims together.
-    private static func delayToNextCycle() -> Double {
-        let cycle = 2.4
-        let into = Date.now.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: cycle)
-        return (cycle - into).truncatingRemainder(dividingBy: cycle)
-    }
 }
 
 /// Visual look of a ghost block (`GHOST_LOOK`, `components/ui/row/RowGhosts.tsx`):

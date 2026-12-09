@@ -84,6 +84,35 @@ extension WindowSuites {
             }
         }
 
+        /// This week's ticket against its ghost, at the closed column and a
+        /// row's 400 pt card.
+        @Test(arguments: [("closed", 382.0), ("tall", 400.0)])
+        func aThisWeekTicketIsItsGhostsHeight(_ poseName: String, _ width: Double) throws {
+            let pose: Pose = poseName == "closed" ? .closed : .tall
+            let item = try #require(HomeMe.placeholderFull.thisWeek.first)
+            let model = DemoServices.model(.signedIn)
+            let real = Self.height(of: AnyView(ScheduleTicketView(item: item)), width: width, pose: pose, model: model)
+            let ghost = Self.height(of: AnyView(ScheduleTicketGhost()), width: width, pose: pose, model: model)
+            #expect(abs(real - ghost) <= FrameParity.tolerance, "\(poseName): ghost \(ghost) vs real \(real)")
+        }
+
+        /// A block below the screen is told it's off screen, so its pulse
+        /// never runs there (`GhostPulse` starts as on screen).
+        @Test func aBlockBelowTheScreenIsToldItIsOffScreen() async throws {
+            let seen = VisibilityLog()
+            let root = ScrollView {
+                VStack(spacing: 0) {
+                    Color.clear.frame(height: 3000)
+                    Color.white.frame(height: 40)
+                        .onScrollVisibilityChange(threshold: 0.01) { seen.values.append($0) }
+                }
+            }
+            let window = try SnapshotWindow.show(root, in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .seconds(1))
+            #expect(seen.values.last == false, "reported: \(seen.values)")
+        }
+
         private static func height(of view: AnyView, width: Double, pose: Pose, model: AppModel) -> CGFloat {
             let sized = view
                 .frame(width: width)
@@ -110,4 +139,10 @@ extension WindowSuites {
             .environment(DemoServices.model(mode))
         }
     }
+}
+
+/// What `onScrollVisibilityChange` reported, in order.
+@MainActor
+private final class VisibilityLog {
+    var values: [Bool] = []
 }

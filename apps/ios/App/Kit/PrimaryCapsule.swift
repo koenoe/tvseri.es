@@ -14,20 +14,24 @@ struct PrimaryCapsule: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.redactionReasons) private var redaction
 
     func makeBody(configuration: Configuration) -> some View {
         let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
         let minHeight = UIFontMetrics(forTextStyle: size.textStyle.uiKit)
             .scaledValue(for: size.height, compatibleWith: traits)
         let reach = max(0, (44 - minHeight) / 2)
+        // On a placeholder answer it's a flat ghost (the web's `FLAT`).
+        let ghost = redaction.contains(.placeholder)
         configuration.label
             .kitFont(size.font, weight: .medium)
             .lineLimit(1)
             .foregroundStyle(isEnabled ? Color(.ink) : .white.opacity(0.6))
+            .opacity(ghost ? 0 : 1)
             .padding(.leading, leadingIcon ? size.iconPadding : size.padding)
             .padding(.trailing, size.padding)
             .frame(minWidth: minHeight, maxWidth: fullWidth ? .infinity : nil, minHeight: minHeight)
-            .background(fill(pressed: configuration.isPressed), in: .capsule)
+            .background(ghost ? .white.opacity(0.05) : fill(pressed: configuration.isPressed), in: .capsule)
             .padding(.vertical, reach)
             .contentShape(.rect)
             .padding(.vertical, -reach)

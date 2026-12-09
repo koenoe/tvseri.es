@@ -202,7 +202,7 @@ struct CircleLineSlot: View {
 /// `CircleRow`'s `.line` box still to come: the icon, a name and its state
 /// per person it names, and the "+N in your circle" pill (30 tall) when it
 /// names fewer than it has.
-private struct CircleLineGhost: View {
+struct CircleLineGhost: View {
     let row: CircleRowHint.Row
     let maxNamed: Int
     let showing: Bool

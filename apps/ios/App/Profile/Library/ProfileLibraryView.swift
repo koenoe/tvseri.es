@@ -257,6 +257,7 @@ struct ProfileLibraryView: View {
                         onOpenRemote(tile, frame)
                     }
                 )
+                .recordsSnapshotFrame(tile.id == library.items.first?.id ? "library-tile" : "")
             }
         }
     }

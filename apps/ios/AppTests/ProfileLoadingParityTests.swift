@@ -43,8 +43,8 @@ extension WindowSuites {
             ),
             Tab(
                 section: "library",
-                keys: ["profile-header", "library-shelves", "library-toolbar", "library-tiles"],
-                y: ["profile-header", "library-shelves", "library-toolbar", "library-tiles"],
+                keys: ["profile-header", "library-shelves", "library-toolbar", "library-tiles", "library-tile"],
+                y: ["profile-header", "library-shelves", "library-toolbar", "library-tiles", "library-tile"],
                 unsizedHeight: ["library-tiles"]
             ),
             Tab(
@@ -61,7 +61,7 @@ extension WindowSuites {
             ),
             Tab(
                 section: "circle",
-                keys: ["profile-header", "circle-body"],
+                keys: ["profile-header", "circle-body", "circle-row"],
                 y: ["profile-header", "circle-body"],
                 unsizedHeight: ["circle-body"]
             ),

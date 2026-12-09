@@ -1009,7 +1009,7 @@ struct WatchHistorySheet: View {
                     let plan = MarkPlan(
                         commands: [.prefs(.init(neverAskBefore: true))],
                         undo: [.prefs(.init(neverAskBefore: false))],
-                        message: MarkingCopy.neverAskMessage(title: resolvedSeries.title)
+                        message: MarkingCopy.neverAskMessage(title: spokenTitle)
                     )
                     Task { await page.press(plan, toast: toast) }
                 }
@@ -1130,7 +1130,7 @@ struct WatchHistorySheet: View {
 
     private var neverAskNote: some View {
         HStack(spacing: Spacing.s8) {
-            Text("Not asking about earlier episodes of \(resolvedSeries.title)")
+            Text("Not asking about earlier episodes of \(spokenTitle)")
                 .kitFont(.caption)
                 .foregroundStyle(.white.opacity(0.6))
             Spacer(minLength: 0)

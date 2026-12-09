@@ -111,6 +111,7 @@ struct ProfileCircleView: View {
                             ) {
                                 Task { await toggleFollow(username: person.username, currentlyFollowing: liveFollowing) }
                             }
+                            .recordsSnapshotFrame(person.id == circle.ownerFollowing.first?.id ? "circle-row" : "")
                         }
                     }
                 }

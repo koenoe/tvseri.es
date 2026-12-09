@@ -310,8 +310,9 @@ struct ContinueWatchingSection: View {
 /// `UpNextCardGhost.tsx`: real section title, full-bleed dark card with no
 /// dashed poster frame, inset progress bar ghost, and `In progress` lane.
 struct ContinueWatchingGhost: View {
-    /// The last answer the viewer had: its lane rows are the ghost's, so the
-    /// card and lane land where their ghosts were.
+    /// The viewer's last answer, or on a cold launch the placeholder cut to
+    /// the saved hint's count: its lane rows are the ghost's, so the card
+    /// and lane land where their ghosts were.
     let data: HomeMe.ContinueWatching
 
     @Environment(\.pose) private var pose

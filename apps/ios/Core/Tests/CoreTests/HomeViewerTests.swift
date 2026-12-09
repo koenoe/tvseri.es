@@ -78,9 +78,12 @@ struct HomeViewerTests {
         #expect(model.homeViewer.spotlightLines["136315"] == "Season 1 · Episode 5 next")
         #expect(model.homeViewer.slotHint.topSlot == .continueWatching)
         #expect(model.homeViewer.slotHint.trackedIds == [136315, 999])
+        // One series in progress: the Continue ghost draws the card alone.
+        #expect(model.homeViewer.slotHint.continueCount == 1)
 
         // A fresh HomeViewer on the same defaults knows tracked IDs BEFORE /home/me lands.
         let coldViewer = HomeViewer(defaults: h.defaults)
+        #expect(coldViewer.slotHint.continueCount == 1)
         #expect(coldViewer.isTrackedHint(136315))
         #expect(!coldViewer.isTrackedHint(42))
     }

@@ -97,9 +97,10 @@ extension WindowSuites {
         }
 
         /// Continue watching against its ghost for one series (the card
-        /// alone), two (a one-row lane) and the placeholder's full lane: the
-        /// ghost lays out what the loaded section will, so neither the card
-        /// nor the lane moves when the answer lands.
+        /// alone), two (a one-row lane) and the placeholder's full lane, the
+        /// ghost drawn as a cold launch draws it (the saved hint's
+        /// placeholder): neither the card nor the lane moves when the
+        /// answer lands.
         @Test(arguments: ["closed", "tall", "wide"])
         func continueWatchingLandsWhereItsGhostWas(_ poseName: String) async throws {
             let pose = try #require(Self.poses.first { $0.name == poseName })
@@ -111,7 +112,9 @@ extension WindowSuites {
                     of: Self.section(ContinueWatchingSection(getStarted: nil, continueWatching: data)),
                     in: pose
                 )
-                let loading = try await FrameParity.frames(of: Self.section(ContinueWatchingGhost(data: data)), in: pose)
+                let hint = HomeSlotHint(topSlot: .continueWatching, continueCount: count)
+                let ghost = try #require(HomeMe.placeholder(for: hint).continueWatching)
+                let loading = try await FrameParity.frames(of: Self.section(ContinueWatchingGhost(data: ghost)), in: pose)
                 let keys = Set(loaded.keys).union(loading.keys).sorted()
                 let misses = FrameParity.misses(loading: loading, loaded: loaded, keys: keys, y: Set(keys))
                 #expect(keys.contains("section"), "\(poseName), \(count) series: no frames recorded")

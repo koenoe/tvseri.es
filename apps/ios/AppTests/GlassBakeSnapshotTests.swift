@@ -20,13 +20,14 @@ extension WindowSuites {
 
         /// What a baked pane may differ from the live one by, in 8-bit levels
         /// over the panes: the mean over every channel, and the 99.9th
-        /// percentile of each pixel's largest channel difference. Core
-        /// Animation's blur only approximates a Gaussian (faint ghosts of hard
-        /// stripes survive it, and its clear edge is a little narrower), so on
-        /// this worst-case picture a card pane's rim within 3 pt of an edge
-        /// that sits 12–16 pt from the card's edge differs by up to ~25 levels;
-        /// the panes average under one level. The panel, away from the hero's
-        /// edges, matches to a few levels. A blur 30% short fails both.
+        /// percentile of each pixel's largest channel difference. On this
+        /// worst-case picture a card pane's rim, within 3 pt of a pane edge
+        /// that sits 12–16 pt from the card's edge, differs by up to ~25
+        /// levels; why is open (no clamped, mirrored, normalised, pane-only or
+        /// narrower-edge blur fitted it better, and Core Animation's blur
+        /// leaves faint ghosts of hard stripes a true Gaussian doesn't). The
+        /// panes average under one level; the panel, away from the hero's
+        /// edges, matches to a few. A blur 30% short fails both.
         static func limit(_ kind: Kind) -> Limit {
             kind == .panel ? Limit(mean: 0.7, p999: 4) : Limit(mean: 0.9, p999: 24)
         }

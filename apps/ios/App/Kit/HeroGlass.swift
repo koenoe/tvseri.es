@@ -15,17 +15,34 @@ struct HeroGlass: View {
     @Environment(\.glassBlur) private var blur
 
     var body: some View {
-        let recipe = HeroShadeRecipe(.show, height: hero.height, window: window)
-        let size = Self.bakeSize(width: hero.frame.width, height: hero.height, recipe: recipe)
+        let plan = Self.plan(hero, window: window, displayScale: displayScale, blur: blur)
         VStack(spacing: 0) {
-            BakedGlassImage(
-                key: Self.key(hero, recipe: recipe, size: size, blur: blur),
-                make: Self.make(hero, recipe: recipe, width: size.width, addresses: Self.addresses(hero, displayScale: displayScale), displayScale: displayScale, blur: blur)
-            )
-            .frame(width: size.width, height: size.height)
+            BakedGlassImage(key: plan.key, fades: plan.fades, make: plan.make)
+                .frame(width: plan.size.width, height: plan.size.height)
             Color(ink: hero.color)
-                .frame(width: size.width, height: max(0, cover - size.height))
+                .frame(width: plan.size.width, height: max(0, cover - plan.size.height))
         }
+    }
+
+    /// What to bake for `hero` and how: shared with `prewarmHeroGlass`.
+    struct Plan {
+        let key: GlassBake.Key
+        let size: CGSize
+        /// The hero's art is still loading, so the bake fades in with it.
+        let fades: Bool
+        let make: @Sendable () async -> CGImage?
+    }
+
+    static func plan(_ hero: PanelGlass.Backdrop, window: CGSize, displayScale: CGFloat, blur: GlassBake.Blur) -> Plan {
+        let recipe = HeroShadeRecipe(.show, height: hero.height, window: window)
+        let size = bakeSize(width: hero.frame.width, height: hero.height, recipe: recipe)
+        let addresses = addresses(hero, displayScale: displayScale)
+        return Plan(
+            key: key(hero, recipe: recipe, size: size, blur: blur),
+            size: size,
+            fades: addresses.sharp.map { !ArtworkCache.isInMemory($0, slot: .hero) } ?? false,
+            make: make(hero, recipe: recipe, width: size.width, addresses: addresses, displayScale: displayScale, blur: blur)
+        )
     }
 
     /// Below the ambient's foot the hero is its ink: three blur radii of it

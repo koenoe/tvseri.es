@@ -19,6 +19,7 @@ struct CardGlass: View {
         let address = Picture.address(art.picture, slot: .card, displayScale: displayScale)
         BakedGlassImage(
             key: Self.key(art, size: size, kitWide: kitWide, blur: blur),
+            fades: address.map { !ArtworkCache.isInMemory($0, slot: .card) } ?? false,
             make: Self.make(art, size: size, kitWide: kitWide, address: address, displayScale: displayScale, blur: blur)
         )
         .frame(width: size.width, height: size.height)

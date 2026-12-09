@@ -3,10 +3,13 @@ import SwiftUI
 /// Draws a glass bake (`GlassBake`) stretched to its frame. A bake already
 /// in the cache draws on the first frame, so scrolling or zooming back never
 /// shows the pane bare. While a new size bakes (a fold, a rotation) the last
-/// bake stays, stretched, with the view's identity untouched; a first bake
-/// fades in with the picture it's made from (`RemoteImage`).
+/// bake stays, stretched, with the view's identity untouched. A first bake
+/// follows its picture (`RemoteImage`): it fades in when the picture is
+/// fading in too, and appears at once when the picture was already there.
 struct BakedGlassImage: View {
     let key: GlassBake.Key
+    /// The picture under the bake is still loading, so it fades in.
+    var fades = true
     let make: @Sendable () async -> CGImage?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -36,7 +39,7 @@ struct BakedGlassImage: View {
             guard !Task.isCancelled else { return }
         }
         guard let baked = await GlassBake.bake(key, make: make), !Task.isCancelled else { return }
-        withAnimation(resizing || reduceMotion ? nil : Self.fade) { last = baked }
+        withAnimation(resizing || reduceMotion || !fades ? nil : Self.fade) { last = baked }
     }
 
     /// `RemoteImage`'s fade: the web's `--ease-out` over 600 ms.

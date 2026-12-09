@@ -168,10 +168,11 @@ describe('GET /api/app/home', () => {
       line: 'Vince Gilligan’s first show since Better Call Saul',
       logo: 'https://image.tmdb.org/t/p/w500/ds_pluribus_logo.png',
       logoRatio: 2.5,
+      // each fact with its icon by name, as the web's line draws it
       meta: [
-        { kind: 'date', text: '2025' },
-        { kind: 'seasons', text: '1 season' },
-        { kind: 'genres', text: 'Sci-Fi & Fantasy' },
+        { icon: 'calendar', kind: 'date', text: '2025' },
+        { icon: 'season', kind: 'seasons', text: '1 season' },
+        { icon: 'tag', kind: 'genres', text: 'Sci-Fi & Fantasy' },
       ],
       poster:
         'https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_pluribus_p.jpg',
@@ -190,7 +191,7 @@ describe('GET /api/app/home', () => {
     expect(newThisWeek.items[1]).toMatchObject({
       facts: ['Crime'],
       label: 'Season 3 premiere · Nov 6',
-      meta: [{ kind: 'genres', text: 'Crime' }],
+      meta: [{ icon: 'tag', kind: 'genres', text: 'Crime' }],
       title: 'Sneaky Pete',
     });
     // the countdown ("Tonight") is the app's, from the air day

@@ -34,6 +34,7 @@ import { nextAirOf, visitorLine } from '@/lib/series/progress/progressLine';
 import { toShowSummary } from '@/lib/series/showSummary';
 
 import { degradedIf } from '../appRoute';
+import { factsOf } from '../home/homeTile';
 import { seriesFactsOf } from './viewerParts';
 
 /**
@@ -43,12 +44,11 @@ import { seriesFactsOf } from './viewerParts';
 function metaOf(series: SeriesDetails): AppSeries['meta'] {
   const { airedSeasons } = seriesSeasons(series);
   const genres = series.genres.map((genre) => genre.name).join(', ');
-  const facts = [
+  return factsOf(
     ['date', series.releaseYear],
     ['seasons', airedSeasons > 0 ? plural(airedSeasons, 'season') : ''],
     ['genres', genres],
-  ] as const;
-  return facts.flatMap(([kind, text]) => (text ? [{ kind, text }] : []));
+  ).meta;
 }
 
 const STACK_SIZE = 5;

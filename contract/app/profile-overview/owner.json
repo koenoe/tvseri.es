@@ -341,10 +341,12 @@
           ],
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "Sat Nov 14"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "Weekly"
             }
@@ -378,10 +380,12 @@
           ],
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "Wed Nov 18"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "Full season"
             }
@@ -415,10 +419,12 @@
           ],
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "Wed Nov 18"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "Weekly until Dec 9"
             }
@@ -451,6 +457,7 @@
           ],
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "Thu Nov 26"
             }
@@ -481,10 +488,12 @@
           ],
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "Wed Dec 2"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "Season finale"
             }

@@ -4,9 +4,12 @@ import {
   calendarGlyph,
   clockGlyph,
   flagGlyph,
+  networkGlyph,
   onAirGlyph,
   seasonGlyph,
+  tagGlyph,
   usersGlyph,
+  variantBurstGlyph,
 } from './glyphs';
 import type { Glyph } from './types';
 
@@ -15,7 +18,10 @@ export const GLYPH_BY_NAME: Readonly<Record<AppIcon, Glyph>> = {
   calendar: calendarGlyph,
   clock: clockGlyph,
   flag: flagGlyph,
+  network: networkGlyph,
   onAir: onAirGlyph,
   season: seasonGlyph,
+  tag: tagGlyph,
   users: usersGlyph,
+  variantBurst: variantBurstGlyph,
 };

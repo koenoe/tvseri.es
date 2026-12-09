@@ -11,13 +11,33 @@ import { WatchSourceSchema } from '../watch-source';
  */
 
 /**
- * One fact of a meta line with its kind, for its icon: `date` the calendar
- * ("2025", "Wed Nov 11", "Dec 2"), `seasons` the seasons icon ("5
- * seasons", and a release or premiere's "Full season", "Season 4"),
- * `genres` the tag ("Comedy", "Comedy, Drama"). A picklist: a kind a later
- * server adds is one the app draws without an icon
+ * An icon both apps draw by name: the web's glyph of that name
+ * (`calendarGlyph`), the app's at its size (`calendar13`). A picklist: an
+ * icon a later server adds is one the app draws the text without
+ */
+export const AppIconSchema = v.picklist([
+  'calendar',
+  'clock',
+  'flag',
+  'network',
+  'onAir',
+  'season',
+  'tag',
+  'users',
+  'variantBurst',
+]);
+
+export type AppIcon = v.InferOutput<typeof AppIconSchema>;
+
+/**
+ * One fact of a meta line with its kind and its icon: `date` ("2025", "Wed
+ * Nov 11", "Dec 2"), `seasons` ("5 seasons", and a release or premiere's
+ * "Full season", "Season 4"), `genres` ("Comedy", "Comedy, Drama"). The
+ * app draws `icon`; a kind a later server adds still carries one
  */
 export const AppFactSchema = v.strictObject({
+  /** The icon the line draws it with, by name */
+  icon: AppIconSchema,
   kind: v.picklist([
     'date',
     'genres',
@@ -28,22 +48,6 @@ export const AppFactSchema = v.strictObject({
   ]),
   text: v.string(),
 });
-
-/**
- * An icon both apps draw by name: the web's glyph of that name
- * (`calendarGlyph`), the app's at its size (`calendar13`). A picklist: an
- * icon a later server adds is one the app draws the text without
- */
-export const AppIconSchema = v.picklist([
-  'calendar',
-  'clock',
-  'flag',
-  'onAir',
-  'season',
-  'users',
-]);
-
-export type AppIcon = v.InferOutput<typeof AppIconSchema>;
 
 /** A person as a list draws them: face, name, the role or character */
 export const AppPersonSchema = v.strictObject({

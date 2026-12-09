@@ -1,6 +1,7 @@
 import type { AppHomeTile, TvSeries } from '@tvseri.es/schemas';
 import { knownColorOrEmpty } from '@tvseri.es/utils';
 
+import { FACT_ICON } from '@/components/ui/meta/factIcon';
 import { firstGenre } from '@/lib/home/genres';
 import { showSeasons, showYears } from '@/lib/home/showFacts';
 import { logoRatioOf } from '@/lib/home/slide';
@@ -9,12 +10,14 @@ type FactKind = AppHomeTile['meta'][number]['kind'];
 
 /**
  * The meta line's parts that have a value (the page draws no empty one),
- * as words and with each one's kind, for its icon
+ * as words and with each one's kind and icon
  */
 export const factsOf = (
   ...facts: ReadonlyArray<readonly [FactKind, string | null | undefined]>
 ): Pick<AppHomeTile, 'facts' | 'meta'> => {
-  const meta = facts.flatMap(([kind, text]) => (text ? [{ kind, text }] : []));
+  const meta = facts.flatMap(([kind, text]) =>
+    text ? [{ icon: FACT_ICON[kind], kind, text }] : [],
+  );
   return { facts: meta.map(({ text }) => text), meta };
 };
 

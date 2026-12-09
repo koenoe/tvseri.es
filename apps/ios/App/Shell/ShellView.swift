@@ -128,7 +128,7 @@ struct ShellView: View {
                         path: $youPath,
                         signInSceneIndex: signInSceneIndex,
                         onKeepBrowsing: {
-                            tab = .home
+                            selectTab(.home)
                         },
                         onOpenSettings: {
                             if search.isOpen {
@@ -419,7 +419,7 @@ struct ShellView: View {
     }
 
     /// Selecting `.search` toggles the Search overlay while keeping the active
-    /// tab untouched; switching to another tab drops Search.
+    /// tab untouched; selecting any other tab drops Search.
     private var tabSelection: Binding<AppTab> {
         Binding {
             tab
@@ -427,23 +427,28 @@ struct ShellView: View {
             if next == .search {
                 toggleSearch()
             } else {
-                if next != tab {
-                    search.dropForTabSwitch()
-                    if next == .you && model.phase != .signedIn {
-                        signInSceneIndex = SignInScenePicker.pickNext(
-                            after: signInSceneIndex,
-                            count: model.scenes.signIn.scenes.count
-                        )
-                    }
-                }
-                tab = next
+                selectTab(next)
             }
         }
     }
 
+    /// Every tab selection closes Search and forgets its Back return,
+    /// reselecting the current tab too: the system pops that tab's stack to
+    /// root, which would otherwise read as Back and bring Search back over it.
+    private func selectTab(_ next: AppTab) {
+        search.close()
+        if next != tab && next == .you && model.phase != .signedIn {
+            signInSceneIndex = SignInScenePicker.pickNext(
+                after: signInSceneIndex,
+                count: model.scenes.signIn.scenes.count
+            )
+        }
+        tab = next
+    }
+
     private func openYou(_ section: YouSection) {
         youSection = section
-        search.dropForTabSwitch()
+        search.close()
         tab = .you
     }
 

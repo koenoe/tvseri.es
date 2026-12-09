@@ -17,8 +17,10 @@ final class SearchState {
     var isOpen = false
     var shouldFocusOnOpen = true
 
-    /// Set when a result is opened so returning to the tab's prior stack depth
-    /// restores the snapshot query and results cleanly (keyboard down).
+    /// Set when a typed search's result is opened, so Back to the tab's prior
+    /// stack depth restores the query and results with the keyboard up. Any
+    /// tab selection clears it (`close()`): reselecting the current tab pops
+    /// its stack to root, which `handleStackChange` can't tell from Back.
     private(set) var returnTarget: (tab: AppTab, depth: Int, query: String)?
 
     init(defaults: UserDefaults = .standard) {
@@ -76,15 +78,10 @@ final class SearchState {
         }
     }
 
-    /// Web parity: dismissing Search forgets the query/results session.
+    /// Web parity: dismissing Search forgets the query/results session and the
+    /// Back return. Also what selecting any tab does, the current one included,
+    /// as leaving the page does on web.
     func close() {
-        isOpen = false
-        returnTarget = nil
-        session.clear()
-    }
-
-    /// Drops the search when switching tabs, as leaving the page does on web.
-    func dropForTabSwitch() {
         isOpen = false
         returnTarget = nil
         session.clear()

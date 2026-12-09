@@ -40,8 +40,6 @@ export {
   formatShows,
   keywordLabel,
 } from '@/lib/discover/format';
-export type { RowLoader } from '@/lib/discover/landing/planRow';
-export { toRowShow } from '@/lib/discover/landing/types';
 export { default as LandingChipRow } from './LandingChipRow';
 export { default as LandingEndCard } from './LandingEndCard';
 export {

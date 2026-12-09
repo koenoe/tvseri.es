@@ -36,7 +36,7 @@ export const START_TITLE = 'Where to start';
 type StartKind = 'favourite' | 'long-haul' | 'night' | 'weekend';
 
 /** Where to start's kicker per pick; a landing may word one its own way */
-export const START_KICKER: Readonly<Record<StartKind, string>> = {
+const START_KICKER: Readonly<Record<StartKind, string>> = {
   favourite: 'Everyone’s favourite',
   'long-haul': 'The long haul',
   night: 'A night',

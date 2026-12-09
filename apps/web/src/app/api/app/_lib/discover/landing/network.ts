@@ -3,10 +3,7 @@ import 'server-only';
 import { networkBySlug } from '@tvseri.es/constants';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { getLandingFacts } from '@/lib/discover/data/facts';
-import {
-  DEFAULT_LOGO_RATIO,
-  getNetworkDetails,
-} from '@/lib/discover/data/network';
+import { getNetworkDetails } from '@/lib/discover/data/network';
 import { formatShows } from '@/lib/discover/format';
 import { bestOf } from '@/lib/discover/network/bestOf';
 import { networkLook } from '@/lib/discover/network/look';
@@ -26,7 +23,7 @@ import {
   rowSection,
   switchSection,
 } from '../landingParts';
-import { settled } from '../parts';
+import { networkWordmark, settled } from '../parts';
 import type { LandingParts } from './types';
 
 type Network = NonNullable<ReturnType<typeof networkBySlug>>;
@@ -125,13 +122,7 @@ export async function networkLanding(slug: string): Promise<LandingParts> {
     ground: networkLook(network.slug).ground,
     hero: landingHero('network', {
       line: network.phoneDescription ?? network.description,
-      logo: found?.logo
-        ? {
-            ratio: found.logoRatio ?? DEFAULT_LOGO_RATIO,
-            silhouette: found.logoSilhouette,
-            src: found.logo,
-          }
-        : null,
+      logo: networkWordmark(found),
       meta: metaItems(
         ['globe', found?.country],
         ['season', count === null ? null : formatShows(count)],

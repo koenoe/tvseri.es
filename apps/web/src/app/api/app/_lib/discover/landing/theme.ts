@@ -29,6 +29,7 @@ import {
   metaItems,
   rowSection,
   switchSection,
+  themeChips,
 } from '../landingParts';
 import { settled } from '../parts';
 import type { LandingParts } from './types';
@@ -99,10 +100,7 @@ export async function themeLanding(slug: string): Promise<LandingParts> {
     ),
   ]);
   const known = isUnavailable(facts) ? null : facts;
-  const chips = (known?.oftenTaggedWith ?? []).map((chip) => ({
-    label: keywordLabel(chip.name),
-    target: { kind: 'theme', slug: chip.slug } as const,
-  }));
+  const chips = themeChips(known?.oftenTaggedWith ?? []);
   return {
     degraded: known === null || isUnavailable(spotlight),
     end: titles.end,

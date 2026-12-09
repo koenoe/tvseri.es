@@ -28,6 +28,7 @@ import {
   rankedSection,
   rowSection,
   switchSection,
+  themeChips,
 } from '../landingParts';
 import { settled } from '../parts';
 import type { LandingParts } from './types';
@@ -92,10 +93,7 @@ export async function genreLanding(slug: string): Promise<LandingParts> {
     end: titles.end,
     ground: look.ground,
     hero: landingHero('genre', {
-      chips: (known?.subGenres ?? []).map((chip) => ({
-        label: keywordLabel(chip.name),
-        target: { kind: 'theme', slug: chip.slug },
-      })),
+      chips: themeChips(known?.subGenres ?? []),
       facts: known ? [...genreFacts(known)] : [],
       line: genreLine(slug),
       meta: metaItems(

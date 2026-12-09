@@ -4,10 +4,7 @@ import { hasEnoughPosters } from '@tvseri.es/constants';
 import type { AppDiscover } from '@tvseri.es/schemas';
 import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
 import { type GoDeeperView, getGoDeeper } from '@/lib/discover/data/goDeeper';
-import {
-  DEFAULT_LOGO_RATIO,
-  getNetworkDetails,
-} from '@/lib/discover/data/network';
+import { getNetworkDetails } from '@/lib/discover/data/network';
 import { withYear } from '@/lib/discover/hub/hubShow';
 import {
   getDecadeHubTiles,
@@ -32,10 +29,17 @@ import { GENRE_TILES } from '@/lib/discover/hubTiles';
 import landingPath from '@/lib/routing/landingPath';
 
 import { degradedIf } from '../appRoute';
-import { appShow, appTile, missesACount, settled } from './parts';
+import {
+  appShow,
+  appTile,
+  missesACount,
+  networkWordmark,
+  settled,
+} from './parts';
 import type {
   AppDiscoverLens,
   AppDiscoverSection,
+  AppEssentials,
   AppGoDeeperCard,
 } from './types';
 
@@ -111,23 +115,16 @@ async function essentialsSection(
   }
   const { network } = essentials;
   const details = await settled(getNetworkDetails(network.id));
-  const logo =
-    !isUnavailable(details) && details?.logo
-      ? {
-          ratio: details.logoRatio ?? DEFAULT_LOGO_RATIO,
-          silhouette: details.logoSilhouette,
-          src: details.logo,
-        }
-      : null;
+  const card: AppEssentials = {
+    all: essentialsAll(essentials.total),
+    logo: networkWordmark(isUnavailable(details) ? null : details),
+    name: network.name,
+    target: { kind: 'network', slug: network.slug },
+  };
   return {
     degraded: isUnavailable(details),
     section: section({
-      essentials: {
-        all: essentialsAll(essentials.total),
-        logo,
-        name: network.name,
-        target: { kind: 'network', slug: network.slug },
-      },
+      essentials: card,
       id,
       kind: 'essentials',
       shows: essentials.items.map((show) => appShow(withYear(show))),

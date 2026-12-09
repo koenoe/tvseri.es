@@ -1,4 +1,4 @@
-import { type AppLandingKind, AppLandingKindSchema } from '@tvseri.es/schemas';
+import { AppLandingKindSchema } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 
 import type { AppLandingTarget } from './types';
@@ -19,11 +19,6 @@ export function landingTarget(href: string): AppLandingTarget {
   }
   return { kind: parsed.output, slug: slug ?? null };
 }
-
-export const landingOf = (
-  kind: AppLandingKind,
-  slug: string,
-): AppLandingTarget => ({ kind, slug });
 
 type Focus = Readonly<{ x: number; y: number }>;
 

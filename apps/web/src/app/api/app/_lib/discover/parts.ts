@@ -1,4 +1,8 @@
 import { UNAVAILABLE, type Unavailable } from '@/lib/cache/unavailable';
+import {
+  DEFAULT_LOGO_RATIO,
+  type NetworkDetails,
+} from '@/lib/discover/data/network';
 import type { HubTileView, TileWordmark } from '@/lib/discover/hubTileModel';
 
 import { focusOf, landingTarget } from './targets';
@@ -20,11 +24,23 @@ export const appShow = (show: ShowLike): AppDiscoverShow => ({
   year: show.year == null ? '' : String(show.year),
 });
 
-export const appWordmark = (wordmark: TileWordmark): AppWordmark => ({
+const appWordmark = (wordmark: TileWordmark): AppWordmark => ({
   ratio: wordmark.ratio,
   silhouette: wordmark.silhouette,
   src: wordmark.src,
 });
+
+/** A network's logo as its wordmark (`NetworkLogo`); null without one */
+export const networkWordmark = (
+  details: NetworkDetails | null,
+): AppWordmark | null =>
+  details?.logo
+    ? {
+        ratio: details.logoRatio ?? DEFAULT_LOGO_RATIO,
+        silhouette: details.logoSilhouette,
+        src: details.logo,
+      }
+    : null;
 
 const CENTRE = { x: 0.5, y: 0.5 } as const;
 

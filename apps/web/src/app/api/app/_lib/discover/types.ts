@@ -3,6 +3,7 @@ import type {
   AppDiscoverSectionSchema,
   AppDiscoverShowSchema,
   AppDiscoverTileSchema,
+  AppEssentialsSchema,
   AppGoDeeperCardSchema,
   AppLandingChipSchema,
   AppLandingHeroSchema,
@@ -22,6 +23,7 @@ export type AppDiscoverTile = v.InferOutput<typeof AppDiscoverTileSchema>;
 export type AppDiscoverLens = v.InferOutput<typeof AppDiscoverLensSchema>;
 export type AppDiscoverSection = v.InferOutput<typeof AppDiscoverSectionSchema>;
 export type AppDiscoverShow = v.InferOutput<typeof AppDiscoverShowSchema>;
+export type AppEssentials = v.InferOutput<typeof AppEssentialsSchema>;
 export type AppGoDeeperCard = v.InferOutput<typeof AppGoDeeperCardSchema>;
 export type AppLandingChip = v.InferOutput<typeof AppLandingChipSchema>;
 export type AppLandingHero = v.InferOutput<typeof AppLandingHeroSchema>;

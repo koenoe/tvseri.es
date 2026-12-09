@@ -13,7 +13,7 @@ import {
   type StartFor,
   type StartPick,
 } from '@/lib/discover/data/whereToStart';
-import { formatShows } from '@/lib/discover/format';
+import { formatShows, keywordLabel } from '@/lib/discover/format';
 import { INDEX_COPY } from '@/lib/discover/indexCopy';
 import {
   type PlannedRow,
@@ -39,10 +39,12 @@ import { loadSeriesOrNull } from '@/lib/series/loaders';
 import { appShow, settled } from './parts';
 import type {
   AppDiscoverShow,
+  AppLandingChip,
   AppLandingHero,
   AppLandingSection,
   AppLandingSpotlight,
   AppMetaItem,
+  AppRankedItem,
   AppStartPick,
 } from './types';
 
@@ -57,7 +59,7 @@ export type Heading = Readonly<{
 }>;
 
 /** A section with the parts its kind doesn't draw empty */
-export const landingSection = (
+const landingSection = (
   kind: Kind,
   { icon, id, subtitle, title }: Heading,
   parts: Partial<AppLandingSection> = {},
@@ -190,7 +192,7 @@ const startPick = (
   show: appShow(pick),
 });
 
-export const START_HEADING: Heading = { id: 'start', title: START_TITLE };
+const START_HEADING: Heading = { id: 'start', title: START_TITLE };
 
 /**
  * Where to start (`WhereToStart`): its picks in slot order, none under
@@ -249,13 +251,15 @@ export function rankedSection(
   }
   return items.length > 0
     ? landingSection('ranked', heading, {
-        ranked: items.map((item, index) => ({
-          id: item.id,
-          network: item.network ?? '',
-          rank: index + 1,
-          title: item.title,
-          year: item.year === null ? '' : String(item.year),
-        })),
+        ranked: items.map(
+          (item, index): AppRankedItem => ({
+            id: item.id,
+            network: item.network ?? '',
+            rank: index + 1,
+            title: item.title,
+            year: item.year === null ? '' : String(item.year),
+          }),
+        ),
       })
     : null;
 }
@@ -326,3 +330,12 @@ export async function landingSpotlight(
 /** The hero's count ("16,900 series"); none while unknown or unreadable */
 export const countText = (count: number | null | Unavailable) =>
   isUnavailable(count) || count === null ? null : formatShows(count);
+
+/** TMDB keywords as chips to their theme landings (a genre's sub-genres, a theme's neighbours) */
+export const themeChips = (
+  keywords: ReadonlyArray<Readonly<{ name: string; slug: string }>>,
+): AppLandingChip[] =>
+  keywords.map((keyword) => ({
+    label: keywordLabel(keyword.name),
+    target: { kind: 'theme', slug: keyword.slug },
+  }));

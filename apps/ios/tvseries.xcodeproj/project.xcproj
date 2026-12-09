@@ -3,6 +3,7 @@
   "configurations": [
     { "name": "Debug", "file": "Config/Debug.xcconfig" },
     { "name": "Release", "file": "Config/Release.xcconfig" },
+    { "name": "Profile", "file": "Config/Profile.xcconfig" },
   ],
   "localizations": {
     "development": "en-GB",
@@ -33,6 +34,7 @@
         { "path": "Shared.xcconfig" },
         { "path": "Debug.xcconfig" },
         { "path": "Release.xcconfig" },
+        { "path": "Profile.xcconfig" },
         { "path": "Info.plist" },
         { "path": "tvseries.entitlements" },
       ],

@@ -1,3 +1,4 @@
+import Core
 import SwiftUI
 
 /// A push to a series page, zooming out of the tile that opened it. `source`
@@ -32,6 +33,16 @@ extension EnvironmentValues {
     @Entry var seriesBackdropHint = ""
     /// Whether the opening tile's series has aired (`true` when unknown).
     @Entry var seriesHasAiredHint = true
+    /// Told when the tile's button is pressed and lifted, by its style
+    /// (`TileButton`), so its page starts loading on the press.
+    @Entry var seriesPress: SeriesPress?
+}
+
+/// A series tile's press, as its button style sees it: the press the system
+/// already tells apart from a scroll, with no gesture of our own that could
+/// take the tile's tap, its context menu or the row's drag.
+struct SeriesPress {
+    let changed: (_ pressed: Bool) -> Void
 }
 
 extension View {
@@ -73,15 +84,52 @@ private struct SeriesNavigation: ViewModifier {
     }
 }
 
+/// Every series tile passes through here, so here its page starts loading
+/// on the press, not the push: the series' read and the device's copies are
+/// on their way while the finger is still down (`SeriesPage.prefetch`).
+/// The press comes from the tile's button style (`SeriesPress`).
 private struct SeriesZoomSource: ViewModifier {
     let route: SeriesRoute
     @Environment(\.seriesZoom) private var zoom
+    @Environment(AppModel.self) private var model: AppModel?
+    @State private var prefetch: Task<Void, Never>?
+
+    /// How long a lifted press keeps its read for the page to join: the push
+    /// takes a frame or two, and a read the page joined outlives this.
+    private static let grace: Duration = .milliseconds(300)
 
     func body(content: Content) -> some View {
-        if let zoom {
-            content.matchedTransitionSource(id: route, in: zoom)
-        } else {
-            content
+        Group {
+            if let zoom {
+                content.matchedTransitionSource(id: route, in: zoom)
+            } else {
+                content
+            }
+        }
+        .environment(\.seriesPress, SeriesPress(changed: pressChanged))
+    }
+
+    private func pressChanged(_ pressed: Bool) {
+        if pressed { begin() } else { release() }
+    }
+
+    private func begin() {
+        guard let model else { return }
+        prefetch?.cancel()
+        let id = route.id
+        prefetch = Task { await SeriesPage.prefetch(id, region: Locale.appRegion, model: model) }
+    }
+
+    /// Lifted by a tap, or taken by a scroll or the context menu (the style
+    /// can't tell which): the read stops after the grace unless the page has
+    /// joined it (`ScreenLoader`'s in-flight read ends only when nobody
+    /// waits on it).
+    private func release() {
+        guard let task = prefetch else { return }
+        prefetch = nil
+        Task {
+            try? await Task.sleep(for: Self.grace)
+            task.cancel()
         }
     }
 }

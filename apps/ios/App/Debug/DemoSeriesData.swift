@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEMO
 import Core
 import Foundation
 

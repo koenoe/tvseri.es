@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEMO
 import Foundation
 
 /// Offline demo JSON payloads for Profile views, previews, and tests.

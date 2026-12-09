@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEMO
 import Foundation
 
 // Production's signed-out answers for three series pages, as recorded on

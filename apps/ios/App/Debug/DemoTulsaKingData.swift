@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEMO
 // The demo stack's second series: production's Tulsa King (153312), the
 // boards' series, as recorded on 6 Dec 2026 signed out: the page, every
 // season, the credits and two episodes. Debug builds only.

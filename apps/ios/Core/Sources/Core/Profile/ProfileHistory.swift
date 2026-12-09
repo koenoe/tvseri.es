@@ -79,6 +79,26 @@ public struct ProfileHistory: Sendable, Equatable {
         public var sources: [SourceRow]
         public var totalCount: Int
         public var unknownLine: String?
+
+        /// One line of the Came from pick: Everything, then each source.
+        public struct Choice: Sendable, Equatable, Identifiable {
+            /// Nil is Everything.
+            public var source: ProfileWatchSource?
+            public var label: String
+            public var count: Int
+            public var logo: String?
+            public var isActive: Bool
+            public var id: String { source?.rawValue ?? "everything" }
+        }
+
+        /// Everything, then each counted source, CSV imports included, as
+        /// the web's Came from lists them.
+        public var choices: [Choice] {
+            let everything = Choice(source: nil, label: "Everything", count: totalCount, logo: nil, isActive: active == nil)
+            return [everything] + sources.map { row in
+                Choice(source: row.id, label: row.label, count: row.count, logo: row.logo, isActive: active == row.id)
+            }
+        }
     }
 
     public struct FilterZero: Decodable, Sendable, Equatable {
@@ -98,6 +118,14 @@ public struct ProfileHistory: Sendable, Equatable {
     }
 
     public struct JumpYear: Decodable, Sendable, Equatable, Identifiable {
+        /// A month's name under its year in the index: "November", not
+        /// "November 2026" again.
+        public func name(of month: JumpMonth) -> String {
+            let suffix = " \(year)"
+            return month.label.hasSuffix(suffix) ? String(month.label.dropLast(suffix.count)) : month.label
+        }
+
+
         public var id: Int { year }
         public var count: Int
         public var months: [JumpMonth]
@@ -112,6 +140,9 @@ public struct ProfileHistory: Sendable, Equatable {
     public struct Jump: Decodable, Sendable, Equatable {
         public var thisWeek: ThisWeek?
         public var years: [JumpYear]
+
+        /// The newest month the index lists: where the diary starts.
+        public var newestMonth: String? { years.first?.months.first?.key }
 
         public init(thisWeek: ThisWeek? = nil, years: [JumpYear] = []) {
             self.thisWeek = thisWeek

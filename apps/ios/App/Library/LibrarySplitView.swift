@@ -34,6 +34,8 @@ struct LibrarySplitView: View {
             Group {
                 if collapsed {
                     LibraryRootList(session: session, facts: facts)
+                } else if navigation.sidebarShowsPanel {
+                    LibrarySidebarPanel(session: session, destination: navigation.shown)
                 } else {
                     LibraryMenu(facts: facts)
                 }
@@ -57,8 +59,15 @@ struct LibrarySplitView: View {
             NavigationStack(path: $navigation.path) {
                 LibraryDestinationView(destination: navigation.shown, session: session)
                     .id(navigation.shown)
+                    .environment(\.librarySidebarHostsPanel, navigation.sidebarShowsPanel)
                     .seriesNavigation()
-                    .memberNavigation { navigation.push($0) }
+                    // A member from Circle, Search or a series' circle opens
+                    // as the Library's member page (`.member`), never the
+                    // old profile shell.
+                    .environment(MemberNavigator { navigation.push($0) })
+                    .navigationDestination(for: MemberRoute.self) { route in
+                        LibraryDestinationView(destination: .member(route.username), session: session)
+                    }
             }
         }
         .modifier(LibrarySplitStyle(slideOver: layout == .slideOver))

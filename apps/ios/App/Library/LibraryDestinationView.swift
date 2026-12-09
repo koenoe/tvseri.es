@@ -20,6 +20,8 @@ struct LibraryDestinationView: View {
     let destination: LibraryDestination
     let session: ProfileSession
 
+    @Environment(LibraryNavigation.self) private var navigation
+
     var body: some View {
         switch destination {
         case .upNext:
@@ -27,17 +29,45 @@ struct LibraryDestinationView: View {
         case .watching, .watchlist, .finished, .favourites, .stopped:
             LibraryListPage(destination: destination, session: session)
         case .calendar:
-            LibraryCalendarPage(session: session)
+            LibraryCalendarPage(session: session) { navigation.select(.watching) }
         case .history:
             LibraryHistoryPage(session: session)
         case .circle:
-            LibraryCirclePage(session: session)
+            LibraryCirclePage(session: session) { username in
+                navigation.push(MemberRoute(username: username))
+            }
         case .year:
             LibraryYearPage(session: session)
         case .profile:
-            LibraryProfilePage(session: session)
+            LibraryProfilePage(
+                session: session,
+                onSelectSection: { navigation.select(Self.destination(for: $0)) },
+                onOpenLibrary: { shelf, _ in navigation.select(Self.destination(for: shelf)) }
+            )
         case let .member(username):
             LibraryMemberPage(username: username)
+        }
+    }
+
+    /// Your profile's links to its sections, as the Library's pages.
+    static func destination(for section: YouSection) -> LibraryDestination {
+        switch section {
+        case .overview: .profile
+        case .calendar: .calendar
+        case .library: .watching
+        case .history: .history
+        case .circle: .circle
+        case .stats: .year
+        }
+    }
+
+    static func destination(for shelf: ProfileLibrary.Shelf) -> LibraryDestination {
+        switch shelf {
+        case .watchlist: .watchlist
+        case .finished: .finished
+        case .favourites: .favourites
+        case .stopped: .stopped
+        case .watching, .upToDate, .all, .unknown: .watching
         }
     }
 }

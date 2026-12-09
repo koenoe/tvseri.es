@@ -1,11 +1,56 @@
 import Core
 import SwiftUI
 
-/// Placeholder until the pages agent's view replaces this file.
+/// The Library's Your year: the whole year (the hub's glance opens it), with
+/// the year picked from a toolbar pull-down (2026, 2025, 2024 …).
 struct LibraryYearPage: View {
     let session: ProfileSession
 
+    @Environment(AppModel.self) private var model
+    @Environment(ProfilePresenter.self) private var presenter
+
     var body: some View {
-        LibraryPagePlaceholder(title: "Year")
+        LibraryPageHost(session: session, section: .stats) {
+            VStack(alignment: .leading, spacing: Spacing.s24) {
+                // The year's own glance says its count: no summary line.
+                LibraryPageTitle(title: "Your year")
+                ProfileStatsView(session: session, toast: presenter.toast, yearInToolbar: true)
+            }
+        }
+        .libraryNavigationTitle("Your year")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                yearMenu
+            }
+        }
+    }
+
+    private var yearMenu: some View {
+        let years = session.anyStats?.years.map(\.year) ?? []
+        let selection = Binding(
+            get: { session.selectedStatsYear },
+            set: { year in
+                session.selectedStatsYear = year
+                Task { await session.loadStats(year: year, model: model) }
+            }
+        )
+        return Menu {
+            Picker("Year", selection: selection) {
+                ForEach(years, id: \.self) { year in
+                    Text(String(year)).tag(year)
+                }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Label {
+                Text(String(session.selectedStatsYear))
+            } icon: {
+                Image(systemName: "chevron.up.chevron.down")
+            }
+            .labelStyle(.titleAndIcon)
+            .monospacedDigit()
+        }
+        .disabled(years.count < 2)
+        .accessibilityLabel("Year, \(String(session.selectedStatsYear))")
     }
 }

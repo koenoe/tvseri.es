@@ -6,6 +6,7 @@
       "isFollower": false,
       "isFollowing": false,
       "isMe": true,
+      "tags": ["It’s you"],
       "username": "alex",
       "watching": {
         "seriesId": 990003,
@@ -18,6 +19,7 @@
       "isFollower": false,
       "isFollowing": true,
       "isMe": false,
+      "tags": [],
       "username": "ivo",
       "watching": {
         "seriesId": 990019,

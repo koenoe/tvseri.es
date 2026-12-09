@@ -65,7 +65,7 @@ struct InlineDatePanel: View {
     var body: some View {
         let now = Date.now
         let calendar = WatchDateCalendar.mondayCalendar()
-        let yesterday = calendar.date(byAdding: .day, value: -1, to: now) ?? now
+        let yesterday = WatchDateCalendar.yesterday(before: now, calendar: calendar)
         let weekend = WatchDateCalendar.lastWeekend(before: now, calendar: calendar)
         let quickColumns = [
             GridItem(.flexible(), spacing: Spacing.s8),
@@ -123,7 +123,7 @@ struct InlineDatePanel: View {
                             detail: shortDay(yesterday),
                             isOn: activeChoice == .yesterday
                         ) {
-                            onPickWhen(DatePick(.date(WatchDateCalendar.eveningTimestampMs(for: yesterday, now: now, calendar: calendar)), .yesterday))
+                            onPickWhen(.yesterday(now: now, calendar: calendar))
                         }
 
                         quickCard(
@@ -131,7 +131,7 @@ struct InlineDatePanel: View {
                             detail: shortDay(weekend),
                             isOn: activeChoice == .weekend
                         ) {
-                            onPickWhen(DatePick(.date(WatchDateCalendar.eveningTimestampMs(for: weekend, now: now, calendar: calendar)), .weekend))
+                            onPickWhen(.lastWeekend(now: now, calendar: calendar))
                         }
 
                         if isBulk || (airDate != nil && !(airDate?.isEmpty ?? true)) {
@@ -262,7 +262,7 @@ struct InlineDatePanel: View {
                         let number = calendar.component(.day, from: day)
                         Button {
                             pickTick += 1
-                            onPickWhen(DatePick(.date(WatchDateCalendar.eveningTimestampMs(for: day, now: now, calendar: calendar)), .day))
+                            onPickWhen(.day(day, now: now, calendar: calendar))
                         } label: {
                             Text("\(number)")
                                 .kitFont(.bodySm, weight: isSelected || isToday ? .semibold : .regular)

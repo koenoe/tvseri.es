@@ -10,7 +10,7 @@ struct CircleRowTests {
     private func sampleMe(circleCount: Int) throws -> SeriesMe {
         let people = (0..<circleCount).map { idx in
             """
-            {"id":"u\(idx)","level":"very-high","sharedCount":12,"state":"favourite","stopped":null,"username":"friend\(idx)"}
+            {"id":"u\(idx)","level":"very-high","sharedCount":12,"sharedLine":"12 shared series","state":"favourite","stopped":null,"username":"friend\(idx)"}
             """
         }.joined(separator: ",")
         let json = Data(#"""

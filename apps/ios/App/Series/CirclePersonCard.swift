@@ -42,7 +42,7 @@ struct CirclePersonCard: View {
                         GlyphIcon(glyph: .tv16, size: 12)
                             .foregroundStyle(.white.opacity(0.5))
                             .accessibilityHidden(true)
-                        Text(verbatim: "\(person.sharedCount) shared series")
+                        Text(person.sharedLine)
                             .kitFont(.caption)
                             .monospacedDigit()
                             .foregroundStyle(.white.opacity(0.6))

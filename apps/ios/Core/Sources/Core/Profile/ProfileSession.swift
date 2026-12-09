@@ -259,6 +259,40 @@ public final class ProfileSession {
         }
     }
 
+    // MARK: - Page loads
+
+    /// A page's read on appearing (`force` false: it joins a read in flight
+    /// and skips a fresh answer) or after a write (`force`: it never joins).
+    public func load(_ section: ProfileSection, model: AppModel, force: Bool) async {
+        let joining = !force
+        switch section {
+        case .overview: await loadOverview(model: model, force: force, joining: joining)
+        case .calendar: await loadCalendar(model: model, force: force, joining: joining)
+        case .library:
+            if force || library == nil || isStale(.library, model: model) {
+                await loadLibrary(model: model, joining: joining)
+            }
+        case .history:
+            if force || history == nil || isStale(.history, model: model) {
+                await loadHistory(model: model, joining: joining)
+            }
+        case .circle: await loadCircle(model: model, force: force, joining: joining)
+        case .stats: await loadStats(model: model, force: force, joining: joining)
+        }
+    }
+
+    /// A page with the profile header: its identity rides on Overview's
+    /// answer, so a subpage starts its own read beside that one, never after it.
+    public func loadWithIdentity(_ section: ProfileSection, model: AppModel, force: Bool) async {
+        if identity == nil && section != .overview && section != .stats {
+            async let identityLoad: Void = loadOverview(model: model, force: false)
+            await load(section, model: model, force: force)
+            await identityLoad
+        } else {
+            await load(section, model: model, force: force)
+        }
+    }
+
     // MARK: - Follow Toggle
 
     /// Follows or unfollows this profile's member from its header.

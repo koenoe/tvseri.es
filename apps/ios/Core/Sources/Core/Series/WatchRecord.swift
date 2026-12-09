@@ -5,6 +5,8 @@ import Foundation
 /// is whole ("Skipped").
 public struct WatchRecord: Decodable, Sendable, Equatable {
     public struct Source: Decodable, Sendable, Equatable {
+        /// The source as History's Came from names it and `?from=` filters by.
+        public var id: ProfileWatchSource
         /// "Netflix sync", "Plex", "Imported CSV"
         public var label: String
         /// TMDB square logo URL; nil for CSV
@@ -12,7 +14,8 @@ public struct WatchRecord: Decodable, Sendable, Equatable {
         /// "Netflix", "Plex", "Imported CSV"
         public var name: String
 
-        public init(label: String, logo: String?, name: String) {
+        public init(id: ProfileWatchSource, label: String, logo: String?, name: String) {
+            self.id = id
             self.label = label
             self.logo = logo
             self.name = name

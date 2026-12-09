@@ -19,10 +19,12 @@
           "logoRatio": null,
           "meta": [
             {
+              "icon": "calendar",
               "kind": "date",
               "text": "2025"
             },
             {
+              "icon": "season",
               "kind": "seasons",
               "text": "1 season"
             }

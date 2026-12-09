@@ -16,10 +16,11 @@ struct ProfileShellView: View {
     @Environment(\.kitWide) private var kitWide
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var presenter: ProfilePresenter
-    @State private var libraryControls = ProfileLibraryControls()
     @FocusState private var pageFieldFocused: Bool
     @State private var keyboardHeight: CGFloat = 0
+    /// The shell's own overlays and toast, on its session.
+    @State private var presenter: ProfilePresenter
+    @State private var libraryControls = ProfileLibraryControls()
 
     init(session: ProfileSession, section: Binding<YouSection>, onOpenSettings: @escaping () -> Void = {}) {
         self.session = session
@@ -38,40 +39,14 @@ struct ProfileShellView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: shellGap) {
-                    // One tree: the real header on a placeholder identity
-                    // until the profile answers (`ProfileHeaderPlaceholder`).
-                    let identity = session.identity
-                    let shown = identity ?? ProfileHeaderPlaceholder.identity(
-                        username: session.username,
-                        owner: session.isOwnProfile(model: model)
-                    )
-                    ProfileHeaderView(
-                        identity: shown,
-                        watchesOn: identity == nil ? shown.watchesOn : session.watchesOn,
-                        watchesOnExtra: identity == nil ? shown.watchesOnExtra : session.watchesOnExtra,
+                    ProfileSessionHeader(
+                        session: session,
+                        toast: toast,
                         compact: subpage,
-                        isTogglingFollow: session.isTogglingFollow,
-                        onToggleFollow: {
-                            Task {
-                                let ok = await session.toggleFollow(model: model)
-                                if !ok {
-                                    toast.show("Couldn’t update follow.", isError: true)
-                                }
-                            }
-                        },
-                        onSelectCircle: {
-                            section = .circle
-                        },
-                        onSelectOverview: {
-                            section = .overview
-                        },
+                        onSelectCircle: { section = .circle },
+                        onSelectOverview: { section = .overview },
                         onOpenSettings: onOpenSettings
                     )
-                    .placeholderState(identity == nil)
-                    .recordsSnapshotFrame("profile-header")
-                    .snapshotFramePrefix(identity == nil ? "placeholder-" : "")
-                    .padding(.horizontal, Spacing.page)
-                    .padding(.top, Spacing.s16)
 
                     VStack(alignment: .leading, spacing: mainGap) {
                         ProfileSectionBar(selection: $section)
@@ -102,10 +77,6 @@ struct ProfileShellView: View {
         .scrollDismissesKeyboard(.interactively)
         .scrollDisabled(presenter.presentation.inPageTarget != nil)
         .profilePresenter(presenter)
-        // A shell handed another member's session starts a host of its own.
-        .onChange(of: ObjectIdentifier(session)) { _, _ in
-            presenter = ProfilePresenter(session: session)
-        }
         .task(id: session.username) {
             session.hydrateSection(profileSection(for: section), model: model)
             await loadActiveSection(force: false)
@@ -189,6 +160,9 @@ struct ProfileShellView: View {
                         frame: frame,
                         model: model
                     )
+                },
+                onOpenHistory: { row in
+                    presenter.openHistory(seriesID: row.seriesId, title: row.title, poster: row.poster, backdrop: "", color: row.backdropColor, model: model)
                 }
             )
         case .circle:
@@ -213,35 +187,8 @@ struct ProfileShellView: View {
         }
     }
 
-    /// `force` is a reload after a write: it never joins a read in flight.
     private func loadActiveSection(force: Bool) async {
-        // The header's identity rides on Overview's answer: a subpage starts
-        // its own read beside that one, never after it.
-        if session.identity == nil && section != .overview && section != .stats {
-            async let identityLoad: Void = session.loadOverview(model: model, force: false)
-            await loadSection(force: force)
-            await identityLoad
-        } else {
-            await loadSection(force: force)
-        }
-    }
-
-    private func loadSection(force: Bool) async {
-        let joining = !force
-        switch section {
-        case .overview: await session.loadOverview(model: model, force: force, joining: joining)
-        case .calendar: await session.loadCalendar(model: model, force: force, joining: joining)
-        case .library:
-            if force || session.library == nil || session.isStale(.library, model: model) {
-                await session.loadLibrary(model: model, joining: joining)
-            }
-        case .history:
-            if force || session.history == nil || session.isStale(.history, model: model) {
-                await session.loadHistory(model: model, joining: joining)
-            }
-        case .circle: await session.loadCircle(model: model, force: force, joining: joining)
-        case .stats: await session.loadStats(model: model, force: force, joining: joining)
-        }
+        await session.loadWithIdentity(profileSection(for: section), model: model, force: force)
     }
 
     private func openLibrary(shelf: ProfileLibrary.Shelf, withFilter: ProfileLibrary.WithFilter?) {

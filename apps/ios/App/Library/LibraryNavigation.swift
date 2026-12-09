@@ -27,6 +27,8 @@ final class LibraryNavigation {
     var columnVisibility = NavigationSplitViewVisibility.all
     /// Series and members pushed over the destination.
     var path = NavigationPath()
+    /// Open wide, the sidebar went back from a page's panel to the menu.
+    private(set) var menuPinned = false
 
     init(selection: LibraryDestination? = nil) {
         self.selection = selection
@@ -36,6 +38,22 @@ final class LibraryNavigation {
     /// The page the detail column shows: held tall and open wide always
     /// have one, so until the viewer picks, it's Up next.
     var shown: LibraryDestination { selection ?? .upNext }
+
+    /// Open wide, the sidebar holds the shown page's own panel (Calendar's
+    /// month, History's months) in place of the menu, until "Library" goes
+    /// back to it.
+    var sidebarShowsPanel: Bool {
+        layout == .sideBySide && !menuPinned && Self.hasPanel(shown)
+    }
+
+    static func hasPanel(_ destination: LibraryDestination) -> Bool {
+        destination == .calendar || destination == .history
+    }
+
+    /// The panel's "Library": back to the menu beside the same page.
+    func showMenu() {
+        menuPinned = true
+    }
 
     /// Whether the menu slides over the page now (held tall, toggled open).
     var isMenuOverPage: Bool { layout == .slideOver && columnVisibility != .detailOnly }
@@ -58,6 +76,7 @@ final class LibraryNavigation {
         }
         selection = destination
         compactColumn = .detail
+        menuPinned = false
         if layout == .slideOver {
             columnVisibility = .detailOnly
         }

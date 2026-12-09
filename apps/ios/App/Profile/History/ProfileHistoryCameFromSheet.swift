@@ -3,7 +3,7 @@ import Core
 import SwiftUI
 
 /// Web `CameFromSheet` (`PickSheet` + `PickRows`): native `.sheet` listing watch
-/// sources (`Everything` + synced apps / Plex / Marked here, never CSV import rows).
+/// sources (`Everything`, then synced apps, Plex, CSV imports and Marked here).
 struct ProfileHistoryCameFromSheet: View {
     let cameFrom: ProfileHistory.CameFrom
     var asSheet = true
@@ -40,29 +40,17 @@ struct ProfileHistoryCameFromSheet: View {
     }
 
     private var rowsScroll: some View {
-        let safeSources = cameFrom.sources.filter { $0.id != .csv }
-
-        return ScrollView {
+        ScrollView {
             VStack(alignment: .leading, spacing: Spacing.s4) {
-                sourceRow(
-                    title: "Everything",
-                    count: cameFrom.totalCount,
-                    logo: nil,
-                    fallbackGlyph: .eye16,
-                    selected: cameFrom.active == nil
-                ) {
-                    onPick(nil)
-                }
-
-                ForEach(safeSources) { source in
+                ForEach(cameFrom.choices) { choice in
                     sourceRow(
-                        title: source.label,
-                        count: source.count,
-                        logo: source.logo,
+                        title: choice.label,
+                        count: choice.count,
+                        logo: choice.logo,
                         fallbackGlyph: .eye16,
-                        selected: cameFrom.active == source.id
+                        selected: choice.isActive
                     ) {
-                        onPick(source.id)
+                        onPick(choice.source)
                     }
                 }
 

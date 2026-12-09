@@ -110,4 +110,22 @@ struct LibraryNavigationTests {
         #expect(navigation.shown == .calendar)
         #expect(navigation.columnVisibility == .detailOnly)
     }
+
+    @Test func openWideAPageWithAPanelHoldsItInTheSidebar() {
+        let navigation = LibraryNavigation()
+        navigation.adopt(.sideBySide)
+        navigation.select(.calendar)
+        #expect(navigation.sidebarShowsPanel)
+        navigation.showMenu()
+        #expect(!navigation.sidebarShowsPanel)
+        #expect(navigation.shown == .calendar)
+        navigation.select(.history)
+        #expect(navigation.sidebarShowsPanel)
+        navigation.select(.watching)
+        #expect(!navigation.sidebarShowsPanel)
+        // Held tall and closed the page keeps its own sliding panel.
+        navigation.select(.calendar)
+        navigation.adopt(.slideOver)
+        #expect(!navigation.sidebarShowsPanel)
+    }
 }

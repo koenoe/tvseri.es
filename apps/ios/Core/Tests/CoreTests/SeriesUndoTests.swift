@@ -218,9 +218,9 @@ struct SeriesUndoTests {
     @Test func anUndatedRecordGoesBackUndatedWithTheServersInstant() throws {
         let season = try JSONDecoder().decode(Season.self, from: Contract.data("app/season/next-up.json"))
         let tile = try #require(season.episode(numbered: 3))
-        let state = EpisodeState(ref: tile.ref, mark: .undated, drawn: tile.record, now: now)
+        #expect(tile.mark == .undated)
 
-        #expect(state.record == RestoreWhen(watchedAt: 1_794_337_200_000, dateUnknown: true, source: "plex", runtime: 30, provider: "Plex"))
+        #expect(tile.state(now: now).record == RestoreWhen(watchedAt: 1_794_337_200_000, dateUnknown: true, source: "plex", runtime: 30, provider: "Plex"))
     }
 
     @Test func aRecordRewrittenSinceTheAnswerGoesBackAsRewrittenNotAsTheServerSaid() throws {

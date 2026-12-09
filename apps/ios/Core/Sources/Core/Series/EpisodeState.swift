@@ -63,14 +63,11 @@ extension Episode {
 }
 
 extension SeriesHistory.EpisodeItem {
-    /// This history row before a press. A row this app marked since the
-    /// answer carries its runtime, so a record TMDB no longer lists comes back whole.
+    /// This history row before a press, with the restore its answer carried.
     public func state(season: Int, now: Date = .now) -> EpisodeState {
         let ref = Episode.Ref(seasonNumber: season, episodeNumber: episodeNumber)
         guard isWatched else { return EpisodeState(ref: ref, mark: mark) }
-        var record = restore ?? .markedHere(at: dateUnknown ? nil : watchedAt, now: now)
-        if restore == nil, runtime > 0 { record.runtime = runtime }
-        return EpisodeState(ref: ref, mark: mark, record: record)
+        return EpisodeState(ref: ref, mark: mark, record: restore ?? .markedHere(at: dateUnknown ? nil : watchedAt, now: now))
     }
 }
 

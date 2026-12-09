@@ -197,19 +197,25 @@ struct SettingsSectionsTests {
         #expect(model.phase == .signedIn)
     }
 
-    @Test func checkingAUsernameAsksWithTheDraft() async throws {
+    @Test func checkingAUsernameAsksWithTheDraftAndTheSavedOne() async throws {
         let h = Harness()
         try await h.signIn()
+        try await h.answerMe()
+        let model = h.model()
+        await model.refresh()
+        let saved = try #require(model.me?.username)
         let body = try Contract.data("app/username-check/available.json")
         await h.server.answerAPI { _ in (200, [:], body) }
-        let model = h.model()
 
         let hint = try await model.checkUsername("rae rivers")
 
         #expect(hint.tone == .ok)
         let request = try #require(await h.server.requests.last)
         #expect(request.url?.path() == "/api/app/me/username-check")
-        #expect(URLComponents(url: try #require(request.url), resolvingAgainstBaseURL: false)?.queryItems == [URLQueryItem(name: "username", value: "rae rivers")])
+        #expect(Self.query(request) == [
+            URLQueryItem(name: "username", value: "rae rivers"),
+            URLQueryItem(name: "saved", value: saved),
+        ])
     }
 
     @Test func changingTheRegionSendsItAndTheMemberFollows() async throws {
@@ -221,14 +227,16 @@ struct SettingsSectionsTests {
         let changed = try Contract.data("app/settings-services/region-changed.json")
         await h.server.answerAPI { _ in (200, [:], changed) }
 
-        let services = try await model.changeRegion("NL")
+        let services = try await model.changeRegion("NL", phoneRegion: "de")
 
         #expect(services.region.code == "NL")
         let request = try #require(await h.server.requests.last { $0.httpMethod == "PUT" })
         #expect(request.url?.path() == "/api/app/me/region")
+        // Where the phone is: the server words the region line by it
+        #expect(Self.query(request) == [URLQueryItem(name: "region", value: "DE")])
         #expect(try Self.decoder.decode([String: String].self, from: request.httpBody ?? Data()) == ["region": "NL"])
         #expect(model.me?.region == "NL")
-        #expect(model.stored(.settingsServices)?.region.code == "NL")
+        #expect(model.stored(.settingsServices(region: "DE"))?.region.code == "NL")
     }
 
     @Test func savingServicesKeepsThePagesListAsTheServerKeptIt() async throws {
@@ -238,20 +246,42 @@ struct SettingsSectionsTests {
         let updated = try Contract.data("app/profile-watch-providers/updated.json")
         await h.server.answerAPI { request in (200, [:], request.httpMethod == "PUT" ? updated : page) }
         let model = h.model()
-        _ = try await model.load(.settingsServices)
+        _ = try await model.load(.settingsServices(region: "GB"))
 
-        _ = try await model.saveWatchProviders([8, 337])
+        _ = try await model.saveWatchProviders([8, 337], region: "GB")
 
-        #expect(model.stored(.settingsServices)?.selected.map(\.id) == [8, 337])
-        #expect(model.stored(.settingsServices)?.region.code == "GB")
+        #expect(model.stored(.settingsServices(region: "GB"))?.selected.map(\.id) == [8, 337])
+        #expect(model.stored(.settingsServices(region: "GB"))?.region.code == "GB")
+    }
+
+    @Test func savingServicesNamesThePicksFromWhereThePhoneIs() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let updated = try Contract.data("app/profile-watch-providers/updated.json")
+        await h.server.answerAPI { _ in (200, [:], updated) }
+        let model = h.model()
+
+        _ = try await model.saveWatchProviders([9001], region: "de")
+
+        let request = try #require(await h.server.requests.last { $0.httpMethod == "PUT" })
+        #expect(request.url?.path() == "/api/app/me/watch-providers")
+        // The server names picks from the region the page listed them for
+        #expect(Self.query(request) == [URLQueryItem(name: "region", value: "DE")])
     }
 
     @Test func theCountsAndServicesAreTheMembersOwnScreens() {
         #expect(Screen<SettingsCounts>.settingsCounts.path == "/api/app/me/counts")
-        #expect(Screen<SettingsServices>.settingsServices.path == "/api/app/me/watch-providers")
+        let services = Screen<SettingsServices>.settingsServices(region: "nl")
+        #expect(services.path == "/api/app/me/watch-providers")
+        #expect(services.queryItems == [URLQueryItem(name: "region", value: "NL")])
+        #expect(services.key == "settings-services-NL")
     }
 
     // MARK: Helpers
+
+    private static func query(_ request: URLRequest) -> [URLQueryItem]? {
+        request.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false)?.queryItems }
+    }
 
     private func service(_ id: Int, _ name: String, _ connection: String? = nil) -> StreamingService {
         StreamingService(connection: connection, id: id, logo: "", name: name)

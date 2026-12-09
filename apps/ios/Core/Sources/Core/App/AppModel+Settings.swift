@@ -40,36 +40,42 @@ extension AppModel {
         return .saved
     }
 
-    /// The server's hint for a draft username (`GET /api/app/me/username-check`).
+    /// The server's hint for a draft username (`GET /api/app/me/username-check`),
+    /// sent with the saved one, as the web's form holds it: the server
+    /// checks by the session and words the hint, without reading the member.
     public func checkUsername(_ draft: String) async throws(LoadError) -> UsernameCheck {
-        try await sendProfileRequest(UsernameCheck.self) {
-            try await services.client.get("/api/app/me/username-check", query: ["username": draft])
+        let saved = me?.username ?? ""
+        return try await sendProfileRequest(UsernameCheck.self) {
+            try await services.client.get("/api/app/me/username-check", query: ["username": draft, "saved": saved])
         }
     }
 
     /// Saves the member's country (`PUT /api/app/me/region`) and keeps the
-    /// Streaming services page the server answers for it.
-    public func changeRegion(_ code: String) async throws(LoadError) -> SettingsServices {
+    /// Streaming services page the server answers for it, read from where
+    /// the phone is (`phoneRegion`), as the page is.
+    public func changeRegion(_ code: String, phoneRegion: String = Locale.appRegion) async throws(LoadError) -> SettingsServices {
         struct Payload: Encodable {
             let region: String
         }
+        let phone = Locale.regionCode(phoneRegion)
         var kept: APIResponse?
         let answer = try await sendProfileRequest(SettingsServices.self) {
-            let response = try await services.client.put("/api/app/me/region", json: Payload(region: code))
+            let response = try await services.client.put("/api/app/me/region", query: ["region": phone], json: Payload(region: code))
             kept = response
             return response
         }
-        if let kept { services.screens.save(kept, for: .settingsServices) }
+        if let kept { services.screens.save(kept, for: .settingsServices(region: phone)) }
         recordRegion(answer.region.code)
         return answer
     }
 
     /// After a services save, the page's list is the one the API kept.
-    func recordSavedServices(_ result: ProfileWatchProvidersResult) {
-        guard var page = services.screens.stored(.settingsServices),
+    func recordSavedServices(_ result: ProfileWatchProvidersResult, region: String) {
+        let screen = Screen<SettingsServices>.settingsServices(region: region)
+        guard var page = services.screens.stored(screen),
               let body = try? JSONEncoder().encode({ page.selected = result.services; return page }())
         else { return }
-        services.screens.save(APIResponse(status: 200, body: body, etag: nil), for: .settingsServices)
+        services.screens.save(APIResponse(status: 200, body: body, etag: nil), for: screen)
     }
 
     private func recordRegion(_ code: String) {

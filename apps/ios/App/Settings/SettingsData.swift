@@ -15,7 +15,7 @@ final class SettingsData {
 
     /// The answers kept in memory, for the first frame.
     func paint(_ model: AppModel) {
-        if services == nil { services = model.cached(.settingsServices) }
+        if services == nil { services = model.cached(.settingsServices()) }
         if counts == nil { counts = model.cached(.settingsCounts) }
     }
 
@@ -27,10 +27,10 @@ final class SettingsData {
     }
 
     func loadServices(_ model: AppModel) async {
-        if services == nil { services = await model.restore(.settingsServices) }
+        if services == nil { services = await model.restore(.settingsServices()) }
         servicesFailed = false
         do {
-            services = try await model.load(.settingsServices)
+            services = try await model.load(.settingsServices())
         } catch {
             servicesFailed = services == nil
         }

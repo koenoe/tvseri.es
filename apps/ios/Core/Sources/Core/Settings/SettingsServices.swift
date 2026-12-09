@@ -1,3 +1,5 @@
+import Foundation
+
 /// `GET /api/app/me/watch-providers` (and `PUT /api/app/me/region`'s
 /// answer): the member's region and its line, their services in order,
 /// the region's, and every country by name. Encodable so a write's answer
@@ -44,5 +46,11 @@ public struct SettingsServices: Codable, Sendable, Equatable {
 }
 
 extension Screen where Value == SettingsServices {
-    public static let settingsServices = Screen(key: "settings-services", path: "/api/app/me/watch-providers")
+    /// Settings' Streaming services (`GET /api/app/me/watch-providers`). Where
+    /// the phone is names the region when no country is saved, and words the
+    /// region line, so it keys the answer.
+    public static func settingsServices(region: String = Locale.appRegion) -> Screen<SettingsServices> {
+        let code = Locale.regionCode(region)
+        return Screen(key: "settings-services-\(code)", path: "/api/app/me/watch-providers", query: ["region": code])
+    }
 }

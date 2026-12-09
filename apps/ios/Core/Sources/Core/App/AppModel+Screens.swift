@@ -158,17 +158,24 @@ extension AppModel {
     }
 
     /// Saves the owner's streaming services (`PUT /api/app/me/watch-providers`).
-    public func saveWatchProviders(_ providerIds: [Int]) async throws(LoadError) -> ProfileWatchProvidersResult {
+    public func saveWatchProviders(
+        _ providerIds: [Int],
+        region: String = Locale.appRegion
+    ) async throws(LoadError) -> ProfileWatchProvidersResult {
         struct Payload: Encodable {
             let providerIds: [Int]
         }
+        // Where the phone is: with no saved country, the server names the
+        // picks from that region's list, the one the screens listed them from
+        let code = Locale.regionCode(region)
         let result = try await sendProfileRequest(ProfileWatchProvidersResult.self) {
             try await services.client.put(
                 "/api/app/me/watch-providers",
+                query: ["region": code],
                 json: Payload(providerIds: providerIds)
             )
         }
-        recordSavedServices(result)
+        recordSavedServices(result, region: code)
         return result
     }
 

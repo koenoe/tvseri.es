@@ -39,6 +39,31 @@ describe('GET /api/app/u/[username]/stats/[year]', () => {
     await expectContract('profile-stats', 'year', body);
   });
 
+  it('ranks the year’s shows by hours and words where each sits, as the web’s timeline does', async () => {
+    const body = await (
+      await GET(
+        appRequest('/u/lena/stats/2025', { viewer: null }),
+        paramsOf({ username: 'lena', year: '2025' }),
+      )
+    ).json();
+    const row = (title: string) =>
+      body.shows.items.find((item: { title: string }) => item.title === title);
+    // 0 = most hours: the Traitors (36h), Billions, Barry, The Pitt
+    expect(
+      ['The Traitors', 'Billions', 'Barry', 'The Pitt'].map(
+        (title) => row(title).rank,
+      ),
+    ).toEqual([0, 1, 2, 3]);
+    // weeks 0 to 6 of 2025 run from January into February
+    expect(row('The Traitors').months).toBe('Jan – Feb');
+    expect(row('Fargo').months).toBe('Feb – Mar');
+    expect(
+      body.shows.items
+        .map((item: { rank: number }) => item.rank)
+        .sort((a: number, b: number) => a - b),
+    ).toEqual([...Array(body.shows.items.length).keys()]);
+  });
+
   it('answers for the current year with shorter CDN cache', async () => {
     const res = await GET(
       appRequest('/u/lena/stats/2026', { viewer: null }),

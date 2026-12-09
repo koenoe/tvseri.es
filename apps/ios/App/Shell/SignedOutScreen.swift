@@ -14,7 +14,6 @@ struct SignedOutScreen: View {
     @Environment(\.leadingPane) private var leadingPane
     @Environment(\.searchKeyboardLocked) private var searchKeyboardLocked
     @State private var visibleHeight: CGFloat = 0
-    @State private var insets = EdgeInsets()
 
     var body: some View {
         let ground = Color(ink: scene.ground)
@@ -36,6 +35,7 @@ struct SignedOutScreen: View {
                         onKeepBrowsing: onKeepBrowsing
                     )
                     .frame(maxWidth: wordsWidth, alignment: .leading)
+                    .recordsSnapshotFrame("signed-out-words")
                 }
                 .padding(.horizontal, horizontalPadding)
                 .padding(.bottom, bottomPadding)
@@ -44,20 +44,17 @@ struct SignedOutScreen: View {
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
             .ignoresSafeArea(.keyboard)
-            .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                geometry.containerSize.height - geometry.contentInsets.top - geometry.contentInsets.bottom
-            } action: { _, height in
+            // The scroll view's own height is already the safe area's: its
+            // content insets came off it a second time and lifted the words
+            // a bar's height off the foot.
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                 guard !searchKeyboardLocked else { return }
                 visibleHeight = max(0, height)
             }
-
-            wordmarkOverlay
         }
         .ignoresSafeArea(.keyboard)
-        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { nextInsets in
-            guard !searchKeyboardLocked else { return }
-            insets = nextInsets
-        }
+        // Home's spot, level with the top-right controls.
+        .floatingWordmark()
         .overlay(alignment: .bottomTrailing) {
             // Open wide the credit sits bottom-trailing while staying mounted across poses.
             StillCredit(quote: scene.quote, credit: scene.credit, alignment: .trailing)
@@ -69,27 +66,6 @@ struct SignedOutScreen: View {
         }
     }
 
-    private var wordmarkOverlay: some View {
-        let logoHeight: CGFloat = pose == .wide ? 24 : 20
-        let topInset: CGFloat = if pose == .tall, insets.top >= 88 {
-            insets.top - 22 - logoHeight / 2
-        } else {
-            max(Spacing.s20, insets.top + Spacing.s16)
-        }
-        let leadingPad: CGFloat = pose == .wide ? 40 : Spacing.page
-
-        return Image("BrandWordmark")
-            .resizable()
-            .aspectRatio(contentMode: .fit)
-            .frame(height: logoHeight)
-            .foregroundStyle(.white)
-            .shadow(color: .black.opacity(0.35), radius: 8, y: 1)
-            .padding(.leading, leadingPad)
-            .padding(.top, topInset)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
-
     private func still(ground: Color) -> some View {
         let focal = CSSObjectPosition.parse(pose == .wide ? scene.position : scene.phonePosition)
         return FocalStillImage(
@@ -97,8 +73,9 @@ struct SignedOutScreen: View {
             isSeverance: scene.id == "severance",
             focalPoint: UnitPoint(x: focal.x, y: focal.y)
         )
-        .frame(height: pose == .wide ? nil : stillHeight)
-        .frame(maxWidth: .infinity, maxHeight: pose == .wide ? .infinity : nil)
+        // The whole screen in every pose (the web's `md:inset-0`), cropped
+        // round the pose's focal point; the foot scrim keeps the words legible.
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
         .overlay {
             LinearGradient(
@@ -127,14 +104,6 @@ struct SignedOutScreen: View {
         pose == .wide
             ? [.init(color: ground.opacity(0.92), location: 0), .init(color: ground.opacity(0), location: 0.44)]
             : [.init(color: ground, location: 0), .init(color: ground.opacity(0.9), location: 0.36), .init(color: ground.opacity(0), location: 0.74)]
-    }
-
-    private var stillHeight: CGFloat {
-        switch pose {
-        case .closed: 520
-        case .tall: 670
-        case .wide: 670
-        }
     }
 
     private var horizontalPadding: CGFloat {

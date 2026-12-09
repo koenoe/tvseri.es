@@ -107,7 +107,8 @@ extension WindowSuites {
 
             try await until { presenter.cardTarget == .first }
             #expect(presenter.cardTarget == .first)
-            try await Task.sleep(for: .milliseconds(600))
+            // A presentation UIKit had already begun is taken down again.
+            try await until { window.rootViewController?.presentedViewController == nil }
             #expect(window.rootViewController?.presentedViewController == nil)
             #expect(!presenter.isDismissing)
         }

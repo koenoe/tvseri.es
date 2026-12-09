@@ -859,7 +859,7 @@ struct HistoricalBugPropertyTests {
         #expect(splashText.contains("waitUpTo("), "LaunchSplashOverlay must use non-cancelling waitUpTo")
         #expect(!splashText.contains("raceWithTimeout("), "LaunchSplashOverlay must not cancel home/homeMe fetches on splash timeout")
 
-        let homeScreenText = try String(contentsOf: appRoot.appending(path: "Home/HomeScreen.swift"), encoding: .utf8)
+        let homeScreenText = try String(contentsOf: appRoot.appending(path: "Home/HomeScreen+Feed.swift"), encoding: .utf8)
         #expect(homeScreenText.contains("ThisWeekGhost("), "HomeScreen must render ThisWeekGhost while personal rows load")
     }
 
@@ -976,7 +976,7 @@ struct HistoricalBugPropertyTests {
         #expect(shellText.contains("guard !lockTabBarInsets else { return }"))
 
         for path in [
-            "Home/HomeScreen.swift",
+            "Home/HomeScreen+Feed.swift",
             "Profile/Shell/ProfileShellView.swift",
             "Discover/DiscoverRoot.swift",
             "You/YouScreen.swift",

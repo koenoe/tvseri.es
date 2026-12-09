@@ -362,4 +362,25 @@ struct SeriesStoreTests {
         _ = await press.value
         #expect(entry.drawn(episode, since: stamp).mark.isWatched)
     }
+
+    /// Skeletons draw placeholder series with ids of 0 and below
+    /// (`ProfilePlaceholders`): they never become series of the session.
+    @Test(arguments: [0, -990003])
+    func aPlaceholderIdIsNeverKeptReadOrWritten(id: Int) async throws {
+        let (store, backend) = try store()
+        let me = try Fixture.decode(SeriesMe.self, "app/series-me/partway.json")
+
+        _ = store.entry(id)
+        store.seed(id, me: me)
+        store.receive(id, me: me)
+        store.bulkSaved(.markEpisodes([.init(ref: e5, when: .now)]), seriesIds: [id])
+        store.start(id, mark(e5))
+        await backend.settle()
+
+        #expect(store.existing(id) == nil)
+        #expect(store.entry(id).me == nil)
+        #expect(store.isWatched(e5, of: id) == false)
+        #expect(store.placed.isEmpty)
+        #expect(backend.sent.isEmpty)
+    }
 }

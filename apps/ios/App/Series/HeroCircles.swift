@@ -13,6 +13,7 @@ import SwiftUI
 /// `ghostCircle`), never stateless buttons.
 struct HeroCircles: View {
     var seriesTitle: String = ""
+    /// `Series.hasAired`, as the hero reads it.
     var hasAired: Bool = true
     var me: SeriesMe? = nil
     var loading: Bool = false
@@ -37,7 +38,6 @@ struct HeroCircles: View {
         let glyphSize: CGFloat = pose == .closed ? 22 : 24
         let signedIn = model.phase == .signedIn
         let allWatched = signedIn && (me?.allWatched == true)
-        let aired = me.map { $0.airedCount > 0 } ?? hasAired
         let favourite = signedIn && (me?.lists.favourite == true)
         let watchlist = signedIn && (me?.lists.watchlist == true)
 
@@ -58,7 +58,7 @@ struct HeroCircles: View {
                         systemName: allWatched ? "eye.fill" : "eye",
                         glyphSize: glyphSize,
                         pressed: allWatched,
-                        disabled: isDisabled || !aired || wholeSeriesBusy
+                        disabled: isDisabled || !hasAired || wholeSeriesBusy
                     ) {
                         if !signedIn {
                             Task { await model.signIn(with: webAuthenticationSession) }
@@ -69,7 +69,7 @@ struct HeroCircles: View {
                     }
                     .sensoryFeedback(.success, trigger: watchTapTick)
                     .modifier(WholeSeriesEyeContextMenu(
-                        enabled: signedIn && aired && !isDisabled,
+                        enabled: signedIn && hasAired && !isDisabled,
                         onMarkUndated: onMarkWholeUndated,
                         onEditHistory: onEditHistory
                     ))

@@ -1,0 +1,166 @@
+@testable import Core
+import Foundation
+import Testing
+
+/// The Library pages' selections: the Calendar's month and day (the toolbar's
+/// ‹ › and Today, a picked day, the closed week strip) and History's Came from.
+@MainActor
+struct LibraryPagesSelectionTests {
+    /// The owner fixture: today is 2026-11-12, dated days in Nov, Dec and Jan.
+    private func calendarSession() throws -> ProfileSession {
+        let calendar = try JSONDecoder().decode(
+            ProfileCalendar.self,
+            from: Contract.data("app/profile-calendar/owner.json")
+        )
+        let session = ProfileSession(username: "alex", region: "GB")
+        session.applyCalendar(calendar)
+        return session
+    }
+
+    // MARK: - Calendar
+
+    @Test func theCalendarOpensOnTodayInTodaysMonth() throws {
+        let session = try calendarSession()
+        session.openCalendarDayIfNone()
+        #expect(session.selectedCalendarMonth == "2026-11")
+        #expect(session.selectedCalendarDay == "2026-11-12")
+    }
+
+    @Test func steppingAMonthOpensItsFirstDatedDay() throws {
+        let session = try calendarSession()
+        session.stepCalendarMonth(by: 1)
+        #expect(session.selectedCalendarMonth == "2026-12")
+        #expect(session.selectedCalendarDay == "2026-12-02")
+        session.stepCalendarMonth(by: 1)
+        #expect(session.selectedCalendarMonth == "2027-01")
+        #expect(session.selectedCalendarDay == "2027-01-10")
+    }
+
+    @Test func aMonthWithNothingDatedOpensNoDay() throws {
+        let session = try calendarSession()
+        session.showCalendarMonth("2027-03")
+        #expect(session.selectedCalendarMonth == "2027-03")
+        #expect(session.selectedCalendarDay == nil)
+    }
+
+    @Test func steppingBackIntoTodaysMonthOpensToday() throws {
+        let session = try calendarSession()
+        session.stepCalendarMonth(by: 2)
+        session.stepCalendarMonth(by: -2)
+        #expect(session.selectedCalendarMonth == "2026-11")
+        #expect(session.selectedCalendarDay == "2026-11-12")
+    }
+
+    @Test func theStepsStopAtTheWindowsEnds() throws {
+        let session = try calendarSession()
+        #expect(!session.canStepCalendarMonth(by: -1))
+        session.stepCalendarMonth(by: -1)
+        #expect(session.selectedCalendarMonth == "2026-11")
+        session.showCalendarMonth("2027-10")
+        #expect(!session.canStepCalendarMonth(by: 1))
+        session.stepCalendarMonth(by: 1)
+        #expect(session.selectedCalendarMonth == "2027-10")
+        #expect(session.canStepCalendarMonth(by: -1))
+    }
+
+    @Test func pickingADayMovesTheMonthToIt() throws {
+        let session = try calendarSession()
+        session.selectCalendarDay("2027-01-18")
+        #expect(session.selectedCalendarMonth == "2027-01")
+        #expect(session.selectedCalendarDay == "2027-01-18")
+    }
+
+    @Test func todayGoesBackToTodayFromAnyMonth() throws {
+        let session = try calendarSession()
+        session.selectCalendarDay("2027-01-18")
+        session.showCalendarToday()
+        #expect(session.selectedCalendarMonth == "2026-11")
+        #expect(session.selectedCalendarDay == "2026-11-12")
+    }
+
+    @Test func theWeekStripIsTheSelectedDaysMondayToSunday() {
+        // 2026-11-12 is a Thursday.
+        #expect(ProfileSession.calendarWeek(containing: "2026-11-12") == [
+            "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12",
+            "2026-11-13", "2026-11-14", "2026-11-15",
+        ])
+        // A week across a month and a year.
+        #expect(ProfileSession.calendarWeek(containing: "2027-01-01") == [
+            "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31",
+            "2027-01-01", "2027-01-02", "2027-01-03",
+        ])
+    }
+
+    // MARK: - History's Came from
+
+    @Test func cameFromOffersEverythingThenEachSourceWithItsCountButNeverCSV() throws {
+        let history = try JSONDecoder().decode(
+            ProfileHistory.self,
+            from: Contract.data("app/profile-history/owner.json")
+        )
+        let cameFrom = try #require(history.cameFrom)
+        let choices = cameFrom.choices
+        #expect(choices.map(\.source) == [nil, .netflixSync, .plex, .here])
+        #expect(choices.map(\.count) == [129, 39, 2, 12])
+        #expect(choices.first?.label == "Everything")
+        #expect(choices.filter(\.isActive).map(\.source) == [nil])
+    }
+
+    @Test func cameFromMarksThePickedSourceActive() throws {
+        var cameFrom = try #require(try JSONDecoder().decode(
+            ProfileHistory.self,
+            from: Contract.data("app/profile-history/owner.json")
+        ).cameFrom)
+        cameFrom.active = .plex
+        #expect(cameFrom.choices.filter(\.isActive).map(\.source) == [.plex])
+    }
+
+    // MARK: - History's Came from and Jump: what each pick reads
+
+    /// Answers every History read with the owner fixture.
+    private func historyHarness() async throws -> (Harness, AppModel) {
+        let h = Harness()
+        try await h.signIn()
+        let model = h.model()
+        let answer = try Contract.data("app/profile-history/owner.json")
+        await h.server.answerAPI { request in
+            guard request.url?.path() == "/api/app/u/alex/history" else { return (404, [:], Data()) }
+            return (200, [:], answer)
+        }
+        return (h, model)
+    }
+
+    private func lastHistoryQuery(_ h: Harness) async -> String? {
+        await h.server.requests.last { $0.url?.path() == "/api/app/u/alex/history" }?.url?.query()
+    }
+
+    @Test func pickingASourceReadsItsDiaryAndEverythingReadsAllAgain() async throws {
+        let (h, model) = try await historyHarness()
+        let session = ProfileSession(username: "alex", region: "GB")
+        await session.loadHistory(model: model)
+
+        await session.showHistory(from: .plex, model: model)
+        #expect(session.historyFrom == .plex)
+        #expect(await lastHistoryQuery(h)?.contains("from=plex") == true)
+
+        await session.showHistory(from: nil, model: model)
+        #expect(session.historyFrom == nil)
+        #expect(await lastHistoryQuery(h)?.contains("from=") == false)
+    }
+
+    @Test func jumpingReadsFromThatMonthAndKeepsTheSourcePicked() async throws {
+        let (h, model) = try await historyHarness()
+        let session = ProfileSession(username: "alex", region: "GB")
+        await session.showHistory(from: .netflixSync, model: model)
+
+        await session.jumpHistory(to: "2026-03", model: model)
+        #expect(session.historyMonth == "2026-03")
+        let jumped = try #require(await lastHistoryQuery(h))
+        #expect(jumped.contains("month=2026-03"))
+        #expect(jumped.contains("from=netflix-sync"))
+
+        await session.jumpHistory(to: nil, model: model)
+        #expect(session.historyMonth == nil)
+        #expect(await lastHistoryQuery(h)?.contains("month=") == false)
+    }
+}

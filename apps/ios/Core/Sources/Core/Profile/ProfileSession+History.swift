@@ -53,6 +53,24 @@ extension ProfileSession {
         }
     }
 
+    /// Came from: the diary of one source, or of everything (nil).
+    public func showHistory(from source: ProfileWatchSource?, model: AppModel) async {
+        if let source {
+            await loadHistory(model: model, from: source)
+        } else {
+            await loadHistory(model: model, clearSource: true)
+        }
+    }
+
+    /// Jump to month: the diary from that month back, or from the newest (nil).
+    public func jumpHistory(to month: String?, model: AppModel) async {
+        if let month {
+            await loadHistory(model: model, month: month)
+        } else {
+            await loadHistory(model: model, clearMonth: true)
+        }
+    }
+
     public func loadMoreHistory(model: AppModel) async {
         boundModel = model
         guard let current = history, let nextCursor = current.nextCursor, !loadingMoreHistory else { return }

@@ -79,6 +79,26 @@ public struct ProfileHistory: Sendable, Equatable {
         public var sources: [SourceRow]
         public var totalCount: Int
         public var unknownLine: String?
+
+        /// One line of the Came from pick: Everything, then each source.
+        public struct Choice: Sendable, Equatable, Identifiable {
+            /// Nil is Everything.
+            public var source: ProfileWatchSource?
+            public var label: String
+            public var count: Int
+            public var logo: String?
+            public var isActive: Bool
+            public var id: String { source?.rawValue ?? "everything" }
+        }
+
+        /// Everything, then each counted source. Never the CSV import: the
+        /// web's Came from hides it too, as the import keeps its own page.
+        public var choices: [Choice] {
+            let everything = Choice(source: nil, label: "Everything", count: totalCount, logo: nil, isActive: active == nil)
+            return [everything] + sources.filter { $0.id != .csv }.map { row in
+                Choice(source: row.id, label: row.label, count: row.count, logo: row.logo, isActive: active == row.id)
+            }
+        }
     }
 
     public struct FilterZero: Decodable, Sendable, Equatable {

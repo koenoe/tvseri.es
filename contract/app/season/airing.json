@@ -74,6 +74,7 @@
       "mark": "open",
       "record": null,
       "runtime": "33m",
+      "runtimeMinutes": 33,
       "seasonNumber": 5,
       "still": "https://assets.test/img/ep_s2e1.jpg",
       "title": "Episode 1"
@@ -87,6 +88,7 @@
       "mark": "open",
       "record": null,
       "runtime": "34m",
+      "runtimeMinutes": 34,
       "seasonNumber": 5,
       "still": "https://assets.test/img/ep_s2e2.jpg",
       "title": "Episode 2"
@@ -100,6 +102,7 @@
       "mark": "open",
       "record": null,
       "runtime": "32m",
+      "runtimeMinutes": 32,
       "seasonNumber": 5,
       "still": "https://assets.test/img/ep_s2e3.jpg",
       "title": "Episode 3"
@@ -113,6 +116,7 @@
       "mark": "unaired",
       "record": null,
       "runtime": "35m",
+      "runtimeMinutes": 35,
       "seasonNumber": 5,
       "still": "https://assets.test/img/ep_s2e4.jpg",
       "title": "Episode 4"
@@ -126,6 +130,7 @@
       "mark": "unaired",
       "record": null,
       "runtime": "33m",
+      "runtimeMinutes": 33,
       "seasonNumber": 5,
       "still": "https://assets.test/img/ep_s2e5.jpg",
       "title": "Episode 5"
@@ -139,6 +144,7 @@
       "mark": "unaired",
       "record": null,
       "runtime": "34m",
+      "runtimeMinutes": 34,
       "seasonNumber": 5,
       "still": "https://assets.test/img/ep_s2e6.jpg",
       "title": "Episode 6"
@@ -152,6 +158,7 @@
       "mark": "unaired",
       "record": null,
       "runtime": "33m",
+      "runtimeMinutes": 33,
       "seasonNumber": 5,
       "still": "https://assets.test/img/ep_s2e7.jpg",
       "title": "Episode 7"
@@ -165,6 +172,7 @@
       "mark": "unaired",
       "record": null,
       "runtime": "32m",
+      "runtimeMinutes": 32,
       "seasonNumber": 5,
       "still": "https://assets.test/img/ep_s2e8.jpg",
       "title": "Episode 8"
@@ -178,6 +186,7 @@
       "mark": "unaired",
       "record": null,
       "runtime": "34m",
+      "runtimeMinutes": 34,
       "seasonNumber": 5,
       "still": "https://assets.test/img/ep_s2e9.jpg",
       "title": "Episode 9"

@@ -88,6 +88,25 @@ struct ClosedBottomCardTests {
         #expect(abs(size.height - 300) < 0.5, "Expected capped height 300, got \(size.height)")
     }
 
+    /// While its content fits, a `CappedScroll` doesn't scroll, so a closed
+    /// card's swipe-down reaches its content (`cappedScrollFits`), but the
+    /// content's own scrollers (season tabs) keep scrolling. Past its cap it
+    /// scrolls, and the swipe-down leaves the content alone.
+    @Test(arguments: [(CGFloat(120), true), (CGFloat(900), false)])
+    func cappedScrollSaysWhenItFitsAndKeepsNestedScrollersOn(height: CGFloat, fits: Bool) async throws {
+        let seen = CappedScrollProbe.Seen()
+        let root = CappedScroll(maxHeight: 300) {
+            CappedScrollProbe(height: height, seen: seen)
+        }
+        let window = try SnapshotWindow.show(root, in: SnapshotWindow.closed)
+        defer { window.isHidden = true }
+        window.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(300))
+
+        #expect(seen.fits == fits)
+        #expect(seen.nestedScrollEnabled == true)
+    }
+
     @Test func watchHistoryOverlayAvoidsNestedNavigationController() {
         let model = DemoServices.model(.signedOut)
         let page = SeriesPage(id: DemoRecordedSeries.stickID, region: "US", model: model)
@@ -290,5 +309,27 @@ struct ClosedBottomCardTests {
     private func hasNavigationController(in controller: UIViewController) -> Bool {
         if controller is UINavigationController { return true }
         return controller.children.contains(where: hasNavigationController(in:))
+    }
+}
+
+/// Reports what a `CappedScroll`'s content reads from its environment.
+private struct CappedScrollProbe: View {
+    @MainActor
+    final class Seen {
+        var fits: Bool?
+        var nestedScrollEnabled: Bool?
+    }
+
+    let height: CGFloat
+    let seen: Seen
+
+    @Environment(\.cappedScrollFits) private var fits
+    @Environment(\.isScrollEnabled) private var scrollEnabled
+
+    var body: some View {
+        Color.clear
+            .frame(height: height)
+            .onChange(of: fits, initial: true) { _, value in seen.fits = value }
+            .onChange(of: scrollEnabled, initial: true) { _, value in seen.nestedScrollEnabled = value }
     }
 }

@@ -8,6 +8,8 @@ import SwiftUI
 struct CardGlass: View {
     let art: CardArt
     let size: CGSize
+    /// The pane's frame in the card.
+    let pane: CGRect
 
     @Environment(\.kitWide) private var kitWide
     @Environment(\.displayScale) private var displayScale
@@ -20,6 +22,7 @@ struct CardGlass: View {
             make: Self.make(art, size: size, kitWide: kitWide, address: address, displayScale: displayScale, blur: blur)
         )
         .frame(width: size.width, height: size.height)
+        .offset(x: -pane.minX, y: -pane.minY)
     }
 
     /// The bake's work: the card's decode (never a second one), then `bake`.
@@ -57,9 +60,21 @@ struct CardGlass: View {
         )
     }
 
-    /// `CardBackdrop` drawn and blurred like the live glass: the art, the
-    /// pick's mute, the shade, then 12 pt over the shade ink.
+    /// `CardBackdrop` blurred like the live glass: 12 pt over the shade ink.
     nonisolated static func bake(
+        _ art: CardArt,
+        picture: CGImage?,
+        size: CGSize,
+        kitWide: Bool,
+        blur: GlassBake.Blur
+    ) -> CGImage? {
+        guard let source = source(art, picture: picture, size: size, kitWide: kitWide, blur: blur) else { return nil }
+        return GlassBake.blurred(source, radius: WebGlass.blurRadius, over: WebGlass.cardShadeCGColor, blur: blur)
+    }
+
+    /// `CardBackdrop` drawn as the bake sees it: the art, the pick's mute,
+    /// then the shade.
+    nonisolated static func source(
         _ art: CardArt,
         picture: CGImage?,
         size: CGSize,
@@ -85,11 +100,10 @@ struct CardGlass: View {
         if art.muted, let muted = saturated(base, mutedSaturation, blur: blur) {
             base = muted
         }
-        guard let shaded = GlassBake.draw(size, scale: blur.scale, { context in
+        return GlassBake.draw(size, scale: blur.scale) { context in
             GlassDrawing.filling(context, base, in: rect)
             CardShade.draw(context, in: rect, kitWide: kitWide)
-        }) else { return nil }
-        return GlassBake.blurred(shaded, radius: WebGlass.blurRadius, over: WebGlass.cardShadeCGColor, blur: blur)
+        }
     }
 
     /// SwiftUI's `saturation(_:)`: the luminance-weighted colour matrix.

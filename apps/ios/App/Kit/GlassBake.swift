@@ -11,8 +11,11 @@ import UIKit
 /// picture, the recipe and the size in pixels, so a pose that comes back
 /// (folding shut, then open again) finds its bake waiting.
 nonisolated enum GlassBake {
-    /// How a bake matches SwiftUI's `blur(radius:)`, held to it by the
-    /// snapshot pairs (`GlassBakeSnapshotTests`).
+    /// How a bake matches SwiftUI's `blur(radius:)`, fitted and held to it
+    /// by the snapshot pairs (`GlassBakeSnapshotTests`): Core Image's sigma
+    /// equals the radius in points, blurring gamma-encoded sRGB as Core
+    /// Animation does (linear light comes out 7–10 levels off), with clear
+    /// edges (clamped or mirrored edges fit worse).
     nonisolated struct Blur: Hashable, Sendable {
         /// Core Image's sigma for one point of SwiftUI's radius.
         var sigmaPerPoint: CGFloat = 1
@@ -21,7 +24,6 @@ nonisolated enum GlassBake {
         /// points, so the screen's 3× would cost nine times the memory for
         /// the same look.
         var scale: CGFloat = 1
-
         nonisolated enum Space: Hashable, Sendable {
             /// Core Image's default: linear light.
             case linear

@@ -79,8 +79,7 @@ struct WebBackdropGlass<S: InsettableShape>: View {
     var body: some View {
         GeometryReader { proxy in
             let local = proxy.frame(in: .named(coordinateSpace))
-            CardGlass(art: art, size: cardSize)
-                .offset(x: -local.minX, y: -local.minY)
+            CardGlass(art: art, size: cardSize, pane: local)
         }
         .background(WebGlass.cardShadeInk)
         .overlay {

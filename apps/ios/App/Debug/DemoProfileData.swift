@@ -320,6 +320,7 @@ nonisolated enum DemoProfileData {
           "borrowedPicks": [],
           "items": [
             {
+              "facts": [{"highlight":false,"icon":"clock","kind":"runtime","text":"32m","wideOnly":false},{"highlight":true,"icon":"onAir","kind":"latest","text":"Latest episode","wideOnly":true}],
               "airDate": "2024-06-27",
               "airedCount": 10,
               "airedPercent": 100,
@@ -1429,12 +1430,13 @@ nonisolated enum DemoProfileData {
               "key": "2026-12-08",
               "rows": [
                 {
+                  "runtimeMinutes": 67,
                   "backdropColor": "#282818",
                   "bulk": false,
                   "countText": "2 episodes",
                   "episodes": [
-                    { "code": "S03E03", "episode": 3, "key": "3:3:1", "runtimeText": "32m", "season": 3, "source": { "id": "netflix-sync", "label": "Netflix sync", "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg", "name": "Netflix" }, "title": "Doors" },
-                    { "code": "S03E04", "episode": 4, "key": "3:4:2", "runtimeText": "35m", "season": 3, "source": { "id": "netflix-sync", "label": "Netflix sync", "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg", "name": "Netflix" }, "title": "Violet" }
+                    { "runtimeMinutes": 32, "code": "S03E03", "episode": 3, "key": "3:3:1", "runtimeText": "32m", "season": 3, "source": { "id": "netflix-sync", "label": "Netflix sync", "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg", "name": "Netflix" }, "title": "Doors" },
+                    { "runtimeMinutes": 35, "code": "S03E04", "episode": 4, "key": "3:4:2", "runtimeText": "35m", "season": 3, "source": { "id": "netflix-sync", "label": "Netflix sync", "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg", "name": "Netflix" }, "title": "Violet" }
                   ],
                   "episodeTitle": null,
                   "isNewToYou": false,
@@ -1450,15 +1452,16 @@ nonisolated enum DemoProfileData {
                   "title": "The Bear"
                 },
                 {
+                  "runtimeMinutes": 248,
                   "backdropColor": "#1c2223",
                   "bulk": true,
                   "countText": "5 episodes",
                   "episodes": [
-                    { "code": "S02E01", "episode": 1, "key": "2:1:1", "runtimeText": "49m", "season": 2, "source": null, "title": "Hello, Ms. Cobel" },
-                    { "code": "S02E02", "episode": 2, "key": "2:2:2", "runtimeText": "47m", "season": 2, "source": null, "title": "Goodbye, Mrs. Selvig" },
-                    { "code": "S02E03", "episode": 3, "key": "2:3:3", "runtimeText": "52m", "season": 2, "source": null, "title": "Who Is Alive?" },
-                    { "code": "S02E04", "episode": 4, "key": "2:4:4", "runtimeText": "54m", "season": 2, "source": null, "title": "Woe’s Hollow" },
-                    { "code": "S02E05", "episode": 5, "key": "2:5:5", "runtimeText": "46m", "season": 2, "source": null, "title": "Trojan’s Horse" }
+                    { "runtimeMinutes": 49, "code": "S02E01", "episode": 1, "key": "2:1:1", "runtimeText": "49m", "season": 2, "source": null, "title": "Hello, Ms. Cobel" },
+                    { "runtimeMinutes": 47, "code": "S02E02", "episode": 2, "key": "2:2:2", "runtimeText": "47m", "season": 2, "source": null, "title": "Goodbye, Mrs. Selvig" },
+                    { "runtimeMinutes": 52, "code": "S02E03", "episode": 3, "key": "2:3:3", "runtimeText": "52m", "season": 2, "source": null, "title": "Who Is Alive?" },
+                    { "runtimeMinutes": 54, "code": "S02E04", "episode": 4, "key": "2:4:4", "runtimeText": "54m", "season": 2, "source": null, "title": "Woe’s Hollow" },
+                    { "runtimeMinutes": 46, "code": "S02E05", "episode": 5, "key": "2:5:5", "runtimeText": "46m", "season": 2, "source": null, "title": "Trojan’s Horse" }
                   ],
                   "episodeTitle": null,
                   "isNewToYou": false,
@@ -1481,11 +1484,12 @@ nonisolated enum DemoProfileData {
               "key": "2026-12-06",
               "rows": [
                 {
+                  "runtimeMinutes": 72,
                   "backdropColor": "#1d2624",
                   "bulk": false,
                   "countText": null,
                   "episodes": [
-                    { "code": "S01E05", "episode": 5, "key": "1:5:1", "runtimeText": "1h 12m", "season": 1, "source": null, "title": "Vichnaya Pamyat" }
+                    { "runtimeMinutes": 72, "code": "S01E05", "episode": 5, "key": "1:5:1", "runtimeText": "1h 12m", "season": 1, "source": null, "title": "Vichnaya Pamyat" }
                   ],
                   "episodeTitle": "Vichnaya Pamyat",
                   "isNewToYou": false,
@@ -2013,6 +2017,8 @@ nonisolated enum DemoProfileData {
       "shows": {
         "items": [
           {
+            "months": "Jan – Nov",
+            "rank": 1,
             "activeWeeks": [0, 1, 4, 8, 12, 16, 20, 26, 30, 36, 40, 48],
             "backdropColor": "#1c2223",
             "episodeCount": 24,
@@ -2028,6 +2034,8 @@ nonisolated enum DemoProfileData {
             "totalMinutes": 1280
           },
           {
+            "months": "Feb – Nov",
+            "rank": 2,
             "activeWeeks": [6, 7, 10, 14, 24, 38, 42, 46, 48],
             "backdropColor": "#282818",
             "episodeCount": 18,
@@ -2043,6 +2051,8 @@ nonisolated enum DemoProfileData {
             "totalMinutes": 670
           },
           {
+            "months": "Feb – Mar",
+            "rank": 3,
             "activeWeeks": [8, 9, 10, 11],
             "backdropColor": "#1d2624",
             "episodeCount": 5,
@@ -2058,6 +2068,8 @@ nonisolated enum DemoProfileData {
             "totalMinutes": 331
           },
           {
+            "months": "Jun – Jul",
+            "rank": 0,
             "activeWeeks": [22, 23, 25, 26, 27, 29],
             "backdropColor": "#1c2223",
             "episodeCount": 26,

@@ -15,7 +15,7 @@ struct MetaItem: View {
         HStack(spacing: Spacing.iconGap) {
             if let glyph {
                 // Always 13 pt at the meta line's text style, even for glyphs
-                // whose natural asset is larger (e.g. `.tv16` for networks).
+                // whose natural asset is larger.
                 GlyphIcon(glyph: glyph, size: 13, textStyle: .footnote, weight: weight ?? .regular)
                     .accessibilityHidden(true)
             }

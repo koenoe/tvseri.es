@@ -39,13 +39,12 @@ struct LeadTile: View {
         }
     }
 
-    /// `LeadMeta`: tag + the first genre, calendar + the premiere words in
-    /// light pink, icon and all, as production draws them.
+    /// `LeadMeta`: the genres fact with its icon, calendar + the premiere
+    /// words in light pink, icon and all, as production draws them.
     private var facts: [MetaItem] {
         var items: [MetaItem] = []
-        let genre = tile.meta.map { $0.first { $0.kind == .genres }?.text } ?? tile.facts.first
-        if let genre, !genre.isEmpty {
-            items.append(MetaItem(text: genre, glyph: .tag13))
+        if let genre = tile.meta.first(where: { $0.kind == .genres }), !genre.text.isEmpty {
+            items.append(MetaItem(text: genre.text, glyph: genre.icon.glyph))
         }
         if !tile.label.isEmpty {
             // The whole item in light pink, icon too (MetaItem `tone="pink"`).

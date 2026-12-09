@@ -65,9 +65,14 @@ final class FakeSeriesBackend: SeriesStoreBackend {
 /// Contract fixtures, read and edited for a test.
 enum Fixture {
     static func decode<T: Decodable>(_ type: T.Type, _ path: String, edit: (inout [String: Any]) -> Void = { _ in }) throws -> T {
+        try JSONDecoder().decode(T.self, from: data(path, edit: edit))
+    }
+
+    /// A contract fixture's bytes, edited.
+    static func data(_ path: String, edit: (inout [String: Any]) -> Void = { _ in }) throws -> Data {
         var object = try JSONSerialization.jsonObject(with: Contract.data(path)) as? [String: Any] ?? [:]
         edit(&object)
-        return try JSONDecoder().decode(T.self, from: JSONSerialization.data(withJSONObject: object))
+        return try JSONSerialization.data(withJSONObject: object)
     }
 
     static func markResult(_ name: String, edit: (inout [String: Any]) -> Void = { _ in }) throws -> SeriesMarkResult {

@@ -2,22 +2,15 @@ import Artwork
 import Core
 import SwiftUI
 
-/// One fact in the hero's meta line, typed so the row chooses its icon and
-/// knows which item may shorten by whole genre names when space is tight.
+/// One fact in the hero's meta line: the icon the server names, and its
+/// kind, so the row knows which item may shorten by whole genre names when
+/// space is tight.
 struct HeroFact: Equatable, Sendable {
     let kind: Series.MetaFact.Kind
+    let icon: AppIcon
     let text: String
 
-    var glyph: Glyph? {
-        switch kind {
-        case .date: .calendar13
-        case .seasons: .season13
-        case .genres, .keyword: .tag13
-        case .network: .tv16
-        case .recommendation: .variantBurst13
-        case .unknown: nil
-        }
-    }
+    var glyph: Glyph? { icon.glyph }
 }
 
 /// The hero's meta row: facts on the leading edge, the age rating and
@@ -130,14 +123,7 @@ struct HeroMetaRow: View {
     }
 
     static func facts(for series: Series) -> [HeroFact] {
-        if let meta = series.meta {
-            return Array(meta.prefix(3).map { HeroFact(kind: $0.kind, text: $0.text) })
-        }
-        let kinds: [Series.MetaFact.Kind] = [.date, .seasons, .genres]
-        return Array(series.facts.prefix(3).enumerated().map { index, text in
-            let kind = index < kinds.count ? kinds[index] : .unknown
-            return HeroFact(kind: kind, text: text)
-        })
+        series.meta.prefix(3).map { HeroFact(kind: $0.kind, icon: $0.icon, text: $0.text) }
     }
 
     /// Ordered candidates from fullest to tightest: first shorten a trailing
@@ -156,7 +142,11 @@ struct HeroMetaRow: View {
             if parts.count > 1 {
                 for count in stride(from: parts.count - 1, through: 1, by: -1) {
                     var shortened = full
-                    shortened[lastIndex] = HeroFact(kind: .genres, text: parts.prefix(count).joined(separator: ", "))
+                    shortened[lastIndex] = HeroFact(
+                        kind: .genres,
+                        icon: full[lastIndex].icon,
+                        text: parts.prefix(count).joined(separator: ", ")
+                    )
                     result.append(shortened)
                 }
             }

@@ -376,7 +376,6 @@ public struct Season: Decodable, Sendable, Equatable {
         var doneTiles: [EpisodeTile] = []
         var openAiredCount = 0
         var openMinutes = 0
-        var hasRuntime = false
         var watchedCount = 0
         var skippedCount = 0
 
@@ -387,9 +386,8 @@ public struct Season: Decodable, Sendable, Equatable {
 
             guard var tile = tilesByNumber[seg.episodeNumber] else { continue }
             tile.mark = seg.mark
-            if seg.mark == .open || seg.mark == .next, let mins = Self.parseRuntimeMinutes(tile.runtime) {
-                openMinutes += mins
-                hasRuntime = true
+            if seg.mark == .open || seg.mark == .next {
+                openMinutes += tile.runtimeMinutes
             }
             if seg.episodeNumber == nextNumber {
                 nextFocus = Focus(description: tile.description, episode: tile, left: "")
@@ -402,7 +400,7 @@ public struct Season: Decodable, Sendable, Equatable {
 
         if var f = nextFocus {
             let countPart = openAiredCount > 1 ? "\(openAiredCount) left in \(name)" : "1 left in \(name)"
-            f.left = (hasRuntime && openMinutes > 0) ? "\(countPart) · \(DurationFormat.minutes(openMinutes))" : countPart
+            f.left = openMinutes > 0 ? "\(countPart) · \(DurationFormat.minutes(openMinutes))" : countPart
             focus = f
         } else {
             focus = nil
@@ -476,22 +474,6 @@ public struct Season: Decodable, Sendable, Equatable {
                 .month(.abbreviated)
                 .locale(Locale(identifier: "en_US_POSIX"))
         )
-    }
-
-    private static func parseRuntimeMinutes(_ runtime: String) -> Int? {
-        guard !runtime.isEmpty else { return nil }
-        var total = 0
-        var matched = false
-        for token in runtime.split(separator: " ") {
-            if token.hasSuffix("h"), let h = Int(token.dropLast()) {
-                total += h * 60
-                matched = true
-            } else if token.hasSuffix("m"), let m = Int(token.dropLast()) {
-                total += m
-                matched = true
-            }
-        }
-        return matched ? total : nil
     }
 }
 

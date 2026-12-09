@@ -16,6 +16,8 @@ enum Glyph: CaseIterable {
     case clock13
     /// `eye.svg` at 13 pt
     case eye13
+    /// `network.svg` at 13 pt
+    case network13
     /// `season.svg` at 13 pt
     case season13
     /// `skipped.svg` at 13 pt
@@ -211,6 +213,7 @@ enum Glyph: CaseIterable {
         case .calendar13: "glyph.calendar.13"
         case .clock13: "glyph.clock.13"
         case .eye13: "glyph.eye.13"
+        case .network13: "glyph.network.13"
         case .season13: "glyph.season.13"
         case .skipped13: "glyph.skipped.13"
         case .star13: "glyph.star.13"

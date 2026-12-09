@@ -282,7 +282,7 @@ enum LaunchSplashPrewarm {
     static func criticalItems(home: Home?, me: HomeMe?, pose: Pose, displayScale: CGFloat) -> [ArtworkWarmItem] {
         var items: [ArtworkWarmItem] = []
 
-        if let slide = home?.sections.first(where: { $0.kind == .spotlight })?.items.first {
+        if let slide = home?.sections(for: me).first(where: { $0.kind == .spotlight })?.items.first {
             appendSlideArtwork(slide, pose: pose, displayScale: displayScale, into: &items)
         }
 
@@ -298,7 +298,7 @@ enum LaunchSplashPrewarm {
     static func backgroundItems(home: Home?, me: HomeMe?, pose: Pose, displayScale: CGFloat) -> [ArtworkWarmItem] {
         var items: [ArtworkWarmItem] = []
 
-        if let slide1 = home?.sections.first(where: { $0.kind == .spotlight })?.items.dropFirst().first {
+        if let slide1 = home?.sections(for: me).first(where: { $0.kind == .spotlight })?.items.dropFirst().first {
             appendSlideArtwork(slide1, pose: pose, displayScale: displayScale, into: &items)
         }
 
@@ -308,7 +308,7 @@ enum LaunchSplashPrewarm {
             }
         }
 
-        if let topPicks = home?.sections.first(where: { $0.kind == .topPicks })?.items.prefix(6) {
+        if let topPicks = home?.sections(for: me).first(where: { $0.kind == .topPicks })?.items.prefix(6) {
             for tile in topPicks {
                 append(tile.poster, slot: .poster, pose: pose, displayScale: displayScale, into: &items)
             }

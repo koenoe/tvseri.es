@@ -4,7 +4,7 @@ import Synchronization
 
 /// Holds the signed-in viewer's personal Home overlay (`/api/app/home/me`),
 /// live optimistic watchlist toggles, watched IDs (for Watched poster badges),
-/// hidden IDs (for discovery filtering), personalised Spotlight lines, and the
+/// tracked IDs (the library hint), personalised Spotlight lines, and the
 /// persisted pre-paint `HomeSlotHint` so nothing shifts when `/home/me` lands.
 @MainActor
 @Observable
@@ -65,7 +65,7 @@ public final class HomeViewer {
     }
 
     /// Synchronously hydrates disk-cached `HomeMe` on launch when signed in so
-    /// discovery filtering, Watched badges, Watchlist pills, and Spotlight
+    /// the viewer's sections, Watched badges, Watchlist pills, and Spotlight
     /// lines are populated on frame 0 without shifting one frame later.
     public func hydrateCached(model: AppModel, region: String = Locale.appRegion) {
         guard model.phase == .signedIn, answer == nil else { return }
@@ -305,15 +305,29 @@ public final class HomeViewer {
         }
     }
 
-    /// A write's answer: a series now with an Up next that Continue watching
-    /// doesn't show (and has room to) needs the lane read again; every
-    /// other move is drawn from the store.
+    /// A write's answer: a series one of the viewer's planned rows draws
+    /// needs them read again, as the server leaves out what they finished,
+    /// watchlisted or started and refills the row; a series now with an Up
+    /// next that Continue watching doesn't show (and has room to) needs the
+    /// lane read again. Every other move is drawn from the store.
     func noteAnswer(_ answer: SeriesMarkResult, series id: Int, model: AppModel) {
+        if plannedRowsDraw(id) {
+            scheduleReloadAfterWrite(model: model)
+            return
+        }
         guard answer.placement?.series.upNext != nil, answer.placement?.series.stopped == false else { return }
         let lane = self.answer?.continueWatching
         let shown = lane?.items.contains { $0.seriesId == id } ?? false
         let hasRoom = lane.map { $0.items.count >= $0.count } ?? true
         if !shown, hasRoom { scheduleReloadAfterWrite(model: model) }
+    }
+
+    /// The rows the viewer's plan filters by their library.
+    private func plannedRowsDraw(_ id: Int) -> Bool {
+        let planned: Set<Home.Kind> = [.topPicks, .pickOne, .hiddenGems]
+        return answer?.sections?.contains { section in
+            planned.contains(section.kind) && section.items.contains { $0.id == id }
+        } ?? false
     }
 
     /// The reload a settled write scheduled, finished (tests).

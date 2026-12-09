@@ -54,36 +54,47 @@ public enum MarkWhen: Sendable, Hashable, Encodable {
     }
 }
 
-/// A watch record as it was, for Undo (`RestoreWhenSchema`): the server writes
-/// it back with its own date and where it came from, never as new watching.
-/// The app's answers carry no import id or provider, so those can't return.
-public struct RestoreWhen: Sendable, Hashable, Encodable {
-    /// The server's cap on a stored runtime (`MAX_EPISODE_RUNTIME`).
-    static let maxRuntime = 1440
-
+/// A watch record as it was, for Undo (`RestoreWhenSchema`). The server builds
+/// it from the full record (`restoreOf`) and the app posts it back untouched:
+/// the import id, sync tag and provider never reach the app any other way.
+public struct RestoreWhen: Sendable, Hashable, Codable {
     public var watchedAt: Int64
     public var dateUnknown: Bool
-    /// The `WatchSource` wire value ("netflix-sync", "plex", "csv"); nil when
-    /// marked here or unnamed.
+    /// The `WatchSource` wire value ("netflix-sync", "plex", "here").
     public var source: String?
-    /// The record's minutes, so an episode TMDB no longer lists comes back with them.
     public var runtime: Int?
+    public var provider: String?
+    /// An import's id or a sync's tag: the restored mark rejoins it.
+    public var importId: String?
 
-    public init(watchedAt: Int64, dateUnknown: Bool = false, source: String? = nil, runtime: Int? = nil) {
+    public init(
+        watchedAt: Int64,
+        dateUnknown: Bool = false,
+        source: String? = nil,
+        runtime: Int? = nil,
+        provider: String? = nil,
+        importId: String? = nil
+    ) {
         self.watchedAt = watchedAt
         self.dateUnknown = dateUnknown
         self.source = source
         self.runtime = runtime
-    }
-
-    /// The provider the server keeps on a restore (it stores none it doesn't
-    /// know). Only Plex's is certain from the answer: its source names it.
-    var provider: String? {
-        source == "plex" ? "Plex" : nil
+        self.provider = provider
+        self.importId = importId
     }
 
     private enum CodingKeys: String, CodingKey {
-        case dateUnknown, kind, provider, runtime, source, watchedAt
+        case dateUnknown, importId, kind, provider, runtime, source, watchedAt
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        watchedAt = try c.decode(Int64.self, forKey: .watchedAt)
+        dateUnknown = try c.decodeIfPresent(Bool.self, forKey: .dateUnknown) ?? false
+        source = try c.decodeIfPresent(String.self, forKey: .source)
+        runtime = try c.decodeIfPresent(Int.self, forKey: .runtime)
+        provider = try c.decodeIfPresent(String.self, forKey: .provider)
+        importId = try c.decodeIfPresent(String.self, forKey: .importId)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -92,9 +103,10 @@ public struct RestoreWhen: Sendable, Hashable, Encodable {
         try c.encode(watchedAt, forKey: .watchedAt)
         // `dateUnknown` is `literal(true)` on the server: never send false.
         if dateUnknown { try c.encode(true, forKey: .dateUnknown) }
-        if let source { try c.encode(source, forKey: .source) }
-        if let provider { try c.encode(provider, forKey: .provider) }
-        if let runtime, runtime > 0 { try c.encode(min(runtime, Self.maxRuntime), forKey: .runtime) }
+        try c.encodeIfPresent(source, forKey: .source)
+        try c.encodeIfPresent(runtime, forKey: .runtime)
+        try c.encodeIfPresent(provider, forKey: .provider)
+        try c.encodeIfPresent(importId, forKey: .importId)
     }
 }
 

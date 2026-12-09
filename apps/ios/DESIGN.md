@@ -8,12 +8,12 @@ Dark only. iPhone only, Duo first: closed 466 × 678, open tall 669 × 951, open
 
 ## Type
 
-From Guide · Typography. Inter (variable, opsz + wght) for everything we write, Plus Jakarta Sans 800 for `display` only, bundled. System chrome (tab bar, navigation bars and titles, toolbar items, menus, alerts, confirmation dialogs, pickers, segmented controls, List section headers and footers) stays SF: never restyle a native component with Inter. One table, no other sizes; every token scales with Dynamic Type through `Font.custom(_:size:relativeTo:)` (`kitFont(_:)`), with the web's own step at 768: closed (466) and tall (669) take the phone sizes, open wide (951) the larger ones.
+From Guide · Typography. Inter (variable, opsz + wght) for everything we write, Plus Jakarta Sans 800 for `display` only, bundled. System chrome (tab bar, navigation bars and titles, toolbar items, menus, alerts, confirmation dialogs, pickers, segmented controls, List section headers and footers) stays SF: never restyle a native component with Inter. One table; a place overrides size, line or tracking only where the web sets an arbitrary value, through `kitFont(_:size:lineHeight:tracking:)`, named in its component row. Every token scales with Dynamic Type through `Font.custom(_:size:relativeTo:)` (`kitFont(_:)`), with the web's own step at 768: closed (466) and tall (669) take the phone sizes, open wide (951) the larger ones.
 
 | Token | Face | Closed · tall | Open wide | Tracking | relativeTo | Used for |
 | --- | --- | --- | --- | --- | --- | --- |
 | `display` | Jakarta 800 | 40/48 | 56/64 | −0.03em | `.largeTitle` | Page names; the hero or Spotlight title where title art is missing (1 line closed and tall, 2 open wide) |
-| `title1` | Inter 600 | 24/32 | 32/40 | — | `.title2` | In-page headlines: Today's feature, Get started, a sheet's hero line |
+| `title1` | Inter 600 | 24/32 | 32/40 | — | `.title2` | In-page headlines: Today's feature, Get started, a sheet's hero line; the episode title below 896 (open wide it's 48 bold, −0.03em: the Episode row) |
 | `title2` | Inter 600 | 20/28 | 24/32 | — | `.title3` | Section titles; the premiere stub count |
 | `title3` | Inter 600 | 18/24 | 18/24 | — | `.headline` | Card titles: Up next card, ticket title, Pick result; the season menu's label |
 | `body` | Inter 400 | 16/28 | 16/28 | — | `.callout` | Long copy, sheet rows; Spotlight hook (1 line) |
@@ -42,11 +42,9 @@ From Guide · Typography. Inter (variable, opsz + wght) for everything we write,
 | Numbers that stack (counts, dates, codes, %) | any token + `.monospacedDigit()` (Inter `tnum`) | tabular digits, so a rolling count doesn't jitter |
 | Sheet List rows | `body` (title) + `meta` white/60 (subtitle) | native rows; headers and footers stay system |
 
-**Panels open wide, for now sheets (P0, 6 Dec):** an `.inspector(isPresented:)` on the series page (a page pushed with the zoom) broke the stack whenever the page presented a sheet, even closed where the inspector never shows: Read more popped the page and left Home taking no taps. Proven on the runner (ReadMoreTests: red with the inspector, green with it removed, unchanged with the other suspect fixed). The inspector comes back hosted outside the zoom-pushed page (the tab's root), behind ReadMoreTests.
-
 - Line height: the web's, per token. Single lines sit in a frame of that height; wrapped text gets `.lineSpacing(lineHeight − font.lineHeight)` from one kit modifier.
-- Tracking only where the web sets it (display, overline, numeralXL); Inter's opsz axis does the rest.
-- Weights: 400, 500 (labels), 600 (titles), 700 (numerals); Jakarta 800 for display only. Never light. Minimum size 11 pt (overline).
+- Tracking only where the web sets it (display, overline, numeralXL, the episode title open wide); Inter's opsz axis does the rest.
+- Weights: 400, 500 (labels), 600 (titles), 700 (numerals, the episode title open wide); Jakarta 800 for display only. Never light. Minimum size 11 pt (overline).
 - Icons beside text are sized to the text: 13–14 pt in meta, 16 in labels, 20–24 in circles, weight matched.
 - Bold Text (`legibilityWeight == .bold`): every Inter weight steps up, 400→600, 500→600, 600→700, 700→800; Jakarta stays 800.
 - Increase Contrast (`colorSchemeContrast == .increased`): white/60 text becomes white/80, white/80 becomes white.
@@ -348,7 +346,7 @@ From Guide · Chrome.
 - Sheet toolbar buttons: each its own 44 pt glass circle, 8 pt apart, a separate `ToolbarItem` with `.sharedBackgroundVisibility(.hidden)`; never one shared capsule (not ⋯ with ×, not ‹ with ›).
 - Toolbar items use semantic placements (`.cancellationAction`, `.confirmationAction`, `.primaryAction`), each a `Label` with title and icon so the Duo's vertical bar and overflow menu can use either; priorities with `visibilityPriority`.
 - Sheet content: `List` / `Form` `.insetGrouped`, native rows, headers, footers and swipe actions; the Remote is the one exception.
-- Inspector: open wide, series panels that stay open while the page works (Cast, Synopsis): full height to the display edge, starting right of the fold, the side bar floating over its trailing strip, the `panel` surface; compact, they become sheets.
+- Inspector: open wide, series panels that stay open while the page works (Cast, Synopsis): full height to the display edge, starting right of the fold, the side bar floating over its trailing strip, the `panel` surface; closed: bottom cards; held tall: sheets.
 - One overlay at a time; a confirm over a sheet is the one exception. Edit watch history from the Remote closes the Remote first.
 - The bars, status cluster and sheet chrome on the boards are stand-ins: none of their sizes is hard-coded.
 
@@ -373,7 +371,7 @@ From Guide · Chrome.
 
 ## Motion
 
-- **Cold launch & splash:** `UILaunchScreen` draws solid `Ground` (`#1c2223`, never black) from frame 0. On cold process start only, `LaunchSplashOverlay` ("Simple Fade", matching `tvseries-ios-splash-explorations.html`) draws centred pure-hue elliptical cyan `(28%, 34%)` and pink `(74%, 70%)` washes that stagger-bloom and breathe back down (`0 → 1 → 0`) while the `42/45/50 pt` white `BrandWordmark` scales in (`0.97 → 1.0` over `280 ms`) and Home prewarms above-the-fold Spotlight and Continue Watching artwork into memory (`660 ms` min beat, `920 ms` ceiling), then fades straight out (`220 ms`; `150 ms` under Reduce Motion) into Home. Never re-triggers on warm resumes.
+- **Cold launch & splash:** `UILaunchScreen` draws solid `Ground` (`#1c2223`, never black) from frame 0. On cold process start only, `LaunchSplashOverlay` ("Simple Fade", matching `tvseries-ios-splash-explorations.html`) draws centred pure-hue elliptical cyan `(28%, 34%)` and pink `(74%, 70%)` washes that stagger-bloom part-way (the fade carries them out) while the `42/45/50 pt` white `BrandWordmark` scales in (`0.97 → 1.0` over `280 ms`) and Home prewarms above-the-fold Spotlight and Continue Watching artwork into memory (`660 ms` min beat, `920 ms` ceiling), then fades straight out (`220 ms`; `150 ms` under Reduce Motion) into Home. Never re-triggers on warm resumes.
 - System springs, sheet physics and press states everywhere; calm by default. No custom entrance animations inside overlays.
 - **Zoom push & Spotlight push:** tiles, posters, cards and open buttons zoom into the series page (`seriesZoomSource(_:)` → `.matchedTransitionSource(id:in:)` + `.navigationTransition(.zoom(sourceID:in:))`) and shrink back into the same source; full-bleed Spotlight slides use the standard native push/pop (`SeriesRoute.zoom = false`, owner 7 Dec). The Spotlight holds its slide (no auto-advance) from tap until Home shows again. `NavigationPopLock` temporarily disables `UINavigationController`'s interactive pop / content-pop / zoom-dismiss gestures while any in-page overlay (`SeriesInspector` / `ClosedBottomCard`) is open so scrolling inside an overlay never pops the series screen.
 - **Ground:** the series page's ground is the opening tile's API colour from the zoom's first frame (`SeriesRoute.color`), then the series' own; the hero's words and controls fade in over it (placeholder → page, 0.3 s ease-out). Push and pop crossfade one ground into the other; nothing flashes the app's ground in between.

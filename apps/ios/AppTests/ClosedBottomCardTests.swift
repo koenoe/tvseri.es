@@ -34,6 +34,37 @@ struct ClosedBottomCardTests {
         #expect(abs(size.height - 300) < 0.5, "Expected capped height 300, got \(size.height)")
     }
 
+    /// The closed card's height is its content's, capped at the card's
+    /// `maxHeight`: the Remote and a long synopsis, below and above the cap.
+    @Test(arguments: [false, true])
+    func closedCardIsItsContentHeightCappedAtMaxHeight(synopsis: Bool) {
+        let model = DemoServices.model(.signedOut)
+        let content = VStack(spacing: 0) {
+            Color.clear.frame(height: 48)
+            if synopsis {
+                Text(String(repeating: "A synopsis long enough to run past the card's cap. ", count: 40))
+                    .kitFont(.synopsis)
+                    .padding(20)
+            } else {
+                RemoteKeys()
+                    .padding(.horizontal, Spacing.s16)
+                    .padding(.bottom, Spacing.s16)
+                    .environment(\.remoteDensity, .compactSheet)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .environment(model)
+        let width: CGFloat = 450
+        let natural = UIHostingController(rootView: content)
+            .sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
+
+        for maxHeight in [natural + 200, natural / 2] {
+            let card = CappedHeightLayout(maxHeight: maxHeight) { content }
+            let size = UIHostingController(rootView: card).sizeThatFits(in: CGSize(width: width, height: 678))
+            #expect(abs(size.height - min(natural, maxHeight)) < 0.5, "cap \(maxHeight): \(size.height), content \(natural)")
+        }
+    }
+
     @Test func remoteCardHugsKeysInsteadOfFillingScreen() {
         let model = DemoServices.model(.signedOut)
         let card = CappedHeightLayout(maxHeight: 620) {

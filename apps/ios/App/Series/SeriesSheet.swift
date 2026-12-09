@@ -12,7 +12,7 @@ enum SeriesSheet: Hashable, Identifiable {
     case remote
     /// Your circle on this series, from the Circle row.
     case circle
-    /// The watch history editor: a `.sheet` closed and held tall, a full modal in the page open wide (`isFullModal`).
+    /// The watch history editor: a `ClosedBottomCard` closed, a `.sheet` held tall, a full modal in the page open wide (`isFullModal`).
     case history(season: Int?)
     /// "I'm up to…" bulk-up-to sheet from the Seen-before card.
     case upTo

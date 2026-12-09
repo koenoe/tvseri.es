@@ -9,9 +9,11 @@ extension WindowSuites {
     /// for: the presented view's height (its model frame, the height UIKit
     /// is animating to) must take one value, so the sheet rises once from
     /// the bottom edge to its final height and never re-targets on the way
-    /// (the synopsis sheet did: .medium until its text measured itself). The
-    /// samples go to `sheet-entrance-<sheet>-<series>-<pose>.json`, the open
-    /// sheet to `sheet-<sheet>-<series>-<pose>.png`. Needs `SNAPSHOT_DIR`.
+    /// (the synopsis sheet did: .medium until its text measured itself). Only
+    /// held tall is a UIKit presentation: closed these are bottom cards (their
+    /// height: `ClosedBottomCardTests`), open wide panels. The samples go to
+    /// `sheet-entrance-<sheet>-<series>-tall.json`, the open sheet to
+    /// `sheet-<sheet>-<series>-tall.png`. Needs `SNAPSHOT_DIR`.
     @MainActor
     struct SheetEntranceTests {
         private nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
@@ -46,7 +48,7 @@ extension WindowSuites {
             let root = Color.black.sheet(isPresented: .constant(true)) {
                 SynopsisSheet(series: series, column: nil) {}
             }
-            let window = try SnapshotWindow.show(root, in: SnapshotWindow.closed)
+            let window = try SnapshotWindow.show(root, in: SnapshotWindow.tall)
             defer { window.isHidden = true }
             let samples = try await Self.sample(window, for: .seconds(3))
             try JSONEncoder().encode(samples).write(to: folder.appending(path: "sheet-entrance-synopsis-unmeasured.json"))
@@ -59,12 +61,9 @@ extension WindowSuites {
                 ("nocturne", DemoRecordedSeries.nocturneID, DemoRecordedSeries.nocturne),
                 ("southpark", DemoRecordedSeries.southParkID, DemoRecordedSeries.southPark),
             ]
-            // Open wide the Remote is the bar's popover, which a snapshot
-            // window can't anchor.
-            let poses = sheet == .remote ? [SnapshotWindow.closed, SnapshotWindow.tall] : SnapshotWindow.all
             for series in cases {
                 await SnapshotArtwork.recorded(series.answer)
-                for pose in poses {
+                for pose in [SnapshotWindow.tall] {
                     let root = NavigationStack {
                         SeriesScreen(id: series.id).toolbarVisibility(.hidden, for: .navigationBar)
                     }

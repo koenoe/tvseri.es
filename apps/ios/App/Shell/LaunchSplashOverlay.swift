@@ -5,8 +5,8 @@ import SwiftUI
 
 /// Cold-launch splash overlay ("Simple Fade", `tvseries-ios-splash-explorations.html`;
 /// DESIGN.md, Cold launch & splash): solid `Ground` (`#1c2223`), staggered
-/// elliptical cyan `(28%, 34%)` and pink `(74%, 70%)` washes blooming and
-/// breathing back down (`0 → 1 → 0`), and the centred `BrandWordmark` scaling
+/// elliptical cyan `(28%, 34%)` and pink `(74%, 70%)` washes blooming
+/// part-way (the fade carries them out), and the centred `BrandWordmark` scaling
 /// in (`0.97 → 1.0` over `280 ms`) while Home prewarms above-the-fold artwork
 /// into Kingfisher's memory cache (`660 ms` min beat, `920 ms` ceiling), then
 /// fading straight out (`220 ms`; `150 ms` under Reduce Motion) into Home.

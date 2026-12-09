@@ -588,16 +588,11 @@ struct HistoricalBugPropertyTests {
         }
     }
 
-    @Test func splashOverlayGradientPulsesStayCalmAndSlow() throws {
-        let file = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .appending(path: "App/Shell/LaunchSplashOverlay.swift")
-        let text = try String(contentsOf: file, encoding: .utf8)
-        #expect(text.contains("duration: 0.90"))
-        #expect(text.contains("duration: 1.15"))
-        #expect(!text.contains("duration: 0.24"))
-        #expect(!text.contains("duration: 0.30"))
+    /// The splash's beat and ceiling (DESIGN.md, Cold launch & splash): the
+    /// washes bloom part-way inside them and the fade carries them out.
+    @Test func splashHoldsItsBeatAndItsCeiling() {
+        #expect(LaunchSplashOverlay.minBeat == .milliseconds(660))
+        #expect(LaunchSplashOverlay.ceiling == .milliseconds(920))
     }
 
     @Test func calendarAndSearchAvoidFrameDropAntiPatterns() throws {

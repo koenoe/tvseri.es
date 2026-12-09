@@ -1,0 +1,96 @@
+import Foundation
+
+/// Lightweight pre-paint layout hint persisted in `UserDefaults` (matching web's
+/// `data-home-slot` / `data-home-week` cookies) so Home and Series Hero reserve
+/// the exact personal slot heights on frame 0 before `/api/app/home/me` returns.
+public struct HomeSlotHint: Codable, Equatable, Sendable {
+    public enum TopSlot: String, Codable, Sendable {
+        case none
+        case continueWatching
+        case getStarted
+    }
+
+    public var topSlot: TopSlot
+    public var thisWeekCount: Int
+    public var hasBecauseYouWatched: Bool
+    public var hasMoreGenre: Bool
+    public var hasIfYouLiked: Bool
+    /// Series IDs in the member's library (watched / watching / watchlist / stopped)
+    /// used as a pre-paint hint on `SeriesHero` so tracked shows never flash `SeenBeforePrompt`.
+    public var trackedIds: [Int]
+    /// Whether this viewer's library hint has been populated at least once (`data-show-prompt="unknown"` on web).
+    public var hasLibrary: Bool
+    /// Series IDs where the signed-in member already answered or has `askFirstTracking == false`.
+    public var promptAnsweredIds: [Int]
+    /// Series IDs where the Seen-before prompt is already satisfied (`watched ∪ inProgress ∪ started ∪ promptAnswered`).
+    public var promptSuppressedIds: [Int]
+    /// True only once `/home/me` has supplied `startedIds` (never from a failed `/home/me`).
+    public var hasPromptLibrary: Bool
+
+    public static let defaultsKey = "tvseries.homeSlotHint.v1"
+
+    public init(
+        topSlot: TopSlot = .none,
+        thisWeekCount: Int = 0,
+        hasBecauseYouWatched: Bool = false,
+        hasMoreGenre: Bool = false,
+        hasIfYouLiked: Bool = false,
+        trackedIds: [Int] = [],
+        hasLibrary: Bool = false,
+        promptAnsweredIds: [Int] = [],
+        promptSuppressedIds: [Int] = [],
+        hasPromptLibrary: Bool = false
+    ) {
+        self.topSlot = topSlot
+        self.thisWeekCount = thisWeekCount
+        self.hasBecauseYouWatched = hasBecauseYouWatched
+        self.hasMoreGenre = hasMoreGenre
+        self.hasIfYouLiked = hasIfYouLiked
+        self.trackedIds = trackedIds
+        self.hasLibrary = hasLibrary
+        self.promptAnsweredIds = promptAnsweredIds
+        self.promptSuppressedIds = promptSuppressedIds
+        self.hasPromptLibrary = hasPromptLibrary
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case topSlot, thisWeekCount, hasBecauseYouWatched, hasMoreGenre, hasIfYouLiked
+        case trackedIds, hasLibrary, promptAnsweredIds, promptSuppressedIds, hasPromptLibrary
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        topSlot = try c.decode(TopSlot.self, forKey: .topSlot)
+        thisWeekCount = try c.decode(Int.self, forKey: .thisWeekCount)
+        hasBecauseYouWatched = try c.decode(Bool.self, forKey: .hasBecauseYouWatched)
+        hasMoreGenre = try c.decode(Bool.self, forKey: .hasMoreGenre)
+        hasIfYouLiked = try c.decode(Bool.self, forKey: .hasIfYouLiked)
+        trackedIds = try c.decode([Int].self, forKey: .trackedIds)
+        hasLibrary = try c.decodeIfPresent(Bool.self, forKey: .hasLibrary) ?? !trackedIds.isEmpty
+        promptAnsweredIds = try c.decodeIfPresent([Int].self, forKey: .promptAnsweredIds) ?? []
+        promptSuppressedIds = try c.decodeIfPresent([Int].self, forKey: .promptSuppressedIds) ?? []
+        hasPromptLibrary = try c.decodeIfPresent(Bool.self, forKey: .hasPromptLibrary) ?? false
+    }
+
+    public static func load(from defaults: UserDefaults = .standard) -> HomeSlotHint {
+        guard let data = defaults.data(forKey: defaultsKey),
+              let decoded = try? JSONDecoder().decode(HomeSlotHint.self, from: data) else {
+            return HomeSlotHint()
+        }
+        return decoded
+    }
+
+    public func save(to defaults: UserDefaults = .standard) {
+        if let data = try? JSONEncoder().encode(self) {
+            defaults.set(data, forKey: Self.defaultsKey)
+        }
+    }
+
+    public static func clear(from defaults: UserDefaults = .standard) {
+        defaults.removeObject(forKey: defaultsKey)
+    }
+
+    public var hasTopPersonal: Bool {
+        topSlot != .none || thisWeekCount > 0
+    }
+}

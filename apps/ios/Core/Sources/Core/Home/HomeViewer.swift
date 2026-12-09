@@ -2,101 +2,6 @@ import Foundation
 import Observation
 import Synchronization
 
-/// Lightweight pre-paint layout hint persisted in `UserDefaults` (matching web's
-/// `data-home-slot` / `data-home-week` cookies) so Home and Series Hero reserve
-/// the exact personal slot heights on frame 0 before `/api/app/home/me` returns.
-public struct HomeSlotHint: Codable, Equatable, Sendable {
-    public enum TopSlot: String, Codable, Sendable {
-        case none
-        case continueWatching
-        case getStarted
-    }
-
-    public var topSlot: TopSlot
-    public var thisWeekCount: Int
-    public var hasBecauseYouWatched: Bool
-    public var hasMoreGenre: Bool
-    public var hasIfYouLiked: Bool
-    /// Series IDs in the member's library (watched / watching / watchlist / stopped)
-    /// used as a pre-paint hint on `SeriesHero` so tracked shows never flash `SeenBeforePrompt`.
-    public var trackedIds: [Int]
-    /// Whether this viewer's library hint has been populated at least once (`data-show-prompt="unknown"` on web).
-    public var hasLibrary: Bool
-    /// Series IDs where the signed-in member already answered or has `askFirstTracking == false`.
-    public var promptAnsweredIds: [Int]
-    /// Series IDs where the Seen-before prompt is already satisfied (`watched ∪ inProgress ∪ started ∪ promptAnswered`).
-    public var promptSuppressedIds: [Int]
-    /// True only once `/home/me` has supplied `startedIds` (never from a failed `/home/me`).
-    public var hasPromptLibrary: Bool
-
-    public static let defaultsKey = "tvseries.homeSlotHint.v1"
-
-    public init(
-        topSlot: TopSlot = .none,
-        thisWeekCount: Int = 0,
-        hasBecauseYouWatched: Bool = false,
-        hasMoreGenre: Bool = false,
-        hasIfYouLiked: Bool = false,
-        trackedIds: [Int] = [],
-        hasLibrary: Bool = false,
-        promptAnsweredIds: [Int] = [],
-        promptSuppressedIds: [Int] = [],
-        hasPromptLibrary: Bool = false
-    ) {
-        self.topSlot = topSlot
-        self.thisWeekCount = thisWeekCount
-        self.hasBecauseYouWatched = hasBecauseYouWatched
-        self.hasMoreGenre = hasMoreGenre
-        self.hasIfYouLiked = hasIfYouLiked
-        self.trackedIds = trackedIds
-        self.hasLibrary = hasLibrary
-        self.promptAnsweredIds = promptAnsweredIds
-        self.promptSuppressedIds = promptSuppressedIds
-        self.hasPromptLibrary = hasPromptLibrary
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case topSlot, thisWeekCount, hasBecauseYouWatched, hasMoreGenre, hasIfYouLiked
-        case trackedIds, hasLibrary, promptAnsweredIds, promptSuppressedIds, hasPromptLibrary
-    }
-
-    public init(from decoder: any Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        topSlot = try c.decode(TopSlot.self, forKey: .topSlot)
-        thisWeekCount = try c.decode(Int.self, forKey: .thisWeekCount)
-        hasBecauseYouWatched = try c.decode(Bool.self, forKey: .hasBecauseYouWatched)
-        hasMoreGenre = try c.decode(Bool.self, forKey: .hasMoreGenre)
-        hasIfYouLiked = try c.decode(Bool.self, forKey: .hasIfYouLiked)
-        trackedIds = try c.decode([Int].self, forKey: .trackedIds)
-        hasLibrary = try c.decodeIfPresent(Bool.self, forKey: .hasLibrary) ?? !trackedIds.isEmpty
-        promptAnsweredIds = try c.decodeIfPresent([Int].self, forKey: .promptAnsweredIds) ?? []
-        promptSuppressedIds = try c.decodeIfPresent([Int].self, forKey: .promptSuppressedIds) ?? []
-        hasPromptLibrary = try c.decodeIfPresent(Bool.self, forKey: .hasPromptLibrary) ?? false
-    }
-
-    public static func load(from defaults: UserDefaults = .standard) -> HomeSlotHint {
-        guard let data = defaults.data(forKey: defaultsKey),
-              let decoded = try? JSONDecoder().decode(HomeSlotHint.self, from: data) else {
-            return HomeSlotHint()
-        }
-        return decoded
-    }
-
-    public func save(to defaults: UserDefaults = .standard) {
-        if let data = try? JSONEncoder().encode(self) {
-            defaults.set(data, forKey: Self.defaultsKey)
-        }
-    }
-
-    public static func clear(from defaults: UserDefaults = .standard) {
-        defaults.removeObject(forKey: defaultsKey)
-    }
-
-    public var hasTopPersonal: Bool {
-        topSlot != .none || thisWeekCount > 0
-    }
-}
-
 /// Holds the signed-in viewer's personal Home overlay (`/api/app/home/me`),
 /// live optimistic watchlist toggles, watched IDs (for Watched poster badges),
 /// hidden IDs (for discovery filtering), personalised Spotlight lines, and the
@@ -111,16 +16,16 @@ public final class HomeViewer {
     public private(set) var slotHint: HomeSlotHint
     /// The lanes' sets as `/home/me` answered them; the public ones draw
     /// the store's newer shelves on them.
-    private var base = Sets()
+    var base = Sets()
     public private(set) var spotlightLines: [String: String] = [:]
     public private(set) var promptAnsweredIds: Set<Int> = []
     /// The store's clock when the answer's read started: a series the store
     /// placed later moves lanes from the store, not from the answer.
-    private var answeredSince: UInt64 = 0
+    var answeredSince: UInt64 = 0
     /// The viewer's series: their writes move them between lanes.
     @ObservationIgnored weak var store: SeriesStore?
 
-    private struct Sets: Equatable {
+    struct Sets: Equatable {
         var watchlist: Set<Int> = []
         var watched: Set<Int> = []
         var inProgress: Set<Int> = []
@@ -152,75 +57,6 @@ public final class HomeViewer {
         let loaded = HomeSlotHint.load(from: defaults)
         self.slotHint = loaded
         self.promptAnsweredIds = Set(loaded.promptAnsweredIds)
-    }
-
-    // MARK: The lanes, with the store's writes
-
-    /// `/home/me` with the store's writes drawn: a Continue watching card
-    /// follows its series' Up next and pending marks, and leaves the lane
-    /// when they take it out.
-    public var homeMe: HomeMe? {
-        guard var me = answer, let store, let lane = me.continueWatching else { return answer }
-        var items: [HomeMe.ContinueItem] = []
-        for card in lane.items {
-            if let drawn = Self.continueCard(card, entry: store.entry(card.seriesId), since: answeredSince) {
-                items.append(drawn)
-            }
-        }
-        guard items != lane.items else { return answer }
-        me.continueWatching = items.isEmpty
-            ? nil
-            : HomeMe.ContinueWatching(count: max(0, lane.count - (lane.items.count - items.count)), items: items)
-        return me
-    }
-
-    /// One card as the store draws it: placed by the server's Up next when
-    /// that is newer than the answer, then the pending writes.
-    static func continueCard(_ card: HomeMe.ContinueItem, entry: SeriesEntry?, since: UInt64) -> HomeMe.ContinueItem? {
-        guard let entry else { return card }
-        var drawn: HomeMe.ContinueItem? = card
-        if entry.placedAt > since {
-            switch entry.upNext {
-            case .unknown: break
-            case .none: drawn = nil
-            case let .item(upNext): drawn = SeriesMutations.placing(upNext, on: card)
-            }
-        }
-        for command in entry.pendingCommands {
-            drawn = drawn.flatMap { SeriesMutations.applying(command, to: $0) }
-        }
-        return drawn
-    }
-
-    public var watchlistIds: Set<Int> { drawn(base.watchlist) { $0.watchlist } }
-    /// Watched: the shelves, plus a Continue card a pending mark finishes
-    /// (its last episode, nothing more aired), before any answer says so.
-    public var watchedIds: Set<Int> {
-        var ids = drawn(base.watched) { $0.finished }
-        guard let store else { return ids }
-        for card in answer?.continueWatching?.items ?? [] where !card.hasMoreAiredSeasons {
-            let entry = store.entry(card.seriesId)
-            guard entry.pendingCommands.contains(where: \.marksWatched),
-                  entry.library?.finished != false,
-                  Self.continueCard(card, entry: entry, since: answeredSince) == nil else { continue }
-            ids.insert(card.seriesId)
-        }
-        return ids
-    }
-    public var inProgressIds: Set<Int> { drawn(base.inProgress) { $0.watching } }
-    public var startedIds: Set<Int> { drawn(base.started) { $0.started } }
-    public var hiddenIds: Set<Int> { drawn(base.hidden) { $0.tracked } }
-
-    /// `ids` with each series the store placed since the answer in or out,
-    /// by the shelf `shelf` reads (nil: unknown, the answer's stands).
-    private func drawn(_ ids: Set<Int>, _ shelf: (LibraryPatch) -> Bool?) -> Set<Int> {
-        guard let store else { return ids }
-        var drawn = ids
-        for id in store.placed {
-            guard let library = store.library(of: id, since: answeredSince), let on = shelf(library) else { continue }
-            if on { drawn.insert(id) } else { drawn.remove(id) }
-        }
-        return drawn
     }
 
     /// Synchronously hydrates disk-cached `HomeMe` on launch when signed in so
@@ -480,76 +316,6 @@ public final class HomeViewer {
         promptAnsweredIds = []
         slotHint = HomeSlotHint()
         HomeSlotHint.clear(from: defaults)
-    }
-
-    /// Applies viewer discovery filtering, Binge / ConnectedBy overrides, and
-    /// signed-in Versus copy matching web (`rows.ts`). Sections emptied by
-    /// filtering return empty items so callers hide the section cleanly.
-    public func adapted(_ section: Home.Section, signedIn: Bool, me: HomeMe?) -> Home.Section {
-        guard signedIn, let me else { return section }
-        var copy = section
-        let continueIds = Set(me.continueWatching?.items.map(\.seriesId) ?? [])
-        let thisWeekIds = Set(me.thisWeek.map(\.seriesId))
-        let aboveIds = continueIds.union(thisWeekIds)
-        switch section.kind {
-        case .topPicks, .hiddenGems:
-            let excluded = watchedIds.union(watchlistIds).union(aboveIds)
-            if !excluded.isEmpty {
-                copy.items = section.items.filter { !excluded.contains($0.id) }
-            }
-        case .pickOne:
-            if let personal = me.pickOne, !personal.isEmpty {
-                let liveExcluded = watchedIds.union(inProgressIds)
-                copy.items = liveExcluded.isEmpty
-                    ? personal
-                    : personal.filter { !liveExcluded.contains($0.id) }
-            } else {
-                let excluded = watchedIds.union(inProgressIds).union(aboveIds)
-                if !excluded.isEmpty {
-                    copy.items = section.items.filter { !excluded.contains($0.id) }
-                }
-            }
-        case .feature:
-            if var feature = section.feature, var binge = feature.binge {
-                let excluded = watchedIds.union(watchlistIds).union(aboveIds)
-                if !excluded.isEmpty {
-                    binge.choices = binge.choices.filter { !excluded.contains($0.show.id) }
-                }
-                feature.binge = binge.choices.isEmpty ? nil : binge
-                copy.feature = feature
-            }
-        case .toy:
-            if var toy = section.toy {
-                if var versus = toy.versus {
-                    if let line = me.versusLine, !line.isEmpty {
-                        versus.line = line
-                    }
-                    let excluded = hiddenIds.union(aboveIds)
-                    if !excluded.isEmpty {
-                        versus.pairs = versus.pairs.filter { !excluded.contains($0.left.id) && !excluded.contains($0.right.id) }
-                    }
-                    toy.versus = versus.pairs.isEmpty ? nil : versus
-                    copy.toy = toy
-                } else if var connectedBy = toy.connectedBy {
-                    if let own = me.connectedBy {
-                        toy.connectedBy = own.paths.isEmpty ? nil : own
-                    } else {
-                        let excluded = hiddenIds.union(aboveIds)
-                        if !excluded.isEmpty {
-                            connectedBy.paths = connectedBy.paths.filter { path in
-                                guard let end = path.nodes.last, end.kind == .show else { return false }
-                                return !excluded.contains(end.id)
-                            }
-                        }
-                        toy.connectedBy = connectedBy.paths.isEmpty ? nil : connectedBy
-                    }
-                    copy.toy = toy
-                }
-            }
-        default:
-            break
-        }
-        return copy
     }
 
     /// Takes an answer, read when the store's clock said `since` (the

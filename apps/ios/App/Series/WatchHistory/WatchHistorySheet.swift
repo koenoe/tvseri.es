@@ -89,8 +89,7 @@ struct WatchHistorySheet: View {
     }
 
     var body: some View {
-        // Exact board `--k-editor-surface`: color-mix(in srgb, var(--k-show-ink) 97%, white)
-        let ground = Color(ink: resolvedSeries.art.backdropColor).mix(with: .white, by: 0.03, in: .device)
+        let ground = Color.watchHistoryGround(resolvedSeries)
 
         Group {
             if asSheet {

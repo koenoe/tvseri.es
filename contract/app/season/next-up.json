@@ -170,6 +170,13 @@
               "record": {
                 "at": 1751489880000,
                 "text": "Watched {when}",
+                "restore": {
+                  "kind": "restore",
+                  "watchedAt": 1751489880000,
+                  "runtime": 37,
+                  "provider": "Plex",
+                  "source": "plex"
+                },
                 "source": {
                   "label": "Plex",
                   "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
@@ -191,6 +198,13 @@
               "record": {
                 "at": 1751492460000,
                 "text": "Watched {when}",
+                "restore": {
+                  "kind": "restore",
+                  "watchedAt": 1751492460000,
+                  "runtime": 28,
+                  "provider": "Plex",
+                  "source": "plex"
+                },
                 "source": {
                   "label": "Plex",
                   "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
@@ -212,6 +226,14 @@
               "record": {
                 "at": null,
                 "text": "Watched · don’t remember when",
+                "restore": {
+                  "kind": "restore",
+                  "watchedAt": 1794337200000,
+                  "runtime": 30,
+                  "dateUnknown": true,
+                  "provider": "Plex",
+                  "source": "plex"
+                },
                 "source": {
                   "label": "Plex",
                   "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
@@ -233,6 +255,13 @@
               "record": {
                 "at": 1751752920000,
                 "text": "Watched {when}",
+                "restore": {
+                  "kind": "restore",
+                  "watchedAt": 1751752920000,
+                  "runtime": 34,
+                  "provider": "Plex",
+                  "source": "plex"
+                },
                 "source": {
                   "label": "Plex",
                   "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",

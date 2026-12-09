@@ -1,5 +1,7 @@
 import * as v from 'valibot';
 
+import { RestoreWhenSchema } from '../marking';
+
 /**
  * Pieces several app answers share. Every object is strict: a server test
  * fails on a key the schema doesn't name, while the app ignores keys it
@@ -80,6 +82,8 @@ export const AppProviderSchema = v.strictObject({
 export const AppRecordSchema = v.strictObject({
   /** Epoch ms of the watch, for `{when}`; null when the words are whole */
   at: v.nullable(v.number()),
+  /** The record to post back (`mark-episodes`) to restore it as it was; null unless watched */
+  restore: v.nullable(RestoreWhenSchema),
   /** Watch source when marked elsewhere (Plex, Netflix sync, CSV); null when marked here */
   source: v.nullable(AppRecordSourceSchema),
   text: v.string(),

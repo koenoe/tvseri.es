@@ -38,8 +38,8 @@ const toPerson = (cell: SearchCell): AppSearch['people'][number] => ({
  * The search sheet's one request: the web overlay's blocks
  * (`buildSections`, its desktop eight posters: the app's wide sheet has
  * room for them) for the same normalised query (`searchKey`), through the
- * same API read. Members by `@handle` stay on the web for now. The same
- * for everyone, so the CDN keeps it for the `medium` life, as the
+ * same API read. Members by `@handle` are `search/me`'s, an `appRoute`.
+ * The same for everyone, so the CDN keeps it for the `medium` life, as the
  * web's `/api/search`.
  */
 export const GET = publicAppRoute('medium', async (req): Promise<AppSearch> => {

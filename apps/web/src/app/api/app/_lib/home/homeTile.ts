@@ -1,5 +1,5 @@
 import type { AppHomeTile, TvSeries } from '@tvseri.es/schemas';
-import { isKnownColor } from '@tvseri.es/utils';
+import { knownColorOrEmpty } from '@tvseri.es/utils';
 
 import { firstGenre } from '@/lib/home/genres';
 import { showSeasons, showYears } from '@/lib/home/showFacts';
@@ -49,9 +49,7 @@ export const showTile = (
   parts: Partial<AppHomeTile> = {},
 ): AppHomeTile =>
   tile(series, {
-    color: isKnownColor(series.backdropColor)
-      ? series.backdropColor.toLowerCase()
-      : '',
+    color: knownColorOrEmpty(series.backdropColor),
     ...factsOf(
       ['date', showYears(series)],
       ['seasons', showSeasons(series)],

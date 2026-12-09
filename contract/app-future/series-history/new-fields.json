@@ -13,6 +13,12 @@
           "dateUnknown": false,
           "episodeNumber": 1,
           "mark": "watched",
+          "restore": {
+            "kind": "restore",
+            "runtime": 32,
+            "source": "here",
+            "watchedAt": 1720000000000
+          },
           "runtime": 32,
           "source": null,
           "title": "System",

@@ -6,6 +6,7 @@ import {
   hexChannels,
   hexWithAlpha,
   isKnownColor,
+  knownColorOrEmpty,
   relativeLuminance,
 } from './color';
 
@@ -71,5 +72,17 @@ describe('isKnownColor', () => {
       expect(isKnownColor(colour)).toBe(false);
     }
     expect(isKnownColor(undefined)).toBe(false);
+  });
+});
+
+describe('knownColorOrEmpty', () => {
+  it('answers a known colour in lower case', () => {
+    expect(knownColorOrEmpty('#1C2223')).toBe('#1c2223');
+  });
+
+  it('answers an empty string for the unknown black, other shapes and nothing', () => {
+    for (const colour of ['#000000', '#fff', 'red', '', null, undefined]) {
+      expect(knownColorOrEmpty(colour)).toBe('');
+    }
   });
 });

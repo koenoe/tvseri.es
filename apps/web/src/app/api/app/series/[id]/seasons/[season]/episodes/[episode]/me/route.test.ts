@@ -66,6 +66,7 @@ describe('GET /api/app/series/:id/seasons/:season/episodes/:episode/me', () => {
     expect(body.next).toEqual({ episodeNumber: 1, seasonNumber: 2 });
     expect(body.record).toEqual({
       at: expect.any(Number),
+      restore: expect.objectContaining({ kind: 'restore', source: 'here' }),
       source: null,
       text: 'Watched {when}',
     });
@@ -80,7 +81,12 @@ describe('GET /api/app/series/:id/seasons/:season/episodes/:episode/me', () => {
   it('says a skipped episode is skipped', async () => {
     const body = await (await get('136315', '2', '5')).json();
     expect(body.mark).toBe('skipped');
-    expect(body.record).toEqual({ at: null, source: null, text: 'Skipped' });
+    expect(body.record).toEqual({
+      at: null,
+      restore: null,
+      source: null,
+      text: 'Skipped',
+    });
   });
 
   it.each([

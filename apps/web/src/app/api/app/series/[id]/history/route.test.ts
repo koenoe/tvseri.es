@@ -54,6 +54,28 @@ describe('GET /api/app/series/:id/history', () => {
     await expectContract('series-history', 'partway', body);
   });
 
+  it('gives each watched episode the record to restore it as it was', async () => {
+    const body = await (await get('136315')).json();
+    const episode = (season: number, number: number) =>
+      body.seasons[season - 1].episodes[number - 1];
+    // Written by a Netflix sync: its tag and service come back with it
+    expect(episode(2, 6).restore).toEqual({
+      importId: 'netflix-sync:5d0c1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b',
+      kind: 'restore',
+      provider: 'Netflix',
+      runtime: 67,
+      source: 'netflix-sync',
+      watchedAt: Date.parse('2023-07-20T22:10:00.000Z'),
+    });
+    // "Don't remember when" goes back undated, never as a dated watch
+    expect(episode(2, 3).restore).toMatchObject({
+      dateUnknown: true,
+      kind: 'restore',
+    });
+    expect(episode(2, 5).restore).toBeNull();
+    expect(episode(3, 5).restore).toBeNull();
+  });
+
   it('returns an empty watched history for a new viewer', async () => {
     const res = await get('136315', VIEWERS.nina.id);
     expect(res.status).toBe(200);

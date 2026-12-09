@@ -8,7 +8,7 @@ import type {
   TvSeries,
   WatchProvider,
 } from '@tvseri.es/schemas';
-import { isKnownColor } from '@tvseri.es/utils';
+import { knownColorOrEmpty } from '@tvseri.es/utils';
 import { cacheLife, cacheTag } from 'next/cache';
 
 import { apiFetch } from '@/lib/api/client';
@@ -162,9 +162,7 @@ export async function loadRecommendations(
   return (items ?? [])
     .filter((item) => !item.isAdult)
     .map((item) => ({
-      color: isKnownColor(item.backdropColor)
-        ? item.backdropColor.toLowerCase()
-        : '',
+      color: knownColorOrEmpty(item.backdropColor),
       id: item.id,
       poster: item.posterImage,
       slug: item.slug,

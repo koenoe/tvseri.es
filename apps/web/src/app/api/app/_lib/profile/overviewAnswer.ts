@@ -16,7 +16,7 @@ import {
 import {
   firstEpisodeOf,
   formatRuntime,
-  isKnownColor,
+  knownColorOrEmpty,
   plural,
   todayUtc,
   yearWeekIndex,
@@ -90,9 +90,6 @@ import {
 
 type ListPage = Readonly<{ items: ReadonlyArray<ListItemWithFacts> }>;
 type WatchedPage = Readonly<{ items: ReadonlyArray<WatchedItem> }>;
-
-const safeColor = (color: string | null | undefined) =>
-  isKnownColor(color) ? color.toLowerCase() : '';
 
 async function buildYearSoFarBlock(
   userId: string,
@@ -247,7 +244,7 @@ export async function answerProfileOverview(
           : null;
       return {
         backdrop: item.facts?.backdropImage || series?.backdropImage || '',
-        backdropColor: safeColor(series?.backdropColor),
+        backdropColor: knownColorOrEmpty(series?.backdropColor),
         facts,
         inFavourites: true,
         logo: series?.titleTreatmentImage ?? '',
@@ -262,7 +259,7 @@ export async function answerProfileOverview(
       const series = suggSeriesList[idx];
       return {
         backdrop: item.facts?.backdropImage || series?.backdropImage || '',
-        backdropColor: safeColor(series?.backdropColor),
+        backdropColor: knownColorOrEmpty(series?.backdropColor),
         facts: item.facts
           ? suggestionFacts(item.facts, now).map((f) => f.text)
           : [],
@@ -402,7 +399,7 @@ async function buildOwnerOverview(
       continueItemOf(
         item,
         idx === 0 ? firstArt : idx === 1 ? secondArt : null,
-        idx === 0 ? safeColor(firstSeries?.backdropColor) : '',
+        idx === 0 ? knownColorOrEmpty(firstSeries?.backdropColor) : '',
       ),
     );
   } else {
@@ -443,7 +440,7 @@ async function buildOwnerOverview(
         facts.push(c.sourceLabel);
         return {
           backdrop: series.backdropImage ?? '',
-          backdropColor: safeColor(series.backdropColor),
+          backdropColor: knownColorOrEmpty(series.backdropColor),
           code: 'S01E01',
           episodeCount: series.numberOfEpisodes,
           episodeTitle: first?.title ?? series.title,
@@ -622,7 +619,7 @@ async function buildOwnerOverview(
     return [
       {
         backdrop: series.backdropImage ?? '',
-        backdropColor: safeColor(series.backdropColor),
+        backdropColor: knownColorOrEmpty(series.backdropColor),
         logo: series.titleTreatmentImage ?? '',
         logoRatio: logoRatioOf(series),
         people: pick.people.map((person) => ({
@@ -667,7 +664,7 @@ async function buildOwnerOverview(
           }),
         ].filter(Boolean);
         return {
-          backdropColor: safeColor(show?.backdropColor),
+          backdropColor: knownColorOrEmpty(show?.backdropColor),
           metaLine: metaParts.join(' · '),
           networkLogo: show?.network?.logo ?? null,
           networkName: show?.network?.name ?? null,
@@ -708,7 +705,7 @@ async function buildOwnerOverview(
       pickOne = {
         badge: 'Finished by people you follow',
         cards: borrowedCircle.map((c) => ({
-          backdropColor: safeColor(byId.get(c.id)?.backdropColor),
+          backdropColor: knownColorOrEmpty(byId.get(c.id)?.backdropColor),
           metaLine: [c.seasons, c.status].filter(Boolean).join(' · '),
           networkLogo: c.provider?.logo ?? null,
           networkName: c.provider?.name ?? null,
@@ -735,7 +732,7 @@ async function buildOwnerOverview(
         cards: borrowedTrending.map((show) => {
           const card = cardOfSeries(show);
           return {
-            backdropColor: safeColor(show.backdropColor),
+            backdropColor: knownColorOrEmpty(show.backdropColor),
             metaLine: [card.seasons, card.status].filter(Boolean).join(' · '),
             networkLogo: card.provider?.logo ?? null,
             networkName: card.provider?.name ?? null,
@@ -887,7 +884,7 @@ async function buildVisitorOverview(
     headItem
       ? {
           backdrop: headSeries?.backdropImage ?? '',
-          backdropColor: safeColor(headSeries?.backdropColor),
+          backdropColor: knownColorOrEmpty(headSeries?.backdropColor),
           code: headItem.code,
           episodeTitle: headItem.episodeTitle ?? '',
           facts: headSeries

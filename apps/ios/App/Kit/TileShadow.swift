@@ -35,6 +35,10 @@ enum TileShadow {
         let renderer = ImageRenderer(content: Bake(size: size, radius: radius))
         renderer.scale = scale
         renderer.isOpaque = false
+        // Half-float, not 8-bit: the two shadows are faint (a tenth black
+        // each), and composited in 8 bits they came out two levels darker
+        // than the live pair along the tile's sides.
+        renderer.colorMode = .extendedLinear
         let image = Image(uiImage: renderer.uiImage ?? UIImage())
         baked[key] = image
         return image

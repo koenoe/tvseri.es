@@ -222,6 +222,7 @@
                   "importId": "netflix-sync:5d0c1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b"
                 },
                 "source": {
+                  "id": "netflix-sync",
                   "label": "Netflix sync",
                   "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
                   "name": "Netflix"
@@ -250,6 +251,7 @@
                   "source": "plex"
                 },
                 "source": {
+                  "id": "plex",
                   "label": "Plex",
                   "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                   "name": "Plex"
@@ -278,6 +280,7 @@
                   "source": "plex"
                 },
                 "source": {
+                  "id": "plex",
                   "label": "Plex",
                   "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                   "name": "Plex"
@@ -306,6 +309,7 @@
                   "source": "plex"
                 },
                 "source": {
+                  "id": "plex",
                   "label": "Plex",
                   "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                   "name": "Plex"
@@ -334,6 +338,7 @@
                   "source": "plex"
                 },
                 "source": {
+                  "id": "plex",
                   "label": "Plex",
                   "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                   "name": "Plex"

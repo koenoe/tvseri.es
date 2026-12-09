@@ -108,6 +108,7 @@
               "seriesId": 990006,
               "slug": "haikyu",
               "source": {
+                "id": "plex",
                 "label": "Plex",
                 "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                 "name": "Plex"
@@ -147,6 +148,7 @@
               "seriesId": 990001,
               "slug": "black-doves",
               "source": {
+                "id": "plex",
                 "label": "Plex",
                 "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                 "name": "Plex"
@@ -223,6 +225,7 @@
               "seriesId": 990020,
               "slug": "x-men-97",
               "source": {
+                "id": "netflix-sync",
                 "label": "Netflix sync",
                 "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
                 "name": "Netflix"

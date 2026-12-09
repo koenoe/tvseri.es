@@ -1,6 +1,6 @@
 import 'server-only';
 
-import type { AppProfileHistory } from '@tvseri.es/schemas';
+import type { AppProfileHistory, WatchSource } from '@tvseri.es/schemas';
 import { formatRuntime } from '@tvseri.es/utils';
 import type { ViewerContext } from '@/auth/viewerContext';
 import { isUnavailable } from '@/lib/cache/unavailable';
@@ -24,18 +24,12 @@ import {
 } from '@/lib/profile/history';
 import { loadHistoryPage } from '@/lib/profile/pages';
 import { sourceLabel, sourceLogo, sourceName } from '@/lib/watchSource/look';
+import { recordSourceLookOf } from '../series/tiles';
 import { optionalProfileRead, requireAppProfile } from './profileUser';
 
-const toRecordSource = (
-  tag: Readonly<{ source: Parameters<typeof sourceLabel>[0] }> | null,
-): AppProfileHistory['months'][number]['days'][number]['rows'][number]['source'] =>
-  tag
-    ? {
-        label: sourceLabel(tag.source),
-        logo: sourceLogo(tag.source),
-        name: sourceName(tag.source),
-      }
-    : null;
+/** A row's or a line's tag: a mark made here too, in a mixed run (`runTags`) */
+const toRecordSource = (tag: Readonly<{ source: WatchSource }> | null) =>
+  tag ? recordSourceLookOf(tag.source) : null;
 
 /** `GET /api/app/u/[username]/history` */
 export async function answerProfileHistory(

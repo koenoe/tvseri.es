@@ -317,6 +317,7 @@
                       "watchedAt": 1689891000000
                     },
                     "source": {
+                      "id": "netflix-sync",
                       "label": "Netflix sync",
                       "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
                       "name": "Netflix"
@@ -345,6 +346,7 @@
                       "watchedAt": 1735333380000
                     },
                     "source": {
+                      "id": "plex",
                       "label": "Plex",
                       "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                       "name": "Plex"
@@ -373,6 +375,7 @@
                       "watchedAt": 1735335660000
                     },
                     "source": {
+                      "id": "plex",
                       "label": "Plex",
                       "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                       "name": "Plex"
@@ -401,6 +404,7 @@
                       "watchedAt": 1735419120000
                     },
                     "source": {
+                      "id": "plex",
                       "label": "Plex",
                       "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                       "name": "Plex"
@@ -429,6 +433,7 @@
                       "watchedAt": 1735421700000
                     },
                     "source": {
+                      "id": "plex",
                       "label": "Plex",
                       "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                       "name": "Plex"
@@ -627,6 +632,7 @@
                       "watchedAt": 1751489880000
                     },
                     "source": {
+                      "id": "plex",
                       "label": "Plex",
                       "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                       "name": "Plex"
@@ -655,6 +661,7 @@
                       "watchedAt": 1751492460000
                     },
                     "source": {
+                      "id": "plex",
                       "label": "Plex",
                       "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                       "name": "Plex"
@@ -684,6 +691,7 @@
                       "watchedAt": 1794337200000
                     },
                     "source": {
+                      "id": "plex",
                       "label": "Plex",
                       "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                       "name": "Plex"
@@ -712,6 +720,7 @@
                       "watchedAt": 1751752920000
                     },
                     "source": {
+                      "id": "plex",
                       "label": "Plex",
                       "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                       "name": "Plex"

@@ -178,6 +178,7 @@
                   "source": "plex"
                 },
                 "source": {
+                  "id": "plex",
                   "label": "Plex",
                   "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                   "name": "Plex"
@@ -206,6 +207,7 @@
                   "source": "plex"
                 },
                 "source": {
+                  "id": "plex",
                   "label": "Plex",
                   "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                   "name": "Plex"
@@ -235,6 +237,7 @@
                   "source": "plex"
                 },
                 "source": {
+                  "id": "plex",
                   "label": "Plex",
                   "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                   "name": "Plex"
@@ -263,6 +266,7 @@
                   "source": "plex"
                 },
                 "source": {
+                  "id": "plex",
                   "label": "Plex",
                   "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                   "name": "Plex"

@@ -272,6 +272,7 @@
               "seriesId": 990003,
               "slug": "dexter-resurrection",
               "source": {
+                "id": "netflix-sync",
                 "label": "Netflix sync",
                 "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
                 "name": "Netflix"
@@ -329,6 +330,7 @@
               "seriesId": 990001,
               "slug": "black-doves",
               "source": {
+                "id": "netflix-sync",
                 "label": "Netflix sync",
                 "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
                 "name": "Netflix"
@@ -389,6 +391,7 @@
                   "runtimeText": "50m",
                   "season": 2,
                   "source": {
+                    "id": "plex",
                     "label": "Plex",
                     "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                     "name": "Plex"
@@ -402,6 +405,7 @@
                   "runtimeText": "50m",
                   "season": 2,
                   "source": {
+                    "id": "here",
                     "label": "Marked here",
                     "logo": null,
                     "name": "Marked here"
@@ -497,6 +501,7 @@
               "seriesId": 990009,
               "slug": "midsomer-murders",
               "source": {
+                "id": "csv",
                 "label": "Imported CSV",
                 "logo": null,
                 "name": "Imported CSV"
@@ -536,6 +541,7 @@
               "seriesId": 990012,
               "slug": "the-rings-of-power",
               "source": {
+                "id": "plex",
                 "label": "Plex",
                 "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                 "name": "Plex"
@@ -637,6 +643,7 @@
               "seriesId": 991002,
               "slug": "marlowe",
               "source": {
+                "id": "netflix-sync",
                 "label": "Netflix sync",
                 "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
                 "name": "Netflix"
@@ -754,6 +761,7 @@
               "seriesId": 991004,
               "slug": "slow-horses-of-the-eastern-front",
               "source": {
+                "id": "netflix-sync",
                 "label": "Netflix sync",
                 "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
                 "name": "Netflix"
@@ -880,6 +888,7 @@
               "seriesId": 991006,
               "slug": "rick-and-the-fourth-dimension",
               "source": {
+                "id": "netflix-sync",
                 "label": "Netflix sync",
                 "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
                 "name": "Netflix"
@@ -981,6 +990,7 @@
               "seriesId": 991008,
               "slug": "letters-from-a-distant-harbour",
               "source": {
+                "id": "netflix-sync",
                 "label": "Netflix sync",
                 "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
                 "name": "Netflix"
@@ -1098,6 +1108,7 @@
               "seriesId": 991010,
               "slug": "the-fall-and-rise-of-reginald-perrin-jr",
               "source": {
+                "id": "netflix-sync",
                 "label": "Netflix sync",
                 "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
                 "name": "Netflix"
@@ -1217,6 +1228,7 @@
               "seriesId": 991012,
               "slug": "taskmaster-the-untitled-goose-special",
               "source": {
+                "id": "netflix-sync",
                 "label": "Netflix sync",
                 "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
                 "name": "Netflix"
@@ -1325,6 +1337,7 @@
               "seriesId": 991014,
               "slug": "sort-of",
               "source": {
+                "id": "netflix-sync",
                 "label": "Netflix sync",
                 "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
                 "name": "Netflix"
@@ -1442,6 +1455,7 @@
               "seriesId": 991016,
               "slug": "reservation-dogs-and-the-missing-bike",
               "source": {
+                "id": "netflix-sync",
                 "label": "Netflix sync",
                 "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
                 "name": "Netflix"
@@ -1561,6 +1575,7 @@
               "seriesId": 991018,
               "slug": "the-curious-case-of-the-vanishing-night-bus-driver",
               "source": {
+                "id": "netflix-sync",
                 "label": "Netflix sync",
                 "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
                 "name": "Netflix"
@@ -2860,6 +2875,7 @@
               "seriesId": 990002,
               "slug": "dark",
               "source": {
+                "id": "netflix-sync",
                 "label": "Netflix sync",
                 "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
                 "name": "Netflix"
@@ -2906,6 +2922,7 @@
               "seriesId": 990002,
               "slug": "dark",
               "source": {
+                "id": "netflix-sync",
                 "label": "Netflix sync",
                 "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
                 "name": "Netflix"

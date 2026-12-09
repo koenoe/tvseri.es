@@ -247,6 +247,7 @@
                       "watchedAt": 1751489880000
                     },
                     "source": {
+                      "id": "plex",
                       "label": "Plex",
                       "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                       "name": "Plex"
@@ -275,6 +276,7 @@
                       "watchedAt": 1751492460000
                     },
                     "source": {
+                      "id": "plex",
                       "label": "Plex",
                       "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                       "name": "Plex"
@@ -304,6 +306,7 @@
                       "watchedAt": 1794337200000
                     },
                     "source": {
+                      "id": "plex",
                       "label": "Plex",
                       "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                       "name": "Plex"
@@ -332,6 +335,7 @@
                       "watchedAt": 1751752920000
                     },
                     "source": {
+                      "id": "plex",
                       "label": "Plex",
                       "logo": "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg",
                       "name": "Plex"

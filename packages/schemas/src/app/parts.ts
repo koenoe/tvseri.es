@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 
 import { RestoreWhenSchema } from '../marking';
+import { WatchSourceSchema } from '../watch-source';
 
 /**
  * Pieces several app answers share. Every object is strict: a server test
@@ -66,6 +67,8 @@ export const AppEpisodeMarkSchema = v.picklist([
 
 /** Where a watch from elsewhere came from (Plex, Netflix sync, Imported CSV) */
 export const AppRecordSourceSchema = v.strictObject({
+  /** The source, as History's Came from names it and `?from=` filters by */
+  id: WatchSourceSchema,
   /** "Netflix sync", "Plex", "Imported CSV" */
   label: v.string(),
   /** TMDB square logo URL; null for CSV */

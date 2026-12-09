@@ -34,6 +34,20 @@ describe('GET /api/app/u/[username]/history', () => {
     await expectContract('profile-history', 'owner', body);
   });
 
+  it('names where each row came from by its source id, as Came from does', async () => {
+    const body = await (
+      await GET(appRequest('/u/alex/history'), paramsOf({ username: 'alex' }))
+    ).json();
+    const rows = body.months.flatMap((month: { days: { rows: unknown[] }[] }) =>
+      month.days.flatMap((day) => day.rows),
+    ) as ReadonlyArray<{ source: { id: string } | null; title: string }>;
+    const sourceOf = (title: string) =>
+      rows.find((row) => row.title === title)?.source?.id;
+    expect(sourceOf('Dexter: Resurrection')).toBe('netflix-sync');
+    expect(sourceOf('Midsomer Murders')).toBe('csv');
+    expect(sourceOf('The Rings of Power')).toBe('plex');
+  });
+
   it('returns a visitor history with New to you markers', async () => {
     const res = await GET(
       appRequest('/u/juno/history'),

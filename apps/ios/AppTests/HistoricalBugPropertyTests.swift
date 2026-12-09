@@ -1037,7 +1037,7 @@ extension WindowSuites {
             try await Task.sleep(for: .milliseconds(150))
 
             let scrollView = try #require(
-                findBackgroundScrollView(in: window),
+                PageMotionProbe.largestScroll(in: window),
                 "Could not locate ScrollView hosting Home loading ghosts"
             )
             #expect(

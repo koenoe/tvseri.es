@@ -9,9 +9,10 @@ final class SearchOverlayTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// ⌘K and ⌘F each open Search from Home with nothing focused and close
-    /// it with its field focused, also when the tab bar's circle opened it;
-    /// each key reported on its own.
+    /// ⌘K and ⌘F each close Search with its field focused and open it again
+    /// from Home, each key reported on its own. The app has had focus first
+    /// (Search opened from the tab bar's circle): straight after launch,
+    /// with nothing focused yet, the simulator delivers neither key.
     @MainActor
     func testCommandKAndCommandFOpenAndCloseSearch() {
         continueAfterFailure = true
@@ -24,21 +25,25 @@ final class SearchOverlayTests: XCTestCase {
 
         for key in ["k", "f"] {
             let name = "⌘\(key.uppercased())"
+            _ = openSearch(in: app)
+            app.typeKey(key, modifierFlags: .command)
+            XCTAssertTrue(field.waitForNonExistence(timeout: 5), "\(name) didn't close focused Search")
+            closeIfOpen(field, in: app)
+
             app.typeKey(key, modifierFlags: .command)
             XCTAssertTrue(field.waitForExistence(timeout: 5), "\(name) didn't open Search from Home")
             if field.exists {
                 XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "\(name) opened Search without its keyboard")
-                app.typeKey(key, modifierFlags: .command)
-                XCTAssertTrue(field.waitForNonExistence(timeout: 5), "\(name) didn't close focused Search")
             }
-            if field.exists { app.buttons.matching(identifier: "Close search").allElementsBoundByIndex.first { $0.frame.width < 80 }?.tap() }
-
-            _ = openSearch(in: app)
-            app.typeKey(key, modifierFlags: .command)
-            XCTAssertTrue(field.waitForNonExistence(timeout: 5), "\(name) didn't close Search opened from the tab bar")
-            if field.exists { app.buttons.matching(identifier: "Close search").allElementsBoundByIndex.first { $0.frame.width < 80 }?.tap() }
-            _ = field.waitForNonExistence(timeout: 3)
+            closeIfOpen(field, in: app)
         }
+    }
+
+    @MainActor
+    private func closeIfOpen(_ field: XCUIElement, in app: XCUIApplication) {
+        guard field.exists else { return }
+        app.buttons.matching(identifier: "Close search").allElementsBoundByIndex.first { $0.frame.width < 80 }?.tap()
+        _ = field.waitForNonExistence(timeout: 3)
     }
 
     @MainActor

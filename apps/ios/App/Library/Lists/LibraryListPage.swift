@@ -32,6 +32,7 @@ struct LibraryListPage: View {
                     session: session,
                     controls: controls,
                     chrome: .systemToolbar,
+                    shelf: shelf,
                     toast: presenter.toast,
                     onOpenStatus: { presenter.open(.libraryFilter) },
                     onOpenRemote: { tile, frame in

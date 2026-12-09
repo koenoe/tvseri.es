@@ -40,6 +40,7 @@ struct LibrarySplitView: View {
                     LibraryMenu(facts: facts)
                 }
             }
+            .modifier(LibrarySidebarSurfaceIfShown(shown: !collapsed))
             .navigationTitle(Text(.tabLibrary))
             .toolbarTitleDisplayMode(.inline)
             .toolbar(removing: .title)
@@ -134,6 +135,19 @@ private struct LibrarySidebarToggle: ViewModifier {
             content
         } else {
             content.toolbar(removing: .sidebarToggle)
+        }
+    }
+}
+
+/// Closed the column is the root list, a page of its own: no panel.
+private struct LibrarySidebarSurfaceIfShown: ViewModifier {
+    let shown: Bool
+
+    func body(content: Content) -> some View {
+        if shown {
+            content.modifier(LibrarySidebarSurface())
+        } else {
+            content
         }
     }
 }

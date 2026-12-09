@@ -4,8 +4,8 @@ extension View {
     /// A page's side panel (Calendar's month, History's months): it slides in
     /// from the leading edge over the page from a leading toolbar button, as
     /// the hub's sidebar does, and closes on a pick (the panel sets `isOpen`
-    /// false) or a tap outside. Open wide the split view's sidebar holds the
-    /// panel instead (`librarySidebarHostsPanel`).
+    /// false) or a tap outside. Closed only: open wide and held tall the
+    /// split view's sidebar holds the panel instead (`librarySidebarHostsPanel`).
     func librarySidePanel<Panel: View>(
         _ title: String,
         isOpen: Binding<Bool>,
@@ -22,6 +22,7 @@ private struct LibrarySidePanel<Panel: View>: ViewModifier {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.librarySidebarHostsPanel) private var sidebarHostsPanel
+    @Environment(\.legibilityWeight) private var legibility
 
     private static var width: CGFloat { 320 }
 
@@ -63,7 +64,13 @@ private struct LibrarySidePanel<Panel: View>: ViewModifier {
                     Button {
                         isOpen.toggle()
                     } label: {
-                        Label(title, systemImage: "sidebar.leading")
+                        // The app's glyph set has no sidebar mark: the
+                        // month grid's glyph says what slides in.
+                        Label {
+                            Text(title)
+                        } icon: {
+                            Glyph.calendarDays18.systemImage(bold: legibility == .bold)
+                        }
                     }
                     .accessibilityAddTraits(isOpen ? .isSelected : [])
                 }

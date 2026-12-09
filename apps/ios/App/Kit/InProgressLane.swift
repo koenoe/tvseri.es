@@ -12,7 +12,9 @@ struct InProgressLane: View {
     var onOpenRemote: (HomeMe.ContinueItem, CGRect) -> Void = { _, _ in }
     var onOpenRemoteFromMenu: ((HomeMe.ContinueItem) -> Void)? = nil
     var onOpenHistory: (HomeMe.ContinueItem) -> Void = { _ in }
-    /// The Library's lane links to the whole Watching shelf; Home's doesn't.
+    /// TWEAKED (the Library's hub): its lane links to the whole Watching
+    /// shelf with the profile's own head link (`ProfileHeadLink`); Home's
+    /// passes nil and draws as before.
     var onAll: (() -> Void)?
 
     @Environment(\.kitWide) private var kitWide

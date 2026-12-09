@@ -50,7 +50,8 @@ struct ProfilePausedLane: View {
                             : "No series in progress has gone 3 months without a watch."
                     )
                 } else {
-                    // Each gap rides on the row below it, so a row that's
+                    // TWEAKED (technical: rows fold away): each gap rides on
+                    // the row below it, the same 10 pt, so a row that's
                     // answered folds out with its gap (`FoldAway`) and the
                     // next one, past the first three, folds in.
                     VStack(alignment: .leading, spacing: 0) {

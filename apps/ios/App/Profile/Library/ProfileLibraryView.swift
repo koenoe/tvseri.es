@@ -17,6 +17,10 @@ struct ProfileLibraryView: View {
     @Bindable var session: ProfileSession
     @Bindable var controls: ProfileLibraryControls
     var chrome = Chrome.inPage
+    /// The Library's list screens: the shelf this screen shows. Until its
+    /// answer lands another shelf's tiles never show; the ghost grid takes
+    /// this shelf's last-known size instead.
+    var shelf: ProfileLibrary.Shelf?
     let toast: ToastCenter
     var onOpenStatus: () -> Void = {}
     var onOpenRemote: (ProfileLibrary.Tile, CGRect) -> Void = { _, _ in }
@@ -29,6 +33,13 @@ struct ProfileLibraryView: View {
 
     @State private var queryTask: Task<Void, Never>?
 
+    private var placeholder: ProfileLibrary {
+        let owner = session.isOwnProfile(model: model)
+        guard let shelf else { return .placeholder(owner: owner) }
+        // The counts the last answer carried (any shelf's answer has them all).
+        return .placeholder(owner: owner, shelf: shelf, lastKnownCount: session.library?.counts?.count(for: shelf))
+    }
+
     static func columnCount(for pose: Pose) -> Int {
         switch pose {
         case .closed: 3
@@ -38,7 +49,8 @@ struct ProfileLibraryView: View {
     }
 
     var body: some View {
-        if session.library == nil, session.libraryError != nil {
+        let current = session.library.flatMap { shelf == nil || $0.shelf == shelf ? $0 : nil }
+        if current == nil, session.libraryError != nil {
             RetryLine(message: "Library didn’t load.") {
                 Task { await session.loadLibrary(model: model) }
             }
@@ -46,8 +58,8 @@ struct ProfileLibraryView: View {
         } else {
             // One tree: the real chips, toolbar and tiles on a placeholder
             // answer until the library lands. Each block pulses itself.
-            let loading = session.library == nil
-            let library = session.library ?? .placeholder(owner: session.isOwnProfile(model: model))
+            let loading = current == nil
+            let library = current ?? placeholder
             content(library, loading: loading)
                 .placeholderPage(loading)
                 .snapshotFramePrefix(loading ? "placeholder-" : "")

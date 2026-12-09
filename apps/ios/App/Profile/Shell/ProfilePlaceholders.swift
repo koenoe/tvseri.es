@@ -19,6 +19,24 @@ extension ProfileLibrary {
     static func placeholder(owner: Bool) -> ProfileLibrary {
         owner ? ProfilePlaceholders.libraryOwner : ProfilePlaceholders.libraryVisitor
     }
+
+    /// A Library list screen's placeholder: this shelf, its ghost grid as
+    /// many tiles as the shelf last held (`lastKnownCount`, the counts the
+    /// last answer carried; at least one, at most the placeholder's page),
+    /// as `CircleRowHint` keeps a row's last-known box.
+    static func placeholder(owner: Bool, shelf: Shelf, lastKnownCount: Int?) -> ProfileLibrary {
+        var library = placeholder(owner: owner)
+        library.shelf = shelf
+        if let lastKnownCount {
+            library.items = Array(library.items.prefix(Self.ghostTiles(lastKnownCount: lastKnownCount, page: library.items.count)))
+            library.total = lastKnownCount
+        }
+        return library
+    }
+
+    static func ghostTiles(lastKnownCount: Int, page: Int) -> Int {
+        min(max(lastKnownCount, 1), page)
+    }
 }
 
 extension ProfileCircle {

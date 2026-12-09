@@ -6,6 +6,7 @@ import SwiftUI
 /// at once and the sheet stays; Reset shows everything from the newest.
 struct LibraryHistoryFilterSheet: View {
     @Bindable var session: ProfileSession
+    var asSheet = true
     let onClose: () -> Void
 
     @Environment(AppModel.self) private var model
@@ -15,6 +16,7 @@ struct LibraryHistoryFilterSheet: View {
             let choices = history.cameFrom?.choices ?? []
             let shown = session.historyIndexMonth
             LibraryFilterSheet(
+                asSheet: asSheet,
                 canReset: session.historyFrom != nil || session.historyMonth != nil,
                 onReset: {
                     Task {

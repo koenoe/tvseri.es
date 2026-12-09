@@ -7,6 +7,9 @@ import UIKit
 struct SearchWindowHost<Content: View>: UIViewRepresentable {
     let isPresented: Bool
     let reduceMotion: Bool
+    /// Search's window has faded out and gone: what waits for it (Watch
+    /// history asked for from a result) can come now.
+    var onDismissed: () -> Void = {}
     @ViewBuilder let content: () -> Content
 
     func makeCoordinator() -> Coordinator {
@@ -28,6 +31,7 @@ struct SearchWindowHost<Content: View>: UIViewRepresentable {
             mainWindow: uiView.window,
             isPresented: isPresented,
             reduceMotion: reduceMotion,
+            onDismissed: onDismissed,
             content: content()
         )
     }
@@ -69,6 +73,7 @@ struct SearchWindowHost<Content: View>: UIViewRepresentable {
         private var pendingReduceMotion = false
         private var generation = 0
         private var dismissGeneration = 0
+        private var onDismissed: () -> Void = {}
 
         func attach(mainWindow: UIWindow?) {
             self.mainWindow = mainWindow
@@ -81,8 +86,10 @@ struct SearchWindowHost<Content: View>: UIViewRepresentable {
             mainWindow: UIWindow?,
             isPresented: Bool,
             reduceMotion: Bool,
+            onDismissed: @escaping () -> Void,
             content: Content
         ) {
+            self.onDismissed = onDismissed
             if let mainWindow {
                 self.mainWindow = mainWindow
             }
@@ -173,7 +180,10 @@ struct SearchWindowHost<Content: View>: UIViewRepresentable {
         }
 
         private func dismiss(reduceMotion: Bool) {
-            guard let overlayWindow else { return }
+            guard let overlayWindow else {
+                onDismissed()
+                return
+            }
             overlayWindow.isUserInteractionEnabled = false
             overlayWindow.endEditing(true)
             mainWindow?.makeKey()
@@ -199,6 +209,7 @@ struct SearchWindowHost<Content: View>: UIViewRepresentable {
                     self.overlayWindow?.rootViewController = nil
                     self.overlayWindow = nil
                     self.hostController = nil
+                    self.onDismissed()
                 }
             }
         }

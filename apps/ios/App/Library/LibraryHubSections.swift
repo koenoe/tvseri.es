@@ -56,7 +56,7 @@ struct LibraryHubSections: View {
                     onOpenRemoteFromMenu: { seriesID, title, poster, backdrop, color in
                         presenter.openRemote(
                             seriesID: seriesID, title: title, poster: poster,
-                            backdrop: backdrop, color: color, fromContextMenu: true, model: model
+                            backdrop: backdrop, color: color, model: model
                         )
                     },
                     onOpenHistory: { seriesID, title, poster, backdrop, color in
@@ -73,7 +73,7 @@ struct LibraryHubSections: View {
                     count: items.count,
                     rows: Array(items.dropFirst()),
                     onOpenRemote: { item, frame in openRemote(item, frame: frame) },
-                    onOpenRemoteFromMenu: { item in openRemote(item, fromContextMenu: true) },
+                    onOpenRemoteFromMenu: { item in openRemote(item) },
                     onOpenHistory: { item in
                         presenter.openHistory(
                             seriesID: item.seriesId, title: item.title, poster: item.poster,
@@ -95,7 +95,7 @@ struct LibraryHubSections: View {
         }
     }
 
-    private func openRemote(_ item: HomeMe.ContinueItem, frame: CGRect = .zero, fromContextMenu: Bool = false) {
+    private func openRemote(_ item: HomeMe.ContinueItem, frame: CGRect = .zero) {
         presenter.openRemote(
             seriesID: item.seriesId,
             title: item.title,
@@ -103,7 +103,6 @@ struct LibraryHubSections: View {
             backdrop: item.backdrop,
             color: item.backdropColor,
             frame: frame,
-            fromContextMenu: fromContextMenu,
             model: model
         )
     }

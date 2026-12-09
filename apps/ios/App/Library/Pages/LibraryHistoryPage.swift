@@ -11,7 +11,6 @@ struct LibraryHistoryPage: View {
 
     @Environment(AppModel.self) private var model
     @Environment(ProfilePresenter.self) private var presenter
-    @State private var filterOpen = false
     @State private var panelOpen: Bool
 
     /// `panelOpen`: the page shows with its month index out (a snapshot).
@@ -26,7 +25,7 @@ struct LibraryHistoryPage: View {
                 LibraryPageTitle(
                     title: "History",
                     summary: Self.summary(session.history),
-                    onTapSummary: session.historyFrom == nil && session.historyMonth == nil ? nil : { filterOpen = true }
+                    onTapSummary: session.historyFrom == nil && session.historyMonth == nil ? nil : { presenter.open(.historyFilter) }
                 )
 
                 ProfileHistoryView(
@@ -62,12 +61,9 @@ struct LibraryHistoryPage: View {
         .libraryNavigationTitle("History")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                LibraryFilterButton { filterOpen = true }
+                LibraryFilterButton { presenter.open(.historyFilter) }
                     .disabled(session.history == nil)
             }
-        }
-        .sheet(isPresented: $filterOpen) {
-            LibraryHistoryFilterSheet(session: session) { filterOpen = false }
         }
         // The diary is the writes: one made here (a row's long-press, the
         // Remote) or anywhere else shows on its next read.

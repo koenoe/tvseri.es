@@ -51,7 +51,7 @@ struct SeasonSheet: View {
 /// Shared body for the Liquid Glass `SeasonPanel` (`SeasonPanel.tsx` +
 /// `SeasonRow.tsx`), shared by:
 /// - Held Tall (`SeasonSheet`)
-/// - Closed Duo (`SeriesInspector` `ClosedBottomCard(.fit)` + `CardLiquidGlassFill()`)
+/// - Closed Duo (`ClosedBottomCard(.fit)` + `CardLiquidGlassFill()`)
 /// - Open Wide (`.popover` anchored right under `Season N ⌃⌄`)
 struct SeasonPanelBody: View {
     let page: SeriesPage

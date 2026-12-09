@@ -19,7 +19,7 @@ struct SheetClose: ToolbarContent {
 }
 
 /// Standalone 44 pt Close circle used wherever a custom header draws its own
-/// close button (`EpisodeSheet` closed bar, `SeriesInspector`, `HomeScreen`
+/// close button (`EpisodeSheet` closed bar, `SeriesWidePanels`, `HomeScreen`
 /// Remote card, `SearchOverlay`), guaranteeing identical size and xmark weight
 /// across every modal in the app.
 struct CloseCircleButton: View {

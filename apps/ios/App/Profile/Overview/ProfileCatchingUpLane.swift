@@ -52,6 +52,11 @@ struct ProfileCatchingUpLane: View {
                 }
             }
         )
+        // A fresh answer is the truth: what this lane's presses kept since
+        // the last one would otherwise overrule it.
+        .onChange(of: catchingUp) { _, _ in
+            marks = LaneMarks()
+        }
     }
 
     private func rowView(_ item: ProfileOverview.CatchingUpItem) -> some View {

@@ -63,6 +63,11 @@ struct ProfilePausedLane: View {
                 }
             }
         )
+        // A fresh answer is the truth: what this lane's presses kept since
+        // the last one would otherwise overrule it.
+        .onChange(of: items) { _, _ in
+            dismissedIDs = []
+        }
     }
 
     private func pausedRow(_ item: ProfileOverview.PausedItem) -> some View {

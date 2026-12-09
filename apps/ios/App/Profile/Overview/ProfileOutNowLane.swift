@@ -52,6 +52,12 @@ struct ProfileOutNowLane: View {
                 }
             }
         )
+        // A fresh answer is the truth: what this lane's presses kept since
+        // the last one would otherwise overrule it.
+        .onChange(of: outNow) { _, _ in
+            watchedKeys = []
+            markedRefs = [:]
+        }
     }
 
     private func rowView(_ item: ProfileOverview.OutNowItem) -> some View {

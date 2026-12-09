@@ -1,3 +1,6 @@
+import Core
+import SwiftUI
+
 /// A profile screen's overlays (a series' Remote and watch history, a
 /// calendar day, the pickers) through the shared `DuoOverlayHost`.
 struct ProfileOverlayHost: ViewModifier {

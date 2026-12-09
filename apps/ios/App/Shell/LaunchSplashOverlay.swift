@@ -215,7 +215,7 @@ struct LaunchSplashOverlay: View {
     private func prewarm(until deadline: ContinuousClock.Instant, clock: ContinuousClock) async {
         guard let model else { return }
 
-        var home = model.stored(.home)
+        var home = await model.restore(.home)
         var me = model.phase == .signedIn ? model.homeViewer.resolvedHomeMe(model: model) : nil
 
         let needsHome = home == nil
@@ -232,7 +232,7 @@ struct LaunchSplashOverlay: View {
                     }()
                     _ = await (homeFetch, meFetch)
                 }
-                home = model.stored(.home)
+                home = model.cached(.home)
                 if model.phase == .signedIn {
                     me = model.homeViewer.resolvedHomeMe(model: model)
                 }

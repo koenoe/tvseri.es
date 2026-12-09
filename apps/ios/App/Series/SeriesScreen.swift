@@ -20,7 +20,7 @@ struct SeriesScreen: View {
 
     var body: some View {
         let region = Locale.appRegion
-        let activeSeries = page?.series ?? model.stored(.series(id, region: region))
+        let activeSeries = page?.series ?? model.cached(.series(id, region: region))
         SeriesContent(
             id: id,
             region: region,
@@ -41,14 +41,11 @@ struct SeriesScreen: View {
             }
         }
         .task(id: id) {
-            let resolvedPage = page ?? SeriesPage(id: id, region: region, model: model)
+            let resolvedPage = page ?? SeriesPage(id: id, region: region, model: model, season: initialSeason)
             if self.page == nil {
                 self.page = resolvedPage
             }
             await resolvedPage.load()
-            if let season = initialSeason {
-                await resolvedPage.select(season: season)
-            }
         }
     }
 }
@@ -224,7 +221,7 @@ private struct SeriesContent: View {
             let liveSeries = page?.series ?? cachedSeries
             let loading = liveSeries == nil
             let series = liveSeries ?? .placeholder(ground: groundHint, backdrop: backdropHint, id: id)
-            let resolvedMe = page?.me ?? model.seriesStore.entry(id).me ?? model.stored(.seriesMe(id, region: region))
+            let resolvedMe = page?.me ?? model.seriesStore.entry(id).me ?? model.cached(.seriesMe(id, region: region))
             let locked = model.phase == .signedIn && (page?.meFailed ?? false) && resolvedMe == nil
             let episodeActions = page.map { activePage in
                 EpisodeMenuActions(
@@ -276,7 +273,7 @@ private struct SeriesContent: View {
 
     private func computePromptHint() -> PromptHint {
         let signedIn = model.phase == .signedIn
-        let cachedMe = signedIn ? (page?.me ?? model.seriesStore.entry(id).me ?? model.stored(.seriesMe(id, region: region))) : nil
+        let cachedMe = signedIn ? (page?.me ?? model.seriesStore.entry(id).me ?? model.cached(.seriesMe(id, region: region))) : nil
         let isDismissed = visitorDismissed.split(separator: ",").contains { Int($0) == id }
         return PromptVisibility.initialHint(
             signedIn: signedIn,

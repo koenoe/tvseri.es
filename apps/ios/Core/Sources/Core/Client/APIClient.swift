@@ -207,6 +207,8 @@ public final class APIClient: Sendable {
             throw .upgradeRequired
         case 503:
             throw .serviceUnavailable(retryAfter: RetryAfter.parse(raw.response.value(forHTTPHeaderField: "Retry-After"), now: now()))
+        case 502 where (try? JSONDecoder().decode(AppErrorBody.self, from: raw.body))?.error == .saved:
+            throw .savedUnread
         default:
             throw .unexpectedStatus(raw.statusCode)
         }

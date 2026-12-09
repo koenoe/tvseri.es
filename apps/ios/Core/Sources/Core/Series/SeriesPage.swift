@@ -171,8 +171,11 @@ public final class SeriesPage {
         }
         let stamp = entry.readStamp
         let loaded = try await model.load(.seriesHistory(id), joining: !force)
-        model.seriesStore.receive(id, history: loaded, stamp: stamp)
-        historyIsFresh = true
+        // Refused when a write landed meanwhile: the history the store draws
+        // holds it, and is no fresher than before.
+        if model.seriesStore.receive(id, history: loaded, stamp: stamp) {
+            historyIsFresh = true
+        }
         return entry.history ?? loaded
     }
 
@@ -242,8 +245,8 @@ public final class SeriesPage {
         do {
             let loaded = try await model.load(.seriesMe(id, region: region))
             guard model.phase == .signedIn else { return true }
-            model.seriesStore.receive(id, me: loaded, stamp: stamp)
-            return true
+            // A refused read leaves the store's (newer) one, or owes a read.
+            return model.seriesStore.receive(id, me: loaded, stamp: stamp) || entry.me != nil
         } catch {
             return false
         }
@@ -258,8 +261,11 @@ public final class SeriesPage {
         let stamp = entry.readStamp
         do {
             let loaded = try await model.load(Self.season(number, of: id, model: model))
-            model.seriesStore.receive(id, season: loaded, number: number, stamp: stamp)
-            fresh.insert(number)
+            // Refused when a write landed meanwhile: the store reads it again
+            // once the writes go quiet, so it isn't fresh yet.
+            if model.seriesStore.receive(id, season: loaded, number: number, stamp: stamp) {
+                fresh.insert(number)
+            }
         } catch {
             if seasons[number] == nil { failedSeasons.insert(number) }
         }

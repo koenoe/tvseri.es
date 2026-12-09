@@ -18,8 +18,6 @@ public final class SeriesStore {
     /// lanes read it to find the entries that may move a series in or out,
     /// so a series appearing here notifies them.
     public private(set) var placed: Set<Int> = []
-    /// The library counts as the last write answered them.
-    public private(set) var counts: PlacedCounts?
     @ObservationIgnored private var clock: UInt64 = 0
     @ObservationIgnored private weak var backend: (any SeriesStoreBackend)?
     /// Told whenever a series as drawn changes (Home's prompt hints).
@@ -56,8 +54,8 @@ public final class SeriesStore {
         entries[id]
     }
 
-    /// Now on the store's clock: what a lane's read compares a series'
-    /// `placedAt` with (`SeriesEntry.library(since:)`).
+    /// Now on the store's clock: a lanes answer says when it was read
+    /// (`lanesAnswered(at:)`).
     public var now: UInt64 { clock }
 
     // MARK: Reads
@@ -68,15 +66,20 @@ public final class SeriesStore {
         entry(id).seed(me: me, season: season.map { (number ?? $0.number, $0) }, history: history)
     }
 
-    public func receive(_ id: Int, me: SeriesMe, stamp: SeriesEntry.ReadStamp? = nil) {
+    /// A read's answer, taken unless a write landed since it started
+    /// (false): then what the store lacks is read again once writes go quiet.
+    @discardableResult
+    public func receive(_ id: Int, me: SeriesMe, stamp: SeriesEntry.ReadStamp? = nil) -> Bool {
         entry(id).receive(me: me, stamp: stamp)
     }
 
-    public func receive(_ id: Int, season: Season, number: Int? = nil, stamp: SeriesEntry.ReadStamp? = nil) {
+    @discardableResult
+    public func receive(_ id: Int, season: Season, number: Int? = nil, stamp: SeriesEntry.ReadStamp? = nil) -> Bool {
         entry(id).receive(season: season, as: number ?? season.number, stamp: stamp)
     }
 
-    public func receive(_ id: Int, history: SeriesHistory, stamp: SeriesEntry.ReadStamp? = nil) {
+    @discardableResult
+    public func receive(_ id: Int, history: SeriesHistory, stamp: SeriesEntry.ReadStamp? = nil) -> Bool {
         entry(id).receive(history: history, stamp: stamp)
     }
 
@@ -116,8 +119,7 @@ public final class SeriesStore {
                 switch await task.value {
                 case let .answered(result):
                     answers.append((input, result))
-                    if let placement = result.placement { record(placement.counts) }
-                    onAnswer?(id, result)
+                        onAnswer?(id, result)
                 case .failed:
                     failed = true
                 case .savedUnread:
@@ -163,10 +165,18 @@ public final class SeriesStore {
 
     /// A series' shelves for a lane whose answer was read at `since` (the
     /// store's clock then): what the store knows newer than that, or nil.
-    public func library(of id: Int, since: UInt64) -> LibraryPatch? {
-        guard placed.contains(id), let entry = entries[id] else { return nil }
-        guard !entry.pendingCommands.isEmpty || entry.placedAt > since else { return nil }
-        return entry.library
+    /// A series' shelves as the store draws them; nil when the lanes' own
+    /// answer stands. Reads only `placed` and the entry's shelves, so a mark
+    /// that moves no shelf notifies no lane.
+    public func library(of id: Int) -> LibraryPatch? {
+        guard placed.contains(id) else { return nil }
+        return entries[id]?.library
+    }
+
+    /// A lanes answer (`/home/me`) read when the clock said `clock`: it is
+    /// newer than every placement made before, which stop drawing.
+    public func lanesAnswered(at clock: UInt64) {
+        for entry in entries.values { entry.forgetPlacement(before: clock) }
     }
 
     private func notePlacement(of entry: SeriesEntry) {
@@ -174,10 +184,6 @@ public final class SeriesStore {
         if known != placed.contains(entry.id) {
             if known { placed.insert(entry.id) } else { placed.remove(entry.id) }
         }
-    }
-
-    private func record(_ value: ProfileLibrary.Counts) {
-        counts = PlacedCounts(value: value, at: clock)
     }
 
     private func tick() -> UInt64 {
@@ -195,22 +201,15 @@ public final class SeriesStore {
         }
     }
 
-    /// The session ended: nothing of it stays.
+    /// The session ended: nothing of it stays. The entries are emptied in
+    /// place: an open page keeps drawing its own.
     public func reset() {
         for entry in entries.values { entry.reset() }
-        entries = [:]
         placed = []
-        counts = nil
     }
 }
 
 extension SeriesStore {
-    /// Library counts a write answered, with the store's clock then.
-    public struct PlacedCounts: Sendable, Equatable {
-        public var value: ProfileLibrary.Counts
-        public var at: UInt64
-    }
-
     /// How a press ended, with the toast's words and the Undo.
     public struct PressResult: Sendable, Equatable {
         public enum Outcome: Sendable, Equatable {

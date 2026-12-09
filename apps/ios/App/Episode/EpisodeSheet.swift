@@ -34,6 +34,8 @@ struct EpisodeSheet: View {
     /// the web's directional `PageSlide` (±40 pt) between episodes.
     @State private var stepDirection: CGFloat = 1
     @State private var stepped = false
+    /// When the shown episode was read: a write since draws on it.
+    @State private var readStamp: SeriesEntry.ReadStamp?
 
     var body: some View {
         let resolved = resolvedEpisode
@@ -130,13 +132,13 @@ struct EpisodeSheet: View {
     ///    guest faces + credits roll ghosted until `/episodes/:ep` lands)
     private var resolvedEpisode: (episode: Episode?, loadingExtras: Bool) {
         if let episode, episode.ref == current {
-            return (marks.drawn(episode), false)
+            return (marks.drawn(episode, since: readStamp), false)
         }
         let screen: Screen<Episode> = model.phase == .signedIn
             ? .memberEpisode(current, of: series.id)
             : .episode(current, of: series.id)
         if let cached = model.stored(screen) {
-            return (marks.drawn(cached), false)
+            return (marks.drawn(cached, since: readStamp), false)
         }
         if let seeded = page?.seededEpisode(for: current) {
             return (seeded, true)
@@ -209,6 +211,7 @@ struct EpisodeSheet: View {
 
     private func load(_ target: Episode.Ref) async {
         failed = false
+        readStamp = marks.readStamp
         let screen: Screen<Episode> = model.phase == .signedIn
             ? .memberEpisode(target, of: series.id)
             : .episode(target, of: series.id)

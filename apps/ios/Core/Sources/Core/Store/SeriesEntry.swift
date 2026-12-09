@@ -94,22 +94,39 @@ public final class SeriesEntry {
         return stamp.epoch == epoch && pending.isEmpty
     }
 
-    func receive(me: SeriesMe, stamp: ReadStamp?) {
-        guard accepts(stamp) else { return }
+    /// Takes a read, or refuses it (false). A refused read of something
+    /// the store doesn't hold is owed: read again once the writes go quiet.
+    @discardableResult
+    func receive(me: SeriesMe, stamp: ReadStamp?) -> Bool {
+        guard accepts(stamp) else {
+            if base.me == nil { owesMe = true; payOwedReads() }
+            return false
+        }
         base.me = me
         redraw()
+        return true
     }
 
-    func receive(season: Season, as number: Int, stamp: ReadStamp?) {
-        guard accepts(stamp) else { return }
+    @discardableResult
+    func receive(season: Season, as number: Int, stamp: ReadStamp?) -> Bool {
+        guard accepts(stamp) else {
+            if base.seasons[number] == nil { owedSeasons.insert(number); payOwedReads() }
+            return false
+        }
         base.seasons[number] = season
         redraw()
+        return true
     }
 
-    func receive(history: SeriesHistory, stamp: ReadStamp?) {
-        guard accepts(stamp) else { return }
+    @discardableResult
+    func receive(history: SeriesHistory, stamp: ReadStamp?) -> Bool {
+        guard accepts(stamp) else {
+            if base.history == nil { owesHistory = true; payOwedReads() }
+            return false
+        }
         base.history = history
         redraw()
+        return true
     }
 
     /// Paints what the device kept, before any read answers.
@@ -124,10 +141,16 @@ public final class SeriesEntry {
     /// An episode read on its own (the episode sheet) as the store draws
     /// it: the mark and record of its tile when its season is held, else
     /// with the pending writes drawn on it.
-    public func drawn(_ episode: Episode) -> Episode {
+    /// `since`: when the episode was read; with no write since, it is
+    /// drawn as read.
+    public func drawn(_ episode: Episode, since: ReadStamp?) -> Episode {
+        guard let since, since.epoch != epoch else { return episode }
         var drawn = episode
         if let tile = seasons[episode.seasonNumber]?.episode(numbered: episode.episodeNumber) {
-            guard tile.mark != episode.mark || tile.record != episode.record else { return episode }
+            // The tile words some records apart from the sheet ("Not watched
+            // yet"): it wins only where a write changed the mark or the date.
+            let redated = tile.mark.isWatched && episode.mark.isWatched && tile.record?.at != episode.record?.at
+            guard tile.mark != episode.mark || redated else { return episode }
             drawn.mark = tile.mark
             drawn.record = tile.record
             drawn.sub = nil
@@ -336,6 +359,8 @@ public final class SeriesEntry {
     }
 
     @ObservationIgnored weak var backend: (any SeriesStoreBackend)?
+    /// Its card in Home's Continue watching, as Home last answered it.
+    @ObservationIgnored var continueCard: HomeMe.ContinueItem?
     /// Told whenever the series or its shelves as drawn change.
     @ObservationIgnored var onChange: (() -> Void)?
 
@@ -372,6 +397,7 @@ public final class SeriesEntry {
     /// The base with every pending write drawn on it, in order. A value is
     /// set only when it changes, so a write notifies only what it changed.
     private func redraw() {
+        let shownContinueCard = continueCard
         var me = base.me
         var seasons = base.seasons
         var history = base.history
@@ -393,7 +419,17 @@ public final class SeriesEntry {
                 history = drawn
             }
             library = (library ?? LibraryPatch()).applying(command, me: me)
+            // A Continue card a mark finishes (its last episode, nothing
+            // more aired) is watched before any answer says so.
+            if let card = continueCard {
+                continueCard = SeriesMutations.applying(command, to: card)
+                if continueCard == nil, command.marksWatched, !card.hasMoreAiredSeasons, library?.finished == nil {
+                    library?.finished = true
+                    library?.watching = false
+                }
+            }
         }
+        continueCard = shownContinueCard
         let upNext = base.upNext
         let commands = pending.map(\.input.command)
         let changed = me != self.me || library != self.library
@@ -460,6 +496,15 @@ public final class SeriesEntry {
         redraw()
     }
 
+    /// A lanes answer read after the store last placed it: the answer is
+    /// the truth for its shelves now.
+    func forgetPlacement(before clock: UInt64) {
+        guard pending.isEmpty, placedAt <= clock, base.library != nil || base.upNext != .unknown else { return }
+        base.library = nil
+        base.upNext = .unknown
+        redraw()
+    }
+
     /// Forgets everything (the session ended).
     func reset() {
         base = Base()
@@ -471,6 +516,7 @@ public final class SeriesEntry {
         owesMe = false
         epoch &+= 1
         placedAt = 0
+        continueCard = nil
         redraw()
     }
 }

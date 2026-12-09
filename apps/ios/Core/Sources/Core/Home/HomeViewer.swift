@@ -19,9 +19,6 @@ public final class HomeViewer {
     var base = Sets()
     public private(set) var spotlightLines: [String: String] = [:]
     public private(set) var promptAnsweredIds: Set<Int> = []
-    /// The store's clock when the answer's read started: a series the store
-    /// placed later moves lanes from the store, not from the answer.
-    var answeredSince: UInt64 = 0
     /// The viewer's series: their writes move them between lanes.
     @ObservationIgnored weak var store: SeriesStore?
 
@@ -311,7 +308,6 @@ public final class HomeViewer {
         loadedOnce = false
         personalFailed = false
         base = Sets()
-        answeredSince = 0
         spotlightLines = [:]
         promptAnsweredIds = []
         slotHint = HomeSlotHint()
@@ -322,7 +318,13 @@ public final class HomeViewer {
     /// device's copy: before any write of this launch).
     func apply(_ me: HomeMe, markLoaded: Bool = true, since: UInt64 = 0) {
         answer = me
-        answeredSince = since
+        if let store {
+            // Placements made before this read are in it.
+            store.lanesAnswered(at: since)
+            for card in me.continueWatching?.items ?? [] {
+                store.entry(card.seriesId).continueCard = card
+            }
+        }
         if markLoaded {
             loadedOnce = true
         }

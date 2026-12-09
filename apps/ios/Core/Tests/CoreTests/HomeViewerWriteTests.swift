@@ -1,5 +1,6 @@
 @testable import Core
 import Foundation
+import Observation
 import Synchronization
 import Testing
 
@@ -167,6 +168,31 @@ struct HomeViewerWriteTests {
         // …a newer one is the truth.
         viewer.apply(try decode(homeMe()), since: store.now)
         #expect(!viewer.watchlistIds.contains(Self.series))
+    }
+
+    @Test func aMarkThatMovesNoShelfNeverRerendersTheLanes() async throws {
+        let (viewer, store, backend) = viewer(try decode(homeMe()))
+        let mark = { (episode: Int) in MarkPlan(commands: [.markEpisodes([.init(ref: Episode.Ref(seasonNumber: 3, episodeNumber: episode), when: .now)])]) }
+        // Placed once: watching, as every later mark leaves it.
+        let first = Task { await store.press(Self.series, mark(5)) }
+        await backend.answer(try Fixture.markResult("mark-episodes"))
+        _ = await first.value
+        #expect(viewer.inProgressIds.contains(Self.series))
+
+        let fired = Mutex(false)
+        withObservationTracking {
+            _ = viewer.watchedIds
+            _ = viewer.watchlistIds
+            _ = viewer.hiddenIds
+            _ = viewer.inProgressIds
+        } onChange: {
+            fired.withLock { $0 = true }
+        }
+        let second = Task { await store.press(Self.series, mark(6)) }
+        await backend.answer(try Fixture.markResult("mark-episodes"))
+        _ = await second.value
+
+        #expect(!fired.withLock { $0 })
     }
 
     // MARK: The shared list press

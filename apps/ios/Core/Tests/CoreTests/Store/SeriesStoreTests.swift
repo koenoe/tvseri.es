@@ -310,4 +310,56 @@ struct SeriesStoreTests {
         #expect(bearChanged.withLock { $0 })
         #expect(!otherChanged.withLock { $0 })
     }
+
+    @Test func aReadRefusedByAWriteIsReadAgainOnceTheWritesGoQuiet() async throws {
+        let (store, backend) = try store()
+        let entry = store.entry(bear)
+        backend.seasonAnswer = try Fixture.decode(Season.self, "app/season/airing.json")
+        let stamp = entry.readStamp
+
+        let press = Task { await store.press(bear, mark(e5)) }
+        await backend.until(sent: 1)
+        // Season 4's read left before the write and answers while it is out.
+        let taken = store.receive(bear, season: try Fixture.decode(Season.self, "app/season/airing.json"), number: 4, stamp: stamp)
+        #expect(!taken)
+        #expect(entry.seasons[4] == nil)
+
+        await backend.answer(try Fixture.markResult("mark-episodes"))
+        _ = await press.value
+        await backend.settle()
+        #expect(backend.reads == ["season 4"])
+        #expect(entry.seasons[4] != nil)
+    }
+
+    @Test func endingTheSessionEmptiesEachSeriesInPlace() throws {
+        let (store, _) = try store()
+        let entry = store.entry(bear)
+
+        store.reset()
+
+        #expect(store.entry(bear) === entry, "an open page keeps drawing the one it holds")
+        #expect(entry.me == nil)
+        #expect(entry.seasons.isEmpty)
+        store.seed(bear, me: try Fixture.decode(SeriesMe.self, "app/series-me/partway.json"))
+        #expect(entry.me?.watchedCount == 21)
+    }
+
+    @Test func anEpisodeReadOnItsOwnIsDrawnAsReadUntilAWriteChangesIt() async throws {
+        let (store, backend) = try store()
+        let entry = store.entry(bear)
+        let episode = try Fixture.decode(Episode.self, "app/episode/next-up.json")
+        let stamp = entry.readStamp
+
+        // Nothing written: exactly as read, its own words kept.
+        #expect(entry.drawn(episode, since: stamp) == episode)
+        #expect(entry.drawn(episode, since: nil) == episode)
+
+        let press = Task { await store.press(bear, mark(e5)) }
+        await backend.until(sent: 1)
+        #expect(entry.drawn(episode, since: stamp).mark.isWatched)
+
+        await backend.answer(try Fixture.markResult("mark-episodes"))
+        _ = await press.value
+        #expect(entry.drawn(episode, since: stamp).mark.isWatched)
+    }
 }

@@ -426,6 +426,22 @@ describe('POST /api/app/series/:id/marks', () => {
       });
     });
 
+    it('Mark the 3 before too, with release dates: the command’s own when', async () => {
+      const result = await mark({
+        episodes: [5, 6, 7].map((episodeNumber) => ({
+          episodeNumber,
+          seasonNumber: 3,
+          when: { kind: 'release' as const, tzOffsetMinutes: 0 },
+        })),
+        kind: 'mark-episodes',
+        via: { press: 'beforeToo' },
+      });
+
+      expect(result.toast).toEqual({
+        title: 'Marked The 3 before · On release day',
+      });
+    });
+
     it('I’m up to…: its mark names the later episodes it unmarks', async () => {
       await mark({
         episodes: [7, 8].map((episodeNumber) => ({

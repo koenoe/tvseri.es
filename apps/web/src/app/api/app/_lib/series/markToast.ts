@@ -187,9 +187,9 @@ type Pressed = Readonly<{
 
 /**
  * The toast the web's own press shows (`markToast`): Seen it names the
- * series, Mark next the code alone, "Mark the N before too" counts them,
- * I'm up to… the later episodes it unmarks, a picker answer its words and
- * the scope it named. Null when the press doesn't fit the command: the
+ * series, Mark next the code alone, "Mark the N before too" counts them
+ * (with the command's own when), I'm up to… the later episodes it
+ * unmarks, a picker answer its words and the scope it named. Null when the press doesn't fit the command: the
  * command's own wording stands.
  */
 function pressTitle(
@@ -220,8 +220,10 @@ function pressTitle(
         ? titled(episodeCode(only), { kind: 'now' })
         : null;
     case 'beforeToo':
-      return refs.length > 0
-        ? titled(beforeWhat(refs.length), { kind: 'now' })
+      // Just now from the toast, release dates from the History card
+      // (`BeforeAsk`): the command's own when
+      return refs.length > 0 && written
+        ? titled(beforeWhat(refs.length), choiceOf(written))
         : null;
     case 'markUpTo':
       return titled(

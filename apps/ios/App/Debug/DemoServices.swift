@@ -78,6 +78,8 @@ private struct DemoTransport: HTTPTransport {
             return (Data(DemoHomeData.home.utf8), Self.response(url, 200))
         case ("GET", "/api/app/search"):
             return (Self.search(url), Self.response(url, 200))
+        case ("GET", "/api/app/search/me"):
+            return (Self.searchMe(url), Self.response(url, 200))
         case let ("GET", path) where path.hasPrefix("/api/app/series/"):
             return (Data(Self.series(path).utf8), Self.response(url, 200))
         case let ("GET", path) where path.hasPrefix("/api/app/u/"):
@@ -193,6 +195,17 @@ private struct DemoTransport: HTTPTransport {
             "query": query,
             "series": [["hasAired": true, "id": 136315, "poster": "", "title": "The Bear", "year": "2022"]],
         ]
+        return (try? JSONSerialization.data(withJSONObject: answer)) ?? Data()
+    }
+
+    /// The signed-in overlay: the demo's members (`DemoProfileData`) by their
+    /// exact `@handle`, as the server matches them.
+    private static func searchMe(_ url: URL) -> Data {
+        let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+            .queryItems?.first { $0.name == "q" }?.value ?? ""
+        let handle = query.hasPrefix("@") ? String(query.dropFirst()).lowercased() : ""
+        let members = ["alex", "nina", "mara"].filter { $0 == handle }.map { ["id": "01STUB\($0.uppercased())", "username": $0] }
+        let answer: [String: Any] = ["members": members, "watchedIds": []]
         return (try? JSONSerialization.data(withJSONObject: answer)) ?? Data()
     }
 

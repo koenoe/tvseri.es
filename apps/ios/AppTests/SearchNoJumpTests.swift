@@ -1,0 +1,111 @@
+import Core
+import SwiftUI
+import Testing
+import UIKit
+@testable import tvseries
+
+extension WindowSuites {
+    /// The page under Search holds still while Search opens, its keyboard
+    /// rises and both go again, and the card's foot sits 8 pt above the
+    /// keyboard (DESIGN.md, Search). 9 Dec: drawn as a layer of the shell's
+    /// ZStack, the card's keyboard-riding size fed the ZStack's and the tabs
+    /// slid up with the keyboard (19 pt closed, 5 held tall, 0.7 open wide);
+    /// hence the second window it lived in until then. The live shell in a
+    /// window of each pose, the simulator's real keyboard, and every layer of
+    /// the page read on every display frame (`PageMotionProbe`).
+    @MainActor
+    struct SearchNoJumpTests {
+        enum Scenario: String, CaseIterable, Sendable {
+            case home, homeScrolled, youSignedOut
+        }
+
+        @Test(arguments: Scenario.allCases)
+        func thePageBeneathHoldsStillAndTheCardRidesTheKeyboard(_ scenario: Scenario) async throws {
+            for pose in [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide] {
+                try await measure(pose: pose, scenario: scenario, label: "\(pose.name)-\(scenario.rawValue)")
+            }
+        }
+
+        /// Opens Search over the live shell as Back to a typed search does
+        /// (the tab bar's circle can't be tapped in a test window), checks the
+        /// card above the keyboard, and closes it again, probing the page
+        /// throughout. Each probe's frames go to `SNAPSHOT_DIR` as CSV.
+        private func measure(pose: SnapshotWindow.Pose, scenario: Scenario, label: String) async throws {
+            let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+            let model = DemoServices.model(scenario == .youSignedOut ? .signedOut : .signedIn)
+            await model.refresh()
+            let search = SearchState(defaults: try #require(UserDefaults(suiteName: "nojump-\(UUID().uuidString)")))
+            let tab: AppTab = scenario == .youSignedOut ? .you : .home
+            let root = ShellView(initialTab: tab, search: search)
+                .environment(model)
+                .windowLayout()
+                .tint(.white)
+            let controller = UIHostingController(rootView: root)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(origin: .zero, size: pose.size)
+            window.rootViewController = controller
+            window.makeKeyAndVisible()
+            defer {
+                search.close()
+                window.endEditing(true)
+                window.isHidden = true
+            }
+            try await Task.sleep(for: .seconds(1.5))
+
+            let page = try #require(Self.selectedPage(in: window), "\(label): no tab page")
+            if scenario == .homeScrolled {
+                let scroll = try #require(PageMotionProbe.largestScroll(in: page), "\(label): no page scroll view")
+                let target = min(260, max(0, scroll.contentSize.height - scroll.bounds.height))
+                scroll.setContentOffset(CGPoint(x: 0, y: target), animated: false)
+                try await Task.sleep(for: .milliseconds(300))
+            }
+
+            let opening = PageMotionProbe(page: page, window: window)
+            opening.start()
+            withAnimation(.snappy(duration: 0.24)) {
+                search.open(focus: true)
+            }
+            try await Task.sleep(for: .seconds(1.2))
+            opening.stop()
+
+            let keyboard = try #require(opening.frames.last?.keyboard)
+            #expect(keyboard > 120, "\(label): the keyboard never rose, so nothing was measured")
+            let card = try #require(SnapshotWindow.whiteCardBounds(in: SnapshotWindow.draw(window)), "\(label): no card")
+            let foot = pose.size.height - keyboard - Spacing.s8
+            #expect(abs(card.maxY - foot) <= 2, "\(label): card foot at \(card.maxY), keyboard top at \(pose.size.height - keyboard)")
+
+            let closing = PageMotionProbe(page: page, window: window)
+            closing.start()
+            withAnimation(.snappy(duration: 0.24)) {
+                search.close()
+            }
+            try await Task.sleep(for: .seconds(1.2))
+            closing.stop()
+
+            Self.write(opening.csv, name: "\(label)-open.csv")
+            Self.write(closing.csv, name: "\(label)-close.csv")
+            #expect(opening.maxShift <= 0.5, "\(label) opening: moved \(opening.maxShift) pt (\(opening.worst.map(\.culprit) ?? ""))")
+            #expect(closing.maxShift <= 0.5, "\(label) closing: moved \(closing.maxShift) pt (\(closing.worst.map(\.culprit) ?? ""))")
+        }
+
+        /// The view of the tab on show, inside the system's tab controller.
+        private static func selectedPage(in window: UIWindow) -> UIView? {
+            func find(_ controller: UIViewController) -> UITabBarController? {
+                if let tabs = controller as? UITabBarController { return tabs }
+                for child in controller.children {
+                    if let found = find(child) { return found }
+                }
+                return nil
+            }
+            guard let root = window.rootViewController, let tabs = find(root) else { return nil }
+            return tabs.selectedViewController?.view
+        }
+
+        private static func write(_ text: String, name: String) {
+            guard let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { return }
+            let url = URL(filePath: folder).appending(path: "search-nojump")
+            try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+            try? text.write(to: url.appending(path: name), atomically: true, encoding: .utf8)
+        }
+    }
+}

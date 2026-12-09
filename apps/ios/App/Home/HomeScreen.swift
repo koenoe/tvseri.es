@@ -30,7 +30,6 @@ struct HomeScreen: View {
     )
     @Environment(\.spotlightScreenHeight) private var hostScreenHeight
     @Environment(\.homeStackCovered) private var stackCovered
-    @Environment(\.searchKeyboardLocked) private var searchKeyboardLocked
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -343,11 +342,9 @@ struct HomeScreen: View {
         .scrollIndicators(.hidden)
         .scrollDisabled(presentation.inPageTarget != nil)
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: {
-            guard !searchKeyboardLocked else { return }
             insets = $0
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: {
-            guard !searchKeyboardLocked else { return }
             screenHeight = $0
         }
         .environment(\.spotlightScreenHeight, hostScreenHeight > 0 ? hostScreenHeight : screenHeight)

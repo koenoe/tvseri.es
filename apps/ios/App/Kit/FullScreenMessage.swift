@@ -10,7 +10,6 @@ struct FullScreenMessage<Message: View, Action: View>: View {
 
     /// The visible height inside the safe area: the column's minimum, so the
     /// action sits at the foot until the words need more.
-    @Environment(\.searchKeyboardLocked) private var searchKeyboardLocked
     @State private var visibleHeight: CGFloat = 0
 
     var body: some View {
@@ -31,7 +30,6 @@ struct FullScreenMessage<Message: View, Action: View>: View {
         .onScrollGeometryChange(for: CGFloat.self) { geometry in
             geometry.containerSize.height - geometry.contentInsets.top - geometry.contentInsets.bottom
         } action: { _, height in
-            guard !searchKeyboardLocked else { return }
             visibleHeight = max(0, height)
         }
         .scrollBounceBehavior(.basedOnSize)

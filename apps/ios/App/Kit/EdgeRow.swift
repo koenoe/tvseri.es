@@ -15,7 +15,6 @@ struct EdgeRow<Content: View>: View {
     @ViewBuilder let content: Content
 
     @Environment(\.pose) private var pose
-    @Environment(\.searchKeyboardLocked) private var searchKeyboardLocked
     @State private var insets = EdgeInsets()
 
     var body: some View {
@@ -36,7 +35,6 @@ struct EdgeRow<Content: View>: View {
         // area it covers comes back as the content's margin above.
         .ignoresSafeArea(.container, edges: .horizontal)
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: {
-            guard !searchKeyboardLocked else { return }
             insets = $0
         }
     }

@@ -1,33 +1,5 @@
 import Core
 import SwiftUI
-import UIKit
-
-/// Freezes the Closed/Wide Duo horizontal vertical-bar safe area on tab content
-/// while Search or its keyboard dismiss animation hides the system tab bar.
-struct FrozenHorizontalBarSafeArea: ViewModifier {
-    let active: Bool
-    let leading: CGFloat
-    let trailing: CGFloat
-
-    func body(content: Content) -> some View {
-        content
-            .safeAreaInset(edge: .leading, spacing: 0) {
-                Color.clear
-                    .frame(width: active ? leading : 0)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                    .transaction { $0.animation = nil }
-            }
-            .safeAreaInset(edge: .trailing, spacing: 0) {
-                Color.clear
-                    .frame(width: active ? trailing : 0)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                    .transaction { $0.animation = nil }
-            }
-            .ignoresSafeArea(active ? .container : [], edges: .horizontal)
-    }
-}
 
 /// The app shell: Home · Discover · You in one pill + detached Search circle
 /// (always visible, signed out or signed in; `You` shows Option A's rotating
@@ -37,8 +9,6 @@ struct ShellView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
-    @Environment(\.leadingPane) private var leadingPane
-    @Environment(\.windowSize) private var windowSize
     @Environment(\.legibilityWeight) private var legibility
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var tab: AppTab
@@ -65,10 +35,6 @@ struct ShellView: View {
     @State private var tabTrailingInset: CGFloat = 0
     @State private var tabTopInset: CGFloat = 0
     @State private var tabBottomInset: CGFloat = 0
-    @State private var searchBarFrozen = false
-    @State private var searchKeyboardDismissing = false
-    @State private var lockedBarPose: Pose?
-    @State private var keyboardUnlockTask: Task<Void, Never>?
 
     init(
         initialTab: AppTab = .home,
@@ -91,13 +57,6 @@ struct ShellView: View {
                         onOpenYou: { openYou($0) }
                     )
                     .ignoresSafeArea(.keyboard)
-                    .modifier(
-                        FrozenHorizontalBarSafeArea(
-                            active: freezesHorizontalBarSafeArea,
-                            leading: tabLeadingInset,
-                            trailing: tabTrailingInset
-                        )
-                    )
                     .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
                         guard tab == .home else { return }
                         updateTabInsets(insets)
@@ -108,13 +67,6 @@ struct ShellView: View {
                 Tab(value: AppTab.discover) {
                     DiscoverRoot(path: $discoverPath)
                         .ignoresSafeArea(.keyboard)
-                        .modifier(
-                            FrozenHorizontalBarSafeArea(
-                                active: freezesHorizontalBarSafeArea,
-                                leading: tabLeadingInset,
-                                trailing: tabTrailingInset
-                            )
-                        )
                         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
                             guard tab == .discover else { return }
                             updateTabInsets(insets)
@@ -142,13 +94,6 @@ struct ShellView: View {
                         }
                     )
                     .ignoresSafeArea(.keyboard)
-                    .modifier(
-                        FrozenHorizontalBarSafeArea(
-                            active: freezesHorizontalBarSafeArea,
-                            leading: tabLeadingInset,
-                            trailing: tabTrailingInset
-                        )
-                    )
                     .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
                         guard tab == .you else { return }
                         updateTabInsets(insets)
@@ -174,48 +119,9 @@ struct ShellView: View {
             .ignoresSafeArea(.keyboard, edges: .bottom)
             .scrollDisabled(search.isOpen || settingsPresentation.inPageTarget != nil)
             .environment(\.searchOverlayOpen, search.isOpen)
-            .environment(\.searchKeyboardLocked, lockTabBarInsets)
             .environment(\.openSearchWithQuery, { query in
                 openSearch(with: query)
             })
-            .background {
-                SearchWindowHost(
-                    isPresented: search.isOpen,
-                    reduceMotion: reduceMotion
-                ) {
-                    SearchOverlay(
-                        search: search,
-                        leadingBarInset: tabLeadingInset,
-                        trailingBarInset: tabTrailingInset,
-                        topSafeInset: tabTopInset,
-                        bottomSafeInset: tabBottomInset,
-                        onOpenYou: {
-                            withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
-                                openYou(.overview)
-                            }
-                        },
-                        onOpenMember: { username in
-                            withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
-                                openMemberFromSearch(username: username)
-                            }
-                        }
-                    ) { id, title, poster, year, hasAired in
-                        openFromSearch(id: id, title: title, poster: poster, year: year, hasAired: hasAired)
-                    }
-                    .environment(model)
-                    .environment(\.toastCenter, shellToast)
-                    .environment(\.openSeriesHistory, { seriesID in
-                        openHistoryFromSearch(seriesID: seriesID)
-                    })
-                    .environment(\.pose, pose)
-                    .environment(\.kitWide, kitWide)
-                    .environment(\.leadingPane, leadingPane)
-                    .environment(\.windowSize, windowSize)
-                    .tint(.white)
-                }
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-            }
 
             ClosedBottomCard(
                 item: settingsPresentation.cardTarget,
@@ -281,6 +187,16 @@ struct ShellView: View {
                     .zIndex(60)
             }
         }
+        // An overlay, not a layer of the ZStack: the card's foot rides the
+        // keyboard, and as a layer its size fed the ZStack's, which moved the
+        // tabs (the page beneath slid up to 19 pt as the keyboard rose closed;
+        // `SearchNoJumpTests`). An overlay can't resize what it covers.
+        .overlay {
+            if search.isOpen {
+                searchOverlay
+                    .transition(.opacity.animation(reduceMotion ? nil : .easeOut(duration: 0.24)))
+            }
+        }
         .animation(reduceMotion ? .none : .snappy(duration: 0.28), value: settingsPresentation.cardTarget)
         .sensoryFeedback(.selection, trigger: tab)
         .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.55), trigger: search.isOpen) { _, isOpen in isOpen }
@@ -327,11 +243,6 @@ struct ShellView: View {
             }
         }
         .onChange(of: pose) { _, nextPose in
-            keyboardUnlockTask?.cancel()
-            keyboardUnlockTask = nil
-            searchBarFrozen = false
-            searchKeyboardDismissing = false
-            lockedBarPose = nil
             withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
                 settingsPresentation.syncLayout(pose: nextPose, wide: kitWide)
             }
@@ -341,35 +252,7 @@ struct ShellView: View {
                 settingsPresentation.syncLayout(pose: pose, wide: wide)
             }
         }
-        .onChange(of: search.isOpen) { _, open in
-            if open {
-                if !searchBarFrozen || lockedBarPose == nil {
-                    engageSearchKeyboardLock()
-                }
-            } else if searchKeyboardDismissing {
-                keyboardUnlockTask?.cancel()
-                keyboardUnlockTask = Task {
-                    try? await Task.sleep(for: .milliseconds(450))
-                    guard !Task.isCancelled else { return }
-                    releaseSearchKeyboardLock()
-                }
-            } else {
-                releaseSearchKeyboardLock()
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
-            if search.isOpen {
-                searchKeyboardDismissing = true
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidHideNotification)) { _ in
-            keyboardUnlockTask?.cancel()
-            keyboardUnlockTask = nil
-            releaseSearchKeyboardLock()
-        }
         .onDisappear {
-            keyboardUnlockTask?.cancel()
-            keyboardUnlockTask = nil
             settingsPresentation.cancelTasks()
         }
         .onChange(of: homePath.count) { _, depth in
@@ -385,6 +268,32 @@ struct ShellView: View {
         .alert(Text(.accountDeletedTitle), isPresented: showsNotice) {} message: {
             Text(.accountDeletedBody)
         }
+    }
+
+    private var searchOverlay: some View {
+        SearchOverlay(
+            search: search,
+            leadingBarInset: tabLeadingInset,
+            trailingBarInset: tabTrailingInset,
+            topSafeInset: tabTopInset,
+            bottomSafeInset: tabBottomInset,
+            onOpenYou: {
+                withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
+                    openYou(.overview)
+                }
+            },
+            onOpenMember: { username in
+                withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
+                    openMemberFromSearch(username: username)
+                }
+            }
+        ) { id, title, poster, year, hasAired in
+            openFromSearch(id: id, title: title, poster: poster, year: year, hasAired: hasAired)
+        }
+        .environment(\.toastCenter, shellToast)
+        .environment(\.openSeriesHistory, { seriesID in
+            openHistoryFromSearch(seriesID: seriesID)
+        })
     }
 
     @ViewBuilder
@@ -459,44 +368,7 @@ struct ShellView: View {
         }
     }
 
-    private var lockTabBarInsets: Bool {
-        searchBarFrozen || search.isOpen || searchKeyboardDismissing
-    }
-
-    private var freezesHorizontalBarSafeArea: Bool {
-        lockTabBarInsets
-            && lockedBarPose == pose
-            && (pose == .closed || pose == .wide)
-            && (tabLeadingInset > 0 || tabTrailingInset > 0)
-    }
-
-    private func engageSearchKeyboardLock() {
-        keyboardUnlockTask?.cancel()
-        keyboardUnlockTask = nil
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        withTransaction(transaction) {
-            lockedBarPose = pose
-            searchBarFrozen = true
-        }
-    }
-
-    private func releaseSearchKeyboardLock() {
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        withTransaction(transaction) {
-            searchKeyboardDismissing = false
-            if !search.isOpen {
-                searchBarFrozen = false
-                lockedBarPose = nil
-            }
-        }
-    }
-
     private func toggleSearch() {
-        if !search.isOpen {
-            engageSearchKeyboardLock()
-        }
         if !search.isOpen && settingsPresentation.activeTarget != nil {
             withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
                 settingsPresentation.close()
@@ -508,7 +380,6 @@ struct ShellView: View {
     }
 
     private func openSearch(with query: String) {
-        engageSearchKeyboardLock()
         if settingsPresentation.activeTarget != nil {
             withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
                 settingsPresentation.close()
@@ -522,7 +393,6 @@ struct ShellView: View {
     }
 
     private func updateTabInsets(_ insets: EdgeInsets) {
-        guard !lockTabBarInsets else { return }
         if (pose == .closed || pose == .wide) && insets.leading == 0 && insets.trailing == 0 && (tabLeadingInset > 0 || tabTrailingInset > 0) {
             return
         }

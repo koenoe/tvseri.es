@@ -1,22 +1,12 @@
 import SwiftUI
 import Testing
-import UIKit
 @testable import tvseries
 
 /// Search's card and the keyboard (DESIGN.md, Search: 8 pt above it). 9 Dec:
-/// with Recent up the card floated about 140 pt above the keyboard. The
-/// overlay pads the card by the keyboard's overlap itself
-/// (`SearchOverlayLayout`), and its window's hosting controller also added
-/// the keyboard to SwiftUI's safe area, which moved the whole root up
-/// although it ignores the safe area (logged in the closed simulator: root
-/// 134 pt up, bottom inset 134, with the padding already 312).
-@MainActor
-struct SearchWindowHostTests {
-    @Test func searchWindowLeavesTheKeyboardToTheOverlaysOwnPadding() {
-        let controller = SearchWindowHost<EmptyView>.makeHostingController(EmptyView())
-        #expect(controller.safeAreaRegions == .container)
-    }
-
+/// with Recent up the card floated about 140 pt above the keyboard, as
+/// SwiftUI's own keyboard avoidance moved the card on top of the overlay's
+/// own padding by the keyboard's overlap (`SearchOverlayLayout`).
+struct SearchOverlayLayoutTests {
     /// Keyboard end frames as the app received them: closed from the Duo
     /// simulator's log; held tall measured on the owner's Duo (366 pt).
     @Test(arguments: [

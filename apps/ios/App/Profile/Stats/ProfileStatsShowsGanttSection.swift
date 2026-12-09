@@ -29,11 +29,18 @@ struct ProfileStatsShowsGanttSection: View {
     @State private var expandedAll = false
     @State private var selectedQuarter = 0
     @State private var viewportWidth: CGFloat = 0
-    @State private var scrollOffsetX: CGFloat = 0
+    /// The scroller's offset lives outside this view's state: a scroll frame
+    /// redraws the minimap's zoom window, and this body only when `window`
+    /// moves (`StatsGanttScroll`).
+    @State private var scroll = StatsGanttScroll()
     @State private var scrollPosition = ScrollPosition(edge: .leading)
     @State private var hasInitializedScroll = false
     @State private var scrollContentReady = false
-    @State private var syncingQuarterFromScroll = false
+    /// The quarter the scroll position picked: the switch follows the
+    /// scroller there, and its `onChange` must not scroll back to that
+    /// quarter's start. A flag set around the write can't do it, since
+    /// `onChange` runs after the update, when the flag is already down.
+    @State private var quarterFromScroll: Int?
     @State private var targetQuarter: Int? = nil
     @State private var prepared: TimelinePreparedData?
 
@@ -151,12 +158,12 @@ struct ProfileStatsShowsGanttSection: View {
             rows: overviewRows,
             year: year,
             viewportWidth: effectiveViewport,
-            scrollOffsetX: scrollOffsetX,
+            scroll: scroll,
             maxScroll: maxScroll,
             onScrub: { targetX in
                 targetQuarter = nil
                 let clamped = max(0, min(maxScroll, targetX))
-                scrollOffsetX = clamped
+                moveScroll(to: clamped)
                 scrollPosition.scrollTo(x: clamped)
                 syncQuarter(for: Double(clamped), startsPx: startsPx, maxScroll: Double(maxScroll))
             },
@@ -184,7 +191,11 @@ struct ProfileStatsShowsGanttSection: View {
         }
         .pickerStyle(.segmented)
         .onChange(of: selectedQuarter) { _, next in
-            guard !syncingQuarterFromScroll else { return }
+            // Cleared on every change: a mark two crossings left behind
+            // would swallow a later tap on that quarter.
+            let fromScroll = next == quarterFromScroll
+            quarterFromScroll = nil
+            if fromScroll { return }
             let targetX = CGFloat(min(startsPx[next], Double(maxScroll)))
             targetQuarter = next
             withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) {
@@ -218,8 +229,8 @@ struct ProfileStatsShowsGanttSection: View {
             }
             guard hasInitializedScroll else { return }
             let clamped = max(0, min(maxScroll, metrics.offsetX))
-            guard abs(scrollOffsetX - clamped) > 0.5 else { return }
-            scrollOffsetX = clamped
+            guard abs(CGFloat(scroll.x) - clamped) > 0.5 else { return }
+            moveScroll(to: clamped)
             if let target = targetQuarter {
                 let targetX = CGFloat(min(startsPx[target], Double(maxScroll)))
                 if abs(clamped - targetX) <= 2 {
@@ -235,8 +246,7 @@ struct ProfileStatsShowsGanttSection: View {
                     visible: visible,
                     spanTextBySeriesID: prepared.spanTextBySeriesID,
                     rowHeight: rowHeight,
-                    viewportWidth: viewportWidth,
-                    maxScroll: maxScroll
+                    viewportWidth: viewportWidth
                 )
             }
         }
@@ -245,6 +255,7 @@ struct ProfileStatsShowsGanttSection: View {
             guard width > 0 else { return }
             if abs(viewportWidth - width) > 0.5 {
                 viewportWidth = width
+                moveScroll(to: CGFloat(scroll.x))
             }
             initializePhoneQuarterIfReady()
         }
@@ -259,14 +270,11 @@ struct ProfileStatsShowsGanttSection: View {
         visible: [ProfileStats.ShowRow],
         spanTextBySeriesID: [Int: String],
         rowHeight: CGFloat,
-        viewportWidth: CGFloat,
-        maxScroll: CGFloat
+        viewportWidth: CGFloat
     ) -> some View {
-        let weekPx = CGFloat(StatsTimelineMath.phoneWeekWidth)
-        let fromWeek = Double(scrollOffsetX / weekPx)
-        let toWeek = Double((scrollOffsetX + viewportWidth) / weekPx)
-        let fadeLeft = scrollOffsetX > 1
-        let fadeRight = scrollOffsetX < maxScroll - 1
+        let window = scroll.window
+        let fadeLeft = window.fadesLeading
+        let fadeRight = window.fadesTrailing
 
         return ZStack(alignment: .topLeading) {
             HStack(spacing: 0) {
@@ -298,8 +306,8 @@ struct ProfileStatsShowsGanttSection: View {
                 ForEach(visible) { row in
                     let startWeek = max(0, min(StatsTimelineMath.weeksCount - 1, row.firstWeek))
                     let endWeek = max(startWeek + 1, min(StatsTimelineMath.weeksCount, row.lastWeek))
-                    let offLeft = fromWeek >= Double(endWeek)
-                    let offRight = toWeek <= Double(startWeek)
+                    let offLeft = window.hasPassed(week: endWeek)
+                    let offRight = window.isBefore(week: startWeek)
                     let spanText = spanTextBySeriesID[row.seriesId] ?? ""
 
                     VStack(alignment: .leading, spacing: 2) {
@@ -480,11 +488,17 @@ struct ProfileStatsShowsGanttSection: View {
         )
         let startX = CGFloat(min(startsPx[opening], Double(maxScroll)))
         targetQuarter = opening
-        syncingQuarterFromScroll = true
+        // Unmarked: the switch's `onChange` glides the scroller there.
         selectedQuarter = opening
-        syncingQuarterFromScroll = false
-        scrollOffsetX = startX
+        moveScroll(to: startX)
         scrollPosition.scrollTo(x: startX)
+    }
+
+    /// Moves the scroll model to `x` at the viewport measured now.
+    private func moveScroll(to x: CGFloat) {
+        let viewport = max(1, viewportWidth)
+        let maxScroll = max(0, CGFloat(StatsTimelineMath.phoneTrackWidth) - viewport)
+        scroll.move(to: Double(x), viewportWidth: Double(viewport), maxScroll: Double(maxScroll))
     }
 
     private func syncQuarter(for scrollX: Double, startsPx: [Double], maxScroll: Double) {
@@ -493,11 +507,14 @@ struct ProfileStatsShowsGanttSection: View {
             startsPx: startsPx,
             maxScroll: maxScroll
         )
-        if selectedQuarter != nearest {
-            syncingQuarterFromScroll = true
-            selectedQuarter = nearest
-            syncingQuarterFromScroll = false
-        }
+        showQuarter(nearest)
+    }
+
+    /// Selects `quarter` on the switch for where the scroller already is.
+    private func showQuarter(_ quarter: Int) {
+        guard selectedQuarter != quarter else { return }
+        quarterFromScroll = quarter
+        selectedQuarter = quarter
     }
 }
 
@@ -538,9 +555,7 @@ private nonisolated struct TimelinePreparedData: Equatable, Sendable {
         )
         let ticks = StatsTimelineMath.monthStarts(year: year)
         self.monthTicks = ticks
-        self.startsPx = [0, 3, 6, 9].map { monthIndex in
-            monthIndex == 0 ? 0 : ticks[monthIndex].fraction * StatsTimelineMath.phoneTrackWidth
-        }
+        self.startsPx = StatsTimelineMath.quarterStartsPx(year: year)
         var spans: [Int: String] = [:]
         spans.reserveCapacity(shows.items.count)
         for row in shows.items {

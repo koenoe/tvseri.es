@@ -65,12 +65,15 @@ extension WindowSuites {
             withAnimation(.snappy(duration: 0.24)) {
                 search.open(focus: true)
             }
+            let closer = CloseWatch(search)
             try await Task.sleep(for: .seconds(1.2))
             opening.stop()
 
             let keyboard = try #require(opening.frames.last?.keyboard)
             #expect(keyboard > 120, "\(label): the keyboard never rose, so nothing was measured")
             let card = try await Self.settledCard(in: window, label: label)
+            #expect(closer.stack == nil, "\(label): Search closed itself while open: \(closer.stack ?? "")")
+            closer.stop()
             let foot = pose.size.height - keyboard - Spacing.s8
             if abs(card.maxY - foot) > 2 {
                 Self.write(SnapshotWindow.draw(window).pngData() ?? Data(), name: "\(label)-card.png")
@@ -102,6 +105,24 @@ extension WindowSuites {
                 last = next
             }
             return last
+        }
+
+        /// Whoever shuts Search while the test holds it open: the call stack
+        /// of the first close, caught as `isOpen` changes.
+        nonisolated final class CloseWatch: @unchecked Sendable {
+            private(set) var stack: String?
+            private var watching = true
+
+            @MainActor init(_ search: SearchState) { watch(search) }
+
+            func stop() { watching = false }
+
+            @MainActor private func watch(_ search: SearchState) {
+                withObservationTracking { _ = search.isOpen } onChange: { [weak self] in
+                    guard let self, self.watching, self.stack == nil else { return }
+                    self.stack = Thread.callStackSymbols.filter { $0.contains("tvseries") }.prefix(12).joined(separator: "\n")
+                }
+            }
         }
 
         /// The view of the tab on show, inside the system's tab controller.

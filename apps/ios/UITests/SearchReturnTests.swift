@@ -16,7 +16,11 @@ final class SearchReturnTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 10))
 
-        app.buttons["Search"].firstMatch.tap()
+        // The tab bar's circle, not ShellView's invisible ⌘K / ⌘F buttons of
+        // the same name (a one-line label, about 53 × 20, not hittable).
+        let circle = app.buttons.matching(identifier: "Search").allElementsBoundByIndex.first { $0.frame.height >= 40 }
+        XCTAssertNotNil(circle, "no Search circle in the tab bar")
+        circle?.tap()
         let field = app.textFields["Search series and people"]
         XCTAssertTrue(field.waitForExistence(timeout: 5), "Search didn't open")
         field.typeText("bear")

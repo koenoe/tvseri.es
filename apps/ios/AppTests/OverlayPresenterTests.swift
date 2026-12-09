@@ -71,7 +71,7 @@ struct OverlayPresenterTests {
         sideways.open(.remote)
         #expect(sideways.cardTarget == .remote)
 
-        // Settings and the pickers stay sheets in every open pose.
+        // The pickers stay sheets in every open pose.
         let pickerWide = presenter(.wide, wide: true, animations)
         pickerWide.open(.picker)
         #expect(pickerWide.sheetTarget == .picker)

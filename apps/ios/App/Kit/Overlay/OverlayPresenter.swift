@@ -15,11 +15,12 @@ nonisolated enum DuoPresentationSurface: Equatable, Sendable {
 nonisolated enum DuoWideForm: Equatable, Sendable {
     /// Anchored to the button that opened it: the Remote, a calendar day.
     case popover
-    /// The full-width bar-clearing card over the page: an episode, watch history.
+    /// The full-width bar-clearing card over the page: an episode, watch
+    /// history, Settings.
     case modal
     /// The pane right of the fold: cast, synopsis, your circle, I'm up to…
     case inspector
-    /// A system sheet in every open pose: Settings, the profile's pickers.
+    /// A system sheet in every open pose: the profile's pickers.
     case sheet
     /// Shown by something else open wide (the season menu's popover), so
     /// it closes when the window turns wide.

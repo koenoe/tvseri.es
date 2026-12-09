@@ -15,7 +15,7 @@ enum ShellSheet: @MainActor DuoOverlay {
 
     var wideForm: DuoWideForm {
         switch self {
-        case .settings: .sheet
+        case .settings: .modal
         case let .series(overlay): overlay.wideForm
         }
     }

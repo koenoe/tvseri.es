@@ -1,12 +1,13 @@
 import Core
 import SwiftUI
 
-/// Your data: account deletion, as the web's settings page. The row asks
-/// first in an alert where the member types their username, as the web's
-/// dialog; the account goes only when it matches.
+/// Your data: account deletion, as the web's settings page (App Store
+/// 5.1.1(v)). The card's button asks first in an alert where the member
+/// types their username, as the web's dialog; the account goes only when it
+/// matches.
 struct YourDataView: View {
-    var transparentBackground = false
-    var inCard = false
+    /// The member's episodes, for the alert's count; nil until known.
+    let episodes: Int?
 
     @Environment(AppModel.self) private var model
     @State private var isConfirming = false
@@ -15,51 +16,39 @@ struct YourDataView: View {
     @State private var refusal: AppModel.DeleteOutcome?
 
     var body: some View {
-        List {
-            Section {
-                Button { isConfirming = true } label: {
-                    HStack(spacing: Spacing.s12) {
-                        Circle()
-                            .fill(Color(.danger))
-                            .frame(width: 8, height: 8)
-                            .accessibilityHidden(true)
-                        Text(.deleteMyAccount)
-                            .foregroundStyle(.white)
-                        Spacer()
-                        if isDeleting {
-                            ProgressView()
-                                .accessibilityLabel(Text(.deletingAccount))
-                        }
-                    }
+        VStack(alignment: .leading, spacing: Spacing.s24) {
+            SettingsPageHeader(title: String(localized: .yourData), lede: String(localized: .yourDataLede))
+            VStack(alignment: .leading, spacing: Spacing.s8) {
+                DeleteAccountCard(isDeleting: isDeleting) { isConfirming = true }
+                if let refusal, refusal != .deleted {
+                    Text(refusal == .mismatch ? .deleteMismatch : .deleteFailed)
+                        .kitFont(.caption)
+                        .foregroundStyle(Color(.danger))
                 }
-                .disabled(isDeleting)
-                .alert(Text(.deleteAccountTitle), isPresented: $isConfirming) {
-                    TextField(text: $typed) {
-                        Text(.typeToConfirm(username))
-                    }
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    Button(role: .destructive, action: delete) {
-                        Text(.deleteMyAccount)
-                    }
-                    .disabled(!matches)
-                    Button(role: .cancel) {
-                        typed = ""
-                    } label: {
-                        Text(.cancel)
-                    }
-                } message: {
-                    Text(.deleteAccountMessage)
-                }
-            } header: {
-                Text(.deleteAccount)
-            } footer: {
-                footer
             }
         }
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(transparentBackground ? .hidden : .automatic)
-        .modifier(YourDataNavChrome(inCard: inCard))
+        .alert(Text(.deleteAccountTitle), isPresented: $isConfirming) {
+            TextField(text: $typed) {
+                Text(.typeToConfirm(username))
+            }
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            Button(role: .destructive, action: delete) {
+                Text(.deleteMyAccount)
+            }
+            .disabled(!matches)
+            Button(role: .cancel) {
+                typed = ""
+            } label: {
+                Text(.cancel)
+            }
+        } message: {
+            if let episodes, episodes > 0 {
+                Text(.deleteAccountMessageCounted(SettingsHero.episodes(episodes)))
+            } else {
+                Text(.deleteAccountMessage)
+            }
+        }
     }
 
     private var username: String { model.me?.username ?? "" }
@@ -69,17 +58,6 @@ struct YourDataView: View {
     private var matches: Bool {
         let name = typed.trimmingCharacters(in: .whitespacesAndNewlines)
         return !name.isEmpty && (model.me == nil || name == username)
-    }
-
-    @ViewBuilder private var footer: some View {
-        switch refusal {
-        case .mismatch:
-            Text(.deleteMismatch).foregroundStyle(Color(.danger))
-        case .failed:
-            Text(.deleteFailed).foregroundStyle(Color(.danger))
-        case .deleted, nil:
-            Text(.deleteAccountFooter)
-        }
     }
 
     private func delete() {
@@ -94,20 +72,6 @@ struct YourDataView: View {
                 refusal = outcome
                 AccessibilityNotification.Announcement(String(localized: outcome == .mismatch ? .deleteMismatch : .deleteFailed)).post()
             }
-        }
-    }
-}
-
-private struct YourDataNavChrome: ViewModifier {
-    let inCard: Bool
-
-    func body(content: Content) -> some View {
-        if inCard {
-            content
-        } else {
-            content
-                .containerBackground(.clear, for: .navigation)
-                .navigationTitle(Text(.yourData))
         }
     }
 }

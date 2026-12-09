@@ -97,6 +97,18 @@
         }
       }
     },
+    "back": {
+      "comment": "Settings' header: back to the page under this one.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        }
+      }
+    },
     "cancel": {
       "comment": "Cancels an alert.",
       "extractionState": "manual",
@@ -254,25 +266,37 @@
       }
     },
     "deleteAccountFooter": {
-      "comment": "Your data: under Delete my account, as the web's row.",
+      "comment": "Your data: under Delete everything. Names no service (App Review).",
       "extractionState": "manual",
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your profile, history, lists and Plex link. This can’t be undone."
+            "value": "Your profile, history, lists and any services you’ve linked on tvseri.es. This can’t be undone."
           }
         }
       }
     },
     "deleteAccountMessage": {
-      "comment": "The alert's message.",
+      "comment": "The alert's message, before the member's count has loaded.",
       "extractionState": "manual",
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your history, watchlist, favourites, Plex link and profile are deleted for good. Download your data at tvseri.es first if you want a copy."
+            "value": "Your history, watchlist, favourites, profile and any services you’ve linked on tvseri.es are deleted for good. Export your history on tvseri.es first if you want a copy."
+          }
+        }
+      }
+    },
+    "deleteAccountMessageCounted": {
+      "comment": "The alert's message. %@ is the member's episodes, as “4,812 episodes”.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your history (%@), watchlist, favourites, profile and any services you’ve linked on tvseri.es are deleted for good. Export your history on tvseri.es first if you want a copy."
           }
         }
       }
@@ -285,6 +309,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Delete your account?"
+          }
+        }
+      }
+    },
+    "deleteEverything": {
+      "comment": "Your data: the delete card's row.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete everything"
           }
         }
       }
@@ -613,6 +649,18 @@
         }
       }
     },
+    "onTvseries": {
+      "comment": "Settings: the group of rows that open a page on the website.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On tvseri.es"
+          }
+        }
+      }
+    },
     "opensInBrowser": {
       "comment": "Hint on Information’s outside links (the web’s “opens in a new tab”).",
       "extractionState": "manual",
@@ -621,6 +669,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Opens in the browser"
+          }
+        }
+      }
+    },
+    "opensOnTheWebsite": {
+      "comment": "VoiceOver hint on a row that opens a page on the website.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens on tvseri.es"
           }
         }
       }
@@ -885,6 +945,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sign out"
+          }
+        }
+      }
+    },
+    "signOutConfirm": {
+      "comment": "The confirmation before signing out.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign out of tvseri.es?"
           }
         }
       }
@@ -1233,6 +1305,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your data"
+          }
+        }
+      }
+    },
+    "yourDataLede": {
+      "comment": "Your data: the line under its title, as the web's.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything you’ve marked, yours to take or delete."
           }
         }
       }

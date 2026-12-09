@@ -45,6 +45,9 @@ public final class AppModel {
     /// Shared Sign-In & error scenes (`GET /api/app/content/scenes`), hydrated
     /// synchronously from disk cache or bundled snapshot fallback.
     public internal(set) var scenes: AppScenes
+    /// The server's config for the app (`GET /api/app/config`): the last
+    /// answer kept on the device, else the bundled defaults.
+    public internal(set) var config: AppConfig
 
     @ObservationIgnored let services: AppServices
     @ObservationIgnored let defaults: UserDefaults
@@ -61,6 +64,7 @@ public final class AppModel {
         phase = services.hasSession ? .signedIn : .signedOut
         me = services.screens.stored(.me)
         scenes = services.screens.stored(.scenes) ?? .bundledFallback
+        config = services.screens.stored(.config) ?? .bundled
         seriesStore.attach(self)
         seriesStore.onMe = { [weak self] id, me in
             guard let self, self.phase == .signedIn else { return }

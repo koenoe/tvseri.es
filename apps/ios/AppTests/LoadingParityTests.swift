@@ -96,6 +96,29 @@ extension WindowSuites {
             #expect(abs(real - ghost) <= FrameParity.tolerance, "\(poseName): ghost \(ghost) vs real \(real)")
         }
 
+        /// Continue watching against its ghost for one series (the card
+        /// alone), two (a one-row lane) and the placeholder's full lane: the
+        /// ghost lays out what the loaded section will, so neither the card
+        /// nor the lane moves when the answer lands.
+        @Test(arguments: ["closed", "tall", "wide"])
+        func continueWatchingLandsWhereItsGhostWas(_ poseName: String) async throws {
+            let pose = try #require(Self.poses.first { $0.name == poseName })
+            let full = try #require(HomeMe.placeholderFull.continueWatching)
+            for count in [1, 2, full.items.count] {
+                var data = full
+                data.items = Array(full.items.prefix(count))
+                let loaded = try await FrameParity.frames(
+                    of: Self.section(ContinueWatchingSection(getStarted: nil, continueWatching: data)),
+                    in: pose
+                )
+                let loading = try await FrameParity.frames(of: Self.section(ContinueWatchingGhost(data: data)), in: pose)
+                let keys = Set(loaded.keys).union(loading.keys).sorted()
+                let misses = FrameParity.misses(loading: loading, loaded: loaded, keys: keys, y: Set(keys))
+                #expect(keys.contains("section"), "\(poseName), \(count) series: no frames recorded")
+                #expect(misses.isEmpty, "\(poseName), \(count) series: \(misses.joined(separator: "; "))")
+            }
+        }
+
         /// This week's tickets stack 12 apart closed, the web's phone
         /// (`WEEK_ITEM`'s 12 inside each ticket): a second ticket adds its
         /// own height and the gap.
@@ -137,6 +160,16 @@ extension WindowSuites {
         }
 
         private static let tileJSON = #"{"airDate":"2022-11-20","airDateText":"Nov 20, 2022","code":"S01E02","description":"Dwight builds his crew in Tulsa while his old family in New York starts to wonder what he is really up to out west, and whether he will ever come home.","episodeNumber":2,"mark":"open","record":null,"runtime":"38m","runtimeMinutes":38,"seasonNumber":1,"still":"","title":"Center of the Universe"}"#
+
+        /// One Home section from the window's top, its frame recorded as
+        /// `section`, on the signed-in demo.
+        private static func section(_ view: some View) -> some View {
+            VStack(spacing: 0) {
+                view.recordsSnapshotFrame("section")
+                Spacer(minLength: 0)
+            }
+            .environment(DemoServices.model(.signedIn))
+        }
 
         private static func home(_ mode: DemoServices.Mode, pose: SnapshotWindow.Pose) -> some View {
             HomeRoot()

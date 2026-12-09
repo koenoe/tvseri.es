@@ -865,9 +865,14 @@ struct HistoricalBugPropertyTests {
         #expect(continueText.contains("WebGlassChrome("))
 
         let seriesHeroText = try String(contentsOf: appRoot.appending(path: "Series/SeriesHero.swift"), encoding: .utf8)
-        #expect(seriesHeroText.contains("PromptCollapseFrame"))
+        // The Seen-before card leaves through the shared fold (fade and lift,
+        // then the gap shuts on the sheet ease), never a squash of its frame.
+        #expect(seriesHeroText.contains("FoldAway("))
         #expect(seriesHeroText.contains("collapsePrompt"))
-        #expect(seriesHeroText.contains("timingCurve(0.32, 0.72, 0, 1, duration: 0.24)"))
+        #expect(!seriesHeroText.contains("PromptCollapseFrame"))
+        let foldText = try String(contentsOf: appRoot.appending(path: "Kit/Motion/Fold.swift"), encoding: .utf8)
+        #expect(foldText.contains(".timingCurve(0.32, 0.72, 0, 1, duration: duration)"))
+        #expect(foldText.contains("static let shut = sheetEase(0.24)"))
 
         let personalRowsText = try String(contentsOf: appRoot.appending(path: "Home/Personal/PersonalRows.swift"), encoding: .utf8)
         #expect(!personalRowsText.contains(".frame(width: 128"))

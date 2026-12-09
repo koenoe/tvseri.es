@@ -792,6 +792,30 @@ struct HistoricalBugPropertyTests {
             #expect(measured.width <= width + 0.5, "ThisWeekGhost overflowed width \(width) in \(pose)")
         }
 
+        // On a phone the ghost holds as many tickets as last time and, past
+        // three, the "N more this week" pill: the loaded week lands where it was.
+        let week = HomeMe.placeholderFull.thisWeek
+        #expect(week.count >= 4, "The placeholder week needs a fourth ticket for the 4+ hint")
+        for count in [3, 4] {
+            let width = CGFloat(336)
+            let ghostHost = UIHostingController(
+                rootView: ThisWeekGhost(count: count)
+                    .frame(width: width)
+                    .environment(\.pose, .closed)
+            )
+            let loadedHost = UIHostingController(
+                rootView: ThisWeekSection(items: Array(week.prefix(count)))
+                    .frame(width: width)
+                    .environment(model)
+                    .environment(\.pose, .closed)
+            )
+            let ghost = ghostHost.sizeThatFits(in: CGSize(width: width, height: 2000)).height
+            let loaded = loadedHost.sizeThatFits(in: CGSize(width: width, height: 2000)).height
+            // Each ticket ghost may differ from its ticket by 4 pt (above);
+            // a missing pill would be 48 pt.
+            #expect(abs(ghost - loaded) <= 12, "ThisWeekGhost(count: \(count)) is \(ghost) tall, the loaded week \(loaded)")
+        }
+
         let appRoot = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()

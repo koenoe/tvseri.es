@@ -151,6 +151,14 @@ struct ThisWeekGhost: View {
                         ForEach(0..<visibleCount, id: \.self) { _ in
                             ScheduleTicketGhost()
                         }
+                        // The "N more this week" pill's place past three
+                        // (web `ThisWeekGhost`'s fold), so the tickets and
+                        // what follows land where their ghosts were.
+                        if count > Self.phoneShown {
+                            Ghost(shape: Capsule())
+                                .frame(width: 144, height: CapsuleSize.sm.height)
+                                .padding(.top, Spacing.s4)
+                        }
                     }
                     .padding(.horizontal, Spacing.page)
                 } else {

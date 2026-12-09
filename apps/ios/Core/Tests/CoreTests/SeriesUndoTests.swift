@@ -211,6 +211,14 @@ struct SeriesUndoTests {
         #expect(neverAsk.followUp == nil)
     }
 
+    @Test func markingASpecialNeverOffersTheOnesBeforeIt() {
+        // Specials have no order to catch up on: the API's scope rule leaves season 0 out too.
+        let special = MarkPlan.toggle(.open(ref(0, 3)), title: nil, openBefore: [ref(0, 1), ref(0, 2)], neverAskBefore: false)
+
+        #expect(special.followUp == nil)
+        #expect(special.commands == [.markEpisodes([.init(ref: ref(0, 3), when: .now)])])
+    }
+
     @Test func skippingAWatchedEpisodeIsUndoneByItsRecordAlone() {
         let watched = EpisodeState(ref: ref(1, 2), mark: .watched, record: .init(watchedAt: 1_700_000_000_000))
         let plan = MarkPlan.toggleSkip(watched, title: nil)

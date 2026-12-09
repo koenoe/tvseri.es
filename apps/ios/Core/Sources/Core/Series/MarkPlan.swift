@@ -62,7 +62,8 @@ public struct MarkPlan: Sendable, Equatable {
     /// context menu): a watched episode is unmarked; an open or skipped one is
     /// marked Just now (a mark clears the skip), and an open one with open
     /// episodes before it in its season offers to mark those too, unless the
-    /// member said never to ask (`neverAskBefore`).
+    /// member said never to ask (`neverAskBefore`) or it is a special, which
+    /// has no order to catch up on.
     public static func toggle(
         _ episode: EpisodeState,
         title: String?,
@@ -77,7 +78,10 @@ public struct MarkPlan: Sendable, Equatable {
                 message: MarkingCopy.unmarkedMessage(what)
             )
         }
-        let asks = episode.mark != .skipped && !neverAskBefore && !openBefore.isEmpty
+        let asks = episode.ref.seasonNumber > 0
+            && episode.mark != .skipped
+            && !neverAskBefore
+            && !openBefore.isEmpty
         return MarkPlan(
             prior: [episode],
             commands: [.markEpisodes([.init(ref: episode.ref, when: .now)])],
@@ -142,7 +146,7 @@ public enum ScopeIntent: Sendable, Equatable {
     case toggle
     /// "I don't remember when", "Finished it all": marks only; a finished series stays as it is.
     case mark
-    /// A confirmed "Unmark all" / "Unmark season": unmarks whatever is open.
+    /// A confirmed "Unmark all" / "Unmark season": unmarks whatever is watched.
     case unmark
 }
 

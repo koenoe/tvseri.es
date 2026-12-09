@@ -577,6 +577,61 @@ describe('POST /api/app/series/:id/marks', () => {
     });
   });
 
+  describe('a failed write and a failed answer', () => {
+    const write = {
+      episodes: [{ episodeNumber: 5, seasonNumber: 3, when: { kind: 'now' } }],
+      kind: 'mark-episodes',
+    } as const;
+
+    /** The stub API, failing every request `fails` picks with a 500 */
+    const failing = (fails: (init: RequestInit | undefined) => boolean) => {
+      const stub = vi.mocked(fetch).getMockImplementation();
+      vi.mocked(fetch).mockImplementation((input, init) =>
+        fails(init)
+          ? Promise.resolve(new Response('{}', { status: 500 }))
+          : (stub?.(input, init) ?? Promise.reject(new Error('no stub'))),
+      );
+      return () => vi.mocked(fetch).mockImplementation(stub ?? fetch);
+    };
+
+    const isWrite = (init: RequestInit | undefined) =>
+      (init?.method ?? 'GET') !== 'GET';
+
+    it('a write that saved but whose answer didn’t load is 502 Saved', async () => {
+      let wrote = false;
+      const restore = failing((init) => {
+        const failed = wrote;
+        wrote ||= isWrite(init);
+        return failed;
+      });
+
+      const res = await post(BEAR, write);
+      restore();
+
+      expect(res.status).toBe(502);
+      const body = await res.json();
+      expect(body).toEqual({ error: 'Saved' });
+      await expectContract('error', 'saved', body);
+      // it did save: the app reads the series again, never takes it back
+      expect((await me()).nextUp).toEqual({
+        episodeNumber: 6,
+        seasonNumber: 3,
+      });
+    });
+
+    it('a refused write is 502 Failed, and nothing changed', async () => {
+      const before = await me();
+      const restore = failing(isWrite);
+
+      const res = await post(BEAR, write);
+      restore();
+
+      expect(res.status).toBe(502);
+      expect(await res.json()).toEqual({ error: 'Failed' });
+      expect(await me()).toEqual(before);
+    });
+  });
+
   it('rejects invalid commands with 400 InvalidRequest', async () => {
     const res = await post(BEAR, { kind: 'nope' });
     expect(res.status).toBe(400);

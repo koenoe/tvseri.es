@@ -10,7 +10,10 @@ import * as v from 'valibot';
  * - 404 `NotFound`: no such series, season or episode (an adult series
  *   neither), drop what was kept for it; also a path the server has no
  *   route for;
- * - 502 `Failed`: a read failed, keep the last answer;
+ * - 502 `Failed`: a read failed, keep the last answer; a write was
+ *   refused, nothing saved;
+ * - 502 `Saved`: the write saved, then its answer's read failed: read the
+ *   series again, don't take the write back;
  * - 400 `UsernameMismatch`: Delete account's typed username isn't the
  *   member's ("That isn't your username"), nothing was deleted.
  */
@@ -20,6 +23,7 @@ export const AppErrorSchema = v.strictObject({
     'Failed',
     'InvalidRequest',
     'NotFound',
+    'Saved',
     'Unauthorized',
     'Unavailable',
     'UpgradeRequired',

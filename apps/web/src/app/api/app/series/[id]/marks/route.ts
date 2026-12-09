@@ -4,8 +4,10 @@ import {
   type AppSeriesMarkResult,
   type EpisodeRef,
 } from '@tvseri.es/schemas';
+import { unstable_rethrow } from 'next/navigation';
 import * as v from 'valibot';
 
+import { isAccountGone } from '@/auth/me';
 import { isNoProfile } from '@/lib/actions/noProfile';
 import { regionFromParam } from '@/lib/geo';
 import { nextEpisode } from '@/lib/marking/progress';
@@ -91,6 +93,20 @@ const failure = (error: string) =>
       : appError('Failed', 502);
 
 /**
+ * A saved write whose answer didn't load: the app must not read it as
+ * refused and take it back, nor ask again and write it twice. Only a gone
+ * account still signs out.
+ */
+function unanswered(error: unknown): Response {
+  unstable_rethrow(error);
+  if (isAccountGone(error)) {
+    throw error;
+  }
+  console.error('[app] mark saved, its answer failed', error);
+  return appError('Saved', 502);
+}
+
+/**
  * The native app's marking write door for one series: validates the command,
  * runs the web's shared marking core (`writeMarks`), and answers with what
  * the write changed (`AppSeriesMarkResult`): the series, its touched
@@ -133,7 +149,7 @@ export const POST = appRoute(
         return failure(result.error);
       }
     }
-    return answerMark({
+    const answer = answerMark({
       fallbackRegion,
       input: parsed.output,
       marked,
@@ -142,5 +158,8 @@ export const POST = appRoute(
       timeZone: timeZoneOf(query.get('tz')),
       viewer,
     });
+    // with nothing written (Mark next with nothing left), a failed read is
+    // only a failed read
+    return command ? answer.catch(unanswered) : answer;
   },
 );

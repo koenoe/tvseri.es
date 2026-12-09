@@ -77,7 +77,7 @@ enum ProfilePlaceholders {
         } catch {
             // Fixed text in the app: a broken one is a build mistake, which
             // ProfileViewsTests catches before it ships.
-            fatalError("Profile placeholder doesn't decode as \(Value.self): \(error)")
+            fatalError("Profile placeholder doesn’t decode as \(Value.self): \(error)")
         }
     }
 

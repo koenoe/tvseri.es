@@ -47,7 +47,8 @@ struct GhostLine: View {
         Text(verbatim: " ")
             .kitFont(token, weight: weight, size: size, lineHeight: lineHeight)
             .hidden()
-            .frame(width: points, alignment: .leading)
+            // A typical text's width that gives way when the row is tight, as text truncates.
+            .frame(minWidth: points == nil ? nil : 0, idealWidth: points, maxWidth: points, alignment: .leading)
             .frame(maxWidth: points == nil ? .infinity : nil, alignment: .leading)
             .overlay(alignment: .leading) {
                 LeadingShare(share: share) {

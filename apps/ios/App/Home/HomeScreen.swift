@@ -274,7 +274,6 @@ struct HomeScreen: View {
                 .placeholderPage(loading)
                 // Its snapshot frames are kept apart from the loaded page's.
                 .snapshotFramePrefix(loading ? "placeholder-" : "")
-                .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: loading)
         }
     }
 

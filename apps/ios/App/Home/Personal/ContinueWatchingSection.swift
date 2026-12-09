@@ -223,10 +223,9 @@ struct ContinueWatchingSection: View {
         .padding(kitWide ? 18 : Spacing.s16)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .background {
-            // Web `HOME_LANE` (`BAR_GLASS` surface: `bg-white/[0.03]` + top-only specular edge)
+            // Web `HOME_LANE` (`BAR_GLASS` surface: `bg-white/[0.03]` + top sheen + top-lit specular hairline)
             WebGlassChrome(shape: shape, tintOpacity: WebGlass.barTintOpacity, includeDropShadow: true)
         }
-        .shadow(color: .black.opacity(0.16), radius: 12, y: 6)
     }
 
     private func inProgressRow(_ item: HomeMe.ContinueItem) -> some View {

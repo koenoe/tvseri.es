@@ -203,7 +203,7 @@ struct ProfileOwnerUpNextSection: View {
         .overlay { Color.black.opacity(0.15) }
         .saturation(0.7)
         .clipped()
-        .overlay { heroShade(size: size) }
+        .overlay { WebCardHeroShade(size: size, kitWide: kitWide) }
     }
 
     private func pickGlassBar(_ pick: ProfileOverview.BorrowedPick, cardSize: CGSize) -> some View {
@@ -253,43 +253,6 @@ struct ProfileOwnerUpNextSection: View {
             ) {
                 pickBackdrop(pick, size: cardSize)
             }
-        }
-    }
-
-    @ViewBuilder
-    private func heroShade(size: CGSize) -> some View {
-        let shade = WebGlass.cardShadeInk
-        if kitWide {
-            ZStack {
-                LinearGradient(
-                    stops: [
-                        .init(color: shade.opacity(0.7), location: 0),
-                        .init(color: shade.opacity(0.28), location: 0.5),
-                        .init(color: .clear, location: 1),
-                    ],
-                    startPoint: .leading,
-                    endPoint: .trailing
-                )
-                RadialGradient(
-                    stops: [
-                        .init(color: .clear, location: 0),
-                        .init(color: shade.opacity(0.7), location: 1),
-                    ],
-                    center: .center,
-                    startRadius: 80,
-                    endRadius: max(size.width, size.height) * 0.65
-                )
-            }
-        } else {
-            LinearGradient(
-                stops: [
-                    .init(color: shade, location: 0),
-                    .init(color: shade.opacity(0.5), location: 0.45),
-                    .init(color: .clear, location: 1),
-                ],
-                startPoint: .bottom,
-                endPoint: .top
-            )
         }
     }
 }

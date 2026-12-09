@@ -4,7 +4,7 @@ import SwiftUI
 /// children report their visual bounds via `glidingPillTarget(id:)` and the
 /// container draws ONE persistent shape underneath that interpolates frame and
 /// offset smoothly without unmounting, opacity cross-fading, or double-stacking.
-struct GlidingPillFillModifier<ID: Hashable & Sendable, FillShape: Shape>: ViewModifier {
+private struct GlidingPillFillModifier<ID: Hashable & Sendable, FillShape: Shape>: ViewModifier {
     let selection: ID
     let shape: FillShape
     let fill: Color

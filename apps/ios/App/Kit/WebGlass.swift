@@ -88,3 +88,46 @@ struct WebBackdropGlass<S: InsettableShape, Backdrop: View>: View {
         .accessibilityHidden(true)
     }
 }
+
+/// Web `UpNextArt` / `HeroArt` backdrop gradient scrim (`rgb(22, 27, 29)`):
+/// shared by `UpNextCardView`, `ProfileOwnerUpNextSection`, and `ProfileVisitorWatchingNowSection`.
+struct WebCardHeroShade: View {
+    let size: CGSize
+    let kitWide: Bool
+
+    var body: some View {
+        let shade = WebGlass.cardShadeInk
+        if kitWide {
+            ZStack {
+                LinearGradient(
+                    stops: [
+                        .init(color: shade.opacity(0.7), location: 0),
+                        .init(color: shade.opacity(0.28), location: 0.5),
+                        .init(color: .clear, location: 1),
+                    ],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+                RadialGradient(
+                    stops: [
+                        .init(color: .clear, location: 0),
+                        .init(color: shade.opacity(0.7), location: 1),
+                    ],
+                    center: .center,
+                    startRadius: 80,
+                    endRadius: max(size.width, size.height) * 0.65
+                )
+            }
+        } else {
+            LinearGradient(
+                stops: [
+                    .init(color: shade, location: 0),
+                    .init(color: shade.opacity(0.5), location: 0.45),
+                    .init(color: .clear, location: 1),
+                ],
+                startPoint: .bottom,
+                endPoint: .top
+            )
+        }
+    }
+}

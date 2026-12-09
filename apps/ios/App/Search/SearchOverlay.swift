@@ -23,9 +23,7 @@ nonisolated struct SearchOverlayLayout: Equatable {
         leadingBarInset: CGFloat,
         trailingBarInset: CGFloat
     ) -> SearchOverlayLayout {
-        let keyboardOverlap = keyboardEndFrame.isEmpty
-            ? 0
-            : max(0, container.maxY - keyboardEndFrame.minY)
+        let keyboardOverlap = KeyboardFrame.overlap(keyboardEndFrame, in: container)
         let keyboardVisible = keyboardOverlap > 120
         let top = max(safeArea.top, Spacing.s8)
 
@@ -147,7 +145,7 @@ struct SearchOverlay: View {
             .accessibilityHidden(true)
         }
         .onAppear {
-            if let insets = activeKeyWindow?.safeAreaInsets {
+            if let insets = KeyboardFrame.keyWindow?.safeAreaInsets {
                 fallbackWindowInsets = EdgeInsets(
                     top: insets.top,
                     leading: insets.left,
@@ -184,21 +182,9 @@ struct SearchOverlay: View {
                 search.updateQuery(next, model: model)
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
-            let endFrame = Self.keyboardFrame(from: note.userInfo, in: activeKeyWindow)
-            guard keyboardEndFrame != endFrame else { return }
-            let duration = (note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double) ?? 0.25
-            let animation: Animation? = (reduceMotion || duration <= 0) ? nil : .easeOut(duration: duration)
-            withAnimation(animation) {
+        .onKeyboardFrameChange { endFrame in
+            if keyboardEndFrame != endFrame {
                 keyboardEndFrame = endFrame
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { note in
-            guard keyboardEndFrame != .zero else { return }
-            let duration = (note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double) ?? 0.25
-            let animation: Animation? = (reduceMotion || duration <= 0) ? nil : .easeOut(duration: duration)
-            withAnimation(animation) {
-                keyboardEndFrame = .zero
             }
         }
     }
@@ -366,22 +352,6 @@ struct SearchOverlay: View {
             bottom: bottomSafeInset > 0 ? bottomSafeInset : fallbackWindowInsets.bottom,
             trailing: trailingBarInset
         )
-    }
-
-    private var activeKeyWindow: UIWindow? {
-        UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .first(where: { $0.keyWindow != nil })?
-            .keyWindow
-    }
-
-    static func keyboardFrame(from userInfo: [AnyHashable: Any]?, in window: UIWindow?) -> CGRect {
-        let rawValue = userInfo?[UIResponder.keyboardFrameEndUserInfoKey]
-        let rawFrame: CGRect = (rawValue as? NSValue)?.cgRectValue
-            ?? (rawValue as? CGRect)
-            ?? .zero
-        guard !rawFrame.isEmpty, let window else { return rawFrame }
-        return window.convert(rawFrame, from: window.screen.coordinateSpace)
     }
 
     private func dismiss() {

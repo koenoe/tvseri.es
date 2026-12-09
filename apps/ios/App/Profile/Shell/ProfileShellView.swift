@@ -86,11 +86,8 @@ struct ProfileShellView: View {
                 .padding(.bottom, Spacing.s64)
             }
             .contentMargins(.bottom, pageFieldFocused ? keyboardHeight : 0, for: .scrollContent)
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { note in
-                keyboardHeight = ProfilePageField.keyboardHeight(note)
-            }
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { note in
-                keyboardHeight = ProfilePageField.keyboardHeight(note)
+            .onKeyboardFrameChange { frame in
+                keyboardHeight = KeyboardFrame.overlap(frame, in: KeyboardFrame.keyWindow?.bounds ?? .zero)
             }
             .onChange(of: pageFieldFocused && keyboardHeight > 0) { _, covering in
                 guard covering else { return }

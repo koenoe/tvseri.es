@@ -373,6 +373,210 @@ describe('POST /api/app/series/:id/marks', () => {
     expect((await undo(result.undo, LONG)).series).toEqual(before);
   });
 
+  describe('words the toast from the press the app names (`via`)', () => {
+    it('Seen it: the series by name', async () => {
+      const result = await mark({
+        kind: 'mark-scope',
+        via: { press: 'markSeen' },
+        when: { kind: 'unknown' },
+      });
+
+      expect(result.toast).toEqual({ title: 'Marked The Bear as seen' });
+    });
+
+    it('Mark next: the code alone, also as a one-episode mark', async () => {
+      const result = await mark({
+        episodes: [
+          { episodeNumber: 5, seasonNumber: 3, when: { kind: 'now' } },
+        ],
+        kind: 'mark-episodes',
+        via: { press: 'markNext' },
+      });
+
+      // without the press it is "Marked S03E05 Children · Just now"
+      expect(result.toast).toEqual({ title: 'Marked S03E05 · Just now' });
+    });
+
+    it('Mark next that ends a stop still says Watching again', async () => {
+      await mark({ kind: 'prefs', patch: { paused: 'stop' } });
+
+      const result = await mark({
+        kind: 'mark-next',
+        via: { press: 'markNext' },
+      });
+
+      expect(result.toast).toEqual({
+        title: 'Marked S03E05 · Just now · Watching again',
+      });
+    });
+
+    it('Mark the 3 before too: counts them', async () => {
+      const result = await mark({
+        episodes: [5, 6, 7].map((episodeNumber) => ({
+          episodeNumber,
+          seasonNumber: 3,
+          when: { kind: 'now' as const },
+        })),
+        kind: 'mark-episodes',
+        via: { press: 'beforeToo' },
+      });
+
+      expect(result.toast).toEqual({
+        title: 'Marked The 3 before · Just now',
+      });
+    });
+
+    it('I’m up to…: its mark names the later episodes it unmarks', async () => {
+      await mark({
+        episodes: [7, 8].map((episodeNumber) => ({
+          episodeNumber,
+          seasonNumber: 3,
+          when: { kind: 'now' as const },
+        })),
+        kind: 'mark-episodes',
+      });
+
+      const result = await mark({
+        episodes: [
+          {
+            episodeNumber: 5,
+            seasonNumber: 3,
+            when: { kind: 'date', watchedAt: Date.UTC(2026, 10, 11, 12) },
+          },
+        ],
+        kind: 'mark-episodes',
+        via: {
+          press: 'markUpTo',
+          upTo: { episodeNumber: 5, seasonNumber: 3 },
+          when: 'yesterday',
+        },
+      });
+
+      expect(result.toast).toEqual({
+        title: 'Marked up to S03E05 · Yesterday · unmarked S03E07–S03E08',
+      });
+      // the press changes the words only: Undo unmarks just the mark
+      expect(result.undo).toEqual([
+        {
+          episodes: [{ episodeNumber: 5, seasonNumber: 3 }],
+          kind: 'unmark-episodes',
+        },
+      ]);
+    });
+
+    it('I’m up to… with nothing to mark: its unmark alone says the press', async () => {
+      const result = await mark({
+        episodes: [
+          { episodeNumber: 3, seasonNumber: 3 },
+          { episodeNumber: 4, seasonNumber: 3 },
+        ],
+        kind: 'unmark-episodes',
+        via: {
+          press: 'markUpTo',
+          upTo: { episodeNumber: 2, seasonNumber: 3 },
+          when: 'now',
+        },
+      });
+
+      expect(result.toast).toEqual({
+        title: 'Marked up to S03E02 · Just now · unmarked S03E03–S03E04',
+      });
+    });
+
+    // Sat 7 Nov, 21:00: the stub's today is Thu 12 Nov
+    const lastSaturday = Date.UTC(2026, 10, 7, 21);
+
+    it('a picker answer: Last weekend, not the day it fell on', async () => {
+      const result = await mark({
+        episodes: [
+          {
+            episodeNumber: 1,
+            seasonNumber: 4,
+            when: { kind: 'date', watchedAt: lastSaturday },
+          },
+        ],
+        kind: 'mark-episodes',
+        via: { press: 'markEpisodes', when: 'weekend' },
+      });
+
+      expect(result.toast?.title).toMatch(/^Marked S04E01 .+ · Last weekend$/);
+    });
+
+    it('a picked day keeps the date’s words, the season it named its what', async () => {
+      const result = await mark({
+        episodes: [1, 2, 3].map((episodeNumber) => ({
+          episodeNumber,
+          seasonNumber: 4,
+          when: { kind: 'date' as const, watchedAt: lastSaturday },
+        })),
+        kind: 'mark-episodes',
+        via: { press: 'markEpisodes', seasonNumber: 4, when: 'day' },
+      });
+
+      expect(result.toast).toEqual({ title: 'Marked Season 4 · Sat' });
+    });
+
+    it('Use release dates after a season mark: the season, On release day', async () => {
+      const result = await mark({
+        episodes: [5, 6].map((episodeNumber) => ({
+          episodeNumber,
+          seasonNumber: 3,
+          when: { kind: 'release' as const, tzOffsetMinutes: 0 },
+        })),
+        kind: 'mark-episodes',
+        via: { press: 'markEpisodes', seasonNumber: 3, when: 'release' },
+      });
+
+      expect(result.toast).toEqual({
+        title: 'Marked Season 3 · On release day',
+      });
+    });
+
+    it('a picker answer naming the whole series: its name, its words', async () => {
+      const result = await mark({
+        episodes: [5, 6].map((episodeNumber) => ({
+          episodeNumber,
+          seasonNumber: 3,
+          when: { kind: 'date' as const, watchedAt: lastSaturday },
+        })),
+        kind: 'mark-episodes',
+        via: { press: 'markEpisodes', when: 'weekend', wholeSeries: true },
+      });
+
+      expect(result.toast).toEqual({
+        title: 'Marked the whole series · Last weekend',
+      });
+    });
+
+    it('a scope mark that changed nothing still says nothing', async () => {
+      const result = await mark({
+        kind: 'mark-scope',
+        seasonNumber: 1,
+        via: { press: 'markSeen' },
+        when: { kind: 'unknown' },
+      });
+
+      expect(result.toast).toBeNull();
+    });
+
+    it('an Undo still says nothing', async () => {
+      const unmarked = await mark({
+        episodes: [{ episodeNumber: 6, seasonNumber: 2 }],
+        kind: 'unmark-episodes',
+      });
+      const [restore] = unmarked.undo ?? [];
+      expect(restore?.kind).toBe('mark-episodes');
+
+      const undone = await mark({
+        ...(restore as AppSeriesMarkInput),
+        via: { press: 'markNext' },
+      });
+
+      expect(undone.toast).toBeNull();
+      expect(undone.undo).toBeNull();
+    });
+  });
+
   it('rejects invalid commands with 400 InvalidRequest', async () => {
     const res = await post(BEAR, { kind: 'nope' });
     expect(res.status).toBe(400);

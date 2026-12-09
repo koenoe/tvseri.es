@@ -4,25 +4,30 @@ import {
   compareEpisodes,
   type EpisodeRef,
   episodeCode,
+  type MarkVia,
   type MarkWhen,
 } from '@tvseri.es/schemas';
 import { SNOOZE_MS } from '@tvseri.es/utils';
 
 import {
+  beforeWhat,
   codeRange,
   episodeLabel,
   listMessage,
   markedMessage,
+  markedToastTitle,
   neverAskMessage,
   SEEN_MESSAGE,
   STARTED_MESSAGE,
   scopeName,
+  seenMessage,
   skippedMessage,
   snoozedMessage,
   stoppedMessage,
   unmarkedMessage,
   unmarkedRunMessage,
   unskippedMessage,
+  upToWhat,
   WATCHING_AGAIN,
 } from '@/lib/marking/copy';
 import {
@@ -30,10 +35,11 @@ import {
   isStarted,
   parseCode,
   placementOf,
+  upToPlan,
 } from '@/lib/marking/progress';
 import { stoppedPlace } from '@/lib/marking/stop';
 import type { SeriesBase } from '@/lib/marking/types';
-import { whenLabel } from '@/lib/marking/when';
+import { type WhenChoice, whenLabel } from '@/lib/marking/when';
 import { waitToast } from '@/lib/series/bingeCopy';
 
 import { endedStop, isRestore, scopeCodes } from './markUndo';
@@ -71,12 +77,15 @@ function whatOf(
     : codeRange(sorted);
 }
 
+/** The picker answer a command's date reads as: a date is a picked day */
+const choiceOf = (when: MarkWhen): WhenChoice =>
+  when.kind === 'date'
+    ? { day: new Date(when.watchedAt), kind: 'day' }
+    : { kind: when.kind };
+
 /** The picker's words for a date: "Just now", "Yesterday", "I don’t remember when" */
-function whenWords(when: MarkWhen, now: number, timeZone: string): string {
-  return when.kind === 'date'
-    ? whenLabel({ day: new Date(when.watchedAt), kind: 'day' }, now, timeZone)
-    : whenLabel({ kind: when.kind }, now, timeZone);
-}
+const whenWords = (when: MarkWhen, now: number, timeZone: string): string =>
+  whenLabel(choiceOf(when), now, timeZone);
 
 /** Whether a read changed the episode's mark or skip */
 const changed = (prior: SeriesBase, after: SeriesBase, code: string) =>
@@ -119,8 +128,122 @@ function prefsTitle(
     : null;
 }
 
-function markTitle(context: ToastInput): string | null {
-  const { episodeTitle, input, marked, now, prior, timeZone } = context;
+type Mark = Extract<
+  AppSeriesMarkInput,
+  { kind: 'mark-episodes' | 'mark-scope' | 'mark-next' }
+>;
+
+/** The episodes a mark wrote: a scope's are the ones it changed */
+function markedRefs(
+  input: Mark,
+  context: ToastInput,
+): ReadonlyArray<EpisodeRef> {
+  switch (input.kind) {
+    case 'mark-episodes':
+      return input.episodes;
+    case 'mark-next':
+      return context.marked ? [context.marked] : [];
+    case 'mark-scope':
+      return scopeCodes(context, input.seasonNumber)
+        .filter((code) => changed(context.prior, context.after, code))
+        .flatMap((code) => parseCode(code) ?? []);
+  }
+}
+
+/** The date a mark was written with (Mark next's is Just now) */
+function markWhen(input: Mark): MarkWhen | null {
+  switch (input.kind) {
+    case 'mark-episodes': {
+      const when = input.episodes[0]?.when;
+      return when && when.kind !== 'restore' ? when : null;
+    }
+    case 'mark-scope':
+      return input.when;
+    case 'mark-next':
+      return { kind: 'now' };
+  }
+}
+
+/**
+ * The picker answer the press names; `day` is the command's own date, so
+ * a command without one (an unmark) has no words for it
+ */
+const viaChoice = (
+  via: Extract<MarkVia, { when: unknown }>,
+  written: MarkWhen | null,
+): WhenChoice | null =>
+  via.when !== 'day' ? { kind: via.when } : written ? choiceOf(written) : null;
+
+type Pressed = Readonly<{
+  via: MarkVia;
+  /** The episodes the command marked */
+  refs: ReadonlyArray<EpisodeRef>;
+  /** Its date; null for an unmark */
+  written: MarkWhen | null;
+  /** What the command's own toast names */
+  what: string;
+}>;
+
+/**
+ * The toast the web's own press shows (`markToast`): Seen it names the
+ * series, Mark next the code alone, "Mark the N before too" counts them,
+ * I'm up to… the later episodes it unmarks, a picker answer its words and
+ * the scope it named. Null when the press doesn't fit the command: the
+ * command's own wording stands.
+ */
+function pressTitle(
+  { refs, via, what, written }: Pressed,
+  { now, prior, timeZone, title }: ToastInput,
+): string | null {
+  const titled = (
+    named: string,
+    choice: WhenChoice | null,
+    unmarked?: ReadonlyArray<EpisodeRef>,
+  ) =>
+    choice &&
+    markedToastTitle({
+      choice,
+      now,
+      refs,
+      skipped: prior.skipped,
+      timeZone,
+      unmarked,
+      what: named,
+    });
+  const [only] = refs;
+  switch (via.press) {
+    case 'markSeen':
+      return seenMessage(title);
+    case 'markNext':
+      return refs.length === 1 && only
+        ? titled(episodeCode(only), { kind: 'now' })
+        : null;
+    case 'beforeToo':
+      return refs.length > 0
+        ? titled(beforeWhat(refs.length), { kind: 'now' })
+        : null;
+    case 'markUpTo':
+      return titled(
+        upToWhat(via.upTo),
+        viaChoice(via, written),
+        upToPlan(prior, via.upTo).unmark,
+      );
+    case 'markEpisodes':
+      // the whole series wins over a season: the wider scope it named
+      return titled(
+        via.wholeSeries
+          ? scopeName()
+          : via.seasonNumber === undefined
+            ? what
+            : scopeName(via.seasonNumber),
+        viaChoice(via, written),
+      );
+  }
+}
+
+/** The command's own words, without a press */
+function commandTitle(input: Mark, context: ToastInput): string | null {
+  const { episodeTitle, marked, now, prior, timeZone } = context;
   switch (input.kind) {
     case 'mark-episodes': {
       const [first] = input.episodes;
@@ -137,19 +260,62 @@ function markTitle(context: ToastInput): string | null {
       });
     }
     case 'mark-scope':
-      return scopeChanged(context, input.seasonNumber)
-        ? markedMessage({
-            what: scopeName(input.seasonNumber),
-            when: whenWords(input.when, now, timeZone),
-          })
-        : null;
+      return markedMessage({
+        what: scopeName(input.seasonNumber),
+        when: whenWords(input.when, now, timeZone),
+      });
     case 'mark-next':
       return marked
         ? markedMessage({ what: episodeCode(marked), when: 'Just now' })
         : null;
-    default:
-      return null;
   }
+}
+
+function markTitle(input: Mark, context: ToastInput): string | null {
+  // a scope mark that changed nothing, or Mark next with nothing left,
+  // has nothing to say, whatever the press
+  if (
+    (input.kind === 'mark-scope' &&
+      !scopeChanged(context, input.seasonNumber)) ||
+    (input.kind === 'mark-next' && !context.marked)
+  ) {
+    return null;
+  }
+  const refs = markedRefs(input, context);
+  const pressed =
+    input.via &&
+    pressTitle(
+      {
+        refs,
+        via: input.via,
+        what:
+          input.kind === 'mark-scope'
+            ? scopeName(input.seasonNumber)
+            : whatOf(refs, context.episodeTitle),
+        written: markWhen(input),
+      },
+      context,
+    );
+  return pressed || commandTitle(input, context);
+}
+
+/**
+ * An unmark's words. I'm up to… sends its unmark as a command of its own:
+ * alone (nothing to mark) it still says what the press did
+ */
+function unmarkTitle(
+  input: Extract<AppSeriesMarkInput, { kind: 'unmark-episodes' }>,
+  context: ToastInput,
+): string {
+  const upTo =
+    input.via?.press === 'markUpTo' &&
+    pressTitle({ refs: [], via: input.via, what: '', written: null }, context);
+  return (
+    upTo ||
+    (input.episodes.length === 1
+      ? unmarkedMessage(whatOf(input.episodes, context.episodeTitle))
+      : unmarkedRunMessage([...input.episodes].sort(compareEpisodes)))
+  );
 }
 
 function listTitle(
@@ -171,20 +337,18 @@ function listTitle(
 }
 
 function titleOf(context: ToastInput): string | null {
-  const { episodeTitle, input } = context;
+  const { input } = context;
   switch (input.kind) {
     case 'mark-episodes':
     case 'mark-scope':
     case 'mark-next': {
-      const marked = markTitle(context);
+      const marked = markTitle(input, context);
       return marked && endedStop(context)
         ? `${marked} · ${WATCHING_AGAIN}`
         : marked;
     }
     case 'unmark-episodes':
-      return input.episodes.length === 1
-        ? unmarkedMessage(whatOf(input.episodes, episodeTitle))
-        : unmarkedRunMessage([...input.episodes].sort(compareEpisodes));
+      return unmarkTitle(input, context);
     case 'unmark-scope':
       return scopeChanged(context, input.seasonNumber)
         ? unmarkedMessage(scopeName(input.seasonNumber))

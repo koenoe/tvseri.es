@@ -1,6 +1,7 @@
-import { type EpisodeRef, episodeCode } from '@tvseri.es/schemas';
+import type { EpisodeRef } from '@tvseri.es/schemas';
 
 import { callsFor, sequence } from '../chain';
+import { upToWhat } from '../copy';
 import { codeOf, upToPlan } from '../progress';
 import { codesOp } from '../state';
 import { toMarkWhen, type WhenChoice } from '../when';
@@ -20,7 +21,7 @@ export const createMarkUpTo =
       if (refs.length === 0 && later.length === 0) {
         return null;
       }
-      const what = `up to ${episodeCode(ref)}`;
+      const what = upToWhat(ref);
       return {
         // One run: the unmark is sent only after the whole mark saved (a
         // failed press must not still remove progress), and Try again

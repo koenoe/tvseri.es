@@ -110,7 +110,8 @@ struct HomeViewerTests {
         // Hide EVERY item -> section returns empty items so Home hides the emptied section cleanly.
         let allHiddenBody = sampleHomeMeJSON(hiddenIds: topPicks.items.map(\.id), watchedIds: topPicks.items.map(\.id))
         await h.server.answerAPI { _ in (200, [:], allHiddenBody) }
-        await model.homeViewer.load(model: model, region: "GB")
+        // Forced: within `HomeViewer.freshness` a plain load keeps the answer.
+        await model.homeViewer.load(model: model, region: "GB", force: true)
 
         let emptied = model.homeViewer.adapted(topPicks, signedIn: true, me: model.homeViewer.homeMe)
         #expect(emptied.items.isEmpty)

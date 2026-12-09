@@ -20,9 +20,11 @@ struct PosterRow: View {
     let source: String
 
     @Environment(\.displayScale) private var displayScale
+    @Environment(AppModel.self) private var model: AppModel?
     @State private var prefetcher = ArtworkPrefetcher()
 
     var body: some View {
+        let watched = model?.homeViewer.watchedIds ?? []
         EdgeRow {
             ForEach(items) { item in
                 PosterTile(
@@ -31,7 +33,8 @@ struct PosterRow: View {
                     title: item.title,
                     source: source,
                     color: item.color,
-                    hasAired: item.hasAired
+                    hasAired: item.hasAired,
+                    isWatched: watched.contains(item.id)
                 )
             }
         }
@@ -45,6 +48,9 @@ struct PosterRow: View {
 }
 
 /// One poster at the pose's width and radius (TOKENS.md, Poster tile).
+/// Its row reads the watched set once and hands each tile its answer: a
+/// tile reading it would copy the set and walk the store's placed series
+/// per tile, and redraw on every change to it.
 struct PosterTile: View {
     let id: Int
     let poster: String
@@ -52,13 +58,12 @@ struct PosterTile: View {
     let source: String
     var color = ""
     var hasAired = true
+    var isWatched = false
 
     @Environment(\.pose) private var pose
-    @Environment(AppModel.self) private var model: AppModel?
 
     var body: some View {
         let route = SeriesRoute(id: id, source: source, color: color, hasAired: hasAired)
-        let isWatched = model?.homeViewer.watchedIds.contains(id) == true
         NavigationLink(value: route) {
             Picture(poster, .poster, radius: pose.posterRadius, title: title)
                 .frame(width: pose.posterWidth)

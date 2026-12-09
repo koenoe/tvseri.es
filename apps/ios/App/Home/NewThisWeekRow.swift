@@ -10,9 +10,11 @@ struct NewThisWeekRow: View {
     let items: [Home.Tile]
 
     @Environment(\.pose) private var pose
+    @Environment(AppModel.self) private var model: AppModel?
     @State private var width: CGFloat = 0
 
     var body: some View {
+        let watched = model?.homeViewer.watchedIds ?? []
         let lead = items.first.flatMap { $0.backdrop.isEmpty ? nil : $0 }
         let posters = lead == nil ? items : Array(items.dropFirst())
         EdgeRow {
@@ -20,7 +22,7 @@ struct NewThisWeekRow: View {
                 LeadTile(tile: lead, size: leadSize)
             }
             ForEach(posters) { tile in
-                PosterTile(id: tile.id, poster: tile.poster, title: tile.title, source: Self.source, color: tile.color)
+                PosterTile(id: tile.id, poster: tile.poster, title: tile.title, source: Self.source, color: tile.color, isWatched: watched.contains(tile.id))
             }
         }
         // The row's own width from its leading edge, as the web's `100cqw`:

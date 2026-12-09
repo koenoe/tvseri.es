@@ -11,8 +11,9 @@ final class SearchOverlayTests: XCTestCase {
 
     /// ⌘K and ⌘F each close Search with its field focused, open it from
     /// Home and close the Search they opened, each key reported on its own.
-    /// The simulator drops the first key typed after launch, whichever it
-    /// is, so one plain keystroke goes first.
+    /// The simulator drops the first ⌘ chord typed after launch, whichever
+    /// it is (a plain key before it doesn't help), so an unbound one goes
+    /// first.
     @MainActor
     func testCommandKAndCommandFOpenAndCloseSearch() {
         continueAfterFailure = true
@@ -23,8 +24,8 @@ final class SearchOverlayTests: XCTestCase {
         XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 30))
         let field = app.textFields["Search series and people"]
 
-        // On Home, where a plain key does nothing.
-        app.typeKey("x", modifierFlags: [])
+        // An unbound ⌘J on Home, where it does nothing.
+        app.typeKey("j", modifierFlags: .command)
         XCTAssertFalse(field.exists)
 
         for key in ["k", "f"] {

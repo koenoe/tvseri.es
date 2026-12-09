@@ -26,7 +26,10 @@ nonisolated enum DuoWideForm: Equatable, Sendable {
     case none
 }
 
-/// An overlay a `DuoOverlayHost` can show: its form open wide and its card closed.
+/// An overlay a `DuoOverlayHost` can show: its form open wide and its card
+/// closed. Main-actor, as the app's overlay types and their `Equatable`
+/// conformances are.
+@MainActor
 protocol DuoOverlay: Identifiable, Equatable {
     var wideForm: DuoWideForm { get }
     var cardStyle: ClosedCardStyle { get }

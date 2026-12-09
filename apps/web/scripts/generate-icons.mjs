@@ -310,6 +310,23 @@ const IOS_GLYPHS = [
   ['log-out', 16],
   ['external', 16],
   ['trash', 16],
+  // Discover: each lens's mark (the web's SECTION_GLYPHS) at 18 in the
+  // open-wide panel's rows and at 13 in the pills; the landings' row
+  // subtitles and the index's count at 13; Back to Discover at 16.
+  ['calendar', 18],
+  ['globe', 18],
+  ['language', 18],
+  ['tag', 18],
+  ['variant-building', 18],
+  ['variant-hourglass', 18],
+  ['globe', 13],
+  ['language', 13],
+  ['rule', 13],
+  ['variant-building', 13],
+  ['variant-film-strip', 13],
+  ['variant-hourglass', 13],
+  ['variant-tv', 13],
+  ['arrow-left', 16],
 ];
 
 // Stroke per point size, in viewBox units: the boards' (Guide-Chrome: tabs,

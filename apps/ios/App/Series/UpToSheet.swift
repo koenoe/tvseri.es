@@ -279,7 +279,7 @@ struct UpToPanelBody: View {
                 Spacer(minLength: 0)
 
                 Button {
-                    Task { await save(plan: plan) }
+                    Task { await save(plan: plan, from: history) }
                 } label: {
                     HStack(spacing: Spacing.s8) {
                         if saving {
@@ -396,23 +396,12 @@ struct UpToPanelBody: View {
         }
     }
 
-    private func save(plan: UpToPlan) async {
-        guard !plan.isEmpty, let history else { return }
+    /// Saves from the history the form drew (`history ?? page.history`), so
+    /// the plan and its Undo are what the member saw.
+    private func save(plan: UpToPlan, from history: SeriesHistory) async {
+        guard let press = history.upToPress(target: plan.target, when: whenKind.markWhen) else { return }
         saving = true
         defer { saving = false }
-        let when = whenKind.markWhen
-        var commands: [SeriesMarkCommand] = []
-        if !plan.mark.isEmpty {
-            commands.append(.markEpisodes(plan.mark.map { .init(ref: $0, when: when) }))
-        }
-        if !plan.unmark.isEmpty {
-            commands.append(.unmarkEpisodes(plan.unmark))
-        }
-        let press = MarkPlan(
-            prior: history.states(of: plan.mark + plan.unmark),
-            commands: commands,
-            message: plan.savedMessage()
-        )
         guard await page.press(press, toast: toast) else { return }
         savedTick += 1
         onClose()

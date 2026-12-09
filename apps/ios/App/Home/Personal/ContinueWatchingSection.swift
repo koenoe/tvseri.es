@@ -67,11 +67,15 @@ struct ContinueWatchingSection: View {
             LazyVGrid(columns: columns, spacing: Spacing.s12) {
                 ForEach(data.steps) { step in
                     Button {
+                        // The web's `GetStarted.tsx` routes: Services to the
+                        // streaming services settings and Seen to the profile's
+                        // Get started card. The app has no streaming services
+                        // or connected apps settings, so Services opens that
+                        // card too (it holds the services picker), and History
+                        // stays on the profile's History.
                         switch step.kind {
-                        case .services: onOpenYou(.overview)
-                        case .alreadySeen: onOpenYou(.library)
+                        case .services, .alreadySeen, .unknown: onOpenYou(.overview)
                         case .history: onOpenYou(.history)
-                        case .unknown: onOpenYou(.overview)
                         }
                     } label: {
                         VStack(alignment: .leading, spacing: Spacing.s12) {

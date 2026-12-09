@@ -128,11 +128,12 @@ private struct HeroBlock: View {
     @Environment(AppModel.self) private var model
     @AppStorage("promptDismissed") private var visitorDismissed = ""
     @State private var contentWidth: CGFloat = 0
-    @State private var promptMeasuredHeight: CGFloat = 0
-    @State private var promptCollapsing = false
-    @State private var promptShut = false
+    /// Answered on this page: the card stays away whatever `me` says.
     @State private var promptGone = false
-    @State private var collapseTask: Task<Void, Never>?
+    /// Answered, and still folding away (`FoldAway`, until `onGone`).
+    @State private var promptLeaving = false
+    /// Its gap is shutting: the card no longer hosts the circle row.
+    @State private var promptShutting = false
 
     var body: some View {
         let signedIn = model.phase == .signedIn
@@ -146,8 +147,9 @@ private struct HeroBlock: View {
             hint: promptHint,
             visitorDismissed: isVisitorDismissed
         )
-        let showsPromptCard = ((promptState == .card && signedIn && me != nil) || promptCollapsing) && !promptGone
-        let rendersPromptCard = (promptState == .card || promptCollapsing) && !promptGone
+        let promptShown = promptState == .card && !promptGone
+        let showsPromptCard = (promptShown && signedIn && me != nil) || (promptLeaving && !promptShutting)
+        let rendersPromptCard = promptShown || promptLeaving
         let compact = pose == .closed
         let metaTop = compact ? Spacing.s16 : Spacing.s24
         let progressTop = compact ? Spacing.s16 : Spacing.s20
@@ -213,44 +215,35 @@ private struct HeroBlock: View {
             }
 
             if rendersPromptCard, let prompt = series.prompt {
-                SeenBeforePrompt(
-                    seriesID: series.id,
-                    title: series.title,
-                    prompt: prompt,
-                    me: me,
-                    topPadding: blockTop,
-                    forceVisible: promptCollapsing,
-                    onStarting: { collapsePrompt { onPromptStarting?() } },
-                    onUpTo: onOpenUpTo,
-                    onFinished: { collapsePrompt { onPromptFinished?() } },
-                    onNotNow: {
-                        if model.phase == .signedIn {
-                            collapsePrompt { onPromptNotNow?() }
-                        } else {
-                            collapsePrompt { dismissVisitorPrompt() }
-                        }
-                    },
-                    onOpenCircle: onOpenCircle
-                )
-                .frame(maxWidth: promptWidth, alignment: .leading)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
-                    if !promptCollapsing, $0 > 0 {
-                        promptMeasuredHeight = $0
+                FoldAway(
+                    shown: promptShown,
+                    onShut: { promptShutting = true },
+                    onGone: {
+                        promptLeaving = false
+                        promptShutting = false
                     }
-                }
-                .opacity(promptShut ? 0 : 1)
-                .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: promptShut)
-                .modifier(
-                    PromptCollapseFrame(
-                        collapsing: promptCollapsing,
-                        shut: promptShut,
-                        measuredHeight: promptMeasuredHeight
+                ) {
+                    SeenBeforePrompt(
+                        seriesID: series.id,
+                        title: series.title,
+                        prompt: prompt,
+                        me: me,
+                        topPadding: blockTop,
+                        forceVisible: !promptShown,
+                        onStarting: { collapsePrompt { onPromptStarting?() } },
+                        onUpTo: onOpenUpTo,
+                        onFinished: { collapsePrompt { onPromptFinished?() } },
+                        onNotNow: {
+                            if model.phase == .signedIn {
+                                collapsePrompt { onPromptNotNow?() }
+                            } else {
+                                collapsePrompt { dismissVisitorPrompt() }
+                            }
+                        },
+                        onOpenCircle: onOpenCircle
                     )
-                )
-                .animation(
-                    reduceMotion ? nil : .timingCurve(0.32, 0.72, 0, 1, duration: 0.24),
-                    value: promptShut
-                )
+                }
+                .frame(maxWidth: promptWidth, alignment: .leading)
             } else if promptState == .ghost, !promptGone {
                 PromptGhost(topPadding: blockTop, pulse: !loading)
                     .frame(maxWidth: promptWidth, alignment: .leading)
@@ -275,39 +268,25 @@ private struct HeroBlock: View {
             }
         }
         .onChange(of: series.id) { _, _ in
-            collapseTask?.cancel()
-            collapseTask = nil
-            promptCollapsing = false
-            promptShut = false
             promptGone = false
-            promptMeasuredHeight = 0
+            promptLeaving = false
+            promptShutting = false
         }
-        .onDisappear {
-            collapseTask?.cancel()
-            collapseTask = nil
+        .onChange(of: promptShown) { _, shown in
+            // Asked back while it folds: it opens again (`FoldAway`).
+            if shown {
+                promptLeaving = false
+                promptShutting = false
+            }
         }
     }
 
+    /// The answer's write runs at once; the card folds away (`FoldAway`).
     private func collapsePrompt(_ action: @escaping () -> Void) {
-        guard !promptCollapsing, !promptGone else { return }
-        if reduceMotion {
-            promptGone = true
-            action()
-            return
-        }
-        promptCollapsing = true
+        guard !promptLeaving, !promptGone else { return }
+        promptLeaving = true
+        promptGone = true
         action()
-        collapseTask?.cancel()
-        collapseTask = Task {
-            await Task.yield()
-            guard !Task.isCancelled else { return }
-            promptShut = true
-            try? await Task.sleep(for: .milliseconds(260))
-            guard !Task.isCancelled else { return }
-            promptGone = true
-            promptCollapsing = false
-            promptShut = false
-        }
     }
 
     private func dismissVisitorPrompt() {
@@ -348,21 +327,5 @@ private struct HeroBlock: View {
 
     private var descriptionWidth: CGFloat {
         pose == .wide && contentWidth > 0 ? min(973, contentWidth) : .infinity
-    }
-}
-
-private struct PromptCollapseFrame: ViewModifier {
-    let collapsing: Bool
-    let shut: Bool
-    let measuredHeight: CGFloat
-
-    func body(content: Content) -> some View {
-        if collapsing {
-            content
-                .frame(height: shut ? 0 : (measuredHeight > 0 ? measuredHeight : nil), alignment: .top)
-                .clipped()
-        } else {
-            content
-        }
     }
 }

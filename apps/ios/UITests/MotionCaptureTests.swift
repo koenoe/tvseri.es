@@ -29,4 +29,22 @@ final class MotionCaptureTests: XCTestCase {
         top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 220)), withVelocity: .slow, thenHoldForDuration: 6)
         sleep(1)
     }
+
+    /// The Seen-before card folding away on "Not now", for a screen recording
+    /// (`simctl io recordVideo`): held still 4 s before and 3 s after the tap.
+    @MainActor
+    func testFoldTheSeenBeforeCard() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["CAPTURE_MOTION"] != nil, "capture only")
+        let app = XCUIApplication()
+        // Tulsa King signed out asks; the argument domain wins over the
+        // last run's dismissal.
+        app.launchArguments = ["-TVSDemo", "signedOut", "-TVSOpenSeries", "153312", "-promptDismissed", "0"]
+        app.launch()
+        let notNow = app.buttons["Not now"]
+        XCTAssertTrue(notNow.waitForExistence(timeout: 15))
+        sleep(4)
+        notNow.tap()
+        sleep(3)
+        XCTAssertFalse(notNow.exists)
+    }
 }

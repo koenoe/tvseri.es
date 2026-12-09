@@ -382,6 +382,7 @@ From Guide · Chrome.
 - **Remote popover (open wide):** the system's popover motion from the bar's ⋯.
 - **Spotlight:** native paging scroll view (`scrollTargetBehavior(.paging)`) so swipes track the finger cleanly without firing a slide's link; fractional scroll position continuously interpolates one unified ground colour across both slides' fades and the entire Home background in lockstep. 8 s auto-advance pauses on touch, offscreen, while covered by Search (`searchOverlayOpen`) or a pushed route (`homeStackCovered`), with Reduce Motion and with VoiceOver, so zoom-back returns seamlessly to the exact slide and colour.
 - Context menu previews keep the tile's radius as they lift.
+- **Leaving the flow:** a part the viewer sends away (the Seen-before card) fades and lifts 4 pt in 120 ms ease-out, then its gap shuts in 240 ms on the sheet ease and what's beside it glides into place; asked back, it reverses. One piece for every such part: `FoldAway`, with the web's fold timings (`Kit/Motion/Fold.swift`). Reduce Motion: the fade stays, the gap snaps.
 - Reduce Motion: nothing travels, fades stay.
 
 ## Loading
@@ -406,6 +407,7 @@ From Guide · Chrome.
 
 ## Different from the web, and why
 
+- **The Seen-before card leaves in two steps:** the web's `PromptFold` fades (120 ms) while its height shuts (240 ms); the app fades and lifts first, then shuts the gap (the web's own `leaveFold` order). The hero hangs from its foot, so which side of the gap stays still changes with text size and pose, and a card still visible under a moving clip would slide one way or the other; invisible by the time the gap moves, it never slides or squashes.
 - **Header → tab bar and vertical bar:** the system places bars per Duo pose. The web's "no bottom tab bar" rule comes from Safari's address bar, which an app doesn't have.
 - **Outline pills → bordered capsules in content, glass on the floating layer;** outline circles → glass circles (HIG Buttons, Materials).
 - **Hover → press states, long press and context menus:** touch.

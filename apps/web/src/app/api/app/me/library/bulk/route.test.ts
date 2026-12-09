@@ -43,6 +43,27 @@ describe('POST /api/app/me/library/bulk', () => {
     await expectContract('profile-bulk', 'favourites-add', body);
   });
 
+  it('undoes a stop with unstop, as the web’s bulk Undo does', async () => {
+    const { SHOWS } = await import(
+      '../../../../../../../e2e/stub-api/fixtures/user-profile/shows.ts'
+    );
+    const bulk = async (action: string) => {
+      const res = await POST(
+        appRequest('/me/library/bulk', {
+          body: JSON.stringify({ action, seriesIds: [SHOWS.pitt.id] }),
+          method: 'POST',
+        }),
+        undefined,
+      );
+      expect(res.status).toBe(200);
+      return res.json();
+    };
+    const stopped = await bulk('stop');
+    const unstopped = await bulk('unstop');
+    expect(unstopped.updatedCount).toBe(1);
+    expect(unstopped.counts.stopped).toBe(stopped.counts.stopped - 1);
+  });
+
   it.each([
     [
       'more than the web’s 50 at once',

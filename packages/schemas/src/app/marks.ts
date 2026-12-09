@@ -28,6 +28,50 @@ const episodeList = <T extends v.GenericSchema>(item: T) =>
     v.maxLength(MAX_EPISODES_PER_MARK_ACTION),
   );
 
+/** The picker answers a press can carry (`WhenChoice`'s kinds on the web) */
+const MarkViaWhenSchema = v.picklist([
+  'now',
+  'yesterday',
+  'weekend',
+  'release',
+  'unknown',
+  'day',
+]);
+
+export type MarkViaWhen = v.InferOutput<typeof MarkViaWhenSchema>;
+
+/**
+ * The button the command came from. A command alone can't tell Seen it from
+ * a whole-series mark, or Last weekend from a picked day, and the web words
+ * those toasts from the press; with `via` the route words them the same.
+ * It never changes what is written or the Undo.
+ * - `markUpTo`: I'm up to… `upTo`, on its mark command (the unmark of the
+ *   later episodes is a second command);
+ * - `markEpisodes`: a picker answer; `seasonNumber` or `wholeSeries` when
+ *   it named a scope (Use release dates after a season mark, a season
+ *   dated in the history editor). `day` keeps the command's date words.
+ */
+export const MarkViaSchema = v.variant('press', [
+  v.strictObject({ press: v.literal('markSeen') }),
+  v.strictObject({ press: v.literal('markNext') }),
+  v.strictObject({ press: v.literal('beforeToo') }),
+  v.strictObject({
+    press: v.literal('markUpTo'),
+    upTo: v.strictObject(EpisodeRefSchema.entries),
+    when: MarkViaWhenSchema,
+  }),
+  v.strictObject({
+    press: v.literal('markEpisodes'),
+    seasonNumber: v.optional(seasonNumber),
+    when: MarkViaWhenSchema,
+    wholeSeries: v.optional(v.literal(true)),
+  }),
+]);
+
+export type MarkVia = v.InferOutput<typeof MarkViaSchema>;
+
+const via = { via: v.optional(MarkViaSchema) };
+
 /**
  * `POST /api/app/series/:id/marks`: one command for any marking, list, or
  * preference mutation on a series, validated before passing straight to the
@@ -42,10 +86,12 @@ export const AppSeriesMarkInputSchema = v.variant('kind', [
       }),
     ),
     kind: v.literal('mark-episodes'),
+    ...via,
   }),
   v.strictObject({
     episodes: episodeList(EpisodeRefSchema),
     kind: v.literal('unmark-episodes'),
+    ...via,
   }),
   v.strictObject({
     kind: v.literal('mark-scope'),
@@ -55,22 +101,24 @@ export const AppSeriesMarkInputSchema = v.variant('kind', [
       v.strictObject({ kind: v.literal('date'), watchedAt: WatchedAtSchema }),
       v.strictObject({ kind: v.literal('unknown') }),
     ]),
+    ...via,
   }),
   v.strictObject({
     kind: v.literal('unmark-scope'),
     seasonNumber: v.optional(seasonNumber),
+    ...via,
   }),
-  v.strictObject({
-    kind: v.literal('mark-next'),
-  }),
+  v.strictObject({ kind: v.literal('mark-next'), ...via }),
   v.strictObject({
     kind: v.literal('set-in-list'),
     list: v.picklist(['favorites', 'watchlist']),
     value: v.boolean(),
+    ...via,
   }),
   v.strictObject({
     kind: v.literal('prefs'),
     patch: UpdateSeriesPrefsSchema,
+    ...via,
   }),
 ]);
 

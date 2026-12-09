@@ -60,3 +60,71 @@ describe('AppSeriesMarkResultSchema', () => {
     ]);
   });
 });
+
+describe('AppSeriesMarkInputSchema’s via', () => {
+  const commands = [
+    {
+      episodes: [{ episodeNumber: 5, seasonNumber: 3, when: { kind: 'now' } }],
+      kind: 'mark-episodes',
+    },
+    {
+      episodes: [{ episodeNumber: 5, seasonNumber: 3 }],
+      kind: 'unmark-episodes',
+    },
+    { kind: 'mark-scope', when: { kind: 'unknown' } },
+    { kind: 'unmark-scope', seasonNumber: 2 },
+    { kind: 'mark-next' },
+    { kind: 'set-in-list', list: 'watchlist', value: true },
+    { kind: 'prefs', patch: { paused: 'stop' } },
+  ] as const;
+
+  const parses = (via: unknown) =>
+    commands.map(
+      (command) =>
+        v.safeParse(AppSeriesMarkInputSchema, { ...command, via }).success,
+    );
+
+  it('takes every press on every command, and none at all', () => {
+    const presses = [
+      { press: 'markSeen' },
+      { press: 'markNext' },
+      { press: 'beforeToo' },
+      {
+        press: 'markUpTo',
+        upTo: { episodeNumber: 5, seasonNumber: 3 },
+        when: 'yesterday',
+      },
+      { press: 'markEpisodes', when: 'weekend' },
+      { press: 'markEpisodes', seasonNumber: 3, when: 'release' },
+      { press: 'markEpisodes', when: 'day', wholeSeries: true },
+    ];
+    for (const via of presses) {
+      expect(parses(via)).toEqual(commands.map(() => true));
+    }
+    for (const command of commands) {
+      expect(v.safeParse(AppSeriesMarkInputSchema, command).success).toBe(true);
+    }
+  });
+
+  it('refuses an unknown press, an unknown when and extra keys', () => {
+    const refused = [
+      { press: 'paintRun' },
+      { press: 'markSeen', when: 'now' },
+      { press: 'markEpisodes', when: 'tomorrow' },
+      { press: 'markEpisodes' },
+      { press: 'markEpisodes', when: 'now', wholeSeries: false },
+      { press: 'markEpisodes', seasonNumber: -1, when: 'now' },
+      { press: 'markUpTo', when: 'now' },
+      {
+        press: 'markUpTo',
+        upTo: { episodeNumber: 5, extra: 1, seasonNumber: 3 },
+        when: 'now',
+      },
+      'markSeen',
+      null,
+    ];
+    for (const via of refused) {
+      expect(parses(via)).toEqual(commands.map(() => false));
+    }
+  });
+});

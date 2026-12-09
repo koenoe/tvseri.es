@@ -8,7 +8,8 @@ import { cacheControlHeader } from '@tvseri.es/constants';
 export const CACHE_HEADERS = {
   /**
    * The app's config copy (`/api/app/config`): as short as the cached
-   * record it is read from, so an edit reaches the apps within minutes
+   * record it is read from, so an edit usually reaches the apps within 10
+   * minutes, 20 at worst (`CACHE_LIFE.config`)
    */
   config: cacheControlHeader('config', { scope: 'cdn' }),
   medium: cacheControlHeader('medium', { scope: 'cdn' }),

@@ -225,7 +225,7 @@ async function purgeConfig(
     `Created CloudFront invalidation ${response.Invalidation?.Id ?? 'unknown'} on ${distributionId} for /config.`,
   );
   console.log(
-    'Note: the build gate (readAppConfig) refreshes within 5 minutes and the apps’ copy (/api/app/config) within about 10 (CACHE_LIFE.config).',
+    'Note: the build gate (readAppConfig) refreshes within 5 minutes and the apps’ copy (/api/app/config) usually within 10, 20 at worst (CACHE_LIFE.config, twice).',
   );
 }
 

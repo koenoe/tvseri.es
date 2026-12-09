@@ -8,13 +8,14 @@ import SwiftUI
 /// top-left Back circle); 8 apart with 22 pt glyphs closed, 12 apart with 24 pt
 /// glyphs open tall & wide. Signed out each opens sign-in; signed in each
 /// reflects live state (`me`) with pure white ring + filled glyph when pressed,
-/// and triggers immediate optimistic actions with Undo toasts.
+/// and triggers immediate optimistic actions with Undo toasts. Until the
+/// viewer's state is known they're three flat 48 pt ghosts (the web's
+/// `ghostCircle`), never stateless buttons.
 struct HeroCircles: View {
     var seriesTitle: String = ""
     var hasAired: Bool = true
     var me: SeriesMe? = nil
     var loading: Bool = false
-    var pulseLoading: Bool? = nil
     var locked: Bool = false
     /// A whole-series press is writing: the eye takes no second press until it lands.
     var wholeSeriesBusy: Bool = false
@@ -40,66 +41,74 @@ struct HeroCircles: View {
         let favourite = signedIn && (me?.lists.favourite == true)
         let watchlist = signedIn && (me?.lists.watchlist == true)
 
-        let isDisabled = locked || loading
-        GlassEffectContainer(spacing: gap) {
+        let isDisabled = locked
+        if loading {
             HStack(spacing: gap) {
-                circle(
-                    allWatched ? "Unmark whole series" : String(localized: .markWholeSeries),
-                    systemName: allWatched ? "eye.fill" : "eye",
-                    glyphSize: glyphSize,
-                    pressed: allWatched,
-                    disabled: isDisabled || !aired || wholeSeriesBusy
-                ) {
-                    if !signedIn {
-                        Task { await model.signIn(with: webAuthenticationSession) }
-                    } else {
-                        watchTapTick += 1
-                        onToggleWholeSeries?()
-                    }
+                ForEach(0..<3, id: \.self) { _ in
+                    Ghost(shape: Circle()).frame(width: 48, height: 48)
                 }
-                .sensoryFeedback(.success, trigger: watchTapTick)
-                .modifier(WholeSeriesEyeContextMenu(
-                    enabled: signedIn && aired && !isDisabled,
-                    onMarkUndated: onMarkWholeUndated,
-                    onEditHistory: onEditHistory
-                ))
-
-                circle(
-                    String(localized: .favourite),
-                    glyph: favourite ? .heartFilled24 : .heart24,
-                    glyphSize: glyphSize,
-                    pressed: favourite,
-                    disabled: isDisabled
-                ) {
-                    if !signedIn {
-                        Task { await model.signIn(with: webAuthenticationSession) }
-                    } else {
-                        favTapTick += 1
-                        onToggleFavourite?()
-                    }
-                }
-                .sensoryFeedback(.selection, trigger: favTapTick)
-
-                circle(
-                    String(localized: .watchlist),
-                    glyph: watchlist ? .bookmarkFilled24 : .bookmark24,
-                    glyphSize: glyphSize,
-                    pressed: watchlist,
-                    disabled: isDisabled
-                ) {
-                    if !signedIn {
-                        Task { await model.signIn(with: webAuthenticationSession) }
-                    } else {
-                        watchlistTapTick += 1
-                        onToggleWatchlist?()
-                    }
-                }
-                .sensoryFeedback(.selection, trigger: watchlistTapTick)
             }
+            .ghostPulse()
+            .accessibilityHidden(true)
+        } else {
+            GlassEffectContainer(spacing: gap) {
+                HStack(spacing: gap) {
+                    circle(
+                        allWatched ? "Unmark whole series" : String(localized: .markWholeSeries),
+                        systemName: allWatched ? "eye.fill" : "eye",
+                        glyphSize: glyphSize,
+                        pressed: allWatched,
+                        disabled: isDisabled || !aired || wholeSeriesBusy
+                    ) {
+                        if !signedIn {
+                            Task { await model.signIn(with: webAuthenticationSession) }
+                        } else {
+                            watchTapTick += 1
+                            onToggleWholeSeries?()
+                        }
+                    }
+                    .sensoryFeedback(.success, trigger: watchTapTick)
+                    .modifier(WholeSeriesEyeContextMenu(
+                        enabled: signedIn && aired && !isDisabled,
+                        onMarkUndated: onMarkWholeUndated,
+                        onEditHistory: onEditHistory
+                    ))
+
+                    circle(
+                        String(localized: .favourite),
+                        glyph: favourite ? .heartFilled24 : .heart24,
+                        glyphSize: glyphSize,
+                        pressed: favourite,
+                        disabled: isDisabled
+                    ) {
+                        if !signedIn {
+                            Task { await model.signIn(with: webAuthenticationSession) }
+                        } else {
+                            favTapTick += 1
+                            onToggleFavourite?()
+                        }
+                    }
+                    .sensoryFeedback(.selection, trigger: favTapTick)
+
+                    circle(
+                        String(localized: .watchlist),
+                        glyph: watchlist ? .bookmarkFilled24 : .bookmark24,
+                        glyphSize: glyphSize,
+                        pressed: watchlist,
+                        disabled: isDisabled
+                    ) {
+                        if !signedIn {
+                            Task { await model.signIn(with: webAuthenticationSession) }
+                        } else {
+                            watchlistTapTick += 1
+                            onToggleWatchlist?()
+                        }
+                    }
+                    .sensoryFeedback(.selection, trigger: watchlistTapTick)
+                }
+            }
+            .disabled(model.isSigningIn)
         }
-        .opacity(loading ? 0.45 : 1)
-        .modifier(GhostPulseModifier(active: pulseLoading ?? loading))
-        .disabled(model.isSigningIn || loading)
     }
 
     private func circle(
@@ -172,18 +181,6 @@ private struct WholeSeriesEyeContextMenu: ViewModifier {
                     Button("Edit watch history", systemImage: "clock.arrow.circlepath", action: onEditHistory)
                 }
             }
-        } else {
-            content
-        }
-    }
-}
-
-private struct GhostPulseModifier: ViewModifier {
-    let active: Bool
-
-    func body(content: Content) -> some View {
-        if active {
-            content.ghostPulse()
         } else {
             content
         }

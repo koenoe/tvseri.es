@@ -549,7 +549,7 @@ struct ShellView: View {
     private func openHistoryFromSearch(seriesID: Int) {
         let region = Locale.appRegion
         let page = SeriesPage(id: seriesID, region: region, model: model)
-        let resolved = model.stored(.series(seriesID, region: region)) ?? Series.placeholder(ground: "", id: seriesID)
+        let resolved = model.stored(.series(seriesID, region: region)) ?? Series.untitled(id: seriesID)
         Task { await page.load() }
         withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
             search.close()

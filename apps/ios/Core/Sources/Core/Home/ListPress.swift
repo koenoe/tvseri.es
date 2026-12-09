@@ -1,16 +1,5 @@
 import Foundation
 
-/// One series on one of the viewer's lists: the key of a list press in flight.
-public struct ListKey: Hashable, Sendable {
-    public let list: SeriesMarkCommand.ListKind
-    public let seriesID: Int
-
-    public init(_ list: SeriesMarkCommand.ListKind, _ seriesID: Int) {
-        self.list = list
-        self.seriesID = seriesID
-    }
-}
-
 /// What a list control shows: on or off, or not known yet (its ghost).
 public struct ListState: Equatable, Sendable {
     /// Nil while the viewer's library hasn't loaded and the item carried no
@@ -40,28 +29,31 @@ public enum ListPressOutcome: Equatable, Sendable {
 extension AppModel {
     /// The one reading of a series' place on the viewer's watchlist or
     /// favourites, for every control (Home's capsule, every Profile lane,
-    /// Library, History, Stats), as the web's `toggleList` reads it: a press
-    /// in flight, then the series' own answer (`liveSeriesMe`), then the
-    /// viewer's library (`/home/me`, watchlist only), then what the item's
-    /// own answer said (`fallback`).
+    /// Library, History, Stats), as the web's `toggleList` reads it: the
+    /// store's series (a press in flight drawn), then the viewer's library
+    /// (`/home/me`, watchlist only), then what the item's own answer said
+    /// (`fallback`).
     public func listState(_ list: SeriesMarkCommand.ListKind, seriesID: Int, fallback: Bool? = nil) -> ListState {
-        let key = ListKey(list, seriesID)
-        let viewer = homeViewer
-        let busy = viewer.listValue(key) != nil
         guard phase == .signedIn else {
             return ListState(isOn: false, isBusy: false)
         }
-        if let pending = viewer.listValue(key) {
+        // Made on first read, so a press that starts later re-renders this control.
+        let entry = seriesStore.entry(seriesID)
+        let busy = entry.pendingValue(list) != nil
+        if let pending = entry.pendingValue(list) {
             return ListState(isOn: pending, isBusy: busy)
         }
-        if let live = liveSeriesMe[seriesID] {
-            let on = list == .watchlist ? live.lists.watchlist : live.lists.favourite
+        if let me = entry.me {
+            return ListState(isOn: list == .watchlist ? me.lists.watchlist : me.lists.favourite, isBusy: busy)
+        }
+        if let library = entry.library, let on = list == .watchlist ? library.watchlist : library.favourite {
             return ListState(isOn: on, isBusy: busy)
         }
+        let viewer = homeViewer
         // The library answer itself, not `hasLibraryHint`: the persisted hint
         // and a failed first load carry no watchlist, and an empty set would
         // overrule an item that knows the series is on it.
-        if list == .watchlist, viewer.homeMe != nil {
+        if list == .watchlist, viewer.answer != nil {
             return ListState(isOn: viewer.watchlistIds.contains(seriesID), isBusy: busy)
         }
         if let fallback {
@@ -74,55 +66,49 @@ extension AppModel {
     }
 
     /// The one press for a series' watchlist or favourites control: the
-    /// shared plan (`SeriesAction`), then its writes through `SeriesWriter`,
-    /// sending the value the control showed. The control shows the new value
-    /// at once (`listState`) and the old one again if the write fails.
+    /// shared plan (`SeriesAction`), then its write through the store,
+    /// which draws the new value at once and the old one again if it fails.
     @discardableResult
     public func pressList(
         _ list: SeriesMarkCommand.ListKind,
         seriesID: Int,
-        region: String = Locale.appRegion,
         fallback: Bool? = nil,
         onError: @escaping @MainActor () -> Void
     ) -> ListPressOutcome {
         guard phase == .signedIn else { return .signIn }
         let state = listState(list, seriesID: seriesID, fallback: fallback)
         guard let isOn = state.isOn, !state.isBusy else { return .ignored }
-        let plan: SeriesActionPlan = switch list {
+        let plan: MarkPlanOutcome = switch list {
         case .watchlist:
             SeriesAction.toggleWatchlist(
                 currentlyOn: isOn,
                 started: isStarted(seriesID),
-                allWatched: isAllWatched(seriesID),
-                quiet: true
+                allWatched: isAllWatched(seriesID)
             ).plan()
         case .favorites:
-            SeriesAction.toggleFavourite(currentlyOn: isOn, quiet: true).plan()
+            SeriesAction.toggleFavourite(currentlyOn: isOn).plan()
         }
-        guard case let .run(markPlan) = plan else {
-            if case let .blocked(message) = plan { return .blocked(message) }
+        switch plan {
+        case let .blocked(message):
+            return .blocked(message)
+        case .nothing:
             return .ignored
-        }
-        let key = ListKey(list, seriesID)
-        homeViewer.beginListWrite(key, value: !isOn)
-        let writer = SeriesWriter(model: self, id: seriesID, region: region)
-        Task {
-            defer { homeViewer.endListWrite(key) }
-            do throws(MarkingFailure) {
-                try await writer.applyAll(markPlan.commands)
-            } catch {
-                onError()
+        case let .run(markPlan):
+            // Drawn before this returns: the control shows its new value at once.
+            let press = seriesStore.start(seriesID, markPlan)
+            Task {
+                if case .failed = await press.value.outcome { onError() }
             }
+            return .started
         }
-        return .started
     }
 
     private func isStarted(_ seriesID: Int) -> Bool {
-        if let live = liveSeriesMe[seriesID], live.started || live.allWatched { return true }
+        if let me = seriesStore.existing(seriesID)?.me, me.started || me.allWatched { return true }
         return homeViewer.inProgressIds.contains(seriesID) || homeViewer.watchedIds.contains(seriesID)
     }
 
     private func isAllWatched(_ seriesID: Int) -> Bool {
-        liveSeriesMe[seriesID]?.allWatched == true || homeViewer.watchedIds.contains(seriesID)
+        seriesStore.existing(seriesID)?.me?.allWatched == true || homeViewer.watchedIds.contains(seriesID)
     }
 }

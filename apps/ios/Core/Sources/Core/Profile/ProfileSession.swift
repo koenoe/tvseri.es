@@ -457,11 +457,9 @@ public final class ProfileSession {
         isApplyingBulk = true
         defer { isApplyingBulk = false }
         do {
-            let result = try await model.applyBulkLibrary(action: action, seriesIds: seriesIds)
             // The shell reloads whichever page shows (Library or Overview) on
-            // this bump; a reload here too read the Library from Overview.
-            model.profileStore.notifyLibraryChanged()
-            return result
+            // its bump (`ProfileStore.bulkGeneration`).
+            return try await model.applyBulkLibrary(action: action, seriesIds: seriesIds)
         } catch {
             return nil
         }

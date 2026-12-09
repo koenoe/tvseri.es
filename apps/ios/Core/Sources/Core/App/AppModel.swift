@@ -27,40 +27,15 @@ public final class AppModel {
         case failed
     }
 
-    /// Cross-screen optimistic / confirmed / reverted series mutation event
-    /// observed by Home, Series, Episode, and Context Menu so every screen
-    /// stays in sync from frame 0 without a parallel store.
-    public struct SeriesMutation: Sendable, Equatable {
-        public enum Stage: Sendable, Equatable {
-            case optimistic
-            case committed(SeriesMe)
-            case reverted
-        }
-
-        public let id: UUID
-        public let seriesID: Int
-        public let command: SeriesMarkCommand
-        public let stage: Stage
-
-        public init(id: UUID = UUID(), seriesID: Int, command: SeriesMarkCommand, stage: Stage) {
-            self.id = id
-            self.seriesID = seriesID
-            self.command = command
-            self.stage = stage
-        }
-    }
-
     public private(set) var phase: Phase
     /// The signed-in member, painted from the last answer first.
     public private(set) var me: Me?
     public private(set) var notice: Notice?
     public private(set) var isSigningIn = false
     public private(set) var signInError: SignInError?
-    /// Latest live `SeriesMe` (optimistic or confirmed) per series ID so Home
-    /// tiles and context menus stay immediately consistent with Show mutations.
-    public var liveSeriesMe: [Int: SeriesMe] = [:]
-    /// Latest cross-screen series mutation event for reactive observers.
-    public var lastMutation: SeriesMutation?
+    /// The viewer's series: every screen draws them from here, and every
+    /// mark goes through it (`SeriesStore.press`).
+    public let seriesStore = SeriesStore()
     /// Signed-in viewer's Home overlay, optimistic Continue Watching &
     /// Watchlist sets, and persisted pre-paint slot hints.
     public let homeViewer: HomeViewer
@@ -70,9 +45,6 @@ public final class AppModel {
     /// Shared Sign-In & error scenes (`GET /api/app/content/scenes`), hydrated
     /// synchronously from disk cache or bundled snapshot fallback.
     public internal(set) var scenes: AppScenes
-
-    /// Each series' writes in flight, sent in order (`applyMutation`).
-    @ObservationIgnored var seriesWrites: [Int: SeriesWrites] = [:]
 
     @ObservationIgnored let services: AppServices
 
@@ -85,6 +57,18 @@ public final class AppModel {
         phase = services.hasSession ? .signedIn : .signedOut
         me = services.screens.stored(.me)
         scenes = services.screens.stored(.scenes) ?? .bundledFallback
+        seriesStore.attach(self)
+        seriesStore.onMe = { [weak self] id, me in
+            guard let self, self.phase == .signedIn else { return }
+            self.homeViewer.recordSeriesMe(me, for: id)
+        }
+        seriesStore.onAnswer = { [weak self] id, answer in
+            guard let self, self.phase == .signedIn else { return }
+            self.homeViewer.noteAnswer(answer, series: id, model: self)
+            // The profile's pages read again when they next show.
+            self.profileStore.notifyLibraryChanged()
+        }
+        homeViewer.store = seriesStore
         if phase == .signedIn {
             homeViewer.hydrateCached(model: self)
         }
@@ -229,9 +213,7 @@ public final class AppModel {
 
     private func signedOut() {
         me = nil
-        liveSeriesMe.removeAll()
-        seriesWrites.removeAll()
-        lastMutation = nil
+        seriesStore.reset()
         homeViewer.reset()
         profileStore.reset()
         if phase != .updateRequired {

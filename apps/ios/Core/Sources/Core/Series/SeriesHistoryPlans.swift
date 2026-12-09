@@ -72,6 +72,15 @@ public enum UpToWhen: String, CaseIterable, Identifiable, Sendable {
         case .unknown: .unknown
         }
     }
+
+    /// The picker answer it is, for the toast's words (`MarkVia`).
+    public var choice: MarkVia.When {
+        switch self {
+        case .now: .now
+        case .release: .release
+        case .unknown: .unknown
+        }
+    }
 }
 
 /// Direction of a drag-to-paint chip run.
@@ -130,19 +139,6 @@ public struct UpToPlan: Sendable, Equatable {
         }
         return ("Nothing to change", true)
     }
-
-    public func savedMessage() -> String {
-        if !mark.isEmpty && !unmark.isEmpty {
-            let word = mark.count == 1 ? "episode" : "episodes"
-            return "Marked \(mark.count) \(word) watched · unmarked \(unmark.count)"
-        }
-        if !mark.isEmpty {
-            let word = mark.count == 1 ? "episode" : "episodes"
-            return "Marked \(mark.count) \(word) watched"
-        }
-        let word = unmark.count == 1 ? "episode" : "episodes"
-        return "Unmarked \(unmark.count) \(word)"
-    }
 }
 
 // MARK: - SeriesHistory domain operations
@@ -184,24 +180,22 @@ extension SeriesHistory {
         return result
     }
 
-    /// "I'm up to…"'s Save: the up-to plan for `target` and its Undo, both
-    /// from this one history (the one the form drew), so Undo puts back what
-    /// the member saw. Nil when there is nothing to change.
-    public func upToPress(target: Episode.Ref?, when: MarkWhen, now: Date = .now) -> MarkPlan? {
+    /// "I'm up to…"'s Save: the up-to plan for `target` from this one
+    /// history (the one the form drew): the mark first, the unmark only
+    /// once it saved. Nil when there is nothing to change.
+    public func upToPress(target: Episode.Ref?, when: UpToWhen) -> MarkPlan? {
         let plan = upToPlan(target: target)
-        guard !plan.isEmpty else { return nil }
+        guard let target, !plan.isEmpty else { return nil }
         var commands: [SeriesMarkCommand] = []
         if !plan.mark.isEmpty {
-            commands.append(.markEpisodes(plan.mark.map { .init(ref: $0, when: when) }))
+            commands.append(.markEpisodes(plan.mark.map { .init(ref: $0, when: when.markWhen) }))
         }
         if !plan.unmark.isEmpty {
             commands.append(.unmarkEpisodes(plan.unmark))
         }
-        return MarkPlan(
-            prior: states(of: plan.mark + plan.unmark, now: now),
-            commands: commands,
-            message: plan.savedMessage()
-        )
+        // The server words the whole press from the mark ("Marked up to
+        // S03E05 · Just now · unmarked …"); an unmark alone says so itself.
+        return MarkPlan(commands: commands, via: plan.mark.isEmpty ? nil : .markUpTo(target, when: when.choice))
     }
 
     /// Computes the "I'm up to…" plan for `target`.
@@ -237,16 +231,13 @@ extension SeriesHistory {
 
     /// Dates a whole season (every aired episode not skipped, as web
     /// `useSeasonSection.ts`) or the open episodes of the whole series with
-    /// `when`. Undo puts each episode back as it was: re-dated ones get their
-    /// own record, newly marked ones are unmarked.
-    public func scopeDatePlan(season: Int?, when: MarkWhen, now: Date = .now) -> MarkPlan? {
-        let what = season.map { "Season \($0)" } ?? MarkingCopy.wholeShow
+    /// a picker answer, the toast naming the scope.
+    public func scopeDatePlan(season: Int?, pick: DatePick) -> MarkPlan? {
         let refs = season.map { airedNonSkippedEpisodes(inSeason: $0) } ?? openEpisodes(inSeason: nil)
         guard !refs.isEmpty else { return nil }
         return MarkPlan(
-            prior: states(of: refs, now: now),
-            commands: [.markEpisodes(refs.map { .init(ref: $0, when: when) })],
-            message: MarkingCopy.markedMessage(what: what, when: when.label(now: now))
+            commands: [.markEpisodes(refs.map { .init(ref: $0, when: pick.when) })],
+            via: .markEpisodes(when: pick.choice, seasonNumber: season, wholeSeries: season == nil)
         )
     }
 }

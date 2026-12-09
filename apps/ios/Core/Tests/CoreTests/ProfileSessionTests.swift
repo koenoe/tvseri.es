@@ -1,4 +1,4 @@
-import Core
+@testable import Core
 import Foundation
 import Synchronization
 import Testing
@@ -333,19 +333,23 @@ struct ProfileSessionTests {
 
     // MARK: - Lane marks
 
-    @Test func aLaneMarkCoversItsEpisodeNotTheSeriesNextOne() {
-        var marks = LaneMarks()
+    @Test func aLaneMarkCoversItsEpisodeNotTheSeriesNextOne() async throws {
+        let backend = FakeSeriesBackend()
+        let store = SeriesStore(backend: backend)
         let marked = Episode.Ref(seasonNumber: 2, episodeNumber: 7)
-        marks.set(990001, through: marked)
 
-        #expect(marks.covers(990001, marked))
-        #expect(marks.covers(990001, Episode.Ref(seasonNumber: 2, episodeNumber: 6)))
+        let press = Task { await store.press(990001, .toggle(.open(marked))) }
+        await backend.until(sent: 1)
+
+        #expect(store.isWatched(marked, of: 990001))
         // The reloaded Overview's next episode for the same series.
-        #expect(!marks.covers(990001, Episode.Ref(seasonNumber: 2, episodeNumber: 8)))
-        #expect(!marks.covers(990002, marked))
+        #expect(!store.isWatched(Episode.Ref(seasonNumber: 2, episodeNumber: 8), of: 990001))
+        #expect(!store.isWatched(marked, of: 990002))
 
-        marks.set(990001, through: nil)
-        #expect(!marks.covers(990001, marked))
+        // Taken back when it fails.
+        await backend.fail()
+        _ = await press.value
+        #expect(!store.isWatched(marked, of: 990001))
     }
 
     @Test func durationsRoundTrip() {
@@ -414,8 +418,8 @@ struct LibrarySelectionTests {
         }
         var stopped = try JSONDecoder().decode(SeriesMe.self, from: Contract.data("app/series-me/partway.json"))
         stopped.remote.stop.latched = true
-        model.recordSeriesMe(stopped, for: 11)
-        model.recordSeriesMe(stopped, for: 12)
+        model.seriesStore.seed(11, me: stopped)
+        model.seriesStore.seed(12, me: stopped)
 
         let session = ProfileSession(username: "alex", region: "GB")
         let result = await session.applyBulk(action: .unstop, seriesIds: [11, 12], model: model)
@@ -425,7 +429,7 @@ struct LibrarySelectionTests {
         #expect(sent.map { $0.url?.path() } == ["/api/app/me/library/bulk"])
         let body = try JSONSerialization.jsonObject(with: sent.first?.httpBody ?? Data()) as? NSDictionary
         #expect(body == ["action": "unstop", "seriesIds": [11, 12]])
-        #expect(model.liveSeriesMe[11]?.remote.stop.latched == false)
-        #expect(model.liveSeriesMe[12]?.remote.stop.latched == false)
+        #expect(model.seriesStore.existing(11)?.me?.remote.stop.latched == false)
+        #expect(model.seriesStore.existing(12)?.me?.remote.stop.latched == false)
     }
 }

@@ -51,6 +51,28 @@ struct SeriesPageLoadTests {
         return false
     }
 
+    // MARK: Called off
+
+    /// A page whose load is called off part way (popped, or its view
+    /// rebuilt) shows no failure, and its marks stay on.
+    @Test func aLoadCalledOffIsNeitherUnavailableNorMarksOff() async throws {
+        let h = Harness()
+        try await h.signIn()
+        try await answer(h)
+        let gate = await hold([Self.seriesPath, "/api/app/series/136315/me"], on: h)
+        let page = SeriesPage(id: Self.bear, region: "GB", model: h.model())
+
+        let load = Task { await page.load() }
+        #expect(await asked([Self.seriesPath], of: h))
+        load.cancel()
+        await load.value
+        await gate.release()
+
+        #expect(page.failure == nil, "a called-off load reads as unavailable")
+        #expect(!page.meFailed, "a called-off read switches the marks off")
+        #expect(page.canWrite)
+    }
+
     // MARK: At once
 
     @Test func aMemberWithUpNextKeptAsksTheSeasonAndHistoryWhileTheSeriesIsOnItsWay() async throws {

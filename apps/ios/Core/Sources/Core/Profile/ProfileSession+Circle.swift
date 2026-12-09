@@ -30,6 +30,7 @@ extension ProfileSession {
                 socialPages[.following] = following
             }
         } catch {
+            if error.isCancellation { return }
             if circle == nil {
                 circleError = error
             }

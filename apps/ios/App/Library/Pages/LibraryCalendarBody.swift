@@ -24,7 +24,7 @@ struct LibraryCalendarBody: View {
         VStack(alignment: .leading, spacing: Spacing.s24) {
             LibraryPageTitle(title: "Calendar", summary: loading ? "" : (month?.summary ?? calendar.summary))
 
-            if session.calendar == nil, session.calendarError != nil {
+            if session.calendar == nil, session.calendarError != nil, !session.loadingCalendar {
                 RetryLine(message: "Calendar didn’t load.") {
                     Task { await session.loadCalendar(model: model, force: true) }
                 }

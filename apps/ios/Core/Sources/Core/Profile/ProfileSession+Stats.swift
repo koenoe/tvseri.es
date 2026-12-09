@@ -31,6 +31,7 @@ extension ProfileSession {
             storeStats(try await model.load(screen, joining: joining))
             seenStatsGeneration[targetYear] = generation
         } catch {
+            if error.isCancellation { return }
             if statsByYear[targetYear] == nil {
                 statsErrors[targetYear] = error
             }

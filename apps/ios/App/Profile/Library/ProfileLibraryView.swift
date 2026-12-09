@@ -50,7 +50,7 @@ struct ProfileLibraryView: View {
 
     var body: some View {
         let current = session.library.flatMap { shelf == nil || $0.shelf == shelf ? $0 : nil }
-        if current == nil, session.libraryError != nil {
+        if current == nil, session.libraryError != nil, !session.loadingLibrary {
             RetryLine(message: "Library didn’t load.") {
                 Task { await session.loadLibrary(model: model) }
             }

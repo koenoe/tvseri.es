@@ -27,7 +27,7 @@ struct ProfileCircleView: View {
     }
 
     var body: some View {
-        if session.circle == nil, session.circleError != nil {
+        if session.circle == nil, session.circleError != nil, !session.loadingCircle {
             RetryLine(message: "Circle didn’t load.") {
                 Task { await session.loadCircle(model: model, force: true) }
             }

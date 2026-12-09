@@ -14,7 +14,7 @@ struct ProfileCalendarView: View {
     @Environment(\.kitWide) private var kitWide
 
     var body: some View {
-        if session.calendar == nil, session.calendarError != nil {
+        if session.calendar == nil, session.calendarError != nil, !session.loadingCalendar {
             RetryLine(message: "Calendar didn’t load.") {
                 Task { await session.loadCalendar(model: model, force: true) }
             }

@@ -19,7 +19,7 @@ struct ProfileStatsView: View {
         // picked year's (`session.stats`). Before any answer, and while a
         // picked year loads, the real sections draw on a placeholder answer
         // (one tree, a pulse per section).
-        if session.anyStats == nil, session.statsError != nil {
+        if session.anyStats == nil, session.statsError != nil, !session.loadingStats {
             retry
                 .padding(.horizontal, Spacing.page)
         } else {
@@ -46,7 +46,7 @@ struct ProfileStatsView: View {
 
                 if let stats = session.stats {
                     yearBody(stats)
-                } else if session.statsError != nil {
+                } else if session.statsError != nil, !session.loadingStats {
                     retry
                 } else {
                     let yearLoading = placeholder(year: session.selectedStatsYear)

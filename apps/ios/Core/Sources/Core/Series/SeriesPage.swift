@@ -146,6 +146,8 @@ public final class SeriesPage {
             failure = nil
             noteShown()
         case let .failure(error):
+            // Called off (the page went away): not the series' failure.
+            if error.isCancellation { return }
             if series == nil || error == .api(.notFound) {
                 series = nil
                 failure = error == .api(.notFound) ? .notFound : .unavailable
@@ -315,7 +317,8 @@ public final class SeriesPage {
             // A refused read leaves the store's (newer) one, or owes a read.
             return model.seriesStore.receive(id, me: loaded, stamp: stamp) || entry.me != nil
         } catch {
-            return false
+            // A read called off didn't fail: it mustn't switch off the marks.
+            return error.isCancellation
         }
     }
 
@@ -336,6 +339,7 @@ public final class SeriesPage {
             }
             noteShown()
         } catch {
+            if error.isCancellation { return }
             if seasons[number] == nil { failedSeasons.insert(number) }
         }
     }

@@ -25,7 +25,7 @@ struct ProfileOverviewView: View {
         let sectionGap: CGFloat = kitWide ? Spacing.s48 : Spacing.s32
 
         Group {
-            if session.overview == nil, session.overviewError != nil {
+            if session.overview == nil, session.overviewError != nil, !session.loadingOverview {
                 RetryLine(message: "Overview didn’t load.") {
                     Task { await session.loadOverview(model: model, force: true) }
                 }

@@ -71,6 +71,7 @@ extension ProfileSession {
             syncLibraryQuery(from: page)
             seenGeneration[.library] = generation
         } catch {
+            if error.isCancellation { return }
             guard requestID == libraryRequestID else { return }
             if library == nil {
                 libraryError = error

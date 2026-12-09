@@ -236,6 +236,7 @@ public final class ProfileSession {
             }
             seenGeneration[.overview] = generation
         } catch {
+            if error.isCancellation { return }
             if overview == nil {
                 overviewError = error
             }

@@ -23,7 +23,7 @@ struct ProfileHistoryView: View {
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
 
     var body: some View {
-        if session.history == nil, session.historyError != nil {
+        if session.history == nil, session.historyError != nil, !session.loadingHistory {
             RetryLine(message: "History didn’t load.") {
                 Task { await session.loadHistory(model: model) }
             }

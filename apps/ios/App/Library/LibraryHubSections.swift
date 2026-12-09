@@ -21,7 +21,7 @@ struct LibraryHubSections: View {
     @Environment(\.kitWide) private var kitWide
 
     var body: some View {
-        if session.overview == nil, session.overviewError != nil {
+        if session.overview == nil, session.overviewError != nil, !session.loadingOverview {
             RetryLine(message: "Up next didn’t load.") {
                 Task { await session.loadOverview(model: model, force: true) }
             }

@@ -21,6 +21,7 @@ extension ProfileSession {
             applyCalendar(fresh)
             seenGeneration[.calendar] = generation
         } catch {
+            if error.isCancellation { return }
             if calendar == nil {
                 calendarError = error
             }

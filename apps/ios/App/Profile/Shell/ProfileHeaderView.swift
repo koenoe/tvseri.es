@@ -142,7 +142,16 @@ private struct ProfileActionControl: View {
     let onToggleFollow: () -> Void
     let onOpenSettings: () -> Void
 
+    @Environment(\.redactionReasons) private var redaction
+
+    /// A flat ghost in its own box until the identity is known.
     var body: some View {
+        control
+            .ghostFace(Capsule(), active: redaction.contains(.placeholder))
+    }
+
+    @ViewBuilder
+    private var control: some View {
         let capsuleSize: CapsuleSize = compact ? .sm : .md
         if identity.isOwner {
             Button(action: onOpenSettings) {

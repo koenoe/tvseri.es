@@ -46,36 +46,40 @@ struct ProfileShellView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: shellGap) {
-                    if let identity = session.identity {
-                        ProfileHeaderView(
-                            identity: identity,
-                            watchesOn: session.watchesOn,
-                            watchesOnExtra: session.watchesOnExtra,
-                            compact: subpage,
-                            isTogglingFollow: session.isTogglingFollow,
-                            onToggleFollow: {
-                                Task {
-                                    let ok = await session.toggleFollow(model: model)
-                                    if !ok {
-                                        toast.show("Couldn’t update follow.", isError: true)
-                                    }
+                    // One tree: the real header on a placeholder identity
+                    // until the profile answers (`ProfileHeaderPlaceholder`).
+                    let identity = session.identity
+                    let shown = identity ?? ProfileHeaderPlaceholder.identity(
+                        username: session.username,
+                        owner: session.isOwnProfile(model: model)
+                    )
+                    ProfileHeaderView(
+                        identity: shown,
+                        watchesOn: identity == nil ? shown.watchesOn : session.watchesOn,
+                        watchesOnExtra: identity == nil ? shown.watchesOnExtra : session.watchesOnExtra,
+                        compact: subpage,
+                        isTogglingFollow: session.isTogglingFollow,
+                        onToggleFollow: {
+                            Task {
+                                let ok = await session.toggleFollow(model: model)
+                                if !ok {
+                                    toast.show("Couldn’t update follow.", isError: true)
                                 }
-                            },
-                            onSelectCircle: {
-                                section = .circle
-                            },
-                            onSelectOverview: {
-                                section = .overview
-                            },
-                            onOpenSettings: onOpenSettings
-                        )
-                        .padding(.horizontal, Spacing.page)
-                        .padding(.top, Spacing.s16)
-                    } else {
-                        ProfileHeaderPlaceholder(username: session.username, compact: subpage)
-                            .padding(.horizontal, Spacing.page)
-                            .padding(.top, Spacing.s16)
-                    }
+                            }
+                        },
+                        onSelectCircle: {
+                            section = .circle
+                        },
+                        onSelectOverview: {
+                            section = .overview
+                        },
+                        onOpenSettings: onOpenSettings
+                    )
+                    .placeholderState(identity == nil)
+                    .recordsSnapshotFrame("profile-header")
+                    .snapshotFramePrefix(identity == nil ? "placeholder-" : "")
+                    .padding(.horizontal, Spacing.page)
+                    .padding(.top, Spacing.s16)
 
                     VStack(alignment: .leading, spacing: mainGap) {
                         ProfileSectionBar(selection: $section)

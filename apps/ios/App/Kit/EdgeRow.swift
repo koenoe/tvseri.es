@@ -2,9 +2,8 @@ import SwiftUI
 
 /// Every horizontal row (DESIGN.md, poster rows): edge to edge, under the
 /// vertical bar, its first tile on the page margin and the next one peeking
-/// past the visible edge, snapping tile by tile (`.viewAligned`, as
-/// IceCubesApp's media strip and Swiftfin's PosterHStack snap to their
-/// leading edge). The row's caller gives it no horizontal padding: the margin
+/// past the visible edge, with native free-momentum scrolling (no magnetic
+/// deceleration braking). The row's caller gives it no horizontal padding: the margin
 /// is the scroll content's, the page margin plus the safe area on that side,
 /// so the first tile lines up with the section header above it and the last
 /// one scrolls clear of the bar.
@@ -13,6 +12,7 @@ struct EdgeRow<Content: View>: View {
     @ViewBuilder let content: Content
 
     @Environment(\.pose) private var pose
+    @Environment(\.searchKeyboardLocked) private var searchKeyboardLocked
     @State private var insets = EdgeInsets()
 
     var body: some View {
@@ -20,17 +20,18 @@ struct EdgeRow<Content: View>: View {
             LazyHStack(alignment: .top, spacing: spacing ?? pose.gutter) {
                 content
             }
-            .scrollTargetLayout()
         }
         .contentMargins(.leading, Spacing.page + insets.leading, for: .scrollContent)
         .contentMargins(.trailing, Spacing.page + insets.trailing, for: .scrollContent)
         .scrollIndicators(.hidden)
         .scrollClipDisabled()
-        .scrollTargetBehavior(.viewAligned)
         // Under the vertical bar's glass to the display's edge; the safe
         // area it covers comes back as the content's margin above.
         .ignoresSafeArea(.container, edges: .horizontal)
-        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets = $0 }
+        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: {
+            guard !searchKeyboardLocked else { return }
+            insets = $0
+        }
     }
 }
 

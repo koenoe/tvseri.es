@@ -15,6 +15,7 @@ struct UpNextCardView: View {
     @Environment(\.kitWide) private var kitWide
 
     private static let cardGlassSpace = "tvseries.upNext.cardGlass"
+    private static let barGlassSpace = "tvseries.upNext.barGlass"
 
     var body: some View {
         let route = SeriesRoute(
@@ -52,6 +53,7 @@ struct UpNextCardView: View {
                         }
                         .padding(kitWide ? Spacing.s24 + Spacing.s4 : Spacing.s16)
                     }
+                    .coordinateSpace(.named(Self.barGlassSpace))
                     .frame(width: cardSize.width, height: cardSize.height)
                     .background(Color(.groundDeep))
                     .clipShape(shape)
@@ -271,7 +273,7 @@ struct UpNextCardView: View {
                 shape: barShape,
                 tintOpacity: WebGlass.barTintOpacity,
                 cardSize: cardSize,
-                coordinateSpace: Self.cardGlassSpace
+                coordinateSpace: Self.barGlassSpace
             ) {
                 backdrop(size: cardSize)
             }

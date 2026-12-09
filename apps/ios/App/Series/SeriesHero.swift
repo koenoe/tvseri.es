@@ -124,9 +124,15 @@ private struct HeroBlock: View {
     @Environment(\.pose) private var pose
     @Environment(\.leadingPane) private var leadingPane
     @Environment(\.kitWide) private var kitWide
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppModel.self) private var model
     @AppStorage("promptDismissed") private var visitorDismissed = ""
     @State private var contentWidth: CGFloat = 0
+    @State private var promptMeasuredHeight: CGFloat = 0
+    @State private var promptCollapsing = false
+    @State private var promptShut = false
+    @State private var promptGone = false
+    @State private var collapseTask: Task<Void, Never>?
 
     var body: some View {
         let signedIn = model.phase == .signedIn
@@ -140,7 +146,8 @@ private struct HeroBlock: View {
             hint: promptHint,
             visitorDismissed: isVisitorDismissed
         )
-        let showsPromptCard = promptState == .card && signedIn && me != nil
+        let showsPromptCard = ((promptState == .card && signedIn && me != nil) || promptCollapsing) && !promptGone
+        let rendersPromptCard = (promptState == .card || promptCollapsing) && !promptGone
         let compact = pose == .closed
         let metaTop = compact ? Spacing.s16 : Spacing.s24
         let progressTop = compact ? Spacing.s16 : Spacing.s20
@@ -201,30 +208,52 @@ private struct HeroBlock: View {
                 CircleRow(me: me, variant: .line, onOpenCircle: onOpenCircle)
                     .padding(.top, blockTop)
                     .frame(maxWidth: promptWidth, alignment: .leading)
+                    .transition(.opacity)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.24), value: showsPromptCard)
             }
 
-            switch promptState {
-            case .ghost:
+            if rendersPromptCard, let prompt = series.prompt {
+                SeenBeforePrompt(
+                    seriesID: series.id,
+                    title: series.title,
+                    prompt: prompt,
+                    me: me,
+                    topPadding: blockTop,
+                    forceVisible: promptCollapsing,
+                    onStarting: { collapsePrompt { onPromptStarting?() } },
+                    onUpTo: onOpenUpTo,
+                    onFinished: { collapsePrompt { onPromptFinished?() } },
+                    onNotNow: {
+                        if model.phase == .signedIn {
+                            collapsePrompt { onPromptNotNow?() }
+                        } else {
+                            collapsePrompt { dismissVisitorPrompt() }
+                        }
+                    },
+                    onOpenCircle: onOpenCircle
+                )
+                .frame(maxWidth: promptWidth, alignment: .leading)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+                    if !promptCollapsing, $0 > 0 {
+                        promptMeasuredHeight = $0
+                    }
+                }
+                .opacity(promptShut ? 0 : 1)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: promptShut)
+                .modifier(
+                    PromptCollapseFrame(
+                        collapsing: promptCollapsing,
+                        shut: promptShut,
+                        measuredHeight: promptMeasuredHeight
+                    )
+                )
+                .animation(
+                    reduceMotion ? nil : .timingCurve(0.32, 0.72, 0, 1, duration: 0.24),
+                    value: promptShut
+                )
+            } else if promptState == .ghost, !promptGone {
                 PromptGhost(topPadding: blockTop, pulse: !loading)
                     .frame(maxWidth: promptWidth, alignment: .leading)
-            case .card:
-                if let prompt = series.prompt {
-                    SeenBeforePrompt(
-                        seriesID: series.id,
-                        title: series.title,
-                        prompt: prompt,
-                        me: me,
-                        topPadding: blockTop,
-                        onStarting: onPromptStarting,
-                        onUpTo: onOpenUpTo,
-                        onFinished: onPromptFinished,
-                        onNotNow: onPromptNotNow,
-                        onOpenCircle: onOpenCircle
-                    )
-                    .frame(maxWidth: promptWidth, alignment: .leading)
-                }
-            case .hidden:
-                EmptyView()
             }
 
             if !series.description.isEmpty {
@@ -245,6 +274,46 @@ private struct HeroBlock: View {
                 SynopsisProbe(text: series.description, measured: $synopsisColumn)
             }
         }
+        .onChange(of: series.id) { _, _ in
+            collapseTask?.cancel()
+            collapseTask = nil
+            promptCollapsing = false
+            promptShut = false
+            promptGone = false
+            promptMeasuredHeight = 0
+        }
+        .onDisappear {
+            collapseTask?.cancel()
+            collapseTask = nil
+        }
+    }
+
+    private func collapsePrompt(_ action: @escaping () -> Void) {
+        guard !promptCollapsing, !promptGone else { return }
+        if reduceMotion {
+            promptGone = true
+            action()
+            return
+        }
+        promptCollapsing = true
+        action()
+        collapseTask?.cancel()
+        collapseTask = Task {
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            promptShut = true
+            try? await Task.sleep(for: .milliseconds(260))
+            guard !Task.isCancelled else { return }
+            promptGone = true
+            promptCollapsing = false
+            promptShut = false
+        }
+    }
+
+    private func dismissVisitorPrompt() {
+        let already = visitorDismissed.split(separator: ",").contains { Int($0) == series.id }
+        guard !already else { return }
+        visitorDismissed = visitorDismissed.isEmpty ? "\(series.id)" : "\(visitorDismissed),\(series.id)"
     }
 
     private var ratingAndCircles: some View {
@@ -279,5 +348,21 @@ private struct HeroBlock: View {
 
     private var descriptionWidth: CGFloat {
         pose == .wide && contentWidth > 0 ? min(973, contentWidth) : .infinity
+    }
+}
+
+private struct PromptCollapseFrame: ViewModifier {
+    let collapsing: Bool
+    let shut: Bool
+    let measuredHeight: CGFloat
+
+    func body(content: Content) -> some View {
+        if collapsing {
+            content
+                .frame(height: shut ? 0 : (measuredHeight > 0 ? measuredHeight : nil), alignment: .top)
+                .clipped()
+        } else {
+            content
+        }
     }
 }

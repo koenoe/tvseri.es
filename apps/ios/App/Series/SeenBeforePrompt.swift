@@ -16,6 +16,7 @@ struct SeenBeforePrompt: View {
     let prompt: Series.Prompt
     var me: SeriesMe? = nil
     var topPadding: CGFloat = 0
+    var forceVisible = false
     var onStarting: (() -> Void)? = nil
     var onUpTo: (() -> Void)? = nil
     var onFinished: (() -> Void)? = nil
@@ -57,6 +58,9 @@ struct SeenBeforePrompt: View {
     }
 
     private var shouldShow: Bool {
+        if forceVisible {
+            return true
+        }
         if model.phase == .signedIn {
             // Never fall back to `isDismissed` or render while `me == nil`:
             // `SeriesHero` renders `PromptGhost` when `hint == .show`.
@@ -151,6 +155,8 @@ struct SeenBeforePrompt: View {
             if model.phase == .signedIn {
                 model.homeViewer.markPromptAnswered(seriesID)
                 onNotNow?()
+            } else if let onNotNow {
+                onNotNow()
             } else {
                 withAnimation(.snappy) { dismiss() }
             }

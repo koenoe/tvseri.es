@@ -203,7 +203,8 @@ struct ScheduleTicketGhost: View {
             VStack(alignment: .leading, spacing: Spacing.s8) {
                 Capsule()
                     .fill(.white.opacity(0.08))
-                    .frame(width: 128, height: 15)
+                    .frame(maxWidth: 128)
+                    .frame(height: 15)
                     .frame(height: 20, alignment: .center)
 
                 HStack(spacing: Spacing.s8) {
@@ -212,7 +213,8 @@ struct ScheduleTicketGhost: View {
                         .frame(width: 54, height: 22)
                     Capsule()
                         .fill(.white.opacity(0.06))
-                        .frame(width: 80, height: 12)
+                        .frame(maxWidth: 72)
+                        .frame(height: 12)
                 }
 
                 HStack(spacing: Spacing.s6) {
@@ -221,11 +223,12 @@ struct ScheduleTicketGhost: View {
                         .frame(width: 12, height: 12)
                     Capsule()
                         .fill(.white.opacity(0.06))
-                        .frame(width: 78, height: 12)
+                        .frame(maxWidth: 78)
+                        .frame(height: 12)
                 }
                 .frame(height: 20, alignment: .center)
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, Spacing.s16)
         .padding(.vertical, 14)

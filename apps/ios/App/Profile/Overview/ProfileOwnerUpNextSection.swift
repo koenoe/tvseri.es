@@ -16,6 +16,7 @@ struct ProfileOwnerUpNextSection: View {
     @State private var dismissedPickIDs: Set<Int> = []
 
     private static let pickGlassSpace = "tvseries.profile.pickGlass"
+    private static let pickBarGlassSpace = "tvseries.profile.pickBarGlass"
 
     var body: some View {
         let activeItem = upNext.items.first
@@ -125,6 +126,7 @@ struct ProfileOwnerUpNextSection: View {
                         }
                         .padding(kitWide ? Spacing.s32 + Spacing.s4 : Spacing.s16)
                     }
+                    .coordinateSpace(.named(Self.pickBarGlassSpace))
                     .frame(width: cardSize.width, height: cardSize.height)
                     .background(Color(.groundDeep))
                     .clipShape(shape)
@@ -247,7 +249,7 @@ struct ProfileOwnerUpNextSection: View {
                 shape: RoundedRectangle(cornerRadius: 12),
                 tintOpacity: WebGlass.barTintOpacity,
                 cardSize: cardSize,
-                coordinateSpace: Self.pickGlassSpace
+                coordinateSpace: Self.pickBarGlassSpace
             ) {
                 pickBackdrop(pick, size: cardSize)
             }

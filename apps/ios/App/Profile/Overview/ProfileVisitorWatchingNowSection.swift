@@ -80,6 +80,7 @@ struct ProfileVisitorWatchingNowSection: View {
                         }
                         .padding(kitWide ? Spacing.s32 + Spacing.s4 : Spacing.s16)
                     }
+                    .coordinateSpace(.named(Self.visitorGlassSpace))
                     .frame(width: cardSize.width, height: cardSize.height)
                     .background(Color(.groundDeep))
                     .clipShape(shape)
@@ -110,7 +111,6 @@ struct ProfileVisitorWatchingNowSection: View {
                 }
                 .padding(kitWide ? Spacing.s16 : Spacing.s12)
             }
-            .coordinateSpace(.named(Self.visitorGlassSpace))
         }
         .frame(maxWidth: .infinity)
         .frame(height: height)

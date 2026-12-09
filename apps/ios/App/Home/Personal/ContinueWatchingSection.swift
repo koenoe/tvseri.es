@@ -544,7 +544,8 @@ struct ContinueWatchingGhost: View {
                 HStack(spacing: 10) {
                     Capsule()
                         .fill(.white.opacity(0.08))
-                        .frame(width: 112, height: 16)
+                        .frame(maxWidth: 112)
+                        .frame(height: 16)
                     Spacer(minLength: 0)
                     Capsule()
                         .fill(.white.opacity(0.06))
@@ -562,11 +563,13 @@ struct ContinueWatchingGhost: View {
                         .frame(width: 52, height: 22)
                     Capsule()
                         .fill(.white.opacity(0.06))
-                        .frame(width: 96, height: 12)
+                        .frame(maxWidth: 96)
+                        .frame(height: 12)
                     Spacer(minLength: 0)
                 }
                 .padding(.top, Spacing.s4)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             Circle()
                 .fill(.white.opacity(0.08))

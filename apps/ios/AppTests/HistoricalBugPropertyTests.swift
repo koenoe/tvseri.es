@@ -818,20 +818,37 @@ struct HistoricalBugPropertyTests {
 
         let upNextText = try String(contentsOf: appRoot.appending(path: "Kit/UpNextCardView.swift"), encoding: .utf8)
         #expect(upNextText.contains("WebBackdropGlass("))
+        #expect(upNextText.contains("barGlassSpace"))
         #expect(!upNextText.contains(".glassEffect("))
         #expect(!upNextText.contains(".ambient"))
 
         let webGlassText = nonCommentLines(
             try String(contentsOf: appRoot.appending(path: "Kit/WebGlass.swift"), encoding: .utf8)
         )
-        #expect(webGlassText.contains(".blur(radius: WebGlass.blurRadius, opaque: true)"))
+        #expect(webGlassText.contains(".blur(radius: WebGlass.blurRadius)"))
+        #expect(!webGlassText.contains("opaque: true"))
         #expect(webGlassText.contains("barTintOpacity: Double = 0.03"))
-        #expect(webGlassText.contains("pillTintOpacity: Double = 0.05"))
+        #expect(webGlassText.contains("pillTintOpacity: Double = 0.06"))
         #expect(!webGlassText.contains(".glassEffect("))
         #expect(!webGlassText.contains("accessibilityReduceTransparency"))
 
         let continueText = try String(contentsOf: appRoot.appending(path: "Home/Personal/ContinueWatchingSection.swift"), encoding: .utf8)
         #expect(continueText.contains("WebGlassChrome("))
+
+        let seriesHeroText = try String(contentsOf: appRoot.appending(path: "Series/SeriesHero.swift"), encoding: .utf8)
+        #expect(seriesHeroText.contains("PromptCollapseFrame"))
+        #expect(seriesHeroText.contains("collapsePrompt"))
+        #expect(seriesHeroText.contains("timingCurve(0.32, 0.72, 0, 1, duration: 0.24)"))
+
+        let personalRowsText = try String(contentsOf: appRoot.appending(path: "Home/Personal/PersonalRows.swift"), encoding: .utf8)
+        #expect(!personalRowsText.contains(".frame(width: 128"))
+        #expect(!personalRowsText.contains(".frame(width: 80"))
+
+        let edgeRowText = nonCommentLines(
+            try String(contentsOf: appRoot.appending(path: "Kit/EdgeRow.swift"), encoding: .utf8)
+        )
+        #expect(!edgeRowText.contains(".scrollTargetBehavior(.viewAligned"))
+        #expect(!edgeRowText.contains(".scrollTargetLayout()"))
 
         for path in [
             "Profile/Overview/ProfileOwnerUpNextSection.swift",
@@ -1730,7 +1747,7 @@ extension WindowSuites {
               "airedCount": 8,
               "airedPercent": 100,
               "backdrop": "",
-              "backdropColor": "#40484c",
+              "backdropColor": "#c8ccd0",
               "code": "S02E08",
               "episode": 8,
               "episodeTitle": "Episode 8",
@@ -1757,12 +1774,17 @@ extension WindowSuites {
             let item = try JSONDecoder().decode(HomeMe.ContinueItem.self, from: Data(payload.utf8))
             let cardWidth: CGFloat = 400
             let cardHeight: CGFloat = 360
+            let topOffset: CGFloat = 220
 
-            let view = UpNextCardView(item: item)
-                .frame(width: cardWidth, height: cardHeight)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .background(Color.black)
-                .environment(DemoServices.model(.signedIn))
+            let view = NavigationStack {
+                UpNextCardView(item: item)
+                    .frame(width: cardWidth, height: cardHeight)
+                    .padding(.top, topOffset)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .background(Color.black)
+                    .toolbarVisibility(.hidden, for: .navigationBar)
+            }
+            .environment(DemoServices.model(.signedIn))
 
             let window = try SnapshotWindow.show(view, in: SnapshotWindow.closed)
             defer { window.isHidden = true }
@@ -1786,48 +1808,94 @@ extension WindowSuites {
             ctx.draw(cg, in: CGRect(x: 0, y: 0, width: cg.width, height: cg.height))
 
             let scale = Int(image.scale)
-            // Sample upper-right frosted interior of the bottom progressBarCard (no labels/tracks).
-            let barX0 = Int(270) * scale
-            let barX1 = Int(350) * scale
-            let barY0 = Int(270) * scale
-            let barY1 = Int(290) * scale
-            var luminanceSum = 0.0
-            var sampleCount = 0
-
-            for y in barY0...barY1 {
-                for x in barX0...barX1 {
-                    let offset = y * bytesPerRow + x * 4
-                    let r = Double(rgba[offset]) / 255.0
-                    let g = Double(rgba[offset + 1]) / 255.0
-                    let b = Double(rgba[offset + 2]) / 255.0
-                    luminanceSum += (0.2126 * r + 0.7152 * g + 0.0722 * b)
-                    sampleCount += 1
+            func meanLuminance(yStartPt: Int, yEndPt: Int) -> Double {
+                var sum = 0.0
+                var count = 0
+                for y in (yStartPt * scale)...(yEndPt * scale) {
+                    for x in (270 * scale)...(340 * scale) {
+                        let offset = y * bytesPerRow + x * 4
+                        let r = Double(rgba[offset]) / 255.0
+                        let g = Double(rgba[offset + 1]) / 255.0
+                        let b = Double(rgba[offset + 2]) / 255.0
+                        sum += (0.2126 * r + 0.7152 * g + 0.0722 * b)
+                        count += 1
+                    }
                 }
+                return sum / Double(max(1, count))
             }
 
-            let meanLuminance = luminanceSum / Double(max(1, sampleCount))
-            #expect(
-                meanLuminance < 0.25,
-                "Expected dark smoky web BAR_GLASS luminance < 0.25, got \(meanLuminance)"
-            )
+            let yOffset = Int(topOffset)
+            let barTopLuminance = meanLuminance(yStartPt: yOffset + 266, yEndPt: yOffset + 276)
+            let barBotLuminance = meanLuminance(yStartPt: yOffset + 332, yEndPt: yOffset + 340)
 
-            // Bottom rim of the glass bar (~y = 342..344 pt) must stay subtle dark (no bright white Liquid Glass bottom rim).
-            var bottomRimMaxChannel: UInt8 = 0
-            for y in (Int(342) * scale)...(Int(344) * scale) {
-                for x in (Int(180) * scale)...(Int(280) * scale) {
-                    let offset = y * bytesPerRow + x * 4
-                    bottomRimMaxChannel = max(
-                        bottomRimMaxChannel,
-                        rgba[offset],
-                        rgba[offset + 1],
-                        rgba[offset + 2]
-                    )
+            #expect(
+                barTopLuminance > barBotLuminance + 0.04,
+                "Expected blurred bar top (\(barTopLuminance)) to reflect brighter upper gradient than bottom (\(barBotLuminance))"
+            )
+            #expect(
+                barBotLuminance < 0.28 && barTopLuminance < 0.50,
+                "Expected smoky web BAR_GLASS luminance range (top=\(barTopLuminance), bot=\(barBotLuminance))"
+            )
+        }
+
+        @Test func homePersonalLoadingGhostsNeverOverflowClosedDuoHorizontalWidth() async throws {
+            let root = ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.s24) {
+                    ContinueWatchingGhost()
+                    ThisWeekGhost(count: 3)
                 }
             }
-            #expect(
-                bottomRimMaxChannel < 90,
-                "Expected no bright white bottom rim on BAR_GLASS (max channel \(bottomRimMaxChannel))"
+            .safeAreaInset(edge: .trailing, spacing: 0) {
+                Color.clear
+                    .frame(width: 84)
+                    .allowsHitTesting(false)
+            }
+            .windowLayout()
+
+            let window = try SnapshotWindow.show(root, in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .milliseconds(150))
+
+            let scrollView = try #require(
+                findBackgroundScrollView(in: window),
+                "Could not locate ScrollView hosting Home loading ghosts"
             )
+            #expect(
+                scrollView.contentSize.width <= 382.5,
+                "Home loading ghosts overflowed Closed Duo 382 pt column: contentSize.width=\(scrollView.contentSize.width)"
+            )
+        }
+
+        @Test func edgeRowUsesNormalNativeHorizontalDecelerationRate() async throws {
+            let root = EdgeRow {
+                ForEach(0..<12, id: \.self) { _ in
+                    Color.white.frame(width: 140, height: 210)
+                }
+            }
+            .windowLayout()
+
+            let window = try SnapshotWindow.show(root, in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .milliseconds(150))
+
+            func findHorizontalScrollView(in view: UIView) -> UIScrollView? {
+                if let sv = view as? UIScrollView, sv.contentSize.width > sv.bounds.width + 1 {
+                    return sv
+                }
+                for child in view.subviews {
+                    if let match = findHorizontalScrollView(in: child) {
+                        return match
+                    }
+                }
+                return nil
+            }
+
+            let scrollView = try #require(
+                findHorizontalScrollView(in: window),
+                "Could not locate horizontal UIScrollView in EdgeRow"
+            )
+            #expect(scrollView.decelerationRate == .normal)
+            #expect(!scrollView.isPagingEnabled)
         }
     }
 }

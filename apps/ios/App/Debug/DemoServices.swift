@@ -20,13 +20,15 @@ enum DemoServices {
         return services(mode)
     }
 
+    /// - Parameter latency: how long every answer takes (AppTests: an
+    ///   answer that lands after the splash's ceiling).
     @MainActor
-    static func model(_ mode: Mode) -> AppModel {
-        AppModel(services: services(mode))
+    static func model(_ mode: Mode, latency: Duration = .zero) -> AppModel {
+        AppModel(services: services(mode, latency: latency))
     }
 
     /// - Parameter log: records every request the app sends (AppTests).
-    static func services(_ mode: Mode, log: RequestLog? = nil) -> AppServices {
+    static func services(_ mode: Mode, log: RequestLog? = nil, latency: Duration = .zero) -> AppServices {
         let tokens = InMemoryTokenStore(
             mode == .signedOut || mode == .loading ? nil : Tokens(accessToken: "demo", refreshToken: "demo", expiresAt: .distantFuture)
         )
@@ -41,7 +43,7 @@ enum DemoServices {
             tokens: tokens,
             snapshots: FileSnapshotStore(directory: URL.temporaryDirectory.appending(path: "demo-snapshots-\(UUID().uuidString)")),
             traces: SessionTraces(urlCache: URLCache(memoryCapacity: 0, diskCapacity: 0), notifications: NoNotifications(), consoleLog: nil),
-            transport: DemoTransport(update: mode == .update, hangs: mode == .loading, log: log)
+            transport: DemoTransport(update: mode == .update, hangs: mode == .loading, latency: latency, log: log)
         )
     }
 }
@@ -55,6 +57,7 @@ private struct NoNotifications: NotificationClearing {
 private struct DemoTransport: HTTPTransport {
     let update: Bool
     var hangs = false
+    var latency: Duration = .zero
     var log: RequestLog?
 
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
@@ -62,6 +65,9 @@ private struct DemoTransport: HTTPTransport {
         log?.record(url.path())
         if hangs {
             try await Task.sleep(for: .seconds(3600))
+        }
+        if latency > .zero {
+            try await Task.sleep(for: latency)
         }
         if update {
             return (Data(#"{"error":"UpgradeRequired"}"#.utf8), Self.response(url, 426))

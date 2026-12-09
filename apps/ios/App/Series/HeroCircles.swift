@@ -16,6 +16,8 @@ struct HeroCircles: View {
     var loading: Bool = false
     var pulseLoading: Bool? = nil
     var locked: Bool = false
+    /// A whole-series press is writing: the eye takes no second press until it lands.
+    var wholeSeriesBusy: Bool = false
     var onToggleWholeSeries: (() -> Void)? = nil
     var onToggleFavourite: (() -> Void)? = nil
     var onToggleWatchlist: (() -> Void)? = nil
@@ -46,7 +48,7 @@ struct HeroCircles: View {
                     systemName: allWatched ? "eye.fill" : "eye",
                     glyphSize: glyphSize,
                     pressed: allWatched,
-                    disabled: isDisabled || !aired
+                    disabled: isDisabled || !aired || wholeSeriesBusy
                 ) {
                     if !signedIn {
                         Task { await model.signIn(with: webAuthenticationSession) }

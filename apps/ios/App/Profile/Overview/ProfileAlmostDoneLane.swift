@@ -137,27 +137,17 @@ struct ProfileAlmostDoneLane: View {
         busyIDs.insert(item.seriesId)
         let ref = item.ref
         let prior = marks.marked(item.seriesId)
-        let markCmd: SeriesMarkCommand = .markEpisodes([.init(ref: ref, when: .now)])
-        let unmarkCmd: SeriesMarkCommand = .unmarkEpisodes([ref])
+        let plan = MarkPlan.laneToggle(currentlyWatched ? .justMarked(ref) : .open(ref), series: item.title)
         marks.set(item.seriesId, through: currentlyWatched ? nil : ref)
 
         Task {
             defer { busyIDs.remove(item.seriesId) }
-            do {
-                _ = try await model.applyMutation(
-                    item.seriesId,
-                    region: session.region,
-                    command: currentlyWatched ? unmarkCmd : markCmd
-                )
-                if !currentlyWatched {
-                    toast.show("Marked \(item.code) watched", undoLabel: "Undo") {
-                        marks.set(item.seriesId, through: prior)
-                        _ = try? await model.applyMutation(item.seriesId, region: session.region, command: unmarkCmd)
-                    }
-                }
-            } catch {
+            let writer = SeriesWriter(model: model, id: item.seriesId, region: session.region)
+            let saved = await writer.press(plan, toast: toast, willUndo: {
                 marks.set(item.seriesId, through: currentlyWatched ? ref : prior)
-                toast.show("Couldn’t update \(item.code).", isError: true)
+            })
+            if !saved {
+                marks.set(item.seriesId, through: currentlyWatched ? ref : prior)
             }
         }
     }

@@ -58,7 +58,8 @@ struct SeriesMutationsTests {
 
         // Removing from watchlist is still allowed even if started (quiet by default on Hero/Remote).
         let remove = SeriesAction.toggleWatchlist(currentlyOn: true, started: true).plan()
-        if case let .run(command, message, undo) = remove {
+        if case let .run(plan) = remove {
+            let (command, message, undo) = (plan.commands.first, plan.message, plan.undo.first)
             #expect(command == .setInList(list: .watchlist, value: false))
             #expect(message == nil)
             #expect(undo == .setInList(list: .watchlist, value: true))
@@ -71,7 +72,8 @@ struct SeriesMutationsTests {
         let fixedNow = Date(timeIntervalSince1970: 1_700_000_000)
 
         let nextRef = Episode.Ref(seasonNumber: 3, episodeNumber: 5)
-        if case let .run(cmd, msg, undo) = SeriesAction.markNext(nextEpisode: nextRef, nextMeta: "S03E05").plan() {
+        if case let .run(plan) = SeriesAction.markNext(nextEpisode: nextRef, nextMeta: "S03E05").plan() {
+            let (cmd, msg, undo) = (plan.commands.first, plan.message, plan.undo.first)
             #expect(cmd == .markNext)
             #expect(msg == "Marked S03E05 watched")
             #expect(undo == .unmarkEpisodes([nextRef]))
@@ -87,7 +89,8 @@ struct SeriesMutationsTests {
             meta: "Finale Aug 1",
             seasonNumber: 4
         )
-        if case let .run(cmd, msg, undo) = SeriesAction.toggleWaitToBinge(wait: waitKey).plan() {
+        if case let .run(plan) = SeriesAction.toggleWaitToBinge(wait: waitKey).plan() {
+            let (cmd, msg, undo) = (plan.commands.first, plan.message, plan.undo.first)
             #expect(cmd == .prefs(.init(waitSeason: .some(4))))
             #expect(msg == "Waiting to binge Season 4")
             #expect(undo == .prefs(.init(waitSeason: .null)))
@@ -95,8 +98,9 @@ struct SeriesMutationsTests {
             Issue.record("Expected .run for wait to binge")
         }
 
-        if case let .run(cmd, msg, undo) = SeriesAction.toggleSnooze(latched: false, previousUntil: nil, wasWaitingSeason: 4, title: "The Bear", now: fixedNow).plan() {
-            let expectedBack = Date(timeIntervalSince1970: fixedNow.timeIntervalSince1970 + 90 * 86_400)
+        if case let .run(plan) = SeriesAction.toggleSnooze(latched: false, previousUntil: nil, wasWaitingSeason: 4, title: "The Bear", now: fixedNow).plan() {
+            let (cmd, msg, undo) = (plan.commands.first, plan.message, plan.undo.first)
+let expectedBack = Date(timeIntervalSince1970: fixedNow.timeIntervalSince1970 + 90 * 86_400)
             #expect(cmd == .prefs(.init(paused: .some("snooze"))))
             #expect(msg == "Snoozed The Bear · back \(WatchDateCalendar.formatMonthDay(expectedBack))")
             #expect(undo == .prefs(.init(paused: .null, waitSeason: .some(4))))
@@ -104,12 +108,13 @@ struct SeriesMutationsTests {
             Issue.record("Expected .run for snooze")
         }
 
-        if case let .run(cmd, msg, undo) = SeriesAction.toggleStop(
+        if case let .run(plan) = SeriesAction.toggleStop(
             latched: false,
             wasWaitingSeason: 4,
             title: "The Bear",
             meta: "Keeps your place at S03E05"
         ).plan() {
+            let (cmd, msg, undo) = (plan.commands.first, plan.message, plan.undo.first)
             #expect(cmd == .prefs(.init(paused: .some("stop"))))
             #expect(msg == "Stopped The Bear at S03E05")
             #expect(undo == .prefs(.init(paused: .null, waitSeason: .some(4))))

@@ -23,14 +23,16 @@ public struct MarkPlan: Sendable, Equatable {
     public let refs: Set<Episode.Ref>
     public let commands: [SeriesMarkCommand]
     public let undo: [SeriesMarkCommand]
-    public let message: String
+    /// The toast's words; nil for a quiet toggle (the hero's Favourites and
+    /// Watchlist, Watching again), which says something only when it fails.
+    public let message: String?
     public let followUp: FollowUp?
 
     public init(
-        refs: Set<Episode.Ref>,
+        refs: Set<Episode.Ref> = [],
         commands: [SeriesMarkCommand],
-        undo: [SeriesMarkCommand],
-        message: String,
+        undo: [SeriesMarkCommand] = [],
+        message: String?,
         followUp: FollowUp? = nil
     ) {
         self.refs = refs
@@ -40,11 +42,21 @@ public struct MarkPlan: Sendable, Equatable {
         self.followUp = followUp
     }
 
+    /// True for a whole-series or whole-season press: one runs at a time on a page.
+    public var isScope: Bool {
+        commands.contains { command in
+            switch command {
+            case .markScope, .unmarkScope: true
+            default: false
+            }
+        }
+    }
+
     /// The same writes from the states as they were (`prior`).
     public init(
         prior: [EpisodeState],
         commands: [SeriesMarkCommand],
-        message: String,
+        message: String?,
         followUp: FollowUp? = nil
     ) {
         self.init(
@@ -62,7 +74,8 @@ public struct MarkPlan: Sendable, Equatable {
     /// context menu): a watched episode is unmarked; an open or skipped one is
     /// marked Just now (a mark clears the skip), and an open one with open
     /// episodes before it in its season offers to mark those too, unless the
-    /// member said never to ask (`neverAskBefore`).
+    /// member said never to ask (`neverAskBefore`) or it is a special, which
+    /// has no order to catch up on.
     public static func toggle(
         _ episode: EpisodeState,
         title: String?,
@@ -77,12 +90,38 @@ public struct MarkPlan: Sendable, Equatable {
                 message: MarkingCopy.unmarkedMessage(what)
             )
         }
-        let asks = episode.mark != .skipped && !neverAskBefore && !openBefore.isEmpty
+        let asks = episode.ref.seasonNumber > 0
+            && episode.mark != .skipped
+            && !neverAskBefore
+            && !openBefore.isEmpty
         return MarkPlan(
             prior: [episode],
             commands: [.markEpisodes([.init(ref: episode.ref, when: .now)])],
             message: MarkingCopy.markedMessage(what: what, when: "Just now"),
             followUp: asks ? .beforeToo(openBefore) : nil
+        )
+    }
+
+    /// A Profile lane's eye on one episode of `series`: marks it Just now, or
+    /// takes back the lane's own mark, the toast naming the series.
+    public static func laneToggle(_ episode: EpisodeState, series: String) -> MarkPlan {
+        let what = "\(series) \(episode.ref.code)"
+        if episode.mark.isWatched {
+            return MarkPlan(prior: [episode], commands: [.unmarkEpisodes([episode.ref])], message: MarkingCopy.unmarkedMessage(what))
+        }
+        return MarkPlan(
+            prior: [episode],
+            commands: [.markEpisodes([.init(ref: episode.ref, when: .now)])],
+            message: MarkingCopy.markedMessage(what: what, when: "Just now")
+        )
+    }
+
+    /// A Profile lane's run up to an episode of `series` (open), marked Just now.
+    public static func laneRun(_ refs: [Episode.Ref], series: String) -> MarkPlan {
+        MarkPlan(
+            prior: refs.map(EpisodeState.open),
+            commands: [.markEpisodes(refs.map { .init(ref: $0, when: .now) })],
+            message: MarkingCopy.markedMessage(what: "\(series) \(MarkingCopy.episodeRun(refs))", when: "Just now")
         )
     }
 
@@ -142,7 +181,7 @@ public enum ScopeIntent: Sendable, Equatable {
     case toggle
     /// "I don't remember when", "Finished it all": marks only; a finished series stays as it is.
     case mark
-    /// A confirmed "Unmark all" / "Unmark season": unmarks whatever is open.
+    /// A confirmed "Unmark all" / "Unmark season": unmarks whatever is watched.
     case unmark
 }
 

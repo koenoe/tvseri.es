@@ -90,6 +90,32 @@ public enum SeriesUndo {
         return undo
     }
 
+    /// `undo` with the stop or wait the press ended put back, as the web's
+    /// Undo (`stopRestoredBy`, `waitRestoredBy`): a new watch of a regular
+    /// episode ends a stop (as Keep) and the wait for its season, in the same
+    /// request. `before` is the member's state before the press, `after` the
+    /// server's answer to it. The stop goes back last, once the records are
+    /// back: the API places it at the last watch and keeps the stored date
+    /// when that is the same place (`placeStop`), so the place and month come
+    /// back as they were without the app sending them.
+    public static func restoring(
+        _ undo: [SeriesMarkCommand],
+        before: SeriesMe?,
+        after: SeriesMe?
+    ) -> [SeriesMarkCommand] {
+        guard let before, let after else { return undo }
+        let setsPaused = undo.contains { if case let .prefs(patch) = $0 { patch.paused != .unchanged } else { false } }
+        let setsWait = undo.contains { if case let .prefs(patch) = $0 { patch.waitSeason != .unchanged } else { false } }
+        var patch = SeriesMarkCommand.PrefsPatch()
+        if !setsPaused, before.remote.stop.latched, !after.remote.stop.latched {
+            patch.paused = .some("stop")
+        }
+        if !setsWait, let wait = before.remote.wait, wait.latched, after.remote.wait?.latched != true {
+            patch.waitSeason = .some(wait.seasonNumber)
+        }
+        return patch == SeriesMarkCommand.PrefsPatch() ? undo : undo + [.prefs(patch)]
+    }
+
     /// A whole-series scope is the regular seasons (the API's rule); a season scope is that season.
     private static func inScope(_ ref: Episode.Ref, _ season: Int?) -> Bool {
         season.map { ref.seasonNumber == $0 } ?? (ref.seasonNumber > 0)

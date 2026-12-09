@@ -85,7 +85,7 @@ struct ClosedBottomCardTests {
         #expect(size.height > 220 && size.height < 340, "Expected hugged Remote height < 340, got \(size.height)")
     }
 
-    @Test func viewThatFitsWithScrollFallbackHugsShortContent() {
+    @Test func cappedScrollHugsShortContent() {
         let model = DemoServices.model(.signedOut)
         let keys = RemoteKeys()
             .padding(.horizontal, Spacing.s16)
@@ -95,11 +95,8 @@ struct ClosedBottomCardTests {
         let card = CappedHeightLayout(maxHeight: 620) {
             VStack(spacing: 0) {
                 Color.clear.frame(height: 65)
-                CappedHeightLayout(maxHeight: 548) {
-                    ViewThatFits(in: .vertical) {
-                        keys
-                        ScrollView { keys }
-                    }
+                CappedScroll(maxHeight: 548) {
+                    keys
                 }
             }
         }
@@ -108,7 +105,37 @@ struct ClosedBottomCardTests {
         let host = UIHostingController(rootView: card)
         let size = host.sizeThatFits(in: CGSize(width: 384, height: 678))
 
-        #expect(size.height > 240 && size.height < 360, "Expected ViewThatFits Remote card < 360, got \(size.height)")
+        #expect(size.height > 240 && size.height < 360, "Expected CappedScroll Remote card < 360, got \(size.height)")
+    }
+
+    @Test func cappedScrollCapsTallContentAtMaxHeight() {
+        let scroll = CappedScroll(maxHeight: 300) {
+            Color.clear.frame(height: 900)
+        }
+
+        let host = UIHostingController(rootView: scroll)
+        let size = host.sizeThatFits(in: CGSize(width: 384, height: 678))
+
+        #expect(abs(size.height - 300) < 0.5, "Expected capped height 300, got \(size.height)")
+    }
+
+    /// While its content fits, a `CappedScroll` doesn't scroll, so a closed
+    /// card's swipe-down reaches its content (`cappedScrollFits`), but the
+    /// content's own scrollers (season tabs) keep scrolling. Past its cap it
+    /// scrolls, and the swipe-down leaves the content alone.
+    @Test(arguments: [(CGFloat(120), true), (CGFloat(900), false)])
+    func cappedScrollSaysWhenItFitsAndKeepsNestedScrollersOn(height: CGFloat, fits: Bool) async throws {
+        let seen = CappedScrollProbe.Seen()
+        let root = CappedScroll(maxHeight: 300) {
+            CappedScrollProbe(height: height, seen: seen)
+        }
+        let window = try SnapshotWindow.show(root, in: SnapshotWindow.closed)
+        defer { window.isHidden = true }
+        window.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(300))
+
+        #expect(seen.fits == fits)
+        #expect(seen.nestedScrollEnabled == true)
     }
 
     @Test func watchHistoryOverlayAvoidsNestedNavigationController() {
@@ -313,5 +340,27 @@ struct ClosedBottomCardTests {
     private func hasNavigationController(in controller: UIViewController) -> Bool {
         if controller is UINavigationController { return true }
         return controller.children.contains(where: hasNavigationController(in:))
+    }
+}
+
+/// Reports what a `CappedScroll`'s content reads from its environment.
+private struct CappedScrollProbe: View {
+    @MainActor
+    final class Seen {
+        var fits: Bool?
+        var nestedScrollEnabled: Bool?
+    }
+
+    let height: CGFloat
+    let seen: Seen
+
+    @Environment(\.cappedScrollFits) private var fits
+    @Environment(\.isScrollEnabled) private var scrollEnabled
+
+    var body: some View {
+        Color.clear
+            .frame(height: height)
+            .onChange(of: fits, initial: true) { _, value in seen.fits = value }
+            .onChange(of: scrollEnabled, initial: true) { _, value in seen.nestedScrollEnabled = value }
     }
 }

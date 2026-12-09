@@ -197,24 +197,19 @@ struct ProfilePausedLane: View {
         guard !busyIDs.contains(item.seriesId) else { return }
         busyIDs.insert(item.seriesId)
         dismissedIDs.insert(item.seriesId)
-        let patch: SeriesMarkCommand.PrefsPatch = .init(paused: .some(stop ? "stop" : "snooze"))
-        let undoPatch: SeriesMarkCommand.PrefsPatch = .init(paused: .null)
+        let plan = MarkPlan(
+            commands: [.prefs(.init(paused: .some(stop ? "stop" : "snooze")))],
+            undo: [.prefs(.init(paused: .null))],
+            message: stop ? "Stopped watching \(item.title)" : "Snoozed \(item.title)"
+        )
 
         Task {
             defer { busyIDs.remove(item.seriesId) }
-            do {
-                _ = try await model.applyMutation(item.seriesId, region: session.region, command: .prefs(patch))
-                toast.show(
-                    stop ? "Stopped watching \(item.title)" : "Snoozed \(item.title)",
-                    undoLabel: "Undo"
-                ) {
-                    dismissedIDs.remove(item.seriesId)
-                    _ = try? await model.applyMutation(item.seriesId, region: session.region, command: .prefs(undoPatch))
-                }
-            } catch {
+            let writer = SeriesWriter(model: model, id: item.seriesId, region: session.region)
+            let saved = await writer.press(plan, toast: toast, willUndo: {
                 dismissedIDs.remove(item.seriesId)
-                toast.show("Couldn’t update \(item.title).", isError: true)
-            }
+            })
+            if !saved { dismissedIDs.remove(item.seriesId) }
         }
     }
 
@@ -243,12 +238,18 @@ struct ProfilePausedLane: View {
             let region = session.region
             toast.show("Stopped \(ids.count) series", undoLabel: "Undo") {
                 dismissedIDs.subtract(ids)
-                // Side by side, not one after another.
-                for id in ids {
-                    Task {
-                        _ = try? await model.applyMutation(id, region: region, command: .prefs(.init(paused: .null)))
+                // Side by side, not one after another; any that fails says so.
+                let writes = ids.map { id in
+                    Task { @MainActor in
+                        let writer = SeriesWriter(model: model, id: id, region: region)
+                        return (try? await writer.applyAll([.prefs(.init(paused: .null))])) != nil
                     }
                 }
+                var failed = false
+                for write in writes {
+                    if await !write.value { failed = true }
+                }
+                if failed { toast.show(MarkingCopy.errorMessage, isError: true) }
             }
         }
     }

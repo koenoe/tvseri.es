@@ -162,11 +162,7 @@ struct ProfileOutNowLane: View {
     private func toggleOutNowWatched(_ item: ProfileOverview.OutNowItem, currentlyWatched: Bool) {
         guard !busyKeys.contains(item.id) else { return }
         busyKeys.insert(item.id)
-        if currentlyWatched {
-            watchedKeys.remove(item.id)
-        } else {
-            watchedKeys.insert(item.id)
-        }
+        drawWatched(item.id, !currentlyWatched)
         let region = session.region
 
         Task {
@@ -181,40 +177,29 @@ struct ProfileOutNowLane: View {
                 return
             }
             guard case let .episode(ref) = target else {
-                if currentlyWatched {
-                    watchedKeys.insert(item.id)
-                } else {
-                    watchedKeys.remove(item.id)
-                }
+                drawWatched(item.id, currentlyWatched)
                 toast.show(MarkingCopy.unavailableMessage, isError: true)
                 return
             }
-            let unmark: SeriesMarkCommand = .unmarkEpisodes([ref])
-            do {
-                if currentlyWatched {
-                    _ = try await model.applyMutation(item.seriesId, region: region, command: unmark)
-                    markedRefs[item.id] = nil
-                } else {
-                    _ = try await model.applyMutation(
-                        item.seriesId,
-                        region: region,
-                        command: .markEpisodes([.init(ref: ref, when: .now)])
-                    )
-                    markedRefs[item.id] = ref
-                    toast.show("Marked \(ref.code) watched", undoLabel: "Undo") {
-                        watchedKeys.remove(item.id)
-                        markedRefs[item.id] = nil
-                        _ = try? await model.applyMutation(item.seriesId, region: region, command: unmark)
-                    }
-                }
-            } catch {
-                if currentlyWatched {
-                    watchedKeys.insert(item.id)
-                } else {
-                    watchedKeys.remove(item.id)
-                }
-                toast.show("Couldn’t update \(item.title).", isError: true)
+            let plan = MarkPlan.laneToggle(currentlyWatched ? .justMarked(ref) : .open(ref), series: item.title)
+            markedRefs[item.id] = currentlyWatched ? nil : ref
+            let writer = SeriesWriter(model: model, id: item.seriesId, region: region)
+            let saved = await writer.press(plan, toast: toast, willUndo: {
+                drawWatched(item.id, currentlyWatched)
+                markedRefs[item.id] = currentlyWatched ? ref : nil
+            })
+            if !saved {
+                drawWatched(item.id, currentlyWatched)
+                markedRefs[item.id] = currentlyWatched ? ref : nil
             }
+        }
+    }
+
+    private func drawWatched(_ key: String, _ watched: Bool) {
+        if watched {
+            watchedKeys.insert(key)
+        } else {
+            watchedKeys.remove(key)
         }
     }
 

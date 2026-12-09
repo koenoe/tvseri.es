@@ -184,6 +184,26 @@ extension SeriesHistory {
         return result
     }
 
+    /// "I'm up to…"'s Save: the up-to plan for `target` and its Undo, both
+    /// from this one history (the one the form drew), so Undo puts back what
+    /// the member saw. Nil when there is nothing to change.
+    public func upToPress(target: Episode.Ref?, when: MarkWhen, now: Date = .now) -> MarkPlan? {
+        let plan = upToPlan(target: target)
+        guard !plan.isEmpty else { return nil }
+        var commands: [SeriesMarkCommand] = []
+        if !plan.mark.isEmpty {
+            commands.append(.markEpisodes(plan.mark.map { .init(ref: $0, when: when) }))
+        }
+        if !plan.unmark.isEmpty {
+            commands.append(.unmarkEpisodes(plan.unmark))
+        }
+        return MarkPlan(
+            prior: states(of: plan.mark + plan.unmark, now: now),
+            commands: commands,
+            message: plan.savedMessage()
+        )
+    }
+
     /// Computes the "I'm up to…" plan for `target`.
     public func upToPlan(target: Episode.Ref?) -> UpToPlan {
         guard let target else { return UpToPlan(target: nil, mark: [], unmark: []) }

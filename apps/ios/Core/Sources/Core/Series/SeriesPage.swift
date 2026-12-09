@@ -27,11 +27,15 @@ public final class SeriesPage {
     public private(set) var meFailed = false
     /// Full watch history across regular seasons, loaded on demand for Watch History / "I'm up to…".
     public private(set) var history: SeriesHistory?
-    /// True while a marking write is in flight.
-    public private(set) var marking = false
+    /// True once the server answered `history` on this visit (writes since
+    /// drawn on it); false while it is the device's copy from before.
+    public private(set) var historyIsFresh = false
     /// Episodes a press is writing now: a second press on any of them waits
     /// its turn instead of racing the first (`run(_:)`).
     public private(set) var savingEpisodes: Set<Episode.Ref> = []
+    /// True while a whole-series or whole-season press writes: the next one
+    /// waits for it, as its plan depends on what this one leaves.
+    public private(set) var busyScope = false
     /// Bumped whenever a mark changes server state so open Episode sheets can revalidate.
     public private(set) var revision = 0
     public private(set) var failure: Failure?
@@ -46,18 +50,23 @@ public final class SeriesPage {
     /// True once the member explicitly picks a season from the menu; until then
     /// the page tracks `me.season` (the active UP NEXT season).
     @ObservationIgnored private var userPickedSeason = false
-    /// Count of in-flight marking writes triggered through `apply(_:)`.
-    @ObservationIgnored private var inFlightMutations = 0
-    /// Identifiers of own in-flight mutations so `syncExternalMutation` ignores
-    /// its own echo even across overlapping writes.
+    /// The writes the page draws that haven't answered yet, in the order
+    /// made (its own and other surfaces'), each with the page as it was
+    /// before it: a failed one is taken out and the ones after it drawn again.
+    @ObservationIgnored private var pendingWrites: [PendingWrite] = []
+    /// Every write this page made: the model's events for them reach the page
+    /// again (through the screen's `lastMutation` observer, after the write
+    /// may have settled here) and are ignored, whenever they arrive.
     @ObservationIgnored private var ownMutationIDs: Set<UUID> = []
-    /// Monotonic sequence bumped per `apply(_:)` so an earlier failure never rolls
-    /// back state written by a newer overlapping mutation.
-    @ObservationIgnored private var mutationSequence: UInt64 = 0
-    /// The reload after another surface's committed write (tests await it).
+    /// A server answer that came while later writes were pending: the last
+    /// of them to settle reloads the page from it.
+    @ObservationIgnored private var deferredAnswer: SeriesMe?
+    /// Bumped by every write the page draws or settles, so a history read
+    /// that started before it never replaces what the write drew.
+    @ObservationIgnored private var historyGeneration: UInt64 = 0
+    /// Test hook: the reload after another surface's write settled, so a
+    /// test can await it. Nothing in the app reads it.
     @ObservationIgnored var externalRefresh: Task<Void, Never>?
-    /// Optimistic snapshot for an external mutation in flight.
-    @ObservationIgnored private var externalSnapshots: [UUID: (me: SeriesMe?, seasons: [Int: Season], history: SeriesHistory?)] = [:]
 
     public init(id: Int, region: String, model: AppModel) {
         self.id = id
@@ -93,6 +102,7 @@ public final class SeriesPage {
             me = nil
             meFailed = false
             history = nil
+            historyIsFresh = false
         }
 
         async let seriesTask: Result<Series, LoadError> = loadSeriesResult()
@@ -118,6 +128,7 @@ public final class SeriesPage {
             me = nil
             meFailed = false
             history = nil
+            historyIsFresh = false
         }
 
         if stillSignedIn, let meResult {
@@ -136,13 +147,19 @@ public final class SeriesPage {
             ? (selectedSeason ?? me?.season ?? series.firstSeason)
             : (me?.season ?? selectedSeason ?? series.firstSeason)
         guard let number else { return }
+        async let historyLoad: Void = loadMembersHistory()
         await select(season: number, revalidate: true)
+        await historyLoad
     }
 
     /// Reloads `/me` and the current season when the user signs in or signs out mid-visit.
     public func reloadForPhaseChange() async {
         fresh.removeAll()
         history = nil
+        historyIsFresh = false
+        // The model drops a session's writes with it: none of them settles here.
+        pendingWrites.removeAll()
+        deferredAnswer = nil
         if model.phase == .signedIn {
             me = model.liveSeriesMe[id] ?? model.stored(.seriesMe(id, region: region))
             meFailed = false
@@ -163,9 +180,11 @@ public final class SeriesPage {
             me = nil
             meFailed = false
         }
+        async let historyLoad: Void = loadMembersHistory()
         if let number = selectedSeason ?? series?.firstSeason {
             await select(season: number, revalidate: true)
         }
+        await historyLoad
     }
 
     /// Shows a season, loading it the first time.
@@ -176,42 +195,15 @@ public final class SeriesPage {
 
     /// Sends a marking/list/pref mutation optimistically so chips, hero circles,
     /// eye pills, and progress update on frame 0, then reconciles with the
-    /// server response (or rolls back cleanly on failure).
+    /// server response (or takes back only its own change on failure). The
+    /// model sends the series' writes one at a time, in order.
     @discardableResult
     public func apply(_ command: SeriesMarkCommand) async throws(LoadError) -> SeriesMe {
-        let priorMe = me
-        let priorSeasons = seasons
-        let priorHistory = history
-        let previousRecommended = priorMe?.season
-        let newWatchedCount = newlyWatchedCount(for: command, seasons: priorSeasons, history: priorHistory)
-
-        let nextEp = me?.remote.next.episode
-        if var currentMe = me {
-            SeriesMutations.apply(command, to: &currentMe, newWatchedCount: newWatchedCount)
-            me = currentMe
-        }
-        for (seasonNum, var season) in seasons {
-            let ownsNext = ownsNextUp(seasonNum: seasonNum, priorMe: priorMe)
-            SeriesMutations.apply(command, to: &season, nextEpisode: nextEp, ownsNextUp: ownsNext)
-            seasons[seasonNum] = season
-        }
-        if var currentHistory = history {
-            SeriesMutations.apply(command, to: &currentHistory, nextEpisode: nextEp)
-            history = currentHistory
-        }
-
-        mutationSequence &+= 1
-        let seq = mutationSequence
+        let previousRecommended = me?.season
+        let newWatchedCount = newlyWatchedCount(for: command, seasons: seasons, history: history)
         let mutationID = UUID()
-        inFlightMutations += 1
-        marking = true
         ownMutationIDs.insert(mutationID)
-        defer {
-            inFlightMutations = max(0, inFlightMutations - 1)
-            marking = inFlightMutations > 0
-            ownMutationIDs.remove(mutationID)
-        }
-
+        begin(PendingWrite(id: mutationID, command: command, newWatchedCount: newWatchedCount, prior: shown))
         do {
             let updated = try await model.applyMutation(
                 id,
@@ -220,45 +212,13 @@ public final class SeriesPage {
                 newWatchedCount: newWatchedCount,
                 command: command
             )
-            guard model.phase == .signedIn else {
-                return updated
+            if settle(mutationID, answer: updated) {
+                await refresh(after: updated, previousRecommended: previousRecommended)
             }
-            me = updated
-            model.recordSeriesMe(updated, for: id)
-            fresh.removeAll()
-            revision += 1
-
-            // Follow the server's new UP NEXT season when the user hadn't manually
-            // browsed away, or when they were on the previous UP NEXT season and
-            // their edit moved UP NEXT to a different season (web parity).
-            let shouldFollowUpdatedSeason = !userPickedSeason
-                || selectedSeason == nil
-                || selectedSeason == previousRecommended
-            let targetSeason: Int? = if shouldFollowUpdatedSeason {
-                updated.season
-            } else {
-                selectedSeason ?? updated.season
-            }
-
-            // Evict cached non-target seasons so switching to another season later
-            // never renders stale pre-edit tiles or season line pills.
-            if let targetSeason {
-                seasons = seasons.filter { $0.key == targetSeason }
-                if targetSeason == updated.season {
-                    userPickedSeason = false
-                }
-                await select(season: targetSeason, revalidate: true)
-            } else if let first = series?.firstSeason {
-                seasons = seasons.filter { $0.key == first }
-                await select(season: first, revalidate: true)
-            }
-            await reloadShownHistory()
             return updated
         } catch {
-            if mutationSequence == seq, model.phase == .signedIn {
-                me = priorMe
-                seasons = priorSeasons
-                history = priorHistory
+            if settle(mutationID, answer: nil), let answer = takeDeferredAnswer() {
+                await refresh(after: answer, previousRecommended: previousRecommended)
             }
             throw error
         }
@@ -279,23 +239,40 @@ public final class SeriesPage {
         return latest
     }
 
+    /// Nothing writes against a guessed state (the web's `refuseUnavailable`).
+    public var canWrite: Bool { !meFailed }
+
+    /// True while another press writes any of `plan`'s episodes, or, for a
+    /// whole-series or season press, while another one runs.
+    public func isSaving(_ plan: MarkPlan) -> Bool {
+        !savingEpisodes.isDisjoint(with: plan.refs) || (plan.isScope && busyScope)
+    }
+
     /// Runs a press's writes. Returns false, writing nothing, while another
     /// press is still writing any of its episodes (a double tap).
     @discardableResult
     public func run(_ plan: MarkPlan) async throws(MarkingFailure) -> Bool {
-        guard savingEpisodes.isDisjoint(with: plan.refs) else { return false }
+        guard !isSaving(plan) else { return false }
         savingEpisodes.formUnion(plan.refs)
-        defer { savingEpisodes.subtract(plan.refs) }
+        if plan.isScope { busyScope = true }
+        defer {
+            savingEpisodes.subtract(plan.refs)
+            if plan.isScope { busyScope = false }
+        }
         try await applyAll(plan.commands)
         return true
     }
 
-    /// Reloads the history when a sheet shows it. A failed reload keeps the
-    /// one already shown: wiping it would empty an open Watch history.
+    /// Reloads the history the page holds, past any read already in flight
+    /// (which may predate the write). A failed reload keeps the one shown:
+    /// wiping it would empty an open Watch history.
     func reloadShownHistory() async {
         guard history != nil, model.phase == .signedIn else { return }
-        guard let reloaded = try? await model.load(.seriesHistory(id)), model.phase == .signedIn else { return }
+        let generation = historyGeneration
+        guard let reloaded = try? await model.load(.seriesHistory(id), joining: false),
+              model.phase == .signedIn, generation == historyGeneration else { return }
         history = reloaded
+        historyIsFresh = true
     }
 
     private func newlyWatchedCount(
@@ -328,42 +305,138 @@ public final class SeriesPage {
         guard mutation.seriesID == id, !ownMutationIDs.contains(mutation.id) else { return }
         switch mutation.stage {
         case .optimistic:
-            externalSnapshots[mutation.id] = (me, seasons, history)
-            let priorMeSnapshot = me
-            let nextEp = me?.remote.next.episode
-            if var currentMe = me {
-                SeriesMutations.apply(mutation.command, to: &currentMe)
-                me = currentMe
-            }
-            for (seasonNum, var season) in seasons {
-                let ownsNext = ownsNextUp(seasonNum: seasonNum, priorMe: priorMeSnapshot)
-                SeriesMutations.apply(mutation.command, to: &season, nextEpisode: nextEp, ownsNextUp: ownsNext)
-                seasons[seasonNum] = season
-            }
-            if var currentHistory = history {
-                SeriesMutations.apply(mutation.command, to: &currentHistory, nextEpisode: nextEp)
-                history = currentHistory
-            }
+            let newWatchedCount = newlyWatchedCount(for: mutation.command, seasons: seasons, history: history)
+            begin(PendingWrite(id: mutation.id, command: mutation.command, newWatchedCount: newWatchedCount, prior: shown))
         case let .committed(updated):
-            externalSnapshots.removeValue(forKey: mutation.id)
             let previousRecommended = me?.season
-            me = updated
-            fresh.removeAll()
-            revision += 1
-            let shouldFollow = !userPickedSeason || selectedSeason == nil || selectedSeason == previousRecommended
-            let targetSeason = shouldFollow ? updated.season : (selectedSeason ?? updated.season)
-            seasons = seasons.filter { $0.key == targetSeason }
-            externalRefresh = Task {
-                await select(season: targetSeason, revalidate: true)
-                await reloadShownHistory()
+            // A write the page never drew (it opened mid-write) still reloads it.
+            let drawn = pendingWrites.contains { $0.id == mutation.id }
+            guard drawn ? settle(mutation.id, answer: updated) : pendingWrites.isEmpty else {
+                if !drawn { deferredAnswer = updated }
+                return
             }
+            externalRefresh = Task { await refresh(after: updated, previousRecommended: previousRecommended) }
         case .reverted:
-            if let prior = externalSnapshots.removeValue(forKey: mutation.id) {
-                me = prior.me
-                seasons = prior.seasons
-                history = prior.history
+            let previousRecommended = me?.season
+            if settle(mutation.id, answer: nil), let answer = takeDeferredAnswer() {
+                externalRefresh = Task { await refresh(after: answer, previousRecommended: previousRecommended) }
             }
         }
+    }
+
+    // MARK: Writes in flight
+
+    /// What the page draws: a write's snapshot from before it.
+    private struct Shown {
+        var me: SeriesMe?
+        var seasons: [Int: Season]
+        var history: SeriesHistory?
+    }
+
+    private struct PendingWrite {
+        let id: UUID
+        let command: SeriesMarkCommand
+        let newWatchedCount: Int?
+        /// The page as it was before this write.
+        var prior: Shown
+    }
+
+    private var shown: Shown {
+        Shown(me: me, seasons: seasons, history: history)
+    }
+
+    /// Draws a new write on frame 0 and keeps it pending until it answers.
+    private func begin(_ write: PendingWrite) {
+        pendingWrites.append(write)
+        historyGeneration &+= 1
+        draw(write)
+    }
+
+    /// Draws one write's optimistic change on what the page shows.
+    private func draw(_ write: PendingWrite, meOnly: Bool = false) {
+        let priorMe = me
+        let nextEp = me?.remote.next.episode
+        if var currentMe = me {
+            SeriesMutations.apply(write.command, to: &currentMe, newWatchedCount: write.newWatchedCount)
+            me = currentMe
+        }
+        guard !meOnly else { return }
+        for (seasonNum, var season) in seasons {
+            let ownsNext = ownsNextUp(seasonNum: seasonNum, priorMe: priorMe)
+            SeriesMutations.apply(write.command, to: &season, nextEpisode: nextEp, ownsNextUp: ownsNext)
+            seasons[seasonNum] = season
+        }
+        if var currentHistory = history {
+            SeriesMutations.apply(write.command, to: &currentHistory, nextEpisode: nextEp)
+            history = currentHistory
+        }
+    }
+
+    /// A write answered (`answer`) or failed (nil). A failure is taken out
+    /// from under the writes made after it: the page goes back to how it was
+    /// before it and they are drawn again. An answer becomes the state they
+    /// are drawn on. True when it was the last pending write, so the page
+    /// reloads (`refresh`); with writes still pending, the last one does.
+    private func settle(_ id: UUID, answer: SeriesMe?) -> Bool {
+        guard model.phase == .signedIn,
+              let index = pendingWrites.firstIndex(where: { $0.id == id }) else { return false }
+        let write = pendingWrites.remove(at: index)
+        historyGeneration &+= 1
+        if let answer {
+            deferredAnswer = answer
+            me = answer
+            redraw(from: index, meOnly: true)
+        } else {
+            me = write.prior.me
+            seasons = write.prior.seasons
+            history = write.prior.history
+            redraw(from: index, meOnly: false)
+        }
+        return pendingWrites.isEmpty
+    }
+
+    /// Draws the writes from `index` on again, each keeping the page as it is before it.
+    private func redraw(from index: Int, meOnly: Bool) {
+        for position in pendingWrites.indices where position >= index {
+            if meOnly {
+                pendingWrites[position].prior.me = me
+            } else {
+                pendingWrites[position].prior = shown
+            }
+            draw(pendingWrites[position], meOnly: meOnly)
+        }
+    }
+
+    private func takeDeferredAnswer() -> SeriesMe? {
+        defer { deferredAnswer = nil }
+        return deferredAnswer
+    }
+
+    /// Once no write is pending: the server's last answer, the season to
+    /// show reloaded, and the history the page holds.
+    private func refresh(after answer: SeriesMe, previousRecommended: Int?) async {
+        deferredAnswer = nil
+        guard model.phase == .signedIn else { return }
+        me = answer
+        fresh.removeAll()
+        revision += 1
+
+        // Follow the server's new UP NEXT season when the user hadn't manually
+        // browsed away, or when they were on the previous UP NEXT season and
+        // their edit moved UP NEXT to a different season (web parity).
+        let shouldFollowUpdatedSeason = !userPickedSeason
+            || selectedSeason == nil
+            || selectedSeason == previousRecommended
+        let targetSeason = shouldFollowUpdatedSeason ? answer.season : (selectedSeason ?? answer.season)
+
+        // Evict cached non-target seasons so switching to another season later
+        // never renders stale pre-edit tiles or season line pills.
+        seasons = seasons.filter { $0.key == targetSeason }
+        if targetSeason == answer.season {
+            userPickedSeason = false
+        }
+        await select(season: targetSeason, revalidate: true)
+        await reloadShownHistory()
     }
 
     /// Immediate frame-0 `Episode` with cross-season `previous`/`next` refs when
@@ -397,21 +470,35 @@ public final class SeriesPage {
         return true
     }
 
-    /// Loads (or refreshes) the full watch history across all regular seasons.
+    /// Loads (or refreshes) the full watch history across all regular
+    /// seasons, painting the device's copy first. `force` reads past any read
+    /// in flight. An answer to a read that started before a write is dropped:
+    /// the page keeps what the write drew and reloads after it.
     @discardableResult
     public func loadHistory(force: Bool = false) async throws(LoadError) -> SeriesHistory {
-        if !force, let cached = history ?? model.stored(.seriesHistory(id)) {
+        if !force, history == nil, let cached = model.stored(.seriesHistory(id)) {
             history = cached
+            historyIsFresh = false
         }
-        let freshHistory = try await model.load(.seriesHistory(id))
-        history = freshHistory
-        return freshHistory
+        let generation = historyGeneration
+        let loaded = try await model.load(.seriesHistory(id), joining: !force)
+        guard generation == historyGeneration, pendingWrites.isEmpty else { return history ?? loaded }
+        history = loaded
+        historyIsFresh = true
+        return loaded
     }
 
     /// The history fresh from the server for a press to plan its Undo from,
     /// without showing it (a shown one is reloaded after every write).
     public func freshHistory() async throws(LoadError) -> SeriesHistory {
-        try await model.load(.seriesHistory(id))
+        try await model.load(.seriesHistory(id), joining: false)
+    }
+
+    /// A member's page holds their history from the start, so a whole-series
+    /// press plans from it at once.
+    private func loadMembersHistory() async {
+        guard model.phase == .signedIn else { return }
+        _ = try? await loadHistory()
     }
 
     private func loadSeriesResult() async -> Result<Series, LoadError> {
@@ -477,3 +564,5 @@ public struct MarkingFailure: Error, Sendable, Equatable {
         savedSome ? MarkingCopy.partialMessage : MarkingCopy.errorMessage
     }
 }
+
+extension SeriesPage: MarkWriter {}

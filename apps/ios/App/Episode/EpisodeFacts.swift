@@ -25,7 +25,7 @@ struct EpisodeFacts: View {
     @Environment(\.windowSize) private var windowSize
 
     private var titleType: EpisodeTitleType {
-        EpisodeTitleType(width: windowSize.width, title: episode.title)
+        EpisodeTitleType(width: windowSize.width)
     }
 
     var body: some View {
@@ -88,32 +88,26 @@ struct EpisodeFacts: View {
 }
 
 /// The episode title's type as the web steps it by the window's width
-/// (`EpisodeFacts.tsx`): below 896 (56rem) 24 / 32 semibold; from 896 to
-/// 1023 48 bold on a 0.96 line at −0.03em (the Duo open wide); from 1024
-/// (lg) the title's length ladder (104, 80 past 16 characters, 64 past 28)
-/// bold on a 0.92 line at −0.045em.
+/// (`EpisodeFacts.tsx`): below 896 (56rem) 24 / 32 semibold; from 896 48
+/// bold on a 0.96 line at −0.03em (the Duo open wide). The web's `lg` length
+/// ladder from 1024 is left out: the Duo's widest pose is 951.
 struct EpisodeTitleType: Equatable {
     let size: CGFloat
     let lineHeight: CGFloat
     let weight: Font.Weight
     let tracking: CGFloat
 
-    init(width: CGFloat, title: String) {
+    init(width: CGFloat) {
         if width < 896 {
             size = 24
             lineHeight = 32
             weight = .semibold
             tracking = 0
-        } else if width < 1024 {
+        } else {
             size = 48
             lineHeight = 48 * 0.96
             weight = .bold
             tracking = -0.03
-        } else {
-            size = title.count > 28 ? 64 : title.count > 16 ? 80 : 104
-            lineHeight = size * 0.92
-            weight = .bold
-            tracking = -0.045
         }
     }
 }

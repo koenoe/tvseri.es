@@ -450,27 +450,9 @@ struct SeriesMenuKeys: View {
         switch action.plan() {
         case let .blocked(message):
             toast?.show(message)
-        case let .run(command, message, undo):
-            Task {
-                do {
-                    _ = try await model.applyMutation(seriesID, command: command)
-                    if let message {
-                        if let undo {
-                            toast?.show(message, undoLabel: "Undo") {
-                                do {
-                                    _ = try await model.applyMutation(seriesID, command: undo)
-                                } catch {
-                                    toast?.show(MarkingCopy.errorMessage, isError: true)
-                                }
-                            }
-                        } else {
-                            toast?.show(message)
-                        }
-                    }
-                } catch {
-                    toast?.show(MarkingCopy.errorMessage, isError: true)
-                }
-            }
+        case let .run(plan):
+            let writer = SeriesWriter(model: model, id: seriesID)
+            Task { await writer.press(plan, toast: toast) }
         }
     }
 }

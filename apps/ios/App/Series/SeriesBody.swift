@@ -52,6 +52,7 @@ struct SeriesBody: View {
                     series: series,
                     me: resolvedMe,
                     meFailed: page?.meFailed ?? false,
+                    wholeSeriesBusy: page?.busyScope == true,
                     firstScreen: resolvedFirstScreen,
                     synopsisColumn: $synopsisColumn,
                     loading: loading,

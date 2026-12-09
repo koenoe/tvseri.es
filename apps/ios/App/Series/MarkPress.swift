@@ -1,14 +1,17 @@
 import Core
 import SwiftUI
 
-/// Runs a planned press on a series page and shows its toast: Undo puts
-/// back exactly what the press changed, the follow-up ("Mark the N before
-/// too", "Use release dates") is a press of its own, and every failure says
-/// so, a partial save as one (the web's `copy.ts` words).
+/// Runs a planned press and shows its toast, wherever it starts (a series
+/// page, a context menu, a Profile lane): the toast and its Undo show the
+/// moment the press starts, as the web's do, and a failure swaps in its
+/// error. Undo puts back exactly what the press changed, with the stop or
+/// wait it ended (`MarkWriter.perform`); the follow-up ("Mark the N before
+/// too", "Use release dates") is a press of its own; every failure says so,
+/// a partial save as one (the web's `copy.ts` words) with its Undo.
 @MainActor
-extension SeriesPage {
-    /// Returns true once the writes saved; false when they failed or another
-    /// press is still writing the same episodes.
+extension MarkWriter {
+    /// Returns true once the writes saved; false when they failed, or another
+    /// press is still writing the same episodes (nothing is shown then).
     @discardableResult
     func press(
         _ plan: MarkPlan,
@@ -17,53 +20,64 @@ extension SeriesPage {
         afterUndo: (@MainActor () async -> Void)? = nil
     ) async -> Bool {
         // Nothing writes against a guessed state (the web's refuseUnavailable).
-        if meFailed {
+        guard canWrite else {
             toast?.show(MarkingCopy.unavailableMessage, isError: true)
             return false
         }
-        do {
-            guard try await run(plan) else { return false }
-        } catch {
-            toast?.show(error)
+        // Checked before the toast shows: a second tap on episodes still saving does nothing.
+        guard !isSaving(plan) else { return false }
+        // Starts the writes now, so the double-tap guard is taken before anything else runs.
+        let write = Task.immediate { await self.perform(plan) }
+        if let message = plan.message {
+            var undo: (@MainActor () async -> Void)?
+            if !plan.undo.isEmpty {
+                undo = { @MainActor in
+                    guard case let .saved(undo) = await write.value else { return }
+                    willUndo?()
+                    await self.runUndo(undo, toast: toast, then: afterUndo)
+                }
+            }
+            var followUp: (@MainActor () async -> Void)?
+            if let next = plan.followUp {
+                followUp = { @MainActor in
+                    guard case .saved = await write.value else { return }
+                    await self.pressFollowUp(next, toast: toast, willUndo: willUndo, afterUndo: afterUndo)
+                }
+            }
+            toast?.show(
+                message,
+                undoLabel: undo == nil ? nil : "Undo",
+                undo: undo,
+                extraLabel: plan.followUp?.label,
+                extra: followUp
+            )
+        }
+        switch await write.value {
+        case .saved:
+            return true
+        case .refused:
+            return false
+        case let .failed(failure, undo):
+            if undo.isEmpty {
+                toast?.show(failure)
+            } else {
+                // Part of it saved: its Undo takes that part back.
+                toast?.show(failure.message, isError: true, undoLabel: "Undo") {
+                    willUndo?()
+                    await self.runUndo(undo, toast: toast, then: afterUndo)
+                }
+            }
             return false
         }
-        var undoAction: (@MainActor () async -> Void)?
-        if !plan.undo.isEmpty {
-            undoAction = {
-                willUndo?()
-                await self.runUndo(plan, toast: toast, then: afterUndo)
-            }
-        }
-        var followUpAction: (@MainActor () async -> Void)?
-        if let followUp = plan.followUp {
-            followUpAction = {
-                await self.pressFollowUp(followUp, toast: toast, willUndo: willUndo, afterUndo: afterUndo)
-            }
-        }
-        toast?.show(
-            plan.message,
-            undoLabel: undoAction == nil ? nil : "Undo",
-            undo: undoAction,
-            extraLabel: plan.followUp?.label,
-            extra: followUpAction
-        )
-        return true
     }
 
-    /// Shows a toast whose Undo runs `undo`, for writes that aren't a
-    /// `MarkPlan` (lists, prefs); a failed Undo says so.
-    func showUndoable(_ message: String, undo: [SeriesMarkCommand], toast: ToastCenter?) {
-        guard !undo.isEmpty else {
-            toast?.show(message)
-            return
-        }
-        let plan = MarkPlan(refs: [], commands: [], undo: undo, message: message)
-        toast?.show(message, undoLabel: "Undo") { await self.runUndo(plan, toast: toast, then: nil) }
-    }
-
-    private func runUndo(_ plan: MarkPlan, toast: ToastCenter?, then: (@MainActor () async -> Void)?) async {
+    private func runUndo(
+        _ undo: [SeriesMarkCommand],
+        toast: ToastCenter?,
+        then: (@MainActor () async -> Void)?
+    ) async {
         do {
-            try await applyAll(plan.undo)
+            try await applyAll(undo)
         } catch {
             toast?.show(error)
         }

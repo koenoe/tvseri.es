@@ -34,6 +34,9 @@ struct EpisodeSheet: View {
     /// the web's directional `PageSlide` (±40 pt) between episodes.
     @State private var stepDirection: CGFloat = 1
     @State private var stepped = false
+    /// The episode as it was before each outside write drew on it, so one
+    /// that fails puts it back (`.reverted`).
+    @State private var outsideSnapshots: [UUID: Episode] = [:]
 
     var body: some View {
         let resolved = resolvedEpisode
@@ -78,11 +81,8 @@ struct EpisodeSheet: View {
         }
         .task(id: current) { await load(current) }
         .onChange(of: model.lastMutation) { _, mutation in
-            guard let mutation, mutation.seriesID == series.id,
-                  case .optimistic = mutation.stage,
-                  let active = resolvedEpisode.episode,
-                  !savingMark else { return }
-            applyEpisodeCommands([mutation.command], to: active)
+            guard let mutation, mutation.seriesID == series.id, !savingMark else { return }
+            followOutsideWrite(mutation)
         }
         .onChange(of: page?.revision ?? 0) { _, _ in
             Task { await load(current) }
@@ -267,6 +267,23 @@ struct EpisodeSheet: View {
                 episode = prior
                 await load(currentEpisode.ref)
             }
+        }
+    }
+
+    /// Another surface's write on this series: drawn at once, taken back
+    /// when it fails, and the episode read again so it shows the server's.
+    private func followOutsideWrite(_ mutation: AppModel.SeriesMutation) {
+        switch mutation.stage {
+        case .optimistic:
+            guard let active = resolvedEpisode.episode else { return }
+            outsideSnapshots[mutation.id] = active
+            applyEpisodeCommands([mutation.command], to: active)
+        case .committed:
+            outsideSnapshots.removeValue(forKey: mutation.id)
+        case .reverted:
+            guard let prior = outsideSnapshots.removeValue(forKey: mutation.id) else { return }
+            if prior.ref == current { episode = prior }
+            Task { await load(current) }
         }
     }
 

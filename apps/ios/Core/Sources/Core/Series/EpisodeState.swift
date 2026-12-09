@@ -19,31 +19,37 @@ public struct EpisodeState: Sendable, Equatable {
     public static func open(_ ref: Episode.Ref) -> EpisodeState {
         EpisodeState(ref: ref, mark: .open)
     }
+
+    /// An episode a screen marked a moment ago and holds no record for (a
+    /// Profile lane's eye): watched now, so taking it back has an Undo.
+    public static func justMarked(_ ref: Episode.Ref, now: Date = .now) -> EpisodeState {
+        EpisodeState(ref: ref, mark: .watched, record: RestoreWhen(watchedAt: Int64(now.timeIntervalSince1970 * 1000)))
+    }
+}
+
+extension EpisodeState {
+    /// An episode as a surface draws it (its mark and the record's words),
+    /// its record ready for Undo.
+    init(ref: Episode.Ref, mark: EpisodeMark, drawn record: WatchRecord?, now: Date) {
+        self.init(
+            ref: ref,
+            mark: mark,
+            record: mark.isWatched ? (record ?? WatchRecord(text: "")).restore(undated: mark == .undated, now: now) : nil
+        )
+    }
 }
 
 extension EpisodeTile {
-    /// This tile before a press, its record ready for Undo.
+    /// This wall tile before a press.
     public func state(now: Date = .now) -> EpisodeState {
-        EpisodeState(
-            ref: ref,
-            mark: mark,
-            record: mark.isWatched
-                ? (record ?? WatchRecord(text: "")).restore(undated: mark == .undated, now: now)
-                : nil
-        )
+        EpisodeState(ref: ref, mark: mark, drawn: record, now: now)
     }
 }
 
 extension Episode {
     /// The open episode sheet's episode before a press.
     public func state(now: Date = .now) -> EpisodeState {
-        EpisodeState(
-            ref: ref,
-            mark: mark,
-            record: mark.isWatched
-                ? (record ?? WatchRecord(text: "")).restore(undated: mark == .undated, now: now)
-                : nil
-        )
+        EpisodeState(ref: ref, mark: mark, drawn: record, now: now)
     }
 }
 

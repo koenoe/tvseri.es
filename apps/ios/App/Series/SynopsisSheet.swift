@@ -15,19 +15,33 @@ struct SynopsisSheet: View {
 
     @Environment(\.pose) private var pose
     @State private var measuredHeight: CGFloat = 0
-    /// The sheet's own left edge in the window, so the column's window inset becomes the sheet's.
-    @State private var sheetMinX: CGFloat = 0
+    /// The sheet's own frame in the window: its left edge turns the column's
+    /// window inset into the sheet's, and its width keeps the column inside it.
+    @State private var sheetFrame: CGRect = .zero
 
     /// Without a measured column (before the page has laid out), the old side padding.
     private var sidePadding: CGFloat { pose == .tall ? Spacing.s24 : Spacing.s20 }
+
+    /// The column's inset inside the sheet.
+    private var leading: CGFloat {
+        column.map { max(0, $0.minX - sheetFrame.minX) } ?? sidePadding
+    }
+
+    /// The page's column width, never wider than the sheet leaves room for
+    /// (a sheet narrower than the page, or one placed further right).
+    private var columnWidth: CGFloat? {
+        guard let column else { return nil }
+        guard sheetFrame.width > 0 else { return column.width }
+        return max(0, min(column.width, sheetFrame.width - leading - Spacing.s20))
+    }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 SynopsisParagraphs(text: series.description)
-                    .frame(width: column?.width, alignment: .leading)
+                    .frame(width: columnWidth, alignment: .leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.leading, column.map { max(0, $0.minX - sheetMinX) } ?? sidePadding)
+                    .padding(.leading, leading)
                     .padding(.trailing, column == nil ? sidePadding : 0)
                     .padding(.top, Self.top)
                     .padding(.bottom, Self.bottom)
@@ -35,7 +49,7 @@ struct SynopsisSheet: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX } action: { sheetMinX = $0 }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { sheetFrame = $0 }
             .navigationTitle(Text(.synopsis))
             .toolbarTitleDisplayMode(.inline)
             .sheetChrome()
@@ -57,7 +71,8 @@ struct SynopsisSheet: View {
     private static let expandableThreshold: CGFloat = 420
 
     private var detents: Set<PresentationDetent> {
-        let fitted: CGFloat? = if let column {
+        // A clamped column wraps more than the page measured: its own height counts then.
+        let fitted: CGFloat? = if let column, columnWidth == column.width {
             column.height + Self.top + Self.bottom + Self.barHeight
         } else if measuredHeight > 0 {
             measuredHeight + Self.barHeight

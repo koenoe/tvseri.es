@@ -70,7 +70,6 @@ struct WatchHistorySheet: View {
     @State private var detent: PresentationDetent = .medium
     @State private var failed = false
     @State private var busyCodes: Set<String> = []
-    @State private var busyScope = false
     @State private var selectedBySeason: [Int: String] = [:]
     @State private var beforeAskTarget: Episode.Ref?
     @State private var inlineDate: InlineDateTarget?
@@ -345,7 +344,7 @@ struct WatchHistorySheet: View {
                         .padding(.vertical, -6)
                 }
                 .buttonStyle(.plain)
-                .disabled(nothingOpen || busyScope)
+                .disabled(nothingOpen || page.busyScope)
                 .opacity(nothingOpen ? 0.3 : 1)
                 .accessibilityLabel("When did you watch \(resolvedSeries.title)?")
 
@@ -383,7 +382,7 @@ struct WatchHistorySheet: View {
                     .padding(.vertical, -6)
                 }
                 .buttonStyle(.plain)
-                .disabled(history.airedCount == 0 || busyScope)
+                .disabled(history.airedCount == 0 || page.busyScope)
                 .opacity(history.airedCount == 0 ? 0.3 : 1)
                 .accessibilityLabel(allComplete ? "Unmark the whole series" : "Mark the whole series watched")
             }
@@ -730,7 +729,7 @@ struct WatchHistorySheet: View {
                         .padding(.vertical, -6)
                 }
                 .buttonStyle(.plain)
-                .disabled(season.airedCount == 0 || busyScope)
+                .disabled(season.airedCount == 0 || page.busyScope)
                 .opacity(season.airedCount == 0 ? 0.3 : 1)
                 .accessibilityLabel("One date for \(season.name)")
 
@@ -769,7 +768,7 @@ struct WatchHistorySheet: View {
                     .padding(.vertical, -6)
                 }
                 .buttonStyle(.plain)
-                .disabled(season.airedCount == 0 || busyScope)
+                .disabled(season.airedCount == 0 || page.busyScope)
                 .opacity(season.airedCount == 0 ? 0.3 : 1)
                 .accessibilityLabel(season.allAiredWatched ? "Unmark \(season.name)" : "Mark \(season.name) watched")
             }
@@ -979,18 +978,12 @@ struct WatchHistorySheet: View {
 
                 Button("Never for this series") {
                     beforeAskTarget = nil
-                    Task {
-                        do {
-                            try await page.apply(.prefs(.init(neverAskBefore: true)))
-                            page.showUndoable(
-                                MarkingCopy.neverAskMessage(title: resolvedSeries.title),
-                                undo: [.prefs(.init(neverAskBefore: false))],
-                                toast: toast
-                            )
-                        } catch {
-                            toast.show(MarkingCopy.errorMessage, isError: true)
-                        }
-                    }
+                    let plan = MarkPlan(
+                        commands: [.prefs(.init(neverAskBefore: true))],
+                        undo: [.prefs(.init(neverAskBefore: false))],
+                        message: MarkingCopy.neverAskMessage(title: resolvedSeries.title)
+                    )
+                    Task { await page.press(plan, toast: toast) }
                 }
                 .kitFont(.caption, weight: .medium)
                 .foregroundStyle(.white.opacity(0.8))
@@ -1115,7 +1108,8 @@ struct WatchHistorySheet: View {
             Spacer(minLength: 0)
             Button("Ask again") {
                 Task {
-                    _ = try? await page.apply(.prefs(.init(neverAskBefore: false)))
+                    let plan = MarkPlan(commands: [.prefs(.init(neverAskBefore: false))], message: nil)
+                    guard await page.press(plan, toast: toast) else { return }
                     await loadHistory(force: true)
                 }
             }
@@ -1153,12 +1147,9 @@ struct WatchHistorySheet: View {
     private func pressScope(_ outcome: MarkPlanOutcome) {
         switch outcome {
         case let .run(plan):
-            busyScope = true
+            guard !page.busyScope else { return }
             hapticTick += 1
-            Task {
-                defer { busyScope = false }
-                await page.press(plan, toast: toast)
-            }
+            Task.immediate { await page.press(plan, toast: toast) }
         case let .blocked(message):
             toast.show(message)
         case .nothing:

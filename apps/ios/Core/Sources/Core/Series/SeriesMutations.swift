@@ -1,12 +1,16 @@
 import Foundation
 
 /// Canonical plan for a user-initiated series action: either a blocked toast
-/// message (e.g. adding an already-started series to Watchlist) or the exact
-/// command, inverse undo command, and toast message to execute.
+/// message (e.g. adding an already-started series to Watchlist) or the press
+/// to run, as every other press runs (`MarkWriter.press`).
 public enum SeriesActionPlan: Sendable, Equatable {
     case blocked(message: String)
-    /// `message == nil` means a quiet toggle (no toast), matching web's Hero/Remote Favourites, Watchlist, and unlatch actions.
-    case run(command: SeriesMarkCommand, message: String?, undo: SeriesMarkCommand?)
+    /// A nil `message` is a quiet toggle (no toast), matching web's Hero/Remote Favourites, Watchlist, and unlatch actions.
+    case run(MarkPlan)
+
+    static func run(command: SeriesMarkCommand, message: String?, undo: SeriesMarkCommand?) -> SeriesActionPlan {
+        .run(MarkPlan(commands: [command], undo: undo.map { [$0] } ?? [], message: message))
+    }
 }
 
 /// High-level user intents shared by `SeriesScreen`, `RemoteKeys`,

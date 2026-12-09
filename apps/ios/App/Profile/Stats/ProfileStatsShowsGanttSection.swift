@@ -36,7 +36,11 @@ struct ProfileStatsShowsGanttSection: View {
     @State private var scrollPosition = ScrollPosition(edge: .leading)
     @State private var hasInitializedScroll = false
     @State private var scrollContentReady = false
-    @State private var syncingQuarterFromScroll = false
+    /// The quarter the scroll position picked: the switch follows the
+    /// scroller there, and its `onChange` must not scroll back to that
+    /// quarter's start. A flag set around the write can't do it, since
+    /// `onChange` runs after the update, when the flag is already down.
+    @State private var quarterFromScroll: Int?
     @State private var targetQuarter: Int? = nil
     @State private var prepared: TimelinePreparedData?
 
@@ -187,7 +191,11 @@ struct ProfileStatsShowsGanttSection: View {
         }
         .pickerStyle(.segmented)
         .onChange(of: selectedQuarter) { _, next in
-            guard !syncingQuarterFromScroll else { return }
+            // Cleared on every change: a mark two crossings left behind
+            // would swallow a later tap on that quarter.
+            let fromScroll = next == quarterFromScroll
+            quarterFromScroll = nil
+            if fromScroll { return }
             let targetX = CGFloat(min(startsPx[next], Double(maxScroll)))
             targetQuarter = next
             withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) {
@@ -480,9 +488,8 @@ struct ProfileStatsShowsGanttSection: View {
         )
         let startX = CGFloat(min(startsPx[opening], Double(maxScroll)))
         targetQuarter = opening
-        syncingQuarterFromScroll = true
+        // Unmarked: the switch's `onChange` glides the scroller there.
         selectedQuarter = opening
-        syncingQuarterFromScroll = false
         moveScroll(to: startX)
         scrollPosition.scrollTo(x: startX)
     }
@@ -500,11 +507,14 @@ struct ProfileStatsShowsGanttSection: View {
             startsPx: startsPx,
             maxScroll: maxScroll
         )
-        if selectedQuarter != nearest {
-            syncingQuarterFromScroll = true
-            selectedQuarter = nearest
-            syncingQuarterFromScroll = false
-        }
+        showQuarter(nearest)
+    }
+
+    /// Selects `quarter` on the switch for where the scroller already is.
+    private func showQuarter(_ quarter: Int) {
+        guard selectedQuarter != quarter else { return }
+        quarterFromScroll = quarter
+        selectedQuarter = quarter
     }
 }
 
@@ -545,9 +555,7 @@ private nonisolated struct TimelinePreparedData: Equatable, Sendable {
         )
         let ticks = StatsTimelineMath.monthStarts(year: year)
         self.monthTicks = ticks
-        self.startsPx = [0, 3, 6, 9].map { monthIndex in
-            monthIndex == 0 ? 0 : ticks[monthIndex].fraction * StatsTimelineMath.phoneTrackWidth
-        }
+        self.startsPx = StatsTimelineMath.quarterStartsPx(year: year)
         var spans: [Int: String] = [:]
         spans.reserveCapacity(shows.items.count)
         for row in shows.items {

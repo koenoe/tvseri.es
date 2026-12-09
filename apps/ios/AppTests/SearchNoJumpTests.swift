@@ -16,8 +16,21 @@ extension WindowSuites {
     @MainActor
     struct SearchNoJumpTests {
         enum Scenario: String, CaseIterable, Sendable {
-            case home, homeScrolled, youSignedOut
+            case home, homeScrolled, discover, youSignedIn, youSignedOut
+
+            var tab: AppTab {
+                switch self {
+                case .home, .homeScrolled: .home
+                case .discover: .discover
+                case .youSignedIn, .youSignedOut: .you
+                }
+            }
         }
+
+        /// The run's first keyboard stalls the main thread for about a second
+        /// as it loads; one unmeasured open takes that, so the first measured
+        /// case sees its keyboard rise like the rest.
+        private static var keyboardWarmed = false
 
         @Test(arguments: Scenario.allCases)
         func thePageBeneathHoldsStillAndTheCardRidesTheKeyboard(_ scenario: Scenario) async throws {
@@ -35,8 +48,7 @@ extension WindowSuites {
             let model = DemoServices.model(scenario == .youSignedOut ? .signedOut : .signedIn)
             await model.refresh()
             let search = SearchState(defaults: try #require(UserDefaults(suiteName: "nojump-\(UUID().uuidString)")))
-            let tab: AppTab = scenario == .youSignedOut ? .you : .home
-            let root = ShellView(initialTab: tab, search: search)
+            let root = ShellView(initialTab: scenario.tab, search: search)
                 .environment(model)
                 .windowLayout()
                 .tint(.white)
@@ -52,6 +64,19 @@ extension WindowSuites {
             }
             try await Task.sleep(for: .seconds(1.5))
 
+            if !Self.keyboardWarmed {
+                let warmWatch = CloseWatch(search)
+                search.open(focus: true)
+                warmWatch.arm()
+                try await Task.sleep(for: .seconds(2.5))
+                #expect(search.isOpen, "warm-up: Search closed itself while open:\n\(warmWatch.stacks.joined(separator: "\n--\n"))")
+                warmWatch.stop()
+                search.close()
+                window.endEditing(true)
+                try await Task.sleep(for: .seconds(1))
+                Self.keyboardWarmed = true
+            }
+
             let page = try #require(Self.selectedPage(in: window), "\(label): no tab page")
             if scenario == .homeScrolled {
                 let scroll = try #require(PageMotionProbe.largestScroll(in: page), "\(label): no page scroll view")
@@ -66,14 +91,19 @@ extension WindowSuites {
                 search.open(focus: true)
             }
             let closer = CloseWatch(search)
+            closer.arm()
             try await Task.sleep(for: .seconds(1.2))
             opening.stop()
 
             let keyboard = try #require(opening.frames.last?.keyboard)
             #expect(keyboard > 120, "\(label): the keyboard never rose, so nothing was measured")
-            let card = try await Self.settledCard(in: window, label: label)
-            #expect(closer.stack == nil, "\(label): Search closed itself while open: \(closer.stack ?? "")")
+            // 1.2 s at 60 Hz is 72 frames; far fewer means the main thread
+            // stalled and the probe missed the keyboard's rise.
+            #expect(opening.frames.count >= 40, "\(label): only \(opening.frames.count) frames probed while opening")
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(search.isOpen, "\(label): Search closed itself while open:\n\(closer.stacks.joined(separator: "\n--\n"))")
             closer.stop()
+            let card = try await Self.settledCard(in: window, label: label)
             let foot = pose.size.height - keyboard - Spacing.s8
             if abs(card.maxY - foot) > 2 {
                 Self.write(SnapshotWindow.draw(window).pngData() ?? Data(), name: "\(label)-card.png")
@@ -108,19 +138,21 @@ extension WindowSuites {
         }
 
         /// Whoever shuts Search while the test holds it open: the call stack
-        /// of the first close, caught as `isOpen` changes.
+        /// of every write to `isOpen` after `arm()`, re-armed after each.
         nonisolated final class CloseWatch: @unchecked Sendable {
-            private(set) var stack: String?
+            private(set) var stacks: [String] = []
             private var watching = true
+            nonisolated(unsafe) private let search: SearchState
 
-            @MainActor init(_ search: SearchState) { watch(search) }
+            @MainActor init(_ search: SearchState) { self.search = search }
 
             func stop() { watching = false }
 
-            @MainActor private func watch(_ search: SearchState) {
+            @MainActor func arm() {
                 withObservationTracking { _ = search.isOpen } onChange: { [weak self] in
-                    guard let self, self.watching, self.stack == nil else { return }
-                    self.stack = Thread.callStackSymbols.filter { $0.contains("tvseries") }.prefix(12).joined(separator: "\n")
+                    guard let self, self.watching else { return }
+                    self.stacks.append(Thread.callStackSymbols.filter { $0.contains("tvseries") }.prefix(14).joined(separator: "\n"))
+                    Task { @MainActor in self.arm() }
                 }
             }
         }

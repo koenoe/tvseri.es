@@ -9,8 +9,13 @@ final class SearchOverlayTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// Three paths, each reported on its own: ⌘K / ⌘F closing Search with
+    /// its field focused, Escape closing it (the Close circle's
+    /// `.cancelAction`), and ⌘K / ⌘F opening it from Home with nothing
+    /// focused. If Escape fails too, the keys never reached the app.
     @MainActor
     func testCommandKAndCommandFOpenAndCloseSearch() {
+        continueAfterFailure = true
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = ["-TVSDemo", "signedOut"]
@@ -19,10 +24,23 @@ final class SearchOverlayTests: XCTestCase {
         let field = app.textFields["Search series and people"]
 
         for key in ["k", "f"] {
+            _ = openSearch(in: app)
             app.typeKey(key, modifierFlags: .command)
-            XCTAssertTrue(field.waitForExistence(timeout: 5), "⌘\(key.uppercased()) didn't open Search")
+            XCTAssertTrue(field.waitForNonExistence(timeout: 5), "⌘\(key.uppercased()) didn't close focused Search")
+        }
+
+        _ = openSearch(in: app)
+        app.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5), "Escape didn't close Search")
+
+        for key in ["k", "f"] {
+            if field.exists { app.typeKey(XCUIKeyboardKey.escape, modifierFlags: []) }
             app.typeKey(key, modifierFlags: .command)
-            XCTAssertTrue(field.waitForNonExistence(timeout: 5), "⌘\(key.uppercased()) didn't close Search")
+            XCTAssertTrue(field.waitForExistence(timeout: 5), "⌘\(key.uppercased()) didn't open Search from Home")
+            if field.exists {
+                app.typeKey(key, modifierFlags: .command)
+                XCTAssertTrue(field.waitForNonExistence(timeout: 5), "⌘\(key.uppercased()) didn't close the Search it opened")
+            }
         }
     }
 

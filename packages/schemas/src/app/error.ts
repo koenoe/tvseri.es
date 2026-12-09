@@ -15,7 +15,9 @@ import * as v from 'valibot';
  * - 502 `Saved`: the write saved, then its answer's read failed: read the
  *   series again, don't take the write back;
  * - 400 `UsernameMismatch`: Delete account's typed username isn't the
- *   member's ("That isn't your username"), nothing was deleted.
+ *   member's ("That isn't your username"), nothing was deleted;
+ * - 409 `UsernameTaken`: a profile save's new username is someone else's,
+ *   nothing was saved.
  */
 export const AppErrorSchema = v.strictObject({
   error: v.picklist([
@@ -28,6 +30,7 @@ export const AppErrorSchema = v.strictObject({
     'Unavailable',
     'UpgradeRequired',
     'UsernameMismatch',
+    'UsernameTaken',
   ]),
 });
 

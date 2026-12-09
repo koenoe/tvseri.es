@@ -28,6 +28,9 @@ import {
   AppSeriesMarkResultSchema,
   AppSeriesMeSchema,
   AppSeriesSchema,
+  AppSettingsCountsSchema,
+  AppSettingsServicesSchema,
+  AppUsernameCheckSchema,
 } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 import { expect } from 'vitest';
@@ -65,6 +68,9 @@ export const APP_CONTRACT = {
   'series-history': AppSeriesHistorySchema,
   'series-marks': AppSeriesMarkResultSchema,
   'series-me': AppSeriesMeSchema,
+  'settings-counts': AppSettingsCountsSchema,
+  'settings-services': AppSettingsServicesSchema,
+  'username-check': AppUsernameCheckSchema,
 } as const;
 
 type AppEndpoint = keyof typeof APP_CONTRACT;

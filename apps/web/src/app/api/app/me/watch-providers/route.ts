@@ -1,17 +1,30 @@
 import {
   AppProfileWatchProvidersInputSchema,
   type AppProfileWatchProvidersResult,
+  type AppSettingsServices,
   type WatchProvider,
   type WatchProviderInput,
 } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 
 import { setServicesFor } from '@/lib/account/services';
-import { apiFetch } from '@/lib/api/client';
-import { regionFromParam } from '@/lib/geo';
+import { ApiError, apiFetch } from '@/lib/api/client';
+import { resolveRegionFromHeaders } from '@/lib/geo';
 
 import { appError, appRoute } from '../../_lib/appRoute';
 import { formatWatchesOn } from '../../_lib/profile/profileUser';
+import { servicesAnswer, toService } from '../../_lib/settings/servicesAnswer';
+
+/** Settings' Streaming services: the region, the member's and the region's services */
+export const GET = appRoute(
+  async (viewer, req): Promise<AppSettingsServices> => {
+    const user = await viewer.user();
+    if (!user) {
+      throw new ApiError(404, 'UserNotFound');
+    }
+    return servicesAnswer(user, req.headers);
+  },
+);
 
 /**
  * `PUT /api/app/me/watch-providers`: save selected streaming services for the
@@ -34,8 +47,8 @@ export const PUT = appRoute(
     }
 
     const user = await viewer.user();
-    const region =
-      user?.country || regionFromParam(req.nextUrl.searchParams.get('region'));
+    // The region the read listed the services for (`servicesAnswer`)
+    const region = resolveRegionFromHeaders(user, req.headers);
     const regionProviders = await apiFetch<ReadonlyArray<WatchProvider>>(
       '/discover/watch-providers',
       { query: { region } },
@@ -66,6 +79,9 @@ export const PUT = appRoute(
     if (!saved.ok) {
       return appError('Failed', 502);
     }
-    return formatWatchesOn(saved.data);
+    return {
+      ...formatWatchesOn(saved.data),
+      services: saved.data.map(toService),
+    };
   },
 );

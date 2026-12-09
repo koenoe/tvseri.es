@@ -19,6 +19,7 @@ export * from './app/season';
 export * from './app/series';
 export * from './app/seriesHistory';
 export * from './app/seriesMe';
+export * from './app/settings';
 export * from './binge';
 export * from './cache';
 export * from './calendar';

@@ -196,6 +196,26 @@ enum Glyph: CaseIterable {
     case users13
     /// `users.svg` at 16 pt
     case users16
+    /// `database.svg` at 18 pt
+    case database18
+    /// `download-line.svg` at 18 pt
+    case downloadLine18
+    /// `info.svg` at 18 pt
+    case info18
+    /// `plug.svg` at 18 pt
+    case plug18
+    /// `share.svg` at 18 pt
+    case share18
+    /// `shield.svg` at 18 pt
+    case shield18
+    /// `user-round.svg` at 18 pt
+    case userRound18
+    /// `log-out.svg` at 16 pt
+    case logOut16
+    /// `external.svg` at 16 pt
+    case external16
+    /// `trash.svg` at 16 pt
+    case trash16
 
     /// The image for the reader's legibility weight.
     func image(bold: Bool) -> ImageResource {
@@ -303,6 +323,16 @@ enum Glyph: CaseIterable {
         case .undo13: "glyph.undo.13"
         case .users13: "glyph.users.13"
         case .users16: "glyph.users.16"
+        case .database18: "glyph.database.18"
+        case .downloadLine18: "glyph.download-line.18"
+        case .info18: "glyph.info.18"
+        case .plug18: "glyph.plug.18"
+        case .share18: "glyph.share.18"
+        case .shield18: "glyph.shield.18"
+        case .userRound18: "glyph.user-round.18"
+        case .logOut16: "glyph.log-out.16"
+        case .external16: "glyph.external.16"
+        case .trash16: "glyph.trash.16"
         }
     }
 }

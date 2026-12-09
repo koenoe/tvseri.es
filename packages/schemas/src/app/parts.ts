@@ -134,6 +134,8 @@ export const AppEpisodeTileSchema = v.strictObject({
   record: v.nullable(AppRecordSchema),
   /** "28m", '' when unknown */
   runtime: v.string(),
+  /** The minutes `runtime` words, 0 when unknown: what a total adds up */
+  runtimeMinutes: v.number(),
   seasonNumber: v.number(),
   /** TMDB's still URL, '' without one */
   still: v.string(),

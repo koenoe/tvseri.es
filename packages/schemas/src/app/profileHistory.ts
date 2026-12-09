@@ -7,6 +7,8 @@ const AppHistoryEpisodeSchema = v.strictObject({
   code: v.string(),
   episode: v.number(),
   key: v.string(),
+  /** The minutes `runtimeText` words, 0 when unknown */
+  runtimeMinutes: v.number(),
   runtimeText: v.string(),
   season: v.number(),
   source: v.nullable(AppRecordSourceSchema),
@@ -24,6 +26,8 @@ const AppHistoryRowSchema = v.strictObject({
   onWatchlist: v.boolean(),
   poster: v.string(),
   range: v.string(),
+  /** The row's minutes, its episodes' added up; 0 when unknown */
+  runtimeMinutes: v.number(),
   runtimeText: v.string(),
   season: v.number(),
   seriesId: v.number(),

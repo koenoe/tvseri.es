@@ -94,6 +94,7 @@
                 "source": null
               },
               "runtime": "30m",
+              "runtimeMinutes": 30,
               "seasonNumber": 2,
               "still": "https://assets.test/img/ep_s2e1.jpg",
               "title": "Beef"
@@ -118,6 +119,7 @@
                 "source": null
               },
               "runtime": "31m",
+              "runtimeMinutes": 31,
               "seasonNumber": 2,
               "still": "https://assets.test/img/ep_s2e2.jpg",
               "title": "Pasta"
@@ -143,6 +145,7 @@
                 "source": null
               },
               "runtime": "27m",
+              "runtimeMinutes": 27,
               "seasonNumber": 2,
               "still": "https://assets.test/img/ep_s2e3.jpg",
               "title": "Sundae"
@@ -167,6 +170,7 @@
                 "source": null
               },
               "runtime": "30m",
+              "runtimeMinutes": 30,
               "seasonNumber": 2,
               "still": "https://assets.test/img/ep_s2e4.jpg",
               "title": "Honeydew"
@@ -191,6 +195,7 @@
             "source": null
           },
           "runtime": "34m",
+          "runtimeMinutes": 34,
           "seasonNumber": 2,
           "still": "https://assets.test/img/ep_s2e5.jpg",
           "title": "Pop"
@@ -229,6 +234,7 @@
                 }
               },
               "runtime": "1h 7m",
+              "runtimeMinutes": 67,
               "seasonNumber": 2,
               "still": "https://assets.test/img/ep_s2e6.jpg",
               "title": "Fishes"
@@ -258,6 +264,7 @@
                 }
               },
               "runtime": "36m",
+              "runtimeMinutes": 36,
               "seasonNumber": 2,
               "still": "https://assets.test/img/ep_s2e7.jpg",
               "title": "Forks"
@@ -287,6 +294,7 @@
                 }
               },
               "runtime": "33m",
+              "runtimeMinutes": 33,
               "seasonNumber": 2,
               "still": "https://assets.test/img/ep_s2e8.jpg",
               "title": "Bolognese"
@@ -316,6 +324,7 @@
                 }
               },
               "runtime": "40m",
+              "runtimeMinutes": 40,
               "seasonNumber": 2,
               "still": "https://assets.test/img/ep_s2e9.jpg",
               "title": "Omelette"
@@ -345,6 +354,7 @@
                 }
               },
               "runtime": "41m",
+              "runtimeMinutes": 41,
               "seasonNumber": 2,
               "still": "https://assets.test/img/ep_s2e10.jpg",
               "title": "The Bear"

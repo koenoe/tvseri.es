@@ -237,6 +237,7 @@ export async function answerProfileHistory(
             code: ep.code,
             episode: ep.episode,
             key: ep.key,
+            runtimeMinutes: Math.max(0, ep.runtime),
             runtimeText:
               ep.runtime > 0 ? (formatRuntime(ep.runtime) ?? '') : '',
             season: ep.season,
@@ -249,6 +250,7 @@ export async function answerProfileHistory(
           onWatchlist: viewerLibrary?.watchlist.includes(row.seriesId) ?? false,
           poster: row.poster ?? '',
           range: row.range,
+          runtimeMinutes: Math.max(0, row.runtime),
           runtimeText:
             row.runtime > 0 ? (formatRuntime(row.runtime) ?? '') : '',
           season: row.season,

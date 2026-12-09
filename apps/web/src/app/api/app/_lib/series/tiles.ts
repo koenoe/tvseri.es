@@ -76,6 +76,7 @@ export const toTile = ({ episode, mark, record }: MarkedEpisode) => ({
   mark,
   record: appRecordOf(mark, record),
   runtime: runtimeWords(episode.runtime),
+  runtimeMinutes: Math.max(0, episode.runtime),
   seasonNumber: episode.seasonNumber,
   still: episode.stillImage ?? '',
   title: episode.title,

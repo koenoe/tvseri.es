@@ -48,6 +48,26 @@ describe('GET /api/app/u/[username]/history', () => {
     expect(sourceOf('The Rings of Power')).toBe('plex');
   });
 
+  it('gives each row and line its minutes beside the words, for a day’s total', async () => {
+    const body = await (
+      await GET(appRequest('/u/alex/history'), paramsOf({ username: 'alex' }))
+    ).json();
+    const rows = body.months.flatMap((month: { days: { rows: unknown[] }[] }) =>
+      month.days.flatMap((day) => day.rows),
+    ) as ReadonlyArray<{
+      episodes: ReadonlyArray<{ runtimeMinutes: number; runtimeText: string }>;
+      runtimeMinutes: number;
+      runtimeText: string;
+    }>;
+    // Black Doves, three episodes of 50 minutes on one day
+    const row = rows.find((each) => each.episodes.length > 1);
+    expect(row).toMatchObject({ runtimeMinutes: 150, runtimeText: '2h 30m' });
+    expect(row?.episodes[0]).toMatchObject({
+      runtimeMinutes: 50,
+      runtimeText: '50m',
+    });
+  });
+
   it('returns a visitor history with New to you markers', async () => {
     const res = await GET(
       appRequest('/u/juno/history'),

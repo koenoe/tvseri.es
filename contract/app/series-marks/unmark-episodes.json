@@ -109,6 +109,7 @@
           "mark": "next",
           "record": null,
           "runtime": "1h 7m",
+          "runtimeMinutes": 67,
           "seasonNumber": 2,
           "still": "https://assets.test/img/ep_s2e6.jpg",
           "title": "Fishes"
@@ -199,6 +200,7 @@
                     "text": "Watched {when}"
                   },
                   "runtime": "30m",
+                  "runtimeMinutes": 30,
                   "seasonNumber": 2,
                   "still": "https://assets.test/img/ep_s2e1.jpg",
                   "title": "Beef"
@@ -223,6 +225,7 @@
                     "text": "Watched {when}"
                   },
                   "runtime": "31m",
+                  "runtimeMinutes": 31,
                   "seasonNumber": 2,
                   "still": "https://assets.test/img/ep_s2e2.jpg",
                   "title": "Pasta"
@@ -248,6 +251,7 @@
                     "text": "Watched · don’t remember when"
                   },
                   "runtime": "27m",
+                  "runtimeMinutes": 27,
                   "seasonNumber": 2,
                   "still": "https://assets.test/img/ep_s2e3.jpg",
                   "title": "Sundae"
@@ -272,6 +276,7 @@
                     "text": "Watched {when}"
                   },
                   "runtime": "30m",
+                  "runtimeMinutes": 30,
                   "seasonNumber": 2,
                   "still": "https://assets.test/img/ep_s2e4.jpg",
                   "title": "Honeydew"
@@ -296,6 +301,7 @@
                 "text": "Skipped"
               },
               "runtime": "34m",
+              "runtimeMinutes": 34,
               "seasonNumber": 2,
               "still": "https://assets.test/img/ep_s2e5.jpg",
               "title": "Pop"
@@ -333,6 +339,7 @@
                     "text": "Watched {when}"
                   },
                   "runtime": "36m",
+                  "runtimeMinutes": 36,
                   "seasonNumber": 2,
                   "still": "https://assets.test/img/ep_s2e7.jpg",
                   "title": "Forks"
@@ -362,6 +369,7 @@
                     "text": "Watched {when}"
                   },
                   "runtime": "33m",
+                  "runtimeMinutes": 33,
                   "seasonNumber": 2,
                   "still": "https://assets.test/img/ep_s2e8.jpg",
                   "title": "Bolognese"
@@ -391,6 +399,7 @@
                     "text": "Watched {when}"
                   },
                   "runtime": "40m",
+                  "runtimeMinutes": 40,
                   "seasonNumber": 2,
                   "still": "https://assets.test/img/ep_s2e9.jpg",
                   "title": "Omelette"
@@ -420,6 +429,7 @@
                     "text": "Watched {when}"
                   },
                   "runtime": "41m",
+                  "runtimeMinutes": 41,
                   "seasonNumber": 2,
                   "still": "https://assets.test/img/ep_s2e10.jpg",
                   "title": "The Bear"
@@ -513,6 +523,7 @@
           "mark": "open",
           "record": null,
           "runtime": "35m",
+          "runtimeMinutes": 35,
           "seasonNumber": 3,
           "still": "https://assets.test/img/ep_s2e5.jpg",
           "title": "Children"
@@ -526,6 +537,7 @@
           "mark": "open",
           "record": null,
           "runtime": "34m",
+          "runtimeMinutes": 34,
           "seasonNumber": 3,
           "still": "https://assets.test/img/ep_s2e6.jpg",
           "title": "Napkins"
@@ -539,6 +551,7 @@
           "mark": "open",
           "record": null,
           "runtime": "29m",
+          "runtimeMinutes": 29,
           "seasonNumber": 3,
           "still": "https://assets.test/img/ep_s2e7.jpg",
           "title": "Legacy"
@@ -552,6 +565,7 @@
           "mark": "open",
           "record": null,
           "runtime": "40m",
+          "runtimeMinutes": 40,
           "seasonNumber": 3,
           "still": "https://assets.test/img/ep_s2e8.jpg",
           "title": "Ice Chips"
@@ -565,6 +579,7 @@
           "mark": "open",
           "record": null,
           "runtime": "44m",
+          "runtimeMinutes": 44,
           "seasonNumber": 3,
           "still": "https://assets.test/img/ep_s2e9.jpg",
           "title": "Apologies"
@@ -578,6 +593,7 @@
           "mark": "open",
           "record": null,
           "runtime": "44m",
+          "runtimeMinutes": 44,
           "seasonNumber": 3,
           "still": "https://assets.test/img/ep_s2e10.jpg",
           "title": "Forever"
@@ -616,6 +632,7 @@
                     "text": "Watched {when}"
                   },
                   "runtime": "37m",
+                  "runtimeMinutes": 37,
                   "seasonNumber": 3,
                   "still": "https://assets.test/img/ep_s2e1.jpg",
                   "title": "Tomorrow"
@@ -645,6 +662,7 @@
                     "text": "Watched {when}"
                   },
                   "runtime": "28m",
+                  "runtimeMinutes": 28,
                   "seasonNumber": 3,
                   "still": "https://assets.test/img/ep_s2e2.jpg",
                   "title": "Next"
@@ -675,6 +693,7 @@
                     "text": "Watched · don’t remember when"
                   },
                   "runtime": "30m",
+                  "runtimeMinutes": 30,
                   "seasonNumber": 3,
                   "still": "https://assets.test/img/ep_s2e3.jpg",
                   "title": "Doors"
@@ -704,6 +723,7 @@
                     "text": "Watched {when}"
                   },
                   "runtime": "34m",
+                  "runtimeMinutes": 34,
                   "seasonNumber": 3,
                   "still": "https://assets.test/img/ep_s2e4.jpg",
                   "title": "Violet"

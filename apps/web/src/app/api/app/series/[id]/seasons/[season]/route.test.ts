@@ -32,7 +32,13 @@ beforeEach(async () => {
   authClient.verify.mockImplementation(verifyStubToken);
 });
 
-type Tile = Readonly<{ description: string; mark: string; record: unknown }>;
+type Tile = Readonly<{
+  description: string;
+  mark: string;
+  record: unknown;
+  runtime: string;
+  runtimeMinutes: number;
+}>;
 
 describe('GET /api/app/series/:id/seasons/:season', () => {
   it('answers for everyone as the page’s shell does: no marks, no records, the season’s own facts', async () => {
@@ -55,6 +61,16 @@ describe('GET /api/app/series/:id/seasons/:season', () => {
       true,
     );
     expect(tiles.some((tile) => tile.description !== '')).toBe(true);
+    // the minutes beside the words, for a total the app adds up
+    expect(
+      body.open
+        .slice(0, 3)
+        .map(({ runtime, runtimeMinutes }: Tile) => [runtime, runtimeMinutes]),
+    ).toEqual([
+      ['30m', 30],
+      ['31m', 31],
+      ['27m', 27],
+    ]);
     expect(
       body.line.every(({ mark }: Tile) => mark === 'open' || mark === 'next'),
     ).toBe(true);

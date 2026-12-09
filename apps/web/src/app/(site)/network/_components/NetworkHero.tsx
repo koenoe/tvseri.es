@@ -11,6 +11,7 @@ import MetaRow from '@/components/ui/meta/MetaRow';
 import { GHOST_FILL, GHOST_LOOK } from '@/components/ui/row/RowGhosts';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
+import { LANDING_CRUMB } from '@/lib/discover/landingCopy';
 import type { NetworkLook } from '@/lib/discover/network/look';
 import { sinceLine } from '@/lib/discover/network/sinceLine';
 
@@ -39,7 +40,7 @@ const TITLE_ID = 'network-title';
 const BAR = cn('block rounded-8', GHOST_FILL);
 const FAILED_BAR = cn('block rounded-8', GHOST_LOOK.failed);
 
-export const networkCrumb = <LandingCrumb href="/network" label="Networks" />;
+export const networkCrumb = <LandingCrumb {...LANDING_CRUMB.network} />;
 
 const LOGO_BAR = `${BAR} h-12 w-40 md:h-18 md:w-56`;
 const logoGhost = <span aria-hidden className={LOGO_BAR} />;

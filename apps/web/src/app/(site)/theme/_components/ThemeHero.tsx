@@ -10,7 +10,8 @@ import {
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import { isUnavailable } from '@/lib/cache/unavailable';
-import { mostlyLine } from '@/lib/discover/theme/themeCopy';
+import { LANDING_CRUMB } from '@/lib/discover/landingCopy';
+import { mostlyLine, THEME_COPY } from '@/lib/discover/theme/themeCopy';
 import { loadSeriesStates } from '@/lib/marking/server/seriesStates';
 import landingPath from '@/lib/routing/landingPath';
 
@@ -48,7 +49,7 @@ export default async function ThemeHero({
   );
   return (
     <LandingHero aside={aside} labelledBy={TITLE_ID}>
-      <LandingCrumb label="Themes" />
+      <LandingCrumb {...LANDING_CRUMB.theme} />
       <LandingTitle id={TITLE_ID} name={theme.title}>
         {theme.title}
       </LandingTitle>
@@ -75,7 +76,7 @@ async function ThemeHeroDetails({ slug }: Readonly<{ slug: string }>) {
   return (
     <>
       <MetaRow className="mt-2">
-        <MetaItem icon={tagGlyph}>Theme</MetaItem>
+        <MetaItem icon={tagGlyph}>{THEME_COPY.kind}</MetaItem>
         <MetaItem icon={seasonGlyph}>{formatShows(facts.count)}</MetaItem>
         {mostly ? (
           <MetaItem
@@ -87,7 +88,7 @@ async function ThemeHeroDetails({ slug }: Readonly<{ slug: string }>) {
           </MetaItem>
         ) : null}
       </MetaRow>
-      <LandingChips chips={chips} heading="Often tagged with" />
+      <LandingChips chips={chips} heading={THEME_COPY.chipsHeading} />
     </>
   );
 }
@@ -95,7 +96,9 @@ async function ThemeHeroDetails({ slug }: Readonly<{ slug: string }>) {
 async function ThemeSpotlight({ slug }: Readonly<{ slug: string }>) {
   const spotlight = await getThemeSpotlight(slug);
   if (isUnavailable(spotlight)) {
-    return <SpotlightSkeleton look="failed" title="Start here" />;
+    return (
+      <SpotlightSkeleton look="failed" title={THEME_COPY.spotlightKicker} />
+    );
   }
   // a theme with no rated show leaves the hero title-led
   if (!spotlight) {
@@ -117,7 +120,7 @@ async function ThemeSpotlight({ slug }: Readonly<{ slug: string }>) {
   const states = loadSeriesStates([spotlight.show.id]);
   return (
     <Spotlight
-      kicker="Start here"
+      kicker={THEME_COPY.spotlightKicker}
       meta={meta}
       reason={spotlight.reason}
       seasons={seasons}

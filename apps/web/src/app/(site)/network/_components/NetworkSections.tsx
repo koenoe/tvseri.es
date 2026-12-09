@@ -5,6 +5,7 @@ import RowError from '@/components/ui/row/RowError';
 import RowSkeleton from '@/components/ui/row/RowSkeleton';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { bestOf } from '@/lib/discover/network/bestOf';
+import { networkTitles } from '@/lib/discover/network/networkCopy';
 import { originalsLine } from '@/lib/discover/network/originals';
 
 import { getLandingFacts } from '../../_discover/data/facts';
@@ -22,21 +23,15 @@ import type { NetworkEntry } from './NetworkHero';
 /** Rows below the tile (`networkRowLoaders` index 0 is the tile's show) */
 const ROW = { best: 1, originals: 3, running: 2 } as const;
 
-const titles = (name: string) => ({
-  best: `The best of ${name}`,
-  originals: `${name} originals`,
-  running: 'Still running',
-});
-
 /**
  * The rows' place until the facts say which switch and which rows there
  * are. Without the name (the page's shell, before the slug is known) the
  * titles that carry it are bars.
  */
 function NetworkRowsSkeleton({ name }: Readonly<{ name?: string }>) {
-  const title = name ? titles(name) : undefined;
+  const title = name ? networkTitles(name) : undefined;
   const bestTitle = title?.best ?? 'The best';
-  const runningTitle = titles('').running;
+  const runningTitle = networkTitles('').running;
   const originalsTitle = title?.originals ?? 'Originals';
   const nameGhost = !title;
   return (
@@ -75,7 +70,7 @@ export function NetworkSectionsSkeleton() {
 }
 
 function NetworkRowsUnavailable({ name }: Readonly<{ name: string }>) {
-  const title = titles(name);
+  const title = networkTitles(name);
   return (
     <>
       <RowError id="network-best" state="unavailable" title={title.best} />
@@ -108,7 +103,7 @@ async function NetworkRows({ network }: Readonly<{ network: NetworkEntry }>) {
   const best = bestOf(facts.bestBy);
   const loaders = networkRowLoaders(network.id, facts, best);
   const originals = originalsLine(facts.originals, facts.count, network.name);
-  const title = titles(network.name);
+  const title = networkTitles(network.name);
   const tabs = best.kind === 'tabs' ? best.tabs : undefined;
   const switchLabel = best.kind === 'tabs' ? best.label : undefined;
   const hasSwitch = best.kind === 'tabs';
@@ -155,7 +150,7 @@ async function NetworkRows({ network }: Readonly<{ network: NetworkEntry }>) {
 export default function NetworkSections({
   network,
 }: Readonly<{ network: NetworkEntry }>) {
-  const endTitle = `That’s ${network.name}`;
+  const endTitle = networkTitles(network.name).end;
   return (
     <div className="md:pt-14">
       <LandingSections start="loose">

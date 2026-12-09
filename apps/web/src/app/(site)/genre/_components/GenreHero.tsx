@@ -7,6 +7,7 @@ import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { genreFacts, oftenWith } from '@/lib/discover/genre/genreHero';
+import { LANDING_CRUMB } from '@/lib/discover/landingCopy';
 import landingPath from '@/lib/routing/landingPath';
 
 import { getLandingFacts } from '../../_discover/data/facts';
@@ -43,7 +44,7 @@ export default async function GenreHero({
   const line = <LandingLine>{genreLine(slug)}</LandingLine>;
   return (
     <LandingHero glow={glow} labelledBy={TITLE_ID}>
-      <LandingCrumb label="Genres" />
+      <LandingCrumb {...LANDING_CRUMB.genre} />
       <LandingTitle id={TITLE_ID} name={genre.name}>
         {genre.name}
       </LandingTitle>

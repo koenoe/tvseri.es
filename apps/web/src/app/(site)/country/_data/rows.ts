@@ -21,7 +21,8 @@ import {
   discoverTabsSource,
   whereToStartSource,
 } from '../../_discover/data/rowSources';
-import { type RowLoader, toRowShow } from '../../_discover/landing';
+import type { RowLoader } from '../../_discover/landing/planRow';
+import { toRowShow } from '../../_discover/landing/types';
 
 /** "Best from": rated by TMDB voters, 50 votes or more */
 const BEST_VOTES = 50;

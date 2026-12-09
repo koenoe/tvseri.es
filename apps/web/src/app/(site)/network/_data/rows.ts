@@ -12,7 +12,8 @@ import {
   discoverTabsSource,
 } from '../../_discover/data/rowSources';
 import { toTileShow } from '../../_discover/data/tileShow';
-import { type RowLoader, toRowShow } from '../../_discover/landing';
+import type { RowLoader } from '../../_discover/landing/planRow';
+import { toRowShow } from '../../_discover/landing/types';
 import { getNetworkSpotlight } from './spotlight';
 
 /** "The best of": rated by TMDB voters, with enough votes to mean something */

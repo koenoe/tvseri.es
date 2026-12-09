@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-
+import { LANDING_CRUMB } from '@/lib/discover/landingCopy';
 import {
   LandingCrumb,
   LandingHeroSkeleton,
@@ -14,7 +14,7 @@ import { genreForSlug } from './genreSlug';
 type Props = Readonly<{ params: Promise<{ slug: string }> }>;
 
 /** "Discover › Genres": static, so it is in the cached shell */
-const CRUMB = <LandingCrumb label="Genres" />;
+const CRUMB = <LandingCrumb {...LANDING_CRUMB.genre} />;
 
 /** The page before the slug is known */
 export function GenreLandingShell() {

@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-
+import { LANDING_CRUMB } from '@/lib/discover/landingCopy';
 import {
   LandingCrumb,
   LandingHeroSkeleton,
@@ -14,7 +14,7 @@ import { themeForSlug } from './themeSlug';
 type Props = Readonly<{ params: Promise<{ slug: string }> }>;
 
 /** "Discover › Themes": static, so it is in the cached shell */
-const CRUMB = <LandingCrumb label="Themes" />;
+const CRUMB = <LandingCrumb {...LANDING_CRUMB.theme} />;
 
 const heroSkeleton = (
   <LandingHeroSkeleton aside chipsHeading crumb={CRUMB} line={false} />

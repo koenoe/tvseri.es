@@ -342,26 +342,19 @@ struct RemoteKeys: View {
         switch action.plan() {
         case let .blocked(message):
             toast?.show(message)
-        case let .run(command, message, undo):
+        case let .run(plan):
             guard pendingAction == nil else { return }
             pendingAction = kind
             Task {
                 defer { pendingAction = nil }
-                do {
-                    _ = try await page.apply(command)
-                    if isSuccessHaptic {
-                        successTick += 1
-                    } else {
-                        selectionTick += 1
-                    }
-                    if closeOnSuccess {
-                        onClose?()
-                    }
-                    if let message {
-                        page.showUndoable(message, undo: undo.map { [$0] } ?? [], toast: toast)
-                    }
-                } catch {
-                    toast?.show(MarkingCopy.errorMessage, isError: true)
+                guard await page.press(plan, toast: toast) else { return }
+                if isSuccessHaptic {
+                    successTick += 1
+                } else {
+                    selectionTick += 1
+                }
+                if closeOnSuccess {
+                    onClose?()
                 }
             }
         }

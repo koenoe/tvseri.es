@@ -73,7 +73,6 @@ struct UpToPanelBody: View {
     let onClose: () -> Void
 
     @Environment(\.pose) private var pose
-    @State private var history: SeriesHistory?
     @State private var selectedSeason: Int = 1
     @State private var selectedTarget: Episode.Ref?
     @State private var whenKind: UpToWhen = .unknown
@@ -85,8 +84,9 @@ struct UpToPanelBody: View {
 
     var body: some View {
         let ground = Color(ink: series.art.backdropColor).mix(with: .black, by: 0.25, in: .device)
-        // Read `page.history` synchronously so cached opens never flash a 1-frame loading state.
-        let activeHistory = history ?? page.history
+        // The page's history, drawn synchronously so cached opens never flash a
+        // loading state, and kept by every write while the sheet is open.
+        let activeHistory = page.history
 
         Group {
             if let activeHistory {
@@ -396,7 +396,7 @@ struct UpToPanelBody: View {
         }
     }
 
-    /// Saves from the history the form drew (`history ?? page.history`), so
+    /// Saves from the history the form drew (`page.history`), so
     /// the plan and its Undo are what the member saw.
     private func save(plan: UpToPlan, from history: SeriesHistory) async {
         guard let press = history.upToPress(target: plan.target, when: whenKind.markWhen) else { return }
@@ -411,7 +411,6 @@ struct UpToPanelBody: View {
         failed = false
         do {
             let loaded = try await page.loadHistory()
-            history = loaded
             let seasons = loaded.regularSeasons
             if initialTarget == nil {
                 if let next = page.me?.nextUp?.seasonNumber,
@@ -422,7 +421,7 @@ struct UpToPanelBody: View {
                 }
             }
         } catch {
-            failed = history == nil
+            failed = page.history == nil
         }
     }
 }

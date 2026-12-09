@@ -12,6 +12,8 @@ struct SeriesHero: View {
     let series: Series
     var me: SeriesMe? = nil
     var meFailed = false
+    /// A whole-series press is writing: the eye waits for it.
+    var wholeSeriesBusy = false
     let firstScreen: CGFloat
     @Binding var synopsisColumn: SynopsisColumn?
     var loading = false
@@ -40,6 +42,7 @@ struct SeriesHero: View {
                 series: series,
                 me: me,
                 meFailed: meFailed,
+                wholeSeriesBusy: wholeSeriesBusy,
                 loading: loading,
                 promptHint: promptHint,
                 synopsisColumn: $synopsisColumn,
@@ -105,6 +108,7 @@ private struct HeroBlock: View {
     let series: Series
     let me: SeriesMe?
     let meFailed: Bool
+    let wholeSeriesBusy: Bool
     let loading: Bool
     let promptHint: PromptHint
     @Binding var synopsisColumn: SynopsisColumn?
@@ -329,6 +333,7 @@ private struct HeroBlock: View {
                 loading: model.phase == .signedIn && me == nil && !meFailed,
                 pulseLoading: !loading && model.phase == .signedIn && me == nil && !meFailed,
                 locked: model.phase == .signedIn && meFailed && me == nil,
+                wholeSeriesBusy: wholeSeriesBusy,
                 onToggleWholeSeries: onToggleWholeSeries,
                 onToggleFavourite: onToggleFavourite,
                 onToggleWatchlist: onToggleWatchlist,

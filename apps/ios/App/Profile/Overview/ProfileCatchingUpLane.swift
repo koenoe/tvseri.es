@@ -231,32 +231,18 @@ struct ProfileCatchingUpLane: View {
     private func markThroughChip(_ item: ProfileOverview.CatchingUpItem, throughIndex: Int) {
         guard !busyIDs.contains(item.seriesId), throughIndex < item.chips.count else { return }
         let prior = marks.marked(item.seriesId)
-        let slice = Array(item.chips.prefix(throughIndex + 1))
-        let refs = slice.map { item.ref(of: $0) }
-        let episodeMarks = refs.map { SeriesMarkCommand.EpisodeMarkItem(ref: $0, when: .now) }
+        let refs = item.chips.prefix(throughIndex + 1).map { item.ref(of: $0) }
         busyIDs.insert(item.seriesId)
         marks.set(item.seriesId, through: refs.last)
 
-        let label = slice.last?.code ?? item.nextCode
         Task {
             defer { busyIDs.remove(item.seriesId) }
-            do {
-                _ = try await model.applyMutation(
-                    item.seriesId,
-                    region: session.region,
-                    command: .markEpisodes(episodeMarks)
-                )
-                toast.show("Watched \(item.title) up to \(label)", undoLabel: "Undo") {
-                    marks.set(item.seriesId, through: prior)
-                    _ = try? await model.applyMutation(
-                        item.seriesId,
-                        region: session.region,
-                        command: .unmarkEpisodes(refs)
-                    )
-                }
-            } catch {
+            let writer = SeriesWriter(model: model, id: item.seriesId, region: session.region)
+            let saved = await writer.press(.laneRun(refs, series: item.title), toast: toast, willUndo: {
                 marks.set(item.seriesId, through: prior)
-                toast.show("Couldn’t mark \(item.title) watched.", isError: true)
+            })
+            if !saved {
+                marks.set(item.seriesId, through: prior)
             }
         }
     }

@@ -23,14 +23,16 @@ public struct MarkPlan: Sendable, Equatable {
     public let refs: Set<Episode.Ref>
     public let commands: [SeriesMarkCommand]
     public let undo: [SeriesMarkCommand]
-    public let message: String
+    /// The toast's words; nil for a quiet toggle (the hero's Favourites and
+    /// Watchlist, Watching again), which says something only when it fails.
+    public let message: String?
     public let followUp: FollowUp?
 
     public init(
-        refs: Set<Episode.Ref>,
+        refs: Set<Episode.Ref> = [],
         commands: [SeriesMarkCommand],
-        undo: [SeriesMarkCommand],
-        message: String,
+        undo: [SeriesMarkCommand] = [],
+        message: String?,
         followUp: FollowUp? = nil
     ) {
         self.refs = refs
@@ -40,11 +42,21 @@ public struct MarkPlan: Sendable, Equatable {
         self.followUp = followUp
     }
 
+    /// True for a whole-series or whole-season press: one runs at a time on a page.
+    public var isScope: Bool {
+        commands.contains { command in
+            switch command {
+            case .markScope, .unmarkScope: true
+            default: false
+            }
+        }
+    }
+
     /// The same writes from the states as they were (`prior`).
     public init(
         prior: [EpisodeState],
         commands: [SeriesMarkCommand],
-        message: String,
+        message: String?,
         followUp: FollowUp? = nil
     ) {
         self.init(
@@ -87,6 +99,29 @@ public struct MarkPlan: Sendable, Equatable {
             commands: [.markEpisodes([.init(ref: episode.ref, when: .now)])],
             message: MarkingCopy.markedMessage(what: what, when: "Just now"),
             followUp: asks ? .beforeToo(openBefore) : nil
+        )
+    }
+
+    /// A Profile lane's eye on one episode of `series`: marks it Just now, or
+    /// takes back the lane's own mark, the toast naming the series.
+    public static func laneToggle(_ episode: EpisodeState, series: String) -> MarkPlan {
+        let what = "\(series) \(episode.ref.code)"
+        if episode.mark.isWatched {
+            return MarkPlan(prior: [episode], commands: [.unmarkEpisodes([episode.ref])], message: MarkingCopy.unmarkedMessage(what))
+        }
+        return MarkPlan(
+            prior: [episode],
+            commands: [.markEpisodes([.init(ref: episode.ref, when: .now)])],
+            message: MarkingCopy.markedMessage(what: what, when: "Just now")
+        )
+    }
+
+    /// A Profile lane's run up to an episode of `series` (open), marked Just now.
+    public static func laneRun(_ refs: [Episode.Ref], series: String) -> MarkPlan {
+        MarkPlan(
+            prior: refs.map(EpisodeState.open),
+            commands: [.markEpisodes(refs.map { .init(ref: $0, when: .now) })],
+            message: MarkingCopy.markedMessage(what: "\(series) \(MarkingCopy.episodeRun(refs))", when: "Just now")
         )
     }
 

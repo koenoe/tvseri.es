@@ -19,6 +19,12 @@ public struct EpisodeState: Sendable, Equatable {
     public static func open(_ ref: Episode.Ref) -> EpisodeState {
         EpisodeState(ref: ref, mark: .open)
     }
+
+    /// An episode a screen marked a moment ago and holds no record for (a
+    /// Profile lane's eye): watched now, so taking it back has an Undo.
+    public static func justMarked(_ ref: Episode.Ref, now: Date = .now) -> EpisodeState {
+        EpisodeState(ref: ref, mark: .watched, record: RestoreWhen(watchedAt: Int64(now.timeIntervalSince1970 * 1000)))
+    }
 }
 
 extension EpisodeState {

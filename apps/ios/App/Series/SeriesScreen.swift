@@ -261,13 +261,9 @@ private struct SeriesContent: View {
                 },
                 onMarkEpisode: toggleEpisodeTile,
                 onPaintSeasonRun: paintSeasonRun,
-                onPromptStarting: {
-                    runMark(.prefs(.init(firstTrackingAnswered: true)), message: nil)
-                },
+                onPromptStarting: answerFirstTracking,
                 onPromptFinished: finishWholeSeriesUnknown,
-                onPromptNotNow: {
-                    runMark(.prefs(.init(firstTrackingAnswered: true)), message: nil)
-                },
+                onPromptNotNow: answerFirstTracking,
                 onToggleWholeSeries: toggleWholeSeries,
                 onToggleFavourite: toggleFavourite,
                 onToggleWatchlist: toggleWatchlist,
@@ -457,87 +453,87 @@ private struct SeriesContent: View {
     }
 
     /// Matches web `answerFirstTracking(seriesId, 'finished')`: saves the answer
-    /// and marks every open aired episode "I don't remember", as two writes so a
-    /// failed mark never takes the answer back. Both wait for the history, so
-    /// when it can't load nothing changes, the answer included.
+    /// and marks every open aired episode "I don't remember", in that order
+    /// as one press, so a failed mark never takes the answer back.
     private func finishWholeSeriesUnknown() {
         pressWholeSeries(when: .unknown, intent: .mark, answering: true)
     }
 
-    /// A whole-series press plans from the history fresh from the server, so
-    /// its Undo puts back exactly the episodes it changed. Without that
-    /// history nothing is written (the web's `refuseUnavailable`).
+    /// A whole-series press plans from the history the page holds (loaded
+    /// with the page, kept by every write), so it moves at once and its Undo
+    /// puts back exactly the episodes it changed. Without a history it reads
+    /// one first; when that fails nothing is written (the web's
+    /// `refuseUnavailable`). One runs at a time (`busyScope`).
     private func pressWholeSeries(when: ScopeMarkWhen, intent: ScopeIntent, answering: Bool = false) {
-        guard let page else { return }
+        guard let page, !page.busyScope else { return }
+        if let history = page.history {
+            pressWholeSeries(on: page, history: history, when: when, intent: intent, answering: answering)
+            return
+        }
         Task {
-            guard !page.meFailed, let history = try? await page.freshHistory() else {
+            guard page.canWrite, let history = try? await page.loadHistory(force: true) else {
                 toast.show(MarkingCopy.unavailableMessage, isError: true)
                 return
             }
-            if answering {
-                runMark(.prefs(.init(firstTrackingAnswered: true)), message: nil)
-            }
-            switch history.scopePlan(season: nil, when: when, intent: intent) {
-            case let .run(plan):
-                await page.press(plan, toast: toast)
-            case let .blocked(message):
-                toast.show(message)
-            case .nothing:
-                break
-            }
+            pressWholeSeries(on: page, history: history, when: when, intent: intent, answering: answering)
         }
+    }
+
+    private func pressWholeSeries(
+        on page: SeriesPage,
+        history: SeriesHistory,
+        when: ScopeMarkWhen,
+        intent: ScopeIntent,
+        answering: Bool
+    ) {
+        let answer: [SeriesMarkCommand] = answering ? [.prefs(.init(firstTrackingAnswered: true))] : []
+        switch history.scopePlan(season: nil, when: when, intent: intent) {
+        case let .run(plan):
+            let press = MarkPlan(
+                refs: plan.refs,
+                commands: answer + plan.commands,
+                undo: plan.undo,
+                message: plan.message,
+                followUp: plan.followUp
+            )
+            // Started at once: the press takes `busyScope` before another tap can plan.
+            Task.immediate { await page.press(press, toast: toast) }
+        case let .blocked(message):
+            if answering { answerFirstTracking() }
+            toast.show(message)
+        case .nothing:
+            if answering { answerFirstTracking() }
+        }
+    }
+
+    /// The first-tracking prompt's "Starting" and "Not now": saved quietly.
+    private func answerFirstTracking() {
+        guard let page else { return }
+        let plan = MarkPlan(commands: [.prefs(.init(firstTrackingAnswered: true))], message: nil)
+        Task { await page.press(plan, toast: toast) }
     }
 
     private func toggleFavourite() {
         guard let page else { return }
-        runAction(
-            .toggleFavourite(currentlyOn: page.me?.lists.favourite ?? false),
-            failureMessage: "Couldn’t update favourites"
-        )
+        runAction(.toggleFavourite(currentlyOn: page.me?.lists.favourite ?? false))
     }
 
     private func toggleWatchlist() {
         guard let page else { return }
-        runAction(
-            .toggleWatchlist(
-                currentlyOn: page.me?.lists.watchlist ?? false,
-                started: page.me?.started ?? false,
-                allWatched: page.me?.allWatched == true
-            ),
-            failureMessage: "Couldn’t update watchlist"
-        )
+        runAction(.toggleWatchlist(
+            currentlyOn: page.me?.lists.watchlist ?? false,
+            started: page.me?.started ?? false,
+            allWatched: page.me?.allWatched == true
+        ))
     }
 
-    private func runAction(_ action: SeriesAction, failureMessage: String) {
+    private func runAction(_ action: SeriesAction) {
         guard let page else { return }
         switch action.plan() {
         case let .blocked(message):
             toast.show(message)
-        case let .run(command, message, undo):
-            Task {
-                do {
-                    _ = try await page.apply(command)
-                    if let message {
-                        page.showUndoable(message, undo: undo.map { [$0] } ?? [], toast: toast)
-                    }
-                } catch {
-                    toast.show(failureMessage, isError: true)
-                }
-            }
-        }
-    }
-
-    private func runMark(_ command: SeriesMarkCommand, message: String?) {
-        guard let page else { return }
-        Task {
-            do {
-                _ = try await page.apply(command)
-                if let message {
-                    toast.show(message)
-                }
-            } catch {
-                toast.show(MarkingCopy.errorMessage, isError: true)
-            }
+        case let .run(plan):
+            Task { await page.press(plan, toast: toast) }
         }
     }
 }

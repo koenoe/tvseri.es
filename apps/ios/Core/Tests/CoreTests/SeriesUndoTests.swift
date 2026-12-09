@@ -183,6 +183,53 @@ struct SeriesUndoTests {
         #expect(plan.message == "S02E07 Bolognese unmarked")
     }
 
+    // MARK: The stop or wait a press ended
+
+    private func seriesMe(stopped: Bool = false, waiting: Int? = nil) throws -> SeriesMe {
+        var me = try JSONDecoder().decode(SeriesMe.self, from: Contract.data("app/series-me/partway.json"))
+        me.remote.stop.latched = stopped
+        if let waiting {
+            me.remote.wait = .init(disabled: false, finaleDate: nil, label: "Waiting to binge", latched: true, meta: "", seasonNumber: waiting)
+        }
+        return me
+    }
+
+    @Test func undoStopsTheSeriesAgainLastOnceTheRecordsAreBack() throws {
+        let restore = SeriesMarkCommand.markEpisodes([.init(ref: ref(3, 4), when: .restore(.init(watchedAt: 1_700_000_000_000)))])
+        let undo = SeriesUndo.restoring(
+            [restore, .unmarkEpisodes([ref(3, 5)])],
+            before: try seriesMe(stopped: true),
+            after: try seriesMe()
+        )
+        // Last: the API places the stop at the last watch, so the records go back first.
+        #expect(undo == [restore, .unmarkEpisodes([ref(3, 5)]), .prefs(.init(paused: .some("stop")))])
+    }
+
+    @Test func undoWaitsForTheSeasonAgainAndNeverRepeatsWhatItsOwnUndoPutsBack() throws {
+        let unmark = SeriesMarkCommand.unmarkEpisodes([ref(3, 5)])
+        #expect(SeriesUndo.restoring([unmark], before: try seriesMe(waiting: 3), after: try seriesMe())
+            == [unmark, .prefs(.init(waitSeason: .some(3)))])
+        // Watching again's own Undo stops the series: nothing is added.
+        let stopAgain = SeriesMarkCommand.prefs(.init(paused: .some("stop")))
+        #expect(SeriesUndo.restoring([stopAgain], before: try seriesMe(stopped: true), after: try seriesMe()) == [stopAgain])
+        // Nothing ended: Undo is the plan's.
+        #expect(SeriesUndo.restoring([unmark], before: try seriesMe(), after: try seriesMe()) == [unmark])
+    }
+
+    @Test func aLanesEyeNamesTheSeriesAndItsUndoTakesBackOnlyItsOwnMark() {
+        let mark = MarkPlan.laneToggle(.open(ref(2, 3)), series: "The Bear")
+        #expect(mark.message == "Marked The Bear S02E03 · Just now")
+        #expect(mark.undo == [.unmarkEpisodes([ref(2, 3)])])
+
+        let takeBack = MarkPlan.laneToggle(.justMarked(ref(2, 3), now: now), series: "The Bear")
+        #expect(takeBack.commands == [.unmarkEpisodes([ref(2, 3)])])
+        #expect(takeBack.undo == [.markEpisodes([.init(ref: ref(2, 3), when: .restore(.init(watchedAt: Int64(now.timeIntervalSince1970 * 1000))))])])
+
+        let run = MarkPlan.laneRun([ref(2, 1), ref(2, 2)], series: "The Bear")
+        #expect(run.message == "Marked The Bear S02E01–E02 · Just now")
+        #expect(run.undo == [.unmarkEpisodes([ref(2, 1), ref(2, 2)])])
+    }
+
     // MARK: Episode toggle (#7)
 
     @Test func markingAnOpenEpisodeOffersTheOnesBeforeAndUndoesOnlyItself() {

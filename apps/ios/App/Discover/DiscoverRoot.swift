@@ -11,7 +11,8 @@ struct DiscoverRoot: View {
     }
 
     var body: some View {
-        NavigationStack(path: externalPath ?? $localPath) {
+        let binding = externalPath ?? $localPath
+        NavigationStack(path: binding) {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.s16) {
                     Text(.tabDiscover)
@@ -32,6 +33,7 @@ struct DiscoverRoot: View {
             .toolbarTitleDisplayMode(.inline)
             .toolbar(removing: .title)
             .seriesNavigation()
+            .memberNavigation(path: binding)
         }
     }
 }

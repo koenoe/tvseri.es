@@ -1,0 +1,60 @@
+import Core
+import SwiftUI
+
+/// Web `IdentityLines` + `IdentityMeta`: three metadata rows (`Member since`,
+/// `episodes, finished`, and tappable `followers · following` link with optional
+/// visitor `Follows you` relation pill).
+struct ProfileIdentityMetaLines: View {
+    let identity: ProfileIdentity
+    let onSelectCircle: () -> Void
+
+    var body: some View {
+        let followersCount = Text(identity.followersCount, format: .number)
+            .fontWeight(.semibold)
+            .foregroundStyle(.white)
+        let followingCount = Text(identity.followingCount, format: .number)
+            .fontWeight(.semibold)
+            .foregroundStyle(.white)
+        let followersWord = identity.followersCount == 1 ? "follower" : "followers"
+        let episodesWord = identity.episodesCount == 1 ? "episode" : "episodes"
+
+        VStack(alignment: .leading, spacing: Spacing.s12) {
+            if let since = RelativeDate.memberSince(from: identity.createdAt, now: .now) {
+                HStack(spacing: 10) {
+                    GlyphIcon(glyph: .calendar13, size: 15, textStyle: .subheadline)
+                    Text("Member since \(since)")
+                }
+            }
+
+            HStack(spacing: 10) {
+                GlyphIcon(glyph: .eye13, size: 15, textStyle: .subheadline)
+                if identity.episodesCount == 0 {
+                    Text("No episodes yet")
+                } else {
+                    Text("\(identity.episodesCount.formatted()) \(episodesWord), \(identity.finishedCount.formatted()) finished")
+                        .monospacedDigit()
+                }
+            }
+
+            Button(action: onSelectCircle) {
+                FlowLayout(spacing: 10, lineSpacing: Spacing.s8) {
+                    HStack(spacing: 10) {
+                        GlyphIcon(glyph: .users15, size: 15, textStyle: .subheadline)
+                        Text("\(followersCount) \(followersWord) · \(followingCount) following")
+                            .monospacedDigit()
+                    }
+                    if identity.followsYou && !identity.isOwner {
+                        BadgePill(text: "Follows you", variant: .relation)
+                    }
+                }
+                .padding(.vertical, 10)
+                .contentShape(.rect)
+                .padding(.vertical, -10)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(identity.followersCount) \(followersWord), \(identity.followingCount) following")
+        }
+        .font(Font.custom(KitFont.Face.inter.name, size: 14, relativeTo: .subheadline))
+        .foregroundStyle(.white.opacity(0.7))
+    }
+}

@@ -20,7 +20,7 @@ struct ScheduleTicketView: View {
     let isFinale: Bool
     let waiting: Bool
     let onWatchlist: Bool
-    let provider: (logo: String, name: String)?
+    let provider: ProfileProviderIcon?
     let dateTextOverride: String?
     let compactLayout: Bool
     let source: String
@@ -42,11 +42,40 @@ struct ScheduleTicketView: View {
         self.isFinale = item.kind == .finale
         self.waiting = item.waiting
         self.onWatchlist = item.onWatchlist
-        self.provider = item.provider.map { (logo: $0.logo, name: $0.name) }
+        self.provider = item.provider.map { ProfileProviderIcon(logo: $0.logo, name: $0.name) }
         self.dateTextOverride = item.facts.first
         self.compactLayout = false
         self.source = source
         self.onBeforeNavigate = nil
+    }
+
+    init(
+        day: ProfileCalendar.Day,
+        ticket: ProfileCalendar.Ticket,
+        show: ProfileCalendar.Show?,
+        source: String = "profile-calendar",
+        onBeforeNavigate: (() -> Void)? = nil
+    ) {
+        self.seriesID = ticket.seriesId
+        self.title = show?.title ?? ""
+        self.poster = show?.poster ?? ""
+        self.color = show?.backdropColor ?? ""
+        self.season = ticket.season
+        self.episode = ticket.episode
+        self.airDate = day.date
+        self.daysToGo = day.daysToGo
+        self.code = ticket.code
+        self.label = ticket.label
+        self.note = ticket.note
+        self.isPremiere = ticket.kind == .premiere
+        self.isFinale = ticket.kind == .finale
+        self.waiting = ticket.held
+        self.onWatchlist = ticket.onWatchlist
+        self.provider = show?.provider
+        self.dateTextOverride = ticket.dateText
+        self.compactLayout = true
+        self.source = source
+        self.onBeforeNavigate = onBeforeNavigate
     }
 
     @Environment(\.pose) private var pose

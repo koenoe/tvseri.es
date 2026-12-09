@@ -303,7 +303,7 @@ struct SeriesInspector: View {
             }
         case .circle:
             if let me = page.me {
-                CirclePanelBody(me: me, inInspector: false)
+                CirclePanelBody(me: me, inInspector: false, onDismissSheet: onClose)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         case .upTo:
@@ -397,7 +397,11 @@ struct SeriesInspector: View {
             SynopsisPanelBody(series: series)
         case .circle:
             if let me = page.me {
-                CirclePanelBody(me: me, inInspector: inInspector)
+                CirclePanelBody(
+                    me: me,
+                    inInspector: inInspector,
+                    onDismissSheet: inInspector ? nil : onClose
+                )
             }
         case .upTo:
             ScrollView {

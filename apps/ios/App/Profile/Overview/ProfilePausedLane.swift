@@ -1,0 +1,246 @@
+import Core
+import SwiftUI
+
+/// Web `Paused` (`paused/PausedLane.tsx` + `PausedRow.tsx`): borderless
+/// `bg-white/4` rows with desaturated `40 × 60` posters, `"Stop all"` sweep
+/// with single Undo, and `@544 pt` responsive stacked / 3-column layout.
+struct ProfilePausedLane: View {
+    @Bindable var session: ProfileSession
+    let items: [ProfileOverview.PausedItem]
+    let isDayZero: Bool
+    let toast: ToastCenter
+
+    @Environment(AppModel.self) private var model
+    @Environment(\.pose) private var pose
+
+    @State private var expanded = false
+    @State private var dismissedIDs: Set<Int> = []
+    @State private var busyIDs: Set<Int> = []
+
+    var body: some View {
+        let visible = items.filter { !dismissedIDs.contains($0.seriesId) }
+        let limit = expanded ? visible.count : 3
+        let shown = Array(visible.prefix(limit))
+
+        ProfileLaneCard(
+            title: "Paused",
+            dotColor: .white,
+            hollow: visible.isEmpty,
+            count: visible.count,
+            headerTrailing: {
+                if !visible.isEmpty {
+                    ProfileHeadLink(title: "Stop all") {
+                        stopAll(visible)
+                    }
+                }
+            },
+            content: {
+                if visible.isEmpty {
+                    ProfileEmptyState(
+                        glyph: .pauseCircle16,
+                        title: "Nothing paused",
+                        subtitle: isDayZero
+                            ? "Series you haven’t touched in 3 months."
+                            : "No series in progress has gone 3 months without a watch."
+                    )
+                } else {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Not watched in over 3 months. Still watching?")
+                            .kitFont(.caption)
+                            .foregroundStyle(.white.opacity(0.6))
+                            .padding(.top, -Spacing.s4)
+                            .padding(.bottom, Spacing.s4)
+                            .padding(.horizontal, Spacing.s2)
+
+                        ForEach(shown) { item in
+                            pausedRow(item)
+                        }
+
+                        if visible.count > 3 {
+                            DashedFoldPill(totalCount: visible.count, expanded: $expanded)
+                        }
+                    }
+                }
+            }
+        )
+    }
+
+    private func pausedRow(_ item: ProfileOverview.PausedItem) -> some View {
+        let route = SeriesRoute(id: item.seriesId, source: "profile-paused", color: item.backdropColor)
+        let lastWhen = item.lastWatchedAt.map { ms in
+            RelativeDate.when(Date(timeIntervalSince1970: ms / 1000), now: .now, capital: false)
+        }
+        let metaLine = lastWhen.map { "Last watched \($0)" } ?? "Over 3 months ago"
+        let wideRow = pose == .tall
+
+        return ProfileLaneRow(padding: EdgeInsets(top: 10, leading: 14, bottom: 10, trailing: 14)) {
+            Group {
+                if wideRow {
+                    HStack(alignment: .center, spacing: Spacing.s16) {
+                        rowLink(item: item, metaLine: metaLine, route: route)
+
+                        VStack(alignment: .trailing, spacing: Spacing.s8) {
+                            actionButtons(for: item)
+                            Text("Back in 3 months")
+                                .kitFont(.meta)
+                                .foregroundStyle(.white.opacity(0.6))
+                        }
+                    }
+                } else {
+                    HStack(alignment: .top, spacing: Spacing.s16) {
+                        NavigationLink(value: route) {
+                            Picture(item.poster, .poster, radius: 6, title: item.title)
+                                .frame(width: 40, height: 60)
+                                .saturation(0.4)
+                                .brightness(-0.08)
+                                .shadow(color: .black.opacity(0.6), radius: 8, y: 4)
+                        }
+                        .buttonStyle(TileButton())
+                        .seriesZoomSource(route)
+
+                        VStack(alignment: .leading, spacing: Spacing.s8) {
+                            NavigationLink(value: route) {
+                                VStack(alignment: .leading, spacing: Spacing.s8) {
+                                    Text(item.title)
+                                        .kitFont(.bodySm, weight: .semibold)
+                                        .foregroundStyle(.white)
+                                        .lineLimit(1)
+
+                                    HStack(spacing: 10) {
+                                        BadgePill(text: item.code, variant: .code(minWidth: 54, height: 22))
+                                        Text(metaLine)
+                                            .kitFont(.meta)
+                                            .foregroundStyle(.white.opacity(0.6))
+                                            .lineLimit(1)
+                                    }
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(.rect)
+                            }
+                            .buttonStyle(TileButton())
+
+                            actionButtons(for: item)
+
+                            Text("Back in 3 months")
+                                .kitFont(.meta)
+                                .foregroundStyle(.white.opacity(0.6))
+                                .padding(.top, -Spacing.s4)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func rowLink(item: ProfileOverview.PausedItem, metaLine: String, route: SeriesRoute) -> some View {
+        NavigationLink(value: route) {
+            HStack(alignment: .center, spacing: Spacing.s16) {
+                Picture(item.poster, .poster, radius: 6, title: item.title)
+                    .frame(width: 40, height: 60)
+                    .saturation(0.4)
+                    .brightness(-0.08)
+                    .shadow(color: .black.opacity(0.6), radius: 8, y: 4)
+
+                VStack(alignment: .leading, spacing: Spacing.s8) {
+                    Text(item.title)
+                        .kitFont(.bodySm, weight: .semibold)
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+
+                    HStack(spacing: 10) {
+                        BadgePill(text: item.code, variant: .code(minWidth: 54, height: 22))
+                        Text(metaLine)
+                            .kitFont(.meta)
+                            .foregroundStyle(.white.opacity(0.6))
+                            .lineLimit(1)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(TileButton())
+        .seriesZoomSource(route)
+    }
+
+    private func actionButtons(for item: ProfileOverview.PausedItem) -> some View {
+        let disabled = busyIDs.contains(item.seriesId)
+        return FlowLayout(spacing: Spacing.s6, lineSpacing: Spacing.s6) {
+            Button("Snooze") {
+                applyPausedAction(item: item, stop: false)
+            }
+            .buttonStyle(ProfileLaneButtonStyle(tone: .primary))
+            .disabled(disabled)
+
+            Button("Stop watching") {
+                applyPausedAction(item: item, stop: true)
+            }
+            .buttonStyle(ProfileLaneButtonStyle(tone: .secondary))
+            .disabled(disabled)
+        }
+    }
+
+    private func applyPausedAction(item: ProfileOverview.PausedItem, stop: Bool) {
+        guard !busyIDs.contains(item.seriesId) else { return }
+        busyIDs.insert(item.seriesId)
+        dismissedIDs.insert(item.seriesId)
+        let patch: SeriesMarkCommand.PrefsPatch = .init(paused: .some(stop ? "stop" : "snooze"))
+        let undoPatch: SeriesMarkCommand.PrefsPatch = .init(paused: .null)
+
+        Task {
+            defer { busyIDs.remove(item.seriesId) }
+            do {
+                _ = try await model.applyMutation(item.seriesId, region: session.region, command: .prefs(patch))
+                toast.show(
+                    stop ? "Stopped watching \(item.title)" : "Snoozed \(item.title)",
+                    undoLabel: "Undo"
+                ) {
+                    dismissedIDs.remove(item.seriesId)
+                    _ = try? await model.applyMutation(item.seriesId, region: session.region, command: .prefs(undoPatch))
+                }
+            } catch {
+                dismissedIDs.remove(item.seriesId)
+                toast.show("Couldn’t update \(item.title).", isError: true)
+            }
+        }
+    }
+
+    private func stopAll(_ visible: [ProfileOverview.PausedItem]) {
+        let targets = visible.filter { !busyIDs.contains($0.seriesId) }
+        guard !targets.isEmpty else { return }
+        for item in targets {
+            busyIDs.insert(item.seriesId)
+            dismissedIDs.insert(item.seriesId)
+        }
+        Task {
+            var failedIDs: [Int] = []
+            for item in targets {
+                defer { busyIDs.remove(item.seriesId) }
+                do {
+                    _ = try await model.applyMutation(
+                        item.seriesId,
+                        region: session.region,
+                        command: .prefs(.init(paused: .some("stop")))
+                    )
+                } catch {
+                    failedIDs.append(item.seriesId)
+                    dismissedIDs.remove(item.seriesId)
+                }
+            }
+            if failedIDs.isEmpty {
+                toast.show("Stopped \(targets.count) series", undoLabel: "Undo") {
+                    for item in targets {
+                        dismissedIDs.remove(item.seriesId)
+                        _ = try? await model.applyMutation(
+                            item.seriesId,
+                            region: session.region,
+                            command: .prefs(.init(paused: .null))
+                        )
+                    }
+                }
+            } else {
+                toast.show("Couldn’t stop every paused series.", isError: true)
+            }
+        }
+    }
+}

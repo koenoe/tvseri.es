@@ -216,6 +216,48 @@ struct HistoricalBugPropertyTests {
         }
     }
 
+    // MARK: - Component #2: ProfileHandleText & ProfileSectionBar properties
+
+    @Test func profileHandleFontSizeRespectsBoundsAndIsMonotonicWithWidth() {
+        let usernames = ["a", "alex", "koen", "honorable-hummingbird-000", "mmmmmmmmmmmmmmmmmmmmmm"]
+        let widths: [CGFloat] = [160, 240, 336, 420, 605, 821]
+
+        for username in usernames {
+            for style in [ProfileHandleText.Style.full, .compact] {
+                let minBound: CGFloat = style == .full ? 20 : 16
+                let maxBound: CGFloat = style == .full ? 48 : 32
+                var previous: CGFloat = 0
+                for width in widths {
+                    let size = ProfileHandleText.fittedFontSize(username: username, width: width, style: style)
+                    #expect(size >= minBound && size <= maxBound)
+                    #expect(size >= previous, "Font size shrunk as width grew for \(username) at \(width)")
+                    previous = size
+                }
+            }
+        }
+    }
+
+    @Test func profileSectionBarFitsWidthAndExactHeightForAllTabsAndPoses() {
+        let specs: [(Pose, CGFloat, CGFloat)] = [
+            (.closed, 336, 58),
+            (.tall, 605, 58),
+            (.wide, 821, 56),
+        ]
+
+        for section in YouSection.allCases {
+            for (pose, width, expectedHeight) in specs {
+                let host = UIHostingController(
+                    rootView: ProfileSectionBar(selection: .constant(section))
+                        .frame(width: width)
+                        .environment(\.pose, pose)
+                )
+                let measured = host.sizeThatFits(in: CGSize(width: width, height: 120))
+                #expect(measured.width <= width + 0.5, "Tab \(section) overflowed \(width) in \(pose): \(measured.width)")
+                #expect(abs(measured.height - expectedHeight) <= 0.5, "Expected height \(expectedHeight) in \(pose), got \(measured.height)")
+            }
+        }
+    }
+
     // MARK: - 6ae97aa99: SeenBeforePrompt survives AX5 with long titles without clipping
 
     @Test func seenBeforePromptFitsClosedWidthAtAccessibility5WithLongTitle() throws {
@@ -236,7 +278,16 @@ struct HistoricalBugPropertyTests {
 
     // MARK: - bdddd53ab & 8b1c038bd: Static codebase invariant guardrails
 
-    @Test func appSourceRespectsGuardrails() throws {
+    @Test func demoDayZeroNeverContainsCsvOrImportCopyAndSourceRespectsRules() throws {
+        let dayZero = try JSONDecoder().decode(ProfileOverview.self, from: Data(DemoProfileData.overviewDayZero.utf8))
+        let steps = try #require(dayZero.owner?.getStarted?.steps.filter { $0.kind != .history })
+        #expect(steps.count == 2)
+        for step in steps {
+            let haystack = "\(step.title) \(step.body)"
+            #expect(!haystack.localizedStandardContains("csv"))
+            #expect(!haystack.localizedStandardContains("trakt"))
+        }
+
         let appDir = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
@@ -259,11 +310,67 @@ struct HistoricalBugPropertyTests {
                 #expect(!executableLines.contains("Trakt"), "Unexpected Trakt copy in \(file.lastPathComponent)")
                 #expect(!executableLines.contains("Import history"), "Unexpected Import history copy in \(file.lastPathComponent)")
             }
-            if path.contains("/App/Kit/") {
+            if path.contains("/App/Profile/") {
+                let executableLines = text
+                    .split(separator: "\n", omittingEmptySubsequences: false)
+                    .map { $0.trimmingCharacters(in: .whitespaces) }
+                    .filter { !$0.hasPrefix("//") }
+                    .joined(separator: "\n")
+                let allowsCsvEnumFilter = file.lastPathComponent == "ProfileHistoryCameFromSheet.swift"
+                    || file.lastPathComponent == "ProfileHistoryView.swift"
+                #expect(
+                    !executableLines.contains("\"CSV\"")
+                        && (!executableLines.contains(".csv") || allowsCsvEnumFilter),
+                    "Unexpected CSV reference in \(file.lastPathComponent)"
+                )
+                // Enforce curly apostrophes in UI copy strings (never straight `'`).
+                let stringLiterals = executableLines.matches(of: /"([^"\\]*(?:\\.[^"\\]*)*)"/).map { String($0.1) }
+                for literal in stringLiterals where !literal.hasPrefix("profile-") {
+                    #expect(!literal.contains("'"), "Straight apostrophe in Profile UI copy \(file.lastPathComponent): \(literal)")
+                }
+            }
+            if path.contains("/App/Profile/") || path.contains("/App/Kit/") {
                 #expect(!text.contains(".foregroundColor("), "Deprecated foregroundColor in \(file.lastPathComponent)")
                 #expect(!text.contains(".cornerRadius("), "Deprecated cornerRadius in \(file.lastPathComponent)")
             }
         }
+    }
+
+    @Test func calendarDayPopoverNeverCrossesDuoFoldOrRightBarAcrossAllGridCells() {
+        let container = CGRect(origin: .zero, size: SnapshotWindow.wide.size)
+        let fold = CalendarDayPopoverPlacement.defaultFoldRange
+        let barEdge = container.maxX - CalendarDayPopoverPlacement.defaultTrailingBarInset
+        let cellW: CGFloat = 114
+        let cellH: CGFloat = 112
+
+        for row in 0..<6 {
+            for col in 0..<7 {
+                let anchor = CGRect(
+                    x: Spacing.page + CGFloat(col) * (cellW + 8),
+                    y: 160 + CGFloat(row) * (cellH + 8),
+                    width: cellW,
+                    height: cellH
+                )
+                let frame = CalendarDayPopoverPlacement.resolve(
+                    container: container,
+                    anchorFrame: anchor,
+                    popoverHeight: 320
+                )
+                #expect(frame.width == 380)
+                let overlapsFold = frame.maxX > fold.lowerBound && frame.minX < fold.upperBound
+                #expect(!overlapsFold, "Popover crossed vertical fold at row \(row) col \(col): \(frame)")
+                #expect(frame.maxX <= barEdge, "Popover overlapped vertical bar at row \(row) col \(col): \(frame)")
+                #expect(frame.minX >= container.minX + Spacing.s16)
+                #expect(frame.minY >= container.minY + Spacing.s16)
+                #expect(frame.maxY <= container.maxY - Spacing.s16)
+            }
+        }
+    }
+
+    @Test func libraryGridUsesDuoColumnCounts() {
+        #expect(ProfileLibraryView.columnCount(for: .closed) == 3)
+        #expect(ProfileLibraryView.columnCount(for: .tall) == 4)
+        #expect(ProfileLibraryView.columnCount(for: .wide) == 4)
     }
 
     private func swiftFiles(under root: URL) -> [URL] {
@@ -291,7 +398,8 @@ extension WindowSuites {
             let (image, bounds) = try await renderSearchWindow(
                 pose: pose,
                 keyboardHeight: 305,
-                trailingBarInset: 84
+                trailingBarInset: 84,
+                snapshotName: "search-closed-keyboard.png"
             )
             let expectedBottom = pose.size.height - 305 - Spacing.s8
             #expect(abs(bounds.maxY - expectedBottom) <= 2, "Search card bottom \(bounds.maxY) != \(expectedBottom)")
@@ -305,7 +413,8 @@ extension WindowSuites {
             let (_, bounds) = try await renderSearchWindow(
                 pose: pose,
                 keyboardHeight: 0,
-                trailingBarInset: 84
+                trailingBarInset: 84,
+                snapshotName: "search-closed-keyboard-down.png"
             )
             let expectedBottom = pose.size.height - Spacing.s8
             let expectedMaxX = pose.size.width - 84 - Spacing.s8
@@ -319,7 +428,8 @@ extension WindowSuites {
             let (_, bounds) = try await renderSearchWindow(
                 pose: pose,
                 keyboardHeight: 288,
-                trailingBarInset: 84
+                trailingBarInset: 84,
+                snapshotName: "search-wide-keyboard.png"
             )
             let expectedBottom = pose.size.height - 288 - Spacing.s8
             #expect(abs(bounds.maxY - expectedBottom) <= 2, "Wide search card bottom \(bounds.maxY) != \(expectedBottom)")
@@ -327,41 +437,11 @@ extension WindowSuites {
             #expect(bounds.maxX <= pose.size.width - 84, "Expected Open Wide card to clear trailing rail, got \(bounds.maxX)")
         }
 
-        @Test func signedOutScreenNeverOverflowViewportHorizontallyAcrossPoses() async throws {
-            let signedOut = AppScenes.bundledFallback.signIn
-            let scene = try #require(signedOut.scenes.first)
-
-            for pose in SnapshotWindow.all {
-                let outWindow = try SnapshotWindow.show(
-                    SignedOutScreen(signIn: signedOut, scene: scene)
-                        .environment(DemoServices.model(.signedOut)),
-                    in: pose
-                )
-                try await Task.sleep(for: .milliseconds(250))
-                let expectedMaxWidth = pose.size.width - pose.bar
-                for scroll in allScrollViews(in: outWindow) where scroll.bounds.width >= expectedMaxWidth - 10 {
-                    let isVerticalScroller = scroll.bounds.height >= pose.size.height * 0.5
-                        || scroll.contentSize.height > scroll.bounds.height + 1
-                    guard isVerticalScroller else { continue }
-                    #expect(scroll.contentSize.width <= scroll.bounds.width + 1.0)
-                }
-                outWindow.isHidden = true
-            }
-        }
-
-        private func allScrollViews(in view: UIView) -> [UIScrollView] {
-            var found: [UIScrollView] = []
-            if let scroll = view as? UIScrollView { found.append(scroll) }
-            for child in view.subviews {
-                found.append(contentsOf: allScrollViews(in: child))
-            }
-            return found
-        }
-
         private func renderSearchWindow(
             pose: SnapshotWindow.Pose,
             keyboardHeight: CGFloat,
-            trailingBarInset: CGFloat
+            trailingBarInset: CGFloat,
+            snapshotName: String
         ) async throws -> (UIImage, CGRect) {
             let model = DemoServices.model(.signedOut)
             let search = SearchState()
@@ -419,9 +499,80 @@ extension WindowSuites {
                 try await Task.sleep(for: .milliseconds(100))
             }
 
+            window.layoutIfNeeded()
             let image = SnapshotWindow.draw(window)
+            if let snapDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"], let png = image.pngData() {
+                let dirURL = URL(fileURLWithPath: snapDir, isDirectory: true)
+                try FileManager.default.createDirectory(at: dirURL, withIntermediateDirectories: true)
+                try png.write(to: dirURL.appendingPathComponent(snapshotName))
+            }
+
             let bounds = try #require(whiteCardBounds(in: image))
             return (image, bounds)
+        }
+
+        // MARK: - 22bd084b1 + Component #2: Zero horizontal viewport overflow across Duo poses
+
+        @Test func profileAndSignInScreensNeverOverflowViewportHorizontallyAcrossPoses() async throws {
+            let signedOut = AppScenes.bundledFallback.signIn
+            let scene = try #require(signedOut.scenes.first)
+
+            for pose in SnapshotWindow.all {
+                let outWindow = try SnapshotWindow.show(
+                    SignedOutScreen(signIn: signedOut, scene: scene)
+                        .environment(DemoServices.model(.signedOut)),
+                    in: pose
+                )
+                try await Task.sleep(for: .milliseconds(250))
+                assertNoHorizontalOverflow(in: outWindow, pose: pose, label: "SignedOutScreen")
+                outWindow.isHidden = true
+
+                for username in ["alex", "nina", "mara"] {
+                    let sections: [YouSection] = switch username {
+                    case "alex": YouSection.allCases
+                    case "mara": [.overview, .library, .circle]
+                    default: [.overview]
+                    }
+                    for section in sections {
+                        let model = DemoServices.model(.signedIn)
+                        let session = ProfileSession(username: username, region: "GB")
+                        let root = NavigationStack {
+                            ProfileShellView(session: session, section: .constant(section))
+                                .seriesNavigation()
+                                .memberNavigation(path: .constant(NavigationPath()))
+                        }
+                        .environment(model)
+
+                        let window = try SnapshotWindow.show(root, in: pose)
+                        try await Task.sleep(for: .milliseconds(300))
+                        assertNoHorizontalOverflow(in: window, pose: pose, label: "Profile.\(username).\(section.rawValue)")
+                        window.isHidden = true
+                    }
+                }
+            }
+        }
+
+        private func assertNoHorizontalOverflow(in window: UIWindow, pose: SnapshotWindow.Pose, label: String) {
+            let expectedMaxWidth = pose.size.width - pose.bar
+            for scroll in allScrollViews(in: window) where scroll.bounds.width >= expectedMaxWidth - 10 {
+                // Ignore intentional single-row horizontal carousels (e.g. Library shelf chips).
+                let isVerticalScroller = scroll.bounds.height >= pose.size.height * 0.5
+                    || scroll.contentSize.height > scroll.bounds.height + 1
+                guard isVerticalScroller else { continue }
+                #expect(
+                    scroll.contentSize.width <= scroll.bounds.width + 1.0,
+                    "\(label) in \(pose.name) overflowed horizontally: contentSize.width=\(scroll.contentSize.width) > bounds.width=\(scroll.bounds.width)"
+                )
+            }
+        }
+
+        private func allScrollViews(in view: UIView) -> [UIScrollView] {
+            var found: [UIScrollView] = []
+            if let scroll = view as? UIScrollView { found.append(scroll) }
+            for child in view.subviews {
+                found.append(contentsOf: allScrollViews(in: child))
+            }
+            return found
         }
 
         private func whiteCardBounds(in image: UIImage) -> CGRect? {

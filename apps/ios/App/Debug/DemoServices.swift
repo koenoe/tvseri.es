@@ -78,6 +78,18 @@ private struct DemoTransport: HTTPTransport {
             return (Data(DemoHomeData.home.utf8), Self.response(url, 200))
         case let ("GET", path) where path.hasPrefix("/api/app/series/"):
             return (Data(Self.series(path).utf8), Self.response(url, 200))
+        case let ("GET", path) where path.hasPrefix("/api/app/u/"):
+            return (Data(Self.profile(path).utf8), Self.response(url, 200))
+        case let ("GET", path) where path.hasPrefix("/api/app/me/ledger/"):
+            return (Data(DemoProfileData.ledgerShow.utf8), Self.response(url, 200))
+        case let ("POST", path) where path.hasPrefix("/api/app/u/") && path.hasSuffix("/follow"):
+            return (Data(DemoProfileData.followResult(following: true).utf8), Self.response(url, 200))
+        case let ("DELETE", path) where path.hasPrefix("/api/app/u/") && path.hasSuffix("/follow"):
+            return (Data(DemoProfileData.followResult(following: false).utf8), Self.response(url, 200))
+        case ("PUT", "/api/app/me/watch-providers"):
+            return (Data(DemoProfileData.watchProvidersUpdated.utf8), Self.response(url, 200))
+        case ("POST", "/api/app/me/library/bulk"):
+            return (Data(DemoProfileData.bulkResult.utf8), Self.response(url, 200))
         default:
             return (Data(), Self.response(url, 404))
         }
@@ -133,6 +145,39 @@ private struct DemoTransport: HTTPTransport {
             default: return DemoTulsaKingData.season4
             }
         default: return "{}"
+        }
+    }
+
+    private static func profile(_ path: String) -> String {
+        let parts = path.split(separator: "/").map(String.init) // api app u :username :endpoint ...
+        let username = parts.dropFirst(3).first ?? "alex"
+        let endpoint = parts.dropFirst(4).first ?? "overview"
+        switch endpoint {
+        case "overview":
+            switch username {
+            case "nina": return DemoProfileData.overviewDayZero
+            case "mara": return DemoProfileData.overviewVisitor
+            default: return DemoProfileData.overviewOwner
+            }
+        case "library":
+            switch username {
+            case "nina": return DemoProfileData.libraryEmpty
+            case "mara": return DemoProfileData.libraryVisitor
+            default: return DemoProfileData.libraryOwner
+            }
+        case "calendar":
+            return DemoProfileData.calendarOwner
+        case "history":
+            return DemoProfileData.historyOwner
+        case "circle":
+            return username == "mara" ? DemoProfileData.circleVisitor : DemoProfileData.circleOwner
+        case "social":
+            let kind = parts.dropFirst(5).first ?? "following"
+            return kind == "followers" ? DemoProfileData.socialFollowers : DemoProfileData.socialFollowing
+        case "stats":
+            return DemoProfileData.statsCurrent
+        default:
+            return "{}"
         }
     }
 

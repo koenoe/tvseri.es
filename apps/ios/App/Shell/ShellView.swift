@@ -1,11 +1,10 @@
 import Core
 import SwiftUI
 
-/// The app, signed in or out:
-/// - Signed out: Home · Discover in one pill + detached Search circle
-/// - Signed in: Home · Discover · You in one pill + detached Search circle
-/// (`Search-redesign.dc.html`). Settings and session messages hang here above
-/// the tabs so a tab switch never drops one.
+/// The app shell: Home · Discover · You in one pill + detached Search circle
+/// (always visible, signed out or signed in; `You` shows Option A's rotating
+/// Sign-In screen when signed out). Settings and session messages hang here
+/// above the tabs so a tab switch never drops one.
 struct ShellView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
@@ -120,6 +119,11 @@ struct ShellView: View {
                     onOpenYou: {
                         withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
                             openYou(.overview)
+                        }
+                    },
+                    onOpenMember: { username in
+                        withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
+                            openMemberFromSearch(username: username)
                         }
                     }
                 ) { id, title, poster, year, hasAired in
@@ -324,6 +328,19 @@ struct ShellView: View {
         youSection = section
         search.dropForTabSwitch()
         tab = .you
+    }
+
+    private func openMemberFromSearch(username: String) {
+        search.close()
+        let route = MemberRoute(username: username)
+        switch tab {
+        case .home, .search:
+            homePath.append(route)
+        case .discover:
+            discoverPath.append(route)
+        case .you:
+            youPath.append(route)
+        }
     }
 
     private func toggleSearch() {

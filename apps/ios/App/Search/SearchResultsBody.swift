@@ -10,6 +10,7 @@ struct SearchResultsBody: View {
     let search: SearchState
     let desktopLayout: Bool
     var onOpenYou: () -> Void = {}
+    var onOpenMember: (String) -> Void = { _ in }
     let onOpenSeries: (Int, String, String, String, Bool) -> Void
     let onRetry: () -> Void
 
@@ -155,7 +156,12 @@ struct SearchResultsBody: View {
                         }
                         .buttonStyle(.plain)
                     } else {
-                        memberChipLabel(username: member.username, isSelf: false)
+                        Button {
+                            onOpenMember(member.username)
+                        } label: {
+                            memberChipLabel(username: member.username, isSelf: false)
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
             }

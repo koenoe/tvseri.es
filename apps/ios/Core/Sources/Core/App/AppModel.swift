@@ -64,6 +64,9 @@ public final class AppModel {
     /// Signed-in viewer's Home overlay, optimistic Continue Watching &
     /// Watchlist sets, and persisted pre-paint slot hints.
     public let homeViewer: HomeViewer
+    /// Reactive cross-screen Profile state (follow toggles, owner services,
+    /// and mutation generation for cache revalidation).
+    public let profileStore = ProfileStore()
     /// Shared Sign-In & error scenes (`GET /api/app/content/scenes`), hydrated
     /// synchronously from disk cache or bundled snapshot fallback.
     public internal(set) var scenes: AppScenes
@@ -231,6 +234,7 @@ public final class AppModel {
         latestMutationIDBySeries.removeAll()
         lastMutation = nil
         homeViewer.reset()
+        profileStore.reset()
         if phase != .updateRequired {
             phase = .signedOut
         }

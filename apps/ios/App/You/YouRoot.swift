@@ -2,7 +2,7 @@ import Core
 import SwiftUI
 
 /// The You tab. Signed out it renders the Option A rotating `SignedOutScreen`
-/// (`S04E01 · SIGN IN NEEDED`); signed in it renders the member's screen with
+/// (`S04E01 · SIGN IN NEEDED`); signed in it renders the member's profile with
 /// a gear for Settings top trailing.
 struct YouRoot: View {
     private let externalSection: Binding<YouSection>?
@@ -31,7 +31,8 @@ struct YouRoot: View {
     }
 
     var body: some View {
-        NavigationStack(path: externalPath ?? $localPath) {
+        let binding = externalPath ?? $localPath
+        NavigationStack(path: binding) {
             content
                 .navigationTitle(Text(.tabYou))
                 .toolbarTitleDisplayMode(.inline)
@@ -46,12 +47,16 @@ struct YouRoot: View {
                     }
                 }
                 .seriesNavigation()
+                .memberNavigation(path: binding)
         }
     }
 
     @ViewBuilder private var content: some View {
         if model.phase == .signedIn {
-            YouScreen(section: externalSection ?? $localSection)
+            YouScreen(
+                section: externalSection ?? $localSection,
+                onOpenSettings: onOpenSettings
+            )
         } else {
             let signIn = model.scenes.signIn
             let fallback = AppScenes.bundledFallback.signIn.scenes[0]

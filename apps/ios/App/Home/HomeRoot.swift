@@ -27,6 +27,7 @@ struct HomeRoot: View {
                 .toolbarTitleDisplayMode(.inline)
                 .toolbar(removing: .title)
                 .seriesNavigation()
+                .memberNavigation(path: binding)
         }
         .environment(\.homeStackCovered, !binding.wrappedValue.isEmpty)
     }

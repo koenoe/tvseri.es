@@ -14,7 +14,7 @@ struct CircleSheet: View {
     var body: some View {
         let expanded = detent == .large
         NavigationStack {
-            CirclePanelBody(me: me, inInspector: false)
+            CirclePanelBody(me: me, inInspector: false, onDismissSheet: onClose)
                 .background {
                     Color(ink: series.art.backdropColor)
                         .opacity(expanded ? 1 : 0)
@@ -40,6 +40,7 @@ struct CircleSheet: View {
 struct CirclePanelBody: View {
     let me: SeriesMe
     let inInspector: Bool
+    var onDismissSheet: (() -> Void)? = nil
 
     @Environment(\.pose) private var pose
     @Environment(\.closedCardDrag) private var closedCardDrag
@@ -63,7 +64,11 @@ struct CirclePanelBody: View {
 
                         VStack(spacing: Spacing.s8) {
                             ForEach(group.people) { person in
-                                CirclePersonCard(person: person)
+                                CirclePersonCard(
+                                    person: person,
+                                    inInspector: inInspector,
+                                    onDismissSheet: onDismissSheet
+                                )
                             }
                         }
                     }
@@ -91,82 +96,5 @@ struct CirclePanelBody: View {
     private var trailingInset: CGFloat {
         if inInspector { return Spacing.s24 }
         return pose == .tall ? Spacing.s24 : Spacing.s20
-    }
-}
-
-/// Matches web's `PersonRow.tsx` + `CircleSheetRow.tsx` + `LevelLine.tsx` + `RowDetail.tsx`:
-/// `bg-white/[.035]` `rounded-16` card with no avatar disc — line 1 username +
-/// shared count, line 2 `TasteLevelMeter` + level word in its web hex colour,
-/// line 3 state glyph + state label.
-private struct CirclePersonCard: View {
-    let person: SeriesMe.CirclePerson
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 16)
-        VStack(alignment: .leading, spacing: Spacing.s6) {
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.s8) {
-                Text(person.username)
-                    .kitFont(.title3, weight: .semibold)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                if person.sharedCount > 0 {
-                    HStack(spacing: Spacing.s4) {
-                        GlyphIcon(glyph: .tv16, size: 12)
-                            .foregroundStyle(.white.opacity(0.5))
-                            .accessibilityHidden(true)
-                        Text(verbatim: "\(person.sharedCount) shared series")
-                            .kitFont(.caption)
-                            .monospacedDigit()
-                            .foregroundStyle(.white.opacity(0.6))
-                            .lineLimit(1)
-                    }
-                }
-            }
-
-            HStack(spacing: Spacing.s8) {
-                if let level = person.level, level != .unknown {
-                    TasteLevelMeter(level: level)
-                    Text(level.label)
-                        .kitFont(.caption, weight: .semibold)
-                        .foregroundStyle(TasteLevelMeter.color(for: level))
-                } else {
-                    Text("No level yet")
-                        .kitFont(.caption, weight: .semibold)
-                        .foregroundStyle(.white.opacity(0.8))
-                }
-            }
-
-            HStack(spacing: Spacing.s6) {
-                GlyphIcon(systemName: stateIcon, size: 13, textStyle: .caption, weight: .medium)
-                    .foregroundStyle(stateTint)
-                    .accessibilityHidden(true)
-                Text(person.sheetState)
-                    .kitFont(.caption)
-                    .foregroundStyle(.white.opacity(0.6))
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, Spacing.s16)
-        .padding(.vertical, Spacing.s12 + Spacing.s2)
-        .background(.white.opacity(0.035), in: shape)
-        .accessibilityElement(children: .combine)
-    }
-
-    private var stateIcon: String {
-        switch person.state {
-        case .favourite: "heart"
-        case .stopped: "stop.circle"
-        case .watching: "circle.dotted.and.circle"
-        case .upToDate, .finished: "checkmark"
-        case .wants: "plus"
-        case .unknown: "circle"
-        }
-    }
-
-    private var stateTint: Color {
-        switch person.state {
-        case .watching: .cyan
-        default: .white.opacity(0.8)
-        }
     }
 }

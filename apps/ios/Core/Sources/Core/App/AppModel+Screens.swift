@@ -71,6 +71,7 @@ extension AppModel {
             let committedEvent = SeriesMutation(id: mutationID, seriesID: id, command: command, stage: .committed(updated))
             lastMutation = committedEvent
             homeViewer.handleMutation(committedEvent, model: self)
+            profileStore.handleMutation(committedEvent)
             return updated
         } catch {
             if phase == .signedIn, latestMutationIDBySeries[id] == mutationID {
@@ -127,5 +128,97 @@ extension AppModel {
         components.host = services.callbackHost
         components.path = path
         return components.url
+    }
+
+    // MARK: - Profile Reads & Mutations
+
+    /// Follows a member (`POST /api/app/u/[username]/follow`).
+    public func follow(username: String) async throws(LoadError) -> ProfileFollowResult {
+        try await sendProfileRequest(ProfileFollowResult.self) {
+            try await services.client.post("/api/app/u/\(Self.handleKey(username))/follow")
+        }
+    }
+
+    /// Unfollows a member (`DELETE /api/app/u/[username]/follow`).
+    public func unfollow(username: String) async throws(LoadError) -> ProfileFollowResult {
+        try await sendProfileRequest(ProfileFollowResult.self) {
+            try await services.client.delete("/api/app/u/\(Self.handleKey(username))/follow")
+        }
+    }
+
+    /// Applies a Library multi-select batch action (`POST /api/app/me/library/bulk`).
+    public func applyBulkLibrary(
+        action: ProfileLibrary.BulkActionKind,
+        seriesIds: [Int]
+    ) async throws(LoadError) -> ProfileBulkResult {
+        struct Payload: Encodable {
+            let action: ProfileLibrary.BulkActionKind
+            let seriesIds: [Int]
+        }
+        return try await sendProfileRequest(ProfileBulkResult.self) {
+            try await services.client.post(
+                "/api/app/me/library/bulk",
+                json: Payload(action: action, seriesIds: seriesIds)
+            )
+        }
+    }
+
+    /// Saves the owner's streaming services (`PUT /api/app/me/watch-providers`).
+    public func saveWatchProviders(_ providerIds: [Int]) async throws(LoadError) -> ProfileWatchProvidersResult {
+        struct Payload: Encodable {
+            let providerIds: [Int]
+        }
+        return try await sendProfileRequest(ProfileWatchProvidersResult.self) {
+            try await services.client.put(
+                "/api/app/me/watch-providers",
+                json: Payload(providerIds: providerIds)
+            )
+        }
+    }
+
+    /// Loads one series' Season ledger (`GET /api/app/me/ledger/[id]`).
+    public func loadLedger(seriesID: Int) async throws(LoadError) -> ProfileLedger {
+        try await sendProfileRequest(ProfileLedger.self) {
+            try await services.client.get("/api/app/me/ledger/\(seriesID)")
+        }
+    }
+
+    /// Loads a paginated visitor followers/following sheet (`GET /api/app/u/[username]/social/[type]`).
+    public func loadSocialPage(
+        username: String,
+        kind: ProfileSocialKind,
+        cursor: String? = nil
+    ) async throws(LoadError) -> ProfileSocialPage {
+        let queryItems = cursor.map { [URLQueryItem(name: "cursor", value: $0)] } ?? []
+        return try await sendProfileRequest(ProfileSocialPage.self) {
+            try await services.client.get(
+                "/api/app/u/\(Self.handleKey(username))/social/\(kind.rawValue)",
+                queryItems: queryItems
+            )
+        }
+    }
+
+    private func sendProfileRequest<Value: Decodable>(
+        _ type: Value.Type,
+        _ work: () async throws -> APIResponse
+    ) async throws(LoadError) -> Value {
+        do {
+            let response = try await work()
+            guard phase == .signedIn else {
+                throw LoadError.api(.transport(.cancelled))
+            }
+            return try JSONDecoder().decode(type, from: response.body)
+        } catch let error as APIError {
+            await handle(error)
+            throw LoadError.api(error)
+        } catch let error as LoadError {
+            throw error
+        } catch {
+            throw LoadError.undecodable
+        }
+    }
+
+    private static func handleKey(_ raw: String) -> String {
+        raw.trimmingCharacters(in: CharacterSet(charactersIn: "@ ")).lowercased()
     }
 }

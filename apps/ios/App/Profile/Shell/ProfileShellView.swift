@@ -1,0 +1,276 @@
+import Core
+import SwiftUI
+
+/// Shared Duo-adaptive Profile container used by both `YouScreen` (signed-in
+/// owner) and `MemberProfileScreen` (pushed member profile). Keeps a single
+/// view tree and per-window `ProfileSession` across Closed, Tall, and Wide poses.
+struct ProfileShellView: View {
+    @Bindable var session: ProfileSession
+    @Binding var section: YouSection
+    var onOpenSettings: () -> Void = {}
+
+    @Environment(AppModel.self) private var model
+    @Environment(\.pose) private var pose
+    @Environment(\.kitWide) private var kitWide
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @State private var toast = ToastCenter()
+    @State private var presentation = DuoPresentationCoordinator<ProfileOverlay> { target, pose, wide in
+        switch target {
+        case .remote, .history, .calendarDay:
+            switch pose {
+            case .tall: .sheet
+            case .closed: .card
+            case .wide: wide ? .panel : .card
+            }
+        case .social:
+            pose == .closed ? .card : .sheet
+        }
+    }
+
+    var body: some View {
+        let subpage = section != .overview
+        let shellGap: CGFloat = subpage ? Spacing.s24 : (pose == .wide ? Spacing.s48 : Spacing.s20)
+        let mainGap: CGFloat = subpage ? Spacing.s24 : (pose == .wide ? Spacing.s48 : Spacing.s32)
+
+        ScrollView {
+            VStack(alignment: .leading, spacing: shellGap) {
+                if let identity = session.identity {
+                    ProfileHeaderView(
+                        identity: identity,
+                        watchesOn: session.watchesOn,
+                        watchesOnExtra: session.watchesOnExtra,
+                        compact: subpage,
+                        isTogglingFollow: session.isTogglingFollow,
+                        onToggleFollow: {
+                            Task {
+                                let ok = await session.toggleFollow(model: model)
+                                if !ok {
+                                    toast.show("Couldn’t update follow.", isError: true)
+                                }
+                            }
+                        },
+                        onSelectCircle: {
+                            withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
+                                section = .circle
+                            }
+                        },
+                        onSelectOverview: {
+                            withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
+                                section = .overview
+                            }
+                        },
+                        onOpenSettings: onOpenSettings
+                    )
+                    .padding(.horizontal, Spacing.page)
+                    .padding(.top, Spacing.s16)
+                } else {
+                    ProfileHeaderPlaceholder(username: session.username, compact: subpage)
+                        .padding(.horizontal, Spacing.page)
+                        .padding(.top, Spacing.s16)
+                }
+
+                VStack(alignment: .leading, spacing: mainGap) {
+                    ProfileSectionBar(selection: $section)
+                        .padding(.horizontal, Spacing.page)
+
+                    sectionBody
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.bottom, Spacing.s64)
+        }
+        .background(Color(.ground))
+        .scrollIndicators(.hidden)
+        .scrollDisabled(presentation.inPageTarget != nil)
+        .modifier(
+            ProfileOverlayHost(
+                presentation: presentation,
+                session: session,
+                toast: toast,
+                onOpenHistory: { page, series in
+                    openRemoteHistory(page: page, series: series)
+                }
+            )
+        )
+        .task(id: session.username) {
+            session.hydrateCached(model: model)
+            await loadActiveSection(force: false)
+        }
+        .onChange(of: section) { _, _ in
+            Task { await loadActiveSection(force: false) }
+        }
+        .onChange(of: model.profileStore.mutationGeneration) { _, _ in
+            Task { await loadActiveSection(force: true) }
+        }
+    }
+
+    @ViewBuilder
+    private var sectionBody: some View {
+        switch section {
+        case .overview:
+            ProfileOverviewView(
+                session: session,
+                toast: toast,
+                onSelectSection: { section = $0 },
+                onOpenLibrary: { shelf, withFilter in
+                    openLibrary(shelf: shelf, withFilter: withFilter)
+                },
+                onOpenRemote: { seriesID, title, poster, backdrop, color, frame in
+                    openRemote(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color, frame: frame)
+                },
+                onOpenHistory: { seriesID, title, poster, backdrop, color in
+                    openHistory(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color)
+                }
+            )
+        case .calendar:
+            ProfileCalendarView(
+                session: session,
+                onSelectSection: { targetSection in
+                    section = targetSection
+                },
+                onOpenDay: { date, frame in
+                    openCalendarDay(date: date, frame: frame)
+                }
+            )
+        case .library:
+            ProfileLibraryView(
+                session: session,
+                toast: toast,
+                onOpenRemote: { tile, frame in
+                    openRemote(
+                        seriesID: tile.id,
+                        title: tile.title,
+                        poster: tile.poster,
+                        backdrop: "",
+                        color: "",
+                        frame: frame
+                    )
+                }
+            )
+        case .history:
+            ProfileHistoryView(
+                session: session,
+                toast: toast,
+                onOpenRemote: { row, frame in
+                    openRemote(
+                        seriesID: row.seriesId,
+                        title: row.title,
+                        poster: row.poster,
+                        backdrop: "",
+                        color: row.backdropColor,
+                        frame: frame
+                    )
+                }
+            )
+        case .circle:
+            ProfileCircleView(session: session, toast: toast)
+        case .stats:
+            ProfileStatsView(session: session, toast: toast)
+        }
+    }
+
+    private func loadActiveSection(force: Bool) async {
+        if session.identity == nil && section != .overview && section != .stats {
+            async let identityLoad: Void = session.loadOverview(model: model, force: false)
+            _ = await identityLoad
+        }
+        switch section {
+        case .overview: await session.loadOverview(model: model, force: force)
+        case .calendar: await session.loadCalendar(model: model, force: force)
+        case .library:
+            if force || session.library == nil {
+                await session.loadLibrary(model: model)
+            }
+        case .history:
+            if force || session.history == nil {
+                await session.loadHistory(model: model)
+            }
+        case .circle: await session.loadCircle(model: model, force: force)
+        case .stats: await session.loadStats(model: model, force: force)
+        }
+    }
+
+    private func openLibrary(shelf: ProfileLibrary.Shelf, withFilter: ProfileLibrary.WithFilter?) {
+        session.libraryShelf = shelf
+        session.libraryFilter = nil
+        session.libraryFromLetter = nil
+        session.libraryQuery = ""
+        session.librarySort = nil
+        session.libraryWith = withFilter
+        session.libraryBeforeCount = 0
+        section = .library
+        Task {
+            await session.loadLibrary(model: model, shelf: shelf, withFilter: withFilter)
+        }
+    }
+
+    private func openRemote(
+        seriesID: Int,
+        title: String,
+        poster: String,
+        backdrop: String,
+        color: String,
+        frame: CGRect
+    ) {
+        let page = SeriesPage(id: seriesID, region: session.region, model: model)
+        let placeholder = placeholderSeries(id: seriesID, title: title, poster: poster, backdrop: backdrop, color: color)
+        let target = ProfileRemoteTarget(
+            seriesID: seriesID,
+            title: title,
+            anchorFrame: frame,
+            page: page,
+            fallbackSeries: placeholder
+        )
+        Task { await page.load() }
+        withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
+            presentation.open(.remote(target), after: frame == .zero ? .milliseconds(180) : .zero)
+        }
+    }
+
+    private func openHistory(
+        seriesID: Int,
+        title: String,
+        poster: String,
+        backdrop: String,
+        color: String
+    ) {
+        let page = SeriesPage(id: seriesID, region: session.region, model: model)
+        let placeholder = placeholderSeries(id: seriesID, title: title, poster: poster, backdrop: backdrop, color: color)
+        Task { await page.load() }
+        openRemoteHistory(page: page, series: placeholder, afterContextMenu: true)
+    }
+
+    private func placeholderSeries(
+        id: Int,
+        title: String,
+        poster: String,
+        backdrop: String,
+        color: String
+    ) -> Series {
+        var series = Series.placeholder(ground: color, id: id)
+        series.title = title
+        series.art.poster = poster
+        series.art.backdrop = backdrop
+        return series
+    }
+
+    private func openCalendarDay(date: String, frame: CGRect) {
+        session.selectedCalendarDay = date
+        withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
+            presentation.open(.calendarDay(ProfileCalendarDayTarget(date: date, anchorFrame: frame)))
+        }
+    }
+
+    private func openRemoteHistory(page: SeriesPage, series: Series, afterContextMenu: Bool = false) {
+        let target = ProfileHistoryTarget(page: page, fallbackSeries: series)
+        let hadRemotePanel: Bool = if case .remote = presentation.inPageTarget { true } else { false }
+        withAnimation(reduceMotion ? .none : .snappy(duration: 0.25)) {
+            presentation.open(
+                .history(target),
+                dismissFirst: hadRemotePanel,
+                after: afterContextMenu ? .milliseconds(180) : .zero
+            )
+        }
+    }
+}

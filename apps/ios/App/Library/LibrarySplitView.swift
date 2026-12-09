@@ -75,8 +75,17 @@ struct LibrarySplitView: View {
         .environment(\.horizontalSizeClass, collapsed ? .compact : .regular)
         .onAppear { navigation.adopt(layout) }
         // Again once the split view has laid out (and on each turn): its
-        // first layout can show the menu held tall over the page.
-        .task(id: layout) { navigation.adopt(layout) }
+        // first layouts can write their own visibility back, the menu held
+        // tall over the page, a beat after it appears. Holding the pose's
+        // form through that beat keeps the page in front.
+        .task(id: layout) {
+            navigation.adopt(layout)
+            for beat in [150, 350] {
+                try? await Task.sleep(for: .milliseconds(beat))
+                guard !Task.isCancelled else { return }
+                navigation.adopt(layout)
+            }
+        }
         .environment(navigation)
         .profilePresenter(presenter)
         .task(id: session.username) {

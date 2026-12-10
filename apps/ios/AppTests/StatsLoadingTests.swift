@@ -302,8 +302,10 @@ extension WindowSuites {
                 defer { window.isHidden = true }
 
                 let share = { BarItems.shown(in: window).first { $0.label.hasPrefix("Share your 2") } }
-                #expect(await SnapshotWindow.frames(until: { share() != nil }, limit: 300), "\(pose.name): no Share on the toolbar: \(BarItems.shown(in: window).map(\.label))")
-                #expect(SnapshotFrames.frames["stats-glance"] != nil, "\(pose.name): the year never drew")
+                // Share is on the bar from the first frame (disabled on the
+                // placeholder year), so wait for the year itself too.
+                #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["stats-glance"] != nil }, limit: 300), "\(pose.name): the year never drew")
+                #expect(share() != nil, "\(pose.name): no Share on the toolbar: \(BarItems.shown(in: window).map(\.label))")
                 #expect(AccessibilityTree.element(labelled: "Share", in: window) == nil, "\(pose.name): a Share inline on the page")
             }
         }

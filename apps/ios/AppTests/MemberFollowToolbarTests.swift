@@ -25,7 +25,8 @@ extension WindowSuites {
                 // Loaded: the viewer's state, not the loading one.
                 let followItem = { BarItems.shown(in: window).first { Self.follow.contains($0.label) && $0.enabled } }
                 #expect(await SnapshotWindow.frames(until: { followItem() != nil }, limit: 300), "\(pose.name): no Follow on the toolbar: \(BarItems.shown(in: window).map(\.label))")
-                #expect(BarItems.shown(in: window).contains { $0.label == "Share @mara’s profile" }, "\(pose.name): Follow without Share beside it")
+                // No profile is shared (owner, 10 Dec): only a year in Stats.
+                #expect(!BarItems.shown(in: window).contains { $0.label.hasPrefix("Share") }, "\(pose.name): a Share on their profile")
             }
         }
 

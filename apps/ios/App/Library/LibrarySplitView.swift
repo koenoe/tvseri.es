@@ -193,12 +193,8 @@ struct LibrarySplitView: View {
     }
 
     private var profileActions: LibraryProfileActions {
-        let session = presenter.session
-        let username = session.username
-        return LibraryProfileActions(
+        LibraryProfileActions(
             isOwner: isOwner,
-            shareURL: username.isEmpty ? nil : model.profileURL(username: username),
-            username: username,
             follow: memberFollow,
             bold: legibility == .bold,
             openSettings: openSettings

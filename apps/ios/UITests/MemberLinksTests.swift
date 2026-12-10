@@ -57,13 +57,14 @@ final class MemberLinksTests: XCTestCase {
         XCTAssertTrue(maraRow(in: app).waitForExistence(timeout: 5), "your Circle lost its rows")
     }
 
-    /// What is the viewer's alone is absent, not disabled; Share is the
-    /// member's profile action.
+    /// What is the viewer's alone is absent, not disabled; Follow is the
+    /// member's profile action, and no profile has Share.
     @MainActor
     func testAMembersLibraryHasNoneOfYourActions() throws {
         let app = openMara()
 
-        XCTAssertTrue(app.buttons["Share @mara’s profile"].waitForExistence(timeout: 5), "no Share on their page")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label IN %@", ["Follow", "Following"])).firstMatch.waitForExistence(timeout: 5), "no Follow on their page")
+        XCTAssertFalse(app.buttons["Share @mara’s profile"].exists, "Share on their page")
         XCTAssertFalse(app.buttons["Settings"].exists, "Settings on their page")
         XCTAssertFalse(app.buttons["Edit profile"].exists, "Edit profile on their page")
 

@@ -3,14 +3,12 @@ import SwiftUI
 
 /// The profile's own actions as system toolbar items, each once (owner,
 /// 10 Dec: native toolbar buttons only, no inline copies): yours Edit
-/// profile and Settings, no Share (owner, 10 Dec: not on your own); a
-/// member's Follow and Share (Settings is the viewer's, Edit yours). Open
-/// wide on the page's bar, held tall on the menu's, closed on the page's.
+/// profile and Settings; a member's Follow (Settings is the viewer's, Edit
+/// yours). No profile is shared: only a year in Stats has Share (owner,
+/// 10 Dec). Open wide on the page's bar, held tall on the menu's, closed on
+/// the page's.
 struct LibraryProfileActions: ToolbarContent {
     let isOwner: Bool
-    let shareURL: URL?
-    /// The profile's handle, for a member's Share label.
-    let username: String
     /// A member's Follow, signed in; nil for yours or signed out.
     var follow: Follow?
     let bold: Bool
@@ -46,14 +44,6 @@ struct LibraryProfileActions: ToolbarContent {
                 }
             }
         }
-        if !isOwner, let shareURL {
-            ToolbarItem(placement: .topBarTrailing) {
-                ShareLink(item: shareURL) {
-                    Label(.share, glyph: .share22, bold: bold)
-                }
-                .accessibilityLabel("Share @\(username)’s profile")
-            }
-        }
         if isOwner {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { openSettings() } label: {
@@ -83,12 +73,5 @@ struct LibraryProfileActions: ToolbarContent {
             }
             .disabled(true)
         }
-    }
-}
-
-extension AppModel {
-    /// A profile's web link (`/u/{username}`): what every profile Share sends.
-    func profileURL(username: String) -> URL? {
-        webURL("/u/\(username)")
     }
 }

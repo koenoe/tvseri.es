@@ -11,7 +11,7 @@ extension WindowSuites {
     @MainActor
     struct LibrarySidebarWidthTests {
         @Test func theSidebarIsItsColumnsWidth() async throws {
-            for (pose, width) in [(SnapshotWindow.wide, 320), (SnapshotWindow.tall, LibrarySidebarSurface.slideOverColumn)] {
+            for (pose, width) in [(SnapshotWindow.wide, LibrarySidebarSurface.systemSidebarWidth), (SnapshotWindow.tall, LibrarySidebarSurface.slideOverColumn)] {
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
                 let navigation = LibraryNavigation(selection: .overview)

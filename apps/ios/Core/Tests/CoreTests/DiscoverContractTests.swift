@@ -39,40 +39,111 @@ struct DiscoverContractTests {
         }
     }
 
-    @Test func theHubReadsTheBoardsSixLensesThenItsSectionsInTheWebsOrder() throws {
+    @Test func theHubReadsTheWebsSectionsInTheWebsOrder() throws {
         let discover = try Self.hub()
 
         #expect(discover.title == "Discover")
         #expect(!discover.subtitle.isEmpty)
-        #expect(discover.lenses.map(\.id) == [.duration, .decade, .country, .language, .network, .theme])
-        #expect(discover.lenses.allSatisfy { !$0.title.isEmpty && ($0.failed || !$0.tiles.isEmpty) })
-        let kinds = discover.sections.map(\.kind)
-        #expect(kinds.first == .essentials)
-        #expect(kinds.contains(.genre))
-        #expect(kinds == kinds.sorted { Self.order($0) < Self.order($1) })
+        #expect(discover.region == "Streaming in the United Kingdom")
+        #expect(discover.updated.hasPrefix("Updated "))
+        #expect(discover.sections.map(\.kind) == [.duration, .favourites, .goDeeper, .decade, .where, .network, .theme, .genre])
+        #expect(discover.sections.allSatisfy { !$0.title.isEmpty && !$0.failed })
+        let duration = try #require(discover.sections.first)
+        #expect(duration.description.phone == "Shortest first; a wider tile is a longer watch.")
+        #expect(duration.description.wide.hasPrefix("Four lengths on one ruler"))
+        #expect(discover.sections[1].descriptionIcon == .rule)
+    }
+
+    @Test func durationLaysItsLengthsOnTheRulerAndTheEndedSeriesApart() throws {
+        let discover = try Self.hub()
+        guard case let .duration(cells) = try #require(discover.sections.first).body else {
+            Issue.record("the first section is not Duration")
+            return
+        }
+        #expect(cells.map(\.range) == ["Under 6 h", "6–10 h", "One season", "5+ seasons", "Ended, any length"])
+        #expect(cells.map(\.width) == [140, 160, 184, 224, 156])
+        #expect(cells.map(\.apart) == [false, false, false, false, true])
+    }
+
+    @Test func decadeReadsOldestFirstBefore1990OpeningTheIndex() throws {
+        let discover = try Self.hub()
+        guard case let .decade(decade) = try #require(discover.sections.first { $0.kind == .decade }).body else {
+            Issue.record("no Decade")
+            return
+        }
+        #expect(decade.axis == ["Before 2000", "2000 to 2019", "2020 to now"])
+        #expect(decade.now == "now")
+        #expect(decade.cells.map(\.era) == ["1989 and older", "1990", "2000", "2010", "2020"])
+        #expect(decade.cells.first?.tile.target == LandingTarget(kind: .decade, slug: nil))
+        #expect(decade.cells.map(\.big) == [false, false, false, false, true])
+    }
+
+    @Test func networkOpensOnTodaysEssentialsThenItsTiles() throws {
+        let discover = try Self.hub()
+        guard case let .network(network) = try #require(discover.sections.first { $0.kind == .network }).body else {
+            Issue.record("no Network")
+            return
+        }
+        #expect(network.all.target == LandingTarget(kind: .network, slug: nil))
+        let essentials = try #require(network.essentials)
+        #expect(essentials.all.hasSuffix("\(essentials.name) series"))
+        #expect(essentials.shows.count >= 3)
+        #expect(!network.essentialsFailed)
+        #expect(network.more?.target == LandingTarget(kind: .network, slug: nil))
+        #expect(network.tiles.count == 4)
+    }
+
+    @Test func genreReadsBothPackingsEveryGenreOnce() throws {
+        let discover = try Self.hub()
+        guard case let .genre(genre) = try #require(discover.sections.last).body else {
+            Issue.record("Genre is not last")
+            return
+        }
+        let slugs = Set(genre.tiles.compactMap(\.target.slug))
+        for wide in [false, true] {
+            let rows = genre.packed(wide: wide)
+            #expect(Set(rows.flatMap { $0.map(\.tile.target.slug) }) == slugs)
+        }
+        #expect(genre.packed(wide: false).count == 7)
+        #expect(genre.packed(wide: true).count == 3)
     }
 
     @Test func everyTileAndCardOpensAPageOfTheApp() throws {
         let discover = try Self.hub()
-        let tiles = discover.lenses.flatMap(\.tiles) + discover.sections.flatMap(\.tiles)
+        let tiles = discover.sections.flatMap(\.tiles)
 
-        #expect(!tiles.isEmpty)
-        let allOpen = tiles.allSatisfy { $0.target.opens }
-        #expect(allOpen)
-        #expect(discover.sections.flatMap(\.cards).allSatisfy { $0.target?.opens == true })
-        // Decade's Before 1990 opens the decades' index.
-        let decade = try #require(discover.lenses.first { $0.id == .decade })
-        #expect(decade.tiles.contains { $0.target == LandingTarget(kind: .decade, slug: nil) })
+        #expect(tiles.count > 30)
+        #expect(tiles.allSatisfy { $0.target.opens })
+        let cards = discover.sections.flatMap { section -> [Discover.Card] in
+            if case let .goDeeper(cards) = section.body { return cards }
+            return []
+        }
+        #expect(!cards.isEmpty)
+        #expect(cards.allSatisfy { $0.target?.opens == true })
     }
 
-    @Test func aLensSectionOrTileOfANewKindIsLeftOut() throws {
+    @Test func aFailedSectionKeepsItsPlaceAndEssentialsFailsAlone() throws {
+        let discover = try JSONDecoder().decode(Discover.self, from: Contract.data("app/discover/failed.json"))
+
+        #expect(discover.sections.map(\.kind) == [.duration, .favourites, .goDeeper, .decade, .where, .network, .theme, .genre])
+        #expect(discover.sections.filter(\.failed).map(\.kind) == [.duration, .goDeeper])
+        #expect(discover.updated.isEmpty)
+        guard case let .network(network) = try #require(discover.sections.first { $0.kind == .network }).body else {
+            Issue.record("no Network")
+            return
+        }
+        #expect(network.essentials == nil)
+        #expect(network.essentialsFailed)
+        #expect(!network.tiles.isEmpty)
+    }
+
+    @Test func aSectionOrTileOfANewKindIsLeftOut() throws {
         let file = try #require(try Contract.files("app-future", "discover").first)
         let discover = try JSONDecoder().decode(Discover.self, from: Data(contentsOf: file))
 
-        #expect(!discover.lenses.contains { $0.id == .unknown })
-        #expect(!discover.sections.contains { $0.kind == .unknown })
-        let lensTilesOpen = discover.lenses.flatMap(\.tiles).allSatisfy { $0.target.opens }
-        #expect(lensTilesOpen)
+        #expect(discover.sections.map(\.kind) == [.theme, .duration])
+        #expect(discover.sections.flatMap(\.tiles).allSatisfy { $0.target.opens })
+        #expect(discover.sections.first?.tiles.map(\.name) == ["Dystopia"])
     }
 
     @Test(arguments: LandingKind.allCases.filter { $0 != .unknown })
@@ -85,7 +156,7 @@ struct DiscoverContractTests {
         #expect(!landing.sections.isEmpty)
         #expect(landing.sections.allSatisfy { $0.kind != .unknown })
         #expect(Set(landing.sections.map(\.id)).count == landing.sections.count)
-        #expect(!landing.end.title.isEmpty && !landing.end.line.isEmpty)
+        #expect(!landing.end.title.phone.isEmpty && !landing.end.title.wide.isEmpty && !landing.end.line.isEmpty)
         let chipsOpen = landing.hero.chips.allSatisfy { $0.target.opens }
         #expect(chipsOpen)
     }
@@ -107,12 +178,7 @@ struct DiscoverContractTests {
     }
 
     static func hub() throws -> Discover {
-        let file = try #require(try Contract.files("app", "discover").first)
-        return try JSONDecoder().decode(Discover.self, from: Data(contentsOf: file))
+        try JSONDecoder().decode(Discover.self, from: Contract.data("app/discover/signed-out.json"))
     }
 
-    /// The web's order of the sections under the lenses.
-    private static func order(_ kind: Discover.Section.Kind) -> Int {
-        [Discover.Section.Kind.essentials, .favourites, .goDeeper, .genre].firstIndex(of: kind) ?? 99
-    }
 }

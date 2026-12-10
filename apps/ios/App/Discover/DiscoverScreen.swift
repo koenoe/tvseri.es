@@ -1,18 +1,12 @@
 import Core
 import SwiftUI
 
-/// Discover: the hub's one answer (`/api/app/discover`), drawn as the board
-/// draws it (`D-refined`). Closed and held tall the web's phone page: the
-/// name and its line, the lenses as pills, the chosen lens's grid, then the
-/// sections under it. Open wide the name and the lenses move to the
-/// Library's panel left of the fold and the same page scrolls on the right.
-/// One page in every pose: the panel comes and goes beside it.
+/// Discover: the hub's one answer (`/api/app/discover`), drawn as the web
+/// draws `/discover`: one page of its sections, top to bottom, the phone's
+/// layout closed and held tall and the web's from 768 open wide, where the
+/// page runs across both displays (sections may cross the fold).
 struct DiscoverScreen: View {
-    @Binding var lens: LandingKind?
-
     @Environment(AppModel.self) private var model
-    @Environment(\.leadingPane) private var leadingPane
-    @Environment(\.pose) private var pose
     @Environment(\.scenePhase) private var scenePhase
     @State private var discover: Discover?
     @State private var failed = false
@@ -36,7 +30,7 @@ struct DiscoverScreen: View {
     }
 
     @ViewBuilder private var content: some View {
-        let answer = discover ?? model.cached(.discover)
+        let answer = discover ?? model.cached(.discover())
         let loading = answer == nil
         if loading && failed {
             FullScreenMessage {
@@ -50,37 +44,16 @@ struct DiscoverScreen: View {
         } else {
             // One tree: the real page on a placeholder answer until the hub
             // lands, then the same views on the answer; each block pulses itself.
-            let shown = answer ?? .placeholder
-            HStack(spacing: 0) {
-                if leadingPane != nil {
-                    DiscoverLensPanel(discover: shown, selected: shown.lens(chosen: lens)?.id) { lens = $0 }
-                        .frame(width: LibrarySidebarSurface.wideColumn)
-                }
-                DiscoverPage(discover: shown, lens: $lens, inPanel: leadingPane != nil, loading: loading) {
-                    Task { await load() }
-                }
-                .padding(.leading, pageInset)
-                // Open wide the page is a column right of the fold, about the
-                // closed display's width: it takes the closed pose's tiles
-                // (as the Library's calendar panel does), not the whole
-                // wide screen's.
-                .environment(\.pose, leadingPane == nil ? pose : .closed)
-                .environment(\.leadingPane, nil)
+            DiscoverPage(discover: answer ?? .placeholder, loading: loading) {
+                Task { await load() }
             }
             .placeholderPage(loading)
             .snapshotFramePrefix(loading ? "placeholder-" : "")
         }
     }
 
-    /// Open wide, from the panel's column to the fold band's far edge: the
-    /// page's own margin then starts after the band.
-    private var pageInset: CGFloat {
-        guard let leadingPane else { return 0 }
-        return max(0, leadingPane + Spacing.foldGap - LibrarySidebarSurface.wideColumn)
-    }
-
     private func load() async {
         failed = false
-        failed = await model.loadPage(.discover, showing: discover) { discover = $0 }
+        failed = await model.loadPage(.discover(), showing: discover) { discover = $0 }
     }
 }

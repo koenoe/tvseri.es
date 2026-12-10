@@ -23,7 +23,7 @@ extension Glyph {
             .tv18, .lock16, .grip16, .moveTop16, .arrowUp16, .arrowDown16, .moveBottom16, .search16, .warning20, .show24,
             // Discover's lenses, subtitles and Back (9 Dec): the app's own glyphs, as every new icon.
             .calendar18, .globe18, .language18, .tag18, .variantBuilding18, .variantHourglass18,
-            .globe13, .language13, .rule13, .variantBuilding13, .variantFilmStrip13, .variantHourglass13, .variantTv13,
+            .globe13, .language13, .rule13, .ruler13, .variantBuilding13, .variantFilmStrip13, .variantHourglass13, .variantT13, .variantTv13,
             .arrowLeft16,
             // The Library's panel button open wide (10 Dec).
             .panelLeft22,
@@ -76,7 +76,7 @@ extension Glyph {
         case .sparkle10: 10
         case .plus12, .trending12: 12
         case .binge13, .network13, .bookmark13, .calendar13, .check13, .chevronRight13, .clock13, .complete13, .eye13, .external13, .flag13, .heart13, .history13, .onAir13, .progress13, .ring13, .season13, .show13, .skipped13, .sparkle13, .star13, .stop13, .tag13, .trending13, .tv13, .undo13, .user13, .users13, .variantBurst13,
-            .globe13, .language13, .rule13, .variantBuilding13, .variantFilmStrip13, .variantHourglass13, .variantTv13,
+            .globe13, .language13, .rule13, .ruler13, .variantBuilding13, .variantFilmStrip13, .variantHourglass13, .variantT13, .variantTv13,
             .pin13, .briefcase13, .award13, .mic13, .film13, .variantGridFilm13: 13
         case .info14, .variantFilmStrip14, .variantHourglass14, .instagram14, .tiktok14, .x14, .youtube14: 14
         case .chevronDown15, .pencil15, .userCheck15, .userPlus15, .users15: 15

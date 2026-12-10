@@ -103,12 +103,12 @@ extension AppModel {
         }
     }
 
-    private func isStarted(_ seriesID: Int) -> Bool {
+    public func isStarted(_ seriesID: Int) -> Bool {
         if let me = seriesStore.existing(seriesID)?.me, me.started || me.allWatched { return true }
         return homeViewer.inProgressIds.contains(seriesID) || homeViewer.watchedIds.contains(seriesID)
     }
 
-    private func isAllWatched(_ seriesID: Int) -> Bool {
+    public func isAllWatched(_ seriesID: Int) -> Bool {
         seriesStore.existing(seriesID)?.me?.allWatched == true || homeViewer.watchedIds.contains(seriesID)
     }
 }

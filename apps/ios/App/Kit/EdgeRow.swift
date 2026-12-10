@@ -12,6 +12,13 @@ import SwiftUI
 /// one scrolls clear of the bar.
 struct EdgeRow<Content: View>: View {
     var spacing: CGFloat?
+    /// Where it opens: Decade's row opens at its end (now) and swipes back.
+    var opensAtEnd = false
+    /// Its content lays itself out (a `Layout` that is a row closed and a
+    /// grid open wide, Decade's), rather than in the row's lazy stack.
+    var arranged = false
+    /// Holds still: the content fits (that grid open wide).
+    var still = false
     /// Told which tiles show (their `ForEach` ids, at least half in view) as
     /// the row scrolls, for a row that fetches ahead (`PosterRow`).
     var onTilesShow: (([Int]) -> Void)?
@@ -22,11 +29,10 @@ struct EdgeRow<Content: View>: View {
 
     var body: some View {
         ScrollView(.horizontal) {
-            LazyHStack(alignment: .top, spacing: spacing ?? pose.gutter) {
-                content
-            }
-            .scrollTargetLayout()
+            row.scrollTargetLayout()
         }
+        .scrollDisabled(still)
+        .defaultScrollAnchor(opensAtEnd ? .trailing : .leading, for: .initialOffset)
         .modifier(TilesShowing(action: onTilesShow))
         // Aligns to the content margin below, so a tile lands on the page
         // margin, not at x = 0.
@@ -40,6 +46,19 @@ struct EdgeRow<Content: View>: View {
         .ignoresSafeArea(.container, edges: .horizontal)
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: {
             insets = $0
+        }
+    }
+}
+
+extension EdgeRow {
+    /// Fixed per row, so the branch never flips.
+    @ViewBuilder private var row: some View {
+        if arranged {
+            content
+        } else {
+            LazyHStack(alignment: .top, spacing: spacing ?? pose.gutter) {
+                content
+            }
         }
     }
 }
@@ -81,6 +100,22 @@ extension Pose {
         case .tall: (669 - Spacing.page - 2 * Spacing.s12) / 2.25
         case .wide: (951 - Spacing.page - 2 * Spacing.s16) / 2.27
         }
+    }
+
+    /// A numbered row's tile (`row-tiles-ranked`) by the same rule: closed
+    /// (2 + 0.45, gap 12) 167.3; held tall (3 + 0.45, gap 12) 174.2; open
+    /// wide (3 + 0.45, gap 16) 252.5. The poster takes `rankedPosterShare`.
+    var rankedTile: CGFloat {
+        switch self {
+        case .closed: (466 - Spacing.page - 2 * Spacing.s12) / 2.45
+        case .tall: (669 - Spacing.page - 3 * Spacing.s12) / 3.45
+        case .wide: (951 - Spacing.page - 3 * Spacing.s16) / 3.45
+        }
+    }
+
+    /// 72% of the tile on a phone, 180 of 290 from 640.
+    var rankedPosterShare: CGFloat {
+        self == .closed ? 0.72 : 180 / 290
     }
 
     /// r10, r12 from 768 (the web's `--tile-radius`, Guide · Components).

@@ -3,6 +3,6 @@
 /// One a later server adds is `unknown`: its text draws without an icon.
 public enum AppIcon: String, OpenEnum, CaseIterable {
     case briefcase, calendar, clock, eye, flag, globe, language, network, onAir, pin, rule, season, star, tag, trending, user, users
-    case variantBuilding, variantBurst, variantFilmStrip, variantHourglass, variantTv
+    case variantBuilding, variantBurst, variantFilmStrip, variantHourglass, variantT, variantTv
     case unknown
 }

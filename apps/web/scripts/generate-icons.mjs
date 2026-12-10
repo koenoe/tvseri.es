@@ -349,10 +349,14 @@ const IOS_GLYPHS = [
   ['globe', 13],
   ['language', 13],
   ['rule', 13],
+  // Discover's Genre note from 768: the masonry's scale
+  ['ruler', 13],
   ['variant-building', 13],
   ['variant-film-strip', 13],
   ['variant-hourglass', 13],
   ['variant-tv', 13],
+  // A language landing's meta from 768: titles as they were written
+  ['variant-t', 13],
   ['arrow-left', 16],
   // The person page: the header's facts and family lines at 13 (the web's
   // Fact), the Series rows' mic and crew film, Known for's film; the

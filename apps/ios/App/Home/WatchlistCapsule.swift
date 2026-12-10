@@ -10,6 +10,9 @@ struct WatchlistCapsule: View {
     let seriesID: Int
     let title: String
     var fullWidth = false
+    /// White while off (the web's primary "+ Watchlist" in a landing's mark
+    /// pair); outlined with its faint fill once on, like everywhere else.
+    var solid = false
 
     @Environment(AppModel.self) private var model
     @Environment(\.toastCenter) private var toast
@@ -20,7 +23,7 @@ struct WatchlistCapsule: View {
         let state = model.listState(.watchlist, seriesID: seriesID)
         let isOn = state.isOn ?? false
 
-        Button {
+        let button = Button {
             let outcome = model.press(.watchlist, seriesID: seriesID, toast: toast, signIn: webAuthenticationSession)
             if outcome == .started {
                 tapTick += 1
@@ -35,7 +38,13 @@ struct WatchlistCapsule: View {
                 }
             }
         }
-        .buttonStyle(.borderedCapsule(active: isOn, minWidth: Self.smMinWidth, fullWidth: fullWidth))
+        Group {
+            if solid && !isOn {
+                button.buttonStyle(.primaryCapsule(.sm, leadingIcon: true, fullWidth: fullWidth))
+            } else {
+                button.buttonStyle(.borderedCapsule(active: isOn, minWidth: solid ? nil : Self.smMinWidth, fullWidth: fullWidth))
+            }
+        }
         .opacity(state.isBusy ? 0.6 : 1)
         .disabled(model.isSigningIn || state.isBusy)
         // A flat ghost in the capsule's own box until the library is known.

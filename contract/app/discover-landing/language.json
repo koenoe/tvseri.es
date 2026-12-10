@@ -1,40 +1,88 @@
 {
+  "dotMap": null,
   "end": {
     "line": "Try another language next.",
-    "title": "That’s Japanese"
+    "title": {
+      "phone": "That’s Japanese",
+      "wide": "That’s Japanese"
+    }
   },
+  "glow": null,
   "ground": "#211122",
   "hero": {
     "chips": [],
     "chipsHeading": "",
     "crumb": "Languages",
+    "crumbHub": "",
     "crumbTarget": {
       "kind": "language",
       "slug": null
     },
     "facts": [],
-    "line": "",
+    "line": {
+      "phone": "",
+      "wide": ""
+    },
     "logo": null,
     "meta": [
       {
         "icon": "language",
-        "text": "Japanese"
+        "text": {
+          "phone": "Japanese",
+          "wide": "Japanese"
+        }
       },
       {
         "icon": "season",
-        "text": "16,900 series"
+        "text": {
+          "phone": "16,900 series",
+          "wide": "16,900 series"
+        }
+      },
+      {
+        "icon": "variantT",
+        "text": {
+          "phone": "",
+          "wide": "Titles as they were written"
+        }
       }
     ],
+    "nativeName": null,
+    "scripts": {
+      "label": "Show titles in",
+      "tabs": [
+        {
+          "key": "native",
+          "label": "日本語",
+          "lang": "ja"
+        },
+        {
+          "key": "romanized",
+          "label": "Rōmaji",
+          "lang": "ja-Latn"
+        },
+        {
+          "key": "english",
+          "label": "English",
+          "lang": ""
+        }
+      ]
+    },
     "spotlight": null,
+    "titleLang": "ja",
     "title": "日本語"
   },
   "kind": "language",
   "sections": [
     {
+      "cards": [],
       "failed": false,
       "icon": "user",
       "id": "start",
       "kind": "row",
+      "landscape": [],
+      "neverRepeat": null,
+      "nextCursor": null,
       "picks": [],
       "ranked": [],
       "shows": [
@@ -42,38 +90,388 @@
           "id": 100096,
           "poster": "https://stub.test/img/poster/Attack%20on%20Titan.svg",
           "title": "Attack on Titan",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100102,
           "poster": "https://stub.test/img/poster/One%20Piece.svg",
           "title": "One Piece",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100100,
           "poster": "https://stub.test/img/poster/Death%20Note.svg",
           "title": "Death Note",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100097,
           "poster": "https://stub.test/img/poster/Alice%20in%20Borderland.svg",
           "title": "Alice in Borderland",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100098,
           "poster": "https://stub.test/img/poster/Fullmetal%20Alchemist%3A%20Brotherhood.svg",
           "title": "Fullmetal Alchemist: Brotherhood",
-          "year": ""
+          "year": "",
+          "runtime": ""
         }
       ],
       "subtitle": "Most rated",
       "switchLabel": "",
       "tabs": [],
-      "title": "Start here"
+      "title": {
+        "phone": "Start here",
+        "wide": "Start here"
+      }
+    },
+    {
+      "cards": [
+        {
+          "colour": "#9a7550",
+          "id": 100101,
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": {
+                "phone": "1998",
+                "wide": "1998"
+              }
+            },
+            {
+              "icon": "variantFilmStrip",
+              "text": {
+                "phone": "",
+                "wide": "Animation"
+              }
+            }
+          ],
+          "titles": {
+            "english": {
+              "lang": "en",
+              "other": "カウボーイビバップ",
+              "otherLang": "ja",
+              "title": "Cowboy Bebop"
+            },
+            "native": {
+              "lang": "ja",
+              "other": "Cowboy Bebop",
+              "otherLang": "en",
+              "title": "カウボーイビバップ"
+            },
+            "romanized": {
+              "lang": "ja-Latn",
+              "other": "Cowboy Bebop",
+              "otherLang": "en",
+              "title": "Kaubōi Bibappu"
+            }
+          }
+        },
+        {
+          "colour": "#d8d050",
+          "id": 100056,
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": {
+                "phone": "2022",
+                "wide": "2022"
+              }
+            },
+            {
+              "icon": "variantFilmStrip",
+              "text": {
+                "phone": "",
+                "wide": "Animation"
+              }
+            }
+          ],
+          "titles": {
+            "english": {
+              "lang": "en",
+              "other": "サイバーパンク エッジランナーズ",
+              "otherLang": "ja",
+              "title": "Cyberpunk: Edgerunners"
+            },
+            "native": {
+              "lang": "ja",
+              "other": "Cyberpunk: Edgerunners",
+              "otherLang": "en",
+              "title": "サイバーパンク エッジランナーズ"
+            },
+            "romanized": {
+              "lang": "ja-Latn",
+              "other": "Cyberpunk: Edgerunners",
+              "otherLang": "en",
+              "title": "Cyberpunk: Edgerunners"
+            }
+          }
+        },
+        {
+          "colour": "#d98a9a",
+          "id": 100099,
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": {
+                "phone": "2023",
+                "wide": "2023"
+              }
+            },
+            {
+              "icon": "variantFilmStrip",
+              "text": {
+                "phone": "",
+                "wide": "Animation"
+              }
+            }
+          ],
+          "titles": {
+            "english": {
+              "lang": "en",
+              "other": "葬送のフリーレン",
+              "otherLang": "ja",
+              "title": "Frieren: Beyond Journey’s End"
+            },
+            "native": {
+              "lang": "ja",
+              "other": "Frieren: Beyond Journey’s End",
+              "otherLang": "en",
+              "title": "葬送のフリーレン"
+            },
+            "romanized": {
+              "lang": "ja-Latn",
+              "other": "Frieren: Beyond Journey’s End",
+              "otherLang": "en",
+              "title": "Sōsō no Furīren"
+            }
+          }
+        },
+        {
+          "colour": "#c48a3a",
+          "id": 100005,
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": {
+                "phone": "2004",
+                "wide": "2004"
+              }
+            },
+            {
+              "icon": "variantFilmStrip",
+              "text": {
+                "phone": "",
+                "wide": "Animation"
+              }
+            }
+          ],
+          "titles": {
+            "english": {
+              "lang": "en",
+              "other": "MONSTER",
+              "otherLang": "ja",
+              "title": "Monster"
+            },
+            "native": {
+              "lang": "ja",
+              "other": "Monster",
+              "otherLang": "en",
+              "title": "MONSTER"
+            },
+            "romanized": {
+              "lang": "ja-Latn",
+              "other": "Monster",
+              "otherLang": "en",
+              "title": "Monster"
+            }
+          }
+        },
+        {
+          "colour": "#6a8a5a",
+          "id": 100106,
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": {
+                "phone": "2005",
+                "wide": "2005"
+              }
+            },
+            {
+              "icon": "variantFilmStrip",
+              "text": {
+                "phone": "",
+                "wide": "Animation"
+              }
+            }
+          ],
+          "titles": {
+            "english": {
+              "lang": "en",
+              "other": "蟲師",
+              "otherLang": "ja",
+              "title": "Mushi-Shi"
+            },
+            "native": {
+              "lang": "ja",
+              "other": "Mushi-Shi",
+              "otherLang": "en",
+              "title": "蟲師"
+            },
+            "romanized": {
+              "lang": "ja-Latn",
+              "other": "Mushi-Shi",
+              "otherLang": "en",
+              "title": "Mushishi"
+            }
+          }
+        },
+        {
+          "colour": "#4a6a9a",
+          "id": 100103,
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": {
+                "phone": "2016",
+                "wide": "2016"
+              }
+            },
+            {
+              "icon": "variantFilmStrip",
+              "text": {
+                "phone": "",
+                "wide": "Live action"
+              }
+            }
+          ],
+          "titles": {
+            "english": {
+              "lang": "en",
+              "other": "深夜食堂",
+              "otherLang": "ja",
+              "title": "Midnight Diner: Tokyo Stories"
+            },
+            "native": {
+              "lang": "ja",
+              "other": "Midnight Diner: Tokyo Stories",
+              "otherLang": "en",
+              "title": "深夜食堂"
+            },
+            "romanized": {
+              "lang": "ja-Latn",
+              "other": "Midnight Diner: Tokyo Stories",
+              "otherLang": "en",
+              "title": "Shin’ya Shokudō"
+            }
+          }
+        },
+        {
+          "colour": "#c7a24a",
+          "id": 100105,
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": {
+                "phone": "2022",
+                "wide": "2022"
+              }
+            },
+            {
+              "icon": "variantFilmStrip",
+              "text": {
+                "phone": "",
+                "wide": "Live action"
+              }
+            }
+          ],
+          "titles": {
+            "english": {
+              "lang": "en",
+              "other": "初恋",
+              "otherLang": "ja",
+              "title": "First Love"
+            },
+            "native": {
+              "lang": "ja",
+              "other": "First Love",
+              "otherLang": "en",
+              "title": "初恋"
+            },
+            "romanized": {
+              "lang": "ja-Latn",
+              "other": "First Love",
+              "otherLang": "en",
+              "title": "Hatsukoi"
+            }
+          }
+        },
+        {
+          "colour": "#d9a441",
+          "id": 100104,
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": {
+                "phone": "2013",
+                "wide": "2013"
+              }
+            },
+            {
+              "icon": "variantFilmStrip",
+              "text": {
+                "phone": "",
+                "wide": "Live action"
+              }
+            }
+          ],
+          "titles": {
+            "english": {
+              "lang": "en",
+              "other": "半沢直樹",
+              "otherLang": "ja",
+              "title": "Hanzawa Naoki"
+            },
+            "native": {
+              "lang": "ja",
+              "other": "Hanzawa Naoki",
+              "otherLang": "en",
+              "title": "半沢直樹"
+            },
+            "romanized": {
+              "lang": "ja-Latn",
+              "other": "Hanzawa Naoki",
+              "otherLang": "en",
+              "title": "Hanzawa Naoki"
+            }
+          }
+        }
+      ],
+      "failed": false,
+      "icon": null,
+      "id": "wall",
+      "kind": "wall",
+      "landscape": [],
+      "neverRepeat": null,
+      "nextCursor": null,
+      "picks": [],
+      "ranked": [],
+      "shows": [],
+      "subtitle": "",
+      "switchLabel": "",
+      "tabs": [],
+      "title": {
+        "phone": "More in Japanese",
+        "wide": "More in Japanese"
+      }
     }
   ],
-  "slug": "ja"
+  "slug": "ja",
+  "wash": null
 }

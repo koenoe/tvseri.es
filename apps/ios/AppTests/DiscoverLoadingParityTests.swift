@@ -12,15 +12,14 @@ extension WindowSuites {
     @Suite struct DiscoverLoadingParityTests {
         private static let poses = [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide]
 
-        /// The hub: its name, the lens grid and the four sections, each
-        /// where its ghost was (the placeholder line wraps as the answer's
-        /// does in every pose).
+        /// The hub: its name and its eight sections, each where its ghost
+        /// was (the placeholder line wraps as the answer's does in every pose).
         @Test(arguments: ["closed", "tall", "wide"])
         func discoversBlocksLandWhereTheirGhostsWere(_ poseName: String) async throws {
             let pose = try #require(Self.poses.first { $0.name == poseName })
             let loaded = try await FrameParity.frames(of: Self.discover(.signedOut), in: pose)
             let loading = try await FrameParity.frames(of: Self.discover(.loading), in: pose, prefix: "placeholder-")
-            let keys = ["discover-title", "lens-grid", "essentials", "favourites", "go-deeper", "genre"]
+            let keys = ["discover-title", "duration", "favourites", "go-deeper", "decade", "where", "network", "essentials", "theme", "genre"]
             let misses = FrameParity.misses(loading: loading, loaded: loaded, keys: keys, y: Set(keys))
             #expect(misses.isEmpty, "\(poseName): \(misses.joined(separator: "; "))")
         }

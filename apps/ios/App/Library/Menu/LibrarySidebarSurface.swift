@@ -31,10 +31,10 @@ struct LibrarySidebarSurface: ViewModifier {
             .background(Color(.ground).ignoresSafeArea())
     }
 
-    /// Open wide, Discover's lens column (its own fold layout, not a split
-    /// view). The Library's sidebar there is the system's own width (320 on
-    /// the Duo, owner 10 Dec), which no column width moves.
-    static let wideColumn: CGFloat = 431
+    /// Open wide, the Library's sidebar: the system's width on iPhone, which
+    /// a split view keeps whatever column width it is asked for (431 was
+    /// asked and ignored; owner 10 Dec). Discover open wide has no panel.
+    static let systemSidebarWidth: CGFloat = 320
 
     /// Held tall, the menu sliding over the page: about 60% of it, as Mail's.
     static let slideOverColumn: CGFloat = 400

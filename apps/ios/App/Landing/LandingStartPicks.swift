@@ -1,9 +1,10 @@
 import Core
 import SwiftUI
 
-/// Where to start (the web's `WhereToStart`): a card a pick, the poster
-/// left (72 wide, 96 from held tall), the kicker, the title and its facts
-/// right. One column closed and held tall; three across open wide.
+/// Where to start (the web's `WhereToStart` below 1024): a card a pick,
+/// stacked 12 apart (24 open wide). The poster left (72, 96 open wide; 16
+/// and 24 from the words), then the kicker, the title, its facts (a phone
+/// leaves some out) and why it's a start.
 struct LandingStartPicks: View {
     let picks: [Landing.StartPick]
     let source: String
@@ -11,20 +12,11 @@ struct LandingStartPicks: View {
     @Environment(\.pose) private var pose
 
     var body: some View {
-        if pose == .wide {
-            HStack(alignment: .top, spacing: Spacing.s24) {
-                cards
+        let wide = pose == .wide
+        VStack(spacing: wide ? Spacing.s24 : Spacing.s12) {
+            ForEach(picks) { pick in
+                StartCard(pick: pick, source: source, wide: wide)
             }
-        } else {
-            VStack(spacing: Spacing.s12) {
-                cards
-            }
-        }
-    }
-
-    private var cards: some View {
-        ForEach(picks) { pick in
-            StartCard(pick: pick, source: source, posterWidth: pose == .closed ? 72 : 96)
         }
     }
 }
@@ -32,15 +24,24 @@ struct LandingStartPicks: View {
 private struct StartCard: View {
     let pick: Landing.StartPick
     let source: String
-    let posterWidth: CGFloat
+    let wide: Bool
+
+    @Environment(AppModel.self) private var model: AppModel?
 
     var body: some View {
         let route = SeriesRoute(id: pick.show.id, source: source)
+        let meta = pick.meta.filter { !$0.text.text(wide: wide).isEmpty }
+        let watched = model?.homeViewer.watchedIds.contains(pick.show.id) ?? false
         NavigationLink(value: route) {
-            HStack(alignment: .top, spacing: Spacing.s16) {
+            HStack(alignment: .top, spacing: wide ? Spacing.s24 : Spacing.s16) {
                 Picture(pick.show.poster, .poster, radius: 8, title: pick.show.title)
-                    .frame(width: posterWidth)
-                VStack(alignment: .leading, spacing: Spacing.s8) {
+                    .frame(width: wide ? 96 : 72)
+                    .overlay(alignment: .topLeading) {
+                        if watched {
+                            WatchedBadge(compact: true).padding(Spacing.s4)
+                        }
+                    }
+                VStack(alignment: .leading, spacing: 0) {
                     Text(verbatim: pick.kicker.uppercased())
                         .kitFont(.overline)
                         .foregroundStyle(.white.opacity(0.6))
@@ -48,13 +49,23 @@ private struct StartCard: View {
                         .kitFont(.title3)
                         .foregroundStyle(.white)
                         .lineLimit(1)
-                    if !pick.meta.isEmpty {
-                        MetaRow(items: pick.meta.map { MetaItem(text: $0.text, glyph: $0.icon.glyph) })
+                        .padding(.top, Spacing.s8)
+                    if !meta.isEmpty {
+                        MetaRow(items: meta.map { MetaItem(text: $0.text.text(wide: wide), glyph: $0.icon.glyph) })
+                            .padding(.top, Spacing.s8)
+                    }
+                    if !pick.why.isEmpty {
+                        Text(verbatim: pick.why)
+                            .kitFont(.bodySm)
+                            .foregroundStyle(.white.opacity(0.8))
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, Spacing.s12)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(Spacing.s20)
+            .padding(wide ? Spacing.s24 : Spacing.s20)
             .frame(maxWidth: .infinity, alignment: .leading)
             .cardSurface()
             .contentShape(.rect(cornerRadius: 16))
@@ -62,5 +73,6 @@ private struct StartCard: View {
         .buttonStyle(TileButton())
         .seriesZoomSource(route)
         .accessibilityLabel(Text(verbatim: "\(pick.kicker): \(pick.show.title)"))
+        .accessibilityValue(Text(verbatim: pick.why))
     }
 }

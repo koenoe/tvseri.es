@@ -262,6 +262,8 @@ enum Glyph: CaseIterable {
     case language13
     /// `rule.svg` at 13 pt
     case rule13
+    /// `ruler.svg` at 13 pt
+    case ruler13
     /// `variant-building.svg` at 13 pt
     case variantBuilding13
     /// `variant-film-strip.svg` at 13 pt
@@ -270,6 +272,8 @@ enum Glyph: CaseIterable {
     case variantHourglass13
     /// `variant-tv.svg` at 13 pt
     case variantTv13
+    /// `variant-t.svg` at 13 pt
+    case variantT13
     /// `arrow-left.svg` at 16 pt
     case arrowLeft16
     /// `pin.svg` at 13 pt
@@ -436,10 +440,12 @@ enum Glyph: CaseIterable {
         case .globe13: "glyph.globe.13"
         case .language13: "glyph.language.13"
         case .rule13: "glyph.rule.13"
+        case .ruler13: "glyph.ruler.13"
         case .variantBuilding13: "glyph.variant-building.13"
         case .variantFilmStrip13: "glyph.variant-film-strip.13"
         case .variantHourglass13: "glyph.variant-hourglass.13"
         case .variantTv13: "glyph.variant-tv.13"
+        case .variantT13: "glyph.variant-t.13"
         case .arrowLeft16: "glyph.arrow-left.16"
         case .pin13: "glyph.pin.13"
         case .briefcase13: "glyph.briefcase.13"

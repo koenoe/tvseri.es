@@ -69,6 +69,7 @@
     "title": "That’s every decade"
   },
   "failed": false,
+  "ground": "#121718",
   "kind": "decade",
   "meta": {
     "icon": "calendar",

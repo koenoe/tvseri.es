@@ -150,7 +150,12 @@ private struct DemoTransport: HTTPTransport {
         case let ("GET", path) where path.hasPrefix("/api/app/discover/"):
             // /api/app/discover/<kind>[/<slug>]: the kind's fixture, any slug.
             let parts = path.split(separator: "/").dropFirst(3).map(String.init)
-            let answer = parts.count == 1 ? DemoDiscoverData.index(parts[0]) : DemoDiscoverData.landing(parts.first ?? "")
+            let answer = switch parts.count {
+            case 1: DemoDiscoverData.index(parts[0])
+            // A length's grid read on: one more page, then the end.
+            case 3 where parts[2] == "more": DemoDiscoverData.more
+            default: DemoDiscoverData.landing(parts.first ?? "")
+            }
             if let answer {
                 return (Data(answer.utf8), Self.response(url, 200))
             }

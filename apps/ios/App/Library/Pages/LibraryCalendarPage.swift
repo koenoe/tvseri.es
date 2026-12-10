@@ -70,14 +70,12 @@ struct LibraryCalendarPage: View {
             LibraryCalendarBody(
                 session: session,
                 form: form,
-                // Beside the sidebar's panel the sidebar names the page.
-                showsTitle: !(form == .compact && sidebarHostsPanel),
                 onOpenMonths: openMonths,
                 onOpenLibrary: onOpenLibrary
             )
         }
         // The strip's month name is the grid's one trigger: no bar button.
-        .librarySidePanel("Months", isOpen: $panelOpen, toolbarButton: false) {
+        .librarySidePanel("Months", glyph: .calendarDays18, isOpen: $panelOpen, toolbarButton: false) {
             LibraryCalendarPanel(session: session) { panelOpen = false }
         }
         // A page with its own grid needs no slide-in grid: the slide-in
@@ -88,10 +86,11 @@ struct LibraryCalendarPage: View {
         .libraryNavigationTitle("Calendar")
     }
 
-    /// The strip's month name: the grid panel wherever it is. The page's own
-    /// slides in, or the sidebar's slides over the page held tall.
+    /// The strip's month name: the grid panel wherever it is. Held tall
+    /// the split view's sidebar slides it over the page, even after
+    /// "Library" put the menu there; closed the page's own slides in.
     private func openMonths() {
-        guard sidebarHostsPanel, let navigation else {
+        guard let navigation, navigation.layout != .collapsed else {
             panelOpen = true
             return
         }

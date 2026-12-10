@@ -9,7 +9,7 @@ struct ProfileWatchesOnRow: View {
     let isOwner: Bool
     let watchesOn: [ProfileProviderIcon]
     let watchesOnExtra: Int
-    let onOpenSettings: () -> Void
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         if !watchesOn.isEmpty {
@@ -17,7 +17,7 @@ struct ProfileWatchesOnRow: View {
             let extra = watchesOnExtra + max(0, watchesOn.count - cap)
             HStack(spacing: Spacing.s12) {
                 Text("Watches on")
-                    .font(Font.custom(KitFont.Face.inter.name, size: 13, relativeTo: .footnote))
+                    .kitFont(.meta)
                     .foregroundStyle(.white.opacity(0.6))
                     .lineLimit(1)
 
@@ -45,7 +45,7 @@ struct ProfileWatchesOnRow: View {
         } else if isOwner {
             HStack(spacing: Spacing.s12) {
                 Text("Watches on")
-                    .font(Font.custom(KitFont.Face.inter.name, size: 13, relativeTo: .footnote))
+                    .kitFont(.meta)
                     .foregroundStyle(.white.opacity(0.6))
                     .lineLimit(1)
 
@@ -56,7 +56,7 @@ struct ProfileWatchesOnRow: View {
                         .kitFont(.caption)
                         .foregroundStyle(.white.opacity(0.6))
 
-                    Button(action: onOpenSettings) {
+                    Button { openSettings(.services) } label: {
                         GlyphIcon(glyph: .plus12, size: 12, textStyle: .caption)
                             .foregroundStyle(.white.opacity(0.6))
                             .frame(width: 22, height: 22)

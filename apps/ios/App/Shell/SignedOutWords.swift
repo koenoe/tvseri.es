@@ -14,12 +14,9 @@ struct SignedOutWords: View {
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
-    @ScaledMetric(relativeTo: .title) private var headlineSizeClosed: CGFloat = 28
-    @ScaledMetric(relativeTo: .title) private var headlineSizeExpanded: CGFloat = 32
-    @ScaledMetric(relativeTo: .body) private var bodySize: CGFloat = 15
 
     var body: some View {
-        let headlineSize = pose == .closed ? headlineSizeClosed : headlineSizeExpanded
+        let headlineSize: CGFloat = pose == .closed ? 28 : 32
 
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: Spacing.s12) {
@@ -37,16 +34,17 @@ struct SignedOutWords: View {
                         .textCase(.uppercase)
                         .foregroundStyle(.white.opacity(0.8))
                 }
+                // The board's 28 / 32 bold over the web's `text-title-1`
+                // (24, 32 from md). Through the kit: a size scaled once with
+                // Dynamic Type (a scaled metric under `relativeTo` scaled it
+                // twice) and the weight Inter really draws.
                 Text(scene.title)
-                    .font(.custom(KitFont.Face.inter.name, size: headlineSize, relativeTo: .title))
-                    .fontWeight(.bold)
-                    .tracking(-0.02 * headlineSize)
-                    .lineSpacing(4)
+                    .kitFont(.title1, weight: .bold, size: headlineSize, lineHeight: headlineSize + 4, tracking: -0.02)
                     .foregroundStyle(.white)
                     .accessibilityAddTraits(.isHeader)
+                // The web's `ErrorState` body: `text-body text-white/80`.
                 Text(scene.body)
-                    .font(.custom(KitFont.Face.inter.name, size: bodySize, relativeTo: .body))
-                    .lineSpacing(4)
+                    .kitFont(.body)
                     .foregroundStyle(.white.opacity(0.8))
             }
 

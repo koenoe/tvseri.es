@@ -6,18 +6,17 @@ struct StillCredit: View {
     let credit: String
     var alignment: HorizontalAlignment = .leading
 
-    @ScaledMetric(relativeTo: .subheadline) private var quoteSize: CGFloat = 13.5
-    @ScaledMetric(relativeTo: .caption) private var creditSize: CGFloat = 12.5
-
     var body: some View {
-        VStack(alignment: alignment, spacing: 3) {
+        VStack(alignment: alignment, spacing: 0) {
             if let quote, !quote.isEmpty {
+                // The web's `StillCredit`: `text-body-sm text-white/80`,
+                // the credit `text-caption text-white/60`.
                 Text(quote)
-                    .font(.custom(KitFont.Face.inter.name, size: quoteSize, relativeTo: .subheadline))
+                    .kitFont(.bodySm)
                     .foregroundStyle(.white.opacity(0.8))
             }
             Text(credit)
-                .font(.custom(KitFont.Face.inter.name, size: creditSize, relativeTo: .caption))
+                .kitFont(.caption, size: 12.5)
                 .foregroundStyle(.white.opacity(0.6))
         }
         .multilineTextAlignment(alignment == .trailing ? .trailing : .leading)

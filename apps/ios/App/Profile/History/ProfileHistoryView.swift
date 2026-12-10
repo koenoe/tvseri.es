@@ -21,6 +21,15 @@ struct ProfileHistoryView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    /// The diary's own width, measured: the web's row and day rail switch
+    /// at a 768 viewport, and the page here is its viewport. Open wide
+    /// beside the Library's panel it's ~520 pt (the phone's rows), without
+    /// it the window's (the desktop rows).
+    @State private var width: CGFloat?
+
+    /// The web's md diary (`max-md:` off): the 72 pt day rail and the
+    /// desktop row. Before the first measure, the window's step.
+    private var desktopRows: Bool { (width ?? (kitWide ? 768 : 0)) >= 768 }
 
     var body: some View {
         if session.history == nil, session.historyError != nil, !session.loadingHistory {
@@ -118,6 +127,7 @@ struct ProfileHistoryView: View {
             }
         }
         .padding(.horizontal, Spacing.page)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 
     private func filterStatusBanner(
@@ -207,20 +217,19 @@ struct ProfileHistoryView: View {
     }
 
     private func dayBlock(_ day: ProfileHistory.Day, isOwner: Bool) -> some View {
-        let railWidth: CGFloat = kitWide ? 72 : 44
-        let gap: CGFloat = kitWide ? Spacing.s16 : 10
+        let desktop = desktopRows
+        let railWidth: CGFloat = desktop ? 72 : 44
+        let gap: CGFloat = desktop ? Spacing.s16 : 10
 
         return HStack(alignment: .top, spacing: gap) {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 0) {
                 Text(day.weekday.uppercased())
                     .kitFont(.overline)
                     .foregroundStyle(.white.opacity(0.6))
 
+                // `text-[28px] leading-8`, `text-[22px] leading-[26px]` on a phone.
                 Text("\(day.day)")
-                    .font(
-                        Font.custom(KitFont.Face.inter.name, size: kitWide ? 28 : 22, relativeTo: .title2)
-                            .weight(.bold)
-                    )
+                    .kitFont(.numeral, size: desktop ? 28 : 22, lineHeight: desktop ? 32 : 26)
                     .monospacedDigit()
                     .foregroundStyle(.white)
             }
@@ -235,6 +244,7 @@ struct ProfileHistoryView: View {
                         isOwner: isOwner,
                         onWatchlist: watchlist.isOn ?? row.onWatchlist,
                         isWatchlistBusy: watchlist.isBusy,
+                        desktop: desktop,
                         onToggleWatchlist: {
                             model.press(
                                 .watchlist,
@@ -256,11 +266,12 @@ struct ProfileHistoryView: View {
                             onOpenHistory: { onOpenHistory(row) }
                         )
                     )
+                    .recordsSnapshotFrame("history-row-\(row.id)")
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.vertical, kitWide ? 14 : Spacing.s12)
+        .padding(.vertical, desktop ? 14 : Spacing.s12)
         .overlay(alignment: .top) {
             Rectangle()
                 .fill(.white.opacity(0.06))

@@ -19,6 +19,7 @@ struct ProfileStatsShowsGanttSection: View {
     @Environment(\.kitWide) private var kitWide
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.redactionReasons) private var redaction
 
     private nonisolated struct ScrollMetrics: Equatable {
         let offsetX: CGFloat
@@ -138,6 +139,9 @@ struct ProfileStatsShowsGanttSection: View {
             }
         }
         .pickerStyle(.segmented)
+        // A system control draws its own words through redaction: loading,
+        // it's a flat ghost in its own box (the web's switch ghost).
+        .ghostFace(Capsule(), active: redaction.drawsStatsGhost)
     }
 
     // MARK: - Small (`!kitWide`): Minimap Zoom & Drag + Quarter Picker + Horizontal Scroller
@@ -190,6 +194,7 @@ struct ProfileStatsShowsGanttSection: View {
             }
         }
         .pickerStyle(.segmented)
+        .ghostFace(Capsule(), active: redaction.drawsStatsGhost)
         .onChange(of: selectedQuarter) { _, next in
             // Cleared on every change: a mark two crossings left behind
             // would swallow a later tap on that quarter.
@@ -209,7 +214,8 @@ struct ProfileStatsShowsGanttSection: View {
                 visible: visible,
                 monthTicks: prepared.monthTicks,
                 trackWidth: trackWidth,
-                rowHeight: rowHeight
+                rowHeight: rowHeight,
+                ghost: redaction.drawsStatsGhost
             )
             .equatable()
         }
@@ -415,7 +421,8 @@ struct ProfileStatsShowsGanttSection: View {
                     barHeight: 4,
                     dotSize: 8,
                     tickHeight: 12,
-                    insetPerSide: 0.5
+                    insetPerSide: 0.5,
+                    ghost: redaction.drawsStatsGhost
                 )
                 .equatable()
                 .frame(maxWidth: .infinity)
@@ -440,11 +447,11 @@ struct ProfileStatsShowsGanttSection: View {
     private var phoneLegendRow: some View {
         FlowLayout(spacing: Spacing.s16, lineSpacing: Spacing.s4) {
             HStack(spacing: Spacing.s6) {
-                RoundedRectangle(cornerRadius: 1).fill(.white.opacity(0.7)).frame(width: 2, height: 12)
+                RoundedRectangle(cornerRadius: 1).fill(legendInk(.white.opacity(0.7))).frame(width: 2, height: 12)
                 Text("Finished")
             }
             HStack(spacing: Spacing.s6) {
-                Circle().fill(Color.cyan).frame(width: 8, height: 8)
+                Circle().fill(legendInk(.cyan)).frame(width: 8, height: 8)
                 Text("Still watching")
             }
         }
@@ -456,19 +463,19 @@ struct ProfileStatsShowsGanttSection: View {
     private var wideLegendRow: some View {
         FlowLayout(spacing: 20, lineSpacing: Spacing.s4) {
             HStack(spacing: Spacing.s6) {
-                RoundedRectangle(cornerRadius: 2).fill(.white).frame(width: 16, height: 4)
+                RoundedRectangle(cornerRadius: 2).fill(legendInk(.white)).frame(width: 16, height: 4)
                 Text("Watched that week")
             }
             HStack(spacing: Spacing.s6) {
-                RoundedRectangle(cornerRadius: 2).fill(.white.opacity(0.12)).frame(width: 16, height: 4)
+                RoundedRectangle(cornerRadius: 2).fill(legendInk(.white.opacity(0.12))).frame(width: 16, height: 4)
                 Text("Between first and last")
             }
             HStack(spacing: Spacing.s6) {
-                RoundedRectangle(cornerRadius: 1).fill(.white.opacity(0.7)).frame(width: 2, height: 12)
+                RoundedRectangle(cornerRadius: 1).fill(legendInk(.white.opacity(0.7))).frame(width: 2, height: 12)
                 Text("Finished or caught up")
             }
             HStack(spacing: Spacing.s6) {
-                Circle().fill(Color.cyan).frame(width: 8, height: 8)
+                Circle().fill(legendInk(.cyan)).frame(width: 8, height: 8)
                 Text("Still watching")
             }
         }
@@ -476,6 +483,11 @@ struct ProfileStatsShowsGanttSection: View {
         .foregroundStyle(.white.opacity(0.6))
         .padding(.horizontal, Spacing.s8)
         .padding(.top, Spacing.s4)
+    }
+
+    /// A legend mark's ink; loading, the ghost fill (no cyan or lit white).
+    private func legendInk(_ ink: Color) -> Color {
+        redaction.drawsStatsGhost ? StatsGhost.fill : ink
     }
 
     private func initializePhoneQuarterIfReady() {
@@ -567,12 +579,14 @@ private nonisolated struct PhoneGanttTrackContent: View, Equatable {
     let monthTicks: [StatsTimelineMath.MonthTick]
     let trackWidth: CGFloat
     let rowHeight: CGFloat
+    let ghost: Bool
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.visible == rhs.visible
             && lhs.monthTicks == rhs.monthTicks
             && lhs.trackWidth == rhs.trackWidth
             && lhs.rowHeight == rhs.rowHeight
+            && lhs.ghost == rhs.ghost
     }
 
     var body: some View {
@@ -619,7 +633,8 @@ private nonisolated struct PhoneGanttTrackContent: View, Equatable {
                                     barHeight: 6,
                                     dotSize: 10,
                                     tickHeight: 14,
-                                    insetPerSide: 1
+                                    insetPerSide: 1,
+                                    ghost: ghost
                                 )
                                 .equatable()
                                 .frame(width: trackWidth, height: 16)
@@ -648,6 +663,9 @@ private nonisolated struct GanttTrackCanvas: View, Equatable {
     let dotSize: CGFloat
     let tickHeight: CGFloat
     let insetPerSide: CGFloat
+    /// Loading: the row's whole track a flat ghost (the web's ghost track),
+    /// no weeks, tick or cyan dot.
+    var ghost = false
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.row == rhs.row
@@ -657,6 +675,7 @@ private nonisolated struct GanttTrackCanvas: View, Equatable {
             && lhs.dotSize == rhs.dotSize
             && lhs.tickHeight == rhs.tickHeight
             && lhs.insetPerSide == rhs.insetPerSide
+            && lhs.ghost == rhs.ghost
     }
 
     var body: some View {
@@ -671,6 +690,11 @@ private nonisolated struct GanttTrackCanvas: View, Equatable {
             }
 
             let width = size.width
+            if ghost {
+                let track = CGRect(x: 0, y: (size.height - barHeight) / 2, width: width, height: barHeight)
+                context.fill(Path(roundedRect: track, cornerRadius: barHeight / 2), with: .color(StatsGhost.fill))
+                return
+            }
             let weekWidth = width / CGFloat(StatsTimelineMath.weeksCount)
             let first = max(0, min(StatsTimelineMath.weeksCount - 1, row.firstWeek))
             let last = max(first + 1, min(StatsTimelineMath.weeksCount, row.lastWeek))

@@ -50,8 +50,9 @@ struct PopularServicesSection: View {
         Button { onAdd(service) } label: {
             VStack(spacing: Spacing.s6) {
                 ServiceLogo(service: service, size: 56)
+                // `ServiceTile`'s label: `text-caption font-medium text-white/80`.
                 Text(verbatim: service.name)
-                    .kitFont(.caption)
+                    .kitFont(.caption, weight: .medium)
                     .foregroundStyle(.white.opacity(0.8))
                     .lineLimit(1)
                     .multilineTextAlignment(.center)

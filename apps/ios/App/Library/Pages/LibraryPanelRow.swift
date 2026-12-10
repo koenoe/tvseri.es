@@ -22,8 +22,9 @@ struct LibraryPanelRow: View {
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if let text = countText ?? count?.formatted() {
+                    // The web's shelf rows count at `text-[14px] leading-5`.
                     Text(text)
-                        .kitFont(.meta)
+                        .kitFont(.bodySm, lineHeight: 20)
                         .monospacedDigit()
                         .foregroundStyle(.white.opacity(count == 0 ? 0.4 : 0.6))
                 }

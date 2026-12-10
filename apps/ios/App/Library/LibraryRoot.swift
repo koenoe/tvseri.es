@@ -9,7 +9,6 @@ struct LibraryRoot: View {
     let navigation: LibraryNavigation
     var signInSceneIndex = 0
     var onKeepBrowsing: () -> Void = {}
-    var onOpenSettings: () -> Void = {}
 
     @Environment(AppModel.self) private var model
     /// Unnamed until the member is known: the Library draws its own tree on
@@ -20,7 +19,7 @@ struct LibraryRoot: View {
         @Bindable var navigation = navigation
         Group {
             if model.phase == .signedIn {
-                LibrarySplitView(navigation: navigation, presenter: presenter, onOpenSettings: onOpenSettings)
+                LibrarySplitView(navigation: navigation, presenter: presenter)
             } else {
                 // The shell pushes Search's results onto `navigation.path`:
                 // without it and the destinations, a result closed Search and

@@ -1,23 +1,19 @@
 import Core
 import SwiftUI
 
-/// The Library's History: the diary newest first; Came from and Jump to in
-/// one Filter sheet from the toolbar (the active filter under the title
-/// reopens it); the year → month index in a side panel (beside the page open
-/// wide, sliding in closed and held tall). A row's ⋯ opens the Remote; its
-/// long-press unmarks or moves it.
+/// The Library's History: the diary newest first. Came from and Jump to
+/// live in one place at a time (the web's desktop sidebar or its phone
+/// sheet): in the sidebar's panel wherever the sidebar holds it
+/// (`librarySidebarHostsPanel`), otherwise in the one Filter sheet from the
+/// toolbar. The active filter under the title opens that sheet; beside the
+/// panel it's plain text, the panel being the filter's control. A
+/// row's ⋯ opens the Remote; its long-press unmarks or moves it.
 struct LibraryHistoryPage: View {
     let session: ProfileSession
 
     @Environment(AppModel.self) private var model
     @Environment(ProfilePresenter.self) private var presenter
-    @State private var panelOpen: Bool
-
-    /// `panelOpen`: the page shows with its month index out (a snapshot).
-    init(session: ProfileSession, panelOpen: Bool = false) {
-        self.session = session
-        self._panelOpen = State(initialValue: panelOpen)
-    }
+    @Environment(\.librarySidebarHostsPanel) private var panelInSidebar
 
     var body: some View {
         LibraryPageHost(session: session, section: .history) {
@@ -25,7 +21,7 @@ struct LibraryHistoryPage: View {
                 LibraryPageTitle(
                     title: "History",
                     summary: Self.summary(session.history),
-                    onTapSummary: session.historyFrom == nil && session.historyMonth == nil ? nil : { presenter.open(.historyFilter) }
+                    onTapSummary: filtering && !panelInSidebar ? { presenter.open(.historyFilter) } : nil
                 )
 
                 ProfileHistoryView(
@@ -55,14 +51,14 @@ struct LibraryHistoryPage: View {
                 )
             }
         }
-        .librarySidePanel("Months", isOpen: $panelOpen) {
-            LibraryHistoryPanel(session: session) { panelOpen = false }
-        }
         .libraryNavigationTitle("History")
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                LibraryFilterButton { presenter.open(.historyFilter) }
-                    .disabled(session.history == nil)
+            // The panel holds both of the sheet's sections: no second way in.
+            if !panelInSidebar {
+                ToolbarItem(placement: .primaryAction) {
+                    LibraryFilterButton { presenter.open(.historyFilter) }
+                        .disabled(session.history == nil)
+                }
             }
         }
         // The diary is the writes: one made here (a row's long-press, the
@@ -71,6 +67,8 @@ struct LibraryHistoryPage: View {
             Task { await session.load(.history, model: model, force: true) }
         }
     }
+
+    private var filtering: Bool { session.historyFrom != nil || session.historyMonth != nil }
 
     /// "Netflix sync · 39 episodes" while Came from filters, else the total.
     static func summary(_ history: ProfileHistory?) -> String {

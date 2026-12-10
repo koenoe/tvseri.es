@@ -214,8 +214,9 @@ struct ProfileCalendarMonthCard: View {
         let summaryShown = (kitWide || showsSummary) && !month.summary.isEmpty
         let name = "\(month.label) \(String(month.year))"
         // The narrow header with Today: the name at title3 (canvas, 10 Dec).
-        let nameSize: CGFloat = kitWide ? 30 : compactToday ? 18 : 20
-        let nameStyle: Font.TextStyle = compactToday ? .headline : .title2
+        let nameToken: KitFont = compactToday ? .title3 : .title2
+        let nameSize: CGFloat? = compactToday ? nil : kitWide ? 30 : 20
+        let nameLine: CGFloat? = compactToday ? nil : kitWide ? 36 : 28
         // The panel's narrow card (and the closed strip's): Today and ‹ › go
         // under the month's name.
         let layout = stacked
@@ -226,17 +227,11 @@ struct ProfileCalendarMonthCard: View {
                 VStack(alignment: .leading, spacing: Spacing.s2) {
                     HStack(alignment: .firstTextBaseline, spacing: Spacing.s6) {
                         Text(month.label)
-                            .font(
-                                Font.custom(KitFont.Face.inter.name, size: nameSize, relativeTo: nameStyle)
-                                    .weight(compactToday ? .semibold : .bold)
-                            )
+                            .kitFont(nameToken, weight: compactToday ? .semibold : .bold, size: nameSize, lineHeight: nameLine)
                             .foregroundStyle(.white)
 
                         Text(String(month.year))
-                            .font(
-                                Font.custom(KitFont.Face.inter.name, size: nameSize, relativeTo: nameStyle)
-                                    .weight(.medium)
-                            )
+                            .kitFont(nameToken, weight: .medium, size: nameSize, lineHeight: nameLine)
                             .monospacedDigit()
                             .foregroundStyle(.white.opacity(0.6))
 

@@ -17,6 +17,7 @@ struct ProfileStatsShowsOverviewSlider: View {
     var onScrubEnd: () -> Void
     var onStepQuarter: (Int) -> Void
 
+    @Environment(\.redactionReasons) private var redaction
     @State private var overviewWidth: CGFloat = 0
     @State private var activeGrabOffset: CGFloat? = nil
     @State private var isDragging = false
@@ -30,12 +31,21 @@ struct ProfileStatsShowsOverviewSlider: View {
             : 0
 
         ZStack(alignment: .leading) {
-            MinimapBarcodeCanvas(rows: rows, trackHeight: trackHeight)
-                .equatable()
-                .frame(height: trackHeight)
-                .padding(.vertical, Spacing.s6)
+            // Loading: one ghost block for the minimap (the web's ghost
+            // strip), and no zoom window over it.
+            if redaction.drawsStatsGhost {
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(StatsGhost.fill)
+                    .frame(height: trackHeight)
+                    .padding(.vertical, Spacing.s6)
+            } else {
+                MinimapBarcodeCanvas(rows: rows, trackHeight: trackHeight)
+                    .equatable()
+                    .frame(height: trackHeight)
+                    .padding(.vertical, Spacing.s6)
+            }
 
-            if overviewWidth > 0, windowWidth > 0 {
+            if overviewWidth > 0, windowWidth > 0, !redaction.drawsStatsGhost {
                 OverviewZoomWindow(
                     scroll: scroll,
                     scale: scale,

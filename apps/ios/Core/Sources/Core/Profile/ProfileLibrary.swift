@@ -52,6 +52,21 @@ public struct ProfileLibrary: Sendable, Equatable {
         case unstop
         case watchlistRemove = "watchlist-remove"
         case unknown
+
+        /// The write that puts this one back (the web's `bulk.ts` `INVERSE`),
+        /// or nil where the app's route can't put the series back as they
+        /// were: it re-adds with today's date (it takes ids, not the web's
+        /// `addedAt`), so a removal's Undo would move each series to the top
+        /// of its shelf.
+        public var undo: Self? {
+            switch self {
+            case .favouritesAdd: .favouritesRemove
+            case .stop: .unstop
+            // Undo of Watching again stops it again, at the same place.
+            case .resume, .unstop: .stop
+            case .favouritesRemove, .watchlistRemove, .unknown: nil
+            }
+        }
     }
 
     public struct Counts: Decodable, Sendable, Equatable {

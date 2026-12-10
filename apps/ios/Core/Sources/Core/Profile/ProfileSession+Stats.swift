@@ -38,6 +38,16 @@ extension ProfileSession {
         }
     }
 
+    /// A year picked (the pills, the years sheet, the Years panel): the
+    /// selected year at once, with no failure of an earlier try showing
+    /// before this read starts (its ghosts from the first frame), then read.
+    @discardableResult
+    public func pickStatsYear(_ year: Int, model: AppModel) -> Task<Void, Never> {
+        selectedStatsYear = year
+        statsErrors[year] = nil
+        return Task { await loadStats(year: year, model: model) }
+    }
+
     func storeStats(_ fresh: ProfileStats) {
         statsByYear[fresh.year] = fresh
         statsErrors[fresh.year] = nil

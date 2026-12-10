@@ -1309,6 +1309,30 @@
         }
       }
     },
+    "libraryPanelHide": {
+      "comment": "Library open wide: the button that puts the side panel away, for the page's full width.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide panel"
+          }
+        }
+      }
+    },
+    "libraryPanelShow": {
+      "comment": "Library open wide: the button that brings the side panel back beside the page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show panel"
+          }
+        }
+      }
+    },
     "share": {
       "comment": "Series and person pages' top bar: shares the page's link.",
       "extractionState": "manual",

@@ -7,8 +7,6 @@ import SwiftUI
 struct LibraryCalendarBody: View {
     @Bindable var session: ProfileSession
     let form: LibraryCalendarForm
-    /// Beside the sidebar's panel the sidebar names the page instead.
-    var showsTitle = true
     var onOpenMonths: () -> Void
     var onOpenLibrary: (() -> Void)?
 
@@ -30,9 +28,9 @@ struct LibraryCalendarBody: View {
 
         ScrollViewReader { proxy in
             VStack(alignment: .leading, spacing: Spacing.s24) {
-                if showsTitle {
-                    LibraryPageTitle(title: "Calendar", summary: loading ? "" : titleSummary(calendar, month: month))
-                }
+                // The page's name is its own title only: the sidebar never
+                // repeats it.
+                LibraryPageTitle(title: "Calendar", summary: loading ? "" : titleSummary(calendar, month: month))
 
                 if session.calendar == nil, session.calendarError != nil, !session.loadingCalendar {
                     RetryLine(message: "Calendar didn’t load.") {
@@ -48,7 +46,6 @@ struct LibraryCalendarBody: View {
                         .snapshotFramePrefix(loading ? "placeholder-" : "")
                 }
             }
-            .padding(.top, showsTitle ? 0 : Spacing.s16)
             // The months panel's "No date yet".
             .onChange(of: session.calendarNoDateJumps) { _, _ in
                 withAnimation(reduceMotion ? nil : .snappy) {

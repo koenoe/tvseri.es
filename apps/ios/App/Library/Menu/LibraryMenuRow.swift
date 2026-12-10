@@ -37,8 +37,9 @@ struct LibraryMenuRow: View {
                 }
 
                 if let count {
+                    // The web's shelf rows count at `text-[14px] leading-5`.
                     Text(count.formatted())
-                        .kitFont(.meta)
+                        .kitFont(.bodySm, lineHeight: 20)
                         .monospacedDigit()
                         .foregroundStyle(.white.opacity(count == 0 ? 0.4 : 0.6))
                 }

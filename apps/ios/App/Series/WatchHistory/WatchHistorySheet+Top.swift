@@ -44,8 +44,9 @@ extension WatchHistorySheet {
                 } else {
                     HStack(spacing: 0) {
                         seriesTitle
+                        // `SheetTop`: the line is `text-body-sm text-white/60`.
                         Text(verbatim: " · \(history.watchedCount) of \(history.airedCount) watched")
-                            .kitFont(.meta)
+                            .kitFont(.bodySm)
                             .monospacedDigit()
                             .foregroundStyle(.white.opacity(0.6))
                             .lineLimit(1)
@@ -91,8 +92,9 @@ extension WatchHistorySheet {
                             weight: .medium
                         )
                         .accessibilityHidden(true)
+                        // `SheetToggle`: caption on a phone, `text-meta` from md.
                         Text(allComplete ? "Unmark all" : (pose == .closed ? "Mark all" : "Mark all watched"))
-                            .kitFont(.caption, weight: .medium)
+                            .kitFont(pose == .closed ? .caption : .meta, weight: .medium)
                             .lineLimit(1)
                     }
                     .foregroundStyle(.white)

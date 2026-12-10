@@ -32,6 +32,16 @@ export const AppLandingTargetSchema = v.strictObject({
   slug: v.nullable(v.string()),
 });
 
+/**
+ * Words that open a landing where the web links them (a series' genre,
+ * keyword, country, language or network), plain words where `target` is
+ * null: the web has no landing for them
+ */
+export const AppLandingLinkSchema = v.strictObject({
+  target: v.nullable(AppLandingTargetSchema),
+  text: v.string(),
+});
+
 /** One item of a meta line: its icon by name and its words */
 export const AppMetaItemSchema = v.strictObject({
   icon: AppIconSchema,

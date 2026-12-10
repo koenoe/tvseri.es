@@ -16,3 +16,6 @@ export const CHANNELS_LABEL = 'Channels';
 
 /** On the screen's top edge: "CH 01" */
 export const channelScreen = (number: string) => `CH ${number}`;
+
+/** Beside Open, to the network's landing: "All on HBO" */
+export const allOnLabel = (network: string) => `All on ${network}`;

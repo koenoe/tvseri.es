@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { landingPathFor } from './landingPath';
+import { keywordLandingPath, landingPathFor } from './landingPath';
 
 describe('landingPathFor', () => {
   it('links a TMDB genre id to its genre landing', () => {
@@ -32,5 +32,20 @@ describe('landingPathFor', () => {
     expect(landingPathFor('country', 'XX')).toBeUndefined();
     expect(landingPathFor('country', '')).toBeUndefined();
     expect(landingPathFor('language', 'xx')).toBeUndefined();
+  });
+});
+
+describe('keywordLandingPath', () => {
+  it('links a keyword of a theme’s set to the theme’s landing', () => {
+    expect(keywordLandingPath(4565)).toBe('/theme/dystopia');
+    expect(keywordLandingPath(10854)).toBe('/theme/time-travel');
+  });
+
+  it('links the keyword of a genre TMDB only has as a keyword to its genre landing', () => {
+    expect(keywordLandingPath(315058)).toBe('/genre/horror');
+  });
+
+  it('returns undefined for a keyword with no landing: a plain chip', () => {
+    expect(keywordLandingPath(999_999_999)).toBeUndefined();
   });
 });

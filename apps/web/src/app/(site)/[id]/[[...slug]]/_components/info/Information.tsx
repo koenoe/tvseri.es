@@ -1,4 +1,3 @@
-import { landingSlugForId } from '@tvseri.es/constants';
 import type { SeriesDetails, TvSeries } from '@tvseri.es/schemas';
 import Link from 'next/link';
 import { Fragment, type ReactNode, Suspense } from 'react';
@@ -12,7 +11,7 @@ import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { seriesSeasons, statusLabel } from '@/lib/format/status';
 import externalHref from '@/lib/routing/externalHref';
-import landingPath, { landingPathFor } from '@/lib/routing/landingPath';
+import { landingPathFor } from '@/lib/routing/landingPath';
 import {
   airedRange,
   episodesFact,
@@ -65,7 +64,7 @@ function RuntimeSkeleton() {
 function Network({
   network,
 }: Readonly<{ network: NonNullable<TvSeries['network']> }>) {
-  const slug = landingSlugForId('network', network.id);
+  const href = landingPathFor('network', network.id);
   // false only when the API found the logo can't be whitened (a filled block)
   const silhouette = network.logoSilhouette !== false;
   const content = network.logo ? (
@@ -84,8 +83,8 @@ function Network({
   ) : (
     network.name
   );
-  return slug ? (
-    <Link className={link} href={landingPath('network', slug)}>
+  return href ? (
+    <Link className={link} href={href}>
       {content}
     </Link>
   ) : (
@@ -172,13 +171,18 @@ export default function Information({
           {series.languages.length > 0 ? (
             <Item label={INFO_LABELS.languages}>
               {series.languages.map((language, index) => {
-                const href = `/language/${language.code}`;
+                // a code without a landing (TMDB's "xx", No Language) stays words
+                const href = landingPathFor('language', language.code);
                 return (
                   <Fragment key={language.code}>
                     {index > 0 ? ', ' : null}
-                    <Link className={link} href={href}>
-                      {language.englishName}
-                    </Link>
+                    {href ? (
+                      <Link className={link} href={href}>
+                        {language.englishName}
+                      </Link>
+                    ) : (
+                      language.englishName
+                    )}
                   </Fragment>
                 );
               })}

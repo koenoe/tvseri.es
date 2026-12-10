@@ -1,5 +1,6 @@
 import * as v from 'valibot';
 
+import { AppLandingTargetSchema } from './discover';
 import { AppFactSchema } from './parts';
 
 /**
@@ -315,6 +316,16 @@ const AppHomeToySchema = v.strictObject({
     v.strictObject({
       channels: v.array(
         v.strictObject({
+          /**
+           * "All on HBO" beside Open (`ChannelCaption`), opening the
+           * network's landing; null for a network without one
+           */
+          all: v.nullable(
+            v.strictObject({
+              target: AppLandingTargetSchema,
+              text: v.string(),
+            }),
+          ),
           /** Spoken: "Channel 01, HBO: The Wire" */
           label: v.string(),
           network: v.strictObject({

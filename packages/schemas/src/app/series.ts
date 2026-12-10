@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 
 import { ReturnEstimateSchema } from '../return-estimate';
+import { AppLandingLinkSchema } from './discover';
 import {
   AppFactSchema,
   AppPersonSchema,
@@ -68,6 +69,11 @@ export const AppSeriesSchema = v.strictObject({
   description: v.string(),
   /** The hero's meta line: "2022", "5 seasons", "Comedy, Drama" */
   facts: v.array(v.string()),
+  /**
+   * The meta line's genres one by one (`HeroMeta`), each opening its genre
+   * landing; a genre without one is plain words
+   */
+  genres: v.array(AppLandingLinkSchema),
   id: v.number(),
   /** IMDb: the rating, or the same link greyed out; null without an IMDb id or a rating */
   imdb: v.nullable(
@@ -83,17 +89,32 @@ export const AppSeriesSchema = v.strictObject({
       url: v.nullable(v.string()),
     }),
   ),
-  /** The Information block, in the web's order */
+  /**
+   * The Information block, in the web's order. `parts` are `value`'s words
+   * as the page links them, joined by ", ": the country, each spoken
+   * language and the network open their landings; any other fact is one
+   * plain part
+   */
   information: v.array(
-    v.strictObject({ label: v.string(), value: v.string() }),
+    v.strictObject({
+      label: v.string(),
+      parts: v.array(AppLandingLinkSchema),
+      value: v.string(),
+    }),
   ),
-  keywords: v.array(v.string()),
+  /**
+   * Storyline's keyword chips (`Keywords`): a keyword of a theme's set
+   * opens the theme, a genre TMDB only has as a keyword its genre; the
+   * rest are plain chips
+   */
+  keywords: v.array(AppLandingLinkSchema),
   /** `facts` with each one's kind, for its icon (`HeroMeta`) */
   meta: v.array(AppFactSchema),
   /**
    * The Information block's network logo; null without a network. Its name
    * stands in when `logo` is ''. The web draws it in a 96 × 32 box, left
-   * aligned, its own shape unknown until it loads
+   * aligned, its own shape unknown until it loads; its landing is the
+   * Network item's part in `information`
    */
   network: v.nullable(
     v.strictObject({

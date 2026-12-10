@@ -1,4 +1,3 @@
-import { landingSlugForId } from '@tvseri.es/constants';
 import type { WhatsOnChannel } from '@tvseri.es/schemas';
 import Image from 'next/image';
 
@@ -7,7 +6,7 @@ import { TitleArtShade } from '@/components/ui/title/TitleArt';
 import { titleArt } from '@/components/ui/title/titleArtSpec';
 import { TOY_TITLE } from '@/lib/home/homeCopy';
 import { channelLabel, channelNumber } from '@/lib/home/whatsOn';
-import landingPath from '@/lib/routing/landingPath';
+import { landingPathFor } from '@/lib/routing/landingPath';
 import ChannelCaption from './ChannelCaption';
 import ChannelMark from './ChannelMark';
 import WhatsOnRemote from './WhatsOnRemote';
@@ -46,8 +45,7 @@ export default function WhatsOn({
     </span>
   ));
   const captions = channels.map((channel, index) => {
-    const slug = landingSlugForId('network', channel.network.id);
-    const networkHref = slug ? landingPath('network', slug) : undefined;
+    const networkHref = landingPathFor('network', channel.network.id);
     const number = channelNumber(index);
     return (
       <ChannelCaption

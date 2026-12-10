@@ -84,6 +84,12 @@ public enum ArtworkCache {
         guard let image = slot.processor.process(item: .data(data), options: options) else { return }
         ImageCache.default.store(image, forKey: url.absoluteString, options: options, toDisk: false)
     }
+
+    /// Empties the memory cache (pictures and bakes alike), as a fresh
+    /// launch finds it: what was fetched before is read back from disk.
+    public static func clearMemory() {
+        ImageCache.default.clearMemoryCache()
+    }
     #endif
 
     /// Downloads and decodes `items` into Kingfisher's memory and disk caches

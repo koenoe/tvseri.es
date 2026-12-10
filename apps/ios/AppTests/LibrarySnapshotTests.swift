@@ -18,6 +18,7 @@ extension WindowSuites {
             ("library-upnext", LibraryDestination?.some(.upNext)),
             ("library-watching", LibraryDestination?.some(.watching)),
             ("library-finished", LibraryDestination?.some(.finished)),
+            ("library-calendar", LibraryDestination?.some(.calendar)),
         ])
         func theLibraryRendersInEveryPose(_ name: String, _ selection: LibraryDestination?) async throws {
             for pose in SnapshotWindow.all {

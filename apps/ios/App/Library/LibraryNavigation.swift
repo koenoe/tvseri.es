@@ -73,13 +73,12 @@ final class LibraryNavigation {
         if layout == .slideOver { menuOverPage = false }
     }
 
-    /// Your year's Years panel only open wide: held tall the page keeps its
-    /// pills and the slide-over keeps the menu (the web's phone and tablet
-    /// form; the one exception to the slide-over hosting the panel).
+    /// The pages with a panel of their own. Held tall it slides in from the
+    /// leading button like the menu, Your year's years too (owner, 10 Dec:
+    /// no pills and sheet held tall); closed each page draws its own.
     static func hasPanel(_ destination: LibraryDestination, in layout: Layout) -> Bool {
         switch destination {
-        case .calendar, .history: layout != .collapsed
-        case .year: layout == .sideBySide
+        case .calendar, .history, .year: layout != .collapsed
         default: false
         }
     }

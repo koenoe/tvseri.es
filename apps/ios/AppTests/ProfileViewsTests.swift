@@ -296,3 +296,60 @@ extension WindowSuites {
         }
     }
 }
+
+/// The compact identity (a profile tab's header, the Library menu's head)
+/// is one height whoever it shows: the placeholder lands on it before the
+/// identity is known, so a count that takes one line where the ghost took
+/// two would move the whole page (owner on the Duo, 10 Dec: Stats' blocks
+/// 20 pt off their ghosts in the shell). The web's compact counts are one
+/// fixed 20 px line (`CompactIdentityMeta`, `h-5`); here they keep two lines
+/// rather than cut a count off, so both lines are always held.
+@MainActor
+struct CompactIdentityHeightTests {
+    @Test(arguments: [280, 318, 360, 420] as [CGFloat])
+    func oneHeightWhateverTheIdentity(_ width: CGFloat) {
+        let owner = ProfileHeaderPlaceholder.identity(username: "alex", owner: true)
+        let visitor = ProfileHeaderPlaceholder.identity(username: "lena", owner: false)
+        let identities: [(String, ProfileIdentity)] = [
+            ("owner", owner),
+            ("visitor", visitor),
+            ("owner, no episodes", with(owner) { $0.episodesCount = 0; $0.finishedCount = 0 }),
+            ("visitor, no episodes", with(visitor) { $0.episodesCount = 0; $0.finishedCount = 0 }),
+            ("owner, few", with(owner) { $0.episodesCount = 12; $0.finishedCount = 1 }),
+            ("visitor, few", with(visitor) { $0.episodesCount = 12; $0.finishedCount = 1 }),
+            ("owner, many", with(owner) { $0.episodesCount = 123_456; $0.finishedCount = 12_345 }),
+            ("visitor, many", with(visitor) { $0.episodesCount = 123_456; $0.finishedCount = 12_345 }),
+            ("following", with(visitor) { $0.following = true }),
+            ("not following", with(visitor) { $0.following = false }),
+        ]
+        var heights: [String: CGFloat] = [:]
+        for (name, identity) in identities {
+            for ghost in [false, true] {
+                heights["\(name)\(ghost ? ", ghost" : "")"] = height(identity, ghost: ghost, width: width)
+            }
+        }
+        let reference = heights["owner, ghost"] ?? 0
+        let off = heights.filter { abs($0.value - reference) > 0.5 }.sorted { $0.key < $1.key }
+        #expect(off.isEmpty, "\(Int(width)) pt: the owner's ghost is \(reference) pt; \(off.map { "\($0.key) \($0.value)" })")
+    }
+
+    private func with(_ identity: ProfileIdentity, _ change: (inout ProfileIdentity) -> Void) -> ProfileIdentity {
+        var copy = identity
+        change(&copy)
+        return copy
+    }
+
+    private func height(_ identity: ProfileIdentity, ghost: Bool, width: CGFloat) -> CGFloat {
+        let header = ProfileHeaderView(
+            identity: identity,
+            watchesOn: identity.watchesOn,
+            watchesOnExtra: identity.watchesOnExtra,
+            compact: true,
+            isTogglingFollow: false,
+            shareURL: URL(string: "https://www.tvseri.es/u/\(identity.username)")
+        )
+        .placeholderState(ghost)
+        .frame(width: width)
+        return UIHostingController(rootView: header).sizeThatFits(in: CGSize(width: width, height: .infinity)).height
+    }
+}

@@ -115,26 +115,41 @@ private struct CompactProfileHeader: View {
     private func compactIdentityColumn(episodesWord: String) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s8) {
             ProfileHandleText(username: identity.username, style: .compact)
-            HStack(spacing: Spacing.s8) {
-                GlyphIcon(glyph: .eye13, size: 13, textStyle: .footnote)
-                    .foregroundStyle(.white.opacity(0.6))
-                if identity.episodesCount == 0 {
-                    Text("No episodes yet")
-                        .kitFont(.meta)
-                        .foregroundStyle(.white.opacity(0.6))
-                        .lineLimit(1)
-                } else {
-                    // Two lines before it ever cuts a count off.
-                    Text("\(identity.episodesCount.formatted()) \(episodesWord) · \(identity.finishedCount.formatted()) finished")
-                        .kitFont(.meta)
-                        .monospacedDigit()
-                        .foregroundStyle(.white.opacity(0.6))
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+            // Two lines before it ever cuts a count off, and both always
+            // held: the ghost's counts and the member's may wrap differently,
+            // and the header must not change height when they land (the
+            // web's compact counts are one fixed line).
+            ZStack(alignment: .topLeading) {
+                // Unredacted: redacted, it holds one line, not two.
+                Text(verbatim: "0\n0")
+                    .kitFont(.meta)
+                    .unredacted()
+                    .hidden()
+                    .accessibilityHidden(true)
+                compactCounts(episodesWord: episodesWord)
             }
         }
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+    }
+
+    private func compactCounts(episodesWord: String) -> some View {
+        HStack(spacing: Spacing.s8) {
+            GlyphIcon(glyph: .eye13, size: 13, textStyle: .footnote)
+                .foregroundStyle(.white.opacity(0.6))
+            if identity.episodesCount == 0 {
+                Text("No episodes yet")
+                    .kitFont(.meta)
+                    .foregroundStyle(.white.opacity(0.6))
+                    .lineLimit(1)
+            } else {
+                Text("\(identity.episodesCount.formatted()) \(episodesWord) · \(identity.finishedCount.formatted()) finished")
+                    .kitFont(.meta)
+                    .monospacedDigit()
+                    .foregroundStyle(.white.opacity(0.6))
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 }
 

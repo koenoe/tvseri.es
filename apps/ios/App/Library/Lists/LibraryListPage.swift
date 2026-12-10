@@ -80,8 +80,9 @@ struct LibraryListPage: View {
                 .accessibilityAddTraits(.isHeader)
 
             if let library {
+                // The web's sub-page count: `text-[14px] leading-5 text-white/60`.
                 Text(LibraryListSummary.count(library.total))
-                    .kitFont(.meta)
+                    .kitFont(.bodySm, lineHeight: 20)
                     .monospacedDigit()
                     .foregroundStyle(.white.opacity(0.6))
 

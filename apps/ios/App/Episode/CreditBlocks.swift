@@ -60,7 +60,8 @@ struct CreditBlocks: View {
                         .accessibilityIdentifier("credit-person-\(person.id)")
                 }
             }
-            .kitFont(.bodySm)
+            // The web's credits roll from 896: `font-medium text-[16px] leading-[22px]`.
+            .kitFont(.body, weight: .medium, lineHeight: 22)
             .foregroundStyle(.white)
         } else {
             Text(people.map(\.name).joined(separator: ", "))

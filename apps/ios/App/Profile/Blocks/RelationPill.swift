@@ -23,13 +23,10 @@ struct RelationPill: View {
         HStack(spacing: variant == .slice ? Spacing.s6 : 4) {
             GlyphIcon(glyph: glyph, size: iconSize)
             Text(badge.label)
-                .font(
-                    Font.custom(
-                        KitFont.Face.inter.name,
-                        size: variant == .slice ? 12 : 10.5,
-                        relativeTo: .caption
-                    )
-                    .weight(variant == .slice ? .medium : .semibold)
+                .kitFont(
+                    .caption,
+                    weight: variant == .slice ? .medium : .semibold,
+                    size: variant == .slice ? nil : 10.5
                 )
                 .lineLimit(1)
         }

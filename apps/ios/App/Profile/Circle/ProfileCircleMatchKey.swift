@@ -21,10 +21,7 @@ struct ProfileCircleMatchKey: View {
         let shape = RoundedRectangle(cornerRadius: 16)
         VStack(alignment: .leading, spacing: 0) {
             Text(title)
-                .font(
-                    Font.custom(KitFont.Face.inter.name, size: 15, relativeTo: .headline)
-                        .weight(.semibold)
-                )
+                .kitFont(.body, weight: .semibold, size: 15, lineHeight: 24)
                 .foregroundStyle(.white)
 
             Text(text)

@@ -1,22 +1,25 @@
 import SwiftUI
 
 extension View {
-    /// A page's side panel (Calendar's month, History's months): it slides in
-    /// from the leading edge over the page from a leading toolbar button, as
+    /// A page's side panel (Calendar's month grid): it slides in from the
+    /// leading edge over the page from a leading toolbar button marked with
+    /// `glyph` (what slides in: the app's glyph set has no sidebar mark), as
     /// the hub's sidebar does, and closes on a pick (the panel sets `isOpen`
     /// false) or a tap outside. Closed only: open wide and held tall the
     /// split view's sidebar holds the panel instead (`librarySidebarHostsPanel`).
     func librarySidePanel<Panel: View>(
         _ title: String,
+        glyph: Glyph,
         isOpen: Binding<Bool>,
         @ViewBuilder panel: @escaping () -> Panel
     ) -> some View {
-        modifier(LibrarySidePanel(title: title, isOpen: isOpen, panel: panel))
+        modifier(LibrarySidePanel(title: title, glyph: glyph, isOpen: isOpen, panel: panel))
     }
 }
 
 private struct LibrarySidePanel<Panel: View>: ViewModifier {
     let title: String
+    let glyph: Glyph
     @Binding var isOpen: Bool
     @ViewBuilder let panel: () -> Panel
 
@@ -64,12 +67,10 @@ private struct LibrarySidePanel<Panel: View>: ViewModifier {
                     Button {
                         isOpen.toggle()
                     } label: {
-                        // The app's glyph set has no sidebar mark: the
-                        // month grid's glyph says what slides in.
                         Label {
                             Text(title)
                         } icon: {
-                            Glyph.calendarDays18.systemImage(bold: legibility == .bold)
+                            glyph.systemImage(bold: legibility == .bold)
                         }
                     }
                     .accessibilityAddTraits(isOpen ? .isSelected : [])

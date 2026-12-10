@@ -19,7 +19,7 @@ struct ProfileStatsNewOrBackSection: View {
                 HStack(alignment: .top, spacing: Spacing.s16) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(data.firstTimeCount.formatted())
-                            .kitFont(.title2, weight: .bold)
+                            .kitFont(.numeral)
                             .monospacedDigit()
                             .foregroundStyle(.white)
                         MetaItem(text: "First time", glyph: .sparkle13)
@@ -28,7 +28,7 @@ struct ProfileStatsNewOrBackSection: View {
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(data.backCount.formatted())
-                            .kitFont(.title2, weight: .bold)
+                            .kitFont(.numeral)
                             .monospacedDigit()
                             .foregroundStyle(.white.opacity(0.6))
                         MetaItem(text: "Back for more", glyph: .history13)

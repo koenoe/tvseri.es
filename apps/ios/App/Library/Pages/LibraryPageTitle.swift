@@ -35,9 +35,10 @@ struct LibraryPageTitle: View {
         .padding(.top, Spacing.s16)
     }
 
+    /// The web's sub-page count: `text-[14px] leading-5 text-white/60`.
     private var summaryText: some View {
         Text(summary)
-            .kitFont(.meta)
+            .kitFont(.bodySm, lineHeight: 20)
             .monospacedDigit()
             .foregroundStyle(.white.opacity(0.6))
             .fixedSize(horizontal: false, vertical: true)

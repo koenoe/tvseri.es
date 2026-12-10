@@ -26,8 +26,9 @@ struct BadgePill: View {
                 .frame(height: 22)
                 .background(.white.opacity(0.1), in: .capsule)
         case .relation:
+            // `text-overline tracking-normal`: the overline's size, not its caps.
             Text(text)
-                .font(Font.custom(KitFont.Face.inter.name, size: 11, relativeTo: .caption2).weight(.semibold))
+                .kitFont(.overline, tracking: 0)
                 .foregroundStyle(.white.opacity(0.85))
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
@@ -35,13 +36,16 @@ struct BadgePill: View {
                 .frame(height: 22)
                 .background(.white.opacity(0.1), in: .rect(cornerRadius: 6))
         case let .code(minWidth, height):
+            // `CodeBadge`: caption 500 at every size but the poster tile's
+            // (`tile`: no min width, `text-[11px] font-semibold`, 5 in).
+            let tile = minWidth == 0 && height <= 20
             Text(text)
-                .font(Font.custom(KitFont.Face.inter.name, size: height <= 20 ? 11 : 12, relativeTo: .caption).weight(.medium))
+                .kitFont(.caption, weight: tile ? .semibold : .medium, size: tile ? 11 : nil, lineHeight: min(height, 20))
                 .monospacedDigit()
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
-                .padding(.horizontal, height <= 20 ? 5 : Spacing.s6)
+                .padding(.horizontal, tile ? 5 : Spacing.s6)
                 .frame(minWidth: minWidth)
                 .frame(height: height)
                 .background(.white.opacity(0.1), in: .rect(cornerRadius: 6))

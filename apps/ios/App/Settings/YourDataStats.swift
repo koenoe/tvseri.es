@@ -24,8 +24,9 @@ struct YourDataStats: View {
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+            // `DataStats`'s label: `text-meta text-white/60`.
             Text(caption)
-                .kitFont(.caption)
+                .kitFont(.meta)
                 .foregroundStyle(.white.opacity(0.6))
         }
         .frame(maxWidth: .infinity, alignment: .leading)

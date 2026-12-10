@@ -63,7 +63,7 @@ struct FocusGhost: View {
             }
             VStack(alignment: .leading, spacing: Spacing.s8) {
                 GhostLine(.overline, width: .points(96), look: look)
-                GhostLine(.title3, width: .points(210), look: look)
+                GhostLine(.title2, width: .points(210), look: look)
                 GhostText(token: .bodySm, lines: tall ? 3 : 2, look: look)
                 GhostLine(.meta, width: .points(150), look: look)
                 GhostLine(.meta, width: .points(120), look: look)

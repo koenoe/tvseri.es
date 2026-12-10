@@ -1,11 +1,13 @@
 import Core
 import SwiftUI
 
-/// The sidebar while Calendar, History or (open wide) Your year shows:
-/// "Library" back to the menu, the page's name, and the page's own panel
-/// (the month grid, the months, the years).
+/// The sidebar while Calendar, History or Your year shows: "Library" back
+/// to the menu and the page's own panel (Calendar's months; History's Came
+/// from and Jump to; Your year's years).
 /// Open wide it stays beside the page; held tall it slides over the page
-/// from the leading button and slides away on a pick.
+/// from the leading button and slides away on a pick. The page's name is
+/// the page's own title only, as the web's desktop sidebar never repeats
+/// it (10 Dec: open wide "History" showed twice).
 struct LibrarySidebarPanel: View {
     @Bindable var session: ProfileSession
     let destination: LibraryDestination
@@ -29,12 +31,6 @@ struct LibrarySidebarPanel: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-
-            Text(destination.title)
-                .kitFont(.display, size: 40, lineHeight: 48)
-                .foregroundStyle(.white)
-                .padding(.horizontal, Spacing.s12)
-                .accessibilityAddTraits(.isHeader)
 
             ScrollView {
                 panel

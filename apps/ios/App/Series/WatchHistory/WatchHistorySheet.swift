@@ -221,8 +221,10 @@ struct WatchHistorySheet: View {
     private var modalBar: some View {
         let showingUpTo = inlineUpToTarget != nil
         return ZStack {
+            // "Watch history" is the web's `SideSheet` title (`text-title-2`);
+            // the up-to question keeps the bar's 16 to fit between its buttons.
             Text(showingUpTo ? "Which episode did you watch last?" : "Watch history")
-                .kitFont(.body, weight: .semibold)
+                .kitFont(showingUpTo ? .body : .title2, weight: .semibold)
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .padding(.horizontal, showingUpTo ? 132 : 68)

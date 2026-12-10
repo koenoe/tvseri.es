@@ -20,8 +20,9 @@ struct DeleteAccountCard: View {
                 .accessibilityAddTraits(.isHeader)
             layout {
                 VStack(alignment: .leading, spacing: 0) {
+                    // `DataCard`'s row title: `text-body-sm font-semibold`.
                     Text(.deleteEverything)
-                        .kitFont(.bodySm, weight: .medium)
+                        .kitFont(.bodySm, weight: .semibold)
                         .foregroundStyle(.white)
                     Text(.deleteAccountFooter)
                         .kitFont(.meta)

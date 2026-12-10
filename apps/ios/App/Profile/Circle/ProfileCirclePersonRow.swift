@@ -144,10 +144,7 @@ struct ProfileCirclePersonRow: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
                 Text("@\(username)")
-                    .font(
-                        Font.custom(KitFont.Face.inter.name, size: kitWide ? 17 : 16, relativeTo: .headline)
-                            .weight(.semibold)
-                    )
+                    .kitFont(.title3, size: kitWide ? 17 : 16, lineHeight: 24)
                     .foregroundStyle(.white)
                     .lineLimit(1)
 
@@ -156,10 +153,7 @@ struct ProfileCirclePersonRow: View {
                         GlyphIcon(glyph: .show13, size: 13)
                             .accessibilityHidden(true)
                         Text(sharedLine)
-                            .font(
-                                Font.custom(KitFont.Face.inter.name, size: 12.5, relativeTo: .footnote)
-                                    .weight(.medium)
-                            )
+                            .kitFont(.caption, weight: .medium, size: 12.5)
                             .monospacedDigit()
                             .lineLimit(1)
                     }
@@ -242,9 +236,10 @@ struct ProfileCirclePersonRow: View {
                     .foregroundStyle(resolved.color)
                     .fixedSize(horizontal: true, vertical: false)
             } else {
+                // `LevelLine`: no level is `text-white/80`.
                 Text("No level yet")
                     .kitFont(.meta, weight: .semibold)
-                    .foregroundStyle(.white.opacity(0.55))
+                    .foregroundStyle(.white.opacity(0.8))
                     .fixedSize(horizontal: true, vertical: false)
             }
         }

@@ -111,7 +111,7 @@ struct LibrarySplitView: View {
     }
 
     private func sidebarWidth(_ layout: LibraryNavigation.Layout) -> CGFloat {
-        layout == .slideOver ? 400 : LibrarySidebarSurface.wideColumn
+        layout == .slideOver ? 400 : LibrarySidebarSurface.systemSidebarWidth
     }
 
     static func layout(for pose: Pose) -> LibraryNavigation.Layout {

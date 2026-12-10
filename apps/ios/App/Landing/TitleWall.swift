@@ -53,19 +53,21 @@ private struct TitleCardView: View {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: wide ? Spacing.s8 : Spacing.s4) {
                     Text(verbatim: lines.title)
-                        .kitFont(.title2)
+                        .kitFont(.title2, evenLines: true)
                         .foregroundStyle(.white)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                         .typesettingLanguage(Self.language(lines.lang))
                     if !lines.other.isEmpty {
                         Text(verbatim: lines.other)
-                            .kitFont(.meta)
+                            .kitFont(.meta, evenLines: true)
                             .foregroundStyle(.white.opacity(0.6))
                             .lineLimit(1)
                             .typesettingLanguage(Self.language(lines.otherLang))
                     }
                 }
+                // Its own two lines first; the spacer under it gives way.
+                .fixedSize(horizontal: false, vertical: true)
                 .id(script)
                 .transition(.opacity)
                 Spacer(minLength: wide ? Spacing.s16 : Spacing.s12)

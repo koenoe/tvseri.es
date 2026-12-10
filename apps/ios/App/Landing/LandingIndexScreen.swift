@@ -44,10 +44,7 @@ struct LandingIndexScreen: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Button { navigator?.backToDiscover() } label: {
-                        Text(.tabDiscover).frame(minHeight: 44).contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
+                    LandingBackCrumb()
                     .kitFont(.meta)
                     .foregroundStyle(.white.opacity(0.6))
                     .padding(.vertical, -Spacing.s12)

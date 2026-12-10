@@ -24,9 +24,10 @@ extension View {
         weight: Font.Weight? = nil,
         size: CGFloat? = nil,
         lineHeight: CGFloat? = nil,
-        tracking: CGFloat? = nil
+        tracking: CGFloat? = nil,
+        evenLines: Bool = false
     ) -> some View {
-        modifier(KitText(token: token, weight: weight, size: size, lineHeight: lineHeight, tracking: tracking))
+        modifier(KitText(token: token, weight: weight, size: size, lineHeight: lineHeight, tracking: tracking, evenLines: evenLines))
     }
 }
 
@@ -114,6 +115,11 @@ private struct KitText: ViewModifier {
     let size: CGFloat?
     let lineHeight: CGFloat?
     let tracking: CGFloat?
+    /// Every line the face's own height, whatever script it holds: a CJK or
+    /// other fallback face would otherwise open its lines taller than the
+    /// token's (the web's CSS line box doesn't grow), and a ghost of Latin
+    /// letters would stand shorter than its answer.
+    var evenLines = false
 
     @Environment(\.kitWide) private var wide
     @Environment(\.legibilityWeight) private var legibility
@@ -135,6 +141,7 @@ private struct KitText: ViewModifier {
         content
             .font(style.font)
             .tracking(style.tracking)
+            .lineHeight(evenLines ? .exact(points: style.faceLineHeight) : nil)
             .lineSpacing(max(0, style.leading))
             .padding(.vertical, style.leading / 2)
     }
@@ -156,6 +163,8 @@ private struct KitText: ViewModifier {
         let font: Font
         let tracking: CGFloat
         let leading: CGFloat
+        /// The face's own line, before the leading.
+        let faceLineHeight: CGFloat
 
         private static let cache = Mutex<[Key: Style]>([:])
 
@@ -189,7 +198,8 @@ private struct KitText: ViewModifier {
             return Style(
                 font: Font(resolvedFont),
                 tracking: (key.tracking ?? spec.tracking) * metrics.scaledValue(for: size, compatibleWith: traits),
-                leading: targetLineHeight - resolvedFont.lineHeight
+                leading: targetLineHeight - resolvedFont.lineHeight,
+                faceLineHeight: resolvedFont.lineHeight
             )
         }
     }

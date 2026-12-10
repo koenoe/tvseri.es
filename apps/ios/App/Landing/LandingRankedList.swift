@@ -112,7 +112,7 @@ struct LandingRankedList: View {
     private func column(_ rows: [Landing.RankedItem], wide: Bool) -> some View {
         VStack(spacing: wide ? Spacing.s4 : 0) {
             ForEach(rows) { item in
-                RankedRow(item: item, source: source, wide: wide)
+                RankedPlace(item: item, source: source, wide: wide)
             }
         }
         .frame(maxWidth: .infinity, alignment: .top)
@@ -121,7 +121,7 @@ struct LandingRankedList: View {
 
 /// A place: 48 wide open wide (32 closed), the number in title3 white/60
 /// at its right; the title (body, body-sm closed) and year and network.
-private struct RankedRow: View {
+private struct RankedPlace: View {
     let item: Landing.RankedItem
     let source: String
     let wide: Bool

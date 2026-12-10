@@ -123,8 +123,10 @@ public struct Landing: Decodable, Sendable, Equatable {
                         if byte & 0x80 == 0 { break }
                         shift += 7
                     }
+                    // Checked before it is drawn out: a corrupt length
+                    // would otherwise ask for billions of cells.
+                    guard length <= count - cells.count else { return nil }
                     cells.append(contentsOf: repeatElement(cell, count: length))
-                    if cells.count > count { return nil }
                 }
                 return cells.count == count ? cells : nil
             }

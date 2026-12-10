@@ -6,7 +6,6 @@ import SwiftUI
 struct DiscoverRoot: View {
     private let externalPath: Binding<NavigationPath>?
     @State private var localPath = NavigationPath()
-    @State private var navigator = DiscoverNavigator()
 
     init(path: Binding<NavigationPath>? = nil) {
         self.externalPath = path
@@ -20,19 +19,10 @@ struct DiscoverRoot: View {
                 .navigationTitle(Text(.tabDiscover))
                 .toolbarTitleDisplayMode(.inline)
                 .toolbar(removing: .title)
-                .navigationDestination(for: DiscoverRoute.self) { route in
-                    switch route {
-                    case let .landing(kind, slug):
-                        LandingScreen(kind: kind, slug: slug)
-                    case let .index(kind):
-                        LandingIndexScreen(kind: kind)
-                    }
-                }
+                .landingNavigation(path: binding, onDiscover: true)
                 .seriesNavigation()
                 .memberNavigation(path: binding)
         }
-        .environment(navigator)
-        .onAppear { navigator.attach(binding) }
         .ignoresSafeArea(.keyboard)
     }
 }

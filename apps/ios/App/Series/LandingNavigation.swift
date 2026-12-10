@@ -6,16 +6,22 @@ extension View {
     /// country, languages and network, Storyline's keywords, What's on's
     /// "All on HBO". A landing pushed here runs as in Discover, its chips
     /// pushing on this stack (`DiscoverNavigator` on `path`). Put it on the
-    /// stack's root beside `seriesNavigation()`; Discover's own stack
-    /// declares these destinations itself (`DiscoverRoot`).
-    func landingNavigation(path: Binding<NavigationPath>) -> some View {
-        modifier(LandingNavigation(path: path))
+    /// stack's root beside `seriesNavigation()`. Discover's own stack sets
+    /// `onDiscover`, so its crumbs and end cards go back to Discover rather
+    /// than to where the landing was opened from.
+    func landingNavigation(path: Binding<NavigationPath>, onDiscover: Bool = false) -> some View {
+        modifier(LandingNavigation(path: path, onDiscover: onDiscover))
     }
 }
 
 private struct LandingNavigation: ViewModifier {
     let path: Binding<NavigationPath>
-    @State private var navigator = DiscoverNavigator()
+    @State private var navigator: DiscoverNavigator
+
+    init(path: Binding<NavigationPath>, onDiscover: Bool) {
+        self.path = path
+        _navigator = State(initialValue: DiscoverNavigator(onDiscover: onDiscover))
+    }
 
     func body(content: Content) -> some View {
         content
@@ -29,7 +35,11 @@ private struct LandingNavigation: ViewModifier {
                     }
                 }
                 .environment(navigator)
+                .onAppear { navigator.landingAppeared() }
             }
+            // The root too: Discover's page scrolls to the section a crumb asks for.
+            .environment(navigator)
             .onAppear { navigator.attach(path) }
+            .onChange(of: path.wrappedValue.count) { _, count in navigator.stackChanged(to: count) }
     }
 }

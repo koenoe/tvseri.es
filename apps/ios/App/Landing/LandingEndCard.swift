@@ -3,7 +3,8 @@ import SwiftUI
 
 /// The end of a landing (the web's `LandingEndCard`): its title and line on
 /// the card surface, and only Back to Discover, which returns to Discover's
-/// first page however deep the stack. Closed and held tall the button sits
+/// first page however deep the stack (Back, to where the landing was opened
+/// from, on another tab's stack). Closed and held tall the button sits
 /// under the words (20 in); open wide beside them at the right (24 in).
 struct LandingEndCard: View {
     let title: String
@@ -29,8 +30,10 @@ struct LandingEndCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: wide ? .infinity : nil, alignment: .leading)
-            Button { navigator?.backToDiscover() } label: {
-                CapsuleLabel(title: .backToDiscover, glyph: .arrowLeft16)
+            Button { navigator?.back() } label: {
+                // Back to Discover on its stack; Back to where the landing
+                // was opened from on another tab's.
+                CapsuleLabel(title: navigator?.onDiscover ?? true ? .backToDiscover : .back, glyph: .arrowLeft16)
             }
             .buttonStyle(.borderedCapsule())
             .fixedSize()

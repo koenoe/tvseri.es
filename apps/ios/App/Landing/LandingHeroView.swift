@@ -130,7 +130,7 @@ private struct LandingTitle: View {
                 name
             }
         }
-        .kitFont(.display)
+        .kitFont(.display, evenLines: true)
         .foregroundStyle(.white)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityAddTraits(.isHeader)
@@ -185,7 +185,9 @@ private struct LogoInk: ViewModifier {
 
 /// The web's `LandingCrumb`: "Discover", then the kind's index when it has
 /// one, meta white/60. "Discover" goes back to Discover's first page; a
-/// length's "Duration" to Discover's Duration section.
+/// length's "Duration" to Discover's Duration section. On another tab's
+/// stack the first reads "Back", to where the landing was opened from, and
+/// "Duration" is words only.
 private struct LandingCrumb: View {
     let crumb: String
     let target: LandingTarget?
@@ -195,10 +197,7 @@ private struct LandingCrumb: View {
 
     var body: some View {
         HStack(spacing: Spacing.iconGap) {
-            Button { navigator?.backToDiscover() } label: {
-                Text(.tabDiscover).frame(minHeight: 44).contentShape(.rect)
-            }
-            .buttonStyle(.plain)
+            LandingBackCrumb()
             if !crumb.isEmpty {
                 GlyphIcon(glyph: .chevronRight13, size: 13, textStyle: .footnote)
                     .accessibilityHidden(true)
@@ -207,7 +206,7 @@ private struct LandingCrumb: View {
                         Text(verbatim: crumb).frame(minHeight: 44).contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                } else if !hub.isEmpty {
+                } else if !hub.isEmpty, navigator?.onDiscover == true {
                     Button { navigator?.backToDiscover(section: hub) } label: {
                         Text(verbatim: crumb).frame(minHeight: 44).contentShape(.rect)
                     }
@@ -302,5 +301,26 @@ private struct LandingChips: View {
                 navigator?.open(route)
             }
         }
+    }
+}
+
+/// A landing's and an index's first crumb: "Discover" on Discover's stack,
+/// "Back" on another tab's (`DiscoverNavigator.back()`).
+struct LandingBackCrumb: View {
+    @Environment(DiscoverNavigator.self) private var navigator: DiscoverNavigator?
+
+    var body: some View {
+        Button { navigator?.back() } label: {
+            Group {
+                if navigator?.onDiscover ?? true {
+                    Text(.tabDiscover)
+                } else {
+                    Text(.back)
+                }
+            }
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 }

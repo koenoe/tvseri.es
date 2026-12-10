@@ -4,6 +4,11 @@ public enum AppErrorCode: String, OpenEnum {
     case accountGone = "AccountGone"
     /// 401: refresh the token and ask again.
     case unauthorized = "Unauthorized"
+    /// 401: no good app token while the server enforces App Attest; get one
+    /// and ask once more.
+    case integrityRequired = "IntegrityRequired"
+    /// 401 from the attest routes: the server won't take this key; make a new one.
+    case integrityRefused = "IntegrityRefused"
     /// 426: the build is under the minimum.
     case upgradeRequired = "UpgradeRequired"
     /// 503: the token couldn't be checked; keep the session.

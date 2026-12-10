@@ -95,6 +95,8 @@ public final class AppModel {
 
     /// Loads the member again (on launch and on returning to the app).
     public func refresh() async {
+        // Signed out too: public reads carry the app token as well.
+        services.prepareIntegrity()
         guard phase == .signedIn else { return }
         do {
             let fresh = try await services.screens.load(.me)

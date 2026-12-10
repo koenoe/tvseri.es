@@ -1,33 +1,24 @@
+import {
+  instagramGlyph,
+  tiktokGlyph,
+  xGlyph,
+  youtubeGlyph,
+} from '@/components/ui/icon/glyphs';
+import Icon from '@/components/ui/icon/Icon';
+import type { Glyph } from '@/components/ui/icon/types';
 import type { SocialKind } from '@/lib/person/links';
 
 /**
- * Brand marks for the Socials row, drawn as line icons: Instagram, X
- * and TikTok (14px, stroke 2). The icon set has no brand
- * glyphs; these exist only on the person page.
+ * Brand marks for the Socials row, drawn as line icons (14px): the icon
+ * set's socials, which the iOS app draws from the same files.
  */
-const PATHS: Readonly<Record<SocialKind, string>> = {
-  instagram:
-    'M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zM8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M17.5 6.5h.01',
-  tiktok: 'M9 12a4 4 0 1 0 4 4V3c.6 2.4 2.4 4.2 5 4.5',
-  x: 'M4 4h4.5L20 20h-4.5zM20 4l-6.6 7.2M4 20l6.6-7.2',
-  youtube:
-    'M2.5 17a24 24 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49 49 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24 24 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49 49 0 0 1-16.2 0A2 2 0 0 1 2.5 17M10 15l5-3-5-3z',
+const GLYPHS: Readonly<Record<SocialKind, Glyph>> = {
+  instagram: instagramGlyph,
+  tiktok: tiktokGlyph,
+  x: xGlyph,
+  youtube: youtubeGlyph,
 };
 
 export default function SocialIcon({ type }: Readonly<{ type: SocialKind }>) {
-  return (
-    <svg
-      aria-hidden="true"
-      fill="none"
-      height="14"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth="2"
-      viewBox="0 0 24 24"
-      width="14"
-    >
-      <path d={PATHS[type]} />
-    </svg>
-  );
+  return <Icon glyph={GLYPHS[type]} size={14} />;
 }

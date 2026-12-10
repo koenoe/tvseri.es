@@ -45,8 +45,22 @@ struct EdgeRow<Content: View>: View {
         // area it covers comes back as the content's margin above.
         .ignoresSafeArea(.container, edges: .horizontal)
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: {
-            insets = $0
+            if insets.movedPastAPoint(to: $0) { insets = $0 }
         }
+    }
+}
+
+private extension EdgeInsets {
+    /// Whether a side moved a point or more. The row's margins come from
+    /// its own safe area, and the margins move the row: where that safe
+    /// area is fractional (83.83 on a person's page, the closed display
+    /// turned on its side), a margin written lands the row's edge on a half
+    /// pixel, the row rounds a pixel over, its trailing safe area measures
+    /// 83.5, and each write sends the layout round again, for good (10 Dec:
+    /// the scene's update never finished and the watchdog killed the app).
+    /// A real change is the sensor housing or the bar: tens of points.
+    func movedPastAPoint(to next: EdgeInsets) -> Bool {
+        abs(next.leading - leading) >= 1 || abs(next.trailing - trailing) >= 1
     }
 }
 

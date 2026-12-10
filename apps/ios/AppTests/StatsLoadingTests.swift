@@ -437,19 +437,18 @@ extension WindowSuites {
 @MainActor
 struct StatsYearSlotTests {
     @Test func aYearStillToComeIsItsGhostsNeverItsFailedState() {
-        // First read in flight, or retried after a failure: ghosts.
-        #expect(ProfileStatsView.slot(hasYear: false, hasAnyYear: false, failed: false, loading: true) == .ghosts)
-        #expect(ProfileStatsView.slot(hasYear: false, hasAnyYear: false, failed: false, loading: false) == .ghosts)
-        #expect(ProfileStatsView.slot(hasYear: false, hasAnyYear: false, failed: true, loading: true) == .ghosts)
-        // A switch to a year still loading: its ghosts under the kept picker.
-        #expect(ProfileStatsView.slot(hasYear: false, hasAnyYear: true, failed: false, loading: true) == .ghosts)
+        // A read in flight clears the failure as it starts: ghosts, and a
+        // switch to a year still loading has its ghosts under the kept picker.
+        #expect(ProfileStatsView.slot(hasYear: false, hasAnyYear: false, failed: false) == .ghosts)
+        #expect(ProfileStatsView.slot(hasYear: false, hasAnyYear: true, failed: false) == .ghosts)
     }
 
-    @Test func aFailureShowsOnlyOnceNothingIsLoading() {
-        #expect(ProfileStatsView.slot(hasYear: false, hasAnyYear: false, failed: true, loading: false) == .pageFailed)
-        #expect(ProfileStatsView.slot(hasYear: false, hasAnyYear: true, failed: true, loading: false) == .yearFailed)
+    @Test func aFailureShowsUntilAnAnswerReplacesIt() {
+        // Also while its Try again runs (`ProfileSession.retry`): busy.
+        #expect(ProfileStatsView.slot(hasYear: false, hasAnyYear: false, failed: true) == .pageFailed)
+        #expect(ProfileStatsView.slot(hasYear: false, hasAnyYear: true, failed: true) == .yearFailed)
         // A drawn year stays drawn whatever its refresh does.
-        #expect(ProfileStatsView.slot(hasYear: true, hasAnyYear: true, failed: true, loading: false) == .loaded)
+        #expect(ProfileStatsView.slot(hasYear: true, hasAnyYear: true, failed: true) == .loaded)
     }
 
     @Test func theGhostHasShareWhereTheYearHasItsCard() throws {

@@ -23,9 +23,9 @@ struct ProfileOverviewView: View {
         let sectionGap: CGFloat = kitWide ? Spacing.s48 : Spacing.s32
 
         Group {
-            if session.overview == nil, session.overviewError != nil, !session.loadingOverview {
+            if session.overview == nil, session.overviewError != nil {
                 RetryLine(message: "Overview didn’t load.") {
-                    Task { await session.loadOverview(model: model, force: true) }
+                    await session.retry(.overview, model: model)
                 }
                 .padding(.horizontal, Spacing.page)
             } else {
@@ -112,7 +112,7 @@ struct ProfileOverviewView: View {
 
     private func failed(message: LocalizedStringResource, minHeight: CGFloat) -> some View {
         RetryLine(message: message, minHeight: minHeight) {
-            Task { await session.loadOverview(model: model, force: true) }
+            await session.retry(.overview, model: model)
         }
     }
 
@@ -152,7 +152,7 @@ struct ProfileOverviewView: View {
             onOpenCalendar: { onSelectSection(.calendar) },
             onOpenRemote: onOpenRemote,
             onOpenHistory: onOpenHistory,
-            onRetry: { Task { await session.loadOverview(model: model, force: true) } }
+            onRetry: { await session.retry(.overview, model: model) }
         )
     }
 

@@ -40,7 +40,7 @@ extension ProfileSession {
         loadingMoreHistory = false
         historyMoreFailed = false
         loadingHistory = true
-        historyError = nil
+        clearFailure(.history) { historyError = nil }
         historyPickPending = history != nil && historyShown != asked
         defer {
             if requestID == historyRequestID {
@@ -53,6 +53,7 @@ extension ProfileSession {
             guard requestID == historyRequestID else { return }
             history = fresh
             historyShown = asked
+            historyError = nil
             seenGeneration[.history] = generation
         } catch {
             if error.isCancellation { return }
@@ -105,7 +106,6 @@ extension ProfileSession {
         let requestID = historyRequestID
         let shown = historyShown ?? HistoryQuery(from: historyFrom, month: historyMonth)
         loadingMoreHistory = true
-        historyMoreFailed = false
         defer {
             if requestID == historyRequestID { loadingMoreHistory = false }
         }
@@ -120,6 +120,7 @@ extension ProfileSession {
             // A new source or month loaded meanwhile: this page is the old one's.
             guard requestID == historyRequestID, let current = history else { return }
             history = Self.mergeHistory(existing: current, nextPage: page)
+            historyMoreFailed = false
         } catch {
             // The rows stay; the page says the next one didn't load.
             guard !error.isCancellation, requestID == historyRequestID else { return }

@@ -21,9 +21,9 @@ struct ProfileCircleView: View {
     }
 
     var body: some View {
-        if session.circle == nil, session.circleError != nil, !session.loadingCircle {
+        if session.circle == nil, session.circleError != nil {
             RetryLine(message: "Circle didn’t load.") {
-                Task { await session.loadCircle(model: model, force: true) }
+                await session.retry(.circle, model: model)
             }
             .padding(.horizontal, Spacing.page)
         } else {
@@ -168,7 +168,7 @@ struct ProfileCircleView: View {
 
                     if page.nextCursor != nil {
                         if session.socialMoreFailed == visitorKind {
-                            PageFailedNotice { Task { await session.loadMoreSocial(kind: visitorKind, model: model) } }
+                            PageFailedNotice { await session.loadMoreSocial(kind: visitorKind, model: model) }
                         } else {
                             DashedFoldPill(
                                 title: "Load more",

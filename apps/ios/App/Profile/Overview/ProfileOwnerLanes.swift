@@ -18,7 +18,7 @@ struct ProfileOwnerLanes: View {
     var onOpenCalendar: () -> Void = {}
     var onOpenRemote: (Int, String, String, String, String, CGRect) -> Void = { _, _, _, _, _, _ in }
     var onOpenHistory: (Int, String, String, String, String) -> Void = { _, _, _, _, _ in }
-    var onRetry: () -> Void = {}
+    var onRetry: () async -> Void = {}
 
     var body: some View {
         VStack(alignment: .leading, spacing: sectionGap) {

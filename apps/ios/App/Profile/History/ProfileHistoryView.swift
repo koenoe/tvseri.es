@@ -30,9 +30,9 @@ struct ProfileHistoryView: View {
     var body: some View {
         // Nothing to show, or a pick whose read failed (the diary shown is
         // another pick's): the web's error boundary in the diary's place.
-        if session.historyError != nil, !session.loadingHistory {
+        if session.historyError != nil {
             RetryLine(message: "History didn’t load.") {
-                Task { await session.loadHistory(model: model) }
+                await session.retry(.history, model: model)
             }
             .recordsSnapshotFrame("history-failed")
             .padding(.horizontal, Spacing.page)
@@ -80,7 +80,7 @@ struct ProfileHistoryView: View {
 
             if history.nextCursor != nil {
                 if session.historyMoreFailed {
-                    PageFailedNotice { Task { await session.loadMoreHistory(model: model) } }
+                    PageFailedNotice { await session.loadMoreHistory(model: model) }
                 } else {
                     DashedFoldPill(
                         title: "Load older history",

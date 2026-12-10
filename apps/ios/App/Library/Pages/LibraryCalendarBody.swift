@@ -32,9 +32,9 @@ struct LibraryCalendarBody: View {
                 // repeats it.
                 LibraryPageTitle(title: "Calendar", summary: titleSummary(calendar, month: month, loading: loading))
 
-                if session.calendar == nil, session.calendarError != nil, !session.loadingCalendar {
+                if session.calendar == nil, session.calendarError != nil {
                     RetryLine(message: "Calendar didn’t load.") {
-                        Task { await session.loadCalendar(model: model, force: true) }
+                        await session.retry(.calendar, model: model)
                     }
                     .padding(.horizontal, Spacing.page)
                 } else if !loading, calendar.days.isEmpty, calendar.noDateYet.total == 0 {

@@ -14,7 +14,7 @@ extension ProfileSession {
         }
         let generation = model.profileStore.mutationGeneration
         loadingCalendar = true
-        calendarError = nil
+        clearFailure(.calendar) { calendarError = nil }
         defer { loadingCalendar = false }
         do throws(LoadError) {
             let fresh = try await model.load(.profileCalendar(username: username, region: region), joining: joining)
@@ -31,6 +31,7 @@ extension ProfileSession {
 
     func applyCalendar(_ fresh: ProfileCalendar) {
         calendar = fresh
+        calendarError = nil
         calendarRevision &+= 1
         if selectedCalendarMonth == nil || !fresh.months.contains(where: { $0.key == selectedCalendarMonth }) {
             let todayMonth = String(fresh.today.prefix(7))

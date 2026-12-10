@@ -36,8 +36,7 @@ struct ProfileStatsView: View {
         let slot = Self.slot(
             hasYear: session.stats != nil,
             hasAnyYear: session.anyStats != nil,
-            failed: session.statsError != nil,
-            loading: session.loadingStats
+            failed: session.statsError != nil
         )
         if slot == .pageFailed {
             retry
@@ -79,17 +78,18 @@ struct ProfileStatsView: View {
     enum Slot: Equatable {
         /// No year has an answer and the read failed: the page's Try again.
         case pageFailed
-        /// The year's answer is still to come: its ghosts (also while a
-        /// failed read is tried again).
+        /// The year's answer is still to come: its ghosts.
         case ghosts
         /// Another year is drawn and this one failed: its Try again under the kept picker.
         case yearFailed
         case loaded
     }
 
-    static func slot(hasYear: Bool, hasAnyYear: Bool, failed: Bool, loading: Bool) -> Slot {
+    /// A read clears the year's failure as it starts, save its Try again
+    /// (`ProfileSession.retry`): that failure stands, busy, until the answer.
+    static func slot(hasYear: Bool, hasAnyYear: Bool, failed: Bool) -> Slot {
         if hasYear { return .loaded }
-        guard failed, !loading else { return .ghosts }
+        guard failed else { return .ghosts }
         return hasAnyYear ? .yearFailed : .pageFailed
     }
 
@@ -111,7 +111,7 @@ struct ProfileStatsView: View {
 
     private var retry: some View {
         RetryLine(message: "Stats didn’t load.") {
-            Task { await session.loadStats(model: model, force: true) }
+            await session.retry(.stats, model: model)
         }
     }
 
@@ -119,7 +119,7 @@ struct ProfileStatsView: View {
     /// block in its place (`ProfileStats` decodes its sections one by one).
     private func failed(_ title: String) -> some View {
         RetryLine(message: "\(title) didn’t load.", minHeight: 160) {
-            Task { await session.loadStats(model: model, force: true) }
+            await session.retry(.stats, model: model)
         }
     }
 

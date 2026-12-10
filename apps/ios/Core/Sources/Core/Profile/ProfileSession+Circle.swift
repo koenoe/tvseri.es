@@ -14,11 +14,12 @@ extension ProfileSession {
         }
         let generation = model.profileStore.mutationGeneration
         loadingCircle = true
-        circleError = nil
+        clearFailure(.circle) { circleError = nil }
         defer { loadingCircle = false }
         do throws(LoadError) {
             let fresh = try await model.load(.profileCircle(username: username), joining: joining)
             circle = fresh
+            circleError = nil
             if fresh.isOwner {
                 model.recordFollowing(count: fresh.followingCount)
             }
@@ -44,7 +45,6 @@ extension ProfileSession {
         boundModel = model
         guard var current = socialPages[kind], let cursor = current.nextCursor else { return }
         loadingSocialKind = kind
-        socialMoreFailed = nil
         defer { loadingSocialKind = nil }
         do throws(LoadError) {
             let page = try await model.loadSocialPage(username: username, kind: kind, cursor: cursor)
@@ -52,6 +52,7 @@ extension ProfileSession {
             current.items.append(contentsOf: page.items.filter { !seen.contains($0.id) })
             current.nextCursor = page.nextCursor
             socialPages[kind] = current
+            if socialMoreFailed == kind { socialMoreFailed = nil }
         } catch {
             // The list stays; the page says the next part didn't load.
             if !error.isCancellation { socialMoreFailed = kind }

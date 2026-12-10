@@ -41,9 +41,9 @@ struct ProfileLibraryView: View {
 
     var body: some View {
         let current = session.library.flatMap { shelf == nil || $0.shelf == shelf ? $0 : nil }
-        if current == nil, session.libraryError != nil, !session.loadingLibrary {
+        if current == nil, session.libraryError != nil {
             RetryLine(message: "Library didn’t load.") {
-                Task { await session.loadLibrary(model: model) }
+                await session.retry(.library, model: model)
             }
             .recordsSnapshotFrame("library-failed")
             .padding(.horizontal, Spacing.page)

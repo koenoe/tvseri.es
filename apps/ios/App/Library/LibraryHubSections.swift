@@ -13,9 +13,9 @@ struct LibraryHubSections: View {
     @Environment(\.kitWide) private var kitWide
 
     var body: some View {
-        if session.overview == nil, session.overviewError != nil, !session.loadingOverview {
+        if session.overview == nil, session.overviewError != nil {
             RetryLine(message: "Up next didn’t load.") {
-                Task { await session.loadOverview(model: model, force: true) }
+                await session.retry(.overview, model: model)
             }
         } else {
             // One tree: the real sections on a placeholder answer until the

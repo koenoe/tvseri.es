@@ -110,6 +110,9 @@ public final class ProfileSession {
     @ObservationIgnored var libraryRequestID = 0
     @ObservationIgnored var historyRequestID = 0
     @ObservationIgnored var statsRequestID = 0
+    /// Pages being tried again (`retry`): their failure stands until the
+    /// answer lands, so the failed card stays with its busy Try again.
+    @ObservationIgnored var retrying: Set<ProfileSection> = []
 
     public init(
         username: String,
@@ -248,11 +251,12 @@ public final class ProfileSession {
         // Read before the request: a write landing while it's out isn't seen.
         let generation = model.profileStore.mutationGeneration
         loadingOverview = true
-        overviewError = nil
+        clearFailure(.overview) { overviewError = nil }
         defer { loadingOverview = false }
         do throws(LoadError) {
             let fresh = try await model.load(.profileOverview(username: username, region: region), joining: joining)
             overview = fresh
+            overviewError = nil
             if fresh.identity.isOwner {
                 model.recordFollowing(count: fresh.identity.followingCount)
             }
@@ -308,6 +312,20 @@ public final class ProfileSession {
         case .circle: await loadCircle(model: model, force: force, joining: joining)
         case .stats: await loadStats(model: model, force: force, joining: joining)
         }
+    }
+
+    /// A failed page's Try again (the web's `TryAgain` in a transition): the
+    /// page read again, its failure standing until the answer lands rather
+    /// than giving way to the ghost, so the card shows "Loading…" meanwhile.
+    public func retry(_ section: ProfileSection, model: AppModel) async {
+        retrying.insert(section)
+        defer { retrying.remove(section) }
+        await load(section, model: model, force: true)
+    }
+
+    /// A read's start clears the page's last failure, except under `retry`.
+    func clearFailure(_ section: ProfileSection, _ clear: () -> Void) {
+        if !retrying.contains(section) { clear() }
     }
 
     /// A page with the profile header: its identity rides on Overview's

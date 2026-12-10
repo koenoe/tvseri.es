@@ -58,7 +58,7 @@ extension ProfileSession {
         // stale), so it mustn't hold back the new query's first page.
         loadingMoreLibrary = false
         loadingLibrary = true
-        libraryError = nil
+        clearFailure(.library) { libraryError = nil }
         defer {
             if requestID == libraryRequestID {
                 loadingLibrary = false
@@ -68,6 +68,7 @@ extension ProfileSession {
             let page = try await model.load(screen, joining: joining)
             guard requestID == libraryRequestID else { return }
             library = page
+            libraryError = nil
             syncLibraryQuery(from: page)
             seenGeneration[.library] = generation
         } catch {

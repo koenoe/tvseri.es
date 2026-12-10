@@ -20,7 +20,7 @@ extension ProfileSession {
         statsRequestID += 1
         let requestID = statsRequestID
         loadingStats = true
-        statsErrors[targetYear] = nil
+        clearFailure(.stats) { statsErrors[targetYear] = nil }
         defer {
             if requestID == statsRequestID {
                 loadingStats = false

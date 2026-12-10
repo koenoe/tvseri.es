@@ -16,7 +16,7 @@ struct ProfileSessionHeader: View {
 
     var body: some View {
         let identity = session.identity
-        let failed = identity == nil && session.overviewError != nil && !session.loadingOverview
+        let failed = identity == nil && session.overviewError != nil
         header(identity)
             // Nothing says who they are: the web's failed card lies over the
             // identity's own placeholder (`IdentityError`), so the header
@@ -33,7 +33,7 @@ struct ProfileSessionHeader: View {
                             minHeight: max(0, room.size.height - 2 * Spacing.s16),
                             look: compact ? .line : .block
                         ) {
-                            Task { await session.loadOverview(model: model, force: true) }
+                            await session.retry(.overview, model: model)
                         }
                     }
                     .recordsSnapshotFrame("profile-header-failed")

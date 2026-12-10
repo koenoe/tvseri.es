@@ -136,39 +136,21 @@ struct ScheduleTicketView: View {
                                         middleRow(labelColor: labelColor, includeNote: true)
                                         middleRow(labelColor: labelColor, includeNote: false)
                                         // A narrow lane (Coming up in the fold's 358 pane, closed):
-                                        // the code alone, so the ticket never runs past its lane.
-                                        middleRow(labelColor: labelColor, includeNote: false, includeLabel: code?.isEmpty ?? true)
+                                        // the code alone, or with no code the label, cut to the
+                                        // lane, so the ticket never runs past it.
+                                        middleRow(labelColor: labelColor, includeNote: false, includeLabel: code?.isEmpty ?? true, wholeLabel: false)
                                     }
                                 }
                             }
 
-                            HStack(spacing: Spacing.s8) {
-                                MetaItem(text: dateText, glyph: .calendar13)
-                                    .fixedSize(horizontal: true, vertical: false)
-                                Spacer(minLength: Spacing.s4)
-                                if waiting {
-                                    HStack(spacing: Spacing.s4) {
-                                        GlyphIcon(glyph: .binge13, size: 12)
-                                            .foregroundStyle(.white.opacity(0.6))
-                                        if pose != .closed && !compactLayout {
-                                            Text("Waiting to binge")
-                                                .kitFont(.caption)
-                                                .foregroundStyle(.white.opacity(0.6))
-                                                .lineLimit(1)
-                                        }
-                                    }
-                                } else if onWatchlist {
-                                    HStack(spacing: Spacing.s4) {
-                                        GlyphIcon(glyph: .bookmark13, size: 12)
-                                            .foregroundStyle(.white.opacity(0.6))
-                                        if pose != .closed && !compactLayout {
-                                            Text("Watchlist")
-                                                .kitFont(.caption)
-                                                .foregroundStyle(.white.opacity(0.6))
-                                                .lineLimit(1)
-                                        }
-                                    }
-                                }
+                            // The date whole with its badge, then without the
+                            // badge; only a lane narrower still truncates it
+                            // (10 Dec: the closed display's 282 pt Coming up
+                            // card ran 10 pt over).
+                            ViewThatFits(in: .horizontal) {
+                                dateRow(dateText, wholeDate: true, badge: true)
+                                dateRow(dateText, wholeDate: true, badge: false)
+                                dateRow(dateText, wholeDate: false, badge: false)
                             }
                         }
                         Spacer(minLength: 0)
@@ -206,9 +188,42 @@ struct ScheduleTicketView: View {
         )
     }
 
-    private func middleRow(labelColor: Color, includeNote: Bool, includeLabel: Bool = true) -> some View {
+    private func dateRow(_ dateText: String, wholeDate: Bool, badge: Bool) -> some View {
         HStack(spacing: Spacing.s8) {
-            middleRowContent(labelColor: labelColor, includeNote: includeNote, includeLabel: includeLabel, singleLine: true)
+            MetaItem(text: dateText, glyph: .calendar13)
+                .fixedSize(horizontal: wholeDate, vertical: false)
+            if badge {
+                Spacer(minLength: Spacing.s4)
+                if waiting {
+                    HStack(spacing: Spacing.s4) {
+                        GlyphIcon(glyph: .binge13, size: 12)
+                            .foregroundStyle(.white.opacity(0.6))
+                        if pose != .closed && !compactLayout {
+                            Text("Waiting to binge")
+                                .kitFont(.caption)
+                                .foregroundStyle(.white.opacity(0.6))
+                                .lineLimit(1)
+                        }
+                    }
+                } else if onWatchlist {
+                    HStack(spacing: Spacing.s4) {
+                        GlyphIcon(glyph: .bookmark13, size: 12)
+                            .foregroundStyle(.white.opacity(0.6))
+                        if pose != .closed && !compactLayout {
+                            Text("Watchlist")
+                                .kitFont(.caption)
+                                .foregroundStyle(.white.opacity(0.6))
+                                .lineLimit(1)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func middleRow(labelColor: Color, includeNote: Bool, includeLabel: Bool = true, wholeLabel: Bool = true) -> some View {
+        HStack(spacing: Spacing.s8) {
+            middleRowContent(labelColor: labelColor, includeNote: includeNote, includeLabel: includeLabel, wholeLabel: wholeLabel, singleLine: true)
         }
     }
 
@@ -217,6 +232,7 @@ struct ScheduleTicketView: View {
         labelColor: Color,
         includeNote: Bool,
         includeLabel: Bool = true,
+        wholeLabel: Bool = true,
         singleLine: Bool
     ) -> some View {
         if let code, !code.isEmpty {
@@ -227,7 +243,7 @@ struct ScheduleTicketView: View {
                 .kitFont(.caption, weight: .medium)
                 .foregroundStyle(labelColor)
                 .lineLimit(singleLine ? 1 : nil)
-                .fixedSize(horizontal: singleLine, vertical: !singleLine)
+                .fixedSize(horizontal: singleLine && wholeLabel, vertical: !singleLine)
         }
         if includeNote, let note, !note.isEmpty {
             Text(note)

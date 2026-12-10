@@ -238,9 +238,10 @@ function finish(
 
 /**
  * Public answers built while one of their reads failed (a section left
- * empty, art missing). The strict contract has no field for that, so the
- * handler marks the answer (`degradedIf`) and the door gives it the outage
- * life instead of its own: the CDN would otherwise keep the gap for a day.
+ * empty, art missing). The handler marks the answer (`degradedIf`) and the
+ * door gives it the outage life instead of its own: the CDN would otherwise
+ * keep the gap for a day. An answer whose contract has a field for it (the
+ * series' `degraded`) says so to the app as well.
  */
 const degradedAnswers = new WeakSet<object>();
 

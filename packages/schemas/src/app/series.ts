@@ -31,7 +31,9 @@ const AppSeasonOptionSchema = v.strictObject({
  * `GET /api/app/series/:id`: the series page as it is for everyone (the
  * viewer's parts are `/series/:id/me`), built from the web page's cached
  * reads. A part whose read failed is empty (null or []) rather than failing
- * the page; the series itself failing is a 502.
+ * the page, and `degraded`; the cast and the recommendations also say so
+ * (`castFailed`, `recommendationsFailed`), for the web's failed cards. The
+ * series itself failing is a 502.
  */
 export const AppSeriesSchema = v.strictObject({
   art: v.strictObject({
@@ -42,7 +44,7 @@ export const AppSeriesSchema = v.strictObject({
     logo: v.string(),
     poster: v.string(),
   }),
-  /** The faces before "+N"; null without a cast (or when it didn't load) */
+  /** The faces before "+N"; null without a cast, or when it didn't load (`castFailed`) */
   cast: v.nullable(
     v.strictObject({
       faces: v.array(AppPersonSchema),
@@ -57,6 +59,8 @@ export const AppSeriesSchema = v.strictObject({
    * (`?region=`, else US); null where the series has none there (or it
    * didn't load)
    */
+  /** The cast didn't load: "The cast didn't load." in its place (`Cast`) */
+  castFailed: v.boolean(),
   contentRating: v.nullable(
     v.strictObject({
       /** Spoken: "Rated 15" */
@@ -66,6 +70,12 @@ export const AppSeriesSchema = v.strictObject({
     }),
   ),
   creators: v.array(v.strictObject({ id: v.number(), name: v.string() })),
+  /**
+   * A part of this answer didn't load (its empty value stands in): an app
+   * holding a whole answer for this series keeps that one rather than
+   * replace it with this, and asks again later
+   */
+  degraded: v.boolean(),
   description: v.string(),
   /** The hero's meta line: "2022", "5 seasons", "Comedy, Drama" */
   facts: v.array(v.string()),
@@ -189,6 +199,7 @@ export const AppSeriesSchema = v.strictObject({
    * where nothing streams it (or it didn't load)
    */
   provider: v.nullable(AppProviderSchema),
+  /** [] when there are none, or when they didn't load (`recommendationsFailed`) */
   recommendations: v.array(
     v.strictObject({
       color: v.string(),
@@ -197,6 +208,8 @@ export const AppSeriesSchema = v.strictObject({
       title: v.string(),
     }),
   ),
+  /** They didn't load: "Recommendations didn't load." in their place */
+  recommendationsFailed: v.boolean(),
   /** Specials last */
   seasons: v.array(AppSeasonOptionSchema),
   slug: v.string(),

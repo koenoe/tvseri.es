@@ -228,8 +228,8 @@ function providerOf(
 /**
  * The series page for everyone in a region (the age rating's and the
  * service's), from the page's own cached reads, all at once. A part that
- * didn't load is empty; the page still answers, marked degraded so the CDN
- * keeps it only for the outage life.
+ * didn't load is empty; the page still answers, `degraded` (so the app keeps
+ * a whole copy it holds) and kept by the CDN only for the outage life.
  */
 export async function toAppSeries(
   series: SeriesDetails,
@@ -260,8 +260,10 @@ export async function toAppSeries(
       poster: series.posterImage,
     },
     cast: isUnavailable(cast) ? null : castOf(cast),
+    castFailed: isUnavailable(cast),
     contentRating: contentRatingOf(ratingAndWhere),
     creators: series.createdBy.map(({ id, name }) => ({ id, name })),
+    degraded,
     description: series.description ?? '',
     facts: meta.map(({ text }) => text),
     genres: genresOf(series),
@@ -285,6 +287,7 @@ export async function toAppSeries(
           poster,
           title,
         })),
+    recommendationsFailed: isUnavailable(recommendations),
     seasons: seasonsOf(series, view),
     slug: series.slug,
     title: series.title,

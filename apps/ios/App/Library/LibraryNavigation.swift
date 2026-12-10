@@ -49,14 +49,19 @@ final class LibraryNavigation {
     /// first frame never mounts a panel the pose doesn't have (its read
     /// started and called off a frame later).
     func sidebarShowsPanel(in layout: Layout) -> Bool {
-        layout != .collapsed && !menuPinned && Self.hasPanel(shown)
+        layout != .collapsed && !menuPinned && Self.hasPanel(shown, in: layout)
     }
 
     var sidebarShowsPanel: Bool { sidebarShowsPanel(in: layout) }
 
     /// Whether the pages leave their panel to the sidebar: whenever there is
     /// one (open wide and held tall). Closed, a page slides in its own.
-    func sidebarHostsPanels(in layout: Layout) -> Bool { layout != .collapsed }
+    /// Your year's years are the one exception: in the page (its pills)
+    /// unless its Years panel is beside it now.
+    func sidebarHostsPanels(in layout: Layout) -> Bool {
+        guard layout != .collapsed else { return false }
+        return shown == .year ? sidebarShowsPanel(in: layout) : true
+    }
 
     var sidebarHostsPanels: Bool { sidebarHostsPanels(in: layout) }
 
@@ -66,8 +71,15 @@ final class LibraryNavigation {
         if layout == .slideOver { menuOverPage = false }
     }
 
-    static func hasPanel(_ destination: LibraryDestination) -> Bool {
-        destination == .calendar || destination == .history
+    /// Your year's Years panel only open wide: held tall the page keeps its
+    /// pills and the slide-over keeps the menu (the web's phone and tablet
+    /// form; the one exception to the slide-over hosting the panel).
+    static func hasPanel(_ destination: LibraryDestination, in layout: Layout) -> Bool {
+        switch destination {
+        case .calendar, .history: layout != .collapsed
+        case .year: layout == .sideBySide
+        default: false
+        }
     }
 
     /// The panel's "Library": back to the menu beside the same page.

@@ -176,6 +176,25 @@ struct LibraryNavigationTests {
         #expect(!navigation.sidebarHostsPanels)
     }
 
+    /// Your year's Years panel is beside the page only open wide; held tall
+    /// the page keeps its pills and the slide-over its menu, and after
+    /// "Library" the years go back to the page.
+    @Test func yourYearHoldsItsYearsInThePanelOnlyOpenWide() {
+        let navigation = LibraryNavigation(selection: .year)
+        navigation.adopt(.sideBySide)
+        #expect(navigation.sidebarShowsPanel)
+        #expect(navigation.sidebarHostsPanels)
+        navigation.showMenu()
+        #expect(!navigation.sidebarShowsPanel)
+        #expect(!navigation.sidebarHostsPanels, "back at the menu the page draws its pills")
+        let tall = LibraryNavigation(selection: .year)
+        tall.adopt(.slideOver)
+        #expect(!tall.sidebarShowsPanel)
+        #expect(!tall.sidebarHostsPanels)
+        tall.adopt(.collapsed)
+        #expect(!tall.sidebarHostsPanels)
+    }
+
     /// Held tall, the one leading button slides in the same panel the
     /// sidebar holds open wide; a pick in it slides it away (owner, 9 Dec).
     @Test func heldTallTheSlideOverHoldsThePanelAndAPickClosesIt() {

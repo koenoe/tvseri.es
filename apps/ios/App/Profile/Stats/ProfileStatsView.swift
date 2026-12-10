@@ -7,8 +7,8 @@ struct ProfileStatsView: View {
     @Bindable var session: ProfileSession
     let toast: ToastCenter
     var onOpenYears: () -> Void = {}
-    /// The Library's Your year picks the year from a toolbar pull-down.
-    var yearInToolbar = false
+    /// The year pills; off where the Library's Years panel holds the years.
+    var showsYearPills = true
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
@@ -39,15 +39,12 @@ struct ProfileStatsView: View {
             let sectionGap: CGFloat = kitWide ? 64 : Spacing.s48
 
             LazyVStack(alignment: .leading, spacing: sectionGap) {
-                if !yearInToolbar, !anyStats.years.isEmpty {
+                if showsYearPills, !anyStats.years.isEmpty {
                     ProfileStatsYearPicker(
                         selectedYear: session.selectedStatsYear,
                         currentYear: session.currentYear,
                         years: anyStats.years,
-                        onSelectYear: { year in
-                            session.selectedStatsYear = year
-                            Task { await session.loadStats(year: year, model: model) }
-                        },
+                        onSelectYear: { session.pickStatsYear($0, model: model) },
                         onOpenMore: onOpenYears
                     )
                     .placeholderState(pageLoading)
@@ -147,7 +144,7 @@ struct ProfileStatsView: View {
                 .foregroundStyle(.white)
             if let latest = stats.latestNonEmptyYear {
                 Button("Jump to \(String(latest))") {
-                    Task { await session.loadStats(year: latest, model: model) }
+                    session.pickStatsYear(latest, model: model)
                 }
                 .buttonStyle(.borderedCapsule(.sm, leadingIcon: false))
             }

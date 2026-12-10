@@ -16,7 +16,8 @@ extension WindowSuites {
     @MainActor
     struct StatsLoadingTests {
         enum Host: String, CaseIterable, Sendable {
-            /// The Library's Your year: the year from the toolbar.
+            /// The Library's Your year: the years in the sidebar's panel open
+            /// wide, the pills held tall and closed.
             case library
             /// A profile's Stats tab: the year pills on the page.
             case shell
@@ -24,7 +25,7 @@ extension WindowSuites {
             /// The block above the year's column, which never loads with it.
             var anchor: String {
                 switch self {
-                case .library: "library-year-title"
+                case .library: "library-year-top"
                 case .shell: "profile-header"
                 }
             }
@@ -78,15 +79,18 @@ extension WindowSuites {
 
         // MARK: - The header holds still
 
-        /// In one window: the page's head (the title or the profile header),
-        /// the year pills and the year's glance stay where they are, within
-        /// 1 pt, as the answer lands, as another year is picked (its ghosts
-        /// under the kept head) and as that year lands.
+        /// In one window: the page's head (the page's top or the profile
+        /// header), the year pills or the Years panel and the year's glance
+        /// stay where they are, within 1 pt, as the answer lands, as another
+        /// year is picked (its ghosts under the kept head) and as that year
+        /// lands. The panel's ghost rows are the web's three, so its height
+        /// comes with the answer; across the switch it holds still whole.
         @Test(arguments: Host.allCases)
         func theHeaderNeverMoves(_ host: Host) async throws {
-            let head = [host.anchor, "stats-years", "stats-glance"].filter { host == .shell || $0 != "stats-years" }
             var misses: [String] = []
             for pose in Self.poses {
+                let panel = host == .library && pose.name == SnapshotWindow.wide.name
+                let head = [host.anchor, panel ? "years-panel" : "stats-years", "stats-glance"]
                 let gate26 = DemoGate([Self.path2026])
                 let gate25 = DemoGate([Self.path2025])
                 let model = DemoServices.model(.signedIn, gates: [gate26, gate25])
@@ -105,11 +109,45 @@ extension WindowSuites {
                 let switched = try await Self.settled(prefix: nil, until: { session.stats?.year == 2025 })
 
                 for (name, frames) in [("landed", landed), ("switching", switching), ("switched", switched)] {
-                    misses += FrameParity.misses(loading: ghosts, loaded: frames, keys: head, y: Set(head), tolerance: 1)
-                        .map { "\(pose.name) \(name) \($0)" }
+                    misses += FrameParity.misses(
+                        loading: ghosts,
+                        loaded: frames,
+                        keys: head,
+                        y: Set(head),
+                        unsizedHeight: ["years-panel"],
+                        tolerance: 1
+                    ).map { "\(pose.name) \(name) \($0)" }
+                }
+                if panel {
+                    for (name, frames) in [("switching", switching), ("switched", switched)] {
+                        misses += FrameParity.misses(loading: landed, loaded: frames, keys: ["years-panel"], y: ["years-panel"], tolerance: 1)
+                            .map { "\(pose.name) panel \(name) \($0)" }
+                    }
                 }
             }
             #expect(misses.isEmpty, "\(host): \(misses.joined(separator: "; "))")
+        }
+
+        // MARK: - Where the years are
+
+        /// Your year reads only `librarySidebarHostsPanel`: with the panel
+        /// beside it, no pills; without, the pills (and More).
+        @Test(arguments: [false, true])
+        func thePillsShowUnlessTheSidebarHoldsTheYears(_ sidebarHolds: Bool) async throws {
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            let session = ProfileSession(username: "alex", currentYear: Self.year)
+            let page = NavigationStack {
+                LibraryYearPage(session: session)
+                    .environment(\.librarySidebarHostsPanel, sidebarHolds)
+            }
+            .profilePresenter(ProfilePresenter(session: session))
+            .environment(model)
+            _ = try await FrameParity.frames(of: page, in: SnapshotWindow.tall)
+            let keys = SnapshotFrames.frames.keys
+            #expect(keys.contains("stats-glance") || keys.contains("placeholder-stats-glance"))
+            let pills = keys.contains("stats-years") || keys.contains("placeholder-stats-years")
+            #expect(pills == !sidebarHolds)
         }
 
         // MARK: - Snapshots
@@ -172,10 +210,9 @@ extension WindowSuites {
             }
         }
 
-        /// What the pills and the toolbar's menu do.
+        /// What the pills, the sheet and the Years panel do.
         private static func switchYear(_ session: ProfileSession, to year: Int, model: AppModel) {
-            session.selectedStatsYear = year
-            Task { await session.loadStats(year: year, model: model) }
+            session.pickStatsYear(year, model: model)
         }
 
         /// The page's frames with the whole page laid out (a viewport taller
@@ -301,5 +338,23 @@ struct StatsYearSlotTests {
         #expect(ghost.year == 2025)
         #expect(!ghost.isCurrentYear)
         #expect(ghost.shareCardPath != nil)
+    }
+}
+
+/// The Years panel's fold, the web's `visibleYears` and `shouldFold`.
+struct StatsYearsFoldTests {
+    @Test func theNewestFiveAndThePickedYearFoldOnlyPastThree() {
+        let eight = Array((2019...2026).reversed())
+        let whole = ProfileStatsYearsList.folded(eight, selected: 2026)
+        #expect(!whole.hidden, "three left out never fold")
+        #expect(whole.years == eight)
+        let nine = Array((2018...2026).reversed())
+        let folded = ProfileStatsYearsList.folded(nine, selected: 2026)
+        #expect(folded.hidden)
+        #expect(folded.years == [2026, 2025, 2024, 2023, 2022])
+        let ten = Array((2017...2026).reversed())
+        let picked = ProfileStatsYearsList.folded(ten, selected: 2017)
+        #expect(picked.hidden)
+        #expect(picked.years == [2026, 2025, 2024, 2023, 2022, 2017], "the picked year stays in view")
     }
 }

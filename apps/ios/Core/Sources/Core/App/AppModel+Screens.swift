@@ -235,7 +235,7 @@ extension AppModel {
         }
     }
 
-    func sendProfileRequest<Value: Decodable>(
+    func sendProfileRequest<Value: Decodable & Sendable>(
         _ type: Value.Type,
         _ work: () async throws -> APIResponse
     ) async throws(LoadError) -> Value {
@@ -244,7 +244,12 @@ extension AppModel {
             guard phase == .signedIn else {
                 throw LoadError.api(.transport(.cancelled))
             }
-            return try JSONDecoder().decode(type, from: response.body)
+            let decoded = await decodeOffMain(type, from: response.body)
+            // The session may have ended while the answer was decoded.
+            guard phase == .signedIn else {
+                throw LoadError.api(.transport(.cancelled))
+            }
+            return try decoded.get()
         } catch let error as APIError {
             await handle(error)
             throw LoadError.api(error)

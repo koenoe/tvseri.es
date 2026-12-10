@@ -2,10 +2,11 @@ import Core
 import SwiftUI
 
 /// One shelf as a screen of its own (`X-list-*`): its large title and count,
-/// the active filter under it, and the shelf's grid. Its two controls sit in
-/// the system toolbar as one group, so the Duo moves them to its vertical
-/// bar: Filter (one sheet of Find, Status on Watching, and Sort) and ⋯
-/// (Select for the bulk bar). Each tile's ⋯ opens the Remote.
+/// the active filter under it, and the shelf's grid. Its controls are plain
+/// system toolbar items, so the Duo moves them to its vertical bar: Filter
+/// (one sheet of Find, Status on Watching, and Sort), Select, and in select
+/// mode Done (`LibraryShelfToolbar`); the bulk bar is pinned at the page's
+/// foot. Each tile's ⋯ opens the Remote.
 struct LibraryListPage: View {
     let destination: LibraryDestination
     @Bindable var session: ProfileSession
@@ -14,8 +15,15 @@ struct LibraryListPage: View {
     @Environment(ProfilePresenter.self) private var presenter
     @Environment(\.kitWide) private var kitWide
     @Environment(\.legibilityWeight) private var legibility
-    @State private var controls = ProfileLibraryControls()
+    @State private var controls: ProfileLibraryControls
     @FocusState private var findFocused: Bool
+
+    /// `controls`: a test's own, to draw the page in select mode.
+    init(destination: LibraryDestination, session: ProfileSession, controls: ProfileLibraryControls = ProfileLibraryControls()) {
+        self.destination = destination
+        self.session = session
+        _controls = State(initialValue: controls)
+    }
 
     var body: some View {
         let shelf = destination.shelf ?? .watching
@@ -52,6 +60,7 @@ struct LibraryListPage: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollIndicators(.hidden)
+        .libraryBulkBar(library: current, session: session, controls: controls, toast: presenter.toast)
         // Search's keyboard comes up over the page, never into it (DESIGN.md).
         .ignoresSafeArea(.keyboard)
         .scrollDismissesKeyboard(.interactively)
@@ -80,8 +89,9 @@ struct LibraryListPage: View {
                 .accessibilityAddTraits(.isHeader)
 
             if let library {
+                // The web's sub-page count: `text-[14px] leading-5 text-white/60`.
                 Text(LibraryListSummary.count(library.total))
-                    .kitFont(.meta)
+                    .kitFont(.bodySm, lineHeight: 20)
                     .monospacedDigit()
                     .foregroundStyle(.white.opacity(0.6))
 
@@ -126,32 +136,44 @@ struct LibraryListPage: View {
         .accessibilityLabel("Filter: \(text)")
     }
 
-    /// Plain system items in one group, as Mail's: Filter and ⋯ (Select,
-    /// on a shelf with a bulk bar; no ⋯ where there's nothing to put in it),
-    /// so iOS draws one glass group and the Duo moves it, glyph and label,
-    /// into its vertical bar. Select mode swaps ⋯ for Done. Settings stays
-    /// the menu column's gear.
+    /// Filter, Select and Done, each its own plain item with a glyph and a
+    /// title, as Mail's, so iOS draws them as glass and the Duo moves them
+    /// into its vertical bar by role (audit 10 Dec). All are there from the
+    /// first frame: loading only disables them, and select mode swaps Select
+    /// for Done with `.hidden()`, so nothing pops in when the shelf lands.
+    /// Settings stays the menu column's gear.
     @ToolbarContentBuilder
     private func toolbar(_ library: ProfileLibrary?) -> some ToolbarContent {
-        if let library {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                LibraryFilterButton { presenter.open(.libraryFilter) }
-                if controls.isSelecting {
-                    Button("Done") { controls.isSelecting = false }
-                } else if library.isOwner, library.bulkAction != nil, !library.items.isEmpty {
-                    Menu {
-                        Button { controls.isSelecting = true } label: {
-                            Label {
-                                Text("Select")
-                            } icon: {
-                                Glyph.complete16.systemImage(bold: legibility == .bold)
-                            }
-                        }
-                    } label: {
-                        Label("More", glyph: .more22, bold: legibility == .bold)
-                    }
-                }
+        let bar = LibraryShelfToolbar(
+            isLoading: library == nil,
+            isSelecting: controls.isSelecting,
+            isOwner: library?.isOwner ?? true,
+            canSelect: library.map { $0.bulkAction != nil && !$0.items.isEmpty } ?? false
+        )
+        let bold = legibility == .bold
+
+        ToolbarItem(placement: bar.filter.role.placement) {
+            LibraryFilterButton { presenter.open(.libraryFilter) }
+                .disabled(!bar.filter.isEnabled)
+        }
+        .visibilityPriority(bar.filter.priority)
+        .hidden(bar.filter.isHidden)
+
+        ToolbarItem(placement: bar.select.role.placement) {
+            Button { controls.isSelecting = true } label: {
+                Label("Select", glyph: .complete22, bold: bold)
+            }
+            .disabled(!bar.select.isEnabled)
+        }
+        .visibilityPriority(bar.select.priority)
+        .hidden(bar.select.isHidden)
+
+        ToolbarItem(placement: bar.done.role.placement) {
+            Button { controls.isSelecting = false } label: {
+                Label("Done", glyph: .check22, bold: bold)
             }
         }
+        .visibilityPriority(bar.done.priority)
+        .hidden(bar.done.isHidden)
     }
 }

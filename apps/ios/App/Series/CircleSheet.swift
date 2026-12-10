@@ -56,10 +56,11 @@ struct CirclePanelBody: View {
 
                 ForEach(groups, id: \.state) { group in
                     VStack(alignment: .leading, spacing: Spacing.s8) {
+                        // `SHEET_SECTION_TITLE`: `text-overline text-white/80`.
                         Text(group.label)
                             .kitFont(.overline)
                             .textCase(.uppercase)
-                            .foregroundStyle(.white.opacity(0.6))
+                            .foregroundStyle(.white.opacity(0.8))
                             .accessibilityAddTraits(.isHeader)
 
                         VStack(spacing: Spacing.s8) {

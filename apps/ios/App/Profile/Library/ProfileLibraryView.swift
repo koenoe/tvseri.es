@@ -4,7 +4,8 @@ import SwiftUI
 
 /// Profile Library screen (`ShelfPage` + `LibraryView`): horizontal shelf chips,
 /// responsive toolbar (`SortMenu`, `FindField`, `Status` sheet, visitor filter chips,
-/// owner `Select`), Duo `3 / 4 / 4` poster grid, A–Z jump rail, pagination, and bulk bar.
+/// owner `Select`), Duo `3 / 4 / 4` poster grid, A–Z jump rail and pagination; its bulk bar is pinned by the page
+/// that hosts it (`libraryBulkBar`).
 struct ProfileLibraryView: View {
     /// Where the shelf's controls live: the member's profile draws the chips
     /// and its own toolbar; the Library's list screens put them in the system
@@ -158,20 +159,6 @@ struct ProfileLibraryView: View {
                         Task { await session.loadMoreLibrary(model: model) }
                     }
                 }
-
-                if controls.isSelecting,
-                   let bulk = library.bulkAction,
-                   (!controls.selection.isEmpty || kitWide) {
-                    ProfileLibraryBulkBar(
-                        selectedCount: controls.selection.count,
-                        action: bulk,
-                        isApplying: session.isApplyingBulk,
-                        onApply: { applyBulk(bulk) },
-                        onCancel: {
-                            controls.isSelecting = false
-                        }
-                    )
-                }
             }
         }
         .padding(.horizontal, Spacing.page)
@@ -285,18 +272,5 @@ struct ProfileLibraryView: View {
         var copy = tile
         copy.visitorRelation = relation
         return copy
-    }
-
-    private func applyBulk(_ bulk: ProfileLibrary.BulkAction) {
-        let ids = Array(controls.selection.ids)
-        Task {
-            let result = await session.applyBulk(action: bulk.kind, seriesIds: ids, model: model)
-            if let result {
-                controls.isSelecting = false
-                toast.show("Updated \(result.updatedCount) series")
-            } else {
-                toast.show(MarkingCopy.errorMessage, isError: true)
-            }
-        }
     }
 }

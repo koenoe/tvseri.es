@@ -30,9 +30,11 @@ struct RegionCard: View {
                     .frame(width: 32, height: 32)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 0) {
+                    // `RegionCard`'s name: `text-title-3`, one line (`max-md:truncate`).
                     Text(page.region.name)
-                        .kitFont(.bodySm, weight: .medium)
+                        .kitFont(.title3)
                         .foregroundStyle(.white)
+                        .lineLimit(1)
                     // Redacted text sets narrower than drawn text, so the
                     // ghost could wrap a line fewer: the drawn line, unseen,
                     // sizes the box and the ghost bars sit in it.

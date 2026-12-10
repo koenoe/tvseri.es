@@ -99,7 +99,7 @@ extension WindowSuites {
                 ))
             case .years:
                 let stats = try decoder.decode(ProfileStats.self, from: Data(DemoProfileData.statsCurrent.utf8))
-                view = AnyView(ProfileStatsYearsSheet(years: stats.years, selectedYear: stats.year, asSheet: asSheet, onPickYear: { _ in }, onClose: {}))
+                view = AnyView(ProfileStatsYearsSheet(years: stats.years, selectedYear: stats.year, currentYear: stats.year, asSheet: asSheet, onPickYear: { _ in }, onClose: {}))
             }
             return AnyView(view.environment(model))
         }

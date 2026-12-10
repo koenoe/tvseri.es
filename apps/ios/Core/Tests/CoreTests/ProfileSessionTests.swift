@@ -242,6 +242,31 @@ struct ProfileSessionTests {
         #expect(session.statsError == nil)
     }
 
+    /// A year picked again after its read failed is its ghosts from the
+    /// pick on, never a frame of its old Try again before the new read
+    /// starts; the pick is the selected year at once.
+    @Test func pickingAYearSelectsItAtOnceWithoutItsOldFailure() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let model = h.model()
+        await h.server.answerAPI { _ in (503, [:], Data()) }
+
+        let session = ProfileSession(username: "lena", region: "GB", currentYear: 2026)
+        await session.loadStats(year: 2024, model: model)
+        #expect(session.statsError != nil)
+        await session.loadStats(year: 2026, model: model)
+
+        let gate = ManualGate()
+        await h.server.onAPIRequest { await gate.wait() }
+        let read = session.pickStatsYear(2024, model: model)
+        #expect(session.selectedStatsYear == 2024)
+        #expect(session.statsError == nil, "the old failure shows until the new read starts")
+        await gate.waitUntilEntered()
+        #expect(session.loadingStats)
+        await gate.release()
+        await read.value
+    }
+
     // MARK: - One part this build can't read
 
     @Test func anOverviewLaneThatDoesNotDecodeIsNilAndTheRestStays() throws {

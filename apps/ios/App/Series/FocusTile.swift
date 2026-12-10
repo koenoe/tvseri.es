@@ -53,8 +53,9 @@ struct FocusTile: View {
                     .textCase(.uppercase)
                     .foregroundStyle(Color.cyan)
             }
+            // `FocusTile`'s title: `text-title-2`.
             Text(focus.episode.title)
-                .kitFont(.title3)
+                .kitFont(.title2)
                 .foregroundStyle(.white)
                 .lineLimit(1)
             if !overview.isEmpty {

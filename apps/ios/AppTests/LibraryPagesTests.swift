@@ -69,7 +69,7 @@ extension WindowSuites {
         // MARK: - Snapshots
 
         private enum Page: String, CaseIterable {
-            case calendar, calendarPanel, history, historyPanel, circle, overview, member, year
+            case calendar, calendarPanel, history, circle, overview, member, year
         }
 
         @ViewBuilder
@@ -78,7 +78,6 @@ extension WindowSuites {
             case .calendar: LibraryCalendarPage(session: session)
             case .calendarPanel: LibraryCalendarPage(session: session, panelOpen: true)
             case .history: LibraryHistoryPage(session: session)
-            case .historyPanel: LibraryHistoryPage(session: session, panelOpen: true)
             case .circle: LibraryCirclePage(session: session)
             case .overview: LibraryOverviewPage(session: session)
             case .member: MemberProfileScreen(username: "mara")

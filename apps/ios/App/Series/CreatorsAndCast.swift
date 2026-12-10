@@ -48,8 +48,9 @@ struct CreatorsAndCast: View {
                 legibility: legibility
             )
         )
+        // `CreatedBy`: the whole line `text-body-sm font-medium`.
         return Text(label + names)
-            .kitFont(.bodySm)
+            .kitFont(.bodySm, weight: .medium)
     }
 }
 

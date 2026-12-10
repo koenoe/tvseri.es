@@ -2,14 +2,13 @@ import Core
 import SwiftUI
 
 /// Web `ActionBar` (`library/_components/ActionBar.tsx`): Liquid Glass floating pill
-/// with selected count, primary white action capsule, and `Cancel` bordered capsule
-/// in Open Wide (`kitWide`).
+/// with selected count and the primary white action capsule. No Cancel: the
+/// toolbar's Done leaves select mode (audit 10 Dec, item 5).
 struct ProfileLibraryBulkBar: View {
     let selectedCount: Int
     let action: ProfileLibrary.BulkAction
     let isApplying: Bool
     var onApply: () -> Void
-    var onCancel: () -> Void
 
     @Environment(\.kitWide) private var kitWide
 
@@ -55,11 +54,6 @@ struct ProfileLibraryBulkBar: View {
                 .buttonStyle(.primaryCapsule(.sm, leadingIcon: true, fullWidth: false))
                 .disabled(isApplying)
             }
-
-            if kitWide {
-                Button("Cancel", action: onCancel)
-                    .buttonStyle(.borderedCapsule(.sm, leadingIcon: false))
-            }
         }
         .padding(.leading, Spacing.s20)
         .padding(.trailing, 10)
@@ -75,6 +69,73 @@ struct ProfileLibraryBulkBar: View {
         case .stop: .stop16
         case .watchlistRemove: .bookmark20
         case .unknown: .check16
+        }
+    }
+}
+
+extension View {
+    /// A shelf's bulk bar while selecting, pinned at the page's foot as the
+    /// web's sticky `ActionBar`: put on the page's scroll view, it keeps its
+    /// own room and the grid scrolls under it, wherever the grid ends.
+    /// `library` is the shelf on screen.
+    func libraryBulkBar(
+        library: ProfileLibrary?,
+        session: ProfileSession,
+        controls: ProfileLibraryControls,
+        toast: ToastCenter
+    ) -> some View {
+        modifier(LibraryBulkBarHost(library: library, session: session, controls: controls, toast: toast))
+    }
+}
+
+private struct LibraryBulkBarHost: ViewModifier {
+    let library: ProfileLibrary?
+    @Bindable var session: ProfileSession
+    @Bindable var controls: ProfileLibraryControls
+    let toast: ToastCenter
+
+    @Environment(AppModel.self) private var model
+    @Environment(\.kitWide) private var kitWide
+
+    func body(content: Content) -> some View {
+        content.safeAreaBar(edge: .bottom) {
+            if controls.isSelecting, let library, let bulk = library.bulkAction,
+               !controls.selection.isEmpty || kitWide {
+                ProfileLibraryBulkBar(
+                    selectedCount: controls.selection.count,
+                    action: bulk,
+                    isApplying: session.isApplyingBulk
+                ) {
+                    apply(bulk, on: library)
+                }
+                .padding(.horizontal, Spacing.page)
+                .padding(.bottom, Spacing.s16)
+                .recordsSnapshotFrame("library-bulk-bar")
+            }
+        }
+    }
+
+    /// One write, then its toast in the web's words with Undo where the
+    /// route can put it back (`ProfileSession.runBulk`).
+    private func apply(_ bulk: ProfileLibrary.BulkAction, on library: ProfileLibrary) {
+        let ids = Array(controls.selection.ids)
+        // Finished's Add to favourites leaves out the hearts already there.
+        let alreadyOn: Set<Int> = bulk.kind == .favouritesAdd
+            ? Set(library.items.lazy.filter { model.listState(.favorites, seriesID: $0.id, fallback: $0.heart).isOn == true }.map(\.id))
+            : []
+        Task {
+            guard let outcome = await session.runBulk(bulk.kind, seriesIds: ids, alreadyOn: alreadyOn, model: model) else { return }
+            // A failed write keeps the selection, to try again.
+            if !outcome.isError { controls.isSelecting = false }
+            guard let undo = outcome.undo else {
+                toast.show(outcome.message, isError: outcome.isError)
+                return
+            }
+            toast.show(outcome.message, isError: false, undoLabel: "Undo") {
+                if await !session.undoBulk(undo, model: model) {
+                    toast.show(MarkingCopy.errorMessage, isError: true)
+                }
+            }
         }
     }
 }

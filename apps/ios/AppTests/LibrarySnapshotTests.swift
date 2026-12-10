@@ -18,6 +18,9 @@ extension WindowSuites {
             ("library-overview", LibraryDestination?.some(.overview)),
             ("library-watching", LibraryDestination?.some(.watching)),
             ("library-finished", LibraryDestination?.some(.finished)),
+            // The real split view at History: open wide its sidebar holds
+            // Came from and Jump to, the page the diary with long titles.
+            ("library-split-history", LibraryDestination?.some(.history)),
         ])
         func theLibraryRendersInEveryPose(_ name: String, _ selection: LibraryDestination?) async throws {
             for pose in SnapshotWindow.all {
@@ -46,6 +49,88 @@ extension WindowSuites {
                     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                     try png.write(to: folder.appending(path: "\(name)-\(pose.name).png"))
                 }
+            }
+        }
+
+        /// History open wide at the window's full width with no panel in the
+        /// sidebar (`librarySidebarHostsPanel` false: the panel hidden, or
+        /// closed): the page is its own viewport past 768, so its rows are
+        /// the web's desktop rows, the titles whole, and the Filter sheet
+        /// holds Came from and Jump to; beside the panel
+        /// (`library-split-history` above) the rows take the phone's two lines.
+        @Test func historyAtTheFullWidthDrawsTheDesktopRows() async throws {
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            let session = ProfileSession(username: "alex", region: "GB")
+            let page = NavigationStack {
+                LibraryHistoryPage(session: session)
+                    .seriesNavigation()
+                    .memberNavigation(path: .constant(NavigationPath()))
+            }
+            .environment(\.librarySidebarHostsPanel, false)
+            .profilePresenter(ProfilePresenter(session: session))
+            .environment(model)
+            SnapshotFrames.frames = [:]
+            let window = try SnapshotWindow.show(page, in: SnapshotWindow.wide)
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .milliseconds(1500))
+            let png = try #require(SnapshotWindow.draw(window).pngData())
+            if let folder = Self.snapshotDir.map({ URL(filePath: $0) }) {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                try png.write(to: folder.appending(path: "library-history-fullwidth-wide.png"))
+            }
+            // No panel in the sidebar: nothing of it in the page either.
+            #expect(SnapshotFrames.frames["history-panel"] == nil)
+        }
+
+        /// Closed, the diary's long titles and runs stay inside the page: no
+        /// card ends past the month header's column (a fixed count and
+        /// runtime once pushed a run's card into the side bar).
+        @Test func historyClosedRowsStayInsideThePage() async throws {
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            let session = ProfileSession(username: "alex", region: "GB")
+            let page = NavigationStack {
+                LibraryHistoryPage(session: session)
+                    .seriesNavigation()
+                    .memberNavigation(path: .constant(NavigationPath()))
+            }
+            .environment(\.librarySidebarHostsPanel, false)
+            .profilePresenter(ProfilePresenter(session: session))
+            .environment(model)
+            let frames = try await FrameParity.frames(of: page, in: SnapshotWindow.closed, height: 4000)
+            let column = try #require(frames["history-month-0"], "no month header")
+            let rows = frames.filter { $0.key.hasPrefix("history-row-") }
+            #expect(rows.count >= 4)
+            for (key, rect) in rows {
+                #expect(rect.maxX <= column.maxX + 1, "\(key) ends at \(rect.maxX), past the column's \(column.maxX)")
+            }
+        }
+
+        /// Wherever the sidebar holds History's panel (open wide beside the
+        /// page, held tall slid over it) the panel holds Came from over Jump
+        /// to, as the web's desktop sidebar does; the page drops its Filter
+        /// button, so nothing shows twice.
+        @Test(arguments: ["wide", "tall"])
+        func historysPanelHoldsCameFromAndJumpTo(_ poseName: String) async throws {
+            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            let navigation = LibraryNavigation(selection: .history)
+            SnapshotFrames.frames = [:]
+            let window = try SnapshotWindow.show(LibraryRoot(navigation: navigation).environment(model), in: pose)
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .milliseconds(1500))
+            if poseName == "tall" {
+                navigation.columnVisibility = .all
+                try await Task.sleep(for: .milliseconds(1000))
+            }
+            let panel = try #require(SnapshotFrames.frames["history-panel"], "\(poseName): no History panel in the sidebar")
+            let cameFrom = try #require(SnapshotFrames.frames["history-panel-came-from"], "\(poseName): the panel has no Came from")
+            #expect(cameFrom.minY <= panel.minY + 1, "\(poseName): Came from heads the panel")
+            if let folder = Self.snapshotDir.map({ URL(filePath: $0) }), poseName == "tall" {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                try #require(SnapshotWindow.draw(window).pngData()).write(to: folder.appending(path: "library-split-history-tall-panel.png"))
             }
         }
 

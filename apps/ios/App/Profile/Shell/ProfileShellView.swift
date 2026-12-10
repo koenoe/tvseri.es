@@ -56,6 +56,7 @@ struct ProfileShellView: View {
                 .padding(.bottom, Spacing.s64)
             }
             .contentMargins(.bottom, pageFieldFocused ? keyboardHeight : 0, for: .scrollContent)
+            .libraryBulkBar(library: section == .library ? session.library : nil, session: session, controls: libraryControls, toast: toast)
             .onKeyboardFrameChange { frame in
                 keyboardHeight = KeyboardFrame.overlap(frame, in: KeyboardFrame.keyWindow?.bounds ?? .zero)
             }

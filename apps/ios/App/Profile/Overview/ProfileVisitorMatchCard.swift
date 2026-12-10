@@ -18,6 +18,8 @@ struct ProfileVisitorMatchCard: View {
     @Environment(\.kitWide) private var kitWide
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @Environment(\.redactionReasons) private var redaction
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.legibilityWeight) private var legibility
 
     var body: some View {
         let activeLevel = match.notEnough ? nil : match.level
@@ -36,7 +38,7 @@ struct ProfileVisitorMatchCard: View {
                     HStack(spacing: 5) {
                         GlyphIcon(glyph: .show13, size: 13)
                         Text("\(match.sharedCount) shared \(match.sharedCount == 1 ? "series" : "series")")
-                            .font(Font.custom(KitFont.Face.inter.name, size: 12.5, relativeTo: .footnote).weight(.medium))
+                            .kitFont(.caption, weight: .medium, size: 12.5)
                             .monospacedDigit()
                     }
                     .foregroundStyle(.white.opacity(0.7))
@@ -121,7 +123,8 @@ struct ProfileVisitorMatchCard: View {
             var segment = AttributedString(part.text)
             if part.kind == .series, let id = part.seriesId {
                 segment.foregroundColor = .white
-                segment.font = Font.custom(KitFont.Face.inter.name, size: 14, relativeTo: .subheadline).weight(.semibold)
+                // Through the kit's face, so its weight and Bold Text hold.
+                segment.font = Font(KitFont.uiFont(face: .inter, size: 14, weight: .semibold, textStyle: .subheadline, typeSize: typeSize, legibility: legibility))
                 segment.underlineStyle = Text.LineStyle(pattern: .solid, color: theme.color.opacity(0.6))
                 segment.link = URL(string: "tvseries-proof://series/\(id)")
             } else {

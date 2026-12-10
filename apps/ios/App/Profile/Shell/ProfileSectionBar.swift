@@ -41,7 +41,7 @@ struct ProfileSectionBar: View {
 
                         if active {
                             Text(item.title)
-                                .font(Font.custom(KitFont.Face.inter.name, size: 13).weight(.semibold))
+                                .kitFont(.meta, weight: .semibold, lineHeight: 16)
                                 .lineLimit(1)
                                 .fixedSize(horizontal: true, vertical: false)
                                 .transition(

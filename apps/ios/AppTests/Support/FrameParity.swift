@@ -60,7 +60,8 @@ enum FrameParity {
         loaded: [String: CGRect],
         keys: [String],
         y: Set<String>,
-        unsizedHeight: Set<String> = []
+        unsizedHeight: Set<String> = [],
+        tolerance: CGFloat = FrameParity.tolerance
     ) -> [String] {
         var misses: [String] = []
         for key in keys {

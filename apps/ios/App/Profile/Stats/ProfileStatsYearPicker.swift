@@ -13,6 +13,7 @@ struct ProfileStatsYearPicker: View {
 
     @Environment(\.pose) private var pose
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.redactionReasons) private var redaction
 
     private var glideAnimation: Animation? {
         reduceMotion ? nil : .spring(duration: 0.28, bounce: 0)
@@ -58,7 +59,8 @@ struct ProfileStatsYearPicker: View {
             .glidingPillFill(
                 selection: selectedYear,
                 shape: Capsule(),
-                fill: .white,
+                // Loading: no year lit, the picked one a ghost fill.
+                fill: redaction.drawsStatsGhost ? StatsGhost.fill : .white,
                 animation: glideAnimation
             )
             .animation(colorAnimation, value: selectedYear)
@@ -84,16 +86,14 @@ struct ProfileStatsYearPicker: View {
     }
 
     private func yearPill(_ summary: ProfileStats.YearSummary) -> some View {
-        let active = summary.year == selectedYear
-        let label = summary.year == currentYear
-            ? "\(String(summary.year)) so far"
-            : String(summary.year)
+        let active = summary.year == selectedYear && !redaction.drawsStatsGhost
+        let label = ProfileStatsYearLabel.text(summary.year, currentYear: currentYear)
 
         return Button {
             onSelectYear(summary.year)
         } label: {
             HStack(spacing: Spacing.s6) {
-                sparkline(values: summary.weeklyCounts)
+                StatsSparkline(values: summary.weeklyCounts, style: .pill)
                     .colorMultiply(active ? Color.ink : .white)
                     .frame(width: 20, height: 12)
 
@@ -116,32 +116,5 @@ struct ProfileStatsYearPicker: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(active ? .isSelected : [])
-    }
-
-    private func sparkline(values: [Int]) -> some View {
-        let counts = normalized53(values)
-        let peak = max(1, counts.max() ?? 1)
-        return Canvas { context, size in
-            let step = size.width / CGFloat(counts.count)
-            let barWidth = max(0.35, step * 0.72)
-            for (index, count) in counts.enumerated() {
-                let fraction = CGFloat(count) / CGFloat(peak)
-                let height = count > 0 ? max(2, fraction * size.height) : 1
-                let rect = CGRect(
-                    x: CGFloat(index) * step,
-                    y: size.height - height,
-                    width: barWidth,
-                    height: height
-                )
-                context.fill(Path(rect), with: .color(.white.opacity(0.6)))
-            }
-        }
-        .accessibilityHidden(true)
-    }
-
-    private func normalized53(_ raw: [Int]) -> [Int] {
-        if raw.count >= 53 { return Array(raw.prefix(53)) }
-        if raw.isEmpty { return Array(repeating: 0, count: 53) }
-        return raw + Array(repeating: 0, count: 53 - raw.count)
     }
 }

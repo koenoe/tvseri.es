@@ -38,8 +38,9 @@ struct ProfileStatsBiggestNightSection: View {
                                 BadgePill(text: night.range, variant: .code(minWidth: 54, height: 22))
                             }
 
+                            // `BiggestNight`: `font-semibold text-body`.
                             Text(night.nightLine)
-                                .kitFont(.bodySm, weight: .semibold)
+                                .kitFont(.body, weight: .semibold)
                                 .foregroundStyle(.white)
                                 .lineLimit(2)
 

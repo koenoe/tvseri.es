@@ -56,14 +56,15 @@ struct CountryPicker: View {
                 Text(verbatim: CountryFlag.emoji(country.code))
                     .font(.system(size: 20))
                     .accessibilityHidden(true)
+                // `CountryCombobox`'s row: `text-body`, the code caption white/60.
                 Text(verbatim: country.name)
-                    .kitFont(.bodySm)
+                    .kitFont(.body)
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text(verbatim: country.code)
                     .kitFont(.caption)
-                    .foregroundStyle(.white.opacity(0.4))
+                    .foregroundStyle(.white.opacity(0.6))
                     .accessibilityHidden(true)
                 if isSelected {
                     GlyphIcon(glyph: .check13)

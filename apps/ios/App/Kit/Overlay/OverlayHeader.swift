@@ -9,12 +9,16 @@ struct OverlayHeader: View {
     var lightSurface = false
     let onClose: () -> Void
 
+    @Environment(\.kitWide) private var kitWide
+
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
                 VStack(spacing: Spacing.s2) {
+                    // The web's `PanelSheet` title: `font-semibold text-[17px]
+                    // leading-6`, `md:text-[20px] md:leading-7`.
                     Text(title)
-                        .kitFont(.body, weight: .semibold)
+                        .kitFont(.body, weight: .semibold, size: kitWide ? 20 : 17, lineHeight: kitWide ? 28 : 24)
                         .foregroundStyle(lightSurface ? Color.rkText : .white)
                         .lineLimit(1)
                     if let subtitle, !subtitle.isEmpty {

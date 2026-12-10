@@ -160,11 +160,11 @@ struct ProfileOverlayHost: ViewModifier {
             ProfileStatsYearsSheet(
                 years: stats.years,
                 selectedYear: session.selectedStatsYear,
+                currentYear: session.currentYear,
                 asSheet: asSheet,
                 onPickYear: { year in
                     presentation.close()
-                    session.selectedStatsYear = year
-                    Task { await session.loadStats(year: year, model: model) }
+                    session.pickStatsYear(year, model: model)
                 },
                 onClose: { presentation.close() }
             )

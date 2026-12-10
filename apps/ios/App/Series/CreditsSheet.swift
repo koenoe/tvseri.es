@@ -186,7 +186,7 @@ private struct PeopleSection: View {
                     Text(title)
                         .kitFont(.overline)
                         .textCase(.uppercase)
-                        .foregroundStyle(showGlass ? .white.opacity(0.9) : .white.opacity(0.6))
+                        .foregroundStyle(showGlass ? .white.opacity(0.9) : .white.opacity(0.8))
                         .padding(.horizontal, Spacing.s12)
                         .padding(.vertical, Spacing.s4)
                         .background {
@@ -296,10 +296,11 @@ private struct CreditsGhost: View {
     var body: some View {
         let faceSize: CGFloat = wideFaces ? 56 : 44
         VStack(alignment: .leading, spacing: 0) {
+            // `SHEET_SECTION_TITLE`: `text-overline text-white/80`.
             Text(.castHeading)
                 .kitFont(.overline)
                 .textCase(.uppercase)
-                .foregroundStyle(.white.opacity(0.6))
+                .foregroundStyle(.white.opacity(0.8))
                 .padding(.vertical, Spacing.s4)
                 .padding(.top, Spacing.s12)
                 .padding(.bottom, Spacing.s6)

@@ -84,7 +84,8 @@ struct ProfilePreviewCard: View {
             Text(verbatim: "tvseri.es/u/\(username ?? "…")")
                 .truncationMode(.middle)
         }
-        .kitFont(.caption)
+        // `ProfilePreview`'s foot: `text-meta text-white/60`.
+        .kitFont(.meta)
         .lineLimit(1)
         .foregroundStyle(.white.opacity(0.6))
         .padding(.top, 18)

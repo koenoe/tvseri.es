@@ -184,17 +184,11 @@ struct ProfileCalendarMonthCard: View {
                 VStack(alignment: .leading, spacing: Spacing.s2) {
                     HStack(alignment: .firstTextBaseline, spacing: Spacing.s6) {
                         Text(month.label)
-                            .font(
-                                Font.custom(KitFont.Face.inter.name, size: kitWide ? 30 : 20, relativeTo: .title2)
-                                    .weight(.bold)
-                            )
+                            .kitFont(.title2, weight: .bold, size: kitWide ? 30 : 20, lineHeight: kitWide ? 36 : 28)
                             .foregroundStyle(.white)
 
                         Text(String(month.year))
-                            .font(
-                                Font.custom(KitFont.Face.inter.name, size: kitWide ? 30 : 20, relativeTo: .title2)
-                                    .weight(.medium)
-                            )
+                            .kitFont(.title2, weight: .medium, size: kitWide ? 30 : 20, lineHeight: kitWide ? 36 : 28)
                             .monospacedDigit()
                             .foregroundStyle(.white.opacity(0.6))
 

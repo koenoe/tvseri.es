@@ -31,5 +31,10 @@ struct LibrarySidebarSurface: ViewModifier {
             .background(Color(.ground).ignoresSafeArea())
     }
 
+    /// Open wide, the column the panel sits in: the Library's sidebar and
+    /// any other page's panel (Discover's lenses) share it, so the panel
+    /// keeps its place when the tab changes.
+    static let wideColumn: CGFloat = 431
+
     static let panel = Color(.sRGB, red: 30 / 255, green: 30 / 255, blue: 32 / 255, opacity: 0.72)
 }

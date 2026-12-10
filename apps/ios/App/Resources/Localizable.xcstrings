@@ -373,18 +373,6 @@
         }
       }
     },
-    "discoverLater": {
-      "comment": "Discover tab, placeholder: the one line under the page name until Discover is built.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Discover comes in a later update."
-          }
-        }
-      }
-    },
     "editWatchHistory": {
       "comment": "A Remote key.",
       "extractionState": "manual",
@@ -1317,6 +1305,78 @@
           "stringUnit": {
             "state": "translated",
             "value": "Everything you’ve marked, yours to take or delete."
+          }
+        }
+      }
+    },
+    "discoverLenses": {
+      "comment": "Discover: the lens pills or the open-wide panel's lens list, for VoiceOver (the web's tablist label).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lenses"
+          }
+        }
+      }
+    },
+    "discoverUnavailable": {
+      "comment": "Discover with nothing to show.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discover didn’t load."
+          }
+        }
+      }
+    },
+    "landingUnavailable": {
+      "comment": "A Discover landing or a kind's index with nothing to show.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This page didn’t load."
+          }
+        }
+      }
+    },
+    "landingRelated": {
+      "comment": "A Discover landing's or index's chips to other landings, for VoiceOver.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Related pages"
+          }
+        }
+      }
+    },
+    "backToDiscover": {
+      "comment": "A Discover landing's end card: back to Discover's first page (the web's button).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to Discover"
+          }
+        }
+      }
+    },
+    "landingShowMore": {
+      "comment": "A landing's numbered list: folds in the next five (the web's Show more). The first, last and total places.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show %1$lld to %2$lld of %3$lld"
           }
         }
       }

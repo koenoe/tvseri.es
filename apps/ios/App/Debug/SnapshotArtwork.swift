@@ -69,6 +69,38 @@ enum SnapshotArtwork {
         await load(pictures.filter { !$0.0.isEmpty })
     }
 
+    /// Discover's first screen: the lens tiles' art, Essentials' and the
+    /// favourites' posters, and the networks' wordmarks.
+    static func discover() async {
+        guard let hub = try? JSONDecoder().decode(Discover.self, from: Data(DemoDiscoverData.hub.utf8)) else { return }
+        var pictures: [(String, DecodeSlot)] = hub.lenses.flatMap { lens in
+            lens.tiles.flatMap { tile -> [(String, DecodeSlot)] in
+                [(tile.image, .card), (tile.image, .still), (tile.wordmark?.src ?? "", .logo)] + tile.posters.map { ($0, .poster) }
+            }
+        }
+        pictures += hub.sections.flatMap { section in
+            section.shows.prefix(8).map { ($0.poster, DecodeSlot.poster) } + section.cards.flatMap { $0.shows.map { ($0.poster, DecodeSlot.poster) } }
+        }
+        await load(pictures.filter { !$0.0.isEmpty })
+    }
+
+    /// A landing's first screen: the Spotlight, its title art, the
+    /// network's logo and the first sections' posters.
+    static func landing(_ kind: LandingKind) async {
+        guard let json = DemoDiscoverData.landing(kind.rawValue),
+              let landing = try? JSONDecoder().decode(Landing.self, from: Data(json.utf8))
+        else { return }
+        var pictures: [(String, DecodeSlot)] = []
+        if let spotlight = landing.hero.spotlight {
+            pictures += [(spotlight.backdrop, .card), (spotlight.logo, .logo)]
+        }
+        if let logo = landing.hero.logo { pictures.append((logo.src, .logo)) }
+        pictures += landing.sections.flatMap { section in
+            (section.shows + section.picks.map(\.show) + (section.tabs.first?.shows ?? [])).prefix(8).map { ($0.poster, DecodeSlot.poster) }
+        }
+        await load(pictures.filter { !$0.0.isEmpty })
+    }
+
     /// The files the screens will ask for: each picture at its slot's TMDB
     /// size in every pose (`Picture.address`), at the simulator's scale.
     static func load(_ pictures: [(String, DecodeSlot)]) async {

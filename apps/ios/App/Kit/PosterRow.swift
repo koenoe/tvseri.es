@@ -13,6 +13,9 @@ struct PosterRow: View {
         /// The series' colour, the ground its page zooms in on ('' for none).
         var color = ""
         var hasAired = true
+        /// A numbered row's place (the web's `RankedTile`): its numeral
+        /// stands behind the poster's left edge.
+        var rank: Int?
     }
 
     let items: [Item]
@@ -28,7 +31,7 @@ struct PosterRow: View {
         let watched = model?.homeViewer.watchedIds ?? []
         EdgeRow(onTilesShow: tilesShow) {
             ForEach(items) { item in
-                PosterTile(
+                let tile = PosterTile(
                     id: item.id,
                     poster: item.poster,
                     title: item.title,
@@ -37,6 +40,11 @@ struct PosterRow: View {
                     hasAired: item.hasAired,
                     isWatched: watched.contains(item.id)
                 )
+                if let rank = item.rank {
+                    RankedPoster(rank: rank, width: pose.posterWidth) { tile }
+                } else {
+                    tile
+                }
             }
         }
         .onScrollVisibilityChange(threshold: 0.01) { shows in
@@ -68,6 +76,9 @@ struct PosterTile: View {
     var color = ""
     var hasAired = true
     var isWatched = false
+    /// A width of the caller's (a card's or a grid's column); the pose's
+    /// row width otherwise.
+    var width: CGFloat?
 
     @Environment(\.pose) private var pose
     @Environment(\.redactionReasons) private var redactionReasons
@@ -77,7 +88,8 @@ struct PosterTile: View {
 
     var body: some View {
         let route = SeriesRoute(id: id, source: source, color: color, hasAired: hasAired)
-        let size = CGSize(width: pose.posterWidth, height: pose.posterWidth * 3 / 2)
+        let tileWidth = width ?? pose.posterWidth
+        let size = CGSize(width: tileWidth, height: tileWidth * 3 / 2)
         // A missing poster draws its placeholder art at once, unless the
         // whole page is a redacted ghost.
         let showsShadow = artDrawn || (poster.isEmpty && !redactionReasons.contains(.placeholder))
@@ -90,10 +102,10 @@ struct PosterTile: View {
                 onLoad: { _ in artDrawn = true },
                 onFailure: { artDrawn = true }
             )
-            .frame(width: pose.posterWidth)
+            .frame(width: tileWidth)
             .overlay(alignment: .topLeading) {
                 if isWatched {
-                    WatchedBadge(compact: pose.posterWidth < 120)
+                    WatchedBadge(compact: tileWidth < 120)
                         .padding(Spacing.s8)
                 }
             }

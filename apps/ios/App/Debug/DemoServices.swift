@@ -82,6 +82,16 @@ private struct DemoTransport: HTTPTransport {
             return (Data(), Self.response(url, 200))
         case ("GET", "/api/app/home"):
             return (Data(DemoHomeData.home.utf8), Self.response(url, 200))
+        case ("GET", "/api/app/discover"):
+            return (Data(DemoDiscoverData.hub.utf8), Self.response(url, 200))
+        case let ("GET", path) where path.hasPrefix("/api/app/discover/"):
+            // /api/app/discover/<kind>[/<slug>]: the kind's fixture, any slug.
+            let parts = path.split(separator: "/").dropFirst(3).map(String.init)
+            let answer = parts.count == 1 ? DemoDiscoverData.index(parts[0]) : DemoDiscoverData.landing(parts.first ?? "")
+            if let answer {
+                return (Data(answer.utf8), Self.response(url, 200))
+            }
+            return (Data(#"{"error":"NotFound"}"#.utf8), Self.response(url, 404))
         case ("GET", "/api/app/search"):
             return (Self.search(url), Self.response(url, 200))
         case ("GET", "/api/app/search/me"):

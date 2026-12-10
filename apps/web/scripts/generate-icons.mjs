@@ -212,13 +212,14 @@ const IOS_GLYPHS = [
   ['eye', 20],
   ['heart', 20],
   ['history', 20],
-  // Tabs, the bar's Share and ⋯, the Library's Filter.
+  // Tabs, the bar's Share, the Library's Filter, Select and Done.
   ['calendar', 22],
+  ['check', 22],
+  ['complete', 22],
   ['filter', 22],
   ['home', 22],
   ['layout-grid', 22],
   ['library', 22],
-  ['more', 22],
   ['panel-left', 22],
   ['search', 22],
   ['settings', 22],

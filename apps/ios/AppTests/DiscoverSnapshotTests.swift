@@ -18,13 +18,14 @@ extension WindowSuites {
             await SnapshotArtwork.discover()
             for pose in SnapshotWindow.all {
                 let root = DiscoverRoot().environment(DemoServices.model(.signedOut))
-                try await shoot(root, name: "discover", pose: pose, loaded: "lens-grid")
+                try await shoot(root, name: "discover", pose: pose, loaded: "lens-grid", slices: 4)
             }
         }
 
         /// The lenses whose tiles carry TMDB art in the contract (Duration's
-        /// is the stub's): the backdrop's dim, a tile's focus, the poster
-        /// deck and the networks' white wordmarks, closed and open wide.
+        /// is the stub's): the backdrop's dim, a tile's focus and the poster
+        /// deck, closed and open wide. (The networks' wordmarks are the
+        /// stub's, so their names show.)
         @Test(arguments: [LandingKind.decade, .network, .theme])
         func aLensWithArtRenders(_ lens: LandingKind) async throws {
             await SnapshotArtwork.discover()
@@ -60,7 +61,7 @@ extension WindowSuites {
                         .toolbarVisibility(.hidden, for: .navigationBar)
                 }
                 .environment(DemoServices.model(.signedOut))
-                try await shoot(root, name: "landing-\(kind.rawValue)", pose: pose, loaded: "landing-end")
+                try await shoot(root, name: "landing-\(kind.rawValue)", pose: pose, loaded: "landing-end", slices: 4)
             }
         }
 
@@ -77,8 +78,9 @@ extension WindowSuites {
         }
 
         /// Shows `root` until its answer has drawn the block `loaded` (not
-        /// its ghost, not the unavailable screen), then shoots it.
-        private func shoot(_ root: some View, name: String, pose: SnapshotWindow.Pose, loaded: String) async throws {
+        /// its ghost, not the unavailable screen), then shoots it, and with
+        /// `slices` that many screens further down as `-s1`, `-s2`…
+        private func shoot(_ root: some View, name: String, pose: SnapshotWindow.Pose, loaded: String, slices: Int = 0) async throws {
             SnapshotFrames.frames = [:]
             let window = try SnapshotWindow.show(root, in: pose)
             defer { window.isHidden = true }
@@ -92,6 +94,13 @@ extension WindowSuites {
             if let folder = Self.snapshotDir.map({ URL(filePath: $0) }) {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 try png.write(to: folder.appending(path: "\(name)-\(pose.name).png"))
+                guard slices > 0, let scroll = SnapshotWindow.primaryScroll(in: window) else { return }
+                let maxY = max(0, scroll.contentSize.height - scroll.bounds.height)
+                for slice in 1...slices where maxY > CGFloat(slice - 1) * pose.size.height * 0.85 {
+                    scroll.setContentOffset(CGPoint(x: 0, y: min(maxY, CGFloat(slice) * pose.size.height * 0.85)), animated: false)
+                    try await Task.sleep(for: .milliseconds(400))
+                    try SnapshotWindow.draw(window).pngData()?.write(to: folder.appending(path: "\(name)-\(pose.name)-s\(slice).png"))
+                }
             }
         }
     }

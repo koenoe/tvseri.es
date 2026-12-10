@@ -231,6 +231,10 @@ public struct BulkOutcome: Equatable, Sendable {
     public let undo: BulkWrite?
     /// The series a partial write couldn't change, when the answer says which.
     public var retry: BulkWrite? = nil
+    /// The series the write didn't change, for a caller that took them away
+    /// at once (Overview's Stop all) to bring back; every series when the
+    /// write was refused or the answer doesn't say which.
+    public var failed: [Int] = []
 }
 
 extension ProfileSession {
@@ -254,17 +258,18 @@ extension ProfileSession {
         guard ids.count <= LibrarySelection.max, !isApplyingBulk else { return nil }
         let write = BulkWrite(action: action, seriesIds: ids, addedAt: addedAt)
         guard let result = await applyBulk(action: action, seriesIds: ids, addedAt: write.addedAt, model: model) else {
-            return BulkOutcome(message: MarkingCopy.errorMessage, isError: true, undo: nil)
+            return BulkOutcome(message: MarkingCopy.errorMessage, isError: true, undo: nil, failed: ids)
         }
         if result.updatedCount < ids.count {
-            let done = Set(result.done(of: ids) ?? ids)
-            let failed = ids.filter { !done.contains($0) }
+            let done = result.done(of: ids).map(Set.init)
+            let failed = done.map { done in ids.filter { !done.contains($0) } }
             return BulkOutcome(
                 message: MarkingCopy.bulkFailed(action, count: ids.count - result.updatedCount),
                 isError: true,
                 undo: nil,
                 // The web's toast: Try again for what failed, no Undo.
-                retry: failed.isEmpty ? nil : BulkWrite(action: action, seriesIds: failed, addedAt: write.addedAt)
+                retry: failed.map { BulkWrite(action: action, seriesIds: $0, addedAt: write.addedAt) },
+                failed: failed ?? ids
             )
         }
         return BulkOutcome(

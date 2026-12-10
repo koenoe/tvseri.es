@@ -236,33 +236,30 @@ struct ProfilePausedLane: View {
         return library.stopped == true || library.snoozed == true
     }
 
-    /// The Library's bulk stop, as the web's Stop all (`usePausedAnswers`):
-    /// one write for up to `LibrarySelection.max` series, one reload, and one
-    /// Undo, a bulk `unstop`.
+    /// The Library's bulk stop, as the web's Stop all (`usePausedAnswers`
+    /// calls the shelves' `bulk`): one write for up to `LibrarySelection.max`
+    /// series, its toast in the shared words (`ProfileSession.runBulk`,
+    /// `ToastCenter.showBulk`), one Undo (a bulk unstop), and Try again for
+    /// the rows a partial write brought back.
     private func stopAll(_ visible: [ProfileOverview.PausedItem]) {
         let targets = Array(visible.filter { !busyIDs.contains($0.seriesId) }.prefix(LibrarySelection.max))
         guard !targets.isEmpty, !session.isApplyingBulk else { return }
-        let ids = targets.map(\.seriesId)
+        Task { await stop(BulkWrite(action: .stop, seriesIds: targets.map(\.seriesId))) }
+    }
+
+    private func stop(_ write: BulkWrite) async {
+        let ids = write.seriesIds
         busyIDs.formUnion(ids)
         dismissedIDs.formUnion(ids)
-        Task {
-            defer { busyIDs.subtract(ids) }
-            guard let result = await session.applyBulk(action: .stop, seriesIds: ids, model: model) else {
-                dismissedIDs.subtract(ids)
-                toast.show(MarkingCopy.errorMessage, isError: true)
-                return
-            }
-            if result.updatedCount < ids.count {
-                // The answer doesn't say which: the reload brings back the ones still paused.
-                dismissedIDs.subtract(ids)
-                toast.show("\(ids.count - result.updatedCount) couldn’t be stopped", isError: true)
-                return
-            }
-            toast.show("Stopped \(ids.count) series", undoLabel: "Undo") {
-                dismissedIDs.subtract(ids)
-                let undone = await session.applyBulk(action: .unstop, seriesIds: ids, model: model)
-                if undone?.updatedCount != ids.count { toast.show(MarkingCopy.errorMessage, isError: true) }
-            }
+        defer { busyIDs.subtract(ids) }
+        guard let outcome = await session.runBulk(write, model: model) else {
+            dismissedIDs.subtract(ids)
+            return
+        }
+        // The rows that failed come back; the reload settles the rest.
+        dismissedIDs.subtract(outcome.failed)
+        toast.showBulk(outcome, session: session, model: model, onUndo: { dismissedIDs.subtract(ids) }) {
+            await stop($0)
         }
     }
 }

@@ -149,22 +149,32 @@ private struct LibraryBulkBarHost: ViewModifier {
         // Only a write that changed nothing keeps the selection, to try again
         // from the bar; a partial one hands the rest to the toast's Try again.
         if !outcome.isError || outcome.retry != nil { controls.isSelecting = false }
-        show(outcome)
+        toast.showBulk(outcome, session: session, model: model) { await run($0) }
     }
+}
 
-    private func show(_ outcome: BulkOutcome) {
-        if let retry = outcome.retry {
-            toast.show(outcome.message, isError: true, undoLabel: "Try again") {
-                await run(retry)
-            }
+extension ToastCenter {
+    /// A bulk write's toast, as the web's `bulk.ts`, for the shelves' bar and
+    /// Overview's Stop all: Try again after a partial write, Undo after a full
+    /// one (`onUndo` first, to bring rows back at once), else what happened.
+    func showBulk(
+        _ outcome: BulkOutcome,
+        session: ProfileSession,
+        model: AppModel,
+        onUndo: @escaping @MainActor () -> Void = {},
+        retry: @escaping @MainActor (BulkWrite) async -> Void
+    ) {
+        if let write = outcome.retry {
+            show(outcome.message, isError: true, undoLabel: "Try again") { await retry(write) }
         } else if let undo = outcome.undo {
-            toast.show(outcome.message, isError: false, undoLabel: "Undo") {
+            show(outcome.message, isError: false, undoLabel: "Undo") { [weak self] in
+                onUndo()
                 if await !session.undoBulk(undo, model: model) {
-                    toast.show(MarkingCopy.errorMessage, isError: true)
+                    self?.show(MarkingCopy.errorMessage, isError: true)
                 }
             }
         } else {
-            toast.show(outcome.message, isError: outcome.isError)
+            show(outcome.message, isError: outcome.isError)
         }
     }
 }

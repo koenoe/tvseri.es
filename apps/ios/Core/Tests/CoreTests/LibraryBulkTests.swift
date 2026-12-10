@@ -173,5 +173,45 @@ struct LibraryBulkTests {
         #expect(outcome.isError)
         #expect(outcome.undo == nil)
         #expect(outcome.retry == nil)
+        // Which is unknown: a caller that took the rows away brings all back.
+        #expect(outcome.failed == [11, 12, 13])
+    }
+
+    /// Overview's Stop all is the shelves' bulk stop (the web's
+    /// `usePausedAnswers` calls the same `bulk`): the shared wording, one
+    /// Undo (a bulk unstop), and the series to bring back into the lane.
+    @Test func stopAllSaysItInTheSharedWordsWithOneUndo() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let model = h.model()
+        let recorder = try await server(h)
+        let session = ProfileSession(username: "alex", region: "GB")
+
+        let outcome = try #require(await session.runBulk(.stop, seriesIds: [11, 12], model: model))
+        #expect(outcome.message == MarkingCopy.bulkDone(.stop, count: 2))
+        #expect(outcome.failed.isEmpty)
+        #expect(outcome.undo == BulkWrite(action: .unstop, seriesIds: [11, 12]))
+        #expect(recorder.sent.withLock { $0 } == [Sent(action: "stop", seriesIds: [11, 12])])
+    }
+
+    /// A partial Stop all brings back only the rows that failed, with Try
+    /// again for them; a refused one brings every row back.
+    @Test func stopAllBringsBackOnlyWhatFailed() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let model = h.model()
+        _ = try await server(h, failing: [12])
+        let session = ProfileSession(username: "alex", region: "GB")
+
+        let partial = try #require(await session.runBulk(.stop, seriesIds: [11, 12, 13], model: model))
+        #expect(partial.message == MarkingCopy.bulkFailed(.stop, count: 1))
+        #expect(partial.failed == [12])
+        #expect(partial.retry == BulkWrite(action: .stop, seriesIds: [12]))
+
+        await h.server.answerAPI { _ in (500, [:], Data()) }
+        let refused = try #require(await session.runBulk(.stop, seriesIds: [11, 12], model: model))
+        #expect(refused.message == MarkingCopy.errorMessage)
+        #expect(refused.failed == [11, 12])
+        #expect(refused.undo == nil)
     }
 }

@@ -66,6 +66,7 @@ extension WindowSuites {
 
             if !Self.keyboardWarmed {
                 let warmWatch = CloseWatch(search)
+                try SimulatorKeyboard.allowFullHeight()
                 search.open(focus: true)
                 warmWatch.arm()
                 try await Task.sleep(for: .seconds(2.5))
@@ -86,6 +87,7 @@ extension WindowSuites {
             }
 
             let opening = PageMotionProbe(page: page, window: window)
+            try SimulatorKeyboard.allowFullHeight()
             opening.start()
             withAnimation(.snappy(duration: 0.24)) {
                 search.open(focus: true)

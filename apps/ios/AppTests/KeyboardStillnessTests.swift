@@ -97,6 +97,7 @@ extension WindowSuites {
                 shown.value = true
             }
             defer { NotificationCenter.default.removeObserver(observer) }
+            try SimulatorKeyboard.allowFullHeight()
             field.becomeFirstResponder()
             for _ in 0..<40 where !shown.value {
                 try await Task.sleep(for: .milliseconds(50))

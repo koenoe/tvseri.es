@@ -54,6 +54,7 @@ extension WindowSuites {
 
             // The run's first keyboard stalls the main thread as it loads.
             if !Self.keyboardWarmed {
+                try SimulatorKeyboard.allowFullHeight()
                 search.open(focus: true)
                 try await Task.sleep(for: .seconds(2))
                 search.close()
@@ -64,6 +65,7 @@ extension WindowSuites {
 
             let probe = RideProbe(window: window)
             probe.prepare()
+            try SimulatorKeyboard.allowFullHeight()
             probe.start()
             withAnimation(.snappy(duration: 0.24)) {
                 search.open(focus: true)

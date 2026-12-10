@@ -704,6 +704,9 @@ extension WindowSuites {
                 search.query = "bear"
                 search.submitImmediately(model: model)
             }
+            if keyboard {
+                try SimulatorKeyboard.allowFullHeight()
+            }
             search.open(focus: keyboard)
 
             let root = ZStack {

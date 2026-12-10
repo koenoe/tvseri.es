@@ -45,6 +45,32 @@ extension WindowSuites {
             #expect(model.profileStore.isFollowing("mara", fallback: false))
         }
 
+        /// A follow that didn't save says so in the web's words
+        /// (`FollowButton`), naming the member and the verb pressed, Undo's
+        /// too (its verb the opposite one).
+        @Test func aFollowThatFailsSaysWhichAndToTryAgain() async throws {
+            let model = DemoServices.model(.signedIn, failures: [
+                "POST /api/app/u/kai/follow": 503,
+                "DELETE /api/app/u/mara/follow": 503,
+                "DELETE /api/app/u/lena/follow": 503,
+            ])
+            let session = ProfileSession(username: "alex", region: "GB")
+            let toast = ToastCenter()
+
+            await session.pressFollow("kai", currentlyFollowing: false, model: model, toast: toast)
+            #expect(toast.current?.message == "Couldn’t follow kai. Try again.")
+            #expect(toast.current?.isError == true)
+            #expect(!model.profileStore.isFollowing("kai", fallback: false))
+
+            await session.pressFollow("@mara", currentlyFollowing: true, model: model, toast: toast)
+            #expect(toast.current?.message == "Couldn’t unfollow mara. Try again.")
+
+            await session.pressFollow("lena", currentlyFollowing: false, model: model, toast: toast)
+            let undo = try #require(toast.current?.undo)
+            await undo()
+            #expect(toast.current?.message == "Couldn’t unfollow lena. Try again.")
+        }
+
         // MARK: - Circle rows draw the server's words
 
         @Test func aCircleRowShowsTheAnswersTagsAndSharedLineAsTheyCome() throws {

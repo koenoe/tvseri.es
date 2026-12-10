@@ -5,9 +5,9 @@ import SwiftUI
 /// live in one place at a time (the web's desktop sidebar or its phone
 /// sheet): in the sidebar's panel wherever the sidebar holds it
 /// (`librarySidebarHostsPanel`), otherwise in the one Filter sheet from the
-/// toolbar. The active filter under the title opens that sheet; beside the
-/// panel it's plain text, the panel being the filter's control. A
-/// row's ⋯ opens the Remote; its long-press unmarks or moves it.
+/// toolbar. The active filter under the title is a read-out only. A row's
+/// ⋯ opens the Remote; its long-press unmarks or moves it (yours; on a
+/// member's diary a row offers the viewer's own + instead).
 struct LibraryHistoryPage: View {
     let session: ProfileSession
 
@@ -18,11 +18,7 @@ struct LibraryHistoryPage: View {
     var body: some View {
         LibraryPageHost(session: session, section: .history) {
             VStack(alignment: .leading, spacing: Spacing.s24) {
-                LibraryPageTitle(
-                    title: "History",
-                    summary: Self.summary(session.history),
-                    onTapSummary: filtering && !panelInSidebar ? { presenter.open(.historyFilter) } : nil
-                )
+                LibraryPageTitle(title: "History", summary: session.history.map(Self.summary))
 
                 ProfileHistoryView(
                     session: session,
@@ -46,8 +42,7 @@ struct LibraryHistoryPage: View {
                             color: row.backdropColor,
                             model: model
                         )
-                    },
-                    controlsInToolbar: true
+                    }
                 )
             }
         }
@@ -68,11 +63,8 @@ struct LibraryHistoryPage: View {
         }
     }
 
-    private var filtering: Bool { session.historyFrom != nil || session.historyMonth != nil }
-
     /// "Netflix sync · 39 episodes" while Came from filters, else the total.
-    static func summary(_ history: ProfileHistory?) -> String {
-        guard let history else { return "" }
+    static func summary(_ history: ProfileHistory) -> String {
         if let cameFrom = history.cameFrom, let active = cameFrom.choices.first(where: { $0.isActive && $0.source != nil }) {
             return "\(active.label) · \(Self.episodes(cameFrom.activeCount ?? active.count))"
         }

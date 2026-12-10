@@ -48,10 +48,11 @@ extension WindowSuites {
             #expect(year.minX > pick.maxX)
         }
 
-        @Test func memberProfileInTheLibraryDetailColumnStacksItsLanes() async throws {
+        @Test func aMembersLibraryBesideItsMenuStacksItsLanes() async throws {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
-            let root = LibraryRoot(navigation: LibraryNavigation(selection: .member("mara"))).environment(model)
+            // A member's Library over Home: its menu beside the page.
+            let root = MemberLibrary(session: ProfileSession(username: "mara")).environment(model)
             let lanes = try await render(
                 root,
                 name: "member-wide-library",
@@ -66,12 +67,11 @@ extension WindowSuites {
         @Test func memberProfileAcrossTheWholeWindowSplitsAtTheFold() async throws {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
-            let root = NavigationStack {
-                MemberProfileScreen(username: "mara")
-                    .seriesNavigation()
-                    .memberNavigation(path: .constant(NavigationPath()))
-            }
-            .environment(model)
+            // The panel put away: the page has the whole window.
+            let navigation = LibraryNavigation(selection: .overview)
+            navigation.togglePanel()
+            let root = MemberLibrary(session: ProfileSession(username: "mara"), navigation: navigation)
+                .environment(model)
             let lanes = try await render(
                 root,
                 name: "member-wide-full",

@@ -7,7 +7,7 @@ import SwiftUI
 /// watched, then Pick one and the year so far (LIBRARY-STRUCTURE-10DEC).
 struct LibraryOverviewPage: View {
     @Bindable var session: ProfileSession
-    var onSelectSection: (YouSection) -> Void = { _ in }
+    var onSelectSection: (LibraryDestination) -> Void = { _ in }
     var onOpenLibrary: (ProfileLibrary.Shelf, ProfileLibrary.WithFilter?) -> Void = { _, _ in }
 
     @Environment(AppModel.self) private var model
@@ -47,7 +47,7 @@ struct LibraryOverviewPage: View {
                 )
             }
         }
-        .libraryNavigationTitle(LibraryDestination.overview.title)
+        .libraryNavigationTitle(LibraryDestination.overview.title(isOwner: true))
         .refreshable { await session.loadOverview(model: model, force: true) }
     }
 }

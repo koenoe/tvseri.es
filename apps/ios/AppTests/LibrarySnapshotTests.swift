@@ -66,7 +66,6 @@ extension WindowSuites {
             let page = NavigationStack {
                 LibraryHistoryPage(session: session)
                     .seriesNavigation()
-                    .memberNavigation(path: .constant(NavigationPath()))
             }
             .environment(\.librarySidebarHostsPanel, false)
             .profilePresenter(ProfilePresenter(session: session))
@@ -94,7 +93,6 @@ extension WindowSuites {
             let page = NavigationStack {
                 LibraryHistoryPage(session: session)
                     .seriesNavigation()
-                    .memberNavigation(path: .constant(NavigationPath()))
             }
             .environment(\.librarySidebarHostsPanel, false)
             .profilePresenter(ProfilePresenter(session: session))

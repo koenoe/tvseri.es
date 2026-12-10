@@ -53,4 +53,17 @@ struct LibraryListSummaryTests {
         let finished = library(shelf: .finished, sort: library(shelf: .finished).sorts.first?.id)
         #expect(!LibraryListSummary.isActive(finished, status: .snoozed, query: ""))
     }
+
+    /// A member's shelf names its lens first, and the lens alone is a filter.
+    @Test func aMembersLensLeadsAndCountsAsAFilter() throws {
+        var favourites = library(shelf: .favourites, sort: library(shelf: .favourites).sorts.first?.id)
+        favourites.isOwner = false
+        let sort = try #require(favourites.sorts.first)
+        #expect(!LibraryListSummary.isActive(favourites, status: nil, query: ""))
+        favourites.withFilter = .new
+        #expect(LibraryListSummary.text(favourites, status: nil, query: "") == "New to you · \(sort.label)")
+        #expect(LibraryListSummary.isActive(favourites, status: nil, query: ""))
+        favourites.withFilter = .shared
+        #expect(LibraryListSummary.text(favourites, status: nil, query: "") == "You both · \(sort.label)")
+    }
 }

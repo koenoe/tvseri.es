@@ -19,36 +19,30 @@ struct ProfileOverlayHost: ViewModifier {
                 switch overlay {
                 case let .series(series): forms.sheet(series)
                 case let .calendarDay(target): calendarDaySheet(target)
-                case .libraryStatus: libraryStatusSheetView(asSheet: true)
                 case .libraryFilter: LibraryListFilterSheet(session: session, asSheet: true) { presentation.close() }
                 case .historyFilter: LibraryHistoryFilterSheet(session: session, asSheet: true) { presentation.close() }
-                case .historyCameFrom: historyCameFromSheetView(asSheet: true)
-                case .historyJump: historyJumpSheetView(asSheet: true)
                 case .statsYears: statsYearsSheetView(asSheet: true)
                 }
             } cardHeader: { overlay in
                 switch overlay {
                 case let .series(series): forms.cardHeader(series)
                 case let .calendarDay(target): calendarDayCardHeader(target)
-                case .libraryStatus, .libraryFilter, .historyFilter, .historyCameFrom, .historyJump, .statsYears:
+                case .libraryFilter, .historyFilter, .statsYears:
                     OverlayHeader(title: overlay.pickerTitle, onClose: { presentation.close() })
                 }
             } cardBody: { overlay, maxContentHeight in
                 switch overlay {
                 case let .series(series): forms.cardBody(series, maxContentHeight: maxContentHeight)
                 case let .calendarDay(target): calendarDayCardBody(target, maxContentHeight: maxContentHeight)
-                case .libraryStatus: libraryStatusSheetView(asSheet: false)
                 case .libraryFilter: LibraryListFilterSheet(session: session, asSheet: false) { presentation.close() }
                 case .historyFilter: LibraryHistoryFilterSheet(session: session, asSheet: false) { presentation.close() }
-                case .historyCameFrom: historyCameFromSheetView(asSheet: false)
-                case .historyJump: historyJumpSheetView(asSheet: false)
                 case .statsYears: statsYearsSheetView(asSheet: false)
                 }
             } cardFill: { overlay, expanded in
                 switch overlay {
                 case let .series(series): forms.cardFill(series, expanded: expanded)
                 case .calendarDay: CardLiquidGlassFill()
-                case .libraryStatus, .libraryFilter, .historyFilter, .historyCameFrom, .historyJump, .statsYears:
+                case .libraryFilter, .historyFilter, .statsYears:
                     ExpandingCardFill(expanded: expanded, ground: Color(.ground))
                 }
             } panels: { overlay in
@@ -87,71 +81,6 @@ struct ProfileOverlayHost: ViewModifier {
             get: { session.selectedCalendarDay ?? date },
             set: { session.selectedCalendarDay = $0 }
         )
-    }
-
-    @ViewBuilder
-    private func libraryStatusSheetView(asSheet: Bool) -> some View {
-        if let filters = session.library?.watchingFilters {
-            ProfileLibraryStatusSheet(
-                filters: filters,
-                active: session.libraryFilter ?? session.library?.filter,
-                asSheet: asSheet,
-                onPick: { nextFilter in
-                    presentation.close()
-                    session.libraryFilter = nextFilter
-                    Task {
-                        await session.loadLibrary(
-                            model: model,
-                            filter: nextFilter,
-                            clearFilter: nextFilter == nil
-                        )
-                    }
-                },
-                onClose: { presentation.close() }
-            )
-        }
-    }
-
-    @ViewBuilder
-    private func historyCameFromSheetView(asSheet: Bool) -> some View {
-        if let cameFrom = session.history?.cameFrom {
-            ProfileHistoryCameFromSheet(
-                cameFrom: cameFrom,
-                asSheet: asSheet,
-                onPick: { picked in
-                    presentation.close()
-                    Task {
-                        if let picked {
-                            await session.loadHistory(model: model, from: picked)
-                        } else {
-                            await session.loadHistory(model: model, clearSource: true)
-                        }
-                    }
-                },
-                onClose: { presentation.close() }
-            )
-        }
-    }
-
-    @ViewBuilder
-    private func historyJumpSheetView(asSheet: Bool) -> some View {
-        if let history = session.history {
-            ProfileHistoryJumpSheet(
-                jump: history.jump,
-                activeMonth: session.historyMonth ?? history.months.first?.key,
-                isOwner: history.isOwner,
-                asSheet: asSheet,
-                onJumpLatest: {
-                    presentation.close()
-                    Task { await session.loadHistory(model: model, clearMonth: true) }
-                },
-                onSelectMonth: { monthKey in
-                    presentation.close()
-                    Task { await session.loadHistory(model: model, month: monthKey) }
-                },
-                onClose: { presentation.close() }
-            )
-        }
     }
 
     @ViewBuilder

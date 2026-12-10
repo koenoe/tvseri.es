@@ -30,7 +30,7 @@ struct LibraryCalendarBody: View {
             VStack(alignment: .leading, spacing: Spacing.s24) {
                 // The page's name is its own title only: the sidebar never
                 // repeats it.
-                LibraryPageTitle(title: "Calendar", summary: loading ? "" : titleSummary(calendar, month: month))
+                LibraryPageTitle(title: "Calendar", summary: titleSummary(calendar, month: month, loading: loading))
 
                 if session.calendar == nil, session.calendarError != nil, !session.loadingCalendar {
                     RetryLine(message: "Calendar didn’t load.") {
@@ -73,8 +73,10 @@ struct LibraryCalendarBody: View {
 
     /// One summary line: the strip's month header has none, so its month's
     /// goes under the title; the other forms say it under the month's name.
-    private func titleSummary(_ calendar: ProfileCalendar, month: ProfileCalendar.Month?) -> String {
-        form == .strip ? (month?.summary ?? calendar.summary) : ""
+    /// Nil (a ghost line) while the strip's month is still to come.
+    private func titleSummary(_ calendar: ProfileCalendar, month: ProfileCalendar.Month?, loading: Bool) -> String? {
+        guard form == .strip else { return "" }
+        return loading ? nil : (month?.summary ?? calendar.summary)
     }
 
     private func pickDayIfNeeded() {

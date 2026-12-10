@@ -23,6 +23,10 @@ struct ShellView: View {
     @State private var search: SearchState
     @State private var homePath = NavigationPath()
     @State private var discoverPath = NavigationPath()
+    /// Each tab's members' Libraries, over its stack (`MemberLibraries`).
+    @State private var homeMembers = MemberLibraries()
+    @State private var discoverMembers = MemberLibraries()
+    @State private var libraryMembers = MemberLibraries()
     @State private var tabLeadingInset: CGFloat = 0
     @State private var tabTrailingInset: CGFloat = 0
     @State private var tabTopInset: CGFloat = 0
@@ -46,6 +50,7 @@ struct ShellView: View {
                         path: $homePath,
                         onOpenLibrary: { openLibrary($0) }
                     )
+                    .memberLibraries(homeMembers)
                     .ignoresSafeArea(.keyboard)
                     .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
                         guard tab == .home else { return }
@@ -56,6 +61,7 @@ struct ShellView: View {
                 }
                 Tab(value: AppTab.discover) {
                     DiscoverRoot(path: $discoverPath)
+                        .memberLibraries(discoverMembers)
                         .ignoresSafeArea(.keyboard)
                         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
                             guard tab == .discover else { return }
@@ -72,6 +78,7 @@ struct ShellView: View {
                             selectTab(.home)
                         }
                     )
+                    .memberLibraries(libraryMembers)
                     .ignoresSafeArea(.keyboard)
                     .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
                         guard tab == .library else { return }
@@ -166,16 +173,20 @@ struct ShellView: View {
             if phase != .signedIn {
                 overlays.close()
                 library.popToRoot()
+                for members in [homeMembers, discoverMembers, libraryMembers] {
+                    members.closeAll()
+                }
                 signInSceneIndex = SignInSceneDeck.next(count: model.scenes.signIn.scenes.count)
             }
         }
-        .onChange(of: homePath.count) { _, depth in
+        // A member's Library over a tab counts as a level of its stack.
+        .onChange(of: homePath.count + homeMembers.entries.count) { _, depth in
             search.handleStackChange(tab: .home, depth: depth, model: model)
         }
-        .onChange(of: discoverPath.count) { _, depth in
+        .onChange(of: discoverPath.count + discoverMembers.entries.count) { _, depth in
             search.handleStackChange(tab: .discover, depth: depth, model: model)
         }
-        .onChange(of: library.path.count) { _, depth in
+        .onChange(of: library.path.count + libraryMembers.entries.count) { _, depth in
             search.handleStackChange(tab: .library, depth: depth, model: model)
         }
         .alert(Text(model.signInError?.message ?? .signInUnavailable), isPresented: showsSignInError) {}
@@ -198,7 +209,8 @@ struct ShellView: View {
             },
             onOpenMember: { username in
                 withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
-                    pushFromSearch(MemberRoute(username: username))
+                    search.close()
+                    members(for: tab).open(username)
                 }
             },
             onOpenPerson: { route in
@@ -251,16 +263,27 @@ struct ShellView: View {
         if next != tab && next == .library && model.phase != .signedIn {
             signInSceneIndex = SignInSceneDeck.next(count: model.scenes.signIn.scenes.count)
         }
+        // Reselected, the tab goes back to its root, from under any member.
+        if next == tab { members(for: next).closeAll() }
         tab = next
     }
 
+    private func members(for tab: AppTab) -> MemberLibraries {
+        switch tab {
+        case .home, .search: homeMembers
+        case .discover: discoverMembers
+        case .library: libraryMembers
+        }
+    }
+
     private func openLibrary(_ destination: LibraryDestination) {
+        libraryMembers.closeAll()
         library.select(destination)
         search.close()
         tab = .library
     }
 
-    /// A member or a person from Search, pushed on the tab it covered.
+    /// A person from Search, pushed on the tab it covered.
     private func pushFromSearch(_ route: some Hashable) {
         search.close()
         switch tab {

@@ -8,6 +8,7 @@ struct HomeRoot: View {
     private let externalPath: Binding<NavigationPath>?
     private let onOpenLibrary: (LibraryDestination) -> Void
     @State private var localPath = NavigationPath()
+    @Environment(\.memberLibraryCovers) private var memberLibraryCovers
 
     init(
         path: Binding<NavigationPath>? = nil,
@@ -28,15 +29,14 @@ struct HomeRoot: View {
                 .toolbar(removing: .title)
                 .seriesNavigation()
                 .landingNavigation(path: binding)
-                .memberNavigation(path: binding)
         }
         .ignoresSafeArea(.keyboard)
-        .environment(\.homeStackCovered, !binding.wrappedValue.isEmpty)
+        .environment(\.homeStackCovered, !binding.wrappedValue.isEmpty || memberLibraryCovers)
     }
 }
 
 extension EnvironmentValues {
-    /// True while Home's navigation stack has a pushed destination covering it.
+    /// True while a pushed destination or a member's Library covers Home.
     @Entry var homeStackCovered = false
     /// True while the Search overlay covers the active tab.
     @Entry var searchOverlayOpen = false

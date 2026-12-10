@@ -2,8 +2,7 @@ import Core
 import SwiftUI
 
 /// A shelf's own controls, held above its grid: select mode with the
-/// selection, and whether Find is open. The member's in-page toolbar and
-/// the Library's system toolbar both drive them.
+/// selection, driven by the list screen's system toolbar.
 @MainActor
 @Observable
 final class ProfileLibraryControls {
@@ -11,11 +10,9 @@ final class ProfileLibraryControls {
         didSet { if !isSelecting { selection.clear() } }
     }
     var selection = LibrarySelection()
-    var isFindOpen = false
 
-    /// Another shelf: nothing selected or searched carries over.
+    /// Another shelf: nothing selected carries over.
     func reset() {
         isSelecting = false
-        isFindOpen = false
     }
 }

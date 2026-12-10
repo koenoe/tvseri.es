@@ -7,6 +7,10 @@ import Foundation
 enum LibraryListSummary {
     static func text(_ library: ProfileLibrary, status: ProfileLibrary.WatchingFilter?, query: String) -> String {
         var parts: [String] = []
+        // A member's lens leads, as the web's chips sit first.
+        if let with = withLabel(library.withFilter) {
+            parts.append(with)
+        }
         if library.shelf == .watching {
             parts.append(statusLabel(status))
         }
@@ -20,12 +24,22 @@ enum LibraryListSummary {
         return parts.joined(separator: " · ")
     }
 
-    /// Anything set past the shelf's own way: a status, another sort than
-    /// its first, or a Find. The Filter sheet's Reset shows only then.
+    /// Anything set past the shelf's own way: a member's lens, a status,
+    /// another sort than its first, or a Find. The Filter sheet's Reset
+    /// shows only then.
     static func isActive(_ library: ProfileLibrary, status: ProfileLibrary.WatchingFilter?, query: String) -> Bool {
         let otherSort = library.sorts.first.map { $0.id != library.sort } ?? false
         let hasStatus = library.shelf == .watching && status != nil && status != .unknown
-        return hasStatus || otherSort || !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let hasLens = withLabel(library.withFilter) != nil
+        return hasLens || hasStatus || otherSort || !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    static func withLabel(_ with: ProfileLibrary.WithFilter?) -> String? {
+        switch with {
+        case .new: "New to you"
+        case .shared: "You both"
+        case nil, .unknown: nil
+        }
     }
 
     static func statusLabel(_ status: ProfileLibrary.WatchingFilter?) -> String {

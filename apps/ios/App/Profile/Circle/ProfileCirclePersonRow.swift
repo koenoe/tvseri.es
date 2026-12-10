@@ -18,9 +18,10 @@ struct ProfileCirclePersonRow: View {
     let levelWord: String?
     let proofLine: String?
     let watching: ProfileCircle.WatchingNow?
-    var onOpenProfile: (() -> Void)? = nil
     var onToggleFollow: () -> Void
 
+    /// The row opens the member's Library over the tab.
+    @Environment(MemberLibraries.self) private var members: MemberLibraries?
     @Environment(\.kitWide) private var kitWide
     @Environment(\.redactionReasons) private var redaction
 
@@ -28,7 +29,6 @@ struct ProfileCirclePersonRow: View {
         ownerRow: ProfileCircle.OwnerRow,
         isFollowing: Bool,
         isBusy: Bool,
-        onOpenProfile: (() -> Void)? = nil,
         onToggleFollow: @escaping () -> Void
     ) {
         self.username = ownerRow.username
@@ -42,7 +42,6 @@ struct ProfileCirclePersonRow: View {
         self.levelWord = ownerRow.levelWord
         self.proofLine = ownerRow.proofLine
         self.watching = ownerRow.watching
-        self.onOpenProfile = onOpenProfile
         self.onToggleFollow = onToggleFollow
     }
 
@@ -50,7 +49,6 @@ struct ProfileCirclePersonRow: View {
         person: ProfileSocialPage.Person,
         isFollowing: Bool,
         isBusy: Bool,
-        onOpenProfile: (() -> Void)? = nil,
         onToggleFollow: @escaping () -> Void
     ) {
         self.username = person.username
@@ -64,7 +62,6 @@ struct ProfileCirclePersonRow: View {
         self.levelWord = nil
         self.proofLine = nil
         self.watching = person.watching
-        self.onOpenProfile = onOpenProfile
         self.onToggleFollow = onToggleFollow
     }
 
@@ -119,19 +116,13 @@ struct ProfileCirclePersonRow: View {
 
     @ViewBuilder
     private func profileLink<Content: View>(@ViewBuilder label: () -> Content) -> some View {
-        if let onOpenProfile {
-            Button(action: onOpenProfile) {
-                label()
-                    .contentShape(.rect)
-            }
-            .buttonStyle(TileButton())
-        } else {
-            NavigationLink(value: MemberRoute(username: username)) {
-                label()
-                    .contentShape(.rect)
-            }
-            .buttonStyle(TileButton())
+        Button {
+            members?.open(username)
+        } label: {
+            label()
+                .contentShape(.rect)
         }
+        .buttonStyle(TileButton())
     }
 
     private var tagPills: some View {

@@ -42,16 +42,11 @@ extension WindowSuites {
         @Test func profileSectionsRenderAcrossClosedAndWidePoses() async throws {
             let poses = [SnapshotWindow.closed, SnapshotWindow.wide]
 
-            for section in YouSection.allCases {
+            for destination in LibraryDestination.menu {
                 for pose in poses {
                     let model = DemoServices.model(.signedIn)
-                    let session = ProfileSession(username: "alex", region: "GB")
-                    let root = NavigationStack {
-                        ProfileShellView(session: session, section: .constant(section))
-                            .seriesNavigation()
-                            .memberNavigation(path: .constant(NavigationPath()))
-                    }
-                    .environment(model)
+                    let root = Self.library("alex", at: destination)
+                        .environment(model)
 
                     let window = try SnapshotWindow.show(root, in: pose)
                     defer { window.isHidden = true }
@@ -64,35 +59,33 @@ extension WindowSuites {
             }
         }
 
-        @Test func profileShellRendersAllThreePosesAndExportsSnapshots() async throws {
+        @Test func libraryRendersAllThreePosesAndExportsSnapshots() async throws {
             let snapDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
                 .map { URL(fileURLWithPath: $0, isDirectory: true) }
             if let snapDir {
                 try FileManager.default.createDirectory(at: snapDir, withIntermediateDirectories: true)
             }
 
-            let scenarios: [(String, String, YouSection)] = [
-                ("shell-owner-overview", "alex", .overview),
-                ("shell-dayzero-overview", "nina", .overview),
-                ("shell-visitor-overview", "mara", .overview),
-                ("shell-owner-library", "alex", .library),
-                ("shell-visitor-library", "mara", .library),
-                ("shell-owner-calendar", "alex", .calendar),
-                ("shell-owner-history", "alex", .history),
-                ("shell-owner-circle", "alex", .circle),
-                ("shell-visitor-circle", "mara", .circle),
-                ("shell-owner-stats", "alex", .stats),
+            let scenarios: [(String, String, LibraryDestination)] = [
+                ("library-owner-overview", "alex", .overview),
+                ("library-dayzero-overview", "nina", .overview),
+                ("library-visitor-overview", "mara", .overview),
+                ("library-owner-watching", "alex", .watching),
+                ("library-visitor-favourites", "mara", .favourites),
+                ("library-owner-calendar", "alex", .calendar),
+                ("library-visitor-calendar", "mara", .calendar),
+                ("library-owner-history", "alex", .history),
+                ("library-visitor-history", "mara", .history),
+                ("library-owner-circle", "alex", .circle),
+                ("library-visitor-circle", "mara", .circle),
+                ("library-owner-stats", "alex", .year),
+                ("library-visitor-stats", "mara", .year),
             ]
-            for (name, username, section) in scenarios {
+            for (name, username, destination) in scenarios {
                 for pose in SnapshotWindow.all {
                     let model = DemoServices.model(.signedIn)
-                    let session = ProfileSession(username: username, region: "GB")
-                    let root = NavigationStack {
-                        ProfileShellView(session: session, section: .constant(section))
-                            .seriesNavigation()
-                            .memberNavigation(path: .constant(NavigationPath()))
-                    }
-                    .environment(model)
+                    let root = Self.library(username, at: destination)
+                        .environment(model)
 
                     let window = try SnapshotWindow.show(root, in: pose)
                     defer { window.isHidden = true }
@@ -109,11 +102,11 @@ extension WindowSuites {
                     // Also export scrolled Overview, Calendar, History, and Stats slices.
                     if let snapDir, let scroll = SnapshotWindow.primaryScroll(in: window) {
                         let maxY = max(0, scroll.contentSize.height - scroll.bounds.height)
-                        let slices: [Int] = switch section {
+                        let slices: [Int] = switch destination {
                         case .overview: [1, 2, 3, 4]
-                        case .stats: [1, 2, 3, 4, 5, 6, 7]
+                        case .year: [1, 2, 3, 4, 5, 6, 7]
                         case .calendar, .history: [1]
-                        case .library, .circle: []
+                        default: []
                         }
                         for sliceIndex in slices where maxY > CGFloat(sliceIndex - 1) * pose.size.height * 0.7 {
                             let targetY = min(maxY, CGFloat(sliceIndex) * (pose.size.height * 0.85))
@@ -143,21 +136,16 @@ extension WindowSuites {
             let day = calendar.days.first { $0.date == target.date }
 
             // Open Wide 380 pt floating popover over Calendar screen
-            let wideSession = ProfileSession(username: "alex", region: "GB")
             let wideModel = DemoServices.model(.signedIn)
-            let wideRoot = NavigationStack {
-                ZStack {
-                    ProfileShellView(session: wideSession, section: .constant(.calendar))
-                    ProfileCalendarDayPopoverOverlay(
-                        target: target,
-                        calendar: calendar,
-                        selectedDate: .constant(target.date),
-                        onNavigate: {},
-                        onClose: {}
-                    )
-                }
-                .seriesNavigation()
-                .memberNavigation(path: .constant(NavigationPath()))
+            let wideRoot = ZStack {
+                Self.library("alex", at: .calendar)
+                ProfileCalendarDayPopoverOverlay(
+                    target: target,
+                    calendar: calendar,
+                    selectedDate: .constant(target.date),
+                    onNavigate: {},
+                    onClose: {}
+                )
             }
             .environment(wideModel)
             let wideWindow = try SnapshotWindow.show(wideRoot, in: SnapshotWindow.wide)
@@ -239,13 +227,8 @@ extension WindowSuites {
         @Test func dayZeroAndVisitorProfilesRenderAcrossPoses() async throws {
             for pose in [SnapshotWindow.closed, SnapshotWindow.wide] {
                 let dayZeroModel = DemoServices.model(.signedIn)
-                let dayZeroSession = ProfileSession(username: "nina", region: "GB")
-                let dayZeroRoot = NavigationStack {
-                    ProfileShellView(session: dayZeroSession, section: .constant(.overview))
-                        .seriesNavigation()
-                        .memberNavigation(path: .constant(NavigationPath()))
-                }
-                .environment(dayZeroModel)
+                let dayZeroRoot = Self.library("nina", at: .overview)
+                    .environment(dayZeroModel)
 
                 let dayZeroWindow = try SnapshotWindow.show(dayZeroRoot, in: pose)
                 try await Task.sleep(for: .milliseconds(350))
@@ -253,12 +236,8 @@ extension WindowSuites {
                 dayZeroWindow.isHidden = true
 
                 let visitorModel = DemoServices.model(.signedIn)
-                let visitorRoot = NavigationStack {
-                    MemberProfileScreen(username: "mara")
-                        .seriesNavigation()
-                        .memberNavigation(path: .constant(NavigationPath()))
-                }
-                .environment(visitorModel)
+                let visitorRoot = Self.library("mara", at: nil)
+                    .environment(visitorModel)
 
                 let visitorWindow = try SnapshotWindow.show(visitorRoot, in: pose)
                 try await Task.sleep(for: .milliseconds(350))
@@ -267,16 +246,11 @@ extension WindowSuites {
             }
         }
 
-        @Test func foldingProfileShellDoesNotReloadOverview() async throws {
+        @Test func foldingTheLibraryDoesNotReloadOverview() async throws {
             let log = RequestLog()
             let model = AppModel(services: DemoServices.services(.signedIn, log: log))
-            let session = ProfileSession(username: "alex", region: "GB")
-            let root = NavigationStack {
-                ProfileShellView(session: session, section: .constant(.overview))
-                    .seriesNavigation()
-                    .memberNavigation(path: .constant(NavigationPath()))
-            }
-            .environment(model)
+            let root = Self.library("alex", at: .overview)
+                .environment(model)
 
             let window = try SnapshotWindow.show(root, in: SnapshotWindow.closed)
             defer { window.isHidden = true }
@@ -294,6 +268,14 @@ extension WindowSuites {
             let overviewAfterFold = log.all.filter { $0.contains("/overview") }
             #expect(overviewAfterFold.count == 1, "folding asked for /overview again: \(overviewAfterFold)")
         }
+
+        /// Yours and a member's are the one Library, at the page.
+        private static func library(_ username: String, at destination: LibraryDestination?) -> MemberLibrary {
+            MemberLibrary(
+                session: ProfileSession(username: username, region: "GB"),
+                navigation: LibraryNavigation(selection: destination)
+            )
+        }
     }
 }
 
@@ -302,8 +284,10 @@ extension WindowSuites {
 /// identity is known, so a count that takes one line where the ghost took
 /// two would move the whole page (owner on the Duo, 10 Dec: Stats' blocks
 /// 20 pt off their ghosts in the shell). The web's compact counts are one
-/// fixed 20 px line (`CompactIdentityMeta`, `h-5`); here they keep two lines
-/// rather than cut a count off, so both lines are always held.
+/// fixed 20 px line (`CompactIdentityMeta`, `h-5`), and so are these since
+/// Edit and Share moved to the toolbar (owner, 10 Dec): the finished count
+/// gives way before a number is cut, so no second line is held. A member's
+/// Follow beside the counts keeps the same height as your identity alone.
 @MainActor
 struct CompactIdentityHeightTests {
     @Test(arguments: [280, 318, 360, 420] as [CGFloat])
@@ -345,8 +329,7 @@ struct CompactIdentityHeightTests {
             watchesOn: identity.watchesOn,
             watchesOnExtra: identity.watchesOnExtra,
             compact: true,
-            isTogglingFollow: false,
-            shareURL: URL(string: "https://www.tvseri.es/u/\(identity.username)")
+            isTogglingFollow: false
         )
         .placeholderState(ghost)
         .frame(width: width)

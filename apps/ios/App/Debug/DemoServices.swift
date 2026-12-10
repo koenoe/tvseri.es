@@ -167,7 +167,7 @@ private struct DemoTransport: HTTPTransport {
         case let ("GET", path) where path.hasPrefix("/api/app/series/"):
             return (Data(Self.series(path).utf8), Self.response(url, 200))
         case let ("GET", path) where path.hasPrefix("/api/app/u/"):
-            return (Data(Self.profile(path).utf8), Self.response(url, 200))
+            return (Data(Self.profile(path, url: url).utf8), Self.response(url, 200))
         case let ("GET", path) where path.hasPrefix("/api/app/person/"):
             return (Data(Self.person(path).utf8), Self.response(url, 200))
         case let ("GET", path) where path.hasPrefix("/api/app/me/ledger/"):
@@ -261,7 +261,7 @@ private struct DemoTransport: HTTPTransport {
         }
     }
 
-    private static func profile(_ path: String) -> String {
+    private static func profile(_ path: String, url: URL) -> String {
         let parts = path.split(separator: "/").map(String.init) // api app u :username :endpoint ...
         let username = parts.dropFirst(3).first ?? "alex"
         let endpoint = parts.dropFirst(4).first ?? "overview"
@@ -273,25 +273,74 @@ private struct DemoTransport: HTTPTransport {
             default: return DemoProfileData.overviewOwner
             }
         case "library":
-            switch username {
-            case "nina": return DemoProfileData.libraryEmpty
-            case "mara": return DemoProfileData.libraryVisitor
-            default: return DemoProfileData.libraryOwner
+            let answer = switch username {
+            case "nina": DemoProfileData.libraryEmpty
+            case "mara": DemoProfileData.libraryVisitor
+            default: DemoProfileData.libraryOwner
             }
+            return shelved(answer, url: url)
         case "calendar":
-            return DemoProfileData.calendarOwner
+            return username == "mara" ? visitor(DemoProfileData.calendarOwner, username: username) : DemoProfileData.calendarOwner
         case "history":
-            return DemoProfileData.historyOwner
+            return username == "mara" ? visitor(DemoProfileData.historyOwner, username: username) : DemoProfileData.historyOwner
         case "circle":
             return username == "mara" ? DemoProfileData.circleVisitor : DemoProfileData.circleOwner
         case "social":
             let kind = parts.dropFirst(5).first ?? "following"
             return kind == "followers" ? DemoProfileData.socialFollowers : DemoProfileData.socialFollowing
         case "stats":
-            return DemoProfileData.stats(year: parts.dropFirst(5).first.flatMap { Int($0) })
+            let stats = DemoProfileData.stats(year: parts.dropFirst(5).first.flatMap { Int($0) })
+            return username == "mara" ? visitor(stats, username: username) : stats
         default:
             return "{}"
         }
+    }
+
+    /// The owner's answer as a visitor gets it for `username` (the App
+    /// API's visitor branches): not the owner's, their handle, no watchlist
+    /// tags on calendar tickets (the viewer's own) and no This week in
+    /// History's Jump to.
+    /// The one recorded shelf answered as the shelf and lens asked for, so
+    /// every Library list page lands (the page waits for its own shelf).
+    private static func shelved(_ json: String, url: URL) -> String {
+        let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        let shelf = query.first { $0.name == "shelf" }?.value
+        let with = query.first { $0.name == "with" }?.value
+        guard shelf != nil || with != nil,
+              var answer = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any]
+        else { return json }
+        if let shelf { answer["shelf"] = shelf }
+        if let with { answer["withFilter"] = with }
+        guard let patched = try? JSONSerialization.data(withJSONObject: answer) else { return json }
+        return String(decoding: patched, as: UTF8.self)
+    }
+
+    private static func visitor(_ json: String, username: String) -> String {
+        guard var answer = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any] else { return json }
+        func asVisitor(_ object: inout [String: Any]) {
+            if object["isOwner"] != nil { object["isOwner"] = false }
+            if object["username"] != nil { object["username"] = username }
+        }
+        asVisitor(&answer)
+        if var identity = answer["identity"] as? [String: Any] {
+            asVisitor(&identity)
+            identity["following"] = true
+            answer["identity"] = identity
+        }
+        if var days = answer["days"] as? [[String: Any]] {
+            for index in days.indices {
+                if let tickets = days[index]["tickets"] as? [[String: Any]] {
+                    days[index]["tickets"] = tickets.map { var ticket = $0; ticket["onWatchlist"] = false; return ticket }
+                }
+            }
+            answer["days"] = days
+        }
+        if var jump = answer["jump"] as? [String: Any] {
+            jump["thisWeek"] = NSNull()
+            answer["jump"] = jump
+        }
+        guard let patched = try? JSONSerialization.data(withJSONObject: answer) else { return json }
+        return String(decoding: patched, as: UTF8.self)
     }
 
     /// Search answers The Bear for any query, so UITests can open a result.

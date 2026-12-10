@@ -78,6 +78,33 @@ struct ProfileSessionTests {
         #expect(!last.contains("q="))
     }
 
+    /// A member's shelf: Reset drops the New to you / You both lens too.
+    @Test func resetDropsAMembersLens() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let model = h.model()
+        // The recorded answer is a Watching shelf; the server answers the
+        // shelf asked for.
+        var json = try #require(try JSONSerialization.jsonObject(with: Contract.data("app/profile-library/owner.json")) as? [String: Any])
+        json["shelf"] = "favourites"
+        let answer = try JSONSerialization.data(withJSONObject: json)
+        let queries = Mutex([String]())
+        await h.server.answerAPI { request in
+            guard request.url?.path() == "/api/app/u/mara/library" else { return (404, [:], Data()) }
+            queries.withLock { $0.append(request.url?.query() ?? "") }
+            return (200, [:], answer)
+        }
+
+        let session = ProfileSession(username: "mara", region: "GB")
+        await session.selectShelf(.favourites, withFilter: .new, model: model)
+        #expect(try #require(queries.withLock { $0.last }).contains("with=new"))
+
+        await session.resetLibraryFilters(model: model)
+        #expect(session.libraryWith == nil)
+        #expect(session.libraryShelf == .favourites)
+        #expect(!(try #require(queries.withLock { $0.last }).contains("with=")))
+    }
+
     // MARK: - History pages
 
     @Test func aDaySplitByThePageBoundaryBecomesOneRowWithBothHalves() async throws {

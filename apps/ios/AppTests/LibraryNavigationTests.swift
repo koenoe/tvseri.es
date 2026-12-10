@@ -67,15 +67,57 @@ struct LibraryNavigationTests {
 
     @Test func aPushFromTheRootListLandsOnAPage() {
         let navigation = LibraryNavigation()
-        navigation.push(MemberRoute(username: "mara"))
+        navigation.push(SeriesRoute(id: 1, source: "library"))
         #expect(navigation.compactColumn == .detail)
         #expect(navigation.path.count == 1)
+    }
+
+    /// A member's Library opens over yours (from Circle) with a place of
+    /// its own: moving about in theirs never touches yours, and Back leaves
+    /// you where you were.
+    @Test func aMembersLibraryNeverTouchesYourPlace() throws {
+        let yours = LibraryNavigation(selection: .circle)
+        yours.adopt(.sideBySide)
+        let members = MemberLibraries()
+        members.open("mara")
+        let theirs = try #require(members.entries.last).navigation
+        #expect(theirs !== yours)
+
+        theirs.adopt(.sideBySide)
+        theirs.select(.history)
+        theirs.togglePanel()
+        theirs.push(SeriesRoute(id: 1, source: "library"))
+        #expect(yours.selection == .circle)
+        #expect(yours.path.isEmpty)
+        #expect(yours.visibility(in: .sideBySide) == .all)
+
+        members.close()
+        #expect(members.isEmpty)
+        #expect(yours.selection == .circle)
+    }
+
+    /// Each member opens on top and Back returns to the one before, at the
+    /// page they were on; the one on top opened again stays one.
+    @Test func membersStackAndBackFindsTheOneBefore() throws {
+        let members = MemberLibraries()
+        members.open("mara")
+        members.open("Mara")
+        #expect(members.entries.count == 1)
+        let mara = try #require(members.entries.last)
+        mara.navigation.select(.circle)
+        members.open("nina")
+        #expect(members.entries.map(\.username) == ["mara", "nina"])
+        members.close()
+        #expect(members.entries.last?.id == mara.id)
+        #expect(members.entries.last?.navigation.selection == .circle)
+        members.closeAll()
+        #expect(members.isEmpty)
     }
 
     @Test func popToRootReturnsToTheRootList() {
         let navigation = LibraryNavigation(selection: .calendar)
         #expect(navigation.compactColumn == .detail)
-        navigation.push(MemberRoute(username: "mara"))
+        navigation.push(SeriesRoute(id: 1, source: "library"))
         navigation.popToRoot()
         #expect(navigation.path.isEmpty)
         #expect(navigation.compactColumn == .sidebar)

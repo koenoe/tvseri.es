@@ -6,12 +6,6 @@ import SwiftUI
 struct ProfileCircleView: View {
     @Bindable var session: ProfileSession
     let toast: ToastCenter
-    /// The Library's Circle pushes a member through its own destinations;
-    /// unset, a row pushes `MemberRoute`.
-    var onOpenMember: ((String) -> Void)? = nil
-    /// The Library's Circle carries its title and counts in the page title.
-    var showsHead = true
-
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -44,20 +38,6 @@ struct ProfileCircleView: View {
 
     private func content(_ circle: ProfileCircle, loading: Bool) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s24) {
-            if kitWide && showsHead {
-                ProfileSectionHead(
-                    title: circle.copy.title,
-                    trailing: {
-                        if let counts = circle.copy.counts {
-                            Text(counts)
-                                .kitFont(.meta)
-                                .monospacedDigit()
-                                .foregroundStyle(.white.opacity(0.6))
-                        }
-                    }
-                )
-                .ghostPulse(loading)
-            }
 
             Group {
                 if circle.isOwner {
@@ -102,8 +82,7 @@ struct ProfileCircleView: View {
                             ProfileCirclePersonRow(
                                 ownerRow: person,
                                 isFollowing: liveFollowing,
-                                isBusy: model.profileStore.isFollowPending(person.username),
-                                onOpenProfile: open(person.username)
+                                isBusy: model.profileStore.isFollowPending(person.username)
                             ) {
                                 Task { await toggleFollow(username: person.username, currentlyFollowing: liveFollowing) }
                             }
@@ -123,8 +102,7 @@ struct ProfileCircleView: View {
                             ProfileCirclePersonRow(
                                 ownerRow: person,
                                 isFollowing: liveFollowing,
-                                isBusy: model.profileStore.isFollowPending(person.username),
-                                onOpenProfile: open(person.username)
+                                isBusy: model.profileStore.isFollowPending(person.username)
                             ) {
                                 Task { await toggleFollow(username: person.username, currentlyFollowing: liveFollowing) }
                             }
@@ -181,8 +159,7 @@ struct ProfileCircleView: View {
                             ProfileCirclePersonRow(
                                 person: person,
                                 isFollowing: liveFollowing,
-                                isBusy: model.profileStore.isFollowPending(person.username),
-                                onOpenProfile: open(person.username)
+                                isBusy: model.profileStore.isFollowPending(person.username)
                             ) {
                                 Task { await toggleFollow(username: person.username, currentlyFollowing: liveFollowing) }
                             }
@@ -246,10 +223,6 @@ struct ProfileCircleView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(active ? .isSelected : [])
-    }
-
-    private func open(_ username: String) -> (() -> Void)? {
-        onOpenMember.map { handler in { handler(username) } }
     }
 
     private func toggleFollow(username: String, currentlyFollowing: Bool) async {

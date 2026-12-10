@@ -20,6 +20,9 @@ struct LibraryPageHost<Content: View>: View {
             content()
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.bottom, Spacing.s64)
+                // The page's top, which never loads: the parity tests'
+                // anchor for every block below it.
+                .background(alignment: .top) { Color.clear.frame(height: 0).recordsSnapshotFrame("library-page-top") }
         }
         .ignoresSafeArea(.keyboard)
         .background(Color(.ground))

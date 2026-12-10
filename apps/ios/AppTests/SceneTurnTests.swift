@@ -21,10 +21,9 @@ extension WindowSuites {
         }
 
         /// The device's sequence before its hang (10 Dec, 15:24): Overview on
-        /// the outer display turned on its side and straight back, the two
-        /// orientation updates 60 ms apart. Scrolled down, as the page's
-        /// stack is lazy and From your circle's row (an `EdgeRow`) is laid
-        /// out only there. The simulator's safe area here is whole points,
+        /// the outer display, scrolled down (the page's stack is lazy),
+        /// turned on its side and straight back, the two orientation updates
+        /// 60 ms apart. The simulator measures whole-point safe areas here,
         /// so this one passed before the row's fix too.
         @Test func overviewScrolledDownTurnsOnItsSideAndBack() async throws {
             let model = DemoServices.model(.signedIn)

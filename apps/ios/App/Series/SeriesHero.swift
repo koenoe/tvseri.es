@@ -175,16 +175,22 @@ private struct HeroBlock: View {
             .frame(maxWidth: blockWidth, alignment: .leading)
 
             if signedIn, meFailed, me == nil {
-                HStack(spacing: Spacing.s12) {
-                    Text("Your progress didn’t load")
-                        .kitFont(.meta)
-                        .foregroundStyle(.white.opacity(0.6))
-                    if let onRetryMe {
-                        Button("Try again", action: onRetryMe)
-                            .buttonStyle(BorderedCapsule(size: .sm))
+                // In the line's own box (its ghost's), so the hero above it
+                // never moves as the answer fails or the retry lands.
+                ProgressLineGhost()
+                    .hidden()
+                    .overlay(alignment: .leading) {
+                        HStack(spacing: Spacing.s12) {
+                            Text("Your progress didn’t load")
+                                .kitFont(.meta)
+                                .foregroundStyle(.white.opacity(0.6))
+                            if let onRetryMe {
+                                Button("Try again", action: onRetryMe)
+                                    .buttonStyle(BorderedCapsule(size: .sm))
+                            }
+                        }
                     }
-                }
-                .frame(minHeight: 44, alignment: .leading)
+                    .recordsSnapshotFrame("hero-progress")
                 .padding(.top, progressTop)
                 .frame(maxWidth: promptWidth, alignment: .leading)
             } else if signedIn, let progress = me?.progress {

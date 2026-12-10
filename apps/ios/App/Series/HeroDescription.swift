@@ -6,6 +6,11 @@ import SwiftUI
 /// `HERO_DESCRIPTION_TEXT`), with Read more under them when the words
 /// don't fit. Truncation is measured synchronously inside `HeroDescriptionLayout`
 /// so "Read more" never pops in a frame late and shifts the hero.
+///
+/// The block is always the clamp's lines and Read more's row tall: the
+/// loading hero can't know the synopsis's length, and the hero hangs from
+/// its foot, so a shorter block would drop everything above it as the
+/// series lands. A short synopsis leaves that room empty under it.
 struct HeroDescription: View {
     let text: String
     let onReadMore: () -> Void
@@ -37,6 +42,7 @@ struct HeroDescription: View {
                 .accessibilityHidden(true)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }
 
+
             // Framed to accept a 0×0 proposal and `.clipped()` so when the text
             // isn't truncated, "Read more" draws zero pixels (never overlapping
             // the synopsis text) and takes zero hit area.
@@ -53,30 +59,36 @@ struct HeroDescription: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .clipped()
             .accessibilityHidden(!isTruncated)
+
+            // The clamp's room: as many lines as it keeps, whatever the text.
+            Text(Array(repeating: "M", count: lines).joined(separator: "\n"))
+                .kitFont(.synopsis)
+                .fixedSize(horizontal: false, vertical: true)
+                .hidden()
+                .accessibilityHidden(true)
         }
     }
 }
 
 /// Synchronously compares clamped text height against unclamped full height in
-/// `sizeThatFits` and places the "Read more" button only when truncated (zero
-/// frame-1 vertical jump).
+/// `sizeThatFits` and places the "Read more" button only when truncated, in
+/// a box that is always the clamp's lines and Read more's row tall.
 private struct HeroDescriptionLayout: Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        guard subviews.count == 3 else { return .zero }
+        guard subviews.count == 4 else { return .zero }
         let width = proposal.width.flatMap { $0.isFinite ? $0 : nil }
         let textProposal = ProposedViewSize(width: width, height: nil)
         let clamped = subviews[0].sizeThatFits(textProposal)
-        let full = subviews[1].sizeThatFits(textProposal)
-        let truncated = full.height > clamped.height + 1
-        let button = truncated ? subviews[2].sizeThatFits(.unspecified) : .zero
+        let room = subviews[3].sizeThatFits(textProposal)
+        let button = subviews[2].sizeThatFits(.unspecified)
         return CGSize(
             width: width ?? max(clamped.width, button.width),
-            height: clamped.height + button.height
+            height: max(clamped.height, room.height) + button.height
         )
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        guard subviews.count == 3 else { return }
+        guard subviews.count == 4 else { return }
         let textProposal = ProposedViewSize(width: bounds.width, height: nil)
         let clamped = subviews[0].sizeThatFits(textProposal)
         let full = subviews[1].sizeThatFits(textProposal)
@@ -109,5 +121,6 @@ private struct HeroDescriptionLayout: Layout {
                 proposal: ProposedViewSize(width: 0, height: 0)
             )
         }
+        subviews[3].place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width, height: nil))
     }
 }

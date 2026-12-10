@@ -266,6 +266,7 @@ struct ProfileHistoryView: View {
                             onOpenHistory: { onOpenHistory(row) }
                         )
                     )
+                    .recordsSnapshotFrame("history-row-\(row.id)")
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

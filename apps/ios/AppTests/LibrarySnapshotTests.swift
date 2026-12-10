@@ -83,6 +83,30 @@ extension WindowSuites {
             #expect(SnapshotFrames.frames["history-panel"] == nil)
         }
 
+        /// Closed, the diary's long titles and runs stay inside the page: no
+        /// card ends past the month header's column (a fixed count and
+        /// runtime once pushed a run's card into the side bar).
+        @Test func historyClosedRowsStayInsideThePage() async throws {
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            let session = ProfileSession(username: "alex", region: "GB")
+            let page = NavigationStack {
+                LibraryHistoryPage(session: session)
+                    .seriesNavigation()
+                    .memberNavigation(path: .constant(NavigationPath()))
+            }
+            .environment(\.librarySidebarHostsPanel, false)
+            .profilePresenter(ProfilePresenter(session: session))
+            .environment(model)
+            let frames = try await FrameParity.frames(of: page, in: SnapshotWindow.closed, height: 4000)
+            let column = try #require(frames["history-month-0"], "no month header")
+            let rows = frames.filter { $0.key.hasPrefix("history-row-") }
+            #expect(rows.count >= 4)
+            for (key, rect) in rows {
+                #expect(rect.maxX <= column.maxX + 1, "\(key) ends at \(rect.maxX), past the column's \(column.maxX)")
+            }
+        }
+
         /// Wherever the sidebar holds History's panel (open wide beside the
         /// page, held tall slid over it) the panel holds Came from over Jump
         /// to, as the web's desktop sidebar does; the page drops its Filter

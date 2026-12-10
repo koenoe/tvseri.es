@@ -213,9 +213,15 @@ struct ProfileHistoryRowCard: View {
                 if let epTitle = row.episodeTitle, !epTitle.isEmpty {
                     Text(epTitle)
                 } else if let countText = row.countText, !countText.isEmpty {
-                    Text(countText)
-                        .monospacedDigit()
-                        .fixedSize(horizontal: true, vertical: false)
+                    // A run's count gives way on a narrow card ("2 ep.",
+                    // then nothing): the code says the range already, and
+                    // the runtime beside it must not push the card wider.
+                    ViewThatFits(in: .horizontal) {
+                        Text(countText)
+                        Text(countText.replacingOccurrences(of: " episodes", with: " ep."))
+                        Color.clear.frame(width: 0, height: 0)
+                    }
+                    .monospacedDigit()
                 }
             }
             .kitFont(desktop ? .bodySm : .meta, lineHeight: desktop ? 20 : 18)

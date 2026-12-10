@@ -57,25 +57,15 @@ struct TitleArt: View {
             // When TMDB has no logo at all (and not a redacted placeholder),
             // let the display title span the column (web `TitleArt.tsx` /
             // `SlideBody.tsx`) instead of squeezing it into a logo box.
-            Text(title)
-                .kitFont(variant.token)
-                .foregroundStyle(.white)
-                .lineLimit(lines)
-                .multilineTextAlignment(centred ? .center : .leading)
-                .minimumScaleFactor(0.4)
+            WrittenTitle(title: title, token: variant.token, lines: lines, centred: centred, shrinks: true)
                 .frame(maxWidth: .infinity, alignment: centred ? .bottom : .bottomLeading)
                 .accessibilityElement()
                 .accessibilityLabel(title)
         } else {
             Group {
                 if logo.isEmpty || failedLogo == logo {
-                    Text(title)
-                        .kitFont(variant.token)
-                        .foregroundStyle(.white)
-                        .lineLimit(lines)
-                        .multilineTextAlignment(centred ? .center : .leading)
-                        // The display face shrinks into its box before it cuts.
-                        .minimumScaleFactor(variant == .hero ? 0.4 : 1)
+                    // The display face shrinks into its box before it cuts.
+                    WrittenTitle(title: title, token: variant.token, lines: lines, centred: centred, shrinks: variant == .hero)
                 } else {
                     Picture(logo, .logo, onLoad: onLoad) { failedLogo = logo }
                 }
@@ -85,6 +75,59 @@ struct TitleArt: View {
             .accessibilityElement()
             .accessibilityLabel(title)
         }
+    }
+}
+
+/// The title written in its token, at most `lines` lines. A shrinking one
+/// (a hero's display face) steps down to fit before it cuts, each step set
+/// through `kitFont(size:)` so its tracking stays in em, as the web's
+/// `-0.03em` does at any size: `minimumScaleFactor` shrinks the glyphs but
+/// keeps the tracking in points, and at 40 % display's −1.2 pt ate the word
+/// spaces ("IransFrauen–Dieandere…", owner, 10 Dec).
+private struct WrittenTitle: View {
+    let title: String
+    let token: KitFont
+    let lines: Int?
+    let centred: Bool
+    let shrinks: Bool
+
+    @Environment(\.kitWide) private var wide
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// Down to 40 % of the token, the old floor.
+    private static let steps: [CGFloat] = [1, 0.85, 0.72, 0.6, 0.5, 0.4]
+
+    var body: some View {
+        if shrinks, let lines {
+            let spec = token.spec(wide: wide)
+            // The tallest the title may be: its lines at the token's line
+            // height, scaled as kitFont scales it.
+            let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
+            let bound = UIFontMetrics(forTextStyle: spec.textStyle.uiKit)
+                .scaledValue(for: spec.lineHeight, compatibleWith: traits) * CGFloat(lines) + 1
+            ViewThatFits(in: .vertical) {
+                ForEach(Self.steps.dropLast(), id: \.self) { step in
+                    text(spec: spec, step: step)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                text(spec: spec, step: Self.steps.last ?? 0.4)
+                    .lineLimit(lines)
+            }
+            .frame(maxHeight: bound, alignment: .bottom)
+        } else {
+            Text(title)
+                .kitFont(token)
+                .foregroundStyle(.white)
+                .lineLimit(lines)
+                .multilineTextAlignment(centred ? .center : .leading)
+        }
+    }
+
+    private func text(spec: KitFont.Spec, step: CGFloat) -> some View {
+        Text(title)
+            .kitFont(token, size: spec.size * step, lineHeight: spec.lineHeight * step)
+            .foregroundStyle(.white)
+            .multilineTextAlignment(centred ? .center : .leading)
     }
 }
 

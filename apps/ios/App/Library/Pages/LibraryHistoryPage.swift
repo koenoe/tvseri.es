@@ -5,7 +5,8 @@ import SwiftUI
 /// live in one place at a time (the web's desktop sidebar or its phone
 /// sheet): in the sidebar's panel wherever the sidebar holds it
 /// (`librarySidebarHostsPanel`), otherwise in the one Filter sheet from the
-/// toolbar. The active filter under the title opens whichever holds it. A
+/// toolbar. The active filter under the title opens that sheet; beside the
+/// panel it's plain text, the panel being the filter's control. A
 /// row's ⋯ opens the Remote; its long-press unmarks or moves it.
 struct LibraryHistoryPage: View {
     let session: ProfileSession
@@ -13,7 +14,6 @@ struct LibraryHistoryPage: View {
     @Environment(AppModel.self) private var model
     @Environment(ProfilePresenter.self) private var presenter
     @Environment(\.librarySidebarHostsPanel) private var panelInSidebar
-    @Environment(LibraryNavigation.self) private var navigation: LibraryNavigation?
 
     var body: some View {
         LibraryPageHost(session: session, section: .history) {
@@ -21,7 +21,7 @@ struct LibraryHistoryPage: View {
                 LibraryPageTitle(
                     title: "History",
                     summary: Self.summary(session.history),
-                    onTapSummary: filtering ? { openFilter() } : nil
+                    onTapSummary: filtering && !panelInSidebar ? { presenter.open(.historyFilter) } : nil
                 )
 
                 ProfileHistoryView(
@@ -69,16 +69,6 @@ struct LibraryHistoryPage: View {
     }
 
     private var filtering: Bool { session.historyFrom != nil || session.historyMonth != nil }
-
-    /// The filter's home: the sidebar's panel (held tall it slides over;
-    /// open wide it's already beside the page), else the sheet.
-    private func openFilter() {
-        if panelInSidebar {
-            navigation?.columnVisibility = .all
-        } else {
-            presenter.open(.historyFilter)
-        }
-    }
 
     /// "Netflix sync · 39 episodes" while Came from filters, else the total.
     static func summary(_ history: ProfileHistory?) -> String {

@@ -30,6 +30,8 @@ const SKIP = new Set(['pause']);
 const COMMENTS = {
   binge:
     'Fast-forward: a season all at once; filled while waiting for it (B latched)',
+  instagram:
+    "Brand marks, drawn as line icons: a person's socials (web and app)",
   library:
     'Books on a shelf, one leaning: the Library tab (the iOS app\'s books.vertical); the TV stays "a series"',
   'list-order': 'A numbered list: an order the member set',

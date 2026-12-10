@@ -19,7 +19,7 @@ final class EditProfileTests: XCTestCase {
 
         // Edit profile is a toolbar item only (owner, 10 Dec): closed, on the
         // Library menu's bar (`LibraryProfileActions`), not on a page's.
-        let edit = app.navigationBars.buttons["Edit profile"].firstMatch
+        let edit = app.toolbars.buttons["Edit profile"].firstMatch
         XCTAssertTrue(edit.waitForExistence(timeout: 10))
         edit.tap()
 

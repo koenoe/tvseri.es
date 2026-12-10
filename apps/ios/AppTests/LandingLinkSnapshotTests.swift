@@ -12,30 +12,32 @@ import UIKit
 /// `landing-links-lowerband-<pose>.png` to `SNAPSHOT_DIR`; skipped without
 /// it, never gating a run. What's on's "All on" is in `HomeToySnapshotTests`
 /// (`toy-whats-on-<pose>-sim.png`).
-@MainActor
-@Suite(.serialized)
-struct LandingLinkSnapshotTests {
-    private nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
+extension WindowSuites {
+    @MainActor
+    @Suite(.serialized)
+    struct LandingLinkSnapshotTests {
+        private nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
 
-    private static let poses = [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide]
+        private static let poses = [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide]
 
-    @Test(.enabled(if: folder != nil))
-    func theLowerBandPerPose() async throws {
-        let folder = URL(filePath: try #require(Self.folder))
-        let series = try JSONDecoder().decode(Series.self, from: Data(DemoTulsaKingData.series.utf8))
-        for pose in Self.poses {
-            let root = NavigationStack {
-                ScrollView {
-                    LowerBand(series: series)
+        @Test(.enabled(if: folder != nil))
+        func theLowerBandPerPose() async throws {
+            let folder = URL(filePath: try #require(Self.folder))
+            let series = try JSONDecoder().decode(Series.self, from: Data(DemoTulsaKingData.series.utf8))
+            for pose in Self.poses {
+                let root = NavigationStack {
+                    ScrollView {
+                        LowerBand(series: series)
+                    }
+                    .background(Color(ink: series.art.backdropColor))
                 }
-                .background(Color(ink: series.art.backdropColor))
+                .environment(DemoServices.model(.signedOut))
+                let window = try SnapshotWindow.show(root, in: pose)
+                defer { window.isHidden = true }
+                try await Task.sleep(for: .milliseconds(1200))
+                try #require(SnapshotWindow.draw(window).pngData())
+                    .write(to: folder.appending(path: "landing-links-lowerband-\(pose.name).png"))
             }
-            .environment(DemoServices.model(.signedOut))
-            let window = try SnapshotWindow.show(root, in: pose)
-            defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(1200))
-            try #require(SnapshotWindow.draw(window).pngData())
-                .write(to: folder.appending(path: "landing-links-lowerband-\(pose.name).png"))
         }
     }
 }

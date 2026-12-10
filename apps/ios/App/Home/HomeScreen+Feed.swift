@@ -82,8 +82,15 @@ extension HomeScreen {
 
     private func hasTopPersonal(signedIn: Bool, me: HomeMe?) -> Bool {
         guard signedIn else { return false }
-        return me?.getStarted != nil || me?.continueWatching != nil || !(me?.thisWeek.isEmpty ?? true)
+        return me?.getStarted != nil || me?.continueWatching != nil || standaloneSyncNote(me)
+            || !(me?.thisWeek.isEmpty ?? true)
             || me?.continueWatchingFailed == true || me?.thisWeekFailed == true
+    }
+
+    /// Nothing in progress but a sync note: the note alone in the slot, open
+    /// wide only (the web's `STANDALONE_SYNC_FRAME`, from `md`).
+    private func standaloneSyncNote(_ me: HomeMe?) -> Bool {
+        kitWide && me?.getStarted == nil && me?.continueWatching == nil && me?.syncNote != nil
     }
 
     @ViewBuilder
@@ -162,6 +169,7 @@ extension HomeScreen {
             let continueFailed = me?.continueWatchingFailed == true && !personalLoading
             let weekFailed = me?.thisWeekFailed == true && !personalLoading
             let hasTopHeroCard = me?.getStarted != nil || me?.continueWatching != nil || continueFailed
+                || standaloneSyncNote(me)
             if model.homeViewer.personalFailed && me == nil && !personalLoading {
                 // 120 holds the slot; a stacked card (164 with its room) grows it.
                 SectionFailedSlot(title: "Personal rows", height: 120) {
@@ -184,14 +192,22 @@ extension HomeScreen {
                 .zIndex(1)
             } else if let me, hasTopHeroCard {
                 if personalLoading && !placeholder, let continueWatching = me.continueWatching {
-                    ContinueWatchingGhost(data: continueWatching)
+                    ContinueWatchingGhost(data: continueWatching, syncNote: me.syncNote != nil)
+                        .padding(.top, personalTop)
+                        .zIndex(1)
+                } else if personalLoading && !placeholder, me.getStarted == nil {
+                    // The note alone, still to come (`SyncNoteStandaloneGhost`).
+                    ContinueSyncNoteSlot { ContinueSyncNoteGhost() }
+                        .ghostPulse()
                         .padding(.top, personalTop)
                         .zIndex(1)
                 } else {
                     ContinueWatchingSection(
                         getStarted: me.getStarted,
                         continueWatching: me.continueWatching,
+                        syncNote: me.syncNote,
                         onOpenLibrary: onOpenLibrary,
+                        onOpenSyncNote: { openSyncNote($0) },
                         onOpenRemote: { item, anchor in
                             openContinueRemote(item, anchor: anchor)
                         },

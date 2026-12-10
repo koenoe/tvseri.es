@@ -1,3 +1,4 @@
+import Core
 import SwiftUI
 
 /// The Home tab's root: Home in its navigation stack, which pushes series
@@ -7,21 +8,24 @@ import SwiftUI
 struct HomeRoot: View {
     private let externalPath: Binding<NavigationPath>?
     private let onOpenLibrary: (LibraryDestination) -> Void
+    private let onOpenHistory: (ProfileWatchSource?) -> Void
     @State private var localPath = NavigationPath()
     @Environment(\.memberLibraryCovers) private var memberLibraryCovers
 
     init(
         path: Binding<NavigationPath>? = nil,
-        onOpenLibrary: @escaping (LibraryDestination) -> Void = { _ in }
+        onOpenLibrary: @escaping (LibraryDestination) -> Void = { _ in },
+        onOpenHistory: @escaping (ProfileWatchSource?) -> Void = { _ in }
     ) {
         self.externalPath = path
         self.onOpenLibrary = onOpenLibrary
+        self.onOpenHistory = onOpenHistory
     }
 
     var body: some View {
         let binding = externalPath ?? $localPath
         NavigationStack(path: binding) {
-            HomeScreen(onOpenLibrary: onOpenLibrary)
+            HomeScreen(onOpenLibrary: onOpenLibrary, onOpenHistory: onOpenHistory)
                 // For VoiceOver and the app switcher; Home draws no title,
                 // the Spotlight owns its top (as the web's).
                 .navigationTitle(Text(.tabHome))

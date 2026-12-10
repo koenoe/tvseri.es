@@ -37,6 +37,11 @@ struct LibraryRoot: View {
             }
         }
         .ignoresSafeArea(.keyboard)
+        // History asked for from Home's sync note: its source's diary.
+        .task(id: navigation.historyRequest) {
+            guard let request = navigation.historyRequest else { return }
+            await model.ownerProfile.showHistory(from: request.source, model: model)
+        }
     }
 
     private var signedOut: some View {

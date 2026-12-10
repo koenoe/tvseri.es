@@ -37,9 +37,16 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         public var hasMoreAiredSeasons: Bool
         public var lastWatchedAt: Double?
         public var lastWatchedCode: String?
+        /// The card's pill, worded by the server as the web's card words it:
+        /// "S02E03 · BBC iPlayer, last night", "Last watched S02E03
+        /// yesterday"; nil from a server before it (`lastWatchedLine`).
+        public var lastWatchedLabel: String?
         public var logo: String
         public var logoRatio: Double?
         public var poster: String
+        /// An In progress row's line: a synced watch of the last week, as
+        /// the server words it ("S02E06 · BBC iPlayer, Mon"); nil otherwise.
+        public var recentSyncLabel: String?
         public var runtime: Double
         public var season: Int
         public var seasonDone: Int
@@ -55,7 +62,7 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         private enum CodingKeys: String, CodingKey {
             case airedCount, airedPercent, allOutOn, backdrop, backdropColor
             case code, dripFact, episode, episodeTitle, facts, hasMoreAiredSeasons, lastWatchedAt
-            case lastWatchedCode, logo, logoRatio, poster, runtime, season, seasonDone
+            case lastWatchedCode, lastWatchedLabel, logo, logoRatio, poster, recentSyncLabel, runtime, season, seasonDone
             case seriesId, slug, still, timeLeftMinutes, title, totalCount
             case toWatch, watchedCount
         }
@@ -75,6 +82,8 @@ public struct HomeMe: Decodable, Sendable, Equatable {
             hasMoreAiredSeasons = try c.decodeIfPresent(Bool.self, forKey: .hasMoreAiredSeasons) ?? false
             lastWatchedAt = try c.decodeIfPresent(Double.self, forKey: .lastWatchedAt)
             lastWatchedCode = try c.decodeIfPresent(String.self, forKey: .lastWatchedCode)
+            lastWatchedLabel = try c.decodeIfPresent(String.self, forKey: .lastWatchedLabel)
+            recentSyncLabel = try c.decodeIfPresent(String.self, forKey: .recentSyncLabel)
             logo = try c.decode(String.self, forKey: .logo)
             logoRatio = try c.decodeIfPresent(Double.self, forKey: .logoRatio)
             poster = try c.decode(String.self, forKey: .poster)
@@ -89,6 +98,16 @@ public struct HomeMe: Decodable, Sendable, Equatable {
             toWatch = try c.decodeIfPresent(Int.self, forKey: .toWatch) ?? max(0, totalCount - seasonDone)
             timeLeftMinutes = try c.decodeIfPresent(Int.self, forKey: .timeLeftMinutes)
             title = try c.decode(String.self, forKey: .title)
+        }
+
+        /// The card's pill: the server's words; an answer from before them
+        /// says "Last watched S02E01 yesterday", as the web does for a watch
+        /// no sync brought. Nil with nothing watched yet.
+        public func lastWatchedLine(now: Date) -> String? {
+            if let lastWatchedLabel, !lastWatchedLabel.isEmpty { return lastWatchedLabel }
+            guard let lastWatchedAt, let lastWatchedCode, !lastWatchedCode.isEmpty else { return nil }
+            let when = RelativeDate.when(Date(timeIntervalSince1970: lastWatchedAt / 1000), now: now, capital: false)
+            return "Last watched \(lastWatchedCode) \(when)"
         }
 
         /// The facts a line this wide draws: a phone's leaves out the
@@ -268,6 +287,9 @@ public struct HomeMe: Decodable, Sendable, Equatable {
     public var sections: [Home.Section]?
     public var spotlightLines: [String: String]
     public var startedIds: [Int]?
+    /// Continue watching's line about the viewer's streaming syncs; nil
+    /// with nothing to say (or under Get started).
+    public var syncNote: SyncNote?
     public var thisWeek: [ThisWeekItem]
     /// This week's read failed: its failed card, never an empty week.
     public var thisWeekFailed: Bool
@@ -279,7 +301,7 @@ public struct HomeMe: Decodable, Sendable, Equatable {
 
     private enum CodingKeys: String, CodingKey {
         case becauseYouWatched, continueWatching, continueWatchingFailed, day, getStarted, hiddenIds
-        case ifYouLiked, inProgressIds, moreGenre, sections, spotlightLines, startedIds, thisWeek
+        case ifYouLiked, inProgressIds, moreGenre, sections, spotlightLines, startedIds, syncNote, thisWeek
         case thisWeekFailed, upToDateIds, watchedIds, watchlistIds
     }
 
@@ -301,6 +323,7 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         moreGenre = c.section(MoreGenre.self, forKey: .moreGenre)
         sections = c.section(Home.Sections.self, forKey: .sections)?.drawable
         spotlightLines = c.section([String: String].self, forKey: .spotlightLines) ?? [:]
+        syncNote = c.section(SyncNote.self, forKey: .syncNote)
         thisWeek = c.lossySection([ThisWeekItem].self, forKey: .thisWeek) ?? []
         continueWatchingFailed = c.section(Bool.self, forKey: .continueWatchingFailed) ?? false
         thisWeekFailed = c.section(Bool.self, forKey: .thisWeekFailed) ?? false

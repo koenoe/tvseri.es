@@ -115,6 +115,30 @@ struct HomeViewerTests {
         #expect(!coldViewer.isTrackedHint(42))
     }
 
+    /// The web's `data-home-sync`: whether the last answer had a sync note,
+    /// so the next cold launch's ghost holds its place in the title row.
+    @Test func theSlotHintRemembersASyncNote() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let synced = try Contract.data("app/home-me/member-synced.json")
+        await h.server.answerAPI { request in
+            request.url?.path() == "/api/app/home/me" ? (200, [:], synced) : (404, [:], Data())
+        }
+        let model = h.model()
+        #expect(!HomeViewer(defaults: h.defaults).slotHint.hasSyncNote)
+
+        await model.homeViewer.load(model: model, region: "GB")
+
+        #expect(model.homeViewer.slotHint.hasSyncNote)
+        #expect(HomeViewer(defaults: h.defaults).slotHint.hasSyncNote)
+    }
+
+    @Test func aHintSavedBeforeTheSyncNoteHasNone() throws {
+        let saved = Data(#"{"topSlot":"continueWatching","continueCount":2,"thisWeekCount":0,"hasBecauseYouWatched":false,"hasMoreGenre":false,"hasIfYouLiked":false,"trackedIds":[]}"#.utf8)
+        let hint = try JSONDecoder().decode(HomeSlotHint.self, from: saved)
+        #expect(!hint.hasSyncNote)
+    }
+
     @Test func homeDrawsTheViewersPlannedSectionsAndSharedOnlyWhereTheirsFailed() throws {
         let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/signed-out.json"))
         let shared = try #require(home.sections.first { $0.kind == .topPicks })

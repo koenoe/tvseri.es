@@ -135,12 +135,13 @@ struct UpNextCardView: View {
                     .fill(Color.cyan.opacity(0.16))
                     .overlay { Capsule().strokeBorder(Color.cyan.opacity(0.32), lineWidth: 0.75) }
             }
-        } else if let lastMs = item.lastWatchedAt, let lastCode = item.lastWatchedCode, !lastCode.isEmpty {
-            let when = RelativeDate.when(Date(timeIntervalSince1970: lastMs / 1000), now: .now, capital: false)
+        } else if let line = item.lastWatchedLine(now: .now) {
+            // The server's words, as the web's card: "S02E03 · BBC iPlayer,
+            // last night", "Last watched S02E03 yesterday".
             HStack(spacing: Spacing.s6) {
                 GlyphIcon(glyph: .history13, size: 13, textStyle: .caption)
                     .foregroundStyle(.white.opacity(0.8))
-                Text("Last watched \(lastCode) \(when)")
+                Text(line)
                     .kitFont(.caption, weight: .medium)
                     .foregroundStyle(.white.opacity(0.8))
                     .lineLimit(1)

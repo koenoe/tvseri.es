@@ -50,7 +50,12 @@ struct ShellView: View {
                 Tab(value: AppTab.home) {
                     HomeRoot(
                         path: $homePath,
-                        onOpenLibrary: { openLibrary($0) }
+                        onOpenLibrary: { openLibrary($0) },
+                        onOpenHistory: { source in
+                            library.showHistory(from: source)
+                            search.close()
+                            tab = .library
+                        }
                     )
                     .memberLibraries(homeMembers)
                     .ignoresSafeArea(.keyboard)

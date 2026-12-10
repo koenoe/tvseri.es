@@ -8,6 +8,8 @@ import Pulse
 struct Harness {
     let server = FakeServer()
     let store = InMemoryTokenStore()
+    /// The install's App Attest key (no App Attest runs: the app sends no token)
+    let integrityKeys = InMemoryIntegrityKeyStore()
     let clock = TestClock()
     let notifications = FakeNotifications()
     let background = RecordingBackground()
@@ -54,6 +56,7 @@ struct Harness {
             ),
             transport: server,
             background: background,
+            integrityKeys: integrityKeys,
             now: { clock.now }
         )
     }

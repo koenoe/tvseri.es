@@ -137,4 +137,15 @@ struct SessionEndTests {
         #expect(h.snapshots.read("me") != nil)
         #expect(await h.server.apiCalls.last == newer.access)
     }
+
+    @Test func endingTheSessionKeepsTheInstallsAppAttestKey() async throws {
+        let h = Harness()
+        let key = IntegrityKey(keyId: "this-install", attested: true)
+        h.integrityKeys.write(key)
+        try await h.signIn()
+
+        await h.services.endSession()
+
+        #expect(h.integrityKeys.read() == key)
+    }
 }

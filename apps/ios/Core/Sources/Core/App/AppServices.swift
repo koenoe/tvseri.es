@@ -8,6 +8,9 @@ import Synchronization
 public final class AppServices: Sendable {
     public let session: AuthSession
     public let client: APIClient
+    /// App Attest's app token; nil where there is none to earn (demo builds,
+    /// tests).
+    public let integrity: AppIntegrity?
     public let screens: ScreenLoader
     public let authServer: AuthServer
     /// The host the sign-in's https callback returns to (the web's).
@@ -17,6 +20,7 @@ public final class AppServices: Sendable {
     public let ended: AsyncStream<Void>
 
     let tokens: any TokenStore
+    private let integrityKeys: (any IntegrityKeyStore)?
     private let snapshots: any SnapshotStore
     private let traces: SessionTraces
     private let background: any BackgroundActivity
@@ -31,6 +35,8 @@ public final class AppServices: Sendable {
         traces: SessionTraces,
         transport: any HTTPTransport,
         background: any BackgroundActivity = ForegroundOnly(),
+        attest: (any AppAttesting)? = nil,
+        integrityKeys: (any IntegrityKeyStore)? = nil,
         now: @escaping @Sendable () -> Date = Date.init
     ) {
         // The session's end hook is wired after `self` exists.
@@ -43,7 +49,18 @@ public final class AppServices: Sendable {
             background: background,
             onEnd: { await hook.run() }
         )
-        client = APIClient(host: configuration.apiHost, info: configuration.client, session: session, transport: transport, now: now)
+        if let attest, let integrityKeys {
+            integrity = AppIntegrity(
+                attest: attest,
+                keys: integrityKeys,
+                server: IntegrityServer(host: configuration.apiHost, info: configuration.client, transport: transport),
+                now: now
+            )
+        } else {
+            integrity = nil
+        }
+        self.integrityKeys = integrityKeys
+        client = APIClient(host: configuration.apiHost, info: configuration.client, session: session, transport: transport, integrity: integrity, now: now)
         screens = ScreenLoader(client: client, store: snapshots, now: now)
         callbackHost = configuration.apiHost
         self.tokens = tokens
@@ -65,10 +82,18 @@ public final class AppServices: Sendable {
         }
     }
 
-    /// On the first launch of an install, forgets a pair the last install
-    /// left in the Keychain. Runs before the first screen is chosen.
+    /// On the first launch of an install, forgets a pair and an App Attest
+    /// key the last install left in the Keychain (the key died with it).
+    /// Runs before the first screen is chosen.
     public func clearStaleSessionOnFirstLaunch(defaults: UserDefaults = .standard) {
-        FirstLaunch.clearStaleSession(tokens: tokens, defaults: defaults)
+        FirstLaunch.clearStaleSession(tokens: tokens, integrityKeys: integrityKeys, defaults: defaults)
+    }
+
+    /// Earns or renews the app token in the background, so the next
+    /// requests carry one (launch, back to the foreground). Never waited on.
+    public func prepareIntegrity() {
+        guard let integrity else { return }
+        Task(priority: .utility) { await integrity.prepare() }
     }
 
     /// Ends the session and leaves nothing of it on the device: the pair in
@@ -103,7 +128,8 @@ extension AppServices {
         background: any BackgroundActivity
     ) -> AppServices? {
         guard let configuration = AppConfiguration(info),
-              let tokens = ValetTokenStore(accessGroup: configuration.keychainGroup)
+              let tokens = ValetTokenStore(accessGroup: configuration.keychainGroup),
+              let integrityKeys = ValetIntegrityKeyStore(accessGroup: configuration.keychainGroup)
         else { return nil }
         let console = configuration.startsInternalConsole ? LoggerStore.shared : nil
         let logger = console.map { InternalConsole.networkLogger(store: $0, authHost: configuration.authHost) }
@@ -113,7 +139,9 @@ extension AppServices {
             snapshots: FileSnapshotStore.caches(),
             traces: SessionTraces(urlCache: .shared, notifications: notifications, consoleLog: console),
             transport: URLSessionTransport(logger: logger),
-            background: background
+            background: background,
+            attest: DeviceAppAttest(),
+            integrityKeys: integrityKeys
         )
     }
 }

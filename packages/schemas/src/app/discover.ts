@@ -107,8 +107,11 @@ export const AppGoDeeperCardSchema = v.strictObject({
   why: v.string(),
 });
 
-/** A line the web words per width: the phone's (below 768) and the wider one */
-const AppHubLineSchema = v.strictObject({
+/**
+ * Words the web writes per width: the phone's (below 768) and the wider
+ * one. '' where that width draws none (the web's `max-md:hidden`).
+ */
+export const AppPerWidthSchema = v.strictObject({
   phone: v.string(),
   wide: v.string(),
 });
@@ -215,7 +218,7 @@ const AppHubGenreSchema = v.strictObject({
 export const AppHubSectionSchema = v.strictObject({
   cards: v.nullable(v.array(AppGoDeeperCardSchema)),
   decade: v.nullable(AppHubDecadeSchema),
-  description: AppHubLineSchema,
+  description: AppPerWidthSchema,
   /** Before the line (the two rows' `rule`); null for none */
   descriptionIcon: v.nullable(AppIconSchema),
   duration: v.nullable(v.array(AppHubDurationCellSchema)),
@@ -258,6 +261,35 @@ export const AppDiscoverSchema = v.strictObject({
 
 export type AppDiscover = v.InferOutput<typeof AppDiscoverSchema>;
 
+/**
+ * One item of a landing's meta line, worded per width: `text.phone` ''
+ * where a phone leaves it out ("Mostly in English"), or words it its own
+ * way ("With Drama, Mystery" for "Often with Drama and Mystery")
+ */
+export const AppLandingMetaItemSchema = v.strictObject({
+  icon: AppIconSchema,
+  text: AppPerWidthSchema,
+});
+
+/**
+ * A series in a landing's row, switch or grid: a length's grid writes its
+ * runtime under the title ("7h 39m"; '' everywhere else, and when unknown)
+ */
+export const AppLandingShowSchema = v.strictObject({
+  ...AppDiscoverShowSchema.entries,
+  runtime: v.string(),
+});
+
+/**
+ * A network's logo as its landing's title: drawn white (`silhouette`, else
+ * on a light chip) unless `keepColours` (Netflix red), which the web draws
+ * 64 tall in the 72 box from 768 (the others fill it)
+ */
+const AppLandingLogoSchema = v.strictObject({
+  ...AppWordmarkSchema.entries,
+  keepColours: v.boolean(),
+});
+
 /** A landing hero's recommendation tile (Theme, Network): the web's `Spotlight` */
 export const AppLandingSpotlightSchema = v.strictObject({
   backdrop: v.string(),
@@ -267,36 +299,76 @@ export const AppLandingSpotlightSchema = v.strictObject({
   /** The title treatment's URL, '' without one (the title is written) */
   logo: v.string(),
   logoRatio: v.nullable(v.number()),
+  /** Year, seasons, genre: drawn from 768 only */
   meta: v.array(AppMetaItemSchema),
   /** One line built from the data */
   reason: v.string(),
+  /** "4 seasons", "9 episodes": the Watchlist / Seen it control's Finished; '' when unknown */
+  seasons: v.string(),
   title: v.string(),
+});
+
+/** The script switch's scripts: the titles as written, romanised, in English */
+const AppScriptSchema = v.picklist(['english', 'native', 'romanized']);
+
+/** A language landing's script switch (`ScriptSwitch`), under the hero's meta */
+const AppScriptSwitchSchema = v.strictObject({
+  /** The group's name: "Show titles in" */
+  label: v.string(),
+  tabs: v.array(
+    v.strictObject({
+      key: AppScriptSchema,
+      /** "日本語", "Rōmaji", "English" */
+      label: v.string(),
+      /** The label's BCP 47 language ("ja", "ja-Latn"); '' for English */
+      lang: v.string(),
+    }),
+  ),
 });
 
 export const AppLandingHeroSchema = v.strictObject({
   chips: v.array(AppLandingChipSchema),
-  /** Over the chips ("Themes nearby"); '' for none */
+  /** Over the chips, from 768 only ("Often tagged with"); '' for none */
   chipsHeading: v.string(),
   /** The kind, plural ("Genres"); '' on a kind with no index */
   crumb: v.string(),
+  /**
+   * The hub section the crumb opens when it isn't an index (`duration`:
+   * Discover's Duration section, the web's `/discover#duration`); '' else
+   */
+  crumbHub: v.string(),
   /** The kind's index the crumb opens; null when it's plain text */
   crumbTarget: v.nullable(AppLandingTargetSchema),
   /** The facts' figures under captions ("Seasons on average": "3.4") */
   facts: v.array(v.strictObject({ caption: v.string(), value: v.string() })),
   /** The kind's one line about it */
-  line: v.string(),
-  /** A network's logo beside its name; null otherwise */
-  logo: v.nullable(AppWordmarkSchema),
-  meta: v.array(AppMetaItemSchema),
+  line: AppPerWidthSchema,
+  /** A network's logo in its name's place; null otherwise */
+  logo: v.nullable(AppLandingLogoSchema),
+  meta: v.array(AppLandingMetaItemSchema),
+  /**
+   * A country's name in its own language beside the title (대한민국, `lang`
+   * "ko"): its own line on a phone, inline from 768; null when it's the
+   * English name
+   */
+  nativeName: v.nullable(
+    v.strictObject({ lang: v.string(), text: v.string() }),
+  ),
+  /** A language's script switch; null for one written in Latin letters only */
+  scripts: v.nullable(AppScriptSwitchSchema),
   spotlight: v.nullable(AppLandingSpotlightSchema),
   title: v.string(),
+  /** The title's BCP 47 language where it isn't English (a language's own name: "ja"); '' else */
+  titleLang: v.string(),
 });
 
-/** One of Where to start's picks: its kicker ("A weekend"), the series, its facts */
+/** One of Where to start's picks: its kicker ("A weekend"), the series, its facts and why */
 export const AppStartPickSchema = v.strictObject({
   kicker: v.string(),
-  meta: v.array(AppMetaItemSchema),
+  meta: v.array(AppLandingMetaItemSchema),
   show: AppDiscoverShowSchema,
+  /** The line under the facts ("4 episodes, 4h 8m in all") */
+  why: v.string(),
 });
 
 /** A ranked list's line: its place, the series, its year and network */
@@ -309,50 +381,228 @@ export const AppRankedItemSchema = v.strictObject({
 });
 
 /**
+ * One series of a decade's landscape (`DecadeLandscape`), most rated
+ * first. From 768 a treemap tile at `cell` (percent of the map: the
+ * column's width by 560; the tile sits 4 inside it, so tiles stay 8
+ * apart), its votes line under the title only where `cell.votesLine`; a
+ * tap selects it for the card under the map (`kicker`, the title, `meta`,
+ * `reason`, the Watchlist / Seen it control). A phone's ranked list draws
+ * its title, a bar `bar` percent of the first's and `votes`, and opens the
+ * same card as a sheet.
+ */
+export const AppLandscapeItemSchema = v.strictObject({
+  backdrop: v.string(),
+  bar: v.number(),
+  cell: v.strictObject({
+    height: v.number(),
+    left: v.number(),
+    top: v.number(),
+    votesLine: v.boolean(),
+    width: v.number(),
+  }),
+  id: v.number(),
+  /** "Most rated of the decade", "Number 4 by attention" */
+  kicker: v.string(),
+  /** Year, network, seasons */
+  meta: v.array(AppMetaItemSchema),
+  reason: v.string(),
+  /** "8 seasons": the control's Finished; '' when unknown */
+  seasons: v.string(),
+  title: v.string(),
+  /** "24,000": the list's count; a tile writes "24,000 votes" */
+  votes: v.string(),
+});
+
+/** One script's lines on a title card: the title, the other title under it, each with its BCP 47 language */
+const AppTitleCardLinesSchema = v.strictObject({
+  lang: v.string(),
+  other: v.string(),
+  otherLang: v.string(),
+  title: v.string(),
+});
+
+/**
+ * A language's title-wall card (`TitleCard`): a 4pt rule in `colour` over
+ * the top, the pressed script's lines (the first tab's until one is
+ * pressed), then `meta` at the foot
+ */
+export const AppTitleCardSchema = v.strictObject({
+  colour: v.string(),
+  id: v.number(),
+  meta: v.array(AppLandingMetaItemSchema),
+  titles: v.strictObject({
+    english: AppTitleCardLinesSchema,
+    native: AppTitleCardLinesSchema,
+    romanized: AppTitleCardLinesSchema,
+  }),
+});
+
+/**
+ * A row below a switch, as the web plans it (`neverRepeat`): it never
+ * draws a series that a switch above draws with its pressed tab (its
+ * first until one is pressed). For the pressed tab of each `switch` (a
+ * section id above), leave out the `ids` of its entry in `drops`, then
+ * draw the first `limit` of `candidates`; under three, the row steps
+ * aside until another tab is pressed. `shows` is that for the first tabs.
+ */
+const AppNeverRepeatSchema = v.strictObject({
+  candidates: v.array(AppLandingShowSchema),
+  drops: v.array(
+    v.strictObject({
+      ids: v.array(v.number()),
+      switch: v.string(),
+      tab: v.string(),
+    }),
+  ),
+  limit: v.number(),
+});
+
+/**
  * A landing's section, in the web's order: a poster row (`row`), a row
  * with a switch (`switch`: `tabs`, labelled `switchLabel`), Where to start
- * (`start`: `picks`), a numbered list (`ranked`) or a grid of posters
- * (`grid`, a Duration landing's). Every poster section already leaves out
- * the series a section above it shows (the web's never-repeat), and one
- * the web steps aside (too few posters) isn't sent. `failed`: its read
- * failed; the app draws the failed section in its place.
+ * (`start`: `picks`), a numbered list (`ranked`), a grid of posters
+ * (`grid`, a length's, read on from `nextCursor`), a decade's landscape
+ * (`landscape`) or a language's title wall (`wall`: `cards`, two across,
+ * four from 768). Every poster section already leaves out the series a
+ * section above it shows (the web's never-repeat; below a switch, see
+ * `neverRepeat`), and one the web steps aside (too few posters) isn't
+ * sent. `failed`: its read failed; the app draws the failed section in its
+ * place. The subtitle and its icon are drawn from 768 only.
  */
 export const AppLandingSectionSchema = v.strictObject({
+  cards: v.array(AppTitleCardSchema),
   failed: v.boolean(),
   /** The subtitle's icon; null without one */
   icon: v.nullable(AppIconSchema),
   id: v.string(),
-  kind: v.picklist(['grid', 'ranked', 'row', 'start', 'switch']),
+  kind: v.picklist([
+    'grid',
+    'landscape',
+    'ranked',
+    'row',
+    'start',
+    'switch',
+    'wall',
+  ]),
+  landscape: v.array(AppLandscapeItemSchema),
+  /** A row below a switch: how a pressed tab changes it; null otherwise */
+  neverRepeat: v.nullable(AppNeverRepeatSchema),
+  /** A grid's next page (`GET …/more?cursor=`); null on its last */
+  nextCursor: v.nullable(v.string()),
   picks: v.array(AppStartPickSchema),
   ranked: v.array(AppRankedItemSchema),
-  shows: v.array(AppDiscoverShowSchema),
+  shows: v.array(AppLandingShowSchema),
   subtitle: v.string(),
   switchLabel: v.string(),
   tabs: v.array(
     v.strictObject({
       key: v.string(),
       name: v.string(),
-      shows: v.array(AppDiscoverShowSchema),
+      shows: v.array(AppLandingShowSchema),
     }),
   ),
-  title: v.string(),
+  /** A grid's and a landscape's is only their label (the web draws no heading) */
+  title: AppPerWidthSchema,
+});
+
+/**
+ * A genre hero's glow (`LandingHero`), from 768 only: one radial gradient
+ * in `colour`, `strength` opaque at its centre and gone `fade` percent of
+ * the way out, an ellipse `width` × `height` percent of its box centred
+ * `x`/`y` percent from the box's top left. The box: the window's width,
+ * from 80 above the hero (under the header) to the hero's foot, scrolling
+ * with the page.
+ */
+const AppGlowSchema = v.strictObject({
+  colour: v.string(),
+  fade: v.number(),
+  height: v.number(),
+  strength: v.number(),
+  width: v.number(),
+  x: v.number(),
+  y: v.number(),
+});
+
+/** An ellipse `width` × `height` pt, centred `x` percent across the top edge */
+const AppWashEllipseSchema = v.strictObject({
+  height: v.number(),
+  width: v.number(),
+  x: v.number(),
+});
+
+/**
+ * A network's wash behind its hero (`NetworkWash`): one radial gradient in
+ * `colour`, `strength` opaque at its centre and gone `fade` percent of the
+ * way out, behind everything, from the page's top edge (under the header)
+ * 1000 down, the window's width, scrolling with the page. A phone's
+ * ellipse and the wider one.
+ */
+const AppWashSchema = v.strictObject({
+  colour: v.string(),
+  fade: v.number(),
+  phone: AppWashEllipseSchema,
+  strength: v.number(),
+  wide: AppWashEllipseSchema,
+});
+
+/**
+ * One window of a country's dot map: `cols` × `rows` cells `pitch` apart,
+ * a dot centred at (col × pitch + pitch / 2, row × pitch + pitch / 2).
+ * `cells` is base64 of the cells, row by row (cell i is at col i % cols,
+ * row ⌊i / cols⌋), each 0 sea (no dot), 1 another country's land or 2 this
+ * country, run-length encoded: per run its value (one byte), then its
+ * length as an unsigned LEB128 varint (seven bits a byte, the lowest
+ * first, the top bit set on every byte but the last). The runs fill the
+ * window exactly.
+ */
+const AppDotMapWindowSchema = v.strictObject({
+  cells: v.string(),
+  cols: v.number(),
+  pitch: v.number(),
+  rows: v.number(),
+});
+
+/**
+ * A country's dot map (`CountryDotMap`): the whole world in a window with
+ * the country lit, a phone's window and the wider one
+ */
+const AppDotMapSchema = v.strictObject({
+  phone: AppDotMapWindowSchema,
+  wide: AppDotMapWindowSchema,
 });
 
 /**
  * `GET /api/app/discover/[kind]/[slug]`: a landing, the same for everyone:
- * its ground colour, its hero, its sections and the card it ends on
+ * its ground colour and what it draws on it (a genre's glow, a network's
+ * wash, a country's dot map; null for the others), its hero, its sections
+ * and the card it ends on
  */
 export const AppLandingSchema = v.strictObject({
-  end: v.strictObject({ line: v.string(), title: v.string() }),
+  dotMap: v.nullable(AppDotMapSchema),
+  end: v.strictObject({ line: v.string(), title: AppPerWidthSchema }),
+  glow: v.nullable(AppGlowSchema),
   /** `#rrggbb`: the page's ground */
   ground: v.string(),
   hero: AppLandingHeroSchema,
   kind: AppLandingKindSchema,
   sections: v.array(AppLandingSectionSchema),
   slug: v.string(),
+  wash: v.nullable(AppWashSchema),
 });
 
 export type AppLanding = v.InferOutput<typeof AppLandingSchema>;
+
+/**
+ * `GET /api/app/discover/duration/[slug]/more?cursor=2`: a length's grid
+ * read on: the next page of its series and the cursor after it (null on
+ * the last)
+ */
+export const AppLandingMoreSchema = v.strictObject({
+  nextCursor: v.nullable(v.string()),
+  shows: v.array(AppLandingShowSchema),
+});
+
+export type AppLandingMore = v.InferOutput<typeof AppLandingMoreSchema>;
 
 /**
  * `GET /api/app/discover/[kind]`: a kind's index (`/country`): its name,
@@ -363,6 +613,8 @@ export const AppLandingIndexSchema = v.strictObject({
   chips: v.array(AppLandingChipSchema),
   end: v.strictObject({ line: v.string(), title: v.string() }),
   failed: v.boolean(),
+  /** `#rrggbb`: every index's ground */
+  ground: v.string(),
   kind: AppLandingKindSchema,
   meta: v.nullable(AppMetaItemSchema),
   title: v.string(),

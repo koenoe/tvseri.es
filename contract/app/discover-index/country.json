@@ -90,6 +90,7 @@
     "title": "That’s every country"
   },
   "failed": false,
+  "ground": "#121718",
   "kind": "country",
   "meta": {
     "icon": "globe",

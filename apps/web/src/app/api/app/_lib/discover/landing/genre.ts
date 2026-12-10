@@ -19,12 +19,14 @@ import {
   getBestInGenre,
 } from '@/lib/discover/genre/rows';
 import { genreNameBySlug } from '@/lib/discover/genreNames';
+import { GLOW } from '@/lib/discover/landingLook';
 
 import { AppNotFound } from '../../appRoute';
 import {
   keptStartSection,
   landingHero,
-  metaItems,
+  landingMeta,
+  perWidth,
   rankedSection,
   rowSection,
   switchSection,
@@ -90,15 +92,17 @@ export async function genreLanding(slug: string): Promise<LandingParts> {
   const often = known ? oftenWith(known) : null;
   return {
     degraded: known === null,
-    end: titles.end,
+    end: perWidth(titles.end),
+    // the hero's glow, from 768 (`LandingHero`)
+    glow: look.glowColour ? { ...GLOW, colour: look.glowColour } : null,
     ground: look.ground,
     hero: landingHero('genre', {
       chips: themeChips(known?.subGenres ?? []),
       facts: known ? [...genreFacts(known)] : [],
-      line: genreLine(slug),
-      meta: metaItems(
+      line: perWidth(genreLine(slug) ?? ''),
+      meta: landingMeta(
         ['season', known ? formatShows(known.count) : null],
-        ['tag', often?.phone],
+        ['tag', often && perWidth(often.desktop, often.phone)],
       ),
       title: name,
     }),

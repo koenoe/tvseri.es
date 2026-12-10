@@ -20,6 +20,7 @@ import {
   variantBurstGlyph,
   variantFilmStripGlyph,
   variantHourglassGlyph,
+  variantTGlyph,
   variantTvGlyph,
 } from './glyphs';
 import type { Glyph } from './types';
@@ -46,5 +47,6 @@ export const GLYPH_BY_NAME: Readonly<Record<AppIcon, Glyph>> = {
   variantBurst: variantBurstGlyph,
   variantFilmStrip: variantFilmStripGlyph,
   variantHourglass: variantHourglassGlyph,
+  variantT: variantTGlyph,
   variantTv: variantTvGlyph,
 };

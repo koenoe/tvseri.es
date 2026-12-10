@@ -6,6 +6,7 @@ import {
   countryTitles,
   mostlyIn,
 } from '@/lib/discover/country/countryCopy';
+import { dotMapWindow } from '@/lib/discover/country/dotMap/dotMap';
 import { countryGround, isCountrySlug } from '@/lib/discover/country/look';
 import { secondRow } from '@/lib/discover/country/madeFor';
 import { countryRowLoaders } from '@/lib/discover/country/rows';
@@ -19,10 +20,12 @@ import {
   countText,
   failedSection,
   landingHero,
-  metaItems,
+  landingMeta,
+  perWidth,
   rowSection,
   startSection,
   switchSection,
+  wideOnly,
 } from '../landingParts';
 import { settled } from '../parts';
 import type { LandingParts } from './types';
@@ -59,7 +62,8 @@ async function countryRows(names: CountryNames, slug: string) {
     icon: 'calendar',
     id: HEADING.fresh,
     subtitle: COUNTRY_COPY.freshSubtitle,
-    title: titles.freshPhone,
+    title: titles.fresh,
+    titlePhone: titles.freshPhone,
   } as const;
   const facts = await settled(getLandingFacts('country', slug));
   if (isUnavailable(facts)) {
@@ -100,10 +104,18 @@ async function countryRows(names: CountryNames, slug: string) {
 }
 
 /**
- * `/country/{slug}` (`CountryHero`, `CountrySections`): the name, Where to
- * start, Made for and New from, in the phone's words. The dot map is the
- * web's own drawing and is left out, and so is the name in the country's
- * own language: the contract has no place for it.
+ * The dotted world window behind the hero (`CountryDotMap`), a phone's and
+ * the wider one; none for a code Natural Earth has no shape for
+ */
+function dotMap(code: string) {
+  const phone = dotMapWindow(code, 'phone');
+  const wide = dotMapWindow(code, 'desktop');
+  return phone && wide ? { phone, wide } : null;
+}
+
+/**
+ * `/country/{slug}` (`CountryLanding`): the dot map, the name and its own
+ * language's, Where to start, Made for and New from
  */
 export async function countryLanding(slug: string): Promise<LandingParts> {
   if (!isCountrySlug(slug)) {
@@ -118,14 +130,18 @@ export async function countryLanding(slug: string): Promise<LandingParts> {
   ]);
   return {
     degraded: isUnavailable(rows.count),
-    end: titles.endPhone,
+    dotMap: dotMap(slug),
+    end: perWidth(titles.end, titles.endPhone),
     ground,
     hero: landingHero('country', {
-      meta: metaItems(
+      meta: landingMeta(
         ['globe', names.code],
         ['season', countText(rows.count)],
-        ['language', mostlyIn(names.languageName)],
+        ['language', wideOnly(mostlyIn(names.languageName))],
       ),
+      nativeName: names.native
+        ? { lang: names.language, text: names.native }
+        : null,
       title: names.name,
     }),
     sections: [start, ...rows.sections],

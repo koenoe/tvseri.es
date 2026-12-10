@@ -43,17 +43,41 @@ const OUTAGE = 'public, s-maxage=30, stale-while-revalidate=86400';
 const SHORT = 'public, s-maxage=86400, stale-while-revalidate=21600';
 const MEDIUM = 'public, s-maxage=604800, stale-while-revalidate=86400';
 
+type Shows = ReadonlyArray<{ id: number }>;
+
 type Section = Readonly<{
   failed: boolean;
+  id?: string;
   kind: string;
-  shows: ReadonlyArray<{ id: number }>;
-  tabs: ReadonlyArray<{ shows: ReadonlyArray<{ id: number }> }>;
+  neverRepeat?: Readonly<{
+    candidates: Shows;
+    drops: ReadonlyArray<{
+      ids: ReadonlyArray<number>;
+      switch: string;
+      tab: string;
+    }>;
+    limit: number;
+  }> | null;
+  shows: Shows;
+  tabs: ReadonlyArray<{ key?: string; shows: Shows }>;
   picks: ReadonlyArray<{ show: { id: number } }>;
-  title: string;
+  title: Readonly<{ phone: string; wide: string }>;
 }>;
 
+/** The words a phone and a wider screen draw */
+const both = (wide: string, phone = wide) => ({ phone, wide });
+
 const headings = (sections: ReadonlyArray<Section>) =>
-  sections.map(({ kind, title }) => [kind, title]);
+  sections.map(({ kind, title }) => [kind, title.wide]);
+
+/** A meta line as the web draws it at one width */
+const metaAt = (
+  meta: ReadonlyArray<{ icon: string; text: { phone: string; wide: string } }>,
+  width: 'phone' | 'wide',
+) =>
+  meta.flatMap(({ icon, text }) => (text[width] ? [[icon, text[width]]] : []));
+
+const ids = (shows: Shows) => shows.map(({ id }) => id);
 
 /** Every poster a section draws at first paint: a switch on its first tab */
 const posterIds = (section: Section) => [
@@ -68,12 +92,68 @@ function expectNoRepeats(sections: ReadonlyArray<Section>) {
   for (const section of sections.filter(({ kind }) => kind !== 'ranked')) {
     const own = new Set(posterIds(section));
     for (const id of own) {
-      expect(seen.has(id), `${section.title} repeats ${id}`).toBe(false);
+      expect(seen.has(id), `${section.title.wide} repeats ${id}`).toBe(false);
     }
     for (const id of own) {
       seen.add(id);
     }
   }
+}
+
+/**
+ * A row below a switch, as the app redraws it for a pressed tab (the
+ * schema's recipe): the first tab reproduces its first paint, and no tab
+ * makes it repeat a series of a section above
+ */
+function expectNeverRepeat(sections: ReadonlyArray<Section>) {
+  sections.forEach((section, index) => {
+    const plan = section.neverRepeat;
+    if (!plan) {
+      return;
+    }
+    const above = sections.slice(0, index);
+    const switches = [...new Set(plan.drops.map((drop) => drop.switch))];
+    const drawn = (pressed: Readonly<Record<string, string>>) => {
+      const dropped = new Set(
+        plan.drops
+          .filter((drop) => pressed[drop.switch] === drop.tab)
+          .flatMap((drop) => drop.ids),
+      );
+      return ids(plan.candidates)
+        .filter((id) => !dropped.has(id))
+        .slice(0, plan.limit);
+    };
+    const first: Record<string, string> = {};
+    for (const id of switches) {
+      // each switch is a section above, its tabs in the drops' order
+      const own = above.find((other) => other.id === id);
+      expect(own?.kind, `${id} above ${section.id}`).toBe('switch');
+      const tabs = (own?.tabs ?? []).map((tab) => tab.key);
+      expect(
+        plan.drops.filter((drop) => drop.switch === id).map((drop) => drop.tab),
+      ).toEqual(tabs);
+      first[id] = tabs[0] ?? '';
+    }
+    expect(drawn(first)).toEqual(ids(section.shows));
+    for (const id of switches) {
+      const own = above.find((other) => other.id === id);
+      for (const tab of own?.tabs ?? []) {
+        const shown = drawn({ ...first, [id]: tab.key ?? '' });
+        const elsewhere = new Set([
+          ...ids(tab.shows),
+          ...above
+            .filter(
+              (other) => other.kind !== 'switch' && other.kind !== 'ranked',
+            )
+            .flatMap(posterIds),
+        ]);
+        expect(
+          shown.filter((show) => elsewhere.has(show)),
+          `${section.id} under ${tab.key}`,
+        ).toEqual([]);
+      }
+    }
+  });
 }
 
 describe('GET /api/app/discover/:kind/:slug', () => {
@@ -103,17 +183,22 @@ describe('GET /api/app/discover/:kind/:slug', () => {
       expect(body.hero).toMatchObject({
         chipsHeading: 'Often tagged with',
         crumb: 'Themes',
+        crumbHub: '',
         crumbTarget: null,
         facts: [],
-        line: '',
-        // every item the web draws, its desktop-only "Mostly" too
-        meta: [
-          { icon: 'tag', text: 'Theme' },
-          { icon: 'season', text: '146 series' },
-          { icon: 'variantFilmStrip', text: 'Mostly Sci-Fi & Fantasy, Drama' },
-        ],
+        line: both(''),
         title: 'Dystopia',
       });
+      // "Mostly" is the wider screen's
+      expect(metaAt(body.hero.meta, 'wide')).toEqual([
+        ['tag', 'Theme'],
+        ['season', '146 series'],
+        ['variantFilmStrip', 'Mostly Sci-Fi & Fantasy, Drama'],
+      ]);
+      expect(metaAt(body.hero.meta, 'phone')).toEqual([
+        ['tag', 'Theme'],
+        ['season', '146 series'],
+      ]);
       expect(body.hero.chips[0].target).toEqual({
         kind: 'theme',
         slug: 'post-apocalyptic',
@@ -123,8 +208,20 @@ describe('GET /api/app/discover/:kind/:slug', () => {
         id: expect.any(Number),
         kicker: 'Start here',
         reason: expect.any(String),
+        // the Watchlist / Seen it control's Finished
+        seasons: '7 seasons',
       });
       expect(body.hero.spotlight.meta[0].icon).toBe('calendar');
+      // each pick's line, and its episodes only from 768
+      expect(body.sections[0].picks[0]).toMatchObject({
+        kicker: 'A night',
+        meta: [
+          { icon: 'calendar', text: both('2022') },
+          { icon: 'season', text: both('10 episodes', '') },
+          { icon: 'clock', text: both('4h 10m') },
+        ],
+        why: '10 episodes, 4h 10m in all',
+      });
       expect(headings(body.sections)).toEqual([
         ['start', 'Where to start'],
         ['row', 'The best dystopias'],
@@ -147,9 +244,10 @@ describe('GET /api/app/discover/:kind/:slug', () => {
         },
         ...body.sections,
       ]);
+      expect(body).toMatchObject({ dotMap: null, glow: null, wash: null });
       expect(body.end).toEqual({
         line: 'Follow another theme next.',
-        title: 'That’s dystopia',
+        title: both('That’s dystopia'),
       });
       await expectContract('discover-landing', 'theme', body);
     });
@@ -187,27 +285,41 @@ describe('GET /api/app/discover/:kind/:slug', () => {
       expect(res.headers.get('cache-control')).toBe(SHORT);
       const body = await res.json();
       expect(body.ground).toBe('#0e0e10');
+      // the white wash behind a monochrome logo (`networkLook`)
+      expect(body.wash).toEqual({
+        colour: '#ffffff',
+        fade: 72,
+        phone: { height: 360, width: 420, x: 10 },
+        strength: 0.08,
+        wide: { height: 820, width: 1200, x: 8 },
+      });
       expect(body.hero).toMatchObject({
         chips: [],
         crumb: 'Networks',
         crumbTarget: { kind: 'network', slug: null },
-        // the phone's line
-        line: 'Prestige drama since The Sopranos.',
+        // a phone's line is the short one
+        line: both(
+          'Prestige drama since The Sopranos. Most of its series are finished stories you can start from the beginning.',
+          'Prestige drama since The Sopranos.',
+        ),
         title: 'HBO',
       });
       expect(body.hero.logo).toMatchObject({
+        keepColours: false,
         ratio: expect.any(Number),
         src: expect.stringMatching(/^https:\/\//),
       });
-      expect(body.hero.meta.map(({ icon }: { icon: string }) => icon)).toEqual([
-        'globe',
-        'season',
-        'calendar',
+      // "Since" is the wider screen's
+      expect(metaAt(body.hero.meta, 'wide')).toEqual([
+        ['globe', 'United States'],
+        ['season', '381 series'],
+        ['calendar', 'Since 1972'],
       ]);
-      expect(body.hero.meta[1].text).toBe('381 series');
+      expect(metaAt(body.hero.meta, 'phone')).toHaveLength(2);
       expect(body.hero.spotlight).toMatchObject({
         kicker: expect.any(String),
         reason: expect.any(String),
+        seasons: '2 seasons',
         title: expect.any(String),
       });
       expect(headings(body.sections)).toEqual([
@@ -216,6 +328,9 @@ describe('GET /api/app/discover/:kind/:slug', () => {
         ['row', 'HBO originals'],
       ]);
       expect(body.sections[0].switchLabel).toBe('By decade');
+      // the rows below the switch redraw for its pressed tab
+      expect(body.sections[1].neverRepeat).not.toBeNull();
+      expectNeverRepeat(body.sections);
       expect(body.sections[2]).toMatchObject({
         icon: 'variantFilmStrip',
         subtitle: expect.stringMatching(/^First aired on HBO/),
@@ -233,9 +348,19 @@ describe('GET /api/app/discover/:kind/:slug', () => {
       ]);
       expect(body.end).toEqual({
         line: 'Try another network next.',
-        title: 'That’s HBO',
+        title: both('That’s HBO'),
       });
       await expectContract('discover-landing', 'network', body);
+    });
+
+    it('keeps a coloured logo’s colours and washes the page in it (Netflix)', async () => {
+      const body = await (await landing('network', 'netflix')).json();
+      expect(body.hero.logo.keepColours).toBe(true);
+      expect(body.wash).toMatchObject({
+        colour: '#e50914',
+        strength: 0.3,
+        wide: { height: 900, width: 1300, x: 8 },
+      });
     });
 
     it('answers its rows failed in their place while the facts are down, for the outage life', async () => {
@@ -252,15 +377,15 @@ describe('GET /api/app/discover/:kind/:slug', () => {
           ],
         ),
       ).toEqual([
-        ['The best of BBC One', true],
-        ['Still running', true],
-        ['BBC One originals', true],
+        [both('The best of BBC One'), true],
+        [both('Still running'), true],
+        [both('BBC One originals'), true],
       ]);
     });
   });
 
   describe('decade', () => {
-    it('answers the years, the count and Missed by most; the landscape is the web’s own', async () => {
+    it('answers the years, the count, the landscape and Missed by most', async () => {
       const res = await landing('decade', '2010s');
       expect(res.status).toBe(200);
       expect(res.headers.get('cache-control')).toBe(MEDIUM);
@@ -272,22 +397,53 @@ describe('GET /api/app/discover/:kind/:slug', () => {
         facts: [],
         logo: null,
         meta: [
-          { icon: 'calendar', text: '2010 to 2019' },
-          // the web's cap (`formatShows`)
-          { icon: 'season', text: '20,000+ series' },
+          { icon: 'calendar', text: both('2010 to 2019') },
+          // the web's cap (`formatShows`), from 768
+          { icon: 'season', text: both('20,000+ series', '') },
+          // how the landscape is sized: a phone's list, the wider treemap
+          {
+            icon: 'user',
+            text: both('Sized by how many people rated them', 'By votes'),
+          },
         ],
         spotlight: null,
         title: '2010s',
       });
       expect(body.ground).toMatch(/^#[0-9a-f]{6}$/);
-      expect(headings(body.sections)).toEqual([['row', 'Missed by most']]);
-      expect(body.sections[0]).toMatchObject({
+      expect(headings(body.sections)).toEqual([
+        ['landscape', 'The decade by attention'],
+        ['row', 'Missed by most'],
+      ]);
+      const [landscape, missed] = body.sections;
+      // the eleven most voted, laid out on the server (`layoutTreemap`)
+      expect(landscape.landscape).toHaveLength(11);
+      expect(landscape.landscape[0]).toMatchObject({
+        bar: 100,
+        cell: { left: 0, top: 0, votesLine: true },
+        kicker: 'Most rated of the decade',
+        meta: [
+          { icon: 'calendar', text: '2011' },
+          { icon: 'variantTv', text: 'HBO' },
+          { icon: 'season', text: '8 seasons' },
+        ],
+        seasons: '8 seasons',
+        title: 'Game of Thrones',
+        votes: '24,000',
+      });
+      for (const { cell } of landscape.landscape) {
+        expect(cell.left + cell.width).toBeLessThanOrEqual(100.001);
+        expect(cell.top + cell.height).toBeLessThanOrEqual(100.001);
+      }
+      expect(missed).toMatchObject({
         icon: 'eye',
         subtitle: 'Rated as well, seen by a fraction',
       });
+      // Missed by most never repeats the landscape's series
+      const mapped = new Set(ids(landscape.landscape));
+      expect(ids(missed.shows).filter((id) => mapped.has(id))).toEqual([]);
       expect(body.end).toEqual({
         line: 'Try another decade next.',
-        title: 'That’s the 2010s',
+        title: both('That’s the 2010s'),
       });
       await expectContract('discover-landing', 'decade', body);
     });
@@ -298,17 +454,19 @@ describe('GET /api/app/discover/:kind/:slug', () => {
       expect(res.status).toBe(200);
       expect(res.headers.get('cache-control')).toBe(OUTAGE);
       const body = await res.json();
-      expect(body.hero.meta).toEqual([
-        { icon: 'calendar', text: '2010 to 2019' },
+      expect(metaAt(body.hero.meta, 'wide')).toEqual([
+        ['calendar', '2010 to 2019'],
+        ['user', 'Sized by how many people rated them'],
       ]);
       expect(body.sections).toMatchObject([
-        { failed: true, kind: 'row', shows: [], title: 'Missed by most' },
+        { failed: true, kind: 'landscape', landscape: [] },
+        { failed: true, kind: 'row', shows: [], title: both('Missed by most') },
       ]);
     });
   });
 
   describe('language', () => {
-    it('answers the native title, the count and Start here; the title wall is the web’s own', async () => {
+    it('answers the native title, the count, the script switch, Start here and the title wall', async () => {
       const res = await landing('language', 'ja');
       expect(res.status).toBe(200);
       expect(res.headers.get('cache-control')).toBe(MEDIUM);
@@ -317,27 +475,70 @@ describe('GET /api/app/discover/:kind/:slug', () => {
         crumb: 'Languages',
         crumbTarget: { kind: 'language', slug: null },
         meta: [
-          { icon: 'language', text: 'Japanese' },
-          { icon: 'season', text: '16,900 series' },
+          { icon: 'language', text: both('Japanese') },
+          { icon: 'season', text: both('16,900 series') },
+          { icon: 'variantT', text: both('Titles as they were written', '') },
         ],
+        scripts: {
+          label: 'Show titles in',
+          tabs: [
+            { key: 'native', label: '日本語', lang: 'ja' },
+            { key: 'romanized', label: 'Rōmaji', lang: 'ja-Latn' },
+            { key: 'english', label: 'English', lang: '' },
+          ],
+        },
         spotlight: null,
         title: '日本語',
+        titleLang: 'ja',
       });
-      expect(headings(body.sections)).toEqual([['row', 'Start here']]);
-      expect(body.sections[0]).toMatchObject({
-        icon: 'user',
-        subtitle: 'Most rated',
+      expect(headings(body.sections)).toEqual([
+        ['row', 'Start here'],
+        ['wall', 'More in Japanese'],
+      ]);
+      const [start, wall] = body.sections;
+      expect(start).toMatchObject({ icon: 'user', subtitle: 'Most rated' });
+      // the next eight most rated: never Start here's
+      expect(wall.cards).toHaveLength(8);
+      const started = new Set(ids(start.shows));
+      expect(ids(wall.cards).filter((id) => started.has(id))).toEqual([]);
+      expect(wall.cards[0]).toEqual({
+        colour: '#9a7550',
+        id: 100101,
+        meta: [
+          { icon: 'calendar', text: both('1998') },
+          { icon: 'variantFilmStrip', text: both('Animation', '') },
+        ],
+        titles: {
+          english: {
+            lang: 'en',
+            other: 'カウボーイビバップ',
+            otherLang: 'ja',
+            title: 'Cowboy Bebop',
+          },
+          native: {
+            lang: 'ja',
+            other: 'Cowboy Bebop',
+            otherLang: 'en',
+            title: 'カウボーイビバップ',
+          },
+          romanized: {
+            lang: 'ja-Latn',
+            other: 'Cowboy Bebop',
+            otherLang: 'en',
+            title: 'Kaubōi Bibappu',
+          },
+        },
       });
       expect(body.end).toEqual({
         line: 'Try another language next.',
-        title: 'That’s Japanese',
+        title: both('That’s Japanese'),
       });
       await expectContract('discover-landing', 'language', body);
     });
   });
 
   describe('country', () => {
-    it('answers the name, Where to start, Made for and New from in the phone’s words', async () => {
+    it('answers the dot map, the name, Where to start, Made for and New from', async () => {
       const res = await landing('country', 'gb');
       expect(res.status).toBe(200);
       expect(res.headers.get('cache-control')).toBe(MEDIUM);
@@ -346,24 +547,47 @@ describe('GET /api/app/discover/:kind/:slug', () => {
         crumb: 'Countries',
         crumbTarget: { kind: 'country', slug: null },
         meta: [
-          { icon: 'globe', text: 'GB' },
-          { icon: 'season', text: '7,240 series' },
-          { icon: 'language', text: 'Mostly in English' },
+          { icon: 'globe', text: both('GB') },
+          { icon: 'season', text: both('7,240 series') },
+          { icon: 'language', text: both('Mostly in English', '') },
         ],
+        // its own language's name is the English one
+        nativeName: null,
         spotlight: null,
         title: 'United Kingdom',
+      });
+      // the web's two windows, as their cells' runs (`dotMapWindow`)
+      expect(body.dotMap).toMatchObject({
+        phone: { cols: 49, pitch: 8, rows: 52 },
+        wide: { cols: 120, pitch: 12, rows: 50 },
       });
       expect(headings(body.sections)).toEqual([
         ['start', 'Where to start'],
         ['switch', 'Made for'],
-        ['row', 'New from the UK'],
+        ['row', 'New from United Kingdom'],
       ]);
+      expect(body.sections[2].title).toEqual(
+        both('New from United Kingdom', 'New from the UK'),
+      );
       expect(body.sections[0].id).toBe('country-start');
       // the country's own kicker and a network for the second fact
       expect(
         body.sections[0].picks.map(({ kicker }: { kicker: string }) => kicker),
       ).toContain('One weekend');
-      expect(body.sections[0].picks[0].meta[1].icon).toBe('variantTv');
+      // year and network on a phone, the runtime too from 768
+      expect(
+        body.sections[0].picks[0].meta.map(
+          ({ icon, text }: { icon: string; text: { phone: string } }) => [
+            icon,
+            text.phone !== '',
+          ],
+        ),
+      ).toEqual([
+        ['calendar', true],
+        ['variantTv', true],
+        ['clock', false],
+      ]);
+      expect(body.sections[0].picks[0].why).toMatch(/episodes/);
       expect(body.sections[1]).toMatchObject({ switchLabel: 'Broadcaster' });
       expect(
         body.sections[1].tabs.map(({ name }: { name: string }) => name),
@@ -374,11 +598,18 @@ describe('GET /api/app/discover/:kind/:slug', () => {
         subtitle: 'First aired in the last 3 years',
       });
       expectNoRepeats(body.sections.slice(1));
+      expectNeverRepeat(body.sections);
       expect(body.end).toEqual({
         line: 'Try another country next.',
-        title: 'That’s the United Kingdom',
+        title: both('That’s United Kingdom', 'That’s the United Kingdom'),
       });
       await expectContract('discover-landing', 'country', body);
+    });
+
+    it('answers the name in its own language, with that language', async () => {
+      const body = await (await landing('country', 'dk')).json();
+      expect(body.hero.nativeName).toEqual({ lang: 'da', text: 'Danmark' });
+      expect(body.dotMap).not.toBeNull();
     });
   });
 
@@ -391,22 +622,27 @@ describe('GET /api/app/discover/:kind/:slug', () => {
       expect(body.ground).toBe('#1c2223');
       expect(body.hero).toMatchObject({
         crumb: 'Duration',
-        // the crumb goes back to the hub's lens: the app's own tab
+        // the crumb opens the hub's Duration section (the app's own tab)
+        crumbHub: 'duration',
         crumbTarget: null,
-        line: 'Miniseries under six hours in all.',
+        line: both('Miniseries under six hours in all.'),
         spotlight: null,
         title: 'Under 6 hours',
       });
-      expect(body.hero.meta[0]).toEqual({ icon: 'clock', text: 'Under 6 h' });
-      expect(body.hero.meta[1]).toMatchObject({
-        icon: 'season',
-        text: expect.stringMatching(/^[\d,]+\+? miniseries$/),
+      expect(body.hero.meta[0]).toEqual({
+        icon: 'clock',
+        text: both('Under 6 h'),
       });
+      expect(body.hero.meta[1].text.wide).toMatch(/^[\d,]+\+? miniseries$/);
       expect(headings(body.sections)).toEqual([['grid', 'All series']]);
-      expect(body.sections[0].shows.length).toBeGreaterThanOrEqual(3);
+      const [grid] = body.sections;
+      expect(grid.shows.length).toBeGreaterThanOrEqual(3);
+      // each tile's runtime (`toGridShow`); the stub's list is one page
+      expect(grid.shows[0].runtime).toMatch(/^\d+h( \d+m)?$/);
+      expect(grid.nextCursor).toBeNull();
       expect(body.end).toEqual({
         line: 'Try another length next.',
-        title: 'That’s under 6 hours',
+        title: both('That’s under 6 hours'),
       });
       await expectContract('discover-landing', 'duration', body);
     });
@@ -417,10 +653,26 @@ describe('GET /api/app/discover/:kind/:slug', () => {
       expect(res.status).toBe(200);
       expect(res.headers.get('cache-control')).toBe(OUTAGE);
       const body = await res.json();
-      expect(body.hero.meta).toEqual([{ icon: 'clock', text: 'Under 6 h' }]);
-      expect(body.sections).toMatchObject([
-        { failed: true, kind: 'grid', shows: [], title: 'All series' },
+      expect(body.hero.meta).toEqual([
+        { icon: 'clock', text: both('Under 6 h') },
       ]);
+      expect(body.sections).toMatchObject([
+        { failed: true, kind: 'grid', shows: [], title: both('All series') },
+      ]);
+    });
+
+    it('carries the cursor to the next page when there is one', async () => {
+      const stub = vi.mocked(fetch).getMockImplementation();
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        const res = await (stub?.(input, init) ??
+          Promise.reject(new Error('no stub')));
+        if (new URL(String(input)).pathname !== '/duration/under-6-hours') {
+          return res;
+        }
+        return Response.json({ ...(await res.json()), nextPage: 2 });
+      });
+      const body = await (await landing('duration', 'under-6-hours')).json();
+      expect(body.sections[0].nextCursor).toBe('2');
     });
   });
 
@@ -436,6 +688,7 @@ describe('GET /api/app/discover/:kind/:slug', () => {
       expect(body.hero).toMatchObject({
         chipsHeading: '',
         crumb: 'Genres',
+        crumbHub: '',
         crumbTarget: null,
         facts: [
           { caption: 'series on TMDB', value: '10,927' },
@@ -443,15 +696,29 @@ describe('GET /api/app/discover/:kind/:slug', () => {
           { caption: 'started in the 2010s', value: '3,180' },
           { caption: 'new in the last year', value: '1,040' },
         ],
-        // the phone's words for the genres it is often with
+        // the genres it is often with, a phone's words its own
         meta: [
-          { icon: 'season', text: '10,927 series' },
-          { icon: 'tag', text: 'With Drama, Mystery' },
+          { icon: 'season', text: both('10,927 series') },
+          {
+            icon: 'tag',
+            text: both('Often with Drama and Mystery', 'With Drama, Mystery'),
+          },
         ],
         spotlight: null,
         title: 'Crime',
       });
-      expect(body.hero.line).not.toBe('');
+      expect(body.hero.line.wide).not.toBe('');
+      expect(body.hero.line.phone).toBe(body.hero.line.wide);
+      // the hero's glow from 768, in the lead series' hue (`genreLook`)
+      expect(body.glow).toEqual({
+        colour: expect.stringMatching(/^#[0-9a-f]{6}$/),
+        fade: 60,
+        height: 90,
+        strength: 0.16,
+        width: 70,
+        x: 15,
+        y: 0,
+      });
       expect(body.hero.chips[0]).toEqual({
         label: 'Detectives',
         target: { kind: 'theme', slug: 'detectives' },
@@ -470,13 +737,17 @@ describe('GET /api/app/discover/:kind/:slug', () => {
         subtitle: 'This week on TMDB',
       });
       expect(trending.shows).toHaveLength(5);
-      expect(start.picks[0].kicker).toBe('A night');
+      expect(start.picks[0]).toMatchObject({
+        kicker: 'A night',
+        why: expect.stringMatching(/in all$/),
+      });
       expect(kind.switchLabel).toBe('Kind of crime');
       expect(kind.tabs[0].name).toBe('Detectives');
       expectNoRepeats(body.sections);
+      expectNeverRepeat(body.sections);
       expect(body.end).toEqual({
         line: 'Try another genre next.',
-        title: 'That’s the best of crime',
+        title: both('That’s the best of crime'),
       });
       await expectContract('discover-landing', 'genre', body);
     });

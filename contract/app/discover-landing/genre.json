@@ -1,7 +1,20 @@
 {
+  "dotMap": null,
   "end": {
     "line": "Try another genre next.",
-    "title": "That’s the best of crime"
+    "title": {
+      "phone": "That’s the best of crime",
+      "wide": "That’s the best of crime"
+    }
+  },
+  "glow": {
+    "fade": 60,
+    "height": 90,
+    "strength": 0.16,
+    "width": 70,
+    "x": 15,
+    "y": 0,
+    "colour": "#a74aba"
   },
   "ground": "#1f1122",
   "hero": {
@@ -51,6 +64,7 @@
     ],
     "chipsHeading": "",
     "crumb": "Genres",
+    "crumbHub": "",
     "crumbTarget": null,
     "facts": [
       {
@@ -70,28 +84,44 @@
         "value": "1,040"
       }
     ],
-    "line": "Detectives, gangsters, heists and the people who chase them.",
+    "line": {
+      "phone": "Detectives, gangsters, heists and the people who chase them.",
+      "wide": "Detectives, gangsters, heists and the people who chase them."
+    },
     "logo": null,
     "meta": [
       {
         "icon": "season",
-        "text": "10,927 series"
+        "text": {
+          "phone": "10,927 series",
+          "wide": "10,927 series"
+        }
       },
       {
         "icon": "tag",
-        "text": "With Drama, Mystery"
+        "text": {
+          "phone": "With Drama, Mystery",
+          "wide": "Often with Drama and Mystery"
+        }
       }
     ],
+    "nativeName": null,
+    "scripts": null,
     "spotlight": null,
+    "titleLang": "",
     "title": "Crime"
   },
   "kind": "genre",
   "sections": [
     {
+      "cards": [],
       "failed": false,
       "icon": "trending",
       "id": "trending",
       "kind": "row",
+      "landscape": [],
+      "neverRepeat": null,
+      "nextCursor": null,
       "picks": [],
       "ranked": [],
       "shows": [
@@ -99,58 +129,79 @@
           "id": 100027,
           "poster": "https://stub.test/img/poster/Money%20Heist.svg",
           "title": "Money Heist",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 1396,
           "poster": "https://stub.test/img/poster/Breaking%20Bad.svg",
           "title": "Breaking Bad",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100004,
           "poster": "https://stub.test/img/poster/Peaky%20Blinders.svg",
           "title": "Peaky Blinders",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100029,
           "poster": "https://stub.test/img/poster/Sherlock.svg",
           "title": "Sherlock",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100023,
           "poster": "https://stub.test/img/poster/Dark.svg",
           "title": "Dark",
-          "year": ""
+          "year": "",
+          "runtime": ""
         }
       ],
       "subtitle": "This week on TMDB",
       "switchLabel": "",
       "tabs": [],
-      "title": "Trending in Crime"
+      "title": {
+        "phone": "Trending in Crime",
+        "wide": "Trending in Crime"
+      }
     },
     {
+      "cards": [],
       "failed": false,
       "icon": null,
       "id": "start",
       "kind": "start",
+      "landscape": [],
+      "neverRepeat": null,
+      "nextCursor": null,
       "picks": [
         {
           "kicker": "A night",
           "meta": [
             {
               "icon": "calendar",
-              "text": "2025"
+              "text": {
+                "phone": "2025",
+                "wide": "2025"
+              }
             },
             {
               "icon": "season",
-              "text": "4 episodes"
+              "text": {
+                "phone": "",
+                "wide": "4 episodes"
+              }
             },
             {
               "icon": "clock",
-              "text": "4h"
+              "text": {
+                "phone": "4h",
+                "wide": "4h"
+              }
             }
           ],
           "show": {
@@ -158,22 +209,32 @@
             "poster": "https://stub.test/img/poster/Adolescence.svg",
             "title": "Adolescence",
             "year": "2025"
-          }
+          },
+          "why": "4 episodes, 4h 0m in all"
         },
         {
           "kicker": "A weekend",
           "meta": [
             {
               "icon": "calendar",
-              "text": "2014"
+              "text": {
+                "phone": "2014",
+                "wide": "2014"
+              }
             },
             {
               "icon": "season",
-              "text": "10 episodes"
+              "text": {
+                "phone": "",
+                "wide": "10 episodes"
+              }
             },
             {
               "icon": "clock",
-              "text": "8h 50m"
+              "text": {
+                "phone": "8h 50m",
+                "wide": "8h 50m"
+              }
             }
           ],
           "show": {
@@ -181,22 +242,32 @@
             "poster": "https://stub.test/img/poster/Fargo.svg",
             "title": "Fargo",
             "year": "2014"
-          }
+          },
+          "why": "10 episodes, 8h 50m in all"
         },
         {
           "kicker": "The long haul",
           "meta": [
             {
               "icon": "calendar",
-              "text": "2015"
+              "text": {
+                "phone": "2015",
+                "wide": "2015"
+              }
             },
             {
               "icon": "season",
-              "text": "63 episodes"
+              "text": {
+                "phone": "",
+                "wide": "63 episodes"
+              }
             },
             {
               "icon": "clock",
-              "text": "48h 18m"
+              "text": {
+                "phone": "48h 18m",
+                "wide": "48h 18m"
+              }
             }
           ],
           "show": {
@@ -204,7 +275,8 @@
             "poster": "https://stub.test/img/poster/Better%20Call%20Saul.svg",
             "title": "Better Call Saul",
             "year": "2015"
-          }
+          },
+          "why": "63 episodes, 48h 18m in all"
         }
       ],
       "ranked": [],
@@ -212,13 +284,20 @@
       "subtitle": "",
       "switchLabel": "",
       "tabs": [],
-      "title": "Where to start"
+      "title": {
+        "phone": "Where to start",
+        "wide": "Where to start"
+      }
     },
     {
+      "cards": [],
       "failed": false,
       "icon": null,
       "id": "kind",
       "kind": "switch",
+      "landscape": [],
+      "neverRepeat": null,
+      "nextCursor": null,
       "picks": [],
       "ranked": [],
       "shows": [],
@@ -233,61 +312,71 @@
               "id": 100058,
               "poster": "https://stub.test/img/poster/True%20Detective.svg",
               "title": "True Detective",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100064,
               "poster": "https://stub.test/img/poster/Brooklyn%20Nine-Nine.svg",
               "title": "Brooklyn Nine-Nine",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100059,
               "poster": "https://stub.test/img/poster/Luther.svg",
               "title": "Luther",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100005,
               "poster": "https://stub.test/img/poster/Monster.svg",
               "title": "Monster",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100010,
               "poster": "https://stub.test/img/poster/Dept.%20Q.svg",
               "title": "Dept. Q",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100007,
               "poster": "https://stub.test/img/poster/Line%20of%20Duty.svg",
               "title": "Line of Duty",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100068,
               "poster": "https://stub.test/img/poster/Endeavour.svg",
               "title": "Endeavour",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100061,
               "poster": "https://stub.test/img/poster/Prime%20Suspect.svg",
               "title": "Prime Suspect",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100063,
               "poster": "https://stub.test/img/poster/Shetland.svg",
               "title": "Shetland",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100062,
               "poster": "https://stub.test/img/poster/Cracker.svg",
               "title": "Cracker",
-              "year": ""
+              "year": "",
+              "runtime": ""
             }
           ]
         },
@@ -299,37 +388,43 @@
               "id": 100100,
               "poster": "https://stub.test/img/poster/Death%20Note.svg",
               "title": "Death Note",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100058,
               "poster": "https://stub.test/img/poster/True%20Detective.svg",
               "title": "True Detective",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100059,
               "poster": "https://stub.test/img/poster/Luther.svg",
               "title": "Luther",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100060,
               "poster": "https://stub.test/img/poster/The%20Fall.svg",
               "title": "The Fall",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100013,
               "poster": "https://stub.test/img/poster/Dexter%3A%20Resurrection.svg",
               "title": "Dexter: Resurrection",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100062,
               "poster": "https://stub.test/img/poster/Cracker.svg",
               "title": "Cracker",
-              "year": ""
+              "year": "",
+              "runtime": ""
             }
           ]
         },
@@ -341,31 +436,36 @@
               "id": 100039,
               "poster": "https://stub.test/img/poster/Narcos.svg",
               "title": "Narcos",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100002,
               "poster": "https://stub.test/img/poster/The%20Sopranos.svg",
               "title": "The Sopranos",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100012,
               "poster": "https://stub.test/img/poster/MobLand.svg",
               "title": "MobLand",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100018,
               "poster": "https://stub.test/img/poster/A%20Thousand%20Blows.svg",
               "title": "A Thousand Blows",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100015,
               "poster": "https://stub.test/img/poster/Mocro%20Maffia.svg",
               "title": "Mocro Maffia",
-              "year": ""
+              "year": "",
+              "runtime": ""
             }
           ]
         },
@@ -377,120 +477,145 @@
               "id": 100100,
               "poster": "https://stub.test/img/poster/Death%20Note.svg",
               "title": "Death Note",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100064,
               "poster": "https://stub.test/img/poster/Brooklyn%20Nine-Nine.svg",
               "title": "Brooklyn Nine-Nine",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100083,
               "poster": "https://stub.test/img/poster/Reacher.svg",
               "title": "Reacher",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100002,
               "poster": "https://stub.test/img/poster/The%20Sopranos.svg",
               "title": "The Sopranos",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100006,
               "poster": "https://stub.test/img/poster/The%20Rookie.svg",
               "title": "The Rookie",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100019,
               "poster": "https://stub.test/img/poster/The%20Penguin.svg",
               "title": "The Penguin",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100030,
               "poster": "https://stub.test/img/poster/Mare%20of%20Easttown.svg",
               "title": "Mare of Easttown",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100014,
               "poster": "https://stub.test/img/poster/Barry.svg",
               "title": "Barry",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100060,
               "poster": "https://stub.test/img/poster/The%20Fall.svg",
               "title": "The Fall",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100085,
               "poster": "https://stub.test/img/poster/Bosch.svg",
               "title": "Bosch",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100028,
               "poster": "https://stub.test/img/poster/The%20Bridge.svg",
               "title": "The Bridge",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100032,
               "poster": "https://stub.test/img/poster/Deadwood.svg",
               "title": "Deadwood",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100007,
               "poster": "https://stub.test/img/poster/Line%20of%20Duty.svg",
               "title": "Line of Duty",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100013,
               "poster": "https://stub.test/img/poster/Dexter%3A%20Resurrection.svg",
               "title": "Dexter: Resurrection",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100011,
               "poster": "https://stub.test/img/poster/Task.svg",
               "title": "Task",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100025,
               "poster": "https://stub.test/img/poster/Top%20Boy%20(2019).svg",
               "title": "Top Boy (2019)",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100080,
               "poster": "https://stub.test/img/poster/The%20Killing.svg",
               "title": "The Killing",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100061,
               "poster": "https://stub.test/img/poster/Prime%20Suspect.svg",
               "title": "Prime Suspect",
-              "year": ""
+              "year": "",
+              "runtime": ""
             }
           ]
         }
       ],
-      "title": "Crime by kind"
+      "title": {
+        "phone": "Crime by kind",
+        "wide": "Crime by kind"
+      }
     },
     {
+      "cards": [],
       "failed": false,
       "icon": "star",
       "id": "best",
       "kind": "ranked",
+      "landscape": [],
+      "neverRepeat": null,
+      "nextCursor": null,
       "picks": [],
       "ranked": [
         {
@@ -652,8 +777,12 @@
       "subtitle": "Highest rated on TMDB, 1,000+ votes",
       "switchLabel": "",
       "tabs": [],
-      "title": "The 22 best crime series"
+      "title": {
+        "phone": "The 22 best crime series",
+        "wide": "The 22 best crime series"
+      }
     }
   ],
-  "slug": "crime"
+  "slug": "crime",
+  "wash": null
 }

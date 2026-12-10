@@ -6,7 +6,7 @@ import { getLandingFacts } from '@/lib/discover/data/facts';
 import { getNetworkDetails } from '@/lib/discover/data/network';
 import { formatShows } from '@/lib/discover/format';
 import { bestOf } from '@/lib/discover/network/bestOf';
-import { networkLook } from '@/lib/discover/network/look';
+import { networkLook, networkWash } from '@/lib/discover/network/look';
 import { networkTitles } from '@/lib/discover/network/networkCopy';
 import { originalsLine } from '@/lib/discover/network/originals';
 import { networkRowLoaders } from '@/lib/discover/network/rows';
@@ -18,10 +18,13 @@ import { AppNotFound } from '../../appRoute';
 import {
   failedSection,
   landingHero,
+  landingMeta,
   landingSpotlight,
   metaItems,
+  perWidth,
   rowSection,
   switchSection,
+  wideOnly,
 } from '../landingParts';
 import { networkWordmark, settled } from '../parts';
 import type { LandingParts } from './types';
@@ -48,6 +51,7 @@ async function networkSpotlight(networkId: number) {
       ['tag', spot.genre],
     ),
     reason: spot.reason,
+    seasons: spot.seasons,
     title: spot.title,
   });
 }
@@ -115,25 +119,40 @@ export async function networkLanding(slug: string): Promise<LandingParts> {
   ]);
   const found = isUnavailable(details) ? null : details;
   const count = isUnavailable(facts) || !facts ? null : facts.count;
+  const look = networkLook(network.slug);
+  const wordmark = networkWordmark(found);
+  const wash = networkWash(network.slug);
   return {
     // each of the hero's reads fails on its own: its item left out
     degraded: tile.degraded || [details, facts, firstShow].some(isUnavailable),
-    end: networkTitles(network.name).end,
-    ground: networkLook(network.slug).ground,
+    end: perWidth(networkTitles(network.name).end),
+    ground: look.ground,
     hero: landingHero('network', {
-      line: network.phoneDescription ?? network.description,
-      logo: networkWordmark(found),
-      meta: metaItems(
+      line: perWidth(
+        network.description,
+        network.phoneDescription ?? network.description,
+      ),
+      logo: wordmark && { ...wordmark, keepColours: look.keepLogo },
+      meta: landingMeta(
         ['globe', found?.country],
         ['season', count === null ? null : formatShows(count)],
         [
           'calendar',
-          isUnavailable(firstShow) ? null : sinceLine(network, firstShow),
+          wideOnly(
+            isUnavailable(firstShow) ? null : sinceLine(network, firstShow),
+          ),
         ],
       ),
       spotlight: tile.spotlight,
       title: network.name,
     }),
     sections,
+    wash: {
+      colour: wash.colour,
+      fade: wash.fade,
+      phone: wash.phone,
+      strength: wash.strength,
+      wide: wash.desktop,
+    },
   };
 }

@@ -1,40 +1,431 @@
 {
+  "dotMap": null,
   "end": {
     "line": "Try another decade next.",
-    "title": "That’s the 2010s"
+    "title": {
+      "phone": "That’s the 2010s",
+      "wide": "That’s the 2010s"
+    }
   },
+  "glow": null,
   "ground": "#221122",
   "hero": {
     "chips": [],
     "chipsHeading": "",
     "crumb": "Decades",
+    "crumbHub": "",
     "crumbTarget": {
       "kind": "decade",
       "slug": null
     },
     "facts": [],
-    "line": "",
+    "line": {
+      "phone": "",
+      "wide": ""
+    },
     "logo": null,
     "meta": [
       {
         "icon": "calendar",
-        "text": "2010 to 2019"
+        "text": {
+          "phone": "2010 to 2019",
+          "wide": "2010 to 2019"
+        }
       },
       {
         "icon": "season",
-        "text": "20,000+ series"
+        "text": {
+          "phone": "",
+          "wide": "20,000+ series"
+        }
+      },
+      {
+        "icon": "user",
+        "text": {
+          "phone": "By votes",
+          "wide": "Sized by how many people rated them"
+        }
       }
     ],
+    "nativeName": null,
+    "scripts": null,
     "spotlight": null,
+    "titleLang": "",
     "title": "2010s"
   },
   "kind": "decade",
   "sections": [
     {
+      "cards": [],
+      "failed": false,
+      "icon": null,
+      "id": "landscape",
+      "kind": "landscape",
+      "landscape": [
+        {
+          "backdrop": "https://stub.test/img/backdrop/Game%20of%20Thrones.svg",
+          "bar": 100,
+          "cell": {
+            "height": 55.893,
+            "left": 0,
+            "top": 0,
+            "votesLine": true,
+            "width": 35.033
+          },
+          "id": 100033,
+          "kicker": "Most rated of the decade",
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": "2011"
+            },
+            {
+              "icon": "variantTv",
+              "text": "HBO"
+            },
+            {
+              "icon": "season",
+              "text": "8 seasons"
+            }
+          ],
+          "reason": "The most-rated series of the decade on TMDB: eight seasons, finished in 2019.",
+          "seasons": "8 seasons",
+          "title": "Game of Thrones",
+          "votes": "24,000"
+        },
+        {
+          "backdrop": "https://stub.test/img/backdrop/Money%20Heist.svg",
+          "bar": 79,
+          "cell": {
+            "height": 44.107,
+            "left": 0,
+            "top": 55.893,
+            "votesLine": true,
+            "width": 35.033
+          },
+          "id": 100027,
+          "kicker": "Number 2 by attention",
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": "2017"
+            },
+            {
+              "icon": "variantTv",
+              "text": "Antena 3"
+            },
+            {
+              "icon": "season",
+              "text": "3 seasons"
+            }
+          ],
+          "reason": "The second most-rated series of the decade on TMDB: three seasons, finished in 2020.",
+          "seasons": "3 seasons",
+          "title": "Money Heist",
+          "votes": "19,000"
+        },
+        {
+          "backdrop": "https://stub.test/img/backdrop/Stranger%20Things.svg",
+          "bar": 75,
+          "cell": {
+            "height": 62.143,
+            "left": 35.033,
+            "top": 0,
+            "votesLine": true,
+            "width": 23.684
+          },
+          "id": 100037,
+          "kicker": "Number 3 by attention",
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": "2016"
+            },
+            {
+              "icon": "variantTv",
+              "text": "Netflix"
+            },
+            {
+              "icon": "season",
+              "text": "5 seasons"
+            }
+          ],
+          "reason": "The third most-rated series of the decade on TMDB: five seasons, finished in 2021.",
+          "seasons": "5 seasons",
+          "title": "Stranger Things",
+          "votes": "18,000"
+        },
+        {
+          "backdrop": "https://stub.test/img/backdrop/The%20Boys.svg",
+          "bar": 46,
+          "cell": {
+            "height": 37.857,
+            "left": 35.033,
+            "top": 62.143,
+            "votesLine": true,
+            "width": 23.684
+          },
+          "id": 100038,
+          "kicker": "Number 4 by attention",
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": "2019"
+            },
+            {
+              "icon": "variantTv",
+              "text": "Prime Video"
+            },
+            {
+              "icon": "season",
+              "text": "5 seasons"
+            }
+          ],
+          "reason": "The fourth most-rated series of the decade on TMDB: five seasons, finished in 2024.",
+          "seasons": "5 seasons",
+          "title": "The Boys",
+          "votes": "11,000"
+        },
+        {
+          "backdrop": "https://stub.test/img/backdrop/Peaky%20Blinders.svg",
+          "bar": 42,
+          "cell": {
+            "height": 38.393,
+            "left": 58.717,
+            "top": 0,
+            "votesLine": true,
+            "width": 21.382
+          },
+          "id": 100004,
+          "kicker": "Number 5 by attention",
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": "2013"
+            },
+            {
+              "icon": "variantTv",
+              "text": "BBC Two"
+            },
+            {
+              "icon": "season",
+              "text": "6 seasons"
+            }
+          ],
+          "reason": "The fifth most-rated series of the decade on TMDB: six seasons, finished in 2019.",
+          "seasons": "6 seasons",
+          "title": "Peaky Blinders",
+          "votes": "10,100"
+        },
+        {
+          "backdrop": "https://stub.test/img/backdrop/Sherlock.svg",
+          "bar": 39,
+          "cell": {
+            "height": 38.393,
+            "left": 80.099,
+            "top": 0,
+            "votesLine": true,
+            "width": 19.901
+          },
+          "id": 100029,
+          "kicker": "Number 6 by attention",
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": "2010"
+            },
+            {
+              "icon": "variantTv",
+              "text": "BBC One"
+            },
+            {
+              "icon": "season",
+              "text": "4 seasons"
+            }
+          ],
+          "reason": "The sixth most-rated series of the decade on TMDB: four seasons, finished in 2014.",
+          "seasons": "4 seasons",
+          "title": "Sherlock",
+          "votes": "9,400"
+        },
+        {
+          "backdrop": "https://stub.test/img/backdrop/Attack%20on%20Titan.svg",
+          "bar": 30,
+          "cell": {
+            "height": 31.25,
+            "left": 58.717,
+            "top": 38.393,
+            "votesLine": true,
+            "width": 18.75
+          },
+          "id": 100096,
+          "kicker": "Number 7 by attention",
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": "2013"
+            },
+            {
+              "icon": "variantTv",
+              "text": "MBS"
+            },
+            {
+              "icon": "season",
+              "text": "4 seasons"
+            }
+          ],
+          "reason": "The seventh most-rated series of the decade on TMDB: four seasons, finished in 2017.",
+          "seasons": "4 seasons",
+          "title": "Attack on Titan",
+          "votes": "7,200"
+        },
+        {
+          "backdrop": "https://stub.test/img/backdrop/Dark.svg",
+          "bar": 29,
+          "cell": {
+            "height": 30.357,
+            "left": 58.717,
+            "top": 69.643,
+            "votesLine": true,
+            "width": 18.75
+          },
+          "id": 100023,
+          "kicker": "Number 8 by attention",
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": "2017"
+            },
+            {
+              "icon": "variantTv",
+              "text": "Netflix"
+            },
+            {
+              "icon": "season",
+              "text": "3 seasons"
+            }
+          ],
+          "reason": "The eighth most-rated series of the decade on TMDB: three seasons, finished in 2020.",
+          "seasons": "3 seasons",
+          "title": "Dark",
+          "votes": "7,000"
+        },
+        {
+          "backdrop": "https://stub.test/img/backdrop/Chernobyl.svg",
+          "bar": 25,
+          "cell": {
+            "height": 42.143,
+            "left": 77.467,
+            "top": 38.393,
+            "votesLine": false,
+            "width": 11.842
+          },
+          "id": 100031,
+          "kicker": "Number 9 by attention",
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": "2019"
+            },
+            {
+              "icon": "variantTv",
+              "text": "HBO"
+            },
+            {
+              "icon": "season",
+              "text": "5 episodes"
+            }
+          ],
+          "reason": "The ninth most-rated series of the decade on TMDB: five episodes, finished in 2020.",
+          "seasons": "5 episodes",
+          "title": "Chernobyl",
+          "votes": "6,100"
+        },
+        {
+          "backdrop": "https://stub.test/img/backdrop/Better%20Call%20Saul.svg",
+          "bar": 23,
+          "cell": {
+            "height": 42.143,
+            "left": 89.309,
+            "top": 38.393,
+            "votesLine": false,
+            "width": 10.691
+          },
+          "id": 100001,
+          "kicker": "Number 10 by attention",
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": "2015"
+            },
+            {
+              "icon": "variantTv",
+              "text": "AMC"
+            },
+            {
+              "icon": "season",
+              "text": "6 seasons"
+            }
+          ],
+          "reason": "The tenth most-rated series of the decade on TMDB: six seasons, finished in 2021.",
+          "seasons": "6 seasons",
+          "title": "Better Call Saul",
+          "votes": "5,500"
+        },
+        {
+          "backdrop": "https://stub.test/img/backdrop/Black%20Mirror.svg",
+          "bar": 23,
+          "cell": {
+            "height": 19.464,
+            "left": 77.467,
+            "top": 80.536,
+            "votesLine": false,
+            "width": 22.533
+          },
+          "id": 100045,
+          "kicker": "Number 11 by attention",
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": "2011"
+            },
+            {
+              "icon": "variantTv",
+              "text": "Channel 4"
+            },
+            {
+              "icon": "season",
+              "text": "7 seasons"
+            }
+          ],
+          "reason": "The eleventh most-rated series of the decade on TMDB: seven seasons, finished in 2018.",
+          "seasons": "7 seasons",
+          "title": "Black Mirror",
+          "votes": "5,400"
+        }
+      ],
+      "neverRepeat": null,
+      "nextCursor": null,
+      "picks": [],
+      "ranked": [],
+      "shows": [],
+      "subtitle": "",
+      "switchLabel": "",
+      "tabs": [],
+      "title": {
+        "phone": "The decade by attention",
+        "wide": "The decade by attention"
+      }
+    },
+    {
+      "cards": [],
       "failed": false,
       "icon": "eye",
       "id": "missed",
       "kind": "row",
+      "landscape": [],
+      "neverRepeat": null,
+      "nextCursor": null,
       "picks": [],
       "ranked": [],
       "shows": [
@@ -42,128 +433,152 @@
           "id": 100071,
           "poster": "https://stub.test/img/poster/Reply%201988.svg",
           "title": "Reply 1988",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100072,
           "poster": "https://stub.test/img/poster/Guardian%3A%20The%20Lonely%20and%20Great%20God.svg",
           "title": "Guardian: The Lonely and Great God",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100076,
           "poster": "https://stub.test/img/poster/SKY%20Castle.svg",
           "title": "SKY Castle",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100079,
           "poster": "https://stub.test/img/poster/Borgen.svg",
           "title": "Borgen",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100007,
           "poster": "https://stub.test/img/poster/Line%20of%20Duty.svg",
           "title": "Line of Duty",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100085,
           "poster": "https://stub.test/img/poster/Bosch.svg",
           "title": "Bosch",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100028,
           "poster": "https://stub.test/img/poster/The%20Bridge.svg",
           "title": "The Bridge",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100025,
           "poster": "https://stub.test/img/poster/Top%20Boy%20(2019).svg",
           "title": "Top Boy (2019)",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100068,
           "poster": "https://stub.test/img/poster/Endeavour.svg",
           "title": "Endeavour",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100103,
           "poster": "https://stub.test/img/poster/Midnight%20Diner%3A%20Tokyo%20Stories.svg",
           "title": "Midnight Diner: Tokyo Stories",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100052,
           "poster": "https://stub.test/img/poster/For%20All%20Mankind.svg",
           "title": "For All Mankind",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100108,
           "poster": "https://stub.test/img/poster/The%20Deuce.svg",
           "title": "The Deuce",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100024,
           "poster": "https://stub.test/img/poster/Top%20Boy.svg",
           "title": "Top Boy",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100104,
           "poster": "https://stub.test/img/poster/Hanzawa%20Naoki.svg",
           "title": "Hanzawa Naoki",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100060,
           "poster": "https://stub.test/img/poster/The%20Fall.svg",
           "title": "The Fall",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100088,
           "poster": "https://stub.test/img/poster/The%20Morning%20Show.svg",
           "title": "The Morning Show",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100086,
           "poster": "https://stub.test/img/poster/Sneaky%20Pete.svg",
           "title": "Sneaky Pete",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100015,
           "poster": "https://stub.test/img/poster/Mocro%20Maffia.svg",
           "title": "Mocro Maffia",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100087,
           "poster": "https://stub.test/img/poster/Billions.svg",
           "title": "Billions",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100057,
           "poster": "https://stub.test/img/poster/Louie.svg",
           "title": "Louie",
-          "year": ""
+          "year": "",
+          "runtime": ""
         }
       ],
       "subtitle": "Rated as well, seen by a fraction",
       "switchLabel": "",
       "tabs": [],
-      "title": "Missed by most"
+      "title": {
+        "phone": "Missed by most",
+        "wide": "Missed by most"
+      }
     }
   ],
-  "slug": "2010s"
+  "slug": "2010s",
+  "wash": null
 }

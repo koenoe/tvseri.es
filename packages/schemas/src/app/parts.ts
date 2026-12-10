@@ -35,6 +35,7 @@ export const AppIconSchema = v.picklist([
   'variantBurst',
   'variantFilmStrip',
   'variantHourglass',
+  'variantT',
   'variantTv',
 ]);
 

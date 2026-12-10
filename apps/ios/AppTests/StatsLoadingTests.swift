@@ -275,6 +275,7 @@ extension WindowSuites {
                 .profilePresenter(ProfilePresenter(session: session))
                 .environment(model)
             SnapshotFrames.frames = [:]
+            AccessibilityTree.enable()
             let window = try SnapshotWindow.show(page, in: SnapshotWindow.tall)
             defer { window.isHidden = true }
 

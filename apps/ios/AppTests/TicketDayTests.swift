@@ -16,7 +16,11 @@ extension WindowSuites {
             let item = try #require(me.thisWeek.first)
             var utc = Calendar(identifier: .gregorian)
             utc.timeZone = .gmt
-            let airDay = try #require(ISO8601DateFormatter.airDay.date(from: item.airDate))
+            // "2026-11-13" at 00:00 UTC.
+            let airDayFormat = ISO8601DateFormatter()
+            airDayFormat.formatOptions = [.withFullDate]
+            airDayFormat.timeZone = .gmt
+            let airDay = try #require(airDayFormat.date(from: item.airDate))
             let dayBefore = try #require(utc.date(byAdding: .hour, value: -12, to: airDay))
             let onTheDay = try #require(utc.date(byAdding: .hour, value: 12, to: airDay))
 
@@ -31,6 +35,7 @@ extension WindowSuites {
                 .padding(Spacing.page)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .background(Color(.ground))
+            AccessibilityTree.enable()
             let window = try SnapshotWindow.show(view, in: SnapshotWindow.closed)
             defer { window.isHidden = true }
             await SnapshotWindow.frames(10)
@@ -38,14 +43,4 @@ extension WindowSuites {
             return ticket.accessibilityLabel ?? ""
         }
     }
-}
-
-private extension ISO8601DateFormatter {
-    /// "2026-12-11" at 00:00 UTC.
-    static let airDay: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withFullDate]
-        formatter.timeZone = .gmt
-        return formatter
-    }()
 }

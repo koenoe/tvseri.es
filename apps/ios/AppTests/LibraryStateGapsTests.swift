@@ -96,6 +96,31 @@ extension WindowSuites {
             }
         }
 
+        /// The member's 404 is the app's one not-found page
+        /// (`PageFailureView`, as a series', a person's, a landing's), its
+        /// Go back to where the member's Library opened from.
+        @Test func aMemberWhoIsNotTheresGoBackReturnsWhereItOpened() async throws {
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            var wentBack = 0
+            let session = ProfileSession(username: DemoOutages.ghost)
+            let view = MemberLibrary(
+                navigation: LibraryNavigation(selection: .overview),
+                presenter: ProfilePresenter(session: session),
+                onBack: { wentBack += 1 }
+            )
+            .environment(model)
+            AccessibilityTree.enable()
+            let window = try SnapshotWindow.show(view, in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+
+            #expect(await Self.settle { AccessibilityTree.element(labelled: "Go back", in: window) != nil })
+            #expect(AccessibilityTree.element(labelled: "Try again", in: window) == nil, "a 404 offers no Try again")
+            AccessibilityTree.element(labelled: "Go back", in: window)?.accessibilityActivate()
+            await SnapshotWindow.frames(3)
+            #expect(wentBack == 1)
+        }
+
         /// Signed out a member's Library is their year alone: its 404 is
         /// the member gone too.
         @Test func signedOutAMemberWhoIsNotThereIsTheNotFoundPage() async throws {

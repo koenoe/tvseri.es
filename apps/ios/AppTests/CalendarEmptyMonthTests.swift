@@ -35,6 +35,7 @@ extension WindowSuites {
             .padding(Spacing.page)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background(Color(.ground))
+            AccessibilityTree.enable()
             return try SnapshotWindow.show(card, in: SnapshotWindow.closed)
         }
 

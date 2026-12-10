@@ -17,12 +17,9 @@ final class EditProfileTests: XCTestCase {
         XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 30))
         app.buttons["Library"].tap()
 
-        // Closed, Overview pushed from the root list draws the full identity.
-        let overview = app.buttons["Overview"].firstMatch
-        XCTAssertTrue(overview.waitForExistence(timeout: 10))
-        overview.tap()
-
-        let edit = app.buttons["Edit profile"].firstMatch
+        // Edit profile is a toolbar item only (owner, 10 Dec): closed, on the
+        // Library menu's bar (`LibraryProfileActions`), not on a page's.
+        let edit = app.navigationBars.buttons["Edit profile"].firstMatch
         XCTAssertTrue(edit.waitForExistence(timeout: 10))
         edit.tap()
 

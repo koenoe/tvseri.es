@@ -84,6 +84,7 @@ extension WindowSuites {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .background(Color(.ground))
 
+                AccessibilityTree.enable()
                 let window = try SnapshotWindow.show(view, in: SnapshotWindow.closed)
                 defer { window.isHidden = true }
                 await SnapshotWindow.frames(10)
@@ -91,7 +92,7 @@ extension WindowSuites {
                 #expect(AccessibilityTree.element(labelled: "Loading…", in: window) == nil)
 
                 #expect(tryAgain.accessibilityActivate(), "\(look): Try again didn't press")
-                #expect(await SnapshotWindow.frames(until: { AccessibilityTree.element(labelled: "Loading…", in: window) != nil }, limit: 60), "\(look): never said Loading…")
+                #expect(await SnapshotWindow.frames(until: { AccessibilityTree.element(labelled: "Loading…", in: window) != nil }, limit: 60), "\(look): never said Loading…: \(AccessibilityTree.first(in: window) { _ in true }?.accessibilityLabel ?? "nothing")")
                 #expect(AccessibilityTree.element(labelled: "Try again", in: window) == nil, "\(look): Try again still offered while busy")
                 // A second press while busy starts nothing.
                 AccessibilityTree.element(labelled: "Loading…", in: window)?.accessibilityActivate()

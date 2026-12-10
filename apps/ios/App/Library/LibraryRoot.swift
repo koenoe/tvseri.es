@@ -37,8 +37,10 @@ struct LibraryRoot: View {
             }
         }
         .ignoresSafeArea(.keyboard)
-        // History asked for from Home's sync note: its source's diary.
-        .task(id: navigation.historyRequest) {
+        // History asked for from Home's sync note: its source's diary. Keyed
+        // on the owner's session too: one still unnamed reads nothing, so
+        // the request waits for the named one.
+        .task(id: HistoryTask(request: navigation.historyRequest, owner: model.ownerProfile.username)) {
             guard let request = navigation.historyRequest else { return }
             await model.ownerProfile.showHistory(from: request.source, model: model)
         }
@@ -67,4 +69,10 @@ final class OwnerPresenter {
         current = presenter
         return presenter
     }
+}
+
+/// What History's sync-note request runs for: the request, on this owner.
+private struct HistoryTask: Equatable {
+    let request: LibraryNavigation.HistoryRequest?
+    let owner: String
 }

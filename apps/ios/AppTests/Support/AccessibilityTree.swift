@@ -1,3 +1,4 @@
+import Foundation
 import UIKit
 
 /// What VoiceOver would find in a window: for a test that reads or presses
@@ -26,4 +27,19 @@ enum AccessibilityTree {
         }
         return nil
     }
+
+    /// SwiftUI builds its accessibility elements only while an assistive
+    /// technology runs: a test that reads the tree switches it on before it
+    /// shows its view.
+    static func enable() { enableOnce }
+
+    /// Automation on, as UI testing and VoiceOver switch it (the switch
+    /// AccessibilitySnapshot uses), once per test process.
+    private static let enableOnce: Void = {
+        guard let library = dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW),
+              let symbol = dlsym(library, "_AXSSetAutomationEnabled")
+        else { return }
+        typealias SetEnabled = @convention(c) (Int32) -> Void
+        unsafeBitCast(symbol, to: SetEnabled.self)(1)
+    }()
 }

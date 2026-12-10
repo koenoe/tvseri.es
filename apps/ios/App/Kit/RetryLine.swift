@@ -201,10 +201,13 @@ struct RetryLine: View {
                 .opacity(busy ? 0 : 1)
                 .accessibilityHidden(busy)
             HStack(spacing: gap) {
+                // The words say it (the web's button reads "Loading…"), not
+                // the spinner's own "In progress" before them.
                 ProgressView()
                     .controlSize(.mini)
                     .tint(.white)
                     .frame(width: iconSize, height: iconSize)
+                    .accessibilityHidden(true)
                 Text(.loading)
             }
             .lineLimit(1)

@@ -57,6 +57,7 @@ extension WindowSuites {
             let session = ProfileSession(username: "alex")
             let view = MemberLibrary(session: session, navigation: LibraryNavigation(selection: .overview))
                 .environment(model)
+            AccessibilityTree.enable()
             let window = try SnapshotWindow.show(view, in: SnapshotWindow.tall)
             defer { window.isHidden = true }
             #expect(await SnapshotWindow.frames(until: { AccessibilityTree.element(labelled: control.label, in: window) != nil }, limit: 300), "\(control): never drawn")

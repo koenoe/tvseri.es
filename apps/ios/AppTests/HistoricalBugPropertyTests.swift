@@ -27,9 +27,6 @@ struct HistoricalBugPropertyTests {
             let leadingPane: CGFloat? = kitWide ? 423 : nil
 
             for kbHeight in keyboardHeights {
-                let kbFrame = kbHeight > 0
-                    ? CGRect(x: 0, y: size.height - kbHeight, width: size.width, height: kbHeight)
-                    : .zero
                 for leadingBar in barInsets {
                     for trailingBar in barInsets {
                         for safeTop in safeTops {
@@ -37,7 +34,7 @@ struct HistoricalBugPropertyTests {
                                 let resolved = SearchOverlayLayout.resolve(
                                     container: CGRect(origin: .zero, size: size),
                                     safeArea: EdgeInsets(top: safeTop, leading: 0, bottom: safeBottom, trailing: 0),
-                                    keyboardEndFrame: kbFrame,
+                                    keyboardOverlap: kbHeight,
                                     pose: pose,
                                     kitWide: kitWide,
                                     leadingPane: leadingPane,
@@ -606,13 +603,13 @@ extension WindowSuites {
 
         @Test func searchOverlayPinsEightPointsAboveKeyboardAndCoversVerticalBarClosed() async throws {
             let pose = SnapshotWindow.closed
-            let (image, bounds) = try await renderSearchWindow(
+            let (image, bounds, keyboardTop) = try await renderSearchWindow(
                 pose: pose,
-                keyboardHeight: 305,
+                keyboard: true,
                 trailingBarInset: 84,
                 snapshotName: "search-closed-keyboard.png"
             )
-            let expectedBottom = pose.size.height - 305 - Spacing.s8
+            let expectedBottom = keyboardTop - Spacing.s8
             #expect(abs(bounds.maxY - expectedBottom) <= 2, "Search card bottom \(bounds.maxY) != \(expectedBottom)")
             #expect(bounds.minX <= 12, "Expected left edge near 8 pt in Closed keyboard pose, got \(bounds.minX)")
             #expect(bounds.maxX >= pose.size.width - 12, "Expected right edge near \(pose.size.width - 8) covering vertical bar, got \(bounds.maxX)")
@@ -621,9 +618,9 @@ extension WindowSuites {
 
         @Test func searchOverlayClearsVerticalBarAndPinsAboveBottomBezelWhenKeyboardDownClosed() async throws {
             let pose = SnapshotWindow.closed
-            let (_, bounds) = try await renderSearchWindow(
+            let (_, bounds, _) = try await renderSearchWindow(
                 pose: pose,
-                keyboardHeight: 0,
+                keyboard: false,
                 trailingBarInset: 84,
                 snapshotName: "search-closed-keyboard-down.png"
             )
@@ -634,46 +631,43 @@ extension WindowSuites {
             #expect(abs(bounds.maxX - expectedMaxX) <= 4, "Expected right edge near \(expectedMaxX) clearing vertical bar, got \(bounds.maxX)")
         }
 
-        @Test func searchOverlayPinsAboveKeyboardInRightPaneOpenWide() async throws {
+        /// Open wide with the keyboard down: the test window is wider than
+        /// the closed simulator's screen, so its keyboard isn't real there;
+        /// the keyboard-up geometry is `SearchOverlayLayout`'s grid.
+        @Test func searchOverlaySitsInRightPaneOpenWide() async throws {
             let pose = SnapshotWindow.wide
-            let (_, bounds) = try await renderSearchWindow(
+            let (_, bounds, _) = try await renderSearchWindow(
                 pose: pose,
-                keyboardHeight: 288,
+                keyboard: false,
                 trailingBarInset: 84,
-                snapshotName: "search-wide-keyboard.png"
+                snapshotName: "search-wide.png"
             )
-            let expectedBottom = pose.size.height - 288 - Spacing.s8
+            let expectedBottom = pose.size.height - Spacing.s8
             #expect(abs(bounds.maxY - expectedBottom) <= 2, "Wide search card bottom \(bounds.maxY) != \(expectedBottom)")
             #expect(bounds.minX >= 475, "Expected Open Wide card in right pane (>= 475), got \(bounds.minX)")
             #expect(bounds.maxX <= pose.size.width - 84, "Expected Open Wide card to clear trailing rail, got \(bounds.maxX)")
         }
 
-        /// The card's foot 8 pt above the keyboard in every pose with Recent
-        /// and with results above the field (9 Dec: the card floated ~140 pt
-        /// up with Recent). Keyboard heights: closed as the Duo simulator
-        /// logged it, held tall measured on the owner's Duo screenshot, wide
-        /// the harness's own. The keyboard here is a stand-in inset, so this
-        /// pins the poses' geometry; the real keyboard is `SearchNoJumpTests`'
-        /// and the `SearchKeyboardGapTests` UI test's.
-        @Test func searchCardWithRecentOrResultsPinsEightPointsAboveKeyboardInEveryPose() async throws {
-            let poses: [(SnapshotWindow.Pose, keyboard: CGFloat, bar: CGFloat)] = [
-                (SnapshotWindow.closed, 304, 84),
-                (SnapshotWindow.tall, 366, 0),
-                (SnapshotWindow.wide, 288, 84),
-            ]
-            for (pose, keyboard, bar) in poses {
-                for content in [SearchCardContent.recent, .results] {
-                    let (_, bounds) = try await renderSearchWindow(
-                        pose: pose,
-                        keyboardHeight: keyboard,
-                        trailingBarInset: bar,
-                        content: content,
-                        snapshotName: "search-\(content)-\(pose.name)-keyboard.png"
-                    )
-                    let expectedBottom = pose.size.height - keyboard - Spacing.s8
-                    #expect(bounds.height > 120, "\(content) \(pose.name): no body above the field (\(bounds.height) pt)")
-                    #expect(abs(bounds.maxY - expectedBottom) <= 2, "\(content) \(pose.name): card bottom \(bounds.maxY) != \(expectedBottom)")
-                }
+        /// The card's foot 8 pt above the simulator's real keyboard with
+        /// Recent and with results above the field (9 Dec: the card floated
+        /// ~140 pt up with Recent, as SwiftUI's keyboard avoidance moved it on
+        /// top of the overlay's own padding). Closed only: the simulator's
+        /// screen is the closed pose's, so held tall and open wide test
+        /// windows get no real keyboard; their geometry is
+        /// `SearchOverlayLayout`'s grid and the `SearchKeyboardGapTests` UI
+        /// test's.
+        @Test func searchCardWithRecentOrResultsPinsEightPointsAboveTheKeyboard() async throws {
+            for content in [SearchCardContent.recent, .results] {
+                let (_, bounds, keyboardTop) = try await renderSearchWindow(
+                    pose: SnapshotWindow.closed,
+                    keyboard: true,
+                    trailingBarInset: 84,
+                    content: content,
+                    snapshotName: "search-\(content)-closed-keyboard.png"
+                )
+                let expectedBottom = keyboardTop - Spacing.s8
+                #expect(bounds.height > 120, "\(content): no body above the field (\(bounds.height) pt)")
+                #expect(abs(bounds.maxY - expectedBottom) <= 2, "\(content): card bottom \(bounds.maxY) != \(expectedBottom)")
             }
         }
 
@@ -689,13 +683,16 @@ extension WindowSuites {
             }
         }
 
+        /// Search over a window of `pose`; with `keyboard`, its field focused
+        /// and the simulator's keyboard up, whose top (from the window's
+        /// keyboard layout guide) comes back with the card's bounds.
         private func renderSearchWindow(
             pose: SnapshotWindow.Pose,
-            keyboardHeight: CGFloat,
+            keyboard: Bool,
             trailingBarInset: CGFloat,
             content: SearchCardContent = .field,
             snapshotName: String
-        ) async throws -> (UIImage, CGRect) {
+        ) async throws -> (UIImage, CGRect, CGFloat) {
             let model = DemoServices.model(.signedOut)
             let search = SearchState(defaults: try #require(UserDefaults(suiteName: "search-window-\(UUID().uuidString)")))
             switch content {
@@ -707,7 +704,7 @@ extension WindowSuites {
                 search.query = "bear"
                 search.submitImmediately(model: model)
             }
-            search.open(focus: false)
+            search.open(focus: keyboard)
 
             let root = ZStack {
                 Color(.ground).ignoresSafeArea()
@@ -728,14 +725,30 @@ extension WindowSuites {
             }
             let controller = UIHostingController(rootView: root)
             controller.safeAreaRegions = [.container, .keyboard]
-            controller.additionalSafeAreaInsets = UIEdgeInsets(top: 50, left: 0, bottom: keyboardHeight, right: trailingBarInset)
+            controller.additionalSafeAreaInsets = UIEdgeInsets(top: 50, left: 0, bottom: 0, right: trailingBarInset)
             controller.view.backgroundColor = UIColor(named: "Ground")
 
             let window = UIWindow(windowScene: scene)
             window.frame = CGRect(origin: .zero, size: pose.size)
             window.rootViewController = controller
             window.makeKeyAndVisible()
-            defer { window.isHidden = true }
+            defer {
+                search.close()
+                window.endEditing(true)
+                window.isHidden = true
+            }
+
+            let guide = UIView()
+            guide.translatesAutoresizingMaskIntoConstraints = false
+            guide.isUserInteractionEnabled = false
+            controller.view.addSubview(guide)
+            controller.view.keyboardLayoutGuide.usesBottomSafeArea = false
+            NSLayoutConstraint.activate([
+                guide.leadingAnchor.constraint(equalTo: controller.view.leadingAnchor),
+                guide.widthAnchor.constraint(equalToConstant: 0),
+                guide.heightAnchor.constraint(equalToConstant: 0),
+                guide.topAnchor.constraint(equalTo: controller.view.keyboardLayoutGuide.topAnchor),
+            ])
 
             window.layoutIfNeeded()
             try await Task.sleep(for: .milliseconds(150))
@@ -743,29 +756,24 @@ extension WindowSuites {
                 await search.session.settle()
                 #expect(search.results != nil, "no results for bear")
             }
-
-            if keyboardHeight > 0 {
-                let keyboardRect = CGRect(
-                    x: 0,
-                    y: pose.size.height - keyboardHeight,
-                    width: pose.size.width,
-                    height: keyboardHeight
-                )
-                let screenRect = window.convert(keyboardRect, to: window.screen.coordinateSpace)
-                NotificationCenter.default.post(
-                    name: UIResponder.keyboardWillChangeFrameNotification,
-                    object: nil,
-                    userInfo: [
-                        UIResponder.keyboardFrameEndUserInfoKey: NSValue(cgRect: screenRect),
-                        UIResponder.keyboardAnimationDurationUserInfoKey: 0.0,
-                    ]
-                )
-                try await Task.sleep(for: .milliseconds(250))
+            if keyboard {
+                // A run's first keyboard can take a second or two to load.
+                for _ in 0..<40 {
+                    window.layoutIfNeeded()
+                    if guide.frame.minY < pose.size.height - 120 { break }
+                    try await Task.sleep(for: .milliseconds(100))
+                }
+                // The rise itself.
+                try await Task.sleep(for: .milliseconds(800))
             } else {
                 try await Task.sleep(for: .milliseconds(100))
             }
 
             window.layoutIfNeeded()
+            let keyboardTop = guide.convert(guide.bounds, to: window).minY
+            if keyboard {
+                #expect(keyboardTop < pose.size.height - 120, "\(snapshotName): the keyboard never rose")
+            }
             let image = SnapshotWindow.draw(window)
             if let snapDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"], let png = image.pngData() {
                 let dirURL = URL(fileURLWithPath: snapDir, isDirectory: true)
@@ -774,7 +782,7 @@ extension WindowSuites {
             }
 
             let bounds = try #require(SnapshotWindow.whiteCardBounds(in: image))
-            return (image, bounds)
+            return (image, bounds, keyboardTop)
         }
 
         // MARK: - 22bd084b1 + Component #2: Zero horizontal viewport overflow across Duo poses

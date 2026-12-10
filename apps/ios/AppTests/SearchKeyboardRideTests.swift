@@ -11,6 +11,9 @@ extension WindowSuites {
     /// in a UI test's recording: the keyboard rose ahead of the card, the
     /// field and × under it for a frame or two, then the card caught up and
     /// overshot a few points (DESIGN.md, Search; the owner's 120 Hz bar).
+    /// Closed only: the simulator's screen is the closed pose's, so a held
+    /// tall or open wide test window gets a keyboard drawn at the screen's
+    /// foot while UIKit reports it at the window's.
     @MainActor
     struct SearchKeyboardRideTests {
         enum Scenario: String, CaseIterable, Sendable {
@@ -22,9 +25,8 @@ extension WindowSuites {
 
         @Test(arguments: Scenario.allCases)
         func theFieldRidesTheKeyboardUp(_ scenario: Scenario) async throws {
-            for pose in [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide] {
-                try await measure(pose: pose, scenario: scenario, label: "\(pose.name)-\(scenario.rawValue)")
-            }
+            let pose = SnapshotWindow.closed
+            try await measure(pose: pose, scenario: scenario, label: "\(pose.name)-\(scenario.rawValue)")
         }
 
         private func measure(pose: SnapshotWindow.Pose, scenario: Scenario, label: String) async throws {
@@ -76,6 +78,11 @@ extension WindowSuites {
             let restKeyboard = try #require(last.keyboardTop)
             #expect(restKeyboard < pose.size.height - 120, "\(label): the keyboard never rose")
             let restGap = restKeyboard - restField.maxY
+            // At rest the card's foot is 8 pt above the keyboard, the field
+            // centred in its 64 pt bar: a harness whose keyboard isn't where
+            // the card thinks it is fails here, not by luck below.
+            let expectedGap = Spacing.s8 + (64 - restField.height) / 2
+            #expect(abs(restGap - expectedGap) <= 1, "\(label): at rest the field sits \(restGap) pt above the keyboard, not \(expectedGap)")
 
             // Every frame with the keyboard above the bezel's own clearance.
             let rising = drawn.filter { pose.size.height - ($0.keyboardTop ?? pose.size.height) > 60 }

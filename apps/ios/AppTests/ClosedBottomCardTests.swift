@@ -227,7 +227,7 @@ struct ClosedBottomCardTests {
         let wideWithKeyboard = SearchOverlayLayout.resolve(
             container: wideContainer,
             safeArea: EdgeInsets(top: 24, leading: 0, bottom: 20, trailing: 66),
-            keyboardEndFrame: wideKeyboard,
+            keyboardOverlap: KeyboardFrame.overlap(wideKeyboard, in: wideContainer),
             pose: .wide,
             kitWide: true,
             leadingPane: 423,
@@ -242,7 +242,7 @@ struct ClosedBottomCardTests {
         let wideWithoutKeyboard = SearchOverlayLayout.resolve(
             container: wideContainer,
             safeArea: EdgeInsets(top: 24, leading: 0, bottom: 20, trailing: 66),
-            keyboardEndFrame: .zero,
+            keyboardOverlap: 0,
             pose: .wide,
             kitWide: true,
             leadingPane: 423,
@@ -255,7 +255,7 @@ struct ClosedBottomCardTests {
         let rotatedWide = SearchOverlayLayout.resolve(
             container: wideContainer,
             safeArea: EdgeInsets(top: 24, leading: 66, bottom: 20, trailing: 0),
-            keyboardEndFrame: .zero,
+            keyboardOverlap: 0,
             pose: .wide,
             kitWide: true,
             leadingPane: 423,
@@ -270,7 +270,7 @@ struct ClosedBottomCardTests {
         let closedWithKeyboard = SearchOverlayLayout.resolve(
             container: closedContainer,
             safeArea: EdgeInsets(top: 50, leading: 0, bottom: 34, trailing: 84),
-            keyboardEndFrame: closedKeyboard,
+            keyboardOverlap: KeyboardFrame.overlap(closedKeyboard, in: closedContainer),
             pose: .closed,
             kitWide: false,
             leadingPane: nil,
@@ -285,7 +285,7 @@ struct ClosedBottomCardTests {
         let closedWithoutKeyboard = SearchOverlayLayout.resolve(
             container: closedContainer,
             safeArea: EdgeInsets(top: 50, leading: 0, bottom: 34, trailing: 84),
-            keyboardEndFrame: .zero,
+            keyboardOverlap: 0,
             pose: .closed,
             kitWide: false,
             leadingPane: nil,
@@ -300,7 +300,7 @@ struct ClosedBottomCardTests {
         let tallWithoutKeyboard = SearchOverlayLayout.resolve(
             container: tallContainer,
             safeArea: EdgeInsets(top: 24, leading: 0, bottom: 34, trailing: 0),
-            keyboardEndFrame: .zero,
+            keyboardOverlap: 0,
             pose: .tall,
             kitWide: false,
             leadingPane: nil,

@@ -358,7 +358,7 @@ struct SearchResultsBody: View {
 
     private func emptyLine(_ status: String) -> some View {
         HStack(alignment: .top, spacing: Spacing.s12 - Spacing.s2) {
-            GlyphIcon(systemName: "magnifyingglass", size: 15, textStyle: .subheadline)
+            GlyphIcon(glyph: .search16, size: 15, textStyle: .subheadline)
                 .foregroundStyle(Color.rkW64)
                 .padding(.top, Spacing.s4)
                 .accessibilityHidden(true)

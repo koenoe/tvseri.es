@@ -589,8 +589,8 @@
         }
       }
     },
-    "homeSectionUnavailable": {
-      "comment": "A Home section whose read failed. %@ is its title, as the web.",
+    "sectionUnavailable": {
+      "comment": "A section whose read failed (Home, Discover, a landing). %@ is its title, as the web.",
       "extractionState": "manual",
       "localizations": {
         "en-GB": {

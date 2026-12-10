@@ -139,7 +139,7 @@ extension HomeScreen {
         placeholder: Bool
     ) -> some View {
         if section.failed || section.items.isEmpty {
-            HomeFailedSlot(title: section.title, height: pose == .closed ? 470 : 520) {
+            SectionFailedSlot(title: section.title, height: pose == .closed ? 470 : 520) {
                 Task { await load() }
             }
             .padding(.top, Spacing.s64 + Spacing.s24)
@@ -158,7 +158,7 @@ extension HomeScreen {
             let hasTopHeroCard = me?.getStarted != nil || me?.continueWatching != nil
             if model.homeViewer.personalFailed && me == nil && !personalLoading {
                 // 120 holds the slot; a stacked card (164 with its room) grows it.
-                HomeFailedSlot(title: "Personal rows", height: 120) {
+                SectionFailedSlot(title: "Personal rows", height: 120) {
                     Task { await model.homeViewer.load(model: model) }
                 }
                 .padding(.top, pose.spotlightToSection)

@@ -17,13 +17,7 @@ struct LandingSectionView: View {
             SectionHeader(verbatim: section.title, subtitle: section.subtitle, subtitleGlyph: section.icon?.glyph, style: .row)
                 .padding(.horizontal, Spacing.page)
             if section.failed {
-                ZStack {
-                    Ghost(shape: RoundedRectangle(cornerRadius: 14), look: .failed)
-                    RetryLine(message: .homeSectionUnavailable(section.title), retry: retry)
-                        .padding(.horizontal, Spacing.s16)
-                }
-                .frame(height: pose.posterWidth * 3 / 2)
-                .padding(.horizontal, Spacing.page)
+                SectionFailedSlot(title: section.title, height: pose.posterWidth * 3 / 2, cornerRadius: 14, retry: retry)
             } else {
                 content
             }

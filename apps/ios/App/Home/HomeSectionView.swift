@@ -23,7 +23,7 @@ struct HomeSectionView: View {
                 SectionHeader(verbatim: section.title, subtitle: section.subtitle, subtitleGlyph: subtitleGlyph, style: .row)
                     .padding(.horizontal, Spacing.page)
                 if section.failed {
-                    HomeFailedSlot(title: section.title, height: failedReserveHeight, cornerRadius: 14, retry: retry)
+                    SectionFailedSlot(title: section.title, height: failedReserveHeight, cornerRadius: 14, retry: retry)
                 } else {
                     rows
                 }
@@ -67,7 +67,7 @@ struct HomeSectionView: View {
         .hidden()
         .frame(maxWidth: .infinity)
         .overlay {
-            HomeFailedSlot(title: section.title, cornerRadius: 14, fills: true, retry: retry)
+            SectionFailedSlot(title: section.title, cornerRadius: 14, fills: true, retry: retry)
         }
     }
 

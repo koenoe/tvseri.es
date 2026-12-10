@@ -59,12 +59,9 @@ struct LandingIndexScreen: View {
                 .recordsSnapshotFrame("index-hero")
                 Group {
                     if index.failed {
-                        ZStack {
-                            Ghost(shape: RoundedRectangle(cornerRadius: 14), look: .failed)
-                            RetryLine(message: .homeSectionUnavailable(index.title)) { Task { await load() } }
-                                .padding(.horizontal, Spacing.s16)
+                        SectionFailedSlot(title: index.title, height: 160, cornerRadius: 14, inset: false) {
+                            Task { await load() }
                         }
-                        .frame(height: 160)
                     } else {
                         KeywordChips(chips: chips(index), label: .landingRelated)
                     }

@@ -16,13 +16,7 @@ struct DiscoverSectionView: View {
             header
                 .padding(.horizontal, Spacing.page)
             if section.failed {
-                ZStack {
-                    Ghost(shape: RoundedRectangle(cornerRadius: 14), look: .failed)
-                    RetryLine(message: .homeSectionUnavailable(section.title), retry: retry)
-                        .padding(.horizontal, Spacing.s16)
-                }
-                .frame(height: failedHeight)
-                .padding(.horizontal, Spacing.page)
+                SectionFailedSlot(title: section.title, height: failedHeight, cornerRadius: 14, retry: retry)
             } else {
                 content
             }

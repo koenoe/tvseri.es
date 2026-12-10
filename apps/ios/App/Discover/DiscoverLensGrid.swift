@@ -20,12 +20,13 @@ struct DiscoverLensGrid: View {
 
     var body: some View {
         if failed {
-            ZStack {
-                Ghost(shape: RoundedRectangle(cornerRadius: 14), look: .failed)
-                RetryLine(message: .homeSectionUnavailable(title), retry: retry)
-                    .padding(.horizontal, Spacing.s16)
-            }
-            .frame(height: Self.leadHeight + Self.tileHeight + pose.gutter)
+            SectionFailedSlot(
+                title: title,
+                height: Self.leadHeight + Self.tileHeight + pose.gutter,
+                cornerRadius: 14,
+                inset: false,
+                retry: retry
+            )
         } else {
             VStack(spacing: pose.gutter) {
                 if leads, let first = tiles.first {

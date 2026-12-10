@@ -47,13 +47,8 @@ struct ContinueWatchingSection: View {
                     .kitFont(kitWide ? .title1 : .title2)
                     .foregroundStyle(.white)
                     .accessibilityAddTraits(.isHeader)
-                Text(data.count)
-                    .kitFont(.caption, weight: .semibold)
-                    .monospacedDigit()
-                    .foregroundStyle(.white.opacity(0.8))
-                    .padding(.horizontal, Spacing.s8)
-                    .frame(height: 22)
-                    .background(.white.opacity(0.1), in: .capsule)
+                // The web's `Badge` `count` (`GetStarted`).
+                BadgePill(text: data.count, variant: .count)
                 Rectangle()
                     .fill(.white.opacity(0.1))
                     .frame(height: 1)
@@ -96,7 +91,7 @@ struct ContinueWatchingSection: View {
                             VStack(alignment: .leading, spacing: Spacing.s6) {
                                 Text(step.title)
                                     .kitFont(.title3)
-                                    .foregroundStyle(step.done ? .white.opacity(0.65) : .white)
+                                    .foregroundStyle(.white)
                                 Text(step.body)
                                     .kitFont(.bodySm)
                                     .foregroundStyle(.white.opacity(step.done ? 0.6 : 0.8))
@@ -321,7 +316,7 @@ struct ContinueWatchingGhost: View {
 
                 HStack(spacing: 10) {
                     Ghost(shape: RoundedRectangle(cornerRadius: 6))
-                        .frame(width: 52, height: 22)
+                        .frame(width: 50, height: 20)
                     Ghost(shape: Capsule())
                         .frame(maxWidth: 96)
                         .frame(height: 12)

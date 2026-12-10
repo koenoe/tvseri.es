@@ -20,7 +20,7 @@ struct LandingMarkPair: View {
         let route = SeriesRoute(id: id, source: source)
         if model.isAllWatched(id) {
             NavigationLink(value: route) {
-                CapsuleLabel(verbatim: seasons.isEmpty ? "Finished" : "Finished · \(seasons)", glyph: .complete16)
+                CapsuleLabel(verbatim: "Finished", glyph: .complete16, fact: seasons)
             }
             .buttonStyle(.borderedCapsule())
         } else if model.isStarted(id) {

@@ -24,7 +24,7 @@ From Guide · Typography. Inter (variable, opsz + wght) for everything we write,
 | `caption` | Inter 400, chips 500 | 12/20 | 12/20 | — | `.caption` | Chips, code chips, ticket captions, EyePill on tiles |
 | `overline` | Inter 600, uppercase | 11/20 | 11/20 | +0.08em | `.caption2` | Kickers: NEXT UP, TODAY'S FEATURE, OUT NOW |
 | `numeral` | Inter 700, tabular | 24/32 | 32/40 | — | `.title2` | Stat numbers, countdown days |
-| `numeralXL` | Inter 700, tabular | 48/60 | 64/76 | −0.01em | `.largeTitle` | Binge "All done" date, the countdown hero number |
+| `numeralXL` | Inter 700, tabular | 48/60 | 64/76 | −0.01em | `.largeTitle` | Binge "All done" date, Your year's number; the face of the web's arbitrary hero numbers through `kitFont(size:lineHeight:tracking:)`: the Countdown's days 96/80 (150/118 open wide, 800, −0.06em; "Tonight" 56/80, 96/118, −0.04em), Did you know's number 80/68 (112/92, 800, −0.05em) |
 
 | Component | Style | Clamp and truncation |
 | --- | --- | --- |
@@ -42,7 +42,8 @@ From Guide · Typography. Inter (variable, opsz + wght) for everything we write,
 | Numbers that stack (counts, dates, codes, %) | any token + `.monospacedDigit()` (Inter `tnum`) | tabular digits, so a rolling count doesn't jitter |
 | Sheet List rows | `body` (title) + `meta` white/60 (subtitle) | native rows; headers and footers stay system |
 | History rows | the web's arbitrary sizes through `kitFont(_:size:lineHeight:)`: show `title3` at 20/28 (−0.005em) from 768, 16/24 on a phone; runtime 22/28, 15/24; code line `bodySm` 14/20, `meta` 13/18; day number `numeral` at 28/32, 22/26 | the show 1 line from 768, 2 on a phone; the code line's episode name, then a run's count, give way first |
-| Overlay header title | `body` 600 at the web's `PanelSheet` 17/24, 20/28 open wide | 1 line |
+| Overlay header title | `body` 600 at the web's `PanelSheet` 17/24, 20/28 open wide; `title2` where the web opens a `SideSheet` (a person's awards) | 1 line |
+| Written title, feature variant (no logo) | `display`'s face at `title1`'s size and line, no tracking (the web's `font-display text-title-1`): a landing's Spotlight, Home's Countdown and What's on | 2 lines (1 on the Countdown) |
 
 - Line height: the web's, per token. Single lines sit in a frame of that height; wrapped text gets `.lineSpacing(lineHeight − font.lineHeight)` from one kit modifier.
 - Tracking only where the web sets it (display, overline, numeralXL, the episode title open wide); Inter's opsz axis does the rest.
@@ -468,6 +469,11 @@ From Guide · Chrome.
 - **Streaming services: the grip only drags; the place number opens the Move menu; a touch and hold on the row lifts it too** (10 Dec): the web's grip is both a handle and the Move menu's button, but on iOS a menu button opens on touch, so it can't also drag. The grip drags at once, as iOS's own reorder control does (UIKit `showsReorderControl`: "Users can drag this control"); the row lifts after a touch and hold, as Weather's list does; the HIG asks for a non-drag way ("Offer alternative ways to accomplish drag-and-drop actions… include menu commands"), so the place opens the Move menu, and VoiceOver gets the moves as the row's actions. One drag of our own for both (`ServiceDragGesture`), not SwiftUI's `reorderable()`: that one lifts only on a touch and hold, with no handle. Haptics on lift, on each new place and on drop. A drop saves the whole list once, without a toast, as on the web. No context menu on the row: it would take the touch and hold (see Role-based context menus).
 
 - **Person page, Career:** no hover, so open wide the years sit beside each series' name (the web shows them on hover); the key sits under the title in every pose. A row opens its series and a long press gives the series' menu, not the board's custom preview.
+- **Binge's finish date in `numeralXL` (Inter 48/60, 64/76):** the web's is Jakarta 800 at 32/38; the app's is larger and reads as the card's one number, as its other numerals do.
+- **Did you know's unit beside the number in `title2` white:** the web sets it under the number in body-sm 500 /60; beside it the number and unit read as one value at a glance and the card keeps its height.
+- **Search's layouts per pose:** held tall (669) takes the web's desktop card (4 across, people with known-for), open wide a phone card right of the fold (the Search redesign, `Search-redesign.dc.html`); the web at 669 is still its phone layout and at 951 its 672 panel.
+- **Calendar held tall draws poster cells:** the web draws dots below 768; the held-tall grid has the room for posters (`ProfileCalendarDayCell`).
+
 - **Person page, collaborators and Known for:** the portrait and faces decode on the poster slot (no separate `.portrait` slot): the same 2:3 TMDB file at the same size.
 
 ## Component & design guardrails (single source of truth)

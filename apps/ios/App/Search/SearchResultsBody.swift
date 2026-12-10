@@ -173,16 +173,16 @@ struct SearchResultsBody: View {
         HStack(spacing: Spacing.s8) {
             ZStack {
                 Circle().fill(Color.rkLine)
-                Image(systemName: "person")
-                    .font(.system(size: 13, weight: .medium))
+                GlyphIcon(glyph: .user13, size: 16, textStyle: .subheadline)
                     .foregroundStyle(Color.rkW64)
             }
-            .frame(width: 30, height: 30)
+            .frame(width: 32, height: 32)
 
             HStack(spacing: Spacing.s6) {
+                // `RecentOption`'s label: body-sm 500 at rk-w80.
                 Text("@\(username)")
-                    .kitFont(.bodySm, weight: .semibold)
-                    .foregroundStyle(Color.rkText)
+                    .kitFont(.bodySm, weight: .medium)
+                    .foregroundStyle(Color.rkW80)
                     .lineLimit(1)
                 if isSelf {
                     Text(.searchSelfBadge)
@@ -272,6 +272,8 @@ struct SearchResultsBody: View {
             VStack(alignment: .leading, spacing: Spacing.s12) {
                 Ghost(shape: Capsule(), fill: .rkLine)
                     .frame(width: 44, height: 8)
+                    // The overline's 20 line (`h-[1lh]`).
+                    .frame(minHeight: 20, alignment: .leading)
                 FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s8) {
                     ForEach([136, 112], id: \.self) { width in
                         Ghost(shape: RoundedRectangle(cornerRadius: 12), fill: .rkLine)
@@ -285,6 +287,7 @@ struct SearchResultsBody: View {
                 VStack(alignment: .leading, spacing: Spacing.s12) {
                     Ghost(shape: Capsule(), fill: .rkLine)
                         .frame(width: 44, height: 8)
+                        .frame(minHeight: 20, alignment: .leading)
                     LazyVGrid(columns: columns, spacing: Spacing.s24) {
                         ForEach(0..<seriesCap, id: \.self) { _ in
                             VStack(alignment: .leading, spacing: 0) {
@@ -297,7 +300,7 @@ struct SearchResultsBody: View {
                                     .padding(.top, Spacing.s12)
                                 Ghost(shape: Capsule(), fill: .rkLine)
                                     .frame(width: 48, height: 8)
-                                    .frame(minHeight: 18, alignment: .leading)
+                                    .frame(minHeight: 20, alignment: .leading)
                                     .padding(.top, Spacing.s4)
                             }
                         }
@@ -307,6 +310,7 @@ struct SearchResultsBody: View {
                 VStack(alignment: .leading, spacing: Spacing.s12) {
                     Ghost(shape: Capsule(), fill: .rkLine)
                         .frame(width: 44, height: 8)
+                        .frame(minHeight: 20, alignment: .leading)
                     if desktopLayout {
                         let personCols = Array(repeating: GridItem(.flexible(), spacing: Spacing.s16, alignment: .top), count: 4)
                         LazyVGrid(columns: personCols, alignment: .center, spacing: Spacing.s24) {
@@ -338,18 +342,20 @@ struct SearchResultsBody: View {
         return VStack(spacing: 0) {
             Ghost(shape: Circle(), fill: .rkLine)
                 .frame(width: faceSize, height: faceSize)
+            // The name's line box (two lines held on a phone card), then
+            // the meta lines' 20.
             Ghost(shape: Capsule(), fill: .rkLine)
                 .frame(width: desktop ? 84 : 68, height: 10)
-                .frame(minHeight: 18)
-                .padding(.top, Spacing.s8)
+                .frame(minHeight: desktop ? 24 : 48, alignment: .top)
+                .padding(.top, Spacing.s12)
             Ghost(shape: Capsule(), fill: .rkLine)
                 .frame(width: 52, height: 8)
-                .frame(minHeight: 16)
-                .padding(.top, Spacing.s2)
+                .frame(minHeight: 20)
+                .padding(.top, Spacing.s4)
             if desktop {
                 Ghost(shape: Capsule(), fill: .rkLine)
                     .frame(width: 96, height: 8)
-                    .frame(minHeight: 16)
+                    .frame(minHeight: 20)
                     .padding(.top, Spacing.s4)
             }
         }
@@ -385,7 +391,7 @@ struct SearchResultsBody: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Button(action: onRetry) {
                     Text(.tryAgain)
-                        .kitFont(.bodySm, weight: .semibold)
+                        .kitFont(.bodySm, weight: .medium)
                         .foregroundStyle(Color.rkText)
                         .frame(minWidth: 44, minHeight: 44, alignment: .leading)
                         .contentShape(.rect)
@@ -437,8 +443,9 @@ private struct SearchSeriesCell: View {
             .clipShape(RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.black.opacity(0.1), lineWidth: 1))
 
+            // `PosterCaption`'s title: tile-title 14/20 600.
             Text(item.title)
-                .kitFont(.bodySm, weight: .semibold)
+                .kitFont(.tileTitle)
                 .foregroundStyle(Color.rkText)
                 .lineLimit(1)
                 .padding(.top, Spacing.s12)
@@ -489,11 +496,12 @@ private struct SearchPersonCell: View {
             .clipShape(Circle())
             .overlay(Circle().strokeBorder(.black.opacity(0.1), lineWidth: 1))
 
+            // On a phone card two lines always held (`max-md:min-h-12`).
             Text(person.name)
                 .kitFont(.bodySm, weight: .semibold)
                 .foregroundStyle(Color.rkText)
                 .multilineTextAlignment(.center)
-                .lineLimit(desktop ? 1 : 2)
+                .lineLimit(desktop ? 1 : 2, reservesSpace: !desktop)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, Spacing.s12)
 
@@ -511,8 +519,7 @@ private struct SearchPersonCell: View {
 
             if desktop && !person.knownFor.isEmpty {
                 HStack(spacing: Spacing.iconGap) {
-                    Image(systemName: "star")
-                        .font(.system(size: 11, weight: .semibold))
+                    GlyphIcon(glyph: .star13, textStyle: .footnote)
                         .accessibilityHidden(true)
                     Text(person.knownFor)
                         .kitFont(.meta)

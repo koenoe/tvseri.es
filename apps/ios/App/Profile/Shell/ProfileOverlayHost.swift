@@ -189,7 +189,7 @@ struct ProfileOverlayHost: ViewModifier {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(ProfileCalendarDayContent.longHeading(date))
-                        .kitFont(.body, weight: .semibold)
+                        .kitFont(.body, weight: .semibold, lineHeight: 24)
                         .foregroundStyle(.white)
                         .lineLimit(1)
                     if let summary = day?.summary, !summary.isEmpty {
@@ -268,7 +268,7 @@ private struct ProfileCalendarDaySheetView: View {
                 ToolbarItem(placement: .principal) {
                     VStack(spacing: 1) {
                         Text(ProfileCalendarDayContent.longHeading(activeDate))
-                            .kitFont(.body, weight: .semibold)
+                            .kitFont(.body, weight: .semibold, lineHeight: 24)
                             .foregroundStyle(.white)
                             .lineLimit(1)
                         if let summary = activeDay?.summary, !summary.isEmpty {

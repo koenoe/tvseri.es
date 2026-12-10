@@ -7,6 +7,8 @@ import SwiftUI
 struct FeatureLabel: View {
     let title: String
     let glyph: Glyph?
+    /// White/60; the Countdown's sits on its picture at /80 (`COUNTDOWN_LABEL`).
+    var color: Color = .white.opacity(0.6)
 
     var body: some View {
         HStack(spacing: Spacing.iconGap) {
@@ -20,7 +22,7 @@ struct FeatureLabel: View {
                 .textCase(.uppercase)
                 .lineLimit(1)
         }
-        .foregroundStyle(.white.opacity(0.6))
+        .foregroundStyle(color)
         .accessibilityAddTraits(.isHeader)
     }
 }

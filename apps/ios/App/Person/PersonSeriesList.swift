@@ -80,17 +80,32 @@ private struct PersonShowRows: View {
     let source: String
 
     @Environment(\.leadingPane) private var leadingPane
+    /// The list's own width: the split is the window's fold, but a page in
+    /// the Library's detail column is narrower than the window.
+    @State private var width: CGFloat?
 
     var body: some View {
-        if let leadingPane {
-            HStack(alignment: .top, spacing: Spacing.foldGap) {
-                column(rows.enumerated().filter { $0.offset.isMultiple(of: 2) }.map(\.element))
-                    .frame(width: leadingPane)
-                column(rows.enumerated().filter { !$0.offset.isMultiple(of: 2) }.map(\.element))
+        Group {
+            if let split {
+                HStack(alignment: .top, spacing: Spacing.foldGap) {
+                    column(rows.enumerated().filter { $0.offset.isMultiple(of: 2) }.map(\.element))
+                        .frame(width: split)
+                    column(rows.enumerated().filter { !$0.offset.isMultiple(of: 2) }.map(\.element))
+                }
+            } else {
+                column(rows)
             }
-        } else {
-            column(rows)
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
+
+    /// The window's split where the second column keeps a phone's width
+    /// (`ProfileLane.minimumWidth`, as `FoldPanes`); one column otherwise
+    /// (beside the Library's sidebar it would be ~180 wide).
+    private var split: CGFloat? {
+        guard let leadingPane else { return nil }
+        guard let width else { return leadingPane }
+        return width - leadingPane - Spacing.foldGap >= ProfileLane.minimumWidth ? leadingPane : nil
     }
 
     private func column(_ rows: [PersonPage.ShowRow]) -> some View {
@@ -214,8 +229,9 @@ private struct SelfCreditsFold: View {
                         Text(verbatim: line.label)
                             .kitFont(.bodySm, weight: .medium)
                             .foregroundStyle(.white)
+                        // The web's summary inherits the toggle's body-sm.
                         Text(verbatim: line.summary)
-                            .kitFont(.caption)
+                            .kitFont(.bodySm)
                             .foregroundStyle(.white.opacity(0.6))
                             .lineLimit(1)
                     }

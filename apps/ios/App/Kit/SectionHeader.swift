@@ -103,13 +103,8 @@ struct SectionHeader<Action: View>: View {
                     .lineLimit(1)
                     .accessibilityAddTraits(.isHeader)
                 if let count {
-                    Text(verbatim: count)
-                        .kitFont(.caption, weight: .semibold)
-                        .monospacedDigit()
-                        .foregroundStyle(.white.opacity(0.8))
-                        .padding(.horizontal, Spacing.s8)
-                        .frame(height: 24)
-                        .background(.white.opacity(0.1), in: .capsule)
+                    // The web's `Badge` `count` (`SectionHead`).
+                    BadgePill(text: count, variant: .count)
                 }
             }
             if pose == .wide, !subtitle.isEmpty {

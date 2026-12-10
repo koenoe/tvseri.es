@@ -185,12 +185,12 @@ struct ProfileSeasonLedgerLane: View {
                     Button("Watched") {
                         markHoleWatched(hole, seriesID: active.seriesId)
                     }
-                    .buttonStyle(.borderedCapsule(.xs, leadingIcon: false, active: true))
+                    .buttonStyle(.borderedCapsule(.xs, leadingIcon: false, active: true, label: .bodySm))
 
                     Button("Skipped") {
                         skipHole(hole, seriesID: active.seriesId)
                     }
-                    .buttonStyle(.borderedCapsule(.xs, leadingIcon: false))
+                    .buttonStyle(.borderedCapsule(.xs, leadingIcon: false, label: .bodySm))
                 }
             }
         }

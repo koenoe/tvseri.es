@@ -41,8 +41,9 @@ struct ProfileCalendarView: View {
                     title: "Calendar",
                     trailing: {
                         if !calendar.summary.isEmpty {
+                            // `SubpageHeader`: `text-[14px] leading-5`.
                             Text(calendar.summary)
-                                .kitFont(.meta)
+                                .kitFont(.bodySm, lineHeight: 20)
                                 .monospacedDigit()
                                 .foregroundStyle(.white.opacity(0.6))
                         }

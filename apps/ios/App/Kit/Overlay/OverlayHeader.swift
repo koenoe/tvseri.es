@@ -7,6 +7,9 @@ struct OverlayHeader: View {
     var subtitle: String?
     /// The Remote's white card: dark type, the light Close, no hairline.
     var lightSurface = false
+    /// The web's `SideSheet` title (`text-title-2`) where the web opens one
+    /// (a person's awards); `PanelSheet`'s 17/20 otherwise.
+    var sideSheet = false
     let onClose: () -> Void
 
     @Environment(\.kitWide) private var kitWide
@@ -18,7 +21,7 @@ struct OverlayHeader: View {
                     // The web's `PanelSheet` title: `font-semibold text-[17px]
                     // leading-6`, `md:text-[20px] md:leading-7`.
                     Text(title)
-                        .kitFont(.body, weight: .semibold, size: kitWide ? 20 : 17, lineHeight: kitWide ? 28 : 24)
+                        .modifier(OverlayTitleFont(sideSheet: sideSheet, wide: kitWide))
                         .foregroundStyle(lightSurface ? Color.rkText : .white)
                         .lineLimit(1)
                     if let subtitle, !subtitle.isEmpty {
@@ -43,6 +46,20 @@ struct OverlayHeader: View {
                     .fill(.white.opacity(0.08))
                     .frame(height: 0.5)
             }
+        }
+    }
+}
+
+/// `PanelSheet`'s title, or `SideSheet`'s `title-2`.
+private struct OverlayTitleFont: ViewModifier {
+    let sideSheet: Bool
+    let wide: Bool
+
+    func body(content: Content) -> some View {
+        if sideSheet {
+            content.kitFont(.title2)
+        } else {
+            content.kitFont(.body, weight: .semibold, size: wide ? 20 : 17, lineHeight: wide ? 28 : 24)
         }
     }
 }

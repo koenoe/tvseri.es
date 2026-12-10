@@ -56,7 +56,7 @@ struct ProfileFromCircleSection: View {
                     Button("Find people") {
                         openSearchWithQuery?("@")
                     }
-                    .buttonStyle(.borderedCapsule(.xs, leadingIcon: false))
+                    .buttonStyle(.borderedCapsule(.xs, leadingIcon: false, label: .bodySm))
                 }
             )
         } else {

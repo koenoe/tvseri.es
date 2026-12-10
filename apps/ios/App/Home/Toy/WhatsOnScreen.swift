@@ -45,14 +45,16 @@ struct WhatsOnScreen: View {
 
     private var top: some View {
         HStack(alignment: .top) {
+            // `CAPTION_CHANNEL`: title2 on a line as tall as its size (`leading-none`).
             Text(verbatim: channel.screen ?? ToyWords.channel(channel.number))
-                .kitFont(.title2)
+                .kitFont(.title2, lineHeight: kitWide ? 24 : 20)
                 .monospacedDigit()
             Spacer(minLength: Spacing.s16)
             Group {
                 if channel.network.wordmark.isEmpty {
+                    // `CAPTION_NETWORK`: `leading-none`.
                     Text(verbatim: channel.network.name)
-                        .kitFont(.bodySm, weight: .semibold)
+                        .kitFont(.bodySm, weight: .semibold, lineHeight: 14)
                 } else {
                     LogoMark(network: channel.network.wordmark, name: channel.network.name)
                         .frame(maxWidth: 112, maxHeight: 15, alignment: .trailing)
@@ -76,8 +78,9 @@ struct WhatsOnScreen: View {
                 TitleArt(
                     logo: channel.show.logo,
                     title: channel.show.title,
-                    variant: .card,
-                    box: pose == .wide ? CGSize(width: 240, height: 58) : CGSize(width: 200, height: 48)
+                    variant: .feature,
+                    // The feature variant's logo box (`ChannelCaption`).
+                    box: pose == .wide ? CGSize(width: 260, height: 64) : CGSize(width: 200, height: 48)
                 )
             }
             .buttonStyle(.plain)

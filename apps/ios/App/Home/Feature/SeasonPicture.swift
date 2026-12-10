@@ -50,7 +50,7 @@ struct SeasonPicture: View {
                 TitleArt(
                     logo: stills.show.logo,
                     title: stills.show.title,
-                    variant: .tile,
+                    variant: .card,
                     box: pose == .wide ? CGSize(width: 220, height: 52) : CGSize(width: 180, height: 44),
                     lines: 1
                 )

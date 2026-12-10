@@ -146,9 +146,9 @@ private struct CareerLane: View {
 /// The chart's words drawn in its canvases: the `caption` token, scaled
 /// with the reader's text size.
 private enum CareerCaption {
-    static func font(typeSize: DynamicTypeSize, legibility: LegibilityWeight?) -> Font {
+    static func font(typeSize: DynamicTypeSize, legibility: LegibilityWeight?, weight: Font.Weight? = nil) -> Font {
         let spec = KitFont.caption.spec(wide: false)
-        return Font(KitFont.uiFont(face: spec.face, size: spec.size, weight: spec.weight, textStyle: spec.textStyle, typeSize: typeSize, legibility: legibility))
+        return Font(KitFont.uiFont(face: spec.face, size: spec.size, weight: weight ?? spec.weight, textStyle: spec.textStyle, typeSize: typeSize, legibility: legibility))
     }
 }
 
@@ -160,7 +160,7 @@ private struct CareerGeometry {
     let gap: CGFloat = Spacing.s12
 }
 
-/// The ticks' years, and the marker's word in white (Today, or Died 2023).
+/// The ticks' years, and the marker's word (Today in white, or Died 2023 at /60).
 private struct CareerAxis: View {
     let ticks: [PersonPage.Chart.Tick]
     let marker: PersonPage.Chart.Marker
@@ -176,7 +176,9 @@ private struct CareerAxis: View {
             Canvas { context, size in
                 guard redaction.isEmpty else { return }
                 let font = CareerCaption.font(typeSize: typeSize, legibility: legibility)
-                let label = context.resolve(Text(verbatim: marker.label).font(font).foregroundStyle(.white))
+                // `Career`: Today at 500 white; a death year at 400 /60.
+                let markerFont = CareerCaption.font(typeSize: typeSize, legibility: legibility, weight: marker.died ? nil : .medium)
+                let label = context.resolve(Text(verbatim: marker.label).font(markerFont).foregroundStyle(.white.opacity(marker.died ? 0.6 : 1)))
                 let labelSize = label.measure(in: size)
                 let markerFrame = Self.frame(at: marker.at, width: labelSize.width, in: size.width)
                 for tick in ticks {

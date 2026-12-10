@@ -228,7 +228,7 @@ struct ProfileCalendarDayCell: View, Equatable {
         }
 
         let numeralOpacity: Double = if !model.inMonth {
-            0.45
+            0.5
         } else if model.isPast {
             0.60
         } else {

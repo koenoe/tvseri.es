@@ -21,14 +21,16 @@ struct BingeLadderRow: View {
     var body: some View {
         HStack(spacing: Spacing.s12) {
             Text(verbatim: row.label)
-                .kitFont(.caption, weight: .medium)
+                // `LADDER_LABEL`: 12 px 600.
+                .kitFont(.caption, weight: .semibold)
                 .monospacedDigit()
                 .foregroundStyle(.white.opacity(row.last ? 1 : 0.6))
                 .lineLimit(1)
                 .frame(width: labelWidth, alignment: .leading)
             track
             Text(verbatim: row.date)
-                .kitFont(.meta, weight: row.last ? Font.Weight.semibold : nil)
+                // `LADDER_DATE`: 13 px 500, the last row bold.
+                .kitFont(.meta, weight: row.last ? .bold : .medium)
                 .monospacedDigit()
                 .foregroundStyle(.white.opacity(row.last ? 1 : 0.8))
                 .lineLimit(1)

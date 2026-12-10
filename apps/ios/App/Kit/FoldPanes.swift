@@ -10,13 +10,16 @@ import SwiftUI
 /// itself.
 struct FoldPanes<Leading: View, Trailing: View>: View {
     var stackSpacing: CGFloat = Spacing.s24
+    /// Stack where the width given can't hold both panes this wide (a page
+    /// in the Library's detail column, narrower than the window).
+    var minimumPaneWidth: CGFloat?
     @ViewBuilder let leading: Leading
     @ViewBuilder let trailing: Trailing
 
     @Environment(\.leadingPane) private var leadingPane
 
     var body: some View {
-        FoldPanesLayout(split: leadingPane, stackSpacing: stackSpacing) {
+        FoldPanesLayout(split: leadingPane, stackSpacing: stackSpacing, minimumPaneWidth: minimumPaneWidth) {
             VStack(alignment: .leading, spacing: 0) { leading }
             VStack(alignment: .leading, spacing: 0) { trailing }
         }

@@ -19,8 +19,9 @@ struct BingeHead: View {
                 Picture(choice.show.poster, .poster, radius: 6, title: choice.show.title)
                     .frame(width: Spacing.s40)
                 VStack(alignment: .leading, spacing: 0) {
+                    // `BINGE_SHOW_TITLE`: 15/22 600.
                     Text(verbatim: choice.show.title)
-                        .kitFont(.tileTitle)
+                        .kitFont(.tileTitle, size: 15, lineHeight: 22)
                         .foregroundStyle(.white)
                         .lineLimit(1)
                     Text(verbatim: choice.facts)

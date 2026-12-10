@@ -42,7 +42,7 @@ struct CountdownCard: View {
                 maxHeight: typeSize.isAccessibilitySize ? nil : (pose == .wide ? 400 : 440)
             )
             .overlay(alignment: .topLeading) {
-                FeatureLabel(title: label, glyph: Home.Feature.Kind.countdown.labelGlyph)
+                FeatureLabel(title: label, glyph: Home.Feature.Kind.countdown.labelGlyph, color: .white.opacity(0.8))
                     .padding(.horizontal, inset)
                     .padding(.top, pose == .wide ? Spacing.s32 : Spacing.s24)
             }

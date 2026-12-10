@@ -191,7 +191,9 @@ struct ProfileOwnerUpNextSection: View {
 
     private func pickGlassBar(_ pick: ProfileOverview.BorrowedPick, art: CardArt, cardSize: CGSize) -> some View {
         let epTitle = pick.episodeTitle.isEmpty ? pick.title : pick.episodeTitle
-        let countText = "Not started · \(pick.episodeCount) \(pick.episodeCount == 1 ? "episode" : "episodes")"
+        // `UpNextCaption`: the lead at 500 /80, the count at /60.
+        let lead = Text("Not started").fontWeight(.medium).foregroundStyle(.white.opacity(0.8))
+        let countText = Text("\(lead) · \(pick.episodeCount) \(pick.episodeCount == 1 ? "episode" : "episodes")")
 
         return Group {
             if kitWide {
@@ -204,10 +206,10 @@ struct ProfileOwnerUpNextSection: View {
                             .lineLimit(1)
                     }
                     Spacer(minLength: 0)
-                    Text(countText)
+                    countText
                         .kitFont(.caption)
                         .monospacedDigit()
-                        .foregroundStyle(.white.opacity(0.65))
+                        .foregroundStyle(.white.opacity(0.6))
                 }
             } else {
                 VStack(alignment: .leading, spacing: Spacing.s12) {
@@ -218,10 +220,10 @@ struct ProfileOwnerUpNextSection: View {
                             .foregroundStyle(.white)
                             .lineLimit(1)
                     }
-                    Text(countText)
+                    countText
                         .kitFont(.caption)
                         .monospacedDigit()
-                        .foregroundStyle(.white.opacity(0.65))
+                        .foregroundStyle(.white.opacity(0.6))
                 }
             }
         }

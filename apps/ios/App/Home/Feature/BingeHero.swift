@@ -17,8 +17,9 @@ struct BingeHero: View {
     var body: some View {
         let wide = pose == .wide
         VStack(alignment: .leading, spacing: 0) {
+            // `BINGE_HERO_KICKER`: meta 500.
             Text(verbatim: words.done)
-                .kitFont(.meta)
+                .kitFont(.meta, weight: .medium)
                 .foregroundStyle(.white.opacity(0.6))
             Text(verbatim: plan.finish)
                 .kitFont(.numeralXL)
@@ -31,13 +32,15 @@ struct BingeHero: View {
                 .padding(.top, wide ? Spacing.s8 : Spacing.s4)
                 .accessibilityAddTraits(.updatesFrequently)
             if let far = plan.fromTonight, !far.isEmpty {
+                // `BINGE_HERO_FAR`: 15/22 600 at /85.
                 Text(verbatim: far)
-                    .kitFont(.tileTitle)
-                    .foregroundStyle(.white.opacity(0.8))
+                    .kitFont(.tileTitle, size: 15, lineHeight: 22)
+                    .foregroundStyle(.white.opacity(0.85))
                     .padding(.top, Spacing.s4)
             }
+            // `BINGE_HERO_FACTS`: 14/20.
             Text(verbatim: plan.line.joined(separator: " · "))
-                .kitFont(.meta)
+                .kitFont(.bodySm, lineHeight: 20)
                 .monospacedDigit()
                 .foregroundStyle(.white.opacity(0.6))
                 .padding(.top, wide ? Spacing.s8 : Spacing.s6)

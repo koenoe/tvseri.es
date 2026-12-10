@@ -98,12 +98,18 @@ struct SeriesPageTests {
         }
 
         let meReads = await h.server.requests.filter { $0.url?.path() == "/api/app/series/136315/me" }.count
+        // The read it owes runs on its own: held, so what the press drew is what's checked.
+        let reread = ManualGate()
+        await h.server.onAPIPath { path in
+            if path == "/api/app/series/136315/me" { await reread.wait() }
+        }
 
         let result = await page.press(.toggle(.open(Episode.Ref(seasonNumber: 3, episodeNumber: 5))))
 
         #expect(result.outcome == .savedUnread)
         #expect(result.failureMessage == nil)
         #expect(page.me?.watchedCount == 22, "kept as drawn, never taken back")
+        await reread.release()
         for _ in 0..<50 {
             if await h.server.requests.filter({ $0.url?.path() == "/api/app/series/136315/me" }).count > meReads { break }
             try await Task.sleep(for: .milliseconds(10))

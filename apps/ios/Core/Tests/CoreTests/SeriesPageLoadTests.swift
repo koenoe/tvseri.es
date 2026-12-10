@@ -121,8 +121,12 @@ struct SeriesPageLoadTests {
         await gate.waitUntilEntered()
         let page = SeriesPage(id: Self.bear, region: "GB", model: model)
         let load = Task { await page.load() }
-        try await Task.sleep(for: .milliseconds(50))
         // The press lifts once the page has joined its read, which stands.
+        let screen = Screen<Series>.series(Self.bear, region: "GB")
+        for _ in 0..<500 where h.services.screens.waiterCount(screen) < 2 {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(h.services.screens.waiterCount(screen) == 2)
         press.cancel()
         await gate.release()
         await load.value

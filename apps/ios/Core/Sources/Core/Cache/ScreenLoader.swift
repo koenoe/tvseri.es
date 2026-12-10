@@ -215,6 +215,12 @@ public final class ScreenLoader: Sendable {
             return typed
         }
 
+        /// How many callers wait on the request in flight for `key` (tests:
+        /// a joined read is a fact to wait for, not a timing).
+        func waiterCount(forKey key: String) -> Int {
+            state.withLock { $0.entries[key]?.waiters.count ?? 0 }
+        }
+
         private func finish(key: String, entryID: UUID, result: Result<any Sendable, LoadError>) {
             let entry: Entry? = state.withLock { s in
                 if s.entries[key]?.id == entryID {
@@ -303,6 +309,11 @@ public final class ScreenLoader: Sendable {
     /// once and kept in memory. Only for what must paint before the first
     /// frame (the launch's member and Home hint); everything else
     /// `restore(_:)`s.
+    /// How many callers share the request in flight for `screen`.
+    func waiterCount<Value>(_ screen: Screen<Value>) -> Int {
+        inFlight.waiterCount(forKey: screen.key)
+    }
+
     public func stored<Value>(_ screen: Screen<Value>) -> Value? {
         guard screen.persists else { return nil }
         if let known = memory.value(screen.key, as: Value.self) {

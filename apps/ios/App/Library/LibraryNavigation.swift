@@ -122,8 +122,19 @@ final class LibraryNavigation {
     /// there (a collapse, a fold or a size-class change settling) changes
     /// nothing: open wide only the panel button moves the sidebar.
     func setVisibility(_ visibility: NavigationSplitViewVisibility, in layout: Layout) {
+        #if DEBUG
+        LayoutProbe.hit(.visibilityWrite)
+        #endif
         guard layout == .slideOver else { return }
-        menuOverPage = visibility == .all || visibility == .doubleColumn
+        // An equal value isn't written: an `@Observable` write notifies
+        // whatever read it, equal or not, and the split view writes its
+        // binding during its own layout.
+        let next = visibility == .all || visibility == .doubleColumn
+        guard next != menuOverPage else { return }
+        #if DEBUG
+        LayoutProbe.hit(.visibilityChange)
+        #endif
+        menuOverPage = next
     }
 
     /// Open wide, the panel button: the sidebar away for the page's full
@@ -141,7 +152,15 @@ final class LibraryNavigation {
     /// The window's pose changed: held tall starts on the page with the menu
     /// put away; open wide shows it beside the page.
     func adopt(_ next: Layout) {
-        if next != layout { menuOverPage = false }
+        #if DEBUG
+        LayoutProbe.hit(.adopt)
+        #endif
+        // Only a new pose writes: equal writes still notify readers.
+        guard next != layout else { return }
+        #if DEBUG
+        LayoutProbe.hit(.adoptChange)
+        #endif
+        if menuOverPage { menuOverPage = false }
         layout = next
     }
 

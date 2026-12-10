@@ -1,0 +1,179 @@
+import Core
+import Foundation
+import SwiftUI
+import Testing
+import UIKit
+@testable import tvseries
+
+extension WindowSuites {
+    /// Folding or unfolding hands the main thread back at once: the
+    /// Library's split view changes form (collapsed, slide over, side by
+    /// side) in one layout pass, and nothing laid out sends the layout round
+    /// again (10 Dec, on the Duo: a fold on Overview froze the app until the
+    /// watchdog killed it). A main thread silent for 8 s stops the run with
+    /// the case's name, as the device's watchdog would.
+    @MainActor
+    struct LibraryFoldTests {
+        enum Page: String, CaseIterable, CustomTestStringConvertible {
+            case overview, calendar, history, year, watching
+
+            var testDescription: String { rawValue }
+
+            var destination: LibraryDestination {
+                switch self {
+                case .overview: .overview
+                case .calendar: .calendar
+                case .history: .history
+                case .year: .year
+                case .watching: .watching
+                }
+            }
+        }
+
+        /// The device's two folds: from the outer display and back, and
+        /// held tall opening wide and back.
+        static let paths: [[SnapshotWindow.Pose]] = [
+            [SnapshotWindow.closed, SnapshotWindow.wide, SnapshotWindow.closed],
+            [SnapshotWindow.tall, SnapshotWindow.wide, SnapshotWindow.tall],
+        ]
+
+        /// A fold's layout measures 120–450 ms on the simulator's debug build;
+        /// the bound leaves room for a loaded machine and catches a layout
+        /// that goes round, which the device's watchdog kills at 10 s.
+        static let budget = Duration.seconds(1)
+
+        /// The window resized between poses and laid out at once.
+        @Test(arguments: Page.allCases)
+        func aFoldHandsTheMainThreadBack(_ page: Page) async throws {
+            for path in Self.paths {
+                let model = DemoServices.model(.signedIn)
+                await model.refresh()
+                let root = ShellView(initialTab: .library, initialLibrary: page.destination).environment(model)
+                let window = try SnapshotWindow.show(root, in: path[0])
+                defer { window.isHidden = true }
+                try await Task.sleep(for: .milliseconds(1500))
+
+                for (from, to) in zip(path, path.dropFirst()) {
+                    let label = "\(page) \(from.name)→\(to.name)"
+                    LayoutProbe.counts = [:]
+                    let watch = MainThreadWatch(label)
+                    let clock = ContinuousClock()
+                    let start = clock.now
+                    window.frame = CGRect(origin: .zero, size: to.size)
+                    window.layoutIfNeeded()
+                    let sync = start.duration(to: clock.now)
+                    try await Task.sleep(for: .seconds(1))
+                    let stall = watch.stop()
+                    print("FOLD \(label): layout \(sync.ms) ms, longest stall \(stall.ms) ms, \(Self.counts)")
+                    #expect(sync < Self.budget, "\(label): the fold's layout held the main thread \(sync.ms) ms")
+                    #expect(stall < Self.budget, "\(label): the main thread stalled \(stall.ms) ms")
+                    Self.expectBoundedWork(label)
+                }
+            }
+        }
+
+        /// Overview in each state the doc's identity table names, folded
+        /// both ways: the panel put away open wide, the menu slid over the
+        /// page held tall, and a series pushed over it.
+        enum State: String, CaseIterable, CustomTestStringConvertible {
+            case menu, panelHidden, menuOverPage, seriesPushed
+
+            var testDescription: String { rawValue }
+        }
+
+        @Test(arguments: State.allCases)
+        func overviewFoldsInEachState(_ state: State) async throws {
+            for path in Self.paths {
+                let model = DemoServices.model(.signedIn)
+                await model.refresh()
+                let navigation = LibraryNavigation(selection: .overview)
+                let window = try SnapshotWindow.show(LibraryRoot(navigation: navigation).environment(model), in: path[0])
+                defer { window.isHidden = true }
+                try await Task.sleep(for: .milliseconds(1200))
+                switch state {
+                case .menu: break
+                case .panelHidden: navigation.togglePanel()
+                case .menuOverPage: navigation.columnVisibility = .all
+                case .seriesPushed: navigation.push(SeriesRoute(id: DemoRecordedSeries.stickID, source: "test", hasAired: true, zoom: false))
+                }
+                try await Task.sleep(for: .milliseconds(800))
+
+                for (from, to) in zip(path, path.dropFirst()) {
+                    let label = "overview \(state) \(from.name)→\(to.name)"
+                    LayoutProbe.counts = [:]
+                    let watch = MainThreadWatch(label)
+                    let clock = ContinuousClock()
+                    let start = clock.now
+                    window.frame = CGRect(origin: .zero, size: to.size)
+                    window.layoutIfNeeded()
+                    let sync = start.duration(to: clock.now)
+                    try await Task.sleep(for: .seconds(1))
+                    let stall = watch.stop()
+                    print("FOLD \(label): layout \(sync.ms) ms, longest stall \(stall.ms) ms, \(Self.counts)")
+                    #expect(sync < Self.budget, "\(label): the fold's layout held the main thread \(sync.ms) ms")
+                    #expect(stall < Self.budget, "\(label): the main thread stalled \(stall.ms) ms")
+                    Self.expectBoundedWork(label)
+                }
+            }
+        }
+
+        static var counts: String {
+            LayoutProbe.counts.map { "\($0.key) \($0.value)" }.sorted().joined(separator: ", ")
+        }
+
+        /// One pose change is one adoption, Overview's body a few times and
+        /// the split view's up to 11 (with the size class changing as well:
+        /// 4–11 measured), and never a visibility change the viewer didn't
+        /// make.
+        static func expectBoundedWork(_ label: String) {
+            let counts = LayoutProbe.counts
+            #expect((counts[.adoptChange] ?? 0) <= 1, "\(label): adopted \(counts[.adoptChange] ?? 0) layouts")
+            #expect((counts[.visibilityChange] ?? 0) == 0, "\(label): the fold changed the menu's visibility \(counts[.visibilityChange] ?? 0) times")
+            #expect((counts[.splitBody] ?? 0) <= 16, "\(label): the split view's body ran \(counts[.splitBody] ?? 0) times")
+            #expect((counts[.overviewBody] ?? 0) <= 8, "\(label): Overview's body ran \(counts[.overviewBody] ?? 0) times")
+        }
+
+        /// As the device folds: the size class and the window's size change
+        /// together inside the scene's animation, so the split view
+        /// collapses or expands mid-animation (the device's hang report:
+        /// `_prepareTransitionToLayout`, then the navigation bar's resize
+        /// laying out the page).
+        @Test(arguments: Page.allCases)
+        func anAnimatedFoldHandsTheMainThreadBack(_ page: Page) async throws {
+            for path in Self.paths {
+                let model = DemoServices.model(.signedIn)
+                await model.refresh()
+                let root = ShellView(initialTab: .library, initialLibrary: page.destination).environment(model)
+                let window = try SnapshotWindow.show(root, in: path[0])
+                defer { window.isHidden = true }
+                window.rootViewController?.traitOverrides.horizontalSizeClass = Self.sizeClass(path[0])
+                try await Task.sleep(for: .milliseconds(1500))
+
+                for (from, to) in zip(path, path.dropFirst()) {
+                    let label = "\(page) animated \(from.name)→\(to.name)"
+                    LayoutProbe.counts = [:]
+                    let watch = MainThreadWatch(label)
+                    let clock = ContinuousClock()
+                    let start = clock.now
+                    UIView.animate(withDuration: 0.35) {
+                        window.rootViewController?.traitOverrides.horizontalSizeClass = Self.sizeClass(to)
+                        window.frame = CGRect(origin: .zero, size: to.size)
+                        window.layoutIfNeeded()
+                    }
+                    let sync = start.duration(to: clock.now)
+                    try await Task.sleep(for: .seconds(1))
+                    let stall = watch.stop()
+                    print("FOLD \(label): layout \(sync.ms) ms, longest stall \(stall.ms) ms, \(Self.counts)")
+                    #expect(sync < Self.budget, "\(label): the fold's layout held the main thread \(sync.ms) ms")
+                    #expect(stall < Self.budget, "\(label): the main thread stalled \(stall.ms) ms")
+                    Self.expectBoundedWork(label)
+                }
+            }
+        }
+
+        /// The outer display is compact; open, the Duo is regular.
+        static func sizeClass(_ pose: SnapshotWindow.Pose) -> UIUserInterfaceSizeClass {
+            pose.name == SnapshotWindow.closed.name ? .compact : .regular
+        }
+    }
+}

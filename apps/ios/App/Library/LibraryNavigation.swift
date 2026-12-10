@@ -31,6 +31,10 @@ final class LibraryNavigation {
     var path = NavigationPath()
     /// Open wide, the sidebar went back from a page's panel to the menu.
     private(set) var menuPinned = false
+    /// Open wide, the viewer put the sidebar away for the page's full width
+    /// (owner, 10 Dec). It sticks across pages and poses until the panel
+    /// button brings it back; only that button moves it.
+    private(set) var panelHiddenWide = false
 
     init(selection: LibraryDestination? = nil) {
         self.selection = selection
@@ -49,14 +53,24 @@ final class LibraryNavigation {
     /// first frame never mounts a panel the pose doesn't have (its read
     /// started and called off a frame later).
     func sidebarShowsPanel(in layout: Layout) -> Bool {
-        layout != .collapsed && !menuPinned && Self.hasPanel(shown)
+        sidebarHostsPanels(in: layout) && Self.hasPanel(shown)
     }
 
     var sidebarShowsPanel: Bool { sidebarShowsPanel(in: layout) }
 
-    /// Whether the pages leave their panel to the sidebar: whenever there is
-    /// one (open wide and held tall). Closed, a page slides in its own.
-    func sidebarHostsPanels(in layout: Layout) -> Bool { layout != .collapsed }
+    /// The one rule for where a page's own controls go (months, sources,
+    /// years): in the sidebar while it can show them beside the page, open
+    /// wide with the panel out or held tall; in the page otherwise: closed,
+    /// open wide with the panel put away, after "Library" went back to the
+    /// menu, or with a series or member pushed over the page (the sidebar
+    /// then shows the menu, not the panel of a page out of sight).
+    func sidebarHostsPanels(in layout: Layout) -> Bool {
+        switch layout {
+        case .collapsed: false
+        case .sideBySide: !panelHiddenWide && !menuPinned && path.isEmpty
+        case .slideOver: !menuPinned && path.isEmpty
+        }
+    }
 
     var sidebarHostsPanels: Bool { sidebarHostsPanels(in: layout) }
 
@@ -84,17 +98,28 @@ final class LibraryNavigation {
     /// put away until the viewer opens it; open wide and collapsed, both
     /// columns.
     func visibility(in layout: Layout) -> NavigationSplitViewVisibility {
-        layout == .slideOver && !menuOverPage ? .detailOnly : .all
+        switch layout {
+        case .collapsed: .all
+        case .slideOver: menuOverPage ? .all : .detailOnly
+        case .sideBySide: panelHiddenWide ? .detailOnly : .all
+        }
     }
 
     /// The split view's write through its binding: held tall, the viewer's
     /// toggle or edge swipe opening or closing the menu. Only an explicit
     /// column opens it: `.automatic` is the style's own default, the page.
-    /// Open wide and collapsed the visibility is fixed, so a write there (a
-    /// collapse or a size-class change settling) changes nothing.
+    /// Open wide and collapsed the split view never decides it, so a write
+    /// there (a collapse, a fold or a size-class change settling) changes
+    /// nothing: open wide only the panel button moves the sidebar.
     func setVisibility(_ visibility: NavigationSplitViewVisibility, in layout: Layout) {
         guard layout == .slideOver else { return }
         menuOverPage = visibility == .all || visibility == .doubleColumn
+    }
+
+    /// Open wide, the panel button: the sidebar away for the page's full
+    /// width, or back beside it.
+    func togglePanel() {
+        panelHiddenWide.toggle()
     }
 
     /// The model's own view of the visibility, for actions and tests.

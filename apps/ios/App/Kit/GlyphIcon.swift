@@ -24,7 +24,9 @@ extension Glyph {
             // Discover's lenses, subtitles and Back (9 Dec): the app's own glyphs, as every new icon.
             .calendar18, .globe18, .language18, .tag18, .variantBuilding18, .variantHourglass18,
             .globe13, .language13, .rule13, .variantBuilding13, .variantFilmStrip13, .variantHourglass13, .variantTv13,
-            .arrowLeft16: nil
+            .arrowLeft16,
+            // The Library's panel button open wide (10 Dec).
+            .panelLeft22: nil
         case .calendar13, .calendar22: "calendar"
         case .clock13: "clock"
         case .eye13, .eye20, .eye24: "eye"
@@ -81,7 +83,7 @@ extension Glyph {
             .database18, .downloadLine18, .info18, .plug18, .share18, .shield18, .userRound18, .tv18,
             .calendar18, .globe18, .language18, .tag18, .variantBuilding18, .variantHourglass18: 18
         case .bookmark20, .calendarDays20, .eye20, .heart20, .history20, .library20, .overview20, .stats20, .users20, .warning20: 20
-        case .calendar22, .filter22, .layoutGrid22, .home22, .library22, .more22, .search22, .settings22, .share22, .userRound22: 22
+        case .calendar22, .filter22, .layoutGrid22, .home22, .library22, .more22, .panelLeft22, .search22, .settings22, .share22, .userRound22: 22
         case .bookmark24, .bookmarkFilled24, .eye24, .heart24, .heartFilled24, .show24: 24
         }
     }

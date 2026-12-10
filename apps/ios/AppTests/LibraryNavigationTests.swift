@@ -194,4 +194,87 @@ struct LibraryNavigationTests {
         navigation.panelPicked()
         #expect(navigation.columnVisibility == .all)
     }
+
+    // MARK: Open wide, the panel put away (owner, 10 Dec)
+
+    /// Open wide the Library's panel button puts the panel away for the
+    /// page's full width, and brings it back.
+    @Test func openWideThePanelButtonPutsThePanelAwayAndBack() {
+        let navigation = LibraryNavigation()
+        navigation.adopt(.sideBySide)
+        #expect(navigation.columnVisibility == .all)
+        navigation.togglePanel()
+        #expect(navigation.columnVisibility == .detailOnly)
+        #expect(navigation.visibility(in: .sideBySide) == .detailOnly)
+        navigation.togglePanel()
+        #expect(navigation.columnVisibility == .all)
+    }
+
+    /// The choice sticks: another page, a fold to closed or held tall and
+    /// back open wide keep the panel away until the button brings it back.
+    @Test func thePutAwayPanelSticksAcrossPagesAndFolds() {
+        let navigation = LibraryNavigation()
+        navigation.adopt(.sideBySide)
+        navigation.togglePanel()
+        navigation.select(.history)
+        #expect(navigation.columnVisibility == .detailOnly)
+        navigation.adopt(.collapsed)
+        #expect(navigation.columnVisibility == .all)
+        navigation.adopt(.slideOver)
+        #expect(navigation.columnVisibility == .detailOnly)
+        #expect(!navigation.isMenuOverPage)
+        navigation.adopt(.sideBySide)
+        #expect(navigation.columnVisibility == .detailOnly)
+    }
+
+    /// Only the button moves it: the split view's own writes open wide (a
+    /// fold or a size-class change settling) still change nothing.
+    @Test func openWideTheSplitViewsWritesNeverMoveThePanel() {
+        let navigation = LibraryNavigation()
+        navigation.adopt(.sideBySide)
+        navigation.togglePanel()
+        navigation.setVisibility(.all, in: .sideBySide)
+        navigation.setVisibility(.automatic, in: .sideBySide)
+        #expect(navigation.columnVisibility == .detailOnly)
+        navigation.togglePanel()
+        navigation.setVisibility(.detailOnly, in: .sideBySide)
+        #expect(navigation.columnVisibility == .all)
+    }
+
+    /// With the panel away, a page with a panel (Calendar's month grid,
+    /// History's months) draws its own, as closed; with it beside the page,
+    /// the sidebar holds it.
+    @Test func withThePanelAwayPagesDrawTheirOwnPanel() {
+        let navigation = LibraryNavigation()
+        navigation.adopt(.sideBySide)
+        navigation.select(.calendar)
+        #expect(navigation.sidebarHostsPanels(in: .sideBySide))
+        navigation.togglePanel()
+        #expect(!navigation.sidebarHostsPanels(in: .sideBySide))
+        #expect(navigation.sidebarHostsPanels(in: .slideOver))
+        #expect(!navigation.sidebarHostsPanels(in: .collapsed))
+    }
+
+    /// One rule for where a page's controls go: the page draws its own
+    /// whenever the sidebar shows something else: the menu after "Library",
+    /// or a series pushed over the page (the sidebar then holds the menu,
+    /// not History's months beside a series).
+    @Test func thePageHoldsItsControlsWheneverTheSidebarShowsSomethingElse() {
+        let navigation = LibraryNavigation()
+        navigation.adopt(.sideBySide)
+        navigation.select(.history)
+        navigation.showMenu()
+        #expect(!navigation.sidebarHostsPanels)
+        #expect(!navigation.sidebarShowsPanel)
+        navigation.select(.history)
+        #expect(navigation.sidebarShowsPanel)
+        navigation.push(SeriesRoute(id: 1, source: "library"))
+        #expect(!navigation.sidebarShowsPanel)
+        #expect(!navigation.sidebarHostsPanels)
+        navigation.path = NavigationPath()
+        #expect(navigation.sidebarShowsPanel)
+        navigation.adopt(.slideOver)
+        navigation.push(SeriesRoute(id: 1, source: "library"))
+        #expect(!navigation.sidebarShowsPanel)
+    }
 }

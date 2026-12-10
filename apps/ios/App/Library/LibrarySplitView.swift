@@ -2,8 +2,8 @@ import Core
 import SwiftUI
 
 /// The Library as the system's split view, in the pose's form
-/// (`LibraryNavigation.Layout`): open wide, the menu always beside the
-/// chosen page; held tall, the page fills the screen and the menu slides
+/// (`LibraryNavigation.Layout`): open wide, the menu beside the chosen page
+/// until the panel button puts it away for the page's full width; held tall, the page fills the screen and the menu slides
 /// over it from the leading edge with the system's sidebar toggle, as Mail
 /// on the Duo (owner, 9 Dec), never a split at the fold; closed, it
 /// collapses the way iOS does, to the root list, pushing a page and coming
@@ -58,10 +58,9 @@ struct LibrarySplitView: View {
             .toolbarTitleDisplayMode(.inline)
             .toolbar(removing: .title)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { openSettings() } label: {
-                        Label(.settings, glyph: .settings22, bold: legibility == .bold)
-                    }
+                // Open wide the page's bar holds Settings (below).
+                if layout != .sideBySide {
+                    ToolbarItem(placement: .topBarTrailing) { settingsButton }
                 }
             }
             // Held tall, the menu covers about 60% of the page, as Mail's;
@@ -76,6 +75,18 @@ struct LibrarySplitView: View {
                     // The detail column too: its own host, under the keyboard.
                     .ignoresSafeArea(.keyboard)
                     .environment(\.librarySidebarHostsPanel, navigation.sidebarHostsPanels(in: layout))
+                    // Open wide the panel button and Settings sit on the
+                    // page's bar whether the sidebar shows or not: the Duo
+                    // moves a page's actions into its vertical bar but keeps
+                    // a sidebar's above the sidebar, so on the sidebar they
+                    // would jump sides when it hides (actions audit, 10 Dec;
+                    // swiftui-pro resizability.md). The panel button leads.
+                    .toolbar {
+                        if layout == .sideBySide {
+                            ToolbarItem(placement: .topBarLeading) { LibraryPanelButton() }
+                            ToolbarItem(placement: .topBarTrailing) { settingsButton }
+                        }
+                    }
                     .seriesNavigation()
                     // A member from Circle, Search or a series' circle opens
                     // as the Library's member page (`.member`), never the
@@ -109,6 +120,12 @@ struct LibrarySplitView: View {
         }
     }
 
+    private var settingsButton: some View {
+        Button { openSettings() } label: {
+            Label(.settings, glyph: .settings22, bold: legibility == .bold)
+        }
+    }
+
     private func sidebarWidth(_ layout: LibraryNavigation.Layout) -> CGFloat {
         layout == .slideOver ? 400 : LibrarySidebarSurface.wideColumn
     }
@@ -137,8 +154,9 @@ private struct LibrarySplitStyle: ViewModifier {
     }
 }
 
-/// Open wide the menu never hides, so the system's toggle goes; held tall
-/// it's how the menu slides in.
+/// Open wide only the app's own panel button moves the sidebar
+/// (`LibraryPanelButton`), so the system's toggle goes; held tall it's how
+/// the menu slides in.
 private struct LibrarySidebarToggle: ViewModifier {
     let shown: Bool
 

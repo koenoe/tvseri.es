@@ -6,8 +6,10 @@ import SwiftUI
 /// to `.large`), and `SynopsisPanelBody` inside `SeriesWidePanels` open wide.
 /// The paragraphs run in the page's readable column, at its left inset and
 /// width (owner's call), so the pre-measured height is the sheet's height.
+/// A person's Biography is the same sheet with its own title and text.
 struct SynopsisSheet: View {
-    let series: Series
+    let text: String
+    let title: String
     /// Pre-measured height from the hero (`SynopsisProbe`) so the sheet rises
     /// once to its final detent with no mid-flight re-target.
     var column: SynopsisColumn? = nil
@@ -18,6 +20,17 @@ struct SynopsisSheet: View {
     /// The sheet's own frame in the window: its left edge turns the column's
     /// window inset into the sheet's, and its width keeps the column inside it.
     @State private var sheetFrame: CGRect = .zero
+
+    init(text: String, title: String, column: SynopsisColumn? = nil, onClose: @escaping () -> Void) {
+        self.text = text
+        self.title = title
+        self.column = column
+        self.onClose = onClose
+    }
+
+    init(series: Series, column: SynopsisColumn? = nil, onClose: @escaping () -> Void) {
+        self.init(text: series.description, title: String(localized: .synopsis), column: column, onClose: onClose)
+    }
 
     /// Without a measured column (before the page has laid out), the old side padding.
     private var sidePadding: CGFloat { pose == .tall ? Spacing.s24 : Spacing.s20 }
@@ -38,7 +51,7 @@ struct SynopsisSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                SynopsisParagraphs(text: series.description)
+                SynopsisParagraphs(text: text)
                     .frame(width: columnWidth, alignment: .leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.leading, leading)
@@ -50,7 +63,7 @@ struct SynopsisSheet: View {
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { sheetFrame = $0 }
-            .navigationTitle(Text(.synopsis))
+            .navigationTitle(Text(verbatim: title))
             .toolbarTitleDisplayMode(.inline)
             .sheetChrome()
             .toolbar {
@@ -92,11 +105,11 @@ struct SynopsisSheet: View {
 /// The synopsis inside the open-wide right-pane inspector (Overlays · Panels:
 /// 24 pt top, 28 pt leading, 24 pt trailing).
 struct SynopsisPanelBody: View {
-    let series: Series
+    let text: String
 
     var body: some View {
         ScrollView {
-            SynopsisParagraphs(text: series.description)
+            SynopsisParagraphs(text: text)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, Spacing.s24)
                 .padding(.leading, Spacing.s24 + Spacing.s4)

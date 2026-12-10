@@ -73,6 +73,9 @@ private struct SeriesContent: View {
     @State private var activeEpisodeRef: Episode.Ref?
     @State private var toast = ToastCenter()
     @State private var openedInitialEpisode = false
+    #if DEBUG
+    @State private var openedLaunchSheet = false
+    #endif
     @State private var synopsisColumn: SynopsisColumn?
     @State private var moreButtonFrame = CGRect.zero
     @State private var upToInitialTarget: Episode.Ref?
@@ -137,6 +140,9 @@ private struct SeriesContent: View {
                 }
             }
             .environment(\.toastCenter, toast)
+            // A cast row or a face's "Open person": the overlay closes, then
+            // the person is pushed on this page's stack.
+            .opensPeople(closed: presentation.activeTarget == nil) { presentation.close() }
             .onChange(of: presentation.activeTarget == nil) { _, closed in
                 if closed {
                     upToInitialTarget = nil
@@ -169,9 +175,11 @@ private struct SeriesContent: View {
             #if DEBUG
             // Debug's start: `-TVSOpenEpisode 4:1` or `-TVSOpenSheet credits`
             // opens that sheet once the series is in (UI tests, snapshots).
+            // Once: the page's task runs again when a pushed page pops back.
             .task(id: page?.series?.id) {
-                if page?.series != nil, let start = launchOptions.openSheet,
+                if page?.series != nil, !openedLaunchSheet, let start = launchOptions.openSheet,
                    presentation.activeTarget == nil {
+                    openedLaunchSheet = true
                     // After the hero's first layout, as a tap would be: the
                     // synopsis sheet presents at the page's measure.
                     try? await Task.sleep(for: .milliseconds(500))

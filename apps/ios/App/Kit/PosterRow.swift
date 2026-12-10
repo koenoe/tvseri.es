@@ -79,6 +79,10 @@ struct PosterTile: View {
     /// A width of the caller's (a card's or a grid's column); the pose's
     /// row width otherwise.
     var width: CGFloat?
+    /// A film (a person's Known for): muted as the web draws it
+    /// (`saturate(.75) brightness(.85)`) and opening nothing, as the app has
+    /// no film pages.
+    var film = false
 
     @Environment(\.pose) private var pose
     @Environment(\.redactionReasons) private var redactionReasons
@@ -87,34 +91,46 @@ struct PosterTile: View {
     @State private var artDrawn = false
 
     var body: some View {
-        let route = SeriesRoute(id: id, source: source, color: color, hasAired: hasAired)
+        if film {
+            art
+                .saturation(0.75)
+                .colorMultiply(Color(white: 0.85))
+                .accessibilityElement()
+                .accessibilityLabel(title)
+        } else {
+            let route = SeriesRoute(id: id, source: source, color: color, hasAired: hasAired)
+            NavigationLink(value: route) {
+                art
+            }
+            .buttonStyle(TileButton())
+            .seriesZoomSource(route)
+            .seriesContextMenu(for: route.id, in: .rect(cornerRadius: pose.posterRadius))
+            .accessibilityLabel(isWatched ? "\(title), Watched" : title)
+        }
+    }
+
+    private var art: some View {
         let tileWidth = width ?? pose.posterWidth
         let size = CGSize(width: tileWidth, height: tileWidth * 3 / 2)
         // A missing poster draws its placeholder art at once, unless the
         // whole page is a redacted ghost.
         let showsShadow = artDrawn || (poster.isEmpty && !redactionReasons.contains(.placeholder))
-        NavigationLink(value: route) {
-            Picture(
-                poster,
-                .poster,
-                radius: pose.posterRadius,
-                title: title,
-                onLoad: { _ in artDrawn = true },
-                onFailure: { artDrawn = true }
-            )
-            .frame(width: tileWidth)
-            .overlay(alignment: .topLeading) {
-                if isWatched {
-                    WatchedBadge(compact: tileWidth < 120)
-                        .padding(Spacing.s8)
-                }
+        return Picture(
+            poster,
+            .poster,
+            radius: pose.posterRadius,
+            title: title,
+            onLoad: { _ in artDrawn = true },
+            onFailure: { artDrawn = true }
+        )
+        .frame(width: tileWidth)
+        .overlay(alignment: .topLeading) {
+            if isWatched {
+                WatchedBadge(compact: tileWidth < 120)
+                    .padding(Spacing.s8)
             }
-            // The web's soft tile shadow, not the deep one a few pages set.
-            .tileShadow(size: size, radius: pose.posterRadius, shows: showsShadow)
         }
-        .buttonStyle(TileButton())
-        .seriesZoomSource(route)
-        .seriesContextMenu(for: route.id, in: .rect(cornerRadius: pose.posterRadius))
-        .accessibilityLabel(isWatched ? "\(title), Watched" : title)
+        // The web's soft tile shadow, not the deep one a few pages set.
+        .tileShadow(size: size, radius: pose.posterRadius, shows: showsShadow)
     }
 }

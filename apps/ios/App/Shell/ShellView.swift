@@ -198,7 +198,12 @@ struct ShellView: View {
             },
             onOpenMember: { username in
                 withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
-                    openMemberFromSearch(username: username)
+                    pushFromSearch(MemberRoute(username: username))
+                }
+            },
+            onOpenPerson: { route in
+                withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
+                    pushFromSearch(route)
                 }
             }
         ) { id, title, poster, year, hasAired in
@@ -255,9 +260,9 @@ struct ShellView: View {
         tab = .library
     }
 
-    private func openMemberFromSearch(username: String) {
+    /// A member or a person from Search, pushed on the tab it covered.
+    private func pushFromSearch(_ route: some Hashable) {
         search.close()
-        let route = MemberRoute(username: username)
         switch tab {
         case .home, .search:
             homePath.append(route)

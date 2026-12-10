@@ -86,6 +86,7 @@ struct SearchOverlay: View {
     var bottomSafeInset: CGFloat = 0
     var onOpenYou: () -> Void = {}
     var onOpenMember: (String) -> Void = { _ in }
+    var onOpenPerson: (PersonRoute) -> Void = { _ in }
     let onOpenSeries: (Int, String, String, String, Bool) -> Void
 
     @Environment(AppModel.self) private var model
@@ -214,6 +215,10 @@ struct SearchOverlay: View {
                     onOpenMember: { username in
                         fieldFocused = false
                         onOpenMember(username)
+                    },
+                    onOpenPerson: { route in
+                        fieldFocused = false
+                        onOpenPerson(route)
                     },
                     onOpenSeries: { id, title, poster, year, hasAired in
                         fieldFocused = false

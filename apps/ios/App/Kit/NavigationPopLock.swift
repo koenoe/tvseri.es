@@ -54,11 +54,34 @@ final class LockController: UIViewController {
     }
 
     private func apply() {
-        if locked {
+        if locked, ownsTheStack {
             disablePopGestures()
         } else {
             restore()
         }
+    }
+
+    /// The gestures belong to the whole stack, so only the page on top may
+    /// switch them off: a covered page's overlay (an open card, or one Debug
+    /// reopens while an edge swipe brings the page back) would otherwise
+    /// lock the page above it. Mid-transition the answer waits for the end.
+    private var ownsTheStack: Bool {
+        guard let nav = navigationController, let page = owningPage(in: nav) else { return false }
+        if let transition = nav.transitionCoordinator {
+            transition.animate(alongsideTransition: nil) { [weak self] _ in self?.apply() }
+            return false
+        }
+        return nav.topViewController === page
+    }
+
+    /// The stack's entry holding this lock: the ancestor whose parent is the
+    /// navigation controller.
+    private func owningPage(in nav: UINavigationController) -> UIViewController? {
+        var page: UIViewController? = self
+        while let current = page, current.parent !== nav {
+            page = current.parent
+        }
+        return page
     }
 
     private func disablePopGestures() {

@@ -9,3 +9,11 @@ extension View {
             .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(.white.opacity(0.06), lineWidth: 1) }
     }
 }
+
+extension View {
+    /// The web's lane (`LANE`): 16 round, black/22, no edge. A person's
+    /// Career chart and Awards sit on it.
+    func laneSurface() -> some View {
+        background(.black.opacity(0.22), in: .rect(cornerRadius: 16))
+    }
+}

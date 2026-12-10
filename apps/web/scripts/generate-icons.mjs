@@ -54,6 +54,8 @@ const SKIP = new Set([
 const COMMENTS = {
   binge:
     'Fast-forward: a season all at once; filled while waiting for it (B latched)',
+  instagram:
+    "Brand marks, drawn as line icons: a person's socials (web and app)",
   library:
     'Books on a shelf, one leaning: the Library tab (the iOS app\'s books.vertical); the TV stays "a series"',
   'list-order': 'A numbered list: an order the member set',
@@ -352,6 +354,21 @@ const IOS_GLYPHS = [
   ['variant-hourglass', 13],
   ['variant-tv', 13],
   ['arrow-left', 16],
+  // The person page: the header's facts and family lines at 13 (the web's
+  // Fact), the Series rows' mic and crew film, Known for's film; the
+  // no-photo portrait and face at 24 and 20; the social circles at 14.
+  ['pin', 13],
+  ['briefcase', 13],
+  ['award', 13],
+  ['mic', 13],
+  ['film', 13],
+  ['variant-grid-film', 13],
+  ['user', 20],
+  ['user', 24],
+  ['instagram', 14],
+  ['tiktok', 14],
+  ['x', 14],
+  ['youtube', 14],
 ];
 
 // Stroke per point size, in viewBox units: the boards' (Guide-Chrome: tabs,

@@ -1,4 +1,5 @@
 import Core
+import Foundation
 import SwiftUI
 import Testing
 import UIKit
@@ -200,6 +201,62 @@ extension WindowSuites {
             HomeRoot()
                 .environment(DemoServices.model(mode))
                 .environment(\.spotlightScreenHeight, pose.size.height)
+        }
+
+        /// The person page's head, ghost to loaded, within 0.5 pt (the owner,
+        /// 10 Dec: no jumps): the route carries the name the cast row or cell
+        /// drew, so the ghost sets it at the answer's size and nothing under
+        /// it moves.
+        @Test(arguments: ["closed", "tall", "wide"])
+        func thePersonsHeadLandsWhereItsGhostWas(_ poseName: String) async throws {
+            let pose = try #require(Self.poses.first { $0.name == poseName })
+            let loaded = try await FrameParity.frames(of: Self.person(.signedOut, name: "Bryan Cranston"), in: pose)
+            let loading = try await FrameParity.frames(of: Self.person(.loading, name: "Bryan Cranston"), in: pose, prefix: "placeholder-")
+            let misses = Self.headMisses(loading: loading, loaded: loaded)
+            #expect(misses.isEmpty, "\(poseName): \(misses.joined(separator: "; "))")
+        }
+
+        /// Without a name (a shared link) the ghost holds two lines at the
+        /// display size, where a name that wraps once lands.
+        @Test(arguments: ["closed", "tall", "wide"])
+        func aNamelessGhostHoldsTwoLines(_ poseName: String) async throws {
+            let pose = try #require(Self.poses.first { $0.name == poseName })
+            var twoLines = try JSONDecoder().decode(PersonPage.self, from: Data(DemoPersonData.cranston.utf8))
+            twoLines.name = "Bryan\nCranston"
+            twoLines.nameFit = nil
+            let loaded = try await FrameParity.frames(
+                of: NavigationStack {
+                    PersonPageView(page: twoLines, me: nil, loading: false, open: { _ in }, retry: {})
+                        .toolbarVisibility(.hidden, for: .navigationBar)
+                }
+                .environment(DemoServices.model(.signedOut)),
+                in: pose
+            )
+            let loading = try await FrameParity.frames(of: Self.person(.loading, name: ""), in: pose, prefix: "placeholder-")
+            let misses = Self.headMisses(loading: loading, loaded: loaded)
+            #expect(misses.isEmpty, "\(poseName): \(misses.joined(separator: "; "))")
+        }
+
+        /// The family's lines, and so the head's height, come with the
+        /// answer: for those only where they start counts.
+        private static func headMisses(loading: [String: CGRect], loaded: [String: CGRect]) -> [String] {
+            let head = ["person-portrait", "person-name", "person-facts", "person-links", "person-biography"]
+            return FrameParity.misses(
+                loading: loading,
+                loaded: loaded,
+                keys: head + ["person-family", "person-header", "person-known-for"],
+                y: Set(head + ["person-family", "person-header"]),
+                unsizedHeight: ["person-family", "person-header"],
+                tolerance: 0.5
+            )
+        }
+
+        private static func person(_ mode: DemoServices.Mode, name: String) -> some View {
+            NavigationStack {
+                PersonScreen(route: PersonRoute(id: 17_419, name: name))
+                    .toolbarVisibility(.hidden, for: .navigationBar)
+            }
+            .environment(DemoServices.model(mode))
         }
 
         private static func series(_ mode: DemoServices.Mode) -> some View {

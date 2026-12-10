@@ -2004,6 +2004,294 @@
           }
         }
       }
+    },
+    "personAnd": {
+      "comment": "Between the last two children’s names in a person’s family line.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " and "
+          }
+        }
+      }
+    },
+    "personAwards": {
+      "comment": "Person page section title and the awards sheet’s title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Awards"
+          }
+        }
+      }
+    },
+    "personAwardsNominated": {
+      "comment": "Awards sheet group title, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nominated"
+          }
+        }
+      }
+    },
+    "personAwardsUnavailable": {
+      "comment": "The awards sheet when its read failed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The awards didn’t load."
+          }
+        }
+      }
+    },
+    "personAwardsWon": {
+      "comment": "Awards sheet group title, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Won"
+          }
+        }
+      }
+    },
+    "personBiography": {
+      "comment": "Read more’s panel title on a person page, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biography"
+          }
+        }
+      }
+    },
+    "personCareer": {
+      "comment": "Person page section title, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Career"
+          }
+        }
+      }
+    },
+    "personCollaborators": {
+      "comment": "Person page section title, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frequent collaborators"
+          }
+        }
+      }
+    },
+    "personCollapsed": {
+      "comment": "VoiceOver value of the “As himself” toggle when closed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collapsed"
+          }
+        }
+      }
+    },
+    "personExpanded": {
+      "comment": "VoiceOver value of the “As himself” toggle when open.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expanded"
+          }
+        }
+      }
+    },
+    "personGuestRoles": {
+      "comment": "Career chart: the guest roles’ row, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest roles"
+          }
+        }
+      }
+    },
+    "personKeyNotWatched": {
+      "comment": "Career chart key: the outlined bar.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not watched"
+          }
+        }
+      }
+    },
+    "personKeyThicker": {
+      "comment": "Career chart key: bar thickness, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thicker = more episodes"
+          }
+        }
+      }
+    },
+    "personKeyWatched": {
+      "comment": "Career chart key: the filled bar.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watched"
+          }
+        }
+      }
+    },
+    "personKnownFor": {
+      "comment": "Person page section title, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Known for"
+          }
+        }
+      }
+    },
+    "personMarriedTo": {
+      "comment": "A person’s family line, before the spouse’s name, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Married to"
+          }
+        }
+      }
+    },
+    "personOnImdb": {
+      "comment": "VoiceOver name of a person’s IMDb link.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IMDb page"
+          }
+        }
+      }
+    },
+    "personOpen": {
+      "comment": "A cast face’s context menu: opens the person’s page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open person"
+          }
+        }
+      }
+    },
+    "personSelfUnavailable": {
+      "comment": "“As himself” when its read failed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These series didn’t load."
+          }
+        }
+      }
+    },
+    "personSeries": {
+      "comment": "Person page section title, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Series"
+          }
+        }
+      }
+    },
+    "personSeriesFilters": {
+      "comment": "VoiceOver name of a person’s Series filter pills.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter series"
+          }
+        }
+      }
+    },
+    "personUnavailable": {
+      "comment": "A person page with nothing to show.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This page didn’t load."
+          }
+        }
+      }
+    },
+    "personWatched": {
+      "comment": "The viewer’s line on a person page, before “74 episodes, 3 of 67 series”.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watched"
+          }
+        }
+      }
+    },
+    "personUpcoming": {
+      "comment": "A person’s Series open wide: the group of series still to come, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upcoming"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

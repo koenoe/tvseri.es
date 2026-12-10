@@ -11,7 +11,7 @@ import SwiftUI
 struct LibrarySplitView: View {
     @Bindable var navigation: LibraryNavigation
     let presenter: ProfilePresenter
-    var onOpenSettings: () -> Void = {}
+    @Environment(\.openSettings) private var openSettings
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
@@ -59,7 +59,7 @@ struct LibrarySplitView: View {
             .toolbar(removing: .title)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(action: onOpenSettings) {
+                    Button { openSettings() } label: {
                         Label(.settings, glyph: .settings22, bold: legibility == .bold)
                     }
                 }

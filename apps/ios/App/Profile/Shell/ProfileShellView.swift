@@ -9,7 +9,6 @@ import UIKit
 struct ProfileShellView: View {
     @Bindable var session: ProfileSession
     @Binding var section: YouSection
-    var onOpenSettings: () -> Void = {}
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
@@ -21,10 +20,9 @@ struct ProfileShellView: View {
     @State private var presenter: ProfilePresenter
     @State private var libraryControls = ProfileLibraryControls()
 
-    init(session: ProfileSession, section: Binding<YouSection>, onOpenSettings: @escaping () -> Void = {}) {
+    init(session: ProfileSession, section: Binding<YouSection>) {
         self.session = session
         self._section = section
-        self.onOpenSettings = onOpenSettings
         self._presenter = State(initialValue: ProfilePresenter(session: session))
     }
 
@@ -43,8 +41,7 @@ struct ProfileShellView: View {
                         toast: toast,
                         compact: subpage,
                         onSelectCircle: { section = .circle },
-                        onSelectOverview: { section = .overview },
-                        onOpenSettings: onOpenSettings
+                        onSelectOverview: { section = .overview }
                     )
 
                     VStack(alignment: .leading, spacing: mainGap) {

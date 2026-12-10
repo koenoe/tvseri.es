@@ -8,7 +8,6 @@ struct LibraryProfileBody: View {
     @Bindable var session: ProfileSession
     var onSelectSection: (YouSection) -> Void = { _ in }
     var onOpenLibrary: (ProfileLibrary.Shelf, ProfileLibrary.WithFilter?) -> Void = { _, _ in }
-    var onOpenSettings: () -> Void = {}
 
     @Environment(AppModel.self) private var model
     @Environment(ProfilePresenter.self) private var presenter
@@ -19,8 +18,7 @@ struct LibraryProfileBody: View {
             ProfileSessionHeader(
                 session: session,
                 toast: presenter.toast,
-                onSelectCircle: { onSelectSection(.circle) },
-                onOpenSettings: onOpenSettings
+                onSelectCircle: { onSelectSection(.circle) }
             )
 
             ProfileOverviewView(

@@ -13,7 +13,6 @@ struct ProfileHeaderView: View {
     var onToggleFollow: () -> Void = {}
     var onSelectCircle: () -> Void = {}
     var onSelectOverview: (() -> Void)? = nil
-    var onOpenSettings: () -> Void = {}
 
     @Environment(\.pose) private var pose
 
@@ -23,8 +22,7 @@ struct ProfileHeaderView: View {
                 identity: identity,
                 isTogglingFollow: isTogglingFollow,
                 onToggleFollow: onToggleFollow,
-                onSelectOverview: onSelectOverview,
-                onOpenSettings: onOpenSettings
+                onSelectOverview: onSelectOverview
             )
             .frame(maxWidth: .infinity, alignment: .leading)
         } else {
@@ -40,15 +38,13 @@ struct ProfileHeaderView: View {
                             ProfileWatchesOnRow(
                                 isOwner: identity.isOwner,
                                 watchesOn: watchesOn,
-                                watchesOnExtra: watchesOnExtra,
-                                onOpenSettings: onOpenSettings
+                                watchesOnExtra: watchesOnExtra
                             )
                             ProfileActionControl(
                                 identity: identity,
                                 compact: false,
                                 isTogglingFollow: isTogglingFollow,
-                                onToggleFollow: onToggleFollow,
-                                onOpenSettings: onOpenSettings
+                                onToggleFollow: onToggleFollow
                             )
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -58,15 +54,13 @@ struct ProfileHeaderView: View {
                     ProfileWatchesOnRow(
                         isOwner: identity.isOwner,
                         watchesOn: watchesOn,
-                        watchesOnExtra: watchesOnExtra,
-                        onOpenSettings: onOpenSettings
+                        watchesOnExtra: watchesOnExtra
                     )
                     ProfileActionControl(
                         identity: identity,
                         compact: false,
                         isTogglingFollow: isTogglingFollow,
-                        onToggleFollow: onToggleFollow,
-                        onOpenSettings: onOpenSettings
+                        onToggleFollow: onToggleFollow
                     )
                 }
             }
@@ -81,7 +75,6 @@ private struct CompactProfileHeader: View {
     let isTogglingFollow: Bool
     let onToggleFollow: () -> Void
     let onSelectOverview: (() -> Void)?
-    let onOpenSettings: () -> Void
 
     var body: some View {
         let episodesWord = identity.episodesCount == 1 ? "episode" : "episodes"
@@ -102,8 +95,7 @@ private struct CompactProfileHeader: View {
                 identity: identity,
                 compact: true,
                 isTogglingFollow: isTogglingFollow,
-                onToggleFollow: onToggleFollow,
-                onOpenSettings: onOpenSettings
+                onToggleFollow: onToggleFollow
             )
         }
         .padding(.top, Spacing.s8)
@@ -140,9 +132,9 @@ private struct ProfileActionControl: View {
     let compact: Bool
     let isTogglingFollow: Bool
     let onToggleFollow: () -> Void
-    let onOpenSettings: () -> Void
 
     @Environment(\.redactionReasons) private var redaction
+    @Environment(\.openSettings) private var openSettings
 
     /// A flat ghost in its own box until the identity is known.
     var body: some View {
@@ -154,7 +146,7 @@ private struct ProfileActionControl: View {
     private var control: some View {
         let capsuleSize: CapsuleSize = compact ? .sm : .md
         if identity.isOwner {
-            Button(action: onOpenSettings) {
+            Button { openSettings(.profile) } label: {
                 HStack(spacing: Spacing.s8) {
                     GlyphIcon(glyph: .pencil15, size: 16, textStyle: .subheadline)
                     Text(compact ? "Edit" : "Edit profile")

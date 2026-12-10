@@ -10,7 +10,6 @@ struct ProfileSessionHeader: View {
     var compact = false
     var onSelectCircle: () -> Void = {}
     var onSelectOverview: (() -> Void)? = nil
-    var onOpenSettings: () -> Void = {}
 
     @Environment(AppModel.self) private var model
 
@@ -30,8 +29,7 @@ struct ProfileSessionHeader: View {
                 Task { await session.pressFollow(model: model, toast: toast) }
             },
             onSelectCircle: onSelectCircle,
-            onSelectOverview: onSelectOverview,
-            onOpenSettings: onOpenSettings
+            onSelectOverview: onSelectOverview
         )
         .placeholderState(identity == nil)
         .recordsSnapshotFrame("profile-header")

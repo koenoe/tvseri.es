@@ -11,9 +11,10 @@ extension View {
         _ title: String,
         glyph: Glyph,
         isOpen: Binding<Bool>,
+        toolbarButton: Bool = true,
         @ViewBuilder panel: @escaping () -> Panel
     ) -> some View {
-        modifier(LibrarySidePanel(title: title, glyph: glyph, isOpen: isOpen, panel: panel))
+        modifier(LibrarySidePanel(title: title, glyph: glyph, isOpen: isOpen, toolbarButton: toolbarButton, panel: panel))
     }
 }
 
@@ -21,6 +22,8 @@ private struct LibrarySidePanel<Panel: View>: ViewModifier {
     let title: String
     let glyph: Glyph
     @Binding var isOpen: Bool
+    /// The leading bar button; off where the page has its own trigger.
+    let toolbarButton: Bool
     @ViewBuilder let panel: () -> Panel
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -63,17 +66,19 @@ private struct LibrarySidePanel<Panel: View>: ViewModifier {
             }
             .animation(reduceMotion ? .easeOut(duration: 0.2) : .snappy(duration: 0.28), value: isOpen)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        isOpen.toggle()
-                    } label: {
-                        Label {
-                            Text(title)
-                        } icon: {
-                            glyph.systemImage(bold: legibility == .bold)
+                if toolbarButton {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button {
+                            isOpen.toggle()
+                        } label: {
+                            Label {
+                                Text(title)
+                            } icon: {
+                                glyph.systemImage(bold: legibility == .bold)
+                            }
                         }
+                        .accessibilityAddTraits(isOpen ? .isSelected : [])
                     }
-                    .accessibilityAddTraits(isOpen ? .isSelected : [])
                 }
             }
             .sensoryFeedback(.selection, trigger: isOpen)

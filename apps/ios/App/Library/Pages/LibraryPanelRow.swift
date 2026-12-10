@@ -8,6 +8,8 @@ struct LibraryPanelRow: View {
 
     let title: String
     var count: Int?
+    /// The count in words ("4 series") where a bare number would be unclear.
+    var countText: String?
     let selected: Bool
     let action: () -> Void
 
@@ -19,9 +21,9 @@ struct LibraryPanelRow: View {
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if let count {
+                if let text = countText ?? count?.formatted() {
                     // The web's shelf rows count at `text-[14px] leading-5`.
-                    Text(count.formatted())
+                    Text(text)
                         .kitFont(.bodySm, lineHeight: 20)
                         .monospacedDigit()
                         .foregroundStyle(.white.opacity(count == 0 ? 0.4 : 0.6))
@@ -49,6 +51,8 @@ struct LibraryPanelHeading: View {
             }
         }
         .kitFont(.overline)
+        // The overline token is uppercase (DESIGN.md, the web's `uppercase`).
+        .textCase(.uppercase)
         .foregroundStyle(.white.opacity(0.6))
         .padding(.horizontal, Spacing.s12)
         .padding(.top, Spacing.s12)

@@ -6,6 +6,21 @@ import Testing
 /// collapsed root list and the open-wide menu beside its page.
 @MainActor
 struct LibraryNavigationTests {
+    /// Held tall, Calendar's month name slides its grid over the page, even
+    /// after "Library" put the menu in the sidebar (10 Dec: it did nothing).
+    @Test func heldTallCalendarsMonthNameSlidesTheGridOverThePage() {
+        let navigation = LibraryNavigation(selection: .calendar)
+        navigation.adopt(.slideOver)
+        navigation.showMenu()
+        #expect(!navigation.sidebarShowsPanel(in: .slideOver))
+
+        LibraryCalendarPage.showGridPanel(in: navigation)
+
+        #expect(navigation.isMenuOverPage)
+        #expect(navigation.sidebarShowsPanel(in: .slideOver))
+        #expect(navigation.shown == .calendar)
+    }
+
     @Test func openWideShowsOverviewUntilTheViewerPicks() {
         let navigation = LibraryNavigation()
         #expect(navigation.selection == nil)

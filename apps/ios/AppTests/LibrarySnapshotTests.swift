@@ -18,6 +18,7 @@ extension WindowSuites {
             ("library-overview", LibraryDestination?.some(.overview)),
             ("library-watching", LibraryDestination?.some(.watching)),
             ("library-finished", LibraryDestination?.some(.finished)),
+            ("library-calendar", LibraryDestination?.some(.calendar)),
             // The real split view at History: open wide its sidebar holds
             // Came from and Jump to, the page the diary with long titles.
             ("library-split-history", LibraryDestination?.some(.history)),
@@ -131,6 +132,114 @@ extension WindowSuites {
             if let folder = Self.snapshotDir.map({ URL(filePath: $0) }), poseName == "tall" {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 try #require(SnapshotWindow.draw(window).pngData()).write(to: folder.appending(path: "library-split-history-tall-panel.png"))
+            }
+        }
+
+        /// Open wide with the whole window (the sidebar put away), Calendar is
+        /// the web's desktop month: poster cells, its own Today ‹ ›, and a day
+        /// opens as the popover on its cell.
+        @Test func calendarWithTheWholeWindowIsTheWebsDesktopMonth() async throws {
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            let session = ProfileSession(username: "alex", region: "GB")
+            let presenter = ProfilePresenter(session: session)
+            let page = NavigationStack {
+                LibraryCalendarPage(session: session)
+                    .seriesNavigation()
+            }
+            // The sidebar put away: the page hosts its own controls.
+            .environment(\.librarySidebarHostsPanel, false)
+            .environment(LibraryNavigation(selection: .calendar))
+            .profilePresenter(presenter)
+            .environment(model)
+
+            let window = try SnapshotWindow.show(page, in: SnapshotWindow.wide)
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .milliseconds(1500))
+            #expect(session.calendar != nil)
+            try write(SnapshotWindow.draw(window), as: "library-calendar-full-wide")
+
+            presenter.openCalendarDay(date: "2026-12-10", frame: .zero)
+            try await Task.sleep(for: .milliseconds(800))
+            #expect(session.selectedCalendarDay == "2026-12-10")
+            try write(SnapshotWindow.draw(window), as: "library-calendar-full-day-wide")
+        }
+
+        /// Open wide beside the sidebar, the compact month steps with its
+        /// header and the panel's No date yet takes the page to that section.
+        @Test func calendarBesideTheSidebarStepsAndJumpsToNoDateYet() async throws {
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            let session = ProfileSession(username: "alex", region: "GB")
+            // The detail column beside the hub's 431 pt sidebar.
+            let page = HStack(spacing: 0) {
+                Color.clear.frame(width: 431)
+                NavigationStack {
+                    LibraryCalendarPage(session: session)
+                        .seriesNavigation()
+                }
+            }
+            .environment(\.librarySidebarHostsPanel, true)
+            .environment(LibraryNavigation(selection: .calendar))
+            .profilePresenter(ProfilePresenter(session: session))
+            .environment(model)
+
+            let window = try SnapshotWindow.show(page, in: SnapshotWindow.wide)
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .milliseconds(1500))
+            #expect(session.selectedCalendarDay == "2026-12-08")
+
+            session.stepCalendarMonth(by: 1)
+            try await Task.sleep(for: .milliseconds(800))
+            #expect(session.selectedCalendarMonth == "2027-01")
+            try write(SnapshotWindow.draw(window), as: "library-calendar-compact-next-wide")
+
+            session.calendarNoDateJumps += 1
+            try await Task.sleep(for: .milliseconds(800))
+            try write(SnapshotWindow.draw(window), as: "library-calendar-compact-nodate-wide")
+        }
+
+        /// Closed, the longest month name, its ⌄, Today and ‹ › share the
+        /// closed card's header without truncating (canvas fit check, 10 Dec).
+        @Test func theClosedMonthHeaderFitsSeptember() async throws {
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            let session = ProfileSession(username: "alex", region: "GB")
+            await session.load(.calendar, model: model, force: true)
+            var calendar = try #require(session.calendar)
+            let index = try #require(calendar.months.firstIndex { $0.key == "2026-12" })
+            calendar.months[index].label = "September"
+            let card = ProfileCalendarMonthCard(
+                calendar: calendar,
+                revision: 0,
+                activeMonth: "2026-12",
+                selectedDay: "2026-12-08",
+                onSelectMonth: { _ in },
+                onJumpToday: {},
+                onSelectDay: { _, _ in },
+                onOpenNextMonth: { _ in },
+                weekOf: "2026-12-08",
+                onTapTitle: {},
+                showsToday: true
+            )
+            // The card's width on the closed page (beside the system's bar).
+            .frame(width: 317)
+            .padding(.leading, 32)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Color.black)
+            .environment(\.pose, .closed)
+
+            let window = try SnapshotWindow.show(card, in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .milliseconds(800))
+            try write(SnapshotWindow.draw(window), as: "library-calendar-september-closed")
+        }
+
+        private func write(_ image: UIImage, as name: String) throws {
+            let png = try #require(image.pngData())
+            if let folder = Self.snapshotDir.map({ URL(filePath: $0) }) {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                try png.write(to: folder.appending(path: "\(name).png"))
             }
         }
 

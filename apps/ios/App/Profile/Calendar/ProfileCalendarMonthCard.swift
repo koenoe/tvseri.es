@@ -19,11 +19,19 @@ struct ProfileCalendarMonthCard: View {
     var showsNavigation = true
     /// The closed Library Calendar's week strip: only this day's week row.
     var weekOf: String? = nil
-    /// The Library Calendar's week strip title opens the month panel.
+    /// The Library Calendar's week strip title opens the month panel, its ⌄
+    /// the grid's one trigger (owner, 10 Dec: no Months button in the bar).
     var onTapTitle: (() -> Void)? = nil
-    /// The Library Calendar's month panel: Today beside ‹ › in every pose,
-    /// and the grid alone, no legend.
+    /// The Library Calendar's month panel: Today under the month's name in
+    /// every pose, and the grid alone, no legend.
     var inPanel = false
+    /// The month's summary under its name (open wide it always is): the
+    /// Library Calendar's compact month, the closed display's cells in a pane.
+    var showsSummary = false
+    /// Today beside ‹ › in the header (open wide and in the panel it always
+    /// is): the Library Calendar's every form (owner, 10 Dec), the name at
+    /// title3 and ‹ › one capsule; closed they go under the name.
+    var showsToday = false
 
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
@@ -169,14 +177,49 @@ struct ProfileCalendarMonthCard: View {
         onSelectMonth(targetKey)
     }
 
+    @ViewBuilder
     private func monthHeader(
         _ month: ProfileCalendar.Month,
         prevMonth: ProfileCalendar.Month?,
         nextMonth: ProfileCalendar.Month?,
         slideTransition: AnyTransition
     ) -> some View {
-        // The panel's narrow card: Today and ‹ › go under the month's name.
-        let layout = inPanel
+        let today = kitWide || inPanel || showsToday
+        if showsNavigation && compactToday {
+            // One row where the name leaves room (held tall); else Today ‹ ›
+            // under the name, as the panel's card (closed: the card's 285 pt
+            // can't hold "September 2026 ⌄", Today and ‹ › in one row). Only
+            // past that, at the largest type, Today gives way: never a
+            // truncated month.
+            ViewThatFits(in: .horizontal) {
+                headerRow(month, prevMonth: prevMonth, nextMonth: nextMonth, slideTransition: slideTransition, today: true, stacked: false)
+                headerRow(month, prevMonth: prevMonth, nextMonth: nextMonth, slideTransition: slideTransition, today: true, stacked: true)
+                headerRow(month, prevMonth: prevMonth, nextMonth: nextMonth, slideTransition: slideTransition, today: false, stacked: false)
+            }
+        } else {
+            headerRow(month, prevMonth: prevMonth, nextMonth: nextMonth, slideTransition: slideTransition, today: today, stacked: inPanel)
+        }
+    }
+
+    private func headerRow(
+        _ month: ProfileCalendar.Month,
+        prevMonth: ProfileCalendar.Month?,
+        nextMonth: ProfileCalendar.Month?,
+        slideTransition: AnyTransition,
+        today: Bool,
+        stacked: Bool
+    ) -> some View {
+        // Drawn under the name open wide (the web's desktop month header);
+        // elsewhere only VoiceOver hears it, as the web's phone grid says it.
+        let summaryShown = (kitWide || showsSummary) && !month.summary.isEmpty
+        let name = "\(month.label) \(String(month.year))"
+        // The narrow header with Today: the name at title3 (canvas, 10 Dec).
+        let nameToken: KitFont = compactToday ? .title3 : .title2
+        let nameSize: CGFloat? = compactToday ? nil : kitWide ? 30 : 20
+        let nameLine: CGFloat? = compactToday ? nil : kitWide ? 36 : 28
+        // The panel's narrow card (and the closed strip's): Today and ‹ › go
+        // under the month's name.
+        let layout = stacked
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s8))
             : AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.s12))
         return layout {
@@ -184,11 +227,11 @@ struct ProfileCalendarMonthCard: View {
                 VStack(alignment: .leading, spacing: Spacing.s2) {
                     HStack(alignment: .firstTextBaseline, spacing: Spacing.s6) {
                         Text(month.label)
-                            .kitFont(.title2, weight: .bold, size: kitWide ? 30 : 20, lineHeight: kitWide ? 36 : 28)
+                            .kitFont(nameToken, weight: compactToday ? .semibold : .bold, size: nameSize, lineHeight: nameLine)
                             .foregroundStyle(.white)
 
                         Text(String(month.year))
-                            .kitFont(.title2, weight: .medium, size: kitWide ? 30 : 20, lineHeight: kitWide ? 36 : 28)
+                            .kitFont(nameToken, weight: .medium, size: nameSize, lineHeight: nameLine)
                             .monospacedDigit()
                             .foregroundStyle(.white.opacity(0.6))
 
@@ -200,7 +243,7 @@ struct ProfileCalendarMonthCard: View {
                     }
                     .lineLimit(1)
 
-                    if kitWide && !month.summary.isEmpty {
+                    if summaryShown {
                         Text(month.summary)
                             .kitFont(.meta)
                             .monospacedDigit()
@@ -210,7 +253,7 @@ struct ProfileCalendarMonthCard: View {
                     }
                 }
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel(month.summary.isEmpty || kitWide ? "\(month.label) \(month.year)" : "\(month.label) \(month.year), \(month.summary)")
+                .accessibilityLabel(month.summary.isEmpty ? name : "\(name), \(month.summary)")
                 .id(month.key)
                 .transition(slideTransition)
             }
@@ -222,21 +265,21 @@ struct ProfileCalendarMonthCard: View {
                         Color.clear.contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("\(month.label) \(String(month.year))")
+                    .accessibilityLabel(name)
                     .accessibilityHint("Opens the months")
                 }
             }
 
             if showsNavigation {
-                navigation(prevMonth: prevMonth, nextMonth: nextMonth)
+                navigation(prevMonth: prevMonth, nextMonth: nextMonth, today: today)
             }
         }
         .padding(.horizontal, kitWide ? 10 : Spacing.s4)
     }
 
-    private func navigation(prevMonth: ProfileCalendar.Month?, nextMonth: ProfileCalendar.Month?) -> some View {
+    private func navigation(prevMonth: ProfileCalendar.Month?, nextMonth: ProfileCalendar.Month?, today: Bool) -> some View {
         HStack(spacing: kitWide ? Spacing.s4 : Spacing.s8) {
-            if kitWide || inPanel {
+            if today {
                 Button("Today") {
                     let todayMonth = String(calendar.today.prefix(7))
                     let targetMonth = calendar.months.contains(where: { $0.key == todayMonth })
@@ -249,24 +292,43 @@ struct ProfileCalendarMonthCard: View {
                     onJumpToday()
                 }
                 .buttonStyle(.borderedCapsule(.xs, leadingIcon: false))
-                .padding(.trailing, Spacing.s4)
+                .padding(.trailing, compactToday ? 0 : Spacing.s4)
             }
 
-            navButton(
-                glyph: .chevronLeft16,
-                label: "Previous month",
-                disabled: prevMonth == nil
-            ) {
-                if let prevMonth { stepToMonth(prevMonth.key) }
+            if compactToday {
+                // ‹ › as one 88 pt capsule: two 44 pt targets, no gap.
+                HStack(spacing: 0) {
+                    stepButtons(prevMonth: prevMonth, nextMonth: nextMonth, joined: true)
+                }
+                .background(.white.opacity(0.06), in: .capsule)
+            } else {
+                stepButtons(prevMonth: prevMonth, nextMonth: nextMonth, joined: false)
             }
+        }
+    }
 
-            navButton(
-                glyph: .chevronRight16,
-                label: "Next month",
-                disabled: nextMonth == nil
-            ) {
-                if let nextMonth { stepToMonth(nextMonth.key) }
-            }
+    /// The narrow header with Today beside ‹ › (the Library Calendar's strip
+    /// and compact month); open wide and the panel keep their own.
+    private var compactToday: Bool { showsToday && !kitWide && !inPanel }
+
+    @ViewBuilder
+    private func stepButtons(prevMonth: ProfileCalendar.Month?, nextMonth: ProfileCalendar.Month?, joined: Bool) -> some View {
+        navButton(
+            glyph: .chevronLeft16,
+            label: "Previous month",
+            disabled: prevMonth == nil,
+            joined: joined
+        ) {
+            if let prevMonth { stepToMonth(prevMonth.key) }
+        }
+
+        navButton(
+            glyph: .chevronRight16,
+            label: "Next month",
+            disabled: nextMonth == nil,
+            joined: joined
+        ) {
+            if let nextMonth { stepToMonth(nextMonth.key) }
         }
     }
 
@@ -274,17 +336,27 @@ struct ProfileCalendarMonthCard: View {
         glyph: Glyph,
         label: String,
         disabled: Bool,
+        joined: Bool,
         action: @escaping () -> Void
     ) -> some View {
         let size: CGFloat = kitWide ? 36 : 34
         return Button(action: action) {
-            GlyphIcon(glyph: glyph, size: 16)
-                .foregroundStyle(.white.opacity(0.85))
-                .frame(width: size, height: size)
-                .background(.white.opacity(0.06), in: .rect(cornerRadius: 10))
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(.rect)
-                .padding(-Spacing.s4)
+            if joined {
+                // A half of the shared capsule: 44 wide, its height the
+                // capsule's, the hit grown to 44 tall.
+                GlyphIcon(glyph: glyph, size: 16)
+                    .foregroundStyle(.white.opacity(0.85))
+                    .frame(width: 44, height: 34)
+                    .contentShape(.rect.inset(by: -5))
+            } else {
+                GlyphIcon(glyph: glyph, size: 16)
+                    .foregroundStyle(.white.opacity(0.85))
+                    .frame(width: size, height: size)
+                    .background(.white.opacity(0.06), in: .rect(cornerRadius: 10))
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(.rect)
+                    .padding(-Spacing.s4)
+            }
         }
         .buttonStyle(.plain)
         .opacity(disabled ? 0.35 : 1)

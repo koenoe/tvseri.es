@@ -1,19 +1,24 @@
 import Core
 import SwiftUI
 
-/// The Calendar page's content: title and month summary, the picked day's
-/// week strip (closed and held tall; its title opens the month panel), the
-/// picked day, and the series without a date yet.
+/// The Calendar page's content in its form (`LibraryCalendarForm`): the web's
+/// desktop month, the compact month and the picked day, or the week strip
+/// and the day; then the series without a date yet.
 struct LibraryCalendarBody: View {
     @Bindable var session: ProfileSession
+    let form: LibraryCalendarForm
     var onOpenMonths: () -> Void
     var onOpenLibrary: (() -> Void)?
 
     @Environment(AppModel.self) private var model
     @Environment(ProfilePresenter.self) private var presenter
+    @Environment(\.pose) private var pose
+    @Environment(\.kitWide) private var kitWide
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Built once: its month is today's.
     private static let placeholder = ProfileCalendar.placeholder()
+    private static let noDateID = "calendar-nodate"
 
     var body: some View {
         let calendar = session.calendar ?? Self.placeholder
@@ -21,26 +26,38 @@ struct LibraryCalendarBody: View {
         let activeMonth = session.selectedCalendarMonth ?? calendar.months.first?.key ?? ""
         let month = calendar.months.first { $0.key == activeMonth }
 
-        VStack(alignment: .leading, spacing: Spacing.s24) {
-            LibraryPageTitle(title: "Calendar", summary: loading ? "" : (month?.summary ?? calendar.summary))
+        ScrollViewReader { proxy in
+            VStack(alignment: .leading, spacing: Spacing.s24) {
+                // The page's name is its own title only: the sidebar never
+                // repeats it.
+                LibraryPageTitle(title: "Calendar", summary: loading ? "" : titleSummary(calendar, month: month))
 
-            if session.calendar == nil, session.calendarError != nil, !session.loadingCalendar {
-                RetryLine(message: "Calendar didn’t load.") {
-                    Task { await session.loadCalendar(model: model, force: true) }
-                }
-                .padding(.horizontal, Spacing.page)
-            } else if !loading, calendar.days.isEmpty, calendar.noDateYet.total == 0 {
-                ProfileCalendarEmpty(isOwner: calendar.isOwner, username: calendar.username, onOpenLibrary: onOpenLibrary)
+                if session.calendar == nil, session.calendarError != nil, !session.loadingCalendar {
+                    RetryLine(message: "Calendar didn’t load.") {
+                        Task { await session.loadCalendar(model: model, force: true) }
+                    }
                     .padding(.horizontal, Spacing.page)
-            } else {
-                content(calendar, activeMonth: activeMonth)
-                    .placeholderPage(loading)
-                    .snapshotFramePrefix(loading ? "placeholder-" : "")
+                } else if !loading, calendar.days.isEmpty, calendar.noDateYet.total == 0 {
+                    ProfileCalendarEmpty(isOwner: calendar.isOwner, username: calendar.username, onOpenLibrary: onOpenLibrary)
+                        .padding(.horizontal, Spacing.page)
+                } else {
+                    content(calendar, activeMonth: activeMonth)
+                        .placeholderPage(loading)
+                        .snapshotFramePrefix(loading ? "placeholder-" : "")
+                }
+            }
+            // The months panel's "No date yet".
+            .onChange(of: session.calendarNoDateJumps) { _, _ in
+                withAnimation(reduceMotion ? nil : .snappy) {
+                    proxy.scrollTo(Self.noDateID, anchor: .top)
+                }
             }
         }
-        .onChange(of: session.calendarRevision, initial: true) { _, _ in
-            session.openCalendarDayIfNone()
-        }
+        // The strip and the compact month always show a day under them; the
+        // month form opens one only as its popover.
+        .onChange(of: session.calendarRevision, initial: true) { _, _ in pickDayIfNeeded() }
+        .onChange(of: form) { _, _ in pickDayIfNeeded() }
+        .onChange(of: session.selectedCalendarDay) { _, _ in pickDayIfNeeded() }
         .environment(\.openSeriesHistory) { seriesID in
             let show = calendar.shows.first { $0.seriesId == seriesID }
             presenter.openHistory(
@@ -54,30 +71,99 @@ struct LibraryCalendarBody: View {
         }
     }
 
+    /// One summary line: the strip's month header has none, so its month's
+    /// goes under the title; the other forms say it under the month's name.
+    private func titleSummary(_ calendar: ProfileCalendar, month: ProfileCalendar.Month?) -> String {
+        form == .strip ? (month?.summary ?? calendar.summary) : ""
+    }
+
+    private func pickDayIfNeeded() {
+        if form != .month { session.openCalendarDayIfNone() }
+    }
+
+    @ViewBuilder
     private func content(_ calendar: ProfileCalendar, activeMonth: String) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s24) {
-            ProfileCalendarMonthCard(
-                calendar: calendar,
-                revision: session.calendarRevision,
-                activeMonth: activeMonth,
-                selectedDay: session.selectedCalendarDay,
-                onSelectMonth: { session.showCalendarMonth($0) },
-                onJumpToday: { session.showCalendarToday() },
-                onSelectDay: { date, _ in session.selectCalendarDay(date) },
-                onOpenNextMonth: { session.showCalendarMonth($0) },
-                showsNavigation: false,
-                weekOf: session.selectedCalendarDay ?? "\(activeMonth)-01",
-                onTapTitle: onOpenMonths
-            )
-            .recordsSnapshotFrame("calendar-week")
-
-            LibraryCalendarDay(session: session, calendar: calendar)
+            switch form {
+            case .month:
+                monthGrid(calendar, activeMonth: activeMonth)
+            case .compact:
+                compactMonth(calendar, activeMonth: activeMonth)
+                LibraryCalendarDay(session: session, calendar: calendar)
+            case .strip:
+                weekStrip(calendar, activeMonth: activeMonth)
+                LibraryCalendarDay(session: session, calendar: calendar)
+            }
 
             if calendar.noDateYet.total > 0 {
+                // The compact page is the closed display's width: its
+                // one-column tiles, as the web's below `md`.
                 ProfileCalendarNoDateYet(noDateYet: calendar.noDateYet)
+                    .environment(\.pose, form == .compact ? .closed : pose)
+                    .environment(\.kitWide, form == .compact ? false : kitWide)
                     .recordsSnapshotFrame("calendar-nodate")
+                    .id(Self.noDateID)
             }
         }
         .padding(.horizontal, Spacing.page)
+    }
+
+    /// The web's desktop month: its own Today ‹ ›, poster cells, the legend;
+    /// a day opens as the popover on its cell (the Library's presenter).
+    private func monthGrid(_ calendar: ProfileCalendar, activeMonth: String) -> some View {
+        let dayOpen = if case .calendarDay = presenter.presentation.activeTarget { true } else { false }
+        return ProfileCalendarMonthCard(
+            calendar: calendar,
+            revision: session.calendarRevision,
+            activeMonth: activeMonth,
+            selectedDay: dayOpen ? session.selectedCalendarDay : nil,
+            onSelectMonth: { session.showCalendarMonth($0) },
+            onJumpToday: { session.showCalendarToday() },
+            onSelectDay: { date, frame in presenter.openCalendarDay(date: date, frame: frame) },
+            onOpenNextMonth: { session.showCalendarMonth($0) }
+        )
+        // The web's desktop cells at any pose wide enough for them.
+        .environment(\.pose, .wide)
+        .environment(\.kitWide, true)
+        .recordsSnapshotFrame("calendar-month")
+    }
+
+    /// The month in the closed display's cells, as the web draws it at this
+    /// width, with the header open wide always has: summary, Today, ‹ ›.
+    private func compactMonth(_ calendar: ProfileCalendar, activeMonth: String) -> some View {
+        ProfileCalendarMonthCard(
+            calendar: calendar,
+            revision: session.calendarRevision,
+            activeMonth: activeMonth,
+            selectedDay: session.selectedCalendarDay,
+            onSelectMonth: { session.showCalendarMonth($0) },
+            onJumpToday: { session.showCalendarToday() },
+            onSelectDay: { date, _ in session.selectCalendarDay(date) },
+            onOpenNextMonth: { session.showCalendarMonth($0) },
+            showsSummary: true,
+            showsToday: true
+        )
+        .environment(\.pose, .closed)
+        .environment(\.kitWide, false)
+        .recordsSnapshotFrame("calendar-month")
+    }
+
+    /// The picked day's week under the month's header with Today ‹ › (in
+    /// every form, as the web's); its month's name opens the grid panel.
+    private func weekStrip(_ calendar: ProfileCalendar, activeMonth: String) -> some View {
+        ProfileCalendarMonthCard(
+            calendar: calendar,
+            revision: session.calendarRevision,
+            activeMonth: activeMonth,
+            selectedDay: session.selectedCalendarDay,
+            onSelectMonth: { session.showCalendarMonth($0) },
+            onJumpToday: { session.showCalendarToday() },
+            onSelectDay: { date, _ in session.selectCalendarDay(date) },
+            onOpenNextMonth: { session.showCalendarMonth($0) },
+            weekOf: session.selectedCalendarDay ?? "\(activeMonth)-01",
+            onTapTitle: onOpenMonths,
+            showsToday: true
+        )
+        .recordsSnapshotFrame("calendar-week")
     }
 }

@@ -61,14 +61,17 @@ extension WindowSuites {
         // MARK: - Where they are
 
         /// In each pose, yours and a member's: the three controls are the
-        /// bar's, and nothing in the month's card carries their labels, only
-        /// the month's name. (SwiftUI hosts the bar's items outside
-        /// `UINavigationBar` and exposes each several times, so the card is
-        /// told apart by its frame.)
+        /// bar's, and the month's card carries none of them, only its name.
+        /// Closed, where a test window draws the Duo's bar beside the card,
+        /// no control lies in the card's frame, so the window's count of each
+        /// is the bar's own (SwiftUI exposes a bar item several times). Held
+        /// tall and open wide the test window draws that bar where the closed
+        /// display has it, over the card, so there the count must match.
         @Test(arguments: Whose.allCases)
         func theBarHoldsTheMonthControlsAndTheCardNone(_ whose: Whose) async throws {
             AccessibilityTree.enable()
-            for pose in SnapshotWindow.all {
+            var barCount: [String: Int] = [:]
+            for pose in [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide] {
                 SnapshotFrames.frames = [:]
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
@@ -77,28 +80,32 @@ extension WindowSuites {
                 defer { window.isHidden = true }
                 #expect(await SnapshotWindow.frames(until: { session.calendar != nil }, limit: 600), "\(pose.name): no calendar")
                 await SnapshotWindow.frames(20)
-                let card = try #require(
-                    SnapshotFrames.frames["calendar-week"] ?? SnapshotFrames.frames["calendar-month"],
-                    "\(whose) \(pose.name): no month card"
-                )
 
                 let bar = ToolbarItems.describe(window)
                 for control in Self.controls {
                     #expect(ToolbarItems.enabled(control, in: window) != nil, "\(whose) \(pose.name): no \(control) in the bar: \(bar)")
                 }
-                let inCard = AccessibilityTree.elements(in: window) { Self.controls.contains($0) }
-                    .filter { AccessibilityTree.frame(of: $0, in: window).intersects(card) }
-                    .compactMap(\.accessibilityLabel)
-                #expect(inCard.isEmpty, "\(whose) \(pose.name): the card draws its own \(inCard)")
+                let card = try #require(
+                    SnapshotFrames.frames["calendar-week"] ?? SnapshotFrames.frames["calendar-month"],
+                    "\(whose) \(pose.name): no month card"
+                )
                 // The frames agree: the month's name is found in the card.
                 let calendar = try #require(session.calendar)
                 let shown = try #require(calendar.months.first { $0.key == session.selectedCalendarMonth })
                 let name = "\(shown.label) \(String(shown.year))"
                 let names = AccessibilityTree.elements(in: window) { $0.hasPrefix(name) }
-                #expect(
-                    names.contains { AccessibilityTree.frame(of: $0, in: window).intersects(card) },
-                    "\(whose) \(pose.name): no \(name) in the card \(card): \(names.map { AccessibilityTree.frame(of: $0, in: window) })"
-                )
+                #expect(names.contains { AccessibilityTree.frame(of: $0, in: window).intersects(card) }, "\(whose) \(pose.name): no \(name) in the card")
+
+                let found = AccessibilityTree.elements(in: window) { Self.controls.contains($0) }
+                let counts = Dictionary(grouping: found.compactMap(\.accessibilityLabel)) { $0 }.mapValues(\.count)
+                if pose.name == SnapshotWindow.closed.name {
+                    let inCard = found.filter { AccessibilityTree.frame(of: $0, in: window).intersects(card) }
+                    #expect(inCard.isEmpty, "\(whose) closed: the card draws its own \(inCard.compactMap(\.accessibilityLabel))")
+                    #expect(Set(counts.keys) == Set(Self.controls), "\(whose) closed: the tree has no \(Self.controls) (\(counts))")
+                    barCount = counts
+                } else {
+                    #expect(counts == barCount, "\(whose) \(pose.name): \(counts) against the bar's \(barCount): the card draws its own")
+                }
 
                 if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"].map({ URL(filePath: $0) }) {
                     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

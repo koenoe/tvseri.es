@@ -43,6 +43,10 @@ struct LibraryCalendarPanel: View {
                 onPicked()
             },
             onOpenNextMonth: { session.showCalendarMonth($0) },
+            onOpenNoDateYet: {
+                session.calendarNoDateJumps += 1
+                onPicked()
+            },
             inPanel: true
         )
         // The panel's narrow grid: the closed dots at any pose.

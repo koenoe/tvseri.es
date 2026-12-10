@@ -15,6 +15,8 @@ struct ProfileCalendarMonthCard: View {
     var onJumpToday: () -> Void
     var onSelectDay: (String, CGRect) -> Void
     var onOpenNextMonth: (String) -> Void
+    /// The empty month's No date yet · N: the page's No date yet section.
+    var onOpenNoDateYet: (() -> Void)? = nil
     /// The Library's Calendar moves ‹ › and Today to the system toolbar.
     var showsNavigation = true
     /// The closed Library Calendar's week strip: only this day's week row.
@@ -366,19 +368,24 @@ struct ProfileCalendarMonthCard: View {
         .accessibilityLabel(label)
     }
 
+    /// Over an empty month. Nothing dated from it on (the web's
+    /// `EmptyMonth`): why, and No date yet · N to the series still waiting
+    /// for a date. A later month dated: the way to it.
     private func emptyMonthBanner(activeMonth: String, index: CalendarLookupIndex) -> some View {
         let nextKey = index.nextDatedMonthByMonth[activeMonth]
         let nextLabel = nextKey.flatMap { key in
             calendar.months.first { $0.key == key }?.label
         }
-        let shape = RoundedRectangle(cornerRadius: kitWide ? 12 : 20)
+        let noDateLink = nextKey == nil && calendar.noDateYet.total > 0 && onOpenNoDateYet != nil
+        // Round enough for the link's 10 corners 12 in (`BANNER_WITH_LINK`).
+        let shape = RoundedRectangle(cornerRadius: kitWide ? (noDateLink ? 22 : 12) : 20)
 
         return HStack(spacing: 10) {
             GlyphIcon(glyph: .calendar22, size: 16)
                 .foregroundStyle(.white.opacity(0.6))
                 .accessibilityHidden(true)
 
-            Text("Nothing dated this month.")
+            Text(nextKey == nil ? Self.nothingAhead(activeMonth, months: calendar.months) : "Nothing dated this month.")
                 .kitFont(kitWide ? .meta : .caption)
                 .foregroundStyle(.white.opacity(0.75))
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -392,11 +399,43 @@ struct ProfileCalendarMonthCard: View {
                     onOpenNextMonth(nextKey)
                 }
                 .buttonStyle(.borderedCapsule(.xs, leadingIcon: false, label: .bodySm))
+            } else if noDateLink, let onOpenNoDateYet {
+                noDateYetLink(count: calendar.noDateYet.total, action: onOpenNoDateYet)
             }
         }
         .padding(.horizontal, kitWide ? 14 : Spacing.s12)
         .padding(.vertical, kitWide ? Spacing.s12 : 10)
         .background(.white.opacity(0.05), in: shape)
+    }
+
+    /// "Nothing is dated in December or later yet." (`EmptyMonth`).
+    static func nothingAhead(_ monthKey: String, months: [ProfileCalendar.Month]) -> String {
+        let name = months.first { $0.key == monthKey }?.label ?? ""
+        return "Nothing is dated in \(name) or later yet."
+    }
+
+    /// The web's `EmptyMonth` link: 32 tall (44 to the finger), white/10 on
+    /// 10 corners, the count and a chevron.
+    private func noDateYetLink(count: Int, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: Spacing.s4) {
+                Text("No date yet · \(count.formatted())")
+                    .kitFont(.bodySm, weight: .medium)
+                    .lineLimit(1)
+                GlyphIcon(glyph: .chevronRight13, size: 13)
+                    .accessibilityHidden(true)
+            }
+            .foregroundStyle(.white)
+            .padding(.leading, 14)
+            .padding(.trailing, Spacing.s12)
+            .frame(height: 32)
+            .background(.white.opacity(0.1), in: .rect(cornerRadius: 10))
+            .padding(.vertical, Spacing.s6)
+            .contentShape(.rect)
+            .padding(.vertical, -Spacing.s6)
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
     }
 
     private var weekdayHeader: some View {

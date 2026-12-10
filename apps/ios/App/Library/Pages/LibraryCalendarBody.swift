@@ -122,7 +122,8 @@ struct LibraryCalendarBody: View {
             onSelectMonth: { session.showCalendarMonth($0) },
             onJumpToday: { session.showCalendarToday() },
             onSelectDay: { date, frame in presenter.openCalendarDay(date: date, frame: frame) },
-            onOpenNextMonth: { session.showCalendarMonth($0) }
+            onOpenNextMonth: { session.showCalendarMonth($0) },
+            onOpenNoDateYet: { session.calendarNoDateJumps += 1 }
         )
         // The web's desktop cells at any pose wide enough for them.
         .environment(\.pose, .wide)
@@ -142,6 +143,7 @@ struct LibraryCalendarBody: View {
             onJumpToday: { session.showCalendarToday() },
             onSelectDay: { date, _ in session.selectCalendarDay(date) },
             onOpenNextMonth: { session.showCalendarMonth($0) },
+            onOpenNoDateYet: { session.calendarNoDateJumps += 1 },
             showsSummary: true,
             showsToday: true
         )
@@ -162,6 +164,7 @@ struct LibraryCalendarBody: View {
             onJumpToday: { session.showCalendarToday() },
             onSelectDay: { date, _ in session.selectCalendarDay(date) },
             onOpenNextMonth: { session.showCalendarMonth($0) },
+            onOpenNoDateYet: { session.calendarNoDateJumps += 1 },
             weekOf: session.selectedCalendarDay ?? "\(activeMonth)-01",
             onTapTitle: onOpenMonths,
             showsToday: true

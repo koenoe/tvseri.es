@@ -380,6 +380,7 @@ export async function answerHomeMe(
     startedIds,
     thisWeek,
     thisWeekFailed,
+    upToDateIds: [...(library?.upToDate ?? [])],
     versusLine: VERSUS_LINE.signedIn,
     watchedIds,
     watchlistIds,

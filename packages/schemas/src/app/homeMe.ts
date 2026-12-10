@@ -111,7 +111,14 @@ export const AppHomeMeSchema = v.strictObject({
   thisWeek: v.array(AppThisWeekItemSchema),
   /** This week's read failed: its failed row, not an empty week */
   thisWeekFailed: v.boolean(),
+  /**
+   * The part of `watchedIds` that is Up to date (caught up on a series
+   * still running); the rest of `watchedIds` is Finished. A control's own
+   * words come from `/me/series-states`
+   */
+  upToDateIds: v.array(v.number()),
   versusLine: v.nullable(v.string()),
+  /** Series ids caught up on: Finished and Up to date together (`upToDateIds` tells them apart) */
   watchedIds: v.array(v.number()),
   watchlistIds: v.array(v.number()),
 });

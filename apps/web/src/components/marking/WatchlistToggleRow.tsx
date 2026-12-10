@@ -12,12 +12,13 @@ import {
   isOnWatchlist,
   NEW_TO_YOU,
 } from '@/lib/marking/controlState';
+import { ON_WATCHLIST } from '@/lib/marking/faceWords';
 import { useMarkingStoreApi } from '@/lib/marking/MarkingProvider';
 import { useShowActions } from '@/lib/marking/showActions';
 import useControlState from '@/lib/marking/useControlState';
 
 import { ON_FILL, ROW } from './markControlStyles';
-import ToggleSizers, { ON_LABEL } from './ToggleSizers';
+import ToggleSizers from './ToggleSizers';
 
 export type ToggleProps = Readonly<{
   className?: string;
@@ -76,7 +77,7 @@ export default function WatchlistToggleRow({
     ? `Remove ${title} from your watchlist`
     : `Add ${title} to your watchlist`;
   const icon = on ? bookmarkGlyph : plusGlyph;
-  const text = on ? ON_LABEL : label;
+  const text = on ? ON_WATCHLIST : label;
   const toggleState = on ? 'on' : 'off';
   return (
     <span className={row} data-watchlist-toggle={toggleState}>

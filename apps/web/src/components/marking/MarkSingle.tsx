@@ -7,6 +7,7 @@ import ButtonLink from '@/components/ui/button/ButtonLink';
 import { bookmarkGlyph } from '@/components/ui/icon/glyphs';
 import cn from '@/lib/cn';
 import type { ControlState } from '@/lib/marking/controlState';
+import { type LinkState, ON_WATCHLIST } from '@/lib/marking/faceWords';
 import { useShowActions } from '@/lib/marking/showActions';
 
 import {
@@ -16,7 +17,7 @@ import {
   type MarkLook,
   ON_FILL,
 } from './markControlStyles';
-import { type LinkState, linkFace, type MarkShow } from './singleFace';
+import { linkFace, type MarkShow } from './singleFace';
 
 export type SingleState = Exclude<ControlState, { kind: 'new' }>;
 
@@ -55,7 +56,7 @@ function OnWatchlist({ look, show }: Omit<Props, 'state'>) {
       pressed
       variant="outline"
     >
-      On watchlist
+      {ON_WATCHLIST}
     </Button>
   );
 }

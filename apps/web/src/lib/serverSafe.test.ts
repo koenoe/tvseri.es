@@ -82,6 +82,7 @@ const MODULES = {
   'lib/library/shelfCopy': () => import('@/lib/library/shelfCopy'),
   'lib/marking/controlState': () => import('@/lib/marking/controlState'),
   'lib/marking/copy': () => import('@/lib/marking/copy'),
+  'lib/marking/faceWords': () => import('@/lib/marking/faceWords'),
   'lib/marking/firstTracking': () => import('@/lib/marking/firstTracking'),
   'lib/marking/history/chips': () => import('@/lib/marking/history/chips'),
   'lib/marking/history/status': () => import('@/lib/marking/history/status'),

@@ -288,6 +288,26 @@ describe('GET /api/app/home/me', () => {
     }
   });
 
+  it('tells Up to date apart from Finished among the caught-up series', async () => {
+    const stub = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation(async (input, init) =>
+      new URL(String(input)).pathname === '/me/library-ids'
+        ? Response.json({
+            favorites: [],
+            inProgress: [],
+            started: [],
+            stopped: [],
+            upToDate: [250307],
+            watched: [95396, 250307],
+            watchlist: [],
+          })
+        : (stub?.(input, init) ?? Promise.reject(new Error('no stub'))),
+    );
+    const body = await (await GET(appRequest('/home/me'), undefined)).json();
+    expect(body.watchedIds).toEqual([95396, 250307]);
+    expect(body.upToDateIds).toEqual([250307]);
+  });
+
   it('requires a signed-in viewer', async () => {
     const res = await GET(appRequest('/home/me', { viewer: null }), undefined);
     expect(res.status).toBe(401);

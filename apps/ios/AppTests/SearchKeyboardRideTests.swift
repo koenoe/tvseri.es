@@ -1,0 +1,207 @@
+import Core
+import SwiftUI
+import Testing
+import UIKit
+@testable import tvseries
+
+extension WindowSuites {
+    /// Search's card rides the keyboard up on the keyboard's own curve: on
+    /// every display frame of the rise the field sits the same gap above the
+    /// keyboard as at rest, is never under it and never overshoots. 10 Dec,
+    /// in a UI test's recording: the keyboard rose ahead of the card, the
+    /// field and × under it for a frame or two, then the card caught up and
+    /// overshot a few points (DESIGN.md, Search; the owner's 120 Hz bar).
+    /// Closed only: the simulator's screen is the closed pose's, so a held
+    /// tall or open wide test window gets a keyboard drawn at the screen's
+    /// foot while UIKit reports it at the window's.
+    @MainActor
+    struct SearchKeyboardRideTests {
+        enum Scenario: String, CaseIterable, Sendable {
+            /// The field alone, and with a Recent row (a taller card).
+            case empty, recent
+        }
+
+        private static var keyboardWarmed = false
+
+        @Test(arguments: Scenario.allCases)
+        func theFieldRidesTheKeyboardUp(_ scenario: Scenario) async throws {
+            let pose = SnapshotWindow.closed
+            try await measure(pose: pose, scenario: scenario, label: "\(pose.name)-\(scenario.rawValue)")
+        }
+
+        private func measure(pose: SnapshotWindow.Pose, scenario: Scenario, label: String) async throws {
+            let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+            let model = DemoServices.model(.signedOut)
+            await model.refresh()
+            let search = SearchState(defaults: try #require(UserDefaults(suiteName: "ride-\(UUID().uuidString)")))
+            if scenario == .recent {
+                search.session.recordRecent(id: 136_315, title: "The Bear", poster: "", year: "2022")
+            }
+            let root = ShellView(initialTab: .home, search: search)
+                .environment(model)
+                .windowLayout()
+                .tint(.white)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(origin: .zero, size: pose.size)
+            window.rootViewController = UIHostingController(rootView: root)
+            window.makeKeyAndVisible()
+            defer {
+                search.close()
+                window.endEditing(true)
+                window.isHidden = true
+            }
+            try await Task.sleep(for: .seconds(1.5))
+
+            // The run's first keyboard stalls the main thread as it loads.
+            if !Self.keyboardWarmed {
+                search.open(focus: true)
+                try await Task.sleep(for: .seconds(2))
+                search.close()
+                window.endEditing(true)
+                try await Task.sleep(for: .seconds(1))
+                Self.keyboardWarmed = true
+            }
+
+            let probe = RideProbe(window: window)
+            probe.prepare()
+            probe.start()
+            withAnimation(.snappy(duration: 0.24)) {
+                search.open(focus: true)
+            }
+            try await Task.sleep(for: .seconds(1.2))
+            probe.stop()
+            Self.write(probe.csv, name: "\(label).csv")
+
+            let drawn = probe.frames.filter { $0.field != nil && $0.keyboardTop != nil }
+            let last = try #require(drawn.last, "\(label): never saw both the field and the keyboard:\n\(probe.seen)")
+            let restField = try #require(last.field)
+            let restKeyboard = try #require(last.keyboardTop)
+            #expect(restKeyboard < pose.size.height - 120, "\(label): the keyboard never rose")
+            let restGap = restKeyboard - restField.maxY
+            // At rest the card's foot is 8 pt above the keyboard, the field
+            // centred in its 64 pt bar: a harness whose keyboard isn't where
+            // the card thinks it is fails here, not by luck below.
+            let expectedGap = Spacing.s8 + (64 - restField.height) / 2
+            #expect(abs(restGap - expectedGap) <= 1, "\(label): at rest the field sits \(restGap) pt above the keyboard, not \(expectedGap)")
+
+            // The rise was probed, not missed to a stalled main thread.
+            let rising = drawn.filter { pose.size.height - ($0.keyboardTop ?? pose.size.height) > 60 }
+            #expect(rising.count >= 8, "\(label): only \(rising.count) frames of the rise")
+            // Every frame the field is drawn on: the card's foot is 8 pt above
+            // the keyboard down or up, so the gap holds from the first.
+            let covered = drawn.filter { $0.field!.maxY > $0.keyboardTop! + 0.5 }
+            #expect(covered.isEmpty, "\(label): the keyboard covered the field on \(covered.count) frames, first at \(covered.first.map(\.time) ?? 0) s")
+            let highest = drawn.map { $0.field!.maxY }.min() ?? restField.maxY
+            #expect(highest >= restField.maxY - 0.5, "\(label): the field overshot its rest by \(restField.maxY - highest) pt")
+            let drift = drawn.map { abs(($0.keyboardTop! - $0.field!.maxY) - restGap) }.max() ?? 0
+            #expect(drift <= 3, "\(label): the field's gap to the keyboard strayed \(drift) pt from its \(restGap) pt rest")
+        }
+
+        private static func write(_ text: String, name: String) {
+            guard let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { return }
+            let url = URL(filePath: folder).appending(path: "search-ride")
+            try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+            try? Data(text.utf8).write(to: url.appending(path: name))
+        }
+    }
+}
+
+/// Where Search's field and the keyboard are drawn on each display frame:
+/// both from presentation layers, in the test window's coordinates.
+@MainActor
+private final class RideProbe: NSObject {
+    struct Frame {
+        let time: CFTimeInterval
+        let field: CGRect?
+        let keyboardTop: CGFloat?
+    }
+
+    private let window: UIWindow
+    private var link: CADisplayLink?
+    private var startTime: CFTimeInterval = 0
+    private(set) var frames: [Frame] = []
+    /// What the probe saw, for a failure's message.
+    var seen: String { "marker \(marker.frame), window \(window.bounds)" }
+
+    init(window: UIWindow) {
+        self.window = window
+    }
+
+    /// Pins the marker before the keyboard moves.
+    func prepare() {
+        _ = marker
+    }
+
+    func start() {
+        frames = []
+        startTime = CACurrentMediaTime()
+        let link = CADisplayLink(target: self, selector: #selector(tick))
+        link.add(to: .main, forMode: .common)
+        self.link = link
+    }
+
+    func stop() {
+        link?.invalidate()
+        link = nil
+    }
+
+    var csv: String {
+        (["ms,keyboardTop,fieldMinY,fieldMaxY,gap"] + frames.map { frame in
+            let top = frame.keyboardTop.map { "\(($0 * 100).rounded() / 100)" } ?? ""
+            let minY = frame.field.map { "\(($0.minY * 100).rounded() / 100)" } ?? ""
+            let maxY = frame.field.map { "\(($0.maxY * 100).rounded() / 100)" } ?? ""
+            let gap = frame.keyboardTop.flatMap { top in frame.field.map { "\(((top - $0.maxY) * 100).rounded() / 100)" } } ?? ""
+            return "\(Int(((frame.time) * 1000).rounded())),\(top),\(minY),\(maxY),\(gap)"
+        }).joined(separator: "\n")
+    }
+
+    @objc private func tick() {
+        frames.append(Frame(time: CACurrentMediaTime() - startTime, field: fieldFrame(), keyboardTop: keyboardTop()))
+    }
+
+    /// Search's text field as drawn.
+    private func fieldFrame() -> CGRect? {
+        func find(_ view: UIView) -> UITextField? {
+            if let field = view as? UITextField { return field }
+            for child in view.subviews {
+                if let found = find(child) { return found }
+            }
+            return nil
+        }
+        guard let field = find(window) else { return nil }
+        return Self.drawnFrame(of: field.layer, in: window)
+    }
+
+    /// The top of the keyboard as drawn: a hidden marker in the test window
+    /// pinned to its keyboard layout guide, which UIKit moves inside the
+    /// keyboard's own animation.
+    private lazy var marker: UIView = {
+        let marker = UIView()
+        marker.isHidden = false
+        marker.alpha = 0
+        marker.isUserInteractionEnabled = false
+        marker.translatesAutoresizingMaskIntoConstraints = false
+        let host: UIView = window.rootViewController?.view ?? window
+        host.addSubview(marker)
+        host.keyboardLayoutGuide.usesBottomSafeArea = false
+        NSLayoutConstraint.activate([
+            marker.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+            marker.widthAnchor.constraint(equalToConstant: 1),
+            marker.heightAnchor.constraint(equalToConstant: 1),
+            marker.topAnchor.constraint(equalTo: host.keyboardLayoutGuide.topAnchor),
+        ])
+        host.layoutIfNeeded()
+        return marker
+    }()
+
+    private func keyboardTop() -> CGFloat? {
+        Self.drawnFrame(of: marker.layer, in: window).minY
+    }
+
+    private static func drawnFrame(of layer: CALayer, in window: UIWindow) -> CGRect {
+        if let shown = layer.presentation(), let root = window.layer.presentation() {
+            return shown.convert(shown.bounds, to: root)
+        }
+        return layer.convert(layer.bounds, to: window.layer)
+    }
+}

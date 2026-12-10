@@ -103,12 +103,18 @@ extension WindowSuites {
             try await Task.sleep(for: .milliseconds(300))
             #expect(search.isOpen, "\(label): Search closed itself while open:\n\(closer.stacks.joined(separator: "\n--\n"))")
             closer.stop()
-            let card = try await Self.settledCard(in: window, label: label)
-            let foot = pose.size.height - keyboard - Spacing.s8
-            if abs(card.maxY - foot) > 2 {
-                Self.write(SnapshotWindow.draw(window).pngData() ?? Data(), name: "\(label)-card.png")
+            // The card's foot only where the keyboard is real: the simulator's
+            // screen is the closed pose's, so a held tall or open wide test
+            // window gets a keyboard whose notified frame and safe area
+            // disagree (`SearchKeyboardRideTests`).
+            if pose.size == SnapshotWindow.closed.size {
+                let card = try await Self.settledCard(in: window, label: label)
+                let foot = pose.size.height - keyboard - Spacing.s8
+                if abs(card.maxY - foot) > 2 {
+                    Self.write(SnapshotWindow.draw(window).pngData() ?? Data(), name: "\(label)-card.png")
+                }
+                #expect(abs(card.maxY - foot) <= 2, "\(label): card foot at \(card.maxY), keyboard top at \(pose.size.height - keyboard)")
             }
-            #expect(abs(card.maxY - foot) <= 2, "\(label): card foot at \(card.maxY), keyboard top at \(pose.size.height - keyboard)")
 
             let closing = PageMotionProbe(page: page, window: window)
             closing.start()

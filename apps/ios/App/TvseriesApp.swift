@@ -32,6 +32,9 @@ struct TvseriesApp: App {
         PerfSignposts.nextFrame = NextFrame.wait
         #if DEMO
         if let demo = DemoServices.fromLaunchArguments() {
+            // Fresh, as its snapshots are: a UI test never meets the Recent
+            // an earlier suite left on the simulator.
+            SearchSession.clearAllRecent()
             return AppModel(services: demo)
         }
         #endif

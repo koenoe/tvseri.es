@@ -18,7 +18,7 @@ struct SearchOverlayLayoutTests {
         let layout = SearchOverlayLayout.resolve(
             container: container,
             safeArea: EdgeInsets(top: 24, leading: 0, bottom: 20, trailing: 0),
-            keyboardEndFrame: keyboard,
+            keyboardOverlap: KeyboardFrame.overlap(keyboard, in: container),
             pose: pose,
             kitWide: false,
             leadingPane: nil,

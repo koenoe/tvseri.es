@@ -4,7 +4,8 @@ import UIKit
 
 /// Pure geometry & spacing rules for `SearchOverlay` across all Duo poses and
 /// keyboard states. Keeping this out of the view body lets unit tests pin the
-/// bottom-bezel and keyboard clearances in every pose.
+/// bottom-bezel and keyboard clearances in every pose. `bottom` is the card's
+/// foot from the window's bottom edge, the keyboard's overlap included.
 nonisolated struct SearchOverlayLayout: Equatable {
     let leading: CGFloat
     let trailing: CGFloat
@@ -16,14 +17,13 @@ nonisolated struct SearchOverlayLayout: Equatable {
     static func resolve(
         container: CGRect,
         safeArea: EdgeInsets,
-        keyboardEndFrame: CGRect,
+        keyboardOverlap: CGFloat,
         pose: Pose,
         kitWide: Bool,
         leadingPane: CGFloat?,
         leadingBarInset: CGFloat,
         trailingBarInset: CGFloat
     ) -> SearchOverlayLayout {
-        let keyboardOverlap = KeyboardFrame.overlap(keyboardEndFrame, in: container)
         let keyboardVisible = keyboardOverlap > 120
         let top = max(safeArea.top, Spacing.s8)
 
@@ -96,42 +96,18 @@ struct SearchOverlay: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var fieldFocused: Bool
     @State private var dragOffset: CGFloat = 0
-    @State private var keyboardEndFrame: CGRect = .zero
     @State private var fallbackWindowInsets: EdgeInsets = EdgeInsets()
 
     var body: some View {
-        let container = CGRect(origin: .zero, size: windowSize)
-        let layout = SearchOverlayLayout.resolve(
-            container: container,
-            safeArea: effectiveSafeArea,
-            keyboardEndFrame: keyboardEndFrame,
-            pose: pose,
-            kitWide: kitWide,
-            leadingPane: leadingPane,
-            leadingBarInset: leadingBarInset,
-            trailingBarInset: trailingBarInset
-        )
-
-        ZStack(alignment: .bottom) {
-            Color(.ground)
-                .opacity(0.7)
-                .contentShape(.rect)
-                .onTapGesture { dismiss() }
-                .accessibilityAddTraits(.isButton)
-                .accessibilityLabel(Text(.searchClose))
-
-            card
-                .frame(maxWidth: maxCardWidth, maxHeight: layout.maxCardHeight, alignment: .bottom)
-                .offset(y: max(0, dragOffset))
-                .gesture(canSwipeDown ? dismissDrag : nil)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: kitWide ? .bottomTrailing : .bottom)
-                .padding(.top, layout.top)
-                .padding(.bottom, layout.bottom)
-                .padding(.leading, layout.leading)
-                .padding(.trailing, layout.trailing)
+        // The keyboard's is the only safe area this reader keeps, so SwiftUI
+        // resizes it inside the keyboard's own animation, from the frame the
+        // keyboard starts to move. 10 Dec: following the keyboard's
+        // notification instead, the card started three frames late on a
+        // curve of its own, and the keyboard covered the field on the way up.
+        GeometryReader { proxy in
+            overlay(keyboardOverlap: max(0, windowSize.height - proxy.size.height))
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-        .ignoresSafeArea(.all)
+        .ignoresSafeArea(.container)
         .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape) { dismiss() }
         .onAppear {
@@ -164,7 +140,6 @@ struct SearchOverlay: View {
             } else if !open {
                 fieldFocused = false
                 dragOffset = 0
-                keyboardEndFrame = .zero
             }
         }
         .onChange(of: search.session.query) { _, next in
@@ -172,11 +147,45 @@ struct SearchOverlay: View {
                 search.updateQuery(next, model: model)
             }
         }
-        .onKeyboardFrameChange { endFrame in
-            if keyboardEndFrame != endFrame {
-                keyboardEndFrame = endFrame
-            }
+    }
+
+    /// The dim and the card, laid out above the keyboard: the dim reaches
+    /// under it, the card's foot sits on its top edge plus `layout.bottom`'s
+    /// clearance.
+    private func overlay(keyboardOverlap: CGFloat) -> some View {
+        let container = CGRect(origin: .zero, size: windowSize)
+        let layout = SearchOverlayLayout.resolve(
+            container: container,
+            safeArea: effectiveSafeArea,
+            keyboardOverlap: keyboardOverlap,
+            pose: pose,
+            kitWide: kitWide,
+            leadingPane: leadingPane,
+            leadingBarInset: leadingBarInset,
+            trailingBarInset: trailingBarInset
+        )
+
+        return ZStack(alignment: .bottom) {
+            Color(.ground)
+                .opacity(0.7)
+                .contentShape(.rect)
+                .onTapGesture { dismiss() }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel(Text(.searchClose))
+                .ignoresSafeArea()
+
+            card
+                .frame(maxWidth: maxCardWidth, maxHeight: layout.maxCardHeight, alignment: .bottom)
+                .offset(y: max(0, dragOffset))
+                .gesture(canSwipeDown ? dismissDrag : nil)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: kitWide ? .bottomTrailing : .bottom)
+                .padding(.top, layout.top)
+                // The reader's bottom edge is already the keyboard's top.
+                .padding(.bottom, layout.bottom - keyboardOverlap)
+                .padding(.leading, layout.leading)
+                .padding(.trailing, layout.trailing)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
     }
 
     private var maxCardWidth: CGFloat {
@@ -252,8 +261,7 @@ struct SearchOverlay: View {
         @Bindable var session = search.session
         return HStack(spacing: Spacing.s8) {
             HStack(spacing: Spacing.s6) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 16, weight: .medium))
+                GlyphIcon(glyph: .search16, textStyle: .body)
                     .foregroundStyle(Color.rkW64)
                     .accessibilityHidden(true)
 

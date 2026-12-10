@@ -81,6 +81,12 @@ public final class SearchSession {
         defaults.removeObject(forKey: signedInRecentKey)
     }
 
+    /// Both scopes' recents: a demo launch starts without them.
+    public nonisolated static func clearAllRecent(from defaults: UserDefaults = .standard) {
+        defaults.removeObject(forKey: signedOutRecentKey)
+        defaults.removeObject(forKey: signedInRecentKey)
+    }
+
     /// Normalises a search query identically to web's `normalizeSearchQuery`
     /// and treats a lone `"@"` as empty so it never fires a request.
     public nonisolated static func normalizedKey(_ raw: String) -> String {

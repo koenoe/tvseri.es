@@ -27,30 +27,36 @@ struct PosterGrid: View {
         let columns = Self.columns(pose)
         let across = Self.across(pose)
         let tileWidth = max(0, (width - CGFloat(columns - 1) * across) / CGFloat(columns))
-        // Flexible columns: the grid is always its proposal's width. Fixed
-        // ones at the measured width kept a turn's old width (open wide's
-        // five columns in a closed page), which widened the page past the
-        // screen and pushed every block off the margin, and measured itself
-        // back at that width.
-        LazyVGrid(
-            columns: Array(repeating: GridItem(.flexible(minimum: 0), spacing: across, alignment: .top), count: columns),
-            alignment: .leading,
-            spacing: Self.down(pose)
-        ) {
-            ForEach(items) { item in
-                // The library tile's 10 between the poster and its words.
-                VStack(alignment: .leading, spacing: 10) {
-                    PosterTile(
-                        id: item.id,
-                        poster: item.poster,
-                        title: item.title,
-                        source: source,
-                        isWatched: watched.contains(item.id),
-                        width: tileWidth
-                    )
-                    PosterCaption(title: item.title, fact: item.fact, glyph: factGlyph)
-                        .frame(width: tileWidth, alignment: .leading)
-                        .accessibilityHidden(true)
+        // Drawn once the width is known: at 0 every tile laid out, and
+        // baked its shadow, at no size first.
+        ZStack(alignment: .topLeading) {
+            if width > 0 {
+                // Flexible columns: the grid is always its proposal's width.
+                // Fixed ones at the measured width kept a turn's old width
+                // (open wide's five columns in a closed page), which widened
+                // the page past the screen and pushed every block off the
+                // margin, and measured itself back at that width.
+                LazyVGrid(
+                    columns: Array(repeating: GridItem(.flexible(minimum: 0), spacing: across, alignment: .top), count: columns),
+                    alignment: .leading,
+                    spacing: Self.down(pose)
+                ) {
+                    ForEach(items) { item in
+                        // The library tile's 10 between the poster and its words.
+                        VStack(alignment: .leading, spacing: 10) {
+                            PosterTile(
+                                id: item.id,
+                                poster: item.poster,
+                                title: item.title,
+                                source: source,
+                                isWatched: watched.contains(item.id),
+                                width: tileWidth
+                            )
+                            PosterCaption(title: item.title, fact: item.fact, glyph: factGlyph)
+                                .frame(width: tileWidth, alignment: .leading)
+                                .accessibilityHidden(true)
+                        }
+                    }
                 }
             }
         }

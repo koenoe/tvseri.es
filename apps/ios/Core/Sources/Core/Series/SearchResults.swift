@@ -105,7 +105,7 @@ extension AppModel {
             await handle(error)
             throw .api(error)
         }
-        guard let results = try? JSONDecoder().decode(SearchResults.self, from: response.body) else {
+        guard let results = try? await decodeOffMain(SearchResults.self, from: response.body).get() else {
             throw .undecodable
         }
         return results
@@ -120,7 +120,7 @@ extension AppModel {
             await handle(error)
             throw .api(error)
         }
-        guard let results = try? JSONDecoder().decode(SearchMe.self, from: response.body) else {
+        guard let results = try? await decodeOffMain(SearchMe.self, from: response.body).get() else {
             throw .undecodable
         }
         return results

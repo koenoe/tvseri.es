@@ -7,6 +7,7 @@ import SwiftUI
 struct AppRoot: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.displayScale) private var displayScale
     @State private var showSplash = LaunchSplashOverlay.shouldShowOnLaunch
 
     var body: some View {
@@ -32,6 +33,7 @@ struct AppRoot: View {
         .task(id: scenePhase) {
             if scenePhase == .active { await model.refresh() }
         }
+        .task { await TileShadow.prewarm(scale: displayScale) }
     }
 
     @ViewBuilder private var content: some View {

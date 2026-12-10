@@ -68,12 +68,14 @@ struct SearchResultsBody: View {
         SearchSession.isValidHandleQuery(SearchSession.normalizedKey(search.query))
     }
 
-    private func isSeriesWatched(_ id: Int) -> Bool {
+    /// `watched`: the viewer's watched set, read once per section, not
+    /// per tile (`PosterRow`).
+    private func isSeriesWatched(_ id: Int, in watched: Set<Int>) -> Bool {
         guard model.phase == .signedIn else { return false }
         if let live = model.seriesStore.entry(id).me {
             return live.allWatched
         }
-        return model.homeViewer.watchedIds.contains(id)
+        return watched.contains(id)
     }
 
     private var seriesColumns: Int {
@@ -206,6 +208,7 @@ struct SearchResultsBody: View {
         let shown = Array(items.prefix(seriesCap))
         let spacing = desktopLayout ? Spacing.s16 : Spacing.s12
         let columns = Array(repeating: GridItem(.flexible(), spacing: spacing, alignment: .top), count: seriesColumns)
+        let watched = model.phase == .signedIn ? model.homeViewer.watchedIds : []
         return VStack(alignment: .leading, spacing: Spacing.s12) {
             Text(.searchSeries)
                 .kitFont(.overline)
@@ -220,7 +223,7 @@ struct SearchResultsBody: View {
                     } label: {
                         SearchSeriesCell(
                             item: item,
-                            watched: isSeriesWatched(item.id),
+                            watched: isSeriesWatched(item.id, in: watched),
                             compactBadge: !desktopLayout
                         )
                     }

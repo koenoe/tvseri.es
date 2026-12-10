@@ -69,7 +69,7 @@ public final class SeriesPage {
 
     /// The device's copies of the series, the member's state and the season
     /// the wall opens on, read into memory off the main thread.
-    private static func restoreKept(_ id: Int, region: String, model: AppModel) async {
+    public static func restoreKept(_ id: Int, region: String, model: AppModel) async {
         let signedIn = model.phase == .signedIn
         async let series = model.restore(.series(id, region: region))
         async let me: SeriesMe? = signedIn ? model.restore(.seriesMe(id, region: region)) : nil

@@ -241,7 +241,17 @@ private struct DotMapLayer: View {
             .frame(maxWidth: .infinity, alignment: wide ? .top : .topLeading)
             .offset(y: wide ? 0 : -95)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .mask { Rectangle().padding(.vertical, -400) }
+            .clipShape(TallRect(overhang: 400))
             .allowsHitTesting(false)
+    }
+}
+
+/// Its frame's rectangle run `overhang` past its top and bottom: a clip at
+/// the sides only, with no offscreen mask pass.
+private nonisolated struct TallRect: Shape {
+    let overhang: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        Path(rect.insetBy(dx: 0, dy: -overhang))
     }
 }

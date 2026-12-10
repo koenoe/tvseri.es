@@ -126,6 +126,16 @@ public final class ScreenLoader: Sendable {
             }
         }
 
+        var session: UInt64 { state.withLock { $0.generation } }
+
+        /// Runs `write` unless the session `generation` names has ended,
+        /// under the lock `endSession()` takes: it never lands after it.
+        func writeIfSession(_ generation: UInt64, write: () -> Void) {
+            state.withLock { s in
+                if s.generation == generation { write() }
+            }
+        }
+
         func endSession() {
             let memberTasks: [Task<Void, Never>] = state.withLock { s in
                 s.generation &+= 1
@@ -332,9 +342,19 @@ public final class ScreenLoader: Sendable {
     /// the refreshed `SeriesMe` returned by `POST /api/app/series/:id/marks`).
     public func save<Value>(_ response: APIResponse, for screen: Screen<Value>) {
         guard screen.persists else { return }
-        // The next `stored(_:)` decodes this one from the disk.
-        memory.remove(screen.key)
-        store.write(Snapshot(body: response.body, etag: response.etag), for: screen.key)
+        write(response, for: screen)
+    }
+
+    /// The session now, for a save that finishes off the main thread
+    /// (`save(_:for:session:)`).
+    public var session: UInt64 { inFlight.session }
+
+    /// `save(_:for:)` for an answer read in `session`: nothing once that
+    /// session has ended, so a save that finishes after a sign-out leaves
+    /// nothing on the device.
+    public func save<Value>(_ response: APIResponse, for screen: Screen<Value>, session: UInt64) {
+        guard screen.persists else { return }
+        inFlight.writeIfSession(session) { write(response, for: screen) }
     }
 
     /// Evicts one cached screen snapshot (e.g. after a mutation invalidates it).
@@ -432,6 +452,12 @@ public final class ScreenLoader: Sendable {
             throw .api(.transport(.cancelled))
         }
         return decoded
+    }
+
+    private func write<Value>(_ response: APIResponse, for screen: Screen<Value>) {
+        // The next `stored(_:)` decodes this one from the disk.
+        memory.remove(screen.key)
+        store.write(Snapshot(body: response.body, etag: response.etag), for: screen.key)
     }
 
     private func decode<Value: Decodable>(_ type: Value.Type, _ data: Data) throws -> Value {

@@ -41,7 +41,9 @@ struct ProfileCalendarDayCell: View, Equatable {
     let model: Model
     var onSelect: (CGRect) -> Void
 
-    @State private var frameBox = CalendarCellFrameBox()
+    /// Its frame in the window, read at the tap (open wide, for the day's
+    /// popover), never tracked while the calendar scrolls.
+    @State private var anchor = WindowFrameReader()
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.model == rhs.model
@@ -79,7 +81,7 @@ struct ProfileCalendarDayCell: View, Equatable {
 
         if model.hasTickets {
             Button {
-                onSelect(frameBox.rect)
+                onSelect(anchor.frame)
             } label: {
                 cellContent(
                     radius: radius,
@@ -89,7 +91,7 @@ struct ProfileCalendarDayCell: View, Equatable {
                 )
             }
             .buttonStyle(TileButton())
-            .modifier(WideFrameObserver(enabled: model.pose == .wide, box: frameBox))
+            .windowFrame(anchor, enabled: model.pose == .wide)
             .accessibilityLabel(model.accessibilityLabel)
         } else {
             cellContent(
@@ -356,24 +358,6 @@ struct ProfileCalendarDayCell: View, Equatable {
                     .offset(x: 4, y: 4)
                 }
             }
-        }
-    }
-}
-
-@MainActor
-private final class CalendarCellFrameBox {
-    var rect: CGRect = .zero
-}
-
-private struct WideFrameObserver: ViewModifier {
-    let enabled: Bool
-    let box: CalendarCellFrameBox
-
-    func body(content: Content) -> some View {
-        if enabled {
-            content.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { box.rect = $0 }
-        } else {
-            content
         }
     }
 }

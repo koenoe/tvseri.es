@@ -134,9 +134,7 @@ struct EpisodeSheet: View {
         if let episode, episode.ref == current {
             return (marks.drawn(episode, since: readStamp), false)
         }
-        let screen: Screen<Episode> = model.phase == .signedIn
-            ? .memberEpisode(current, of: series.id)
-            : .episode(current, of: series.id)
+        let screen = Screen.episode(current, of: series.id, signedIn: model.phase == .signedIn)
         if let cached = model.stored(screen) {
             return (marks.drawn(cached, since: readStamp), false)
         }
@@ -215,18 +213,27 @@ struct EpisodeSheet: View {
     private func load(_ target: Episode.Ref) async {
         failed = false
         readStamp = marks.readStamp
-        let screen: Screen<Episode> = model.phase == .signedIn
-            ? .memberEpisode(target, of: series.id)
-            : .episode(target, of: series.id)
+        let screen = Screen.episode(target, of: series.id, signedIn: model.phase == .signedIn)
         if episode?.ref != target, let cached = model.stored(screen) {
             episode = cached
         }
+        // ‹ and › read their episode in the step's first frame: read in now.
+        async let steps: Void = restoreSteps(around: resolvedEpisode.episode)
         do {
             let fresh = try await model.load(screen)
-            guard current == target else { return }
-            episode = fresh
+            if current == target { episode = fresh }
         } catch {
             if episode?.ref != target { failed = true }
+        }
+        await steps
+    }
+
+    /// The kept copies of the episodes either side, into memory off the
+    /// main thread, so a step's first frame finds them there.
+    private func restoreSteps(around shown: Episode?) async {
+        let signedIn = model.phase == .signedIn
+        for ref in [shown?.previous, shown?.next].compactMap(\.self) {
+            _ = await model.restore(Screen.episode(ref, of: series.id, signedIn: signedIn))
         }
     }
 

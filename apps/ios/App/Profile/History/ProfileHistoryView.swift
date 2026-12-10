@@ -101,7 +101,8 @@ struct ProfileHistoryView: View {
         // A pick reading: the diary shown fades until the new one lands
         // (the web's `useDiaryJump`, 120 ms).
         .animation(.easeOut(duration: 0.12)) { $0.opacity(session.historyPickPending ? 0 : 1) }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        // Only its 768 step is read: one body per flip, not per point.
+        .onGeometryChange(for: CGFloat.self) { $0.size.width >= 768 ? 768 : 0 } action: { width = $0 }
     }
 
     private func monthSection(_ month: ProfileHistory.Month, isOwner: Bool) -> some View {

@@ -59,6 +59,28 @@ extension View {
     func seriesZoomSource(_ route: SeriesRoute) -> some View {
         modifier(SeriesZoomSource(route: route))
     }
+
+    /// Runs `warm` when this tile's button is pressed (its `TileButton`),
+    /// after any press a view around it listens for: what the tap or the
+    /// long press reads first is read into memory while the finger is down
+    /// (`AppModel.restore`), so its first frame never reads the disk. A
+    /// `seriesZoomSource` inside it takes the press instead, and warms the
+    /// series itself.
+    func warmsOnPress(_ warm: @escaping @MainActor () -> Void) -> some View {
+        modifier(WarmOnPress(warm: warm))
+    }
+}
+
+private struct WarmOnPress: ViewModifier {
+    let warm: @MainActor () -> Void
+    @Environment(\.seriesPress) private var outer
+
+    func body(content: Content) -> some View {
+        content.environment(\.seriesPress, SeriesPress { pressed in
+            outer?.changed(pressed)
+            if pressed { warm() }
+        })
+    }
 }
 
 private struct SeriesNavigation: ViewModifier {

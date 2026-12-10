@@ -11,6 +11,7 @@ struct CreatorsAndCast: View {
 
     @Environment(\.leadingPane) private var leadingPane
     @Environment(\.kitWide) private var kitWide
+    @Environment(AppModel.self) private var model: AppModel?
 
     var body: some View {
         if !series.creators.isEmpty || series.cast != nil {
@@ -25,6 +26,13 @@ struct CreatorsAndCast: View {
                 }
             }
             .frame(maxWidth: leadingPane ?? .infinity, alignment: .leading)
+            // Cast & crew's kept copy, read in while the faces show: a tap
+            // gives no press to warm it on, and the sheet's first frame
+            // reads it (`CreditsPanelBody`).
+            .task(id: series.id) {
+                guard series.id > 0 else { return }
+                _ = await model?.restore(.credits(of: series.id))
+            }
         }
     }
 

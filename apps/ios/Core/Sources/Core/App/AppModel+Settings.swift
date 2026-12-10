@@ -30,7 +30,10 @@ extension AppModel {
             await handle(error)
             return error == .signedOut ? .signedOut : .failed
         }
-        guard phase == .signedIn, let saved = try? JSONDecoder().decode(Me.self, from: response.body) else {
+        guard phase == .signedIn else { return .failed }
+        let decoded = await decodeOffMain(Me.self, from: response.body)
+        // The session may have ended while the answer was decoded.
+        guard phase == .signedIn, let saved = try? decoded.get() else {
             return .failed
         }
         if let previous = me?.username, previous != saved.username {

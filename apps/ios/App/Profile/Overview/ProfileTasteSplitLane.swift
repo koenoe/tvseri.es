@@ -7,6 +7,8 @@ import SwiftUI
 struct ProfileTasteSplitLane: View {
     let tasteSplit: ProfileOverview.TasteSplit
 
+    @Environment(\.redactionReasons) private var redaction
+
     var body: some View {
         let items = Array(tasteSplit.items.prefix(2))
 
@@ -81,7 +83,8 @@ struct ProfileTasteSplitLane: View {
 
                 ZStack(alignment: .leading) {
                     Capsule().fill(.white.opacity(0.10))
-                    if count > 0 {
+                    // A ghost shows no share: the track alone (owner, 9 Dec).
+                    if count > 0, !redaction.contains(.placeholder) {
                         Capsule()
                             .fill(.white.opacity(leads ? 0.80 : 0.35))
                             .frame(width: fillWidth)

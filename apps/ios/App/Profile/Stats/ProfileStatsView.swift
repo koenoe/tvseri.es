@@ -76,7 +76,7 @@ struct ProfileStatsView: View {
     /// A section of the answer this build couldn't read: the web's failed
     /// block in its place (`ProfileStats` decodes its sections one by one).
     private func failed(_ title: String) -> some View {
-        ProfileFailedBlock(title: title, minHeight: 160) {
+        RetryLine(message: "\(title) didn’t load.", minHeight: 160) {
             Task { await session.loadStats(model: model, force: true) }
         }
     }

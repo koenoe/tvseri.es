@@ -11,6 +11,7 @@ struct CirclePersonCard: View {
     var onDismissSheet: (() -> Void)? = nil
 
     @Environment(MemberNavigator.self) private var memberNavigator: MemberNavigator?
+    @Environment(\.redactionReasons) private var redaction
 
     var body: some View {
         if inInspector {
@@ -61,7 +62,7 @@ struct CirclePersonCard: View {
                     TasteLevelMeter(level: level)
                     Text(level.label)
                         .kitFont(.caption, weight: .semibold)
-                        .foregroundStyle(TasteLevelMeter.color(for: level))
+                        .foregroundStyle(TasteLevelTheme.resolve(level, redaction: redaction).color)
                 } else {
                     Text("No level yet")
                         .kitFont(.caption, weight: .semibold)

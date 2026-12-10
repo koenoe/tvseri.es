@@ -110,7 +110,7 @@ struct ProfileOverviewView: View {
     /// A part of the answer this build couldn't read: the web's failed block
     /// in its place (`ProfileOverview`'s sections decode one by one).
     private func failed(_ title: String) -> some View {
-        ProfileFailedBlock(title: title, minHeight: 120) {
+        RetryLine(message: "\(title) didn’t load.", minHeight: 120) {
             Task { await session.loadOverview(model: model, force: true) }
         }
     }

@@ -1,24 +1,6 @@
 import Core
 import SwiftUI
 
-/// "This season didn't load." with Try again, as the web's inline failures.
-struct RetryLine: View {
-    let message: LocalizedStringResource
-    let retry: () -> Void
-
-    var body: some View {
-        HStack(spacing: Spacing.s12) {
-            Text(message)
-                .kitFont(.bodySm)
-                .foregroundStyle(.white.opacity(0.8))
-            Button(action: retry) {
-                Text(.tryAgain)
-            }
-            .buttonStyle(.borderedCapsule(leadingIcon: false))
-        }
-    }
-}
-
 /// The wall before its season answers (the web's `EpisodesSkeleton`): the
 /// same `RowGrid` geometry as `EpisodeWall` (equal `wallGap`, `split:
 /// leadingPane` open wide), and Focus and its tiles with each text line in

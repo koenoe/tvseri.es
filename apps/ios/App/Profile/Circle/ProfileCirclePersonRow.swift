@@ -235,7 +235,7 @@ struct ProfileCirclePersonRow: View {
             TasteLevelMeter(level: level, size: .row)
 
             if let level, level != .unknown {
-                let resolved = TasteLevelTheme.resolve(level)
+                let resolved = TasteLevelTheme.resolve(level, redaction: redaction)
                 let word = levelWord ?? resolved.word
                 Text(word)
                     .kitFont(.meta, weight: .semibold)

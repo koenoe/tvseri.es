@@ -10,6 +10,15 @@ struct TasteLevelTheme: Sendable, Equatable {
     let litSteps: Int
     let word: String
 
+    /// A ghost never shows a value or its colour (owner, 9 Dec): on a
+    /// placeholder answer every tier is the neutral ghost, no tint, glow or
+    /// lit step, keeping its word so the box it sizes stays the same.
+    static func resolve(_ level: SeriesMe.TasteLevel?, redaction: RedactionReasons) -> TasteLevelTheme {
+        let theme = resolve(level)
+        guard redaction.contains(.placeholder) else { return theme }
+        return TasteLevelTheme(color: .white, glowTint: 0, litSteps: 0, word: theme.word)
+    }
+
     static func resolve(_ level: SeriesMe.TasteLevel?) -> TasteLevelTheme {
         switch level {
         case .super:

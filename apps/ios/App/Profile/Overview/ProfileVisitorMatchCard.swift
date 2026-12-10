@@ -17,12 +17,13 @@ struct ProfileVisitorMatchCard: View {
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @Environment(\.redactionReasons) private var redaction
 
     var body: some View {
         let activeLevel = match.notEnough ? nil : match.level
-        let theme = TasteLevelTheme.resolve(activeLevel)
+        let theme = TasteLevelTheme.resolve(activeLevel, redaction: redaction)
         let shape = RoundedRectangle(cornerRadius: 16)
-        let isSuper = !match.notEnough && match.level == .super
+        let isSuper = !match.notEnough && match.level == .super && !redaction.contains(.placeholder)
         let picks = Array(match.newToYou.prefix(3))
 
         VStack(alignment: .leading, spacing: Spacing.s20) {

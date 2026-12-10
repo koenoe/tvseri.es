@@ -55,3 +55,23 @@ describe('WhereToStart under three picks', () => {
     expect(container.innerHTML).toBe('');
   });
 });
+
+/** Whether a phone leaves out the fact that reads `text` (`max-md:hidden`) */
+const phoneHides = (text: string) =>
+  screen.getAllByText(text)[0]?.closest('[class~="max-md:hidden"]') != null;
+
+// The app's answer words these per width the same way (`startPick`)
+describe('WhereToStart’s facts on a phone', () => {
+  it('leaves out the episodes, keeps the year and runtime', () => {
+    render(<WhereToStart id="start" picks={PICKS} />);
+    expect(phoneHides('6 episodes')).toBe(true);
+    expect(phoneHides('2013')).toBe(false);
+    expect(phoneHides('6h')).toBe(false);
+  });
+
+  it('beside a network, leaves out the runtime', () => {
+    render(<WhereToStart id="start" picks={PICKS} second="network" />);
+    expect(phoneHides('BBC One')).toBe(false);
+    expect(phoneHides('6h')).toBe(true);
+  });
+});

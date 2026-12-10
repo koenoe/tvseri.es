@@ -464,10 +464,12 @@ const AppNeverRepeatSchema = v.strictObject({
  * (`grid`, a length's, read on from `nextCursor`), a decade's landscape
  * (`landscape`) or a language's title wall (`wall`: `cards`, two across,
  * four from 768). Every poster section already leaves out the series a
- * section above it shows (the web's never-repeat; below a switch, see
- * `neverRepeat`), and one the web steps aside (too few posters) isn't
- * sent. `failed`: its read failed; the app draws the failed section in its
- * place. The subtitle and its icon are drawn from 768 only.
+ * section above it shows (the web's never-repeat), and one the web steps
+ * aside (too few posters) isn't sent; a row below a switch is sent while
+ * any tab leaves it enough, so its `shows` may be too few until another
+ * tab is pressed (`neverRepeat`). `failed`: its read failed; the app draws
+ * the failed section in its place. The subtitle and its icon are drawn
+ * from 768 only.
  */
 export const AppLandingSectionSchema = v.strictObject({
   cards: v.array(AppTitleCardSchema),

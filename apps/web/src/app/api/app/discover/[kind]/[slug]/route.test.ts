@@ -535,6 +535,20 @@ describe('GET /api/app/discover/:kind/:slug', () => {
       });
       await expectContract('discover-landing', 'language', body);
     });
+
+    it('answers the title wall failed, for the outage life, while its titles can’t be read', async () => {
+      failing(/^\/series\/romanized-titles$/);
+      const res = await landing('language', 'ja');
+      expect(res.status).toBe(200);
+      expect(res.headers.get('cache-control')).toBe(OUTAGE);
+      const body = await res.json();
+      expect(body.sections[1]).toMatchObject({
+        cards: [],
+        failed: true,
+        kind: 'wall',
+        title: both('More in Japanese'),
+      });
+    });
   });
 
   describe('country', () => {

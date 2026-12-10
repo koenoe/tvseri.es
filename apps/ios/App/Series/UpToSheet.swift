@@ -411,7 +411,7 @@ struct UpToPanelBody: View {
 
     private func loadHistory() async {
         failed = false
-        do {
+        do throws(LoadError) {
             let loaded = try await page.loadHistory()
             let seasons = loaded.regularSeasons
             if initialTarget == nil {
@@ -423,7 +423,7 @@ struct UpToPanelBody: View {
                 }
             }
         } catch {
-            failed = page.history == nil
+            failed = page.history == nil && !error.isCancellation
         }
     }
 }

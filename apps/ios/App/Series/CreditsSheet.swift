@@ -134,14 +134,14 @@ struct CreditsPanelBody: View {
         if let count = credits?.count, !count.isEmpty {
             onCount?(count)
         }
-        do {
+        do throws(LoadError) {
             let loaded = try await model.load(.credits(of: series.id))
             credits = loaded
             if !loaded.count.isEmpty {
                 onCount?(loaded.count)
             }
         } catch {
-            failed = credits == nil
+            failed = credits == nil && !error.isCancellation
         }
     }
 }

@@ -42,7 +42,7 @@ struct LibrarySplitView: View {
             Group {
                 if collapsed {
                     LibraryRootList(session: session, facts: facts)
-                } else if navigation.sidebarShowsPanel {
+                } else if navigation.sidebarShowsPanel(in: layout) {
                     LibrarySidebarPanel(session: session, destination: navigation.shown)
                 } else {
                     LibraryMenu(facts: facts)
@@ -75,7 +75,7 @@ struct LibrarySplitView: View {
                     .id(navigation.shown)
                     // The detail column too: its own host, under the keyboard.
                     .ignoresSafeArea(.keyboard)
-                    .environment(\.librarySidebarHostsPanel, navigation.sidebarHostsPanels)
+                    .environment(\.librarySidebarHostsPanel, navigation.sidebarHostsPanels(in: layout))
                     .seriesNavigation()
                     // A member from Circle, Search or a series' circle opens
                     // as the Library's member page (`.member`), never the

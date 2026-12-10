@@ -17,7 +17,7 @@ struct DiscoverLensPanel: View {
                 .padding(.bottom, Spacing.s8)
 
             ScrollView {
-                VStack(spacing: MenuRowLabel.spacing) {
+                VStack(spacing: MenuRow.spacing) {
                     ForEach(discover.lenses) { lens in
                         Button { select(lens.id) } label: {
                             MenuRowLabel(glyph: lens.id.rowGlyph, title: lens.title, selected: lens.id == selected)

@@ -9,6 +9,7 @@ struct ProfileStatsServicesSection: View {
     let services: ProfileStats.Services
 
     @Environment(\.kitWide) private var kitWide
+    @Environment(\.redactionReasons) private var redaction
 
     var body: some View {
         ProfileLaneCard(title: "Services", dotColor: .white, count: services.usedCount) {
@@ -43,11 +44,14 @@ struct ProfileStatsServicesSection: View {
                 .frame(width: 220, alignment: .leading)
 
                 GeometryReader { proxy in
+                    // Loading: the track alone, no share.
                     ZStack(alignment: .leading) {
-                        Capsule().fill(.white.opacity(0.06))
-                        Capsule()
-                            .fill(.white.opacity(service.statusKind == .notListed ? 0.25 : 0.55))
-                            .frame(width: max(4, proxy.size.width * min(1, max(0, service.fraction))))
+                        Capsule().fill(redaction.drawsStatsGhost ? StatsGhost.fill : .white.opacity(0.06))
+                        if !redaction.drawsStatsGhost {
+                            Capsule()
+                                .fill(.white.opacity(service.statusKind == .notListed ? 0.25 : 0.55))
+                                .frame(width: max(4, proxy.size.width * min(1, max(0, service.fraction))))
+                        }
                     }
                 }
                 .frame(height: 4)

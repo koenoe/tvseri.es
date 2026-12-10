@@ -26,9 +26,17 @@ enum DemoServices {
     ///   skeleton while the rest has loaded).
     /// - Parameter gates: paths whose answers wait until their gate opens
     ///   (a page's skeleton, then the moment its answer lands).
+    /// - Parameter answers: bodies that replace the demo's for these paths
+    ///   (a contract fixture as the answer).
     @MainActor
-    static func model(_ mode: Mode, latency: Duration = .zero, hanging: Set<String> = [], gates: [DemoGate] = []) -> AppModel {
-        AppModel(services: services(mode, latency: latency, hanging: hanging, gates: gates))
+    static func model(
+        _ mode: Mode,
+        latency: Duration = .zero,
+        hanging: Set<String> = [],
+        gates: [DemoGate] = [],
+        answers: [String: String] = [:]
+    ) -> AppModel {
+        AppModel(services: services(mode, latency: latency, hanging: hanging, gates: gates, answers: answers))
     }
 
     /// - Parameter log: records every request the app sends (AppTests).
@@ -37,7 +45,8 @@ enum DemoServices {
         log: RequestLog? = nil,
         latency: Duration = .zero,
         hanging: Set<String> = [],
-        gates: [DemoGate] = []
+        gates: [DemoGate] = [],
+        answers: [String: String] = [:]
     ) -> AppServices {
         let tokens = InMemoryTokenStore(
             mode == .signedOut || mode == .loading ? nil : Tokens(accessToken: "demo", refreshToken: "demo", expiresAt: .distantFuture)
@@ -53,7 +62,7 @@ enum DemoServices {
             tokens: tokens,
             snapshots: FileSnapshotStore(directory: URL.temporaryDirectory.appending(path: "demo-snapshots-\(UUID().uuidString)")),
             traces: SessionTraces(urlCache: URLCache(memoryCapacity: 0, diskCapacity: 0), notifications: NoNotifications(), consoleLog: nil),
-            transport: DemoTransport(update: mode == .update, hangs: mode == .loading, latency: latency, log: log, hanging: hanging, gates: gates)
+            transport: DemoTransport(update: mode == .update, hangs: mode == .loading, latency: latency, log: log, hanging: hanging, gates: gates, answers: answers)
         )
     }
 }
@@ -94,6 +103,7 @@ private struct DemoTransport: HTTPTransport {
     var log: RequestLog?
     var hanging: Set<String> = []
     var gates: [DemoGate] = []
+    var answers: [String: String] = [:]
 
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         guard let url = request.url else { throw URLError(.badURL) }
@@ -109,6 +119,9 @@ private struct DemoTransport: HTTPTransport {
         }
         if update {
             return (Data(#"{"error":"UpgradeRequired"}"#.utf8), Self.response(url, 426))
+        }
+        if let answer = answers[url.path()] {
+            return (Data(answer.utf8), Self.response(url, 200))
         }
         switch (request.httpMethod ?? "GET", url.path()) {
         case ("GET", "/api/app/content/scenes"):

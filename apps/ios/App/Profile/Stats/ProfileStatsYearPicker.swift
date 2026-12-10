@@ -13,6 +13,7 @@ struct ProfileStatsYearPicker: View {
 
     @Environment(\.pose) private var pose
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.redactionReasons) private var redaction
 
     private var glideAnimation: Animation? {
         reduceMotion ? nil : .spring(duration: 0.28, bounce: 0)
@@ -58,7 +59,8 @@ struct ProfileStatsYearPicker: View {
             .glidingPillFill(
                 selection: selectedYear,
                 shape: Capsule(),
-                fill: .white,
+                // Loading: no year lit, the picked one a ghost fill.
+                fill: redaction.drawsStatsGhost ? StatsGhost.fill : .white,
                 animation: glideAnimation
             )
             .animation(colorAnimation, value: selectedYear)
@@ -84,7 +86,7 @@ struct ProfileStatsYearPicker: View {
     }
 
     private func yearPill(_ summary: ProfileStats.YearSummary) -> some View {
-        let active = summary.year == selectedYear
+        let active = summary.year == selectedYear && !redaction.drawsStatsGhost
         let label = summary.year == currentYear
             ? "\(String(summary.year)) so far"
             : String(summary.year)
@@ -121,7 +123,13 @@ struct ProfileStatsYearPicker: View {
     private func sparkline(values: [Int]) -> some View {
         let counts = normalized53(values)
         let peak = max(1, counts.max() ?? 1)
+        // Loading: a flat ghost strip, no year's weeks.
+        let ghost = redaction.drawsStatsGhost
         return Canvas { context, size in
+            if ghost {
+                context.fill(Path(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 2), with: .color(StatsGhost.fill))
+                return
+            }
             let step = size.width / CGFloat(counts.count)
             let barWidth = max(0.35, step * 0.72)
             for (index, count) in counts.enumerated() {

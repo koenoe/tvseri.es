@@ -10,12 +10,23 @@ struct LibraryYearPage: View {
     @Environment(ProfilePresenter.self) private var presenter
     @Environment(\.legibilityWeight) private var legibility
 
+    private static let top = "library-year-top"
+
     var body: some View {
         LibraryPageHost(session: session, section: .stats) {
-            VStack(alignment: .leading, spacing: Spacing.s24) {
-                // The year's own glance says its count: no summary line.
-                LibraryPageTitle(title: "Your year")
-                ProfileStatsView(session: session, toast: presenter.toast, yearInToolbar: true)
+            ScrollViewReader { proxy in
+                VStack(alignment: .leading, spacing: Spacing.s24) {
+                    // The year's own glance says its count: no summary line.
+                    LibraryPageTitle(title: "Your year")
+                        .id(Self.top)
+                        .recordsSnapshotFrame("library-year-title")
+                    ProfileStatsView(session: session, toast: presenter.toast, yearInToolbar: true)
+                }
+                // A picked year opens at its top, as the web's year switch
+                // does, its ghosts there until it lands.
+                .onChange(of: session.selectedStatsYear) { _, _ in
+                    proxy.scrollTo(Self.top, anchor: .top)
+                }
             }
         }
         .libraryNavigationTitle("Your year")

@@ -9,6 +9,7 @@ struct ProfileStatsWhenWatchesSection: View {
     let username: String
 
     @Environment(\.kitWide) private var kitWide
+    @Environment(\.redactionReasons) private var redaction
 
     private static let weekdayLetters = ["M", "T", "W", "T", "F", "S", "S"]
 
@@ -17,6 +18,7 @@ struct ProfileStatsWhenWatchesSection: View {
         let peakHour = hourValues.indices.max(by: { hourValues[$0] < hourValues[$1] })
         let peakHourVal = max(1, hourValues.max() ?? 1)
         let barHeight: CGFloat = kitWide ? 88 : 72
+        let ghost = redaction.drawsStatsGhost
 
         ProfileLaneCard(title: "When \(username) watches", dotColor: .white) {
             VStack(alignment: .leading, spacing: Spacing.s12) {
@@ -39,9 +41,11 @@ struct ProfileStatsWhenWatchesSection: View {
 
                 HStack(alignment: .bottom, spacing: kitWide ? Spacing.s4 : 3) {
                     ForEach(Array(hourValues.enumerated()), id: \.offset) { index, value in
-                        let height = value > 0 ? max(3, CGFloat(value) / CGFloat(peakHourVal) * barHeight) : 2
+                        let height = ghost
+                            ? barHeight * StatsGhost.barShare
+                            : value > 0 ? max(3, CGFloat(value) / CGFloat(peakHourVal) * barHeight) : 2
                         RoundedRectangle(cornerRadius: 2)
-                            .fill(index == peakHour && value > 0 ? Color.white : .white.opacity(0.22))
+                            .fill(ghost ? StatsGhost.fill : index == peakHour && value > 0 ? Color.white : .white.opacity(0.22))
                             .frame(maxWidth: .infinity)
                             .frame(height: height)
                     }
@@ -68,9 +72,11 @@ struct ProfileStatsWhenWatchesSection: View {
                     VStack(alignment: .leading, spacing: Spacing.s8) {
                         HStack(alignment: .bottom, spacing: Spacing.s8) {
                             ForEach(Array(days.enumerated()), id: \.offset) { index, value in
-                                let height = value > 0 ? max(3, CGFloat(value) / CGFloat(peakDayVal) * 48) : 2
+                                let height = ghost
+                                    ? 48 * StatsGhost.barShare
+                                    : value > 0 ? max(3, CGFloat(value) / CGFloat(peakDayVal) * 48) : 2
                                 RoundedRectangle(cornerRadius: 2)
-                                    .fill(index == peakDay && value > 0 ? Color.white : .white.opacity(0.22))
+                                    .fill(ghost ? StatsGhost.fill : index == peakDay && value > 0 ? Color.white : .white.opacity(0.22))
                                     .frame(maxWidth: .infinity)
                                     .frame(height: height)
                             }

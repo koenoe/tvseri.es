@@ -8,6 +8,8 @@ import SwiftUI
 struct ProfileStatsNewOrBackSection: View {
     let data: ProfileStats.NewOrBack
 
+    @Environment(\.redactionReasons) private var redaction
+
     var body: some View {
         let total = max(1, data.firstTimeCount + data.backCount)
         let firstFraction = CGFloat(data.firstTimeCount) / CGFloat(total)
@@ -34,16 +36,21 @@ struct ProfileStatsNewOrBackSection: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
-                GeometryReader { proxy in
-                    let w = max(1, proxy.size.width - 3)
-                    let leftW = max(8, w * firstFraction)
-                    let rightW = max(8, w - leftW)
-                    HStack(spacing: 3) {
-                        Capsule().fill(.white).frame(width: leftW, height: 8)
-                        Capsule().fill(.white.opacity(0.25)).frame(width: rightW, height: 8)
+                // Loading: one ghost track, no split (the web's ghost bar).
+                if redaction.drawsStatsGhost {
+                    Capsule().fill(StatsGhost.fill).frame(height: 8)
+                } else {
+                    GeometryReader { proxy in
+                        let w = max(1, proxy.size.width - 3)
+                        let leftW = max(8, w * firstFraction)
+                        let rightW = max(8, w - leftW)
+                        HStack(spacing: 3) {
+                            Capsule().fill(.white).frame(width: leftW, height: 8)
+                            Capsule().fill(.white.opacity(0.25)).frame(width: rightW, height: 8)
+                        }
                     }
+                    .frame(height: 8)
                 }
-                .frame(height: 8)
 
                 HStack(alignment: .top, spacing: Spacing.s16) {
                     posterStack(data.firstTimePosters, label: "New to you")

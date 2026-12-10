@@ -7,6 +7,8 @@ import SwiftUI
 struct ProfileStatsCountriesSection: View {
     let countries: ProfileStats.Countries
 
+    @Environment(\.redactionReasons) private var redaction
+
     var body: some View {
         let items = countries.items
         let listed = Array(items.prefix(6))
@@ -61,7 +63,9 @@ struct ProfileStatsCountriesSection: View {
     }
 
     private func worldMapCanvas(alphaByCode: [String: Double]) -> some View {
-        Canvas { context, size in
+        // Loading: every dot the ghost fill, no country lit.
+        let ghost = redaction.drawsStatsGhost
+        return Canvas { context, size in
             let scaleX = size.width / WorldDots.width
             let scaleY = size.height / WorldDots.height
             let radius = 1.3 * min(scaleX, scaleY)
@@ -72,7 +76,7 @@ struct ProfileStatsCountriesSection: View {
                 let cx = dot.x * scaleX
                 let cy = dot.y * scaleY
                 let rect = CGRect(x: cx - radius, y: cy - radius, width: diameter, height: diameter)
-                let alpha = dot.code.flatMap { alphaByCode[$0] } ?? 0.10
+                let alpha = ghost ? 0.05 : dot.code.flatMap { alphaByCode[$0] } ?? 0.10
                 let bucket = Int((alpha * 100).rounded())
                 pathsByBucket[bucket, default: Path()].addEllipse(in: rect)
             }

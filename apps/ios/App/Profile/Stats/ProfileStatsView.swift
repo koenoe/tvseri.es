@@ -16,15 +16,26 @@ struct ProfileStatsView: View {
     var body: some View {
         // The picker reads whichever year is loaded, so it stays while the
         // picked year loads or fails; the numbers below are only ever the
-        // picked year's (`session.stats`). Before any answer, and while a
-        // picked year loads, the real sections draw on a placeholder answer
-        // (one tree, a pulse per section).
-        if session.anyStats == nil, session.statsError != nil, !session.loadingStats {
+        // picked year's (`session.stats`). Until they land the same sections
+        // draw on a placeholder answer, in the same branch (one tree, so
+        // nothing is rebuilt or moves when the answer lands), each block its
+        // own pulse. A year switch shows the picked year's ghosts, as the
+        // web's year switch shows the year's skeleton under a kept head.
+        let slot = Self.slot(
+            hasYear: session.stats != nil,
+            hasAnyYear: session.anyStats != nil,
+            failed: session.statsError != nil,
+            loading: session.loadingStats
+        )
+        if slot == .pageFailed {
             retry
                 .padding(.horizontal, Spacing.page)
         } else {
-            let loading = session.anyStats == nil
+            let pageLoading = session.anyStats == nil
             let anyStats = session.anyStats ?? .placeholder
+            let yearLoading = slot == .ghosts
+            let yearFailed = slot == .yearFailed
+            let shown = session.stats ?? Self.placeholder(year: session.selectedStatsYear, currentYear: session.currentYear)
             let sectionGap: CGFloat = kitWide ? 64 : Spacing.s48
 
             LazyVStack(alignment: .leading, spacing: sectionGap) {
@@ -39,31 +50,53 @@ struct ProfileStatsView: View {
                         },
                         onOpenMore: onOpenYears
                     )
-                    .placeholderState(loading)
+                    .placeholderState(pageLoading)
                     .recordsSnapshotFrame("stats-years")
                     .padding(.bottom, -Spacing.s16)
                 }
 
-                if let stats = session.stats {
-                    yearBody(stats)
-                } else if session.statsError != nil, !session.loadingStats {
+                if yearFailed {
                     retry
                 } else {
-                    let yearLoading = placeholder(year: session.selectedStatsYear)
-                    yearBody(yearLoading)
-                        .placeholderState()
+                    yearBody(shown, loading: yearLoading)
                 }
             }
             .padding(.horizontal, Spacing.page)
-            .snapshotFramePrefix(loading ? "placeholder-" : "")
+            .snapshotFramePrefix(yearLoading ? "placeholder-" : "")
         }
     }
 
-    /// The placeholder answer as the picked year's.
-    private func placeholder(year: Int) -> ProfileStats {
+    /// What the picked year's place draws.
+    enum Slot: Equatable {
+        /// No year has an answer and the read failed: the page's Try again.
+        case pageFailed
+        /// The year's answer is still to come: its ghosts (also while a
+        /// failed read is tried again).
+        case ghosts
+        /// Another year is drawn and this one failed: its Try again under the kept picker.
+        case yearFailed
+        case loaded
+    }
+
+    static func slot(hasYear: Bool, hasAnyYear: Bool, failed: Bool, loading: Bool) -> Slot {
+        if hasYear { return .loaded }
+        guard failed, !loading else { return .ghosts }
+        return hasAnyYear ? .yearFailed : .pageFailed
+    }
+
+    /// The placeholder answer as `year`'s, with Share where the year has its
+    /// card (the web's `hasShareCard`: up to last year, and this year from
+    /// 1 December), so Share's ghost holds its place.
+    static func placeholder(year: Int, currentYear: Int, now: Date = .now) -> ProfileStats {
         var stats = ProfileStats.placeholder
         stats.year = year
-        stats.isCurrentYear = year == session.currentYear
+        stats.isCurrentYear = year == currentYear
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = .gmt
+        let today = utc.dateComponents([.year, .month], from: now)
+        let lastCardYear = today.month == 12 ? (today.year ?? year) : (today.year ?? year) - 1
+        stats.hasShareCard = year <= lastCardYear
+        stats.shareCardPath = stats.hasShareCard ? "/u/placeholder/stats/\(year)" : nil
         return stats
     }
 
@@ -82,7 +115,7 @@ struct ProfileStatsView: View {
     }
 
     @ViewBuilder
-    private func yearBody(_ stats: ProfileStats) -> some View {
+    private func yearBody(_ stats: ProfileStats, loading: Bool) -> some View {
         let shareURL = stats.hasShareCard
             ? stats.shareCardPath.flatMap { model.webURL($0) }
             : nil
@@ -93,7 +126,7 @@ struct ProfileStatsView: View {
                 glance: glance,
                 shareURL: shareURL
             )
-            .recordsSnapshotFrame("stats-glance")
+            .statsBlock("stats-glance", loading: loading)
         } else {
             failed("\(String(stats.year)) at a glance")
         }
@@ -101,7 +134,7 @@ struct ProfileStatsView: View {
         if stats.empty {
             emptyYearCard(stats)
         } else {
-            statsSections(stats)
+            statsSections(stats, loading: loading)
         }
     }
 
@@ -125,7 +158,7 @@ struct ProfileStatsView: View {
     }
 
     @ViewBuilder
-    private func statsSections(_ stats: ProfileStats) -> some View {
+    private func statsSections(_ stats: ProfileStats, loading: Bool) -> some View {
         if let shows = stats.shows {
             if !shows.items.isEmpty {
                 ProfileStatsShowsGanttSection(
@@ -134,7 +167,7 @@ struct ProfileStatsView: View {
                     isCurrentYear: stats.isCurrentYear,
                     currentWeekIndex: stats.glance?.currentWeekIndex
                 )
-                .recordsSnapshotFrame("stats-shows")
+                .statsBlock("stats-shows", loading: loading)
             }
         } else {
             failed("The year in series")
@@ -143,7 +176,7 @@ struct ProfileStatsView: View {
         if let firstAndLast = stats.firstAndLast {
             if firstAndLast.first != nil || firstAndLast.last != nil {
                 ProfileStatsFirstAndLastSection(firstAndLast: firstAndLast)
-                    .recordsSnapshotFrame("stats-first-last")
+                    .statsBlock("stats-first-last", loading: loading)
             }
         } else {
             failed("First and last")
@@ -152,7 +185,7 @@ struct ProfileStatsView: View {
         if let finished = stats.finished {
             if !finished.items.isEmpty {
                 ProfileStatsFinishedSection(finished: finished, year: stats.year)
-                    .recordsSnapshotFrame("stats-finished")
+                    .statsBlock("stats-finished", loading: loading)
             }
         } else {
             failed("Finished in \(String(stats.year))")
@@ -161,7 +194,7 @@ struct ProfileStatsView: View {
         if let everyDay = stats.everyDay {
             if !everyDay.days.isEmpty {
                 ProfileStatsEveryDaySection(everyDay: everyDay, year: stats.year)
-                    .recordsSnapshotFrame("stats-every-day")
+                    .statsBlock("stats-every-day", loading: loading)
             }
         } else {
             failed("Every day")
@@ -169,33 +202,35 @@ struct ProfileStatsView: View {
 
         let genres = stats.genres ?? []
         if kitWide {
-            whenAndBiggestNight(stats)
+            whenAndBiggestNight(stats, loading: loading)
 
             if let newOrBack = stats.newOrBack, !genres.isEmpty {
                 HStack(alignment: .top, spacing: Spacing.s20) {
                     ProfileStatsNewOrBackSection(data: newOrBack)
                         .frame(maxWidth: .infinity)
-                        .recordsSnapshotFrame("stats-new")
+                        .statsBlock("stats-new", loading: loading)
                     ProfileStatsGenresSection(genres: genres)
                         .frame(maxWidth: .infinity)
-                        .recordsSnapshotFrame("stats-genres")
+                        .statsBlock("stats-genres", loading: loading)
                 }
             } else if let newOrBack = stats.newOrBack {
                 ProfileStatsNewOrBackSection(data: newOrBack)
+                    .statsBlock("stats-new", loading: loading)
             } else if !genres.isEmpty {
                 ProfileStatsGenresSection(genres: genres)
+                    .statsBlock("stats-genres", loading: loading)
             }
         } else {
-            whenWatches(stats)
+            whenWatches(stats, loading: loading)
 
             if let biggestNight = stats.biggestNight {
                 ProfileStatsBiggestNightSection(night: biggestNight)
-                    .recordsSnapshotFrame("stats-night")
+                    .statsBlock("stats-night", loading: loading)
             }
 
             if !genres.isEmpty {
                 ProfileStatsGenresSection(genres: genres)
-                    .recordsSnapshotFrame("stats-genres")
+                    .statsBlock("stats-genres", loading: loading)
             }
         }
         if stats.genres == nil {
@@ -205,7 +240,7 @@ struct ProfileStatsView: View {
         if let services = stats.services {
             if !services.used.isEmpty || !services.unused.isEmpty {
                 ProfileStatsServicesSection(services: services)
-                    .recordsSnapshotFrame("stats-services")
+                    .statsBlock("stats-services", loading: loading)
             }
         } else {
             failed("Services")
@@ -215,7 +250,7 @@ struct ProfileStatsView: View {
             if let countries = stats.countries {
                 if !countries.items.isEmpty {
                     ProfileStatsCountriesSection(countries: countries)
-                        .recordsSnapshotFrame("stats-map")
+                        .statsBlock("stats-map", loading: loading)
                 }
             } else {
                 failed("Where the series are from")
@@ -228,7 +263,7 @@ struct ProfileStatsView: View {
                     items: popularUnwatched,
                     toast: toast
                 )
-                .recordsSnapshotFrame("stats-popular")
+                .statsBlock("stats-popular", loading: loading)
             }
         } else {
             failed("Popular unwatched")
@@ -236,27 +271,37 @@ struct ProfileStatsView: View {
     }
 
     @ViewBuilder
-    private func whenWatches(_ stats: ProfileStats) -> some View {
+    private func whenWatches(_ stats: ProfileStats, loading: Bool) -> some View {
         if let when = stats.when {
             ProfileStatsWhenWatchesSection(when: when, username: stats.identity.username)
-                .recordsSnapshotFrame("stats-when")
+                .statsBlock("stats-when", loading: loading)
         } else {
             failed("When \(stats.identity.username) watches")
         }
     }
 
     @ViewBuilder
-    private func whenAndBiggestNight(_ stats: ProfileStats) -> some View {
+    private func whenAndBiggestNight(_ stats: ProfileStats, loading: Bool) -> some View {
         if let biggestNight = stats.biggestNight {
             HStack(alignment: .top, spacing: Spacing.s20) {
-                whenWatches(stats)
+                whenWatches(stats, loading: loading)
                     .frame(maxWidth: .infinity)
                 ProfileStatsBiggestNightSection(night: biggestNight)
                     .frame(maxWidth: .infinity)
-                    .recordsSnapshotFrame("stats-night")
+                    .statsBlock("stats-night", loading: loading)
             }
         } else {
-            whenWatches(stats)
+            whenWatches(stats, loading: loading)
         }
+    }
+}
+
+private extension View {
+    /// One Stats block: its own pulse while its year loads, on this one view
+    /// (never a builder's several, which the pulse would stack), and its
+    /// frame under the web's block name.
+    func statsBlock(_ name: String, loading: Bool) -> some View {
+        placeholderState(loading)
+            .recordsSnapshotFrame(name)
     }
 }

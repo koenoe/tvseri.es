@@ -1,7 +1,7 @@
 import type { PersonShow, PersonShows } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { buildShows, inFilter } from './shows';
+import { buildShows, inFilter, visibleFilters } from './shows';
 
 const show = (
   id: number,
@@ -188,5 +188,21 @@ describe('the order', () => {
       'Recent Guest',
       'Long Runner',
     ]);
+  });
+});
+
+describe('visibleFilters', () => {
+  it('keeps All and every filter with rows', () => {
+    expect(visibleFilters({ all: 3, crew: 0, guest: 1, series: 2 })).toEqual([
+      'all',
+      'series',
+      'guest',
+    ]);
+  });
+
+  it('draws no pills for self credits only', () => {
+    expect(visibleFilters({ all: 0, crew: 0, guest: 0, series: 0 })).toEqual(
+      [],
+    );
   });
 });

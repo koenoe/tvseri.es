@@ -10,6 +10,7 @@ import {
   type Bar,
   besideBar,
   type CaptionPlace,
+  fillPieces,
   TRACK,
   watchedWidth,
 } from '@/lib/person/career';
@@ -61,20 +62,9 @@ export default function CareerMarks({
     });
   }
 
-  const fraction = watched?.fraction ?? 0;
   const outline = 'shadow-[inset_0_0_0_1px_rgb(255_255_255/0.42)]';
   // The watched share of the whole length, filled run by run
-  const total = runs.reduce((sum, run) => sum + run.end - run.start, 0);
-  let left = total * fraction;
-  const pieces = runs.flatMap((run) => {
-    const lit = Math.max(0, Math.min(run.end - run.start, left));
-    left -= lit;
-    const split = run.start + lit;
-    return [
-      ...(lit > 0 ? [{ end: split, lit: true, start: run.start }] : []),
-      ...(split < run.end ? [{ end: run.end, lit: false, start: split }] : []),
-    ];
-  });
+  const pieces = fillPieces(runs, watched?.fraction ?? 0);
   const desktop = watched
     ? place(
         besideBar(

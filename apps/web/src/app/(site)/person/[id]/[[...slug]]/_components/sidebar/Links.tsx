@@ -1,13 +1,11 @@
-import type { PersonLink } from '@tvseri.es/schemas';
-
 import { HIT_Y } from '@/components/ui/button/hitArea';
 import { externalGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
+import { imdbUrl, personLinks, SOCIAL_LABELS } from '@/lib/person/links';
 import { loadLinks } from '@/lib/person/loaders';
-import externalHref from '@/lib/routing/externalHref';
-import SocialIcon, { hasSocialIcon, SOCIAL_LABELS } from './SocialIcon';
+import SocialIcon from './SocialIcon';
 
 const ROW = 'flex items-center gap-2';
 /**
@@ -21,8 +19,6 @@ const RING = cn(
 );
 const IMDB = `${RING} inline-flex h-8 items-center gap-1.5 rounded-full pr-2.5 pl-3 text-caption font-medium`;
 const CIRCLE = `${RING} inline-flex size-8 shrink-0 items-center justify-center rounded-full`;
-
-const imdbUrl = (imdbId: string) => `https://www.imdb.com/name/${imdbId}/`;
 
 function ImdbLink({ href, name }: Readonly<{ href: string; name: string }>) {
   const label = `${name} on IMDb`;
@@ -68,14 +64,7 @@ export default async function Links({
   if (isUnavailable(links)) {
     return <LinksFallback imdbId={imdbId} name={name} />;
   }
-  // Only http(s) links from the upstream data
-  const safe = links.flatMap((link: PersonLink) => {
-    const url = externalHref(link.url);
-    return url ? [{ ...link, url }] : [];
-  });
-  const imdb = safe.find((link) => link.type === 'imdb');
-  const socials = safe.filter((link) => hasSocialIcon(link.type));
-  const imdbHref = imdb?.url ?? (imdbId ? imdbUrl(imdbId) : undefined);
+  const { imdb: imdbHref, socials } = personLinks(links, imdbId, name);
   if (!imdbHref && socials.length === 0) {
     return null;
   }
@@ -83,19 +72,18 @@ export default async function Links({
     <div className={ROW}>
       {imdbHref ? <ImdbLink href={imdbHref} name={name} /> : null}
       {socials.map((link) => {
-        const label = SOCIAL_LABELS[link.type] ?? link.type;
-        const linkLabel = `${name} on ${label}`;
+        const title = SOCIAL_LABELS[link.kind];
         return (
           <a
-            aria-label={linkLabel}
+            aria-label={link.label}
             className={CIRCLE}
             href={link.url}
-            key={link.type}
+            key={link.kind}
             rel="noopener noreferrer"
             target="_blank"
-            title={label}
+            title={title}
           >
-            <SocialIcon type={link.type} />
+            <SocialIcon type={link.kind} />
           </a>
         );
       })}

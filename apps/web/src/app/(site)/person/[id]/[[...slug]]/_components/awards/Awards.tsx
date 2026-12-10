@@ -4,9 +4,8 @@ import { SectionError } from '@/components/ui/row/RowError';
 import SectionHead from '@/components/ui/section/SectionHead';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
-
+import { awardCards } from '@/lib/person/awards';
 import { loadFamilyAndAwards } from '@/lib/person/loaders';
-import { awardCards } from '../../_lib/awards';
 import { PERSON_LANE, PERSON_SECTION } from '../layout';
 import { AwardsSkeleton } from '../Skeletons';
 import { SECTION_LINK } from '../sectionLink';

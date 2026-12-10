@@ -1,0 +1,49 @@
+{
+  "label": "As himself",
+  "next": null,
+  "rows": [
+    {
+      "behind": false,
+      "clip": "https://example.com/clip",
+      "crew": "",
+      "crewOnly": false,
+      "episodes": "1 episode",
+      "guest": false,
+      "id": 9200018,
+      "name": "Live with Kelly and Ryan",
+      "role": "Self",
+      "series": true,
+      "voice": false,
+      "when": null,
+      "years": "2017"
+    },
+    {
+      "behind": false,
+      "crew": "",
+      "crewOnly": false,
+      "episodes": "3 episodes",
+      "guest": false,
+      "id": 9200003,
+      "name": "The Late Show with Stephen Colbert",
+      "role": "Self",
+      "series": true,
+      "voice": false,
+      "when": null,
+      "years": "2015"
+    },
+    {
+      "behind": false,
+      "crew": "",
+      "crewOnly": false,
+      "episodes": "2 episodes",
+      "guest": false,
+      "id": 9200004,
+      "name": "The Late Late Show with James Corden",
+      "role": "Himself",
+      "series": true,
+      "voice": false,
+      "when": null,
+      "years": "2015"
+    }
+  ]
+}

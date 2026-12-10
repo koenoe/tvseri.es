@@ -1,0 +1,1441 @@
+{
+  "awards": {
+    "cards": [],
+    "more": null,
+    "state": "failed"
+  },
+  "biography": "Bryan Lee Cranston (born March 7, 1956) is an American actor. After taking minor roles in television, he established himself as a leading actor in both comedic and dramatic works on stage and screen. Cranston first gained prominence playing Hal in the Fox sitcom Malcolm in the Middle (2000–2006). He gained stardom for his dramatic leading role playing Walter White in the AMC crime drama series Breaking Bad (2008–2013). He co-developed and appeared in the crime drama series Sneaky Pete (2015–2019), and has also starred in the drama series Your Honor (2020–2023). On stage, he earned a Tony Award for Best Actor in a Play for his portrayal of President Lyndon B. Johnson in All the Way (2014), and his second for playing Howard Beale in Network.",
+  "career": {
+    "all": "All 26",
+    "chart": {
+      "axis": {
+        "phone": [
+          {
+            "at": 17.391304347826086,
+            "label": "1990"
+          },
+          {
+            "at": 60.86956521739131,
+            "label": "2010"
+          }
+        ],
+        "wide": [
+          {
+            "at": 17.391304347826086,
+            "label": "1990"
+          },
+          {
+            "at": 39.130434782608695,
+            "label": "2000"
+          },
+          {
+            "at": 60.86956521739131,
+            "label": "2010"
+          },
+          {
+            "at": 82.6086956521739,
+            "label": "2020"
+          }
+        ]
+      },
+      "grid": [
+        17.391304347826086,
+        39.130434782608695,
+        60.86956521739131,
+        82.6086956521739
+      ],
+      "guest": {
+        "count": 37,
+        "label": "37 guest roles, 1982 to 2022. Show them in Series",
+        "ticks": [
+          1.0869565217391304,
+          7.608695652173912,
+          9.782608695652174,
+          10.434782608695555,
+          11.956521739130435,
+          12.608695652173814,
+          16.304347826086957,
+          16.956521739130334,
+          18.478260869565215,
+          19.130434782608596,
+          20.652173913043477,
+          22.82608695652174,
+          27.173913043478258,
+          27.82608695652164,
+          29.34782608695652,
+          29.999999999999897,
+          30.652173913043278,
+          31.521739130434785,
+          33.69565217391305,
+          34.347826086956424,
+          34.99999999999981,
+          35.869565217391305,
+          36.52173913043469,
+          37.173913043478066,
+          37.82608695652194,
+          38.04347826086956,
+          38.69565217391295,
+          40.21739130434783,
+          51.08695652173913,
+          66.30434782608695,
+          66.95652173913032,
+          68.47826086956522,
+          77.17391304347827,
+          81.52173913043478,
+          83.69565217391303,
+          84.34782608695642,
+          88.04347826086956
+        ],
+        "years": "1982–2022"
+      },
+      "key": true,
+      "marker": {
+        "at": 97.52829064919584,
+        "died": false,
+        "label": "Today"
+      },
+      "rows": [
+        {
+          "bar": {
+            "end": 34.78260869565217,
+            "start": 26.08695652173913
+          },
+          "episodes": "7 episodes",
+          "id": 1400,
+          "label": "Seinfeld: Tim Whatley, 7 episodes, 1994–1997",
+          "name": "Seinfeld",
+          "role": "Tim Whatley",
+          "runs": [
+            {
+              "end": 34.78260869565217,
+              "start": 26.08695652173913
+            }
+          ],
+          "voice": false,
+          "weight": 2,
+          "years": "1994–1997"
+        },
+        {
+          "bar": {
+            "end": 54.347826086956516,
+            "start": 39.130434782608695
+          },
+          "episodes": "151 episodes",
+          "id": 2004,
+          "label": "Malcolm in the Middle: Hal, 151 episodes, 2000–2006",
+          "name": "Malcolm in the Middle",
+          "role": "Hal",
+          "runs": [
+            {
+              "end": 54.347826086956516,
+              "start": 39.130434782608695
+            }
+          ],
+          "voice": false,
+          "weight": 3,
+          "years": "2000–2006"
+        },
+        {
+          "bar": {
+            "end": 69.56521739130434,
+            "start": 56.52173913043478
+          },
+          "episodes": "62 episodes",
+          "id": 1396,
+          "label": "Breaking Bad: Walter White, 62 episodes, 2008–2013",
+          "name": "Breaking Bad",
+          "role": "Walter White",
+          "runs": [
+            {
+              "end": 69.56521739130434,
+              "start": 56.52173913043478
+            }
+          ],
+          "voice": false,
+          "weight": 3,
+          "years": "2008–2013"
+        },
+        {
+          "bar": {
+            "end": 82.6086956521739,
+            "start": 71.73913043478261
+          },
+          "episodes": "44 episodes",
+          "id": 9100007,
+          "label": "SuperMansion: Titanium Rex (voice), 44 episodes, 2015–2019",
+          "name": "SuperMansion",
+          "role": "Titanium Rex (voice)",
+          "runs": [
+            {
+              "end": 82.6086956521739,
+              "start": 71.73913043478261
+            }
+          ],
+          "voice": true,
+          "weight": 3,
+          "years": "2015–2019"
+        },
+        {
+          "bar": {
+            "end": 78.26086956521739,
+            "start": 71.73913043478261
+          },
+          "episodes": "10 episodes",
+          "id": 9100006,
+          "label": "Sneaky Pete: Vince, 10 episodes, 2015–2017",
+          "name": "Sneaky Pete",
+          "role": "Vince",
+          "runs": [
+            {
+              "end": 73.91304347826086,
+              "start": 71.73913043478261
+            },
+            {
+              "end": 78.26086956521739,
+              "start": 76.08695652173914
+            }
+          ],
+          "voice": false,
+          "weight": 2,
+          "years": "2015–2017"
+        },
+        {
+          "bar": {
+            "end": 91.30434782608695,
+            "start": 82.6086956521739
+          },
+          "episodes": "20 episodes",
+          "id": 103768,
+          "label": "Your Honor: Michael Desiato, 20 episodes, 2020–2023",
+          "name": "Your Honor",
+          "role": "Michael Desiato",
+          "runs": [
+            {
+              "end": 86.95652173913044,
+              "start": 82.6086956521739
+            },
+            {
+              "end": 91.30434782608695,
+              "start": 89.13043478260869
+            }
+          ],
+          "voice": false,
+          "weight": 2,
+          "years": "2020–2023"
+        },
+        {
+          "bar": {
+            "end": 89.13043478260869,
+            "start": 86.95652173913044
+          },
+          "episodes": "2 episodes",
+          "id": 60059,
+          "label": "Better Call Saul: Walter White, 2 episodes, 2022",
+          "name": "Better Call Saul",
+          "role": "Walter White",
+          "runs": [
+            {
+              "end": 89.13043478260869,
+              "start": 86.95652173913044
+            }
+          ],
+          "voice": false,
+          "weight": 1,
+          "years": "2022"
+        },
+        {
+          "bar": {
+            "end": 95.65217391304348,
+            "start": 93.47826086956522
+          },
+          "episodes": "3 episodes",
+          "id": 247767,
+          "label": "The Studio: Griffin Mill, 3 episodes, 2025",
+          "name": "The Studio",
+          "role": "Griffin Mill",
+          "runs": [
+            {
+              "end": 95.65217391304348,
+              "start": 93.47826086956522
+            }
+          ],
+          "voice": false,
+          "weight": 1,
+          "years": "2025"
+        },
+        {
+          "bar": {
+            "end": 97.82608695652173,
+            "start": 95.65217391304348
+          },
+          "episodes": "4 episodes",
+          "id": 9100003,
+          "label": "Life’s Still Unfair: Hal, 4 episodes, 2026",
+          "name": "Life’s Still Unfair",
+          "role": "Hal",
+          "runs": [
+            {
+              "end": 97.82608695652173,
+              "start": 95.65217391304348
+            }
+          ],
+          "voice": false,
+          "weight": 1,
+          "years": "2026"
+        }
+      ],
+      "upcoming": [
+        {
+          "bar": {
+            "end": 100,
+            "start": 97.82608695652173
+          },
+          "date": "No date yet",
+          "id": 9100001,
+          "label": "Tightrope!: Executive producer, In development, No date yet",
+          "name": "Tightrope!",
+          "role": "Executive producer",
+          "when": "In development"
+        }
+      ]
+    },
+    "state": "ok"
+  },
+  "collaborators": {
+    "people": [
+      {
+        "id": 9300001,
+        "image": "https://image.tmdb.org/t/p/w138_and_h175_face/pq_c_gilligan.jpg",
+        "label": "Vince Gilligan, Creator, 3 series, 65 episodes",
+        "name": "Vince Gilligan",
+        "role": "Creator"
+      },
+      {
+        "id": 9300003,
+        "image": "https://image.tmdb.org/t/p/w138_and_h175_face/pp_c_kaczmarek.jpg",
+        "label": "Jane Kaczmarek, Actor, 2 series, 155 episodes",
+        "name": "Jane Kaczmarek",
+        "role": "Lois"
+      },
+      {
+        "id": 9300004,
+        "image": "https://image.tmdb.org/t/p/w138_and_h175_face/pq_c_paul.jpg",
+        "label": "Aaron Paul, Actor, 2 series, 64 episodes",
+        "name": "Aaron Paul",
+        "role": "Jesse Pinkman"
+      },
+      {
+        "id": 9300006,
+        "image": "https://image.tmdb.org/t/p/w138_and_h175_face/pp_c_odenkirk.jpg",
+        "label": "Bob Odenkirk, Actor, 2 series, 45 episodes",
+        "name": "Bob Odenkirk",
+        "role": "Saul Goodman"
+      },
+      {
+        "id": 9300002,
+        "image": "https://image.tmdb.org/t/p/w138_and_h175_face/pq_c_muniz.jpg",
+        "label": "Frankie Muniz, Actor, 2 series, 155 episodes",
+        "name": "Frankie Muniz",
+        "role": "Malcolm"
+      },
+      {
+        "id": 9300008,
+        "image": "https://image.tmdb.org/t/p/w138_and_h175_face/pq_c_esposito.jpg",
+        "label": "Giancarlo Esposito, Actor, 2 series, 30 episodes",
+        "name": "Giancarlo Esposito",
+        "role": "Gus Fring"
+      }
+    ],
+    "state": "ok"
+  },
+  "facts": [
+    {
+      "icon": "calendar",
+      "text": "Born Mar 7, 1956 (age 70)"
+    },
+    {
+      "icon": "pin",
+      "text": "Hollywood, Los Angeles"
+    },
+    {
+      "icon": "briefcase",
+      "text": "Actor, director, producer"
+    }
+  ],
+  "family": {
+    "awards": null,
+    "children": null,
+    "spouse": null
+  },
+  "id": 17419,
+  "image": "https://image.tmdb.org/t/p/w600_and_h900_bestv2/pp_profile.jpg",
+  "knownFor": {
+    "items": [
+      {
+        "id": 1396,
+        "kind": "series",
+        "label": "Breaking Bad, Walter White, 62 episodes",
+        "line1": "Walter White",
+        "line2": "62 episodes",
+        "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pp_p_bb.jpg",
+        "title": "Breaking Bad"
+      },
+      {
+        "id": 2004,
+        "kind": "series",
+        "label": "Malcolm in the Middle, Hal, 151 episodes",
+        "line1": "Hal",
+        "line2": "151 episodes",
+        "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pp_p_malcolm.jpg",
+        "title": "Malcolm in the Middle"
+      },
+      {
+        "id": 103768,
+        "kind": "series",
+        "label": "Your Honor, Michael Desiato, 20 episodes",
+        "line1": "Michael Desiato",
+        "line2": "20 episodes",
+        "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pp_p_yh.jpg",
+        "title": "Your Honor"
+      },
+      {
+        "id": 1400,
+        "kind": "series",
+        "label": "Seinfeld, Tim Whatley, 7 episodes",
+        "line1": "Tim Whatley",
+        "line2": "7 episodes",
+        "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pp_p_seinfeld.jpg",
+        "title": "Seinfeld"
+      },
+      {
+        "id": 9100002,
+        "kind": "film",
+        "label": "Trumbo, Film, 2015",
+        "line1": "Film",
+        "line2": "2015",
+        "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pq_p_trumbo.jpg",
+        "title": "Trumbo"
+      }
+    ],
+    "state": "ok"
+  },
+  "lifeYears": null,
+  "links": {
+    "imdb": "https://www.imdb.com/name/nm0186505/",
+    "socials": [
+      {
+        "kind": "instagram",
+        "label": "Bryan Cranston on Instagram",
+        "url": "https://www.instagram.com/bryancranston/"
+      },
+      {
+        "kind": "x",
+        "label": "Bryan Cranston on X",
+        "url": "https://x.com/BryanCranston"
+      },
+      {
+        "kind": "tiktok",
+        "label": "Bryan Cranston on TikTok",
+        "url": "https://www.tiktok.com/@bryancranston"
+      }
+    ]
+  },
+  "name": "Bryan Cranston",
+  "nameFit": 4.88,
+  "path": "/person/17419/bryan-cranston",
+  "series": {
+    "filters": [
+      {
+        "count": 67,
+        "fold": "all",
+        "id": "all",
+        "label": "All",
+        "showAll": "Show all 67 series"
+      },
+      {
+        "count": 26,
+        "fold": "all",
+        "id": "series",
+        "label": "Series",
+        "showAll": "Show all 26 series"
+      },
+      {
+        "count": 37,
+        "fold": "all",
+        "id": "guest",
+        "label": "Guest roles",
+        "showAll": "Show all 37 series"
+      },
+      {
+        "count": 9,
+        "fold": "phone",
+        "id": "crew",
+        "label": "Behind the camera",
+        "showAll": "Show all 9 series"
+      }
+    ],
+    "preview": 6,
+    "rows": [
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "4 episodes",
+        "guest": false,
+        "id": 9100003,
+        "name": "Malcolm in the Middle: Life’s Still Unfair",
+        "role": "Hal",
+        "series": true,
+        "voice": false,
+        "when": null,
+        "years": "2026"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "3 episodes",
+        "guest": false,
+        "id": 247767,
+        "name": "The Studio",
+        "role": "Griffin Mill",
+        "series": true,
+        "voice": false,
+        "when": null,
+        "years": "2025"
+      },
+      {
+        "behind": true,
+        "crew": "Directed 1 episode",
+        "crewOnly": false,
+        "episodes": "20 episodes",
+        "guest": false,
+        "id": 103768,
+        "name": "Your Honor",
+        "role": "Michael Desiato",
+        "series": true,
+        "voice": false,
+        "when": null,
+        "years": "2020–2023"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "2 episodes",
+        "guest": false,
+        "id": 60059,
+        "name": "Better Call Saul",
+        "role": "Walter White",
+        "series": true,
+        "voice": false,
+        "when": null,
+        "years": "2022"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100030,
+        "name": "America’s Game: The Super Bowl Champions",
+        "role": "Narrator",
+        "series": false,
+        "voice": true,
+        "when": null,
+        "years": "2022"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100031,
+        "name": "Home Movie: The Princess Bride",
+        "role": "Count Rugen",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "2020"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100032,
+        "name": "The Stand",
+        "role": "The President (voice)",
+        "series": false,
+        "voice": true,
+        "when": null,
+        "years": "2020"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 60694,
+        "name": "Last Week Tonight",
+        "role": "Richard Sackler",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "2019"
+      },
+      {
+        "behind": true,
+        "crew": "Created",
+        "crewOnly": false,
+        "episodes": "44 episodes",
+        "guest": false,
+        "id": 9100007,
+        "name": "SuperMansion",
+        "role": "Titanium Rex (voice)",
+        "series": true,
+        "voice": true,
+        "when": null,
+        "years": "2015–2019"
+      },
+      {
+        "behind": true,
+        "crew": "Created, wrote 2 episodes",
+        "crewOnly": true,
+        "episodes": null,
+        "guest": false,
+        "id": 9100004,
+        "name": "The Dangerous Book for Boys",
+        "role": "Creator, Writer",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "2018"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "2 episodes",
+        "guest": false,
+        "id": 9100005,
+        "name": "Philip K. Dick’s Electric Dreams",
+        "role": "Silas Herrick",
+        "series": true,
+        "voice": false,
+        "when": null,
+        "years": "2017"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 4546,
+        "name": "Curb Your Enthusiasm",
+        "role": "Dr. Templeton",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "2017"
+      },
+      {
+        "behind": true,
+        "crew": "Created, directed 1 episode",
+        "crewOnly": false,
+        "episodes": "10 episodes",
+        "guest": false,
+        "id": 9100006,
+        "name": "Sneaky Pete",
+        "role": "Vince",
+        "series": true,
+        "voice": false,
+        "when": null,
+        "years": "2015–2017"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "17 episodes",
+        "guest": false,
+        "id": 9100008,
+        "name": "Big History",
+        "role": "Narrator",
+        "series": true,
+        "voice": true,
+        "when": null,
+        "years": "2013"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100033,
+        "name": "The Cleveland Show",
+        "role": "Dr. Fist (voice)",
+        "series": false,
+        "voice": true,
+        "when": null,
+        "years": "2013"
+      },
+      {
+        "behind": true,
+        "crew": "Directed 3 episodes",
+        "crewOnly": false,
+        "episodes": "62 episodes",
+        "guest": false,
+        "id": 1396,
+        "name": "Breaking Bad",
+        "role": "Walter White",
+        "series": true,
+        "voice": false,
+        "when": null,
+        "years": "2008–2013"
+      },
+      {
+        "behind": true,
+        "crew": "Directed 2 episodes",
+        "crewOnly": true,
+        "episodes": null,
+        "guest": false,
+        "id": 1421,
+        "name": "Modern Family",
+        "role": "Director",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "2012"
+      },
+      {
+        "behind": true,
+        "crew": "Directed 1 episode",
+        "crewOnly": true,
+        "episodes": null,
+        "guest": false,
+        "id": 2316,
+        "name": "The Office",
+        "role": "Director",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "2012"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "2 episodes",
+        "guest": false,
+        "id": 10283,
+        "name": "Archer",
+        "role": "Commander Tony Drake (voice)",
+        "series": true,
+        "voice": true,
+        "when": null,
+        "years": "2012"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 456,
+        "name": "The Simpsons",
+        "role": "Various roles (voice)",
+        "series": false,
+        "voice": true,
+        "when": null,
+        "years": "2012"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 4608,
+        "name": "30 Rock",
+        "role": "Ron",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "2012"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "5 episodes",
+        "guest": false,
+        "id": 9100009,
+        "name": "Breaking Bad: Original Minisodes",
+        "role": "Walter White",
+        "series": true,
+        "voice": false,
+        "when": null,
+        "years": "2009"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "4 episodes",
+        "guest": false,
+        "id": 9100010,
+        "name": "Fallen",
+        "role": "Lucifer",
+        "series": true,
+        "voice": false,
+        "when": null,
+        "years": "2007"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "9 episodes",
+        "guest": false,
+        "id": 1434,
+        "name": "Family Guy",
+        "role": "Bert and others (voice)",
+        "series": true,
+        "voice": true,
+        "when": null,
+        "years": "2006"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "3 episodes",
+        "guest": false,
+        "id": 1100,
+        "name": "How I Met Your Mother",
+        "role": "Hammond Druthers",
+        "series": true,
+        "voice": false,
+        "when": null,
+        "years": "2006"
+      },
+      {
+        "behind": true,
+        "crew": "Directed 1 episode",
+        "crewOnly": true,
+        "episodes": null,
+        "guest": false,
+        "id": 9100011,
+        "name": "Big Day",
+        "role": "Director",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "2006"
+      },
+      {
+        "behind": true,
+        "crew": "Directed 7 episodes",
+        "crewOnly": false,
+        "episodes": "151 episodes",
+        "guest": false,
+        "id": 2004,
+        "name": "Malcolm in the Middle",
+        "role": "Hal",
+        "series": true,
+        "voice": false,
+        "when": null,
+        "years": "2000–2006"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100034,
+        "name": "American Dad!",
+        "role": "Various roles (voice)",
+        "series": false,
+        "voice": true,
+        "when": null,
+        "years": "2005"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "5 episodes",
+        "guest": false,
+        "id": 9100012,
+        "name": "Lilo & Stitch: The Series",
+        "role": "Mr. Jameson (voice)",
+        "series": true,
+        "voice": true,
+        "when": null,
+        "years": "2003"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "8 episodes",
+        "guest": false,
+        "id": 9100013,
+        "name": "Gary & Mike",
+        "role": "Mr. Newton and others (voice)",
+        "series": true,
+        "voice": true,
+        "when": null,
+        "years": "2001"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100035,
+        "name": "Clerks",
+        "role": "Various roles (voice)",
+        "series": false,
+        "voice": true,
+        "when": null,
+        "years": "2000"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "4 episodes",
+        "guest": false,
+        "id": 9100014,
+        "name": "The King of Queens",
+        "role": "Tim",
+        "series": true,
+        "voice": false,
+        "when": null,
+        "years": "1999"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100036,
+        "name": "The Pretender",
+        "role": "Neil Roberts",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1999"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100037,
+        "name": "3rd Rock from the Sun",
+        "role": "Neil Diamond impersonator",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1999"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "2 episodes",
+        "guest": false,
+        "id": 9100015,
+        "name": "From the Earth to the Moon",
+        "role": "Buzz Aldrin",
+        "series": true,
+        "voice": false,
+        "when": null,
+        "years": "1998"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "2 episodes",
+        "guest": false,
+        "id": 9100016,
+        "name": "Brooklyn South",
+        "role": "Gordon Denton",
+        "series": true,
+        "voice": false,
+        "when": null,
+        "years": "1998"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "104 episodes",
+        "guest": false,
+        "id": 9100017,
+        "name": "Pocket Dragon Adventures",
+        "role": "Voice",
+        "series": true,
+        "voice": true,
+        "when": null,
+        "years": "1998"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 4087,
+        "name": "The X-Files",
+        "role": "Patrick Crump",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1998"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100038,
+        "name": "Chicago Hope",
+        "role": "Jesus",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1998"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100039,
+        "name": "Working",
+        "role": "Larry Prince",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1998"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100040,
+        "name": "V.I.P.",
+        "role": "Colt Arrow",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1998"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100042,
+        "name": "Babylon 5",
+        "role": "Ericsson",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1997"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100043,
+        "name": "Sabrina, the Teenage Witch",
+        "role": "Witch Lawyer",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1997"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100044,
+        "name": "Goode Behavior",
+        "role": "Record Executive",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1997"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "7 episodes",
+        "guest": false,
+        "id": 1400,
+        "name": "Seinfeld",
+        "role": "Tim Whatley",
+        "series": true,
+        "voice": false,
+        "when": null,
+        "years": "1994–1997"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "65 episodes",
+        "guest": false,
+        "id": 9100018,
+        "name": "Eagle Riders",
+        "role": "Joe Thax (voice)",
+        "series": true,
+        "voice": true,
+        "when": null,
+        "years": "1996"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "6 episodes",
+        "guest": false,
+        "id": 9100019,
+        "name": "The Louie Show",
+        "role": "Curt Sincic",
+        "series": true,
+        "voice": false,
+        "when": null,
+        "years": "1996"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100041,
+        "name": "Diagnosis: Murder",
+        "role": "Various roles",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1996"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100046,
+        "name": "Nowhere Man",
+        "role": "Norman Wade",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1995"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100047,
+        "name": "Brotherly Love",
+        "role": "Russell",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1995"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100048,
+        "name": "Touched by an Angel",
+        "role": "Tom Bryant",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1995"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100049,
+        "name": "Walker, Texas Ranger",
+        "role": "Hank",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1994"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100050,
+        "name": "Viper",
+        "role": "Garrett Berlin",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1994"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100051,
+        "name": "L.A. Law",
+        "role": "James Phillips",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1992"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100053,
+        "name": "The Flash",
+        "role": "Philip Moses",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1991"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100054,
+        "name": "Capital News",
+        "role": "Congressman Marple",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1990"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100055,
+        "name": "Jake and the Fatman",
+        "role": "Role not listed",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1990"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "2 episodes",
+        "guest": false,
+        "id": 9100020,
+        "name": "I Know My First Name Is Steven",
+        "role": "Officer Dickenson",
+        "series": true,
+        "voice": false,
+        "when": null,
+        "years": "1989"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100056,
+        "name": "Baywatch",
+        "role": "Tom Logan",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1989"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100057,
+        "name": "Falcon Crest",
+        "role": "Martin Randall",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1989"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "9 episodes",
+        "guest": false,
+        "id": 9100021,
+        "name": "Raising Miranda",
+        "role": "Main cast",
+        "series": true,
+        "voice": false,
+        "when": null,
+        "years": "1988"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100052,
+        "name": "Matlock",
+        "role": "Various roles",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1987"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100058,
+        "name": "Hill Street Blues",
+        "role": "Role not listed",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1987"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100045,
+        "name": "Murder, She Wrote",
+        "role": "Various roles",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1986"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100059,
+        "name": "Airwolf",
+        "role": "Robert Hollis",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1986"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100060,
+        "name": "Cover Up",
+        "role": "Role not listed",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1985"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9100061,
+        "name": "CHiPs",
+        "role": "Role not listed",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1982"
+      }
+    ],
+    "self": {
+      "count": 46,
+      "label": "As himself",
+      "summary": "46 talk shows, award shows and documentaries"
+    },
+    "state": "ok",
+    "upcoming": [
+      {
+        "behind": true,
+        "crew": "Executive producer",
+        "crewOnly": true,
+        "episodes": null,
+        "guest": false,
+        "id": 9100001,
+        "name": "Tightrope!",
+        "role": "Executive Producer",
+        "series": false,
+        "voice": false,
+        "when": "In development",
+        "years": "No date yet"
+      }
+    ]
+  }
+}

@@ -37,7 +37,11 @@ describe('spouseLine', () => {
         ],
       }),
     ).toEqual({
-      spouse: { href: '/person/1234/robin-dearden', name: 'Robin Dearden' },
+      spouse: {
+        href: '/person/1234/robin-dearden',
+        id: 1234,
+        name: 'Robin Dearden',
+      },
       years: ' since 1989',
     });
   });
@@ -79,7 +83,13 @@ describe('childrenLine', () => {
       }),
     ).toEqual({
       label: 'Daughter',
-      people: [{ href: '/person/1234/taylor-dearden', name: 'Taylor Dearden' }],
+      people: [
+        {
+          href: '/person/1234/taylor-dearden',
+          id: 1234,
+          name: 'Taylor Dearden',
+        },
+      ],
     });
   });
 

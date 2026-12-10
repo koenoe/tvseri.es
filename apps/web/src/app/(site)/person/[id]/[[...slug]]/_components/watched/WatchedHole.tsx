@@ -2,9 +2,8 @@ import type { Person } from '@tvseri.es/schemas';
 
 import { eyeGlyph } from '@/components/ui/icon/glyphs';
 import SignedInOnly from '@/components/ui/viewer/SignedInOnly';
-
+import { watchedLine } from '@/lib/person/creditWatched';
 import { loadViewerPersonWatched } from '../../_data/watched';
-import { watchedLine } from '../../_lib/watched';
 import Fact, { FACTS } from '../sidebar/Fact';
 import SeedWatched from './SeedWatched';
 

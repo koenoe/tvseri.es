@@ -1,0 +1,68 @@
+{
+  "credits": [
+    {
+      "complete": true,
+      "count": "62 of 62 watched",
+      "fill": [
+        {
+          "end": 69.56521739130434,
+          "lit": true,
+          "start": 56.52173913043478
+        }
+      ],
+      "fraction": 1,
+      "rating": 4.5,
+      "row": "Watched",
+      "seriesId": 1396,
+      "short": "Watched",
+      "tally": "62 of 62"
+    },
+    {
+      "complete": false,
+      "count": "10 of 20 watched",
+      "fill": [
+        {
+          "end": 85.86956521739131,
+          "lit": true,
+          "start": 82.6086956521739
+        },
+        {
+          "end": 86.95652173913044,
+          "lit": false,
+          "start": 85.86956521739131
+        },
+        {
+          "end": 91.30434782608695,
+          "lit": false,
+          "start": 89.13043478260869
+        }
+      ],
+      "fraction": 0.5,
+      "row": "10 of 20 watched",
+      "seriesId": 103768,
+      "short": "10 of 20",
+      "tally": "10 of 20"
+    },
+    {
+      "complete": true,
+      "count": "2 of 2 watched",
+      "fill": [
+        {
+          "end": 89.13043478260869,
+          "lit": true,
+          "start": 86.95652173913044
+        }
+      ],
+      "fraction": 1,
+      "row": "Watched",
+      "seriesId": 60059,
+      "short": "Watched",
+      "tally": "2 of 2"
+    }
+  ],
+  "rewatches": [],
+  "watched": {
+    "episodes": "74 episodes",
+    "series": "3 of 67 series"
+  }
+}

@@ -1,0 +1,1014 @@
+{
+  "awards": {
+    "cards": [
+      {
+        "count": 1,
+        "detail": "Outstanding Supporting Performer, Percy Jackson and the Olympians",
+        "label": "Children’s & Family Emmy nomination"
+      }
+    ],
+    "more": null,
+    "state": "ok"
+  },
+  "biography": "Lance Solomon Reddick (June 7, 1962 – March 17, 2023) was an American actor. He portrayed Cedric Daniels in The Wire (2002–2008), Phillip Broyles in Fringe (2008–2013), and Chief Irvin Irving in Bosch (2014–2020). In film, he played Charon in the John Wick franchise (2014–2025) and General Caulfield in White House Down (2013). He also portrayed Detective Johnny Basil in the fourth season of Oz (2000–01), Matthew Abaddon in Lost (2004–10), Albert Wesker and his clones in the Netflix series Resident Evil (2022), and Zeus in Percy Jackson and the Olympians (2024), the latter released posthumously and earned him a Children’s and Family Emmy Award for Outstanding Supporting Performer nomination.",
+  "career": {
+    "all": "All 11",
+    "chart": {
+      "axis": {
+        "phone": [
+          {
+            "at": 13.333333333333334,
+            "label": "2000"
+          }
+        ],
+        "wide": [
+          {
+            "at": 13.333333333333334,
+            "label": "2000"
+          },
+          {
+            "at": 46.666666666666664,
+            "label": "2010"
+          }
+        ]
+      },
+      "grid": [
+        13.333333333333334,
+        46.666666666666664,
+        80
+      ],
+      "guest": {
+        "count": 26,
+        "label": "26 guest roles, 1996 to 2022. Show them in Series",
+        "ticks": [
+          1.6666666666666667,
+          2.666666666666515,
+          5,
+          5.999999999999848,
+          11.666666666666666,
+          15,
+          18.333333333333332,
+          21.666666666666668,
+          25,
+          28.333333333333336,
+          31.666666666666668,
+          32.666666666666515,
+          38.33333333333333,
+          51.666666666666664,
+          58.33333333333333,
+          61.666666666666664,
+          62.66666666666651,
+          63.666666666666366,
+          64.66666666666697,
+          65,
+          65.99999999999986,
+          68.33333333333333,
+          71.66666666666667,
+          81.66666666666667,
+          85.00000000000001,
+          88.33333333333334
+        ],
+        "years": "1996–2022"
+      },
+      "key": true,
+      "marker": {
+        "at": 90.6849315068492,
+        "died": true,
+        "label": "Died Mar 17, 2023"
+      },
+      "rows": [
+        {
+          "bar": {
+            "end": 20,
+            "start": 13.333333333333334
+          },
+          "episodes": "11 episodes",
+          "id": 9500001,
+          "label": "Oz: Two roles, 11 episodes, 2000–2001",
+          "name": "Oz",
+          "role": "Two roles",
+          "runs": [
+            {
+              "end": 20,
+              "start": 13.333333333333334
+            }
+          ],
+          "voice": false,
+          "weight": 2,
+          "years": "2000–2001"
+        },
+        {
+          "bar": {
+            "end": 43.333333333333336,
+            "start": 20
+          },
+          "episodes": "60 episodes",
+          "id": 1438,
+          "label": "The Wire: Cedric Daniels, 60 episodes, 2002–2008",
+          "name": "The Wire",
+          "role": "Cedric Daniels",
+          "runs": [
+            {
+              "end": 43.333333333333336,
+              "start": 20
+            }
+          ],
+          "voice": false,
+          "weight": 3,
+          "years": "2002–2008"
+        },
+        {
+          "bar": {
+            "end": 60,
+            "start": 40
+          },
+          "episodes": "90 episodes",
+          "id": 1705,
+          "label": "Fringe: Phillip Broyles, 90 episodes, 2008–2013",
+          "name": "Fringe",
+          "role": "Phillip Broyles",
+          "runs": [
+            {
+              "end": 60,
+              "start": 40
+            }
+          ],
+          "voice": false,
+          "weight": 3,
+          "years": "2008–2013"
+        },
+        {
+          "bar": {
+            "end": 83.33333333333334,
+            "start": 60
+          },
+          "episodes": "68 episodes",
+          "id": 9500003,
+          "label": "Bosch: Irvin Irving, 68 episodes, 2014–2020",
+          "name": "Bosch",
+          "role": "Irvin Irving",
+          "runs": [
+            {
+              "end": 83.33333333333334,
+              "start": 60
+            }
+          ],
+          "voice": false,
+          "weight": 3,
+          "years": "2014–2020"
+        },
+        {
+          "bar": {
+            "end": 63.33333333333333,
+            "start": 60
+          },
+          "episodes": "5 episodes",
+          "id": 9500002,
+          "label": "Intelligence: DCI Jeffrey Tetazoo, 5 episodes, 2014",
+          "name": "Intelligence",
+          "role": "DCI Jeffrey Tetazoo",
+          "runs": [
+            {
+              "end": 63.33333333333333,
+              "start": 60
+            }
+          ],
+          "voice": false,
+          "weight": 1,
+          "years": "2014"
+        },
+        {
+          "bar": {
+            "end": 83.33333333333334,
+            "start": 73.33333333333333
+          },
+          "episodes": "18 episodes",
+          "id": 9500004,
+          "label": "Corporate: Christian DeVille, 18 episodes, 2018–2020",
+          "name": "Corporate",
+          "role": "Christian DeVille",
+          "runs": [
+            {
+              "end": 83.33333333333334,
+              "start": 73.33333333333333
+            }
+          ],
+          "voice": false,
+          "weight": 2,
+          "years": "2018–2020"
+        },
+        {
+          "bar": {
+            "end": 90,
+            "start": 86.66666666666667
+          },
+          "episodes": "10 episodes",
+          "id": 9500006,
+          "label": "Farzar: Renzo (voice), 10 episodes, 2022",
+          "name": "Farzar",
+          "role": "Renzo (voice)",
+          "runs": [
+            {
+              "end": 90,
+              "start": 86.66666666666667
+            }
+          ],
+          "voice": true,
+          "weight": 2,
+          "years": "2022"
+        },
+        {
+          "bar": {
+            "end": 90,
+            "start": 86.66666666666667
+          },
+          "episodes": "8 episodes",
+          "id": 9500005,
+          "label": "Resident Evil: Albert Wesker, 8 episodes, 2022",
+          "name": "Resident Evil",
+          "role": "Albert Wesker",
+          "runs": [
+            {
+              "end": 90,
+              "start": 86.66666666666667
+            }
+          ],
+          "voice": false,
+          "weight": 2,
+          "years": "2022"
+        },
+        {
+          "bar": {
+            "end": 90.6849315068492,
+            "start": 90
+          },
+          "episodes": "9 episodes",
+          "id": 9500007,
+          "label": "The Legend of Vox Machina: Thordak (voice), 9 episodes, 2023",
+          "name": "The Legend of Vox Machina",
+          "role": "Thordak (voice)",
+          "runs": [
+            {
+              "end": 90.6849315068492,
+              "start": 90
+            }
+          ],
+          "voice": true,
+          "weight": 2,
+          "years": "2023"
+        },
+        {
+          "bar": {
+            "end": 90.6849315068492,
+            "start": 90
+          },
+          "episodes": "1 episode",
+          "id": 9500008,
+          "label": "Bosch: Legacy: Irvin Irving, 1 episode, 2023",
+          "name": "Bosch: Legacy",
+          "role": "Irvin Irving",
+          "runs": [
+            {
+              "end": 90.6849315068492,
+              "start": 90
+            }
+          ],
+          "voice": false,
+          "weight": 1,
+          "years": "2023"
+        },
+        {
+          "bar": {
+            "end": 96.66666666666667,
+            "start": 93.33333333333333
+          },
+          "episodes": "4 episodes",
+          "id": 9500010,
+          "label": "Kite Man: Hell Yeah!: Lex Luthor (voice), 4 episodes, 2024",
+          "name": "Kite Man: Hell Yeah!",
+          "role": "Lex Luthor (voice)",
+          "runs": [
+            {
+              "end": 96.66666666666667,
+              "start": 93.33333333333333
+            }
+          ],
+          "voice": true,
+          "weight": 1,
+          "years": "2024"
+        },
+        {
+          "bar": {
+            "end": 96.66666666666667,
+            "start": 93.33333333333333
+          },
+          "episodes": "1 episode",
+          "id": 9500009,
+          "label": "Percy Jackson and the Olympians: Zeus, 1 episode, 2024",
+          "name": "Percy Jackson and the Olympians",
+          "role": "Zeus",
+          "runs": [
+            {
+              "end": 96.66666666666667,
+              "start": 93.33333333333333
+            }
+          ],
+          "voice": false,
+          "weight": 1,
+          "years": "2024"
+        }
+      ],
+      "upcoming": []
+    },
+    "state": "ok"
+  },
+  "collaborators": {
+    "people": [
+      {
+        "id": 9600001,
+        "image": "",
+        "label": "Titus Welliver, Actor, 2 series, 69 episodes",
+        "name": "Titus Welliver",
+        "role": "Actor"
+      },
+      {
+        "id": 9600002,
+        "image": "",
+        "label": "Jamie Hector, Actor, 2 series, 68 episodes",
+        "name": "Jamie Hector",
+        "role": "Actor"
+      },
+      {
+        "id": 9600003,
+        "image": "",
+        "label": "Wendell Pierce, Actor, 2 series, 62 episodes",
+        "name": "Wendell Pierce",
+        "role": "Actor"
+      },
+      {
+        "id": 9600004,
+        "image": "",
+        "label": "Michael Connelly, Executive Producer, 2 series, 69 episodes",
+        "name": "Michael Connelly",
+        "role": "Executive producer"
+      }
+    ],
+    "state": "ok"
+  },
+  "facts": [
+    {
+      "icon": "calendar",
+      "text": "Died Mar 17, 2023, aged 60"
+    },
+    {
+      "icon": "pin",
+      "text": "Born Jun 7, 1962, Baltimore, Maryland"
+    },
+    {
+      "icon": "briefcase",
+      "text": "Actor"
+    }
+  ],
+  "family": {
+    "awards": "1 Emmy nomination",
+    "children": null,
+    "spouse": null
+  },
+  "id": 129101,
+  "image": "https://image.tmdb.org/t/p/w600_and_h900_bestv2/pr_dec_profile.jpg",
+  "knownFor": {
+    "items": [
+      {
+        "id": 1705,
+        "kind": "series",
+        "label": "Fringe, Phillip Broyles, 90 episodes",
+        "line1": "Phillip Broyles",
+        "line2": "90 episodes",
+        "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pr_dec_p_fringe.jpg",
+        "title": "Fringe"
+      },
+      {
+        "id": 9500003,
+        "kind": "series",
+        "label": "Bosch, Irvin Irving, 68 episodes",
+        "line1": "Irvin Irving",
+        "line2": "68 episodes",
+        "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pr_dec_p_bosch.jpg",
+        "title": "Bosch"
+      },
+      {
+        "id": 1438,
+        "kind": "series",
+        "label": "The Wire, Cedric Daniels, 60 episodes",
+        "line1": "Cedric Daniels",
+        "line2": "60 episodes",
+        "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pr_dec_p_wire.jpg",
+        "title": "The Wire"
+      },
+      {
+        "id": 9500005,
+        "kind": "series",
+        "label": "Resident Evil, Albert Wesker, 8 episodes",
+        "line1": "Albert Wesker",
+        "line2": "8 episodes",
+        "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pr_dec_p_residentevil.jpg",
+        "title": "Resident Evil"
+      },
+      {
+        "id": 245891,
+        "kind": "film",
+        "label": "John Wick, Film, 2014",
+        "line1": "Film",
+        "line2": "2014",
+        "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pr_dec_p_johnwick.jpg",
+        "title": "John Wick"
+      }
+    ],
+    "state": "ok"
+  },
+  "lifeYears": "1962 – 2023",
+  "links": {
+    "imdb": "https://www.imdb.com/name/nm0714979/",
+    "socials": []
+  },
+  "name": "Lance Reddick",
+  "nameFit": null,
+  "path": "/person/129101/lance-reddick",
+  "series": {
+    "filters": [
+      {
+        "count": 39,
+        "fold": "all",
+        "id": "all",
+        "label": "All",
+        "showAll": "Show all 39 series"
+      },
+      {
+        "count": 11,
+        "fold": "all",
+        "id": "series",
+        "label": "Series",
+        "showAll": "Show all 11 series"
+      },
+      {
+        "count": 28,
+        "fold": "all",
+        "id": "guest",
+        "label": "Guest roles",
+        "showAll": "Show all 28 series"
+      }
+    ],
+    "preview": 6,
+    "rows": [
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "4 episodes",
+        "guest": false,
+        "id": 9500010,
+        "name": "Kite Man: Hell Yeah!",
+        "role": "Lex Luthor (voice)",
+        "series": true,
+        "voice": true,
+        "when": null,
+        "years": "2024"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9500009,
+        "name": "Percy Jackson and the Olympians",
+        "role": "Zeus",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "2024"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9500008,
+        "name": "Bosch: Legacy",
+        "role": "Irvin Irving",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "2023"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "9 episodes",
+        "guest": false,
+        "id": 9500007,
+        "name": "The Legend of Vox Machina",
+        "role": "Thordak (voice)",
+        "series": true,
+        "voice": true,
+        "when": null,
+        "years": "2023"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "8 episodes",
+        "guest": false,
+        "id": 9500005,
+        "name": "Resident Evil",
+        "role": "Albert Wesker",
+        "series": true,
+        "voice": false,
+        "when": null,
+        "years": "2022"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "10 episodes",
+        "guest": false,
+        "id": 9500006,
+        "name": "Farzar",
+        "role": "Renzo (voice)",
+        "series": true,
+        "voice": true,
+        "when": null,
+        "years": "2022"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9500126,
+        "name": "The Boys Presents: Diabolical",
+        "role": "Barry (voice)",
+        "series": false,
+        "voice": true,
+        "when": null,
+        "years": "2022"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9500125,
+        "name": "Bob’s Burgers",
+        "role": "Officer Daniels (voice)",
+        "series": false,
+        "voice": true,
+        "when": null,
+        "years": "2021"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9500124,
+        "name": "Strike Back",
+        "role": "General Banks",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "2020"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "18 episodes",
+        "guest": false,
+        "id": 9500004,
+        "name": "Corporate",
+        "role": "Christian DeVille",
+        "series": true,
+        "voice": false,
+        "when": null,
+        "years": "2018–2020"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "68 episodes",
+        "guest": false,
+        "id": 9500003,
+        "name": "Bosch",
+        "role": "Irvin Irving",
+        "series": true,
+        "voice": false,
+        "when": null,
+        "years": "2014–2020"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9500123,
+        "name": "Sneaky Pete",
+        "role": "Walter",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "2017"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9500122,
+        "name": "Lucifer",
+        "role": "Dr. Ford",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "2016"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9500120,
+        "name": "Rick and Morty",
+        "role": "Space Cop (voice)",
+        "series": false,
+        "voice": true,
+        "when": null,
+        "years": "2015"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9500121,
+        "name": "Comrade Detective",
+        "role": "Narrator",
+        "series": false,
+        "voice": true,
+        "when": null,
+        "years": "2015"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "5 episodes",
+        "guest": false,
+        "id": 9500002,
+        "name": "Intelligence",
+        "role": "DCI Jeffrey Tetazoo",
+        "series": true,
+        "voice": false,
+        "when": null,
+        "years": "2014"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9500116,
+        "name": "Workaholics",
+        "role": "Principal Nash",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "2014"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9500117,
+        "name": "Elementary",
+        "role": "Dr. Voss",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "2014"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9500118,
+        "name": "Royal Pains",
+        "role": "Mr. Kline",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "2014"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9500119,
+        "name": "Chozen",
+        "role": "Phil (voice)",
+        "series": false,
+        "voice": true,
+        "when": null,
+        "years": "2014"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9500115,
+        "name": "Archer",
+        "role": "Agent Spence (voice)",
+        "series": false,
+        "voice": true,
+        "when": null,
+        "years": "2013"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "90 episodes",
+        "guest": false,
+        "id": 1705,
+        "name": "Fringe",
+        "role": "Phillip Broyles",
+        "series": true,
+        "voice": false,
+        "when": null,
+        "years": "2008–2013"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9500114,
+        "name": "Castle",
+        "role": "Commander Boyd",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "2011"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "4 episodes",
+        "guest": false,
+        "id": 4607,
+        "name": "Lost",
+        "role": "Matthew Abaddon",
+        "series": true,
+        "voice": false,
+        "when": null,
+        "years": "2008–2010"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "60 episodes",
+        "guest": false,
+        "id": 1438,
+        "name": "The Wire",
+        "role": "Cedric Daniels",
+        "series": true,
+        "voice": false,
+        "when": null,
+        "years": "2002–2008"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9500113,
+        "name": "Medium",
+        "role": "Warden Pryce",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "2007"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9500111,
+        "name": "CSI: NY",
+        "role": "Lt. Carver",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "2005"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9500112,
+        "name": "Law & Order: Criminal Intent",
+        "role": "Mr. Thorne",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "2005"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9500110,
+        "name": "Numb3rs",
+        "role": "Agent Lyle",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "2004"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9500109,
+        "name": "Third Watch",
+        "role": "Captain Rowe",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "2003"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9500108,
+        "name": "Law & Order: Special Victims Unit",
+        "role": "Dr. Ames",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "2002"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9500107,
+        "name": "The Sopranos",
+        "role": "Security Guard",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "2001"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "11 episodes",
+        "guest": false,
+        "id": 9500001,
+        "name": "Oz",
+        "role": "Two roles",
+        "series": true,
+        "voice": false,
+        "when": null,
+        "years": "2000–2001"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9500106,
+        "name": "The Corner",
+        "role": "Deacon Barnes",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "2000"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9500105,
+        "name": "Cosby",
+        "role": "Doctor",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1999"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9500103,
+        "name": "Spin City",
+        "role": "Delivery Man",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1997"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9500104,
+        "name": "The Practice",
+        "role": "Judge Warren",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1997"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9500101,
+        "name": "Law & Order",
+        "role": "Reverend Cole",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1996"
+      },
+      {
+        "behind": false,
+        "crew": "",
+        "crewOnly": false,
+        "episodes": "1 episode",
+        "guest": true,
+        "id": 9500102,
+        "name": "New York Undercover",
+        "role": "Detective Hayes",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "1996"
+      }
+    ],
+    "self": null,
+    "state": "ok",
+    "upcoming": []
+  }
+}

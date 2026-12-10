@@ -1,0 +1,171 @@
+{
+  "awards": {
+    "cards": [],
+    "more": null,
+    "state": "absent"
+  },
+  "biography": "",
+  "career": {
+    "all": null,
+    "chart": {
+      "axis": {
+        "phone": [
+          {
+            "at": 10,
+            "label": "2010"
+          }
+        ],
+        "wide": [
+          {
+            "at": 10,
+            "label": "2010"
+          },
+          {
+            "at": 60,
+            "label": "2020"
+          }
+        ]
+      },
+      "grid": [
+        10,
+        60
+      ],
+      "guest": null,
+      "key": true,
+      "marker": {
+        "at": 94.31506849315042,
+        "died": false,
+        "label": "Today"
+      },
+      "rows": [
+        {
+          "bar": {
+            "end": 30,
+            "start": 0
+          },
+          "episodes": "31 episodes",
+          "id": 1396,
+          "label": "Breaking Bad: Stand in, 31 episodes, 2008–2013",
+          "name": "Breaking Bad",
+          "role": "Stand in",
+          "runs": [
+            {
+              "end": 30,
+              "start": 0
+            }
+          ],
+          "voice": false,
+          "weight": 3,
+          "years": "2008–2013"
+        },
+        {
+          "bar": {
+            "end": 50,
+            "start": 35
+          },
+          "episodes": "9 episodes",
+          "id": 60059,
+          "label": "Better Call Saul: Stand in, 9 episodes, 2015–2017",
+          "name": "Better Call Saul",
+          "role": "Stand in",
+          "runs": [
+            {
+              "end": 40,
+              "start": 35
+            },
+            {
+              "end": 50,
+              "start": 45
+            }
+          ],
+          "voice": false,
+          "weight": 2,
+          "years": "2015–2017"
+        }
+      ],
+      "upcoming": []
+    },
+    "state": "ok"
+  },
+  "collaborators": {
+    "people": [],
+    "state": "absent"
+  },
+  "facts": [
+    {
+      "icon": "briefcase",
+      "text": "Crew"
+    }
+  ],
+  "family": {
+    "awards": null,
+    "children": null,
+    "spouse": null
+  },
+  "id": 1721838,
+  "image": "",
+  "knownFor": {
+    "items": [],
+    "state": "absent"
+  },
+  "lifeYears": null,
+  "links": {
+    "imdb": "https://www.imdb.com/name/nm2391834/",
+    "socials": []
+  },
+  "name": "James Degus",
+  "nameFit": null,
+  "path": "/person/1721838/james-degus",
+  "series": {
+    "filters": [
+      {
+        "count": 2,
+        "fold": "none",
+        "id": "all",
+        "label": "All",
+        "showAll": "Show all 2 series"
+      },
+      {
+        "count": 2,
+        "fold": "none",
+        "id": "crew",
+        "label": "Behind the camera",
+        "showAll": "Show all 2 series"
+      }
+    ],
+    "preview": 6,
+    "rows": [
+      {
+        "behind": true,
+        "crew": "Stand in",
+        "crewOnly": true,
+        "episodes": null,
+        "guest": false,
+        "id": 60059,
+        "name": "Better Call Saul",
+        "role": "Stand In",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "2015–2017"
+      },
+      {
+        "behind": true,
+        "crew": "Stand in",
+        "crewOnly": true,
+        "episodes": null,
+        "guest": false,
+        "id": 1396,
+        "name": "Breaking Bad",
+        "role": "Stand In",
+        "series": false,
+        "voice": false,
+        "when": null,
+        "years": "2008–2013"
+      }
+    ],
+    "self": null,
+    "state": "ok",
+    "upcoming": []
+  }
+}

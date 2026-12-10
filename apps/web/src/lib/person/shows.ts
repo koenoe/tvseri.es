@@ -152,3 +152,25 @@ export function buildShows(
     upcoming,
   };
 }
+
+/** Rows the Series list shows before Show all */
+export const SHOW_PREVIEW = 6;
+
+/** "Show all 69 series" */
+export const showAllLabel = (count: number) => `Show all ${count} series`;
+
+/** "46 talk shows, award shows and documentaries": the self fold's summary */
+export const selfSummary = (count: number) =>
+  `${count} talk shows, award shows and documentaries`;
+
+/**
+ * The filter pills: All, then each filter with rows. None for a person with
+ * only "as herself" credits: the fold is the section, no filter over an
+ * empty list
+ */
+export const visibleFilters = (
+  counts: ShowsView['counts'],
+): ReadonlyArray<ShowFilter> =>
+  counts.all === 0
+    ? []
+    : SHOW_FILTERS.filter((id) => id === 'all' || counts[id] > 0);

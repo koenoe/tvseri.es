@@ -16,6 +16,7 @@ import { WatchSourceSchema } from '../watch-source';
  * icon a later server adds is one the app draws the text without
  */
 export const AppIconSchema = v.picklist([
+  'briefcase',
   'calendar',
   'clock',
   'eye',
@@ -24,6 +25,7 @@ export const AppIconSchema = v.picklist([
   'language',
   'network',
   'onAir',
+  'pin',
   'rule',
   'season',
   'star',

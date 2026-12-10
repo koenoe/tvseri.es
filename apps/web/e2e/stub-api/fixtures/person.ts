@@ -3,6 +3,7 @@ import { rankKnownFor } from '@tvseri.es/utils';
 import type { StubRoute } from '../types.ts';
 import type { StubPerson } from './person/build.ts';
 import { cranston } from './person/cranston.ts';
+import { degus } from './person/degus.ts';
 import { linden } from './person/linden.ts';
 import { platt } from './person/platt.ts';
 import { reddick } from './person/reddick.ts';
@@ -19,6 +20,8 @@ import { reddick } from './person/reddick.ts';
  * - 129101 Lance Reddick: deceased, work released after his death
  * - 4242003 Mara Linden: the family block at its usual count (3 lines on
  *   desktop, 2 below lg)
+ * - 1721838 James Degus: sparse, no photo, biography, family or awards,
+ *   crew credits only, nothing watched
  * - 17485 Oliver Platt: a guest face of The Bear's S01E02 (the episode
  *   modal links it without a slug)
  * - 4243000 to 4243999: Lance Reddick under that id (named "Cold Person
@@ -27,7 +30,7 @@ import { reddick } from './person/reddick.ts';
  */
 
 const PEOPLE: ReadonlyMap<string, StubPerson> = new Map(
-  [cranston, reddick, linden, platt].map((entry) => [
+  [cranston, degus, reddick, linden, platt].map((entry) => [
     String(entry.person.id),
     entry,
   ]),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { nameFit } from './nameFit';
+import { nameFit, nameFitEm } from './nameFit';
 
 describe('nameFit', () => {
   it('leaves a name of short words at the display size', () => {
@@ -17,5 +17,12 @@ describe('nameFit', () => {
 
   it('counts the parts of a hyphenated name on their own', () => {
     expect(nameFit('Anya Taylor-Joy')).toBeUndefined();
+  });
+});
+
+describe('nameFitEm', () => {
+  it('is the longest word’s width in em, only when it is too wide', () => {
+    expect(nameFitEm('Jon Hamm')).toBeNull();
+    expect(nameFitEm('David Attenborough')).toBe(7.32);
   });
 });

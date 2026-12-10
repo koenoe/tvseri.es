@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { creditWatched, watchedLine } from './watched';
+import { creditWatched, watchedLine } from './creditWatched';
 
 describe('creditWatched', () => {
   it('says a complete credit with the ✓ copy', () => {
@@ -13,8 +13,10 @@ describe('creditWatched', () => {
     ).toEqual({
       complete: true,
       count: '62 of 62 watched',
+      fraction: 1,
       row: 'Watched',
       short: 'Watched',
+      tally: '62 of 62',
     });
   });
 
@@ -28,8 +30,10 @@ describe('creditWatched', () => {
     ).toEqual({
       complete: false,
       count: '10 of 20 watched',
+      fraction: 0.5,
       row: '10 of 20 watched',
       short: '10 of 20',
+      tally: '10 of 20',
     });
   });
 
@@ -41,6 +45,14 @@ describe('creditWatched', () => {
         state: 'in-progress',
       }).count,
     ).toBe('3 watched');
+  });
+
+  it('fills nothing of a partial credit without an episode count, all of a finished one', () => {
+    const partial = { episodeCount: 0, episodesWatched: 3 } as const;
+    expect(creditWatched({ ...partial, state: 'in-progress' }).fraction).toBe(
+      0,
+    );
+    expect(creditWatched({ ...partial, state: 'watched' }).fraction).toBe(1);
   });
 });
 

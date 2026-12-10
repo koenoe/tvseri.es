@@ -1,12 +1,13 @@
 'use client';
 
 import type { PersonAward } from '@tvseri.es/schemas';
-import { plural, upperFirst } from '@tvseri.es/utils';
+import { upperFirst } from '@tvseri.es/utils';
 import SideSheet from '@/components/ui/dialog/SideSheet';
 import { calendarGlyph, showGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import { RowErrorCard } from '@/components/ui/row/RowError';
+import { awardCountLine, awardLists, awardsTitle } from '@/lib/person/awards';
 
 function AwardList({
   items,
@@ -62,15 +63,6 @@ function AwardsFailed({
   );
 }
 
-/** "11 wins, 1 nomination": what is there (a Walk of Fame star was never a nomination) */
-const countLine = (won: number, nominated: number) =>
-  [
-    won > 0 ? plural(won, 'win') : null,
-    nominated > 0 ? plural(nominated, 'nomination') : null,
-  ]
-    .filter(Boolean)
-    .join(', ');
-
 /**
  * Every award and nomination from Wikidata, wins first then newest (in the
  * Shows rows' style, in the shared side sheet).
@@ -90,7 +82,7 @@ export default function AwardsSheet({
   open: boolean;
   retrying: boolean;
 }>) {
-  const title = `${name}’s awards`;
+  const title = awardsTitle(name);
   if (items === 'failed') {
     return (
       <SideSheet onOpenChange={onOpenChange} open={open} title={title}>
@@ -98,9 +90,8 @@ export default function AwardsSheet({
       </SideSheet>
     );
   }
-  const won = items.filter((item) => item.won);
-  const nominated = items.filter((item) => !item.won);
-  const counts = countLine(won.length, nominated.length);
+  const { nominated, won } = awardLists(items);
+  const counts = awardCountLine(won.length, nominated.length);
   return (
     <SideSheet
       description={counts}

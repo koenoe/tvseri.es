@@ -13,7 +13,7 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
 }));
 vi.mock('@/lib/person/loaders', () => ({ loadShowsView }));
 
-const { loadPersonWatched } = await import('./watched');
+const { loadPersonWatched, readPersonWatched } = await import('./watched');
 
 const VIEWER = { accessToken: 't' };
 
@@ -76,5 +76,13 @@ describe('loadPersonWatched', () => {
     expect(await loadPersonWatched(VIEWER, 1, 'male')).toBeNull();
     apiFetch.mockRejectedValue(new ApiError(503));
     expect(await loadPersonWatched(VIEWER, 1, 'male')).toBeNull();
+  });
+});
+
+describe('readPersonWatched', () => {
+  it('throws a failed read rather than answer nothing', async () => {
+    loadShowsView.mockResolvedValue({ total: 67 });
+    apiFetch.mockRejectedValue(new ApiError(503));
+    await expect(readPersonWatched(VIEWER, 1, 'male')).rejects.toThrow();
   });
 });

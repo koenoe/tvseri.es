@@ -1,6 +1,7 @@
-import type { Person, PersonShow } from '@tvseri.es/schemas';
+import type { Person, PersonShow, PersonShows } from '@tvseri.es/schemas';
 import { sentenceCase } from '@tvseri.es/utils';
 
+import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
 import { formatDay } from '@/lib/person/format';
 
 export type FactIcon = 'calendar' | 'pin';
@@ -117,3 +118,15 @@ export function occupationLabel(
   }
   return sentenceCase(all.slice(0, 3).join(', '));
 }
+
+/**
+ * The sidebar's occupation: from the credits ("Actor, director, producer"),
+ * upcoming work included; the department while they can't be read
+ */
+export const occupationOf = (
+  shows: PersonShows | null | Unavailable,
+  department?: string,
+): string | undefined =>
+  shows && !isUnavailable(shows)
+    ? occupationLabel([...shows.shows, ...shows.upcoming], department)
+    : departmentLabel(department);

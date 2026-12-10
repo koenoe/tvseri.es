@@ -3,6 +3,7 @@ import type {
   PersonAwardGroup,
   PersonAwards,
 } from '@tvseri.es/schemas';
+import { plural } from '@tvseri.es/utils';
 
 /**
  * Awards copy from the API's groups
@@ -154,3 +155,21 @@ export function awardCards(
     return { count, detail, label };
   });
 }
+
+/** The awards sheet's title: "Bryan Cranston’s awards" */
+export const awardsTitle = (name: string) => `${name}’s awards`;
+
+/** "11 wins, 1 nomination": what is there (a Walk of Fame star was never a nomination) */
+export const awardCountLine = (won: number, nominated: number) =>
+  [
+    won > 0 ? plural(won, 'win') : null,
+    nominated > 0 ? plural(nominated, 'nomination') : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
+
+/** The sheet's two lists: wins, then nominations, each in the API's order */
+export const awardLists = (items: ReadonlyArray<PersonAward>) => ({
+  nominated: items.filter((item) => !item.won),
+  won: items.filter((item) => item.won),
+});

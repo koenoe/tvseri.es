@@ -400,3 +400,27 @@ function guestView(
     years,
   };
 }
+
+/** A stretch of a Career bar, lit (watched) or not */
+export type FillPiece = Bar & Readonly<{ lit: boolean }>;
+
+/**
+ * A bar cut at the watched share of its whole length, filled run by run in
+ * order: lit pieces, then the rest unlit (a run cut where the share ends)
+ */
+export function fillPieces(
+  runs: ReadonlyArray<Bar>,
+  fraction: number,
+): ReadonlyArray<FillPiece> {
+  const total = runs.reduce((sum, run) => sum + run.end - run.start, 0);
+  let left = total * fraction;
+  return runs.flatMap((run) => {
+    const lit = Math.max(0, Math.min(run.end - run.start, left));
+    left -= lit;
+    const split = run.start + lit;
+    return [
+      ...(lit > 0 ? [{ end: split, lit: true, start: run.start }] : []),
+      ...(split < run.end ? [{ end: run.end, lit: false, start: split }] : []),
+    ];
+  });
+}

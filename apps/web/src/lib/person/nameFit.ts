@@ -11,15 +11,21 @@ const FITS = 4.5;
  * that word is wider than the column at the display size ("Attenborough"
  * in the 300px sidebar), the whole name is set smaller so the word fits the
  * column (`100cqw`: the heading's box is a container). Short names keep the
- * display size untouched.
+ * display size untouched. `nameFitEm`: that word's width in em, null when it
+ * fits (the app sets the name at min(display, column / em)).
  */
-export function nameFit(name: string): CSSProperties | undefined {
+export function nameFitEm(name: string): number | null {
   const longest = Math.max(
     0,
     ...name.split(/[\s-]+/).map((word) => word.length),
   );
-  const em = longest * AVERAGE;
-  if (em <= FITS) {
+  const em = Number((longest * AVERAGE).toFixed(2));
+  return em > FITS ? em : null;
+}
+
+export function nameFit(name: string): CSSProperties | undefined {
+  const em = nameFitEm(name);
+  if (em === null) {
     return undefined;
   }
   return {

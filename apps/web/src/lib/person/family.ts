@@ -10,7 +10,13 @@ import personPath from '@/lib/routing/personPath';
  * 1989" and "Daughter Taylor Dearden". Wikidata gives the data.
  */
 
-export type FamilyPerson = Readonly<{ name: string; href?: string }>;
+export type FamilyPerson = Readonly<{
+  name: string;
+  /** Their page, when TMDB knows them */
+  href?: string;
+  /** Their TMDB id, when known */
+  id?: number;
+}>;
 
 /** Linked to their own page when TMDB knows them */
 const familyPerson = ({
@@ -19,7 +25,7 @@ const familyPerson = ({
   tmdbId,
 }: PersonChild | PersonSpouse): FamilyPerson => ({
   name,
-  ...(tmdbId && { href: personPath(tmdbId, slug) }),
+  ...(tmdbId && { href: personPath(tmdbId, slug), id: tmdbId }),
 });
 
 export type SpouseLine = Readonly<{

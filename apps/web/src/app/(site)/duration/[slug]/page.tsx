@@ -1,11 +1,10 @@
 import { DURATION_BUCKETS } from '@tvseri.es/schemas';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-
+import { durationEntryOf } from '@/lib/discover/duration/durationCopy';
 import { NOT_FOUND_METADATA } from '../../_discover/landing/notFoundMetadata';
 import DurationLanding, {
   DurationLandingShell,
-  durationEntryOf,
 } from './_components/DurationLanding';
 
 type Props = Readonly<{ params: Promise<{ slug: string }> }>;

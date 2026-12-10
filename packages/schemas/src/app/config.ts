@@ -20,13 +20,72 @@ const BuildRangeSchema = v.pipe(
   ),
 );
 
+/** The Settings rows that open the website: the app knows each by its id */
+const WebLinkIdSchema = v.picklist(['connected-apps', 'import', 'export']);
+
+/**
+ * A page on our own site, which the app joins to its own origin: never a
+ * URL, a protocol-relative `//host` or a backslash (`/\host`), which a
+ * browser reads as another host. No whitespace or control characters
+ * either: URL parsers drop tabs and newlines, so `/\t/host` would become
+ * `//host` after the check.
+ */
+const SitePathSchema = v.pipe(
+  v.string(),
+  v.regex(/^\/(?![/\\])[^\\\s\p{Cc}]*$/u, 'Not a path on our own site'),
+);
+
+/** A web link's fields, in the order the contract writes them */
+const webLinkEntries = {
+  id: WebLinkIdSchema,
+  path: SitePathSchema,
+  subtitle: v.string(),
+  title: v.pipe(v.string(), v.nonEmpty()),
+};
+
+const WebLinkSchema = v.object(webLinkEntries);
+
+const SettingsSchema = v.object({ webLinks: v.array(WebLinkSchema) });
+
+/**
+ * The On tvseri.es rows of the app's Settings until the record is edited.
+ * The copy is the server's so a wording change never waits on an App Store
+ * release.
+ */
+const SETTINGS_DEFAULTS: v.InferOutput<typeof SettingsSchema> = {
+  webLinks: [
+    {
+      id: 'connected-apps',
+      path: '/settings/connected-apps',
+      subtitle:
+        'Sync what you watch automatically, with the tvseri.es browser extension',
+      title: 'Connect streaming services',
+    },
+    {
+      id: 'import',
+      path: '/settings/import',
+      subtitle: 'Bring your watch history in',
+      title: 'Import from a CSV file',
+    },
+    {
+      id: 'export',
+      path: '/settings/data',
+      subtitle: 'Download everything you’ve tracked',
+      title: 'Export your history',
+    },
+  ],
+};
+
 /**
  * The config record the server reads for the native apps. Not strict: it is
  * stored, so a field a newer writer saves must not break an older server
- * reading it. Slice 0 has only the builds; switches and service copy follow.
+ * reading it. `settings` is optional with its defaults because a record
+ * that fails the schema is read as the code defaults: a required field
+ * would reset a stored build gate saved before it existed.
  */
 export const AppConfigSchema = v.object({
   builds: v.object({ ios: BuildRangeSchema }),
+  settings: v.optional(SettingsSchema, SETTINGS_DEFAULTS),
 });
 
 export type AppConfig = v.InferOutput<typeof AppConfigSchema>;
@@ -34,4 +93,18 @@ export type AppConfig = v.InferOutput<typeof AppConfigSchema>;
 /** What `GET /config` answers until the record is edited, or when it fails the schema */
 export const APP_CONFIG_DEFAULTS: AppConfig = {
   builds: { ios: { minimum: 1, recommended: 1 } },
+  settings: SETTINGS_DEFAULTS,
 };
+
+/**
+ * `GET /api/app/config`: the record's copy for the app, never its build
+ * gate (that is the server's own, answered as a 426). Strict, like every
+ * app answer, so the server's tests fail on a key the schema doesn't name.
+ */
+export const AppConfigAnswerSchema = v.strictObject({
+  settings: v.strictObject({
+    webLinks: v.array(v.strictObject(webLinkEntries)),
+  }),
+});
+
+export type AppConfigAnswer = v.InferOutput<typeof AppConfigAnswerSchema>;

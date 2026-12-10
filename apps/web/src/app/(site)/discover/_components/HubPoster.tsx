@@ -3,7 +3,7 @@ import CaptionFacts from '@/components/ui/tile/caption/CaptionFacts';
 import PosterCaption from '@/components/ui/tile/caption/PosterCaption';
 import PosterTile from '@/components/ui/tile/PosterTile';
 import WatchedOverlay from '@/components/ui/tile/WatchedOverlay';
-import type { HubShow } from '../_data/hubShow';
+import type { HubShow } from '@/lib/discover/hub/hubShow';
 
 /** Essentials' posters: seven across 1216 on desktop, 112 wide on a phone */
 const SIZES = '(min-width: 768px) 160px, 112px';

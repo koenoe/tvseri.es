@@ -6,17 +6,13 @@ import { arrowRightGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { GhostLine } from '@/components/ui/row/RowGhosts';
 import RowLink from '@/components/ui/row/RowLink';
+import { WHERE_HALVES } from '@/lib/discover/hubCopy';
 import type { HubTileView } from '@/lib/discover/hubTileModel';
 import type { LinkTileEntry } from '@/lib/discover/hubTiles';
 import { SECTION_GLYPHS } from '../sectionGlyphs';
 import TileGhost from '../tile/TileGhost';
 
 type Half = 'country' | 'language';
-
-const HALF_LABELS: Readonly<Record<Half, string>> = {
-  country: 'Country',
-  language: 'Language',
-};
 
 export const WHERE_LEAD = 'col-span-3 h-57.5';
 export const WHERE_REST = 'h-40';
@@ -36,7 +32,7 @@ function HalfHead({
     <div className="mb-3.5 flex items-center justify-between gap-3">
       <h3 className="flex items-center gap-1.5 text-body font-semibold">
         <Icon glyph={SECTION_GLYPHS[half]} size={15} />
-        {HALF_LABELS[half]}
+        {WHERE_HALVES[half]}
       </h3>
       {all ? <RowLink href={all.href} label={all.name} /> : null}
     </div>
@@ -129,7 +125,7 @@ export default function WherePair({
             >
               <h3 className="mb-1 flex h-7 items-center gap-1.5 text-[15px] leading-5 font-semibold">
                 <Icon glyph={SECTION_GLYPHS[half]} size={14} />
-                {HALF_LABELS[half]}
+                {WHERE_HALVES[half]}
               </h3>
               {halves[half].rows}
               <Link

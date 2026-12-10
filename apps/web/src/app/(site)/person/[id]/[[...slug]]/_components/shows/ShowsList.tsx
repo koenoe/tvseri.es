@@ -24,9 +24,12 @@ import cn from '@/lib/cn';
 import { foldOf } from '@/lib/fold';
 import {
   FILTER_LABELS,
-  SHOW_FILTERS,
+  SHOW_PREVIEW,
   type ShowFilter,
   type ShowRowView,
+  selfSummary,
+  showAllLabel,
+  visibleFilters,
 } from '@/lib/person/shows';
 import { fetchJson } from '@/lib/series/useCachedJson';
 import { PERSON_SECTION } from '../layout';
@@ -34,12 +37,6 @@ import { useShowsFilter } from './filterStore';
 import { LIST } from './listStyles';
 import ShowRow from './ShowRow';
 import styles from './shows.module.css';
-
-/**
- * Six rows, then Show all expands in place, when the
- * app's fold rule says so (`lib/fold`: more than 3 hidden, 2 on a phone).
- */
-const PREVIEW = 6;
 
 const LIST_BOX = cn(styles.root, PERSON_SECTION);
 
@@ -140,7 +137,7 @@ function SelfFold({
         {/* the label stays on one line; the summary gives way and truncates */}
         <span className="shrink-0 whitespace-nowrap">{label}</span>
         <span className="min-w-0 truncate font-normal text-white/60">
-          {count} talk shows, award shows and documentaries
+          {selfSummary(count)}
         </span>
         <ExpandChevron className="ml-auto" open={open} size={16} />
       </button>
@@ -187,10 +184,12 @@ export default function ShowsList({
   );
   const toggleOpen = () => set(personId, { open: !open });
   const rows = counts[filter];
-  const showAll = `Show all ${rows} series`;
-  const fold = foldOf(rows - PREVIEW);
+  const showAll = showAllLabel(rows);
+  // Six rows, then Show all expands in place, when the app's fold rule says
+  // so (`lib/fold`: more than 3 hidden, 2 on a phone)
+  const fold = foldOf(rows - SHOW_PREVIEW);
   const phoneOnly = fold === 'phone' ? 'lg:hidden' : undefined;
-  const pills = SHOW_FILTERS.filter((id) => id === 'all' || counts[id] > 0);
+  const pills = visibleFilters(counts);
   // Only "as herself" credits (a reality star): the fold is the section, not
   // something behind Show all, with no filter and no "0" over an empty list
   const selfOnly = counts.all === 0;

@@ -1,7 +1,11 @@
 import * as v from 'valibot';
 
 import { LibraryShelfSchema, WatchingFilterSchema } from '../library-page';
-import { BULK_LIBRARY_OPS, bulkLibraryList } from '../marking';
+import {
+  BULK_LIBRARY_OPS,
+  BulkAddedAtSchema,
+  bulkLibraryList,
+} from '../marking';
 import { PositiveIdSchema } from '../positive-id';
 import { AppProfileRelationKindSchema } from './profileParts';
 
@@ -86,15 +90,31 @@ const AppProfileBulkActionSchema = v.picklist([
   'watchlist-remove',
 ]);
 
-export const AppProfileBulkInputSchema = v.strictObject({
-  /** The web's bulk ops, so the app's Undo of a stop (`unstop`) goes through */
-  action: v.picklist(BULK_LIBRARY_OPS),
-  /** The web's bulk command's limits (`BulkLibraryInputSchema`) */
-  seriesIds: bulkLibraryList(PositiveIdSchema),
-});
+export const AppProfileBulkInputSchema = v.pipe(
+  v.strictObject({
+    /** The web's bulk ops, so the app's Undo (`unstop`, the adds) goes through */
+    action: v.picklist(BULK_LIBRARY_OPS),
+    /**
+     * Each series' original date on its list, by id: Undo of a removal
+     * re-adds it there, as the web's bulk command's `addedAt`. Read by adds only
+     */
+    addedAt: v.optional(
+      v.record(v.pipe(v.string(), v.regex(/^[1-9]\d*$/)), BulkAddedAtSchema),
+    ),
+    /** The web's bulk command's limits (`BulkLibraryInputSchema`) */
+    seriesIds: bulkLibraryList(PositiveIdSchema),
+  }),
+  v.check(
+    ({ addedAt = {}, seriesIds }) =>
+      Object.keys(addedAt).every((id) => seriesIds.includes(Number(id))),
+    'A date for a series the command doesn’t take',
+  ),
+);
 
 export const AppProfileBulkResultSchema = v.strictObject({
   counts: AppLibraryCountsSchema,
+  /** The series whose write failed: the app offers Try again for them */
+  failed: v.array(PositiveIdSchema),
   updatedCount: v.number(),
 });
 

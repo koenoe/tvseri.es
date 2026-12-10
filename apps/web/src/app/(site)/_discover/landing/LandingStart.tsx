@@ -2,10 +2,13 @@ import 'server-only';
 
 import { isUnavailable } from '@/lib/cache/unavailable';
 
-import { getWhereToStart, type StartFor } from '../data/whereToStart';
-import { keptShows, type RowLoader } from './planRow';
+import {
+  getWhereToStart,
+  type StartFor,
+} from '@/lib/discover/data/whereToStart';
+import { keptShows, type RowLoader } from '@/lib/discover/landing/planRow';
+import { keptSlots } from '@/lib/discover/landing/startSlots';
 import { WhereToStartSkeleton } from './skeletons';
-import { keptSlots } from './startSlots';
 import WhereToStart from './WhereToStart';
 
 type Props = Readonly<{

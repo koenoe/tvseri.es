@@ -1,9 +1,8 @@
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
-
+import { decadeOf } from '@/lib/discover/decade/loaders';
+import { decadeLook } from '@/lib/discover/decade/look';
 import { LandingPage, LandingShell } from '../../../_discover/landing';
-import { decadeOf } from '../_data/loaders';
-import { decadeLook } from '../_data/look';
 import {
   DecadeHeading,
   DecadeHeadingSkeleton,

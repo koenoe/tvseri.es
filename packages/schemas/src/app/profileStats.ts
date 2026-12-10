@@ -30,8 +30,15 @@ const AppStatsShowRowSchema = v.strictObject({
   episodeCount: v.number(),
   firstWeek: v.number(),
   lastWeek: v.number(),
+  /** "Jan – Feb", "Apr": where the row's line sits, for a window that misses it */
+  months: v.string(),
   orderIndex: v.number(),
   poster: v.string(),
+  /**
+   * 0 = most hours (ties in the order watched): sorted by hours the list
+   * goes by it, and only the top 20 show (16 on a phone) until expanded
+   */
+  rank: v.number(),
   runtimeText: v.string(),
   seriesId: v.number(),
   slug: v.string(),

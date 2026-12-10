@@ -5,10 +5,9 @@ import {
   calendarGlyph,
   pinGlyph,
 } from '@/components/ui/icon/glyphs';
-import { isUnavailable } from '@/lib/cache/unavailable';
+import { departmentLabel, lifeFacts, occupationOf } from '@/lib/person/facts';
 import { loadShows } from '@/lib/person/loaders';
-import { departmentLabel, lifeFacts, occupationLabel } from '../../_lib/facts';
-import { nameFit } from '../../_lib/nameFit';
+import { nameFit } from '@/lib/person/nameFit';
 import { PERSON_SIDE_HEADER, PERSON_SIDEBAR } from '../layout';
 import WatchedHole, { WatchedPlaceholder } from '../watched/WatchedHole';
 import Bio from './Bio';
@@ -22,11 +21,7 @@ async function Occupation({
   department,
   id,
 }: Readonly<{ department?: string; id: number }>) {
-  const shows = await loadShows(id);
-  const label =
-    shows && !isUnavailable(shows)
-      ? occupationLabel([...shows.shows, ...shows.upcoming], department)
-      : departmentLabel(department);
+  const label = occupationOf(await loadShows(id), department);
   return label ? <Fact icon={briefcaseGlyph}>{label}</Fact> : null;
 }
 

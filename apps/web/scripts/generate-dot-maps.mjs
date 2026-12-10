@@ -1,6 +1,6 @@
 /**
  * Generates the country dot map dataset,
- * src/app/(site)/country/_data/dotMap/dataset.ts, from Natural Earth's admin-0
+ * src/lib/discover/country/dotMap/dataset.ts, from Natural Earth's admin-0
  * countries (1:50m, public domain). Download the GeoJSON yourself (it is not
  * committed), then:
  *
@@ -30,13 +30,13 @@ import {
   WINDOWS,
   windowOrigin,
   ZOOM,
-} from '../src/app/(site)/country/_data/dotMap/grid.ts';
+} from '../src/lib/discover/country/dotMap/grid.ts';
 import {
   prepareShapes,
   rasterise,
   toCell,
   worldGrid,
-} from '../src/app/(site)/country/_data/dotMap/rasterise.ts';
+} from '../src/lib/discover/country/dotMap/rasterise.ts';
 
 const source = process.argv[2];
 if (!source) {
@@ -45,7 +45,7 @@ if (!source) {
 }
 const target = path.resolve(
   import.meta.dirname,
-  '../src/app/(site)/country/_data/dotMap/dataset.ts',
+  '../src/lib/discover/country/dotMap/dataset.ts',
 );
 
 /**

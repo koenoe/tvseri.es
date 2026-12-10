@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { channelLabel, channelNumber, channelScreen } from './whatsOn';
+import {
+  allOnLabel,
+  channelLabel,
+  channelNumber,
+  channelScreen,
+} from './whatsOn';
 
 describe('whatsOn', () => {
   it('numbers the channels from 01', () => {
@@ -15,5 +20,9 @@ describe('whatsOn', () => {
     expect(channelLabel(0, 'HBO', 'The Wire')).toBe(
       'Channel 01, HBO: The Wire',
     );
+  });
+
+  it('names the button to the network’s landing', () => {
+    expect(allOnLabel('HBO')).toBe('All on HBO');
   });
 });

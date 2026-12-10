@@ -201,7 +201,7 @@ async function confirmWrite(
 }
 
 /**
- * Drops the API's CDN copy of `/config` (kept a year, `CACHE_LIFE.config`):
+ * Drops the API's CDN copy of `/config` (kept a year, `CACHE_LIFE.configOrigin`):
  * after a save, or alone (`purge`) when a save's purge failed or was skipped
  */
 async function purgeConfig(
@@ -225,7 +225,7 @@ async function purgeConfig(
     `Created CloudFront invalidation ${response.Invalidation?.Id ?? 'unknown'} on ${distributionId} for /config.`,
   );
   console.log(
-    'Note: Vercel readAppConfig() refreshes within 5 minutes (CACHE_LIFE.config).',
+    'Note: the build gate (readAppConfig) refreshes within 5 minutes and the apps’ copy (/api/app/config) usually within 10, 20 at worst (CACHE_LIFE.config, twice).',
   );
 }
 

@@ -8,15 +8,18 @@ import Row from '@/components/ui/row/Row';
 import PosterTile from '@/components/ui/tile/PosterTile';
 import WatchedOverlay from '@/components/ui/tile/WatchedOverlay';
 import {
+  type PlannedRow,
+  visibleShows,
+} from '@/lib/discover/landing/neverRepeat';
+import type { RowShow } from '@/lib/discover/landing/types';
+import {
   LandingSwitch,
   ROW_SWITCH_CLASS,
   type SwitchTab,
   usePressedTabs,
 } from './LandingSwitch';
-import { type PlannedRow, visibleShows } from './neverRepeat';
 import PerBreakpoint from './PerBreakpoint';
 import SeenNote from './SeenNote';
-import type { RowShow } from './types';
 
 /** About a desktop row's worth of posters (1440 px shows five and a half) */
 const EAGER_TILES = 6;

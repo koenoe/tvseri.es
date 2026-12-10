@@ -87,7 +87,7 @@ describe('the admin image refresh', () => {
       expect.arrayContaining([
         'lib/series/loaders.ts',
         'lib/series/trending.ts',
-        'app/(site)/_discover/data/duration.ts',
+        'lib/discover/data/duration.ts',
       ]),
     );
     expect(stale).toEqual([]);

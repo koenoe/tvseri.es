@@ -1,7 +1,5 @@
 import type { AppProfileOverview } from '@tvseri.es/schemas';
 
-import { regionFromParam } from '@/lib/geo';
-
 import { appRoute } from '../../../_lib/appRoute';
 import { answerProfileOverview } from '../../../_lib/profile/overviewAnswer';
 
@@ -16,6 +14,6 @@ export const GET = appRoute(
     answerProfileOverview(
       viewer,
       (await params).username,
-      regionFromParam(req.nextUrl.searchParams.get('region')),
+      req.nextUrl.searchParams.get('region'),
     ),
 );

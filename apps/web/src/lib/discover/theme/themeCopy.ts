@@ -53,6 +53,26 @@ export function bestTitle(slug: string, name: string): string {
   return `The best ${PLURALS[slug] ?? themeSeries(slug, name)}`;
 }
 
+/** A theme landing's fixed words, for the web's landing and the app's answer */
+export const THEME_COPY = {
+  bestSubtitle: 'Highest rated, 300+ votes',
+  chipsHeading: 'Often tagged with',
+  /** the hero's meta line: what the page is */
+  kind: 'Theme',
+  nextSwitch: 'Shares the tag',
+  spotlightKicker: 'Start here',
+} as const;
+
+/** A theme landing's titles that carry its name */
+export function themeTitles(slug: string, name: string) {
+  const lower = themeLower(name);
+  return {
+    best: bestTitle(slug, name),
+    end: `That’s ${lower}`,
+    next: `Next door to ${lower}`,
+  } as const;
+}
+
 /** "Mostly Sci-Fi & Fantasy, Drama" (the theme's top genres); null without any */
 export function mostlyLine(facts: ThemeLandingFacts): string | null {
   const names = facts.topGenres.map((genre) => genre.name);

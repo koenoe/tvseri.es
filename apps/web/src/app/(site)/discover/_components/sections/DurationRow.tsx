@@ -10,19 +10,20 @@ import {
 import Icon from '@/components/ui/icon/Icon';
 import { SectionError } from '@/components/ui/row/RowError';
 import cn from '@/lib/cn';
+import { DURATION_ENDED } from '@/lib/discover/hub/hubLayout';
 import TileGhost from '../tile/TileGhost';
 import Ruler from './Ruler';
 import { SNAP_ROW, SNAP_ROW_RIGHT } from './snapRow';
 
-/** The one length that isn't a length: ended series, set apart */
-const ENDED: DurationBucket = 'complete-stories';
+const ENDED = DURATION_ENDED;
 
 /**
- * Each door's width: on a phone fixed, so the next is cut at the edge; from
- * lg its share of the row (ordinal, not to scale: the lengths mix hours and
- * seasons), a longer watch a wider door; the ended series a fixed 208
+ * Each door's width (`DURATION_CELLS`, which the app reads): on a phone
+ * fixed, so the next is cut at the edge; from lg its share of the row
+ * (ordinal, not to scale: the lengths mix hours and seasons), a longer watch
+ * a wider door; the ended series a fixed 208
  */
-const CELL: Readonly<Record<DurationBucket, string>> = {
+export const DURATION_CELL: Readonly<Record<DurationBucket, string>> = {
   'complete-stories': 'w-39 lg:w-52',
   'long-haul': 'w-56 lg:grow-[3.7]',
   'one-season': 'w-46 lg:grow-[2.9]',
@@ -84,7 +85,7 @@ export default function DurationRow({
       {lengths.map((cell, index) => {
         const cellClass = cn(
           'flex shrink-0 snap-start flex-col lg:min-w-0 lg:shrink lg:basis-0',
-          CELL[cell.bucket],
+          DURATION_CELL[cell.bucket],
         );
         return (
           <li className={cellClass} key={cell.bucket}>
@@ -103,7 +104,12 @@ export default function DurationRow({
             aria-hidden
             className="mt-7.5 w-px shrink-0 self-stretch bg-white/10 lg:mt-9"
           />
-          <li className={cn('flex shrink-0 snap-start flex-col', CELL[ENDED])}>
+          <li
+            className={cn(
+              'flex shrink-0 snap-start flex-col',
+              DURATION_CELL[ENDED],
+            )}
+          >
             <LengthRuler bucket={ENDED} first={false} last={false} />
             {ended.tile}
           </li>

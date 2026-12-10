@@ -1,10 +1,9 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-
+import { decadeOf } from '@/lib/discover/decade/loaders';
 import { NOT_FOUND_METADATA } from '../../_discover/landing/notFoundMetadata';
 import { everyLanding } from '../../_discover/landing/staticParams';
 import DecadeLanding, { DecadeLandingShell } from './_components/DecadeLanding';
-import { decadeOf } from './_data/loaders';
 
 type Props = Readonly<{ params: Promise<{ slug: string }> }>;
 

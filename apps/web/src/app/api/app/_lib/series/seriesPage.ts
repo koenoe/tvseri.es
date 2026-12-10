@@ -1,6 +1,6 @@
 import 'server-only';
 
-import type { AppSeries, SeriesDetails } from '@tvseri.es/schemas';
+import type { AppSeries, Keyword, SeriesDetails } from '@tvseri.es/schemas';
 import { formatGrouped, plural } from '@tvseri.es/utils';
 
 import {
@@ -18,6 +18,7 @@ import { seedFactsOf } from '@/lib/marking/seasonInfo';
 import { seedToBase } from '@/lib/marking/state';
 import type { SeriesBase } from '@/lib/marking/types';
 import externalHref from '@/lib/routing/externalHref';
+import { keywordLandingPath, landingPathFor } from '@/lib/routing/landingPath';
 import { waitOffer } from '@/lib/series/bingeCopy';
 import { peopleCount } from '@/lib/series/castAndCrew';
 import { panelRows } from '@/lib/series/episodes/panelRows';
@@ -34,6 +35,8 @@ import { nextAirOf, visitorLine } from '@/lib/series/progress/progressLine';
 import { toShowSummary } from '@/lib/series/showSummary';
 
 import { degradedIf } from '../appRoute';
+import { landingLink } from '../discover/landingLink';
+import { factsOf } from '../home/homeTile';
 import { seriesFactsOf } from './viewerParts';
 
 /**
@@ -43,13 +46,35 @@ import { seriesFactsOf } from './viewerParts';
 function metaOf(series: SeriesDetails): AppSeries['meta'] {
   const { airedSeasons } = seriesSeasons(series);
   const genres = series.genres.map((genre) => genre.name).join(', ');
-  const facts = [
+  return factsOf(
     ['date', series.releaseYear],
     ['seasons', airedSeasons > 0 ? plural(airedSeasons, 'season') : ''],
     ['genres', genres],
-  ] as const;
-  return facts.flatMap(([kind, text]) => (text ? [{ kind, text }] : []));
+  ).meta;
 }
+
+/** The meta line's genres one by one, as `HeroMeta` links them */
+const genresOf = ({ genres }: SeriesDetails): AppSeries['genres'] =>
+  genres.map((genre) =>
+    landingLink(genre.name, landingPathFor('genre', genre.id)),
+  );
+
+/** Storyline's chips, as `Keywords` links them */
+const keywordsOf = (keywords: ReadonlyArray<Keyword>): AppSeries['keywords'] =>
+  keywords.map((keyword) =>
+    landingLink(keyword.name, keywordLandingPath(Number(keyword.id))),
+  );
+
+/** Information's facts, each with its words as the page links them */
+const informationOf = (
+  series: SeriesDetails,
+  runtimes: Parameters<typeof informationItems>[1],
+): AppSeries['information'] =>
+  informationItems(series, runtimes).map(({ label, parts, value }) => ({
+    label,
+    parts: parts.map(({ href, text }) => landingLink(text, href)),
+    value,
+  }));
 
 const STACK_SIZE = 5;
 
@@ -239,10 +264,11 @@ export async function toAppSeries(
     creators: series.createdBy.map(({ id, name }) => ({ id, name })),
     description: series.description ?? '',
     facts: meta.map(({ text }) => text),
+    genres: genresOf(series),
     id: series.id,
     imdb: imdbOf(series.externalIds?.imdbId ?? null, rating),
-    information: informationItems(series, facts.runtimes),
-    keywords: isUnavailable(keywords) ? [] : keywords.map(({ name }) => name),
+    information: informationOf(series, facts.runtimes),
+    keywords: isUnavailable(keywords) ? [] : keywordsOf(keywords),
     meta,
     network: networkOf(series),
     nextSeason: series.nextSeason

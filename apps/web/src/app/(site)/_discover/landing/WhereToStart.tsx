@@ -1,5 +1,5 @@
 import { hasEnoughPosters } from '@tvseri.es/constants';
-import { formatRuntime, plural } from '@tvseri.es/utils';
+import { formatRuntime } from '@tvseri.es/utils';
 import { CARD_PAD, CARD_SURFACE } from '@/components/ui/card/cardStyles';
 import {
   calendarGlyph,
@@ -15,16 +15,15 @@ import PosterArt from '@/components/ui/tile/PosterArt';
 import TileLink from '@/components/ui/tile/TileLink';
 import WatchedOverlay from '@/components/ui/tile/WatchedOverlay';
 import cn from '@/lib/cn';
+import type { StartPick } from '@/lib/discover/data/whereToStart';
+import {
+  START_TITLE,
+  type StartKickers,
+  startEpisodes,
+  startKicker,
+} from '@/lib/discover/landingCopy';
 import showPath from '@/lib/routing/showPath';
-import type { StartPick } from '../data/whereToStart';
 import SeenNote from './SeenNote';
-
-const KICKER: Readonly<Record<StartPick['kind'], string>> = {
-  favourite: 'Everyone’s favourite',
-  'long-haul': 'The long haul',
-  night: 'A night',
-  weekend: 'A weekend',
-};
 
 const START_CARD = cn(
   'grid h-full grid-cols-[72px_minmax(0,1fr)] items-start gap-4 transition-colors duration-200 hover:bg-white/7 md:grid-cols-[96px_minmax(0,1fr)] md:gap-6',
@@ -37,13 +36,11 @@ const SIZES = '(min-width: 768px) 96px, 72px';
 /** A section header in the page column, not a row: no row insets */
 const HEADER = 'mb-6 [--row-end:0px] [--row-start:0px]';
 
-type Kickers = Readonly<Partial<Record<StartPick['kind'], string>>>;
-
 type Props = Readonly<{
   /** unique on the page; the heading's id derives from it */
   id: string;
   /** a kind's own kicker where a landing words it differently (country: "One weekend") */
-  kickers?: Kickers;
+  kickers?: StartKickers;
   picks: ReadonlyArray<StartPick>;
   /**
    * The middle meta item: episodes (genre, theme) or the network (country,
@@ -76,13 +73,13 @@ export default function WhereToStart({
       <div className={HEADER}>
         <RowHeader
           note={<SeenNote ids={ids} />}
-          title="Where to start"
+          title={START_TITLE}
           titleId={titleId}
         />
       </div>
       <ul className="flex flex-col gap-3 md:gap-6 lg:grid lg:grid-cols-3">
         {picks.map((pick) => {
-          const kicker = kickerOf(pick, kickers);
+          const kicker = startKicker(pick.kind, kickers);
           return (
             <li key={pick.id}>
               <StartCard kicker={kicker} pick={pick} second={second} />
@@ -93,9 +90,6 @@ export default function WhereToStart({
     </section>
   );
 }
-
-const kickerOf = (pick: StartPick, kickers: Kickers | undefined) =>
-  kickers?.[pick.kind] ?? KICKER[pick.kind];
 
 function StartCard({
   kicker,
@@ -108,7 +102,7 @@ function StartCard({
 }>) {
   const label = `${kicker}: ${pick.title}`;
   const href = showPath(pick.id, pick.slug);
-  const episodes = pick.episodes > 0 ? plural(pick.episodes, 'episode') : null;
+  const episodes = startEpisodes(pick.episodes);
   // The phone's country card: year and network only (the length is desktop's)
   const lengthClass = second === 'network' ? 'max-md:hidden' : undefined;
   return (

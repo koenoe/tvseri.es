@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-
+import type { GridShow } from '@/lib/discover/landing/types';
 import MarkingProvider, {
   useMarkingStoreApi,
 } from '@/lib/marking/MarkingProvider';
-
 import ShowGridList from './ShowGridList';
-import type { GridShow } from './showGrid';
 
 // the sentinel comes into view: the way a reader scrolls to the end
 let enter: (() => void) | null = null;

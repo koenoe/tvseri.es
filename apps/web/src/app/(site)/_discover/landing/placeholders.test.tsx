@@ -17,7 +17,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn() }),
 }));
 
-vi.mock('../data/landingCount', () => ({
+vi.mock('@/lib/discover/data/landingCount', () => ({
   getLandingCount: async () => ({ unavailable: true }),
 }));
 

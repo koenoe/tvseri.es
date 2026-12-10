@@ -11,6 +11,7 @@ import {
 describe('CACHE_HEADERS', () => {
   it('caches on the CDN only (no max-age), per CACHE_LIFE profile', () => {
     expect(CACHE_HEADERS).toEqual({
+      config: 'public, s-maxage=300, stale-while-revalidate=300',
       medium: 'public, s-maxage=604800, stale-while-revalidate=86400',
       short: 'public, s-maxage=86400, stale-while-revalidate=21600',
       unavailable: 'public, s-maxage=30, stale-while-revalidate=86400',

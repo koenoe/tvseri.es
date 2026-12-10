@@ -1,8 +1,8 @@
-import { getGoDeeper } from '@/app/(site)/_discover/data/goDeeper';
 import { ruleGlyph } from '@/components/ui/icon/glyphs';
 import Row from '@/components/ui/row/Row';
 import RowError from '@/components/ui/row/RowError';
 import { isUnavailable } from '@/lib/cache/unavailable';
+import { getGoDeeper } from '@/lib/discover/data/goDeeper';
 import { DISCOVER_SECTIONS } from '@/lib/discover/hubCopy';
 import GoDeeperCard from './GoDeeperCard';
 

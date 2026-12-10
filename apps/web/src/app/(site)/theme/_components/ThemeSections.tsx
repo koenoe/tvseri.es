@@ -2,8 +2,9 @@ import { starGlyph } from '@/components/ui/icon/glyphs';
 import type { Glyph } from '@/components/ui/icon/types';
 import GuardedSection from '@/components/ui/row/GuardedSection';
 import RowSkeleton from '@/components/ui/row/RowSkeleton';
-import { bestTitle, themeLower } from '@/lib/discover/theme/themeCopy';
-
+import { START_TITLE } from '@/lib/discover/landingCopy';
+import { THEME_ROW, themeNextTabs, themeRows } from '@/lib/discover/theme/rows';
+import { THEME_COPY, themeTitles } from '@/lib/discover/theme/themeCopy';
 import {
   END_LINE,
   LandingChipRow,
@@ -15,7 +16,6 @@ import {
   WhereToStartSkeleton,
 } from '../../_discover/landing';
 import { SwitchGhost } from '../../_discover/landing/skeletons';
-import { THEME_ROW, themeNextTabs, themeRows } from '../_data/rows';
 import { themeForSlug } from './themeSlug';
 
 /** The star's outline (a row subtitle takes a plain glyph) */
@@ -45,19 +45,15 @@ export default async function ThemeSections({
 }: Readonly<{ params: Promise<{ slug: string }> }>) {
   const { slug } = await params;
   const theme = themeForSlug(slug);
-  const lower = themeLower(theme.title);
   const rows = themeRows(slug);
-  const titles = {
-    best: bestTitle(slug, theme.title),
-    next: `Next door to ${lower}`,
-  };
-  const endTitle = `That’s ${lower}`;
+  const titles = themeTitles(slug, theme.title);
+  const endTitle = titles.end;
   return (
     <LandingSections start="loose">
       <GuardedSection
         fallback={<WhereToStartSkeleton />}
         id="start"
-        title="Where to start"
+        title={START_TITLE}
       >
         <LandingStart
           by="theme"
@@ -71,7 +67,7 @@ export default async function ThemeSections({
           id="best"
           index={THEME_ROW.best}
           loaders={rows}
-          subtitle="Highest rated, 300+ votes"
+          subtitle={THEME_COPY.bestSubtitle}
           subtitleGlyph={STAR}
           title={titles.best}
         />
@@ -83,7 +79,7 @@ export default async function ThemeSections({
           loaders={rows}
           loadTabs={themeNextTabs}
           slug={slug}
-          switchLabel="Shares the tag"
+          switchLabel={THEME_COPY.nextSwitch}
           title={titles.next}
         />
       </LandingRowSlot>

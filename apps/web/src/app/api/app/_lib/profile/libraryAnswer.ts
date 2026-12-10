@@ -358,7 +358,10 @@ export async function answerProfileBulk(
   const result = await writeMarks(
     viewer,
     {
-      items: input.seriesIds.map((id) => ({ id })),
+      items: input.seriesIds.map((id) => {
+        const addedAt = input.addedAt?.[id];
+        return addedAt === undefined ? { id } : { addedAt, id };
+      }),
       kind: 'bulk-library',
       op: input.action,
     },
@@ -379,6 +382,7 @@ export async function answerProfileBulk(
   });
   return {
     counts: toCounts(summary.counts),
+    failed: [...result.data.failed],
     updatedCount: result.data.done.length,
   };
 }

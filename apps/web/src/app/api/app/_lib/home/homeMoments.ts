@@ -5,6 +5,7 @@ import type {
   Feature,
   Toy,
   VersusSide,
+  WhatsOnChannel,
   WherePlace,
 } from '@tvseri.es/schemas';
 
@@ -36,6 +37,7 @@ import {
 import { compareRows } from '@/lib/home/versusRows';
 import { endOf, startOf } from '@/lib/home/viewerPaths';
 import {
+  allOnLabel,
   CHANNEL_DOWN,
   CHANNEL_UP,
   CHANNELS_LABEL,
@@ -51,6 +53,9 @@ import {
   setInLabel,
 } from '@/lib/home/whereSetCopy';
 
+import { landingPathFor } from '@/lib/routing/landingPath';
+
+import { landingTarget } from '../discover/targets';
 import { appBinge } from './homeBinge';
 import { factsOf, showTile } from './homeTile';
 
@@ -215,6 +220,14 @@ const versusSide = (side: VersusSide) => ({
   title: side.title,
 });
 
+/** "All on HBO" to the network's landing (`ChannelCaption`); null without one */
+const allOf = (network: WhatsOnChannel['network']) => {
+  const href = landingPathFor('network', network.id);
+  return href
+    ? { target: landingTarget(href), text: allOnLabel(network.name) }
+    : null;
+};
+
 /** A place's series (the day's pick first), with the tile's words */
 const placeOf = (place: WherePlace) => {
   const shows = [place.series, ...place.others];
@@ -242,7 +255,7 @@ export const connectedByOf = (paths: ReadonlyArray<ConnectedPath>) => ({
   })),
 });
 
-function toyParts(toy: Toy): ToyParts | null {
+function toyParts(toy: Toy, signedIn: boolean): ToyParts | null {
   switch (toy.kind) {
     case 'connected-by':
       return toy.paths.length > 0
@@ -252,14 +265,15 @@ function toyParts(toy: Toy): ToyParts | null {
           }
         : null;
     case 'versus':
-      // signed out: the deck is everyone's, so the line can't say "you haven't seen either"
+      // signed in, the deck is only series new to the viewer, so the line
+      // can say "you haven't seen either"; signed out it is everyone's
       return toy.pairs.length > 0
         ? {
             ...NO_TOY,
             versus: {
               another: ANOTHER_PAIR_LABEL,
               hint: VERSUS_HINT,
-              line: VERSUS_LINE.signedOut,
+              line: signedIn ? VERSUS_LINE.signedIn : VERSUS_LINE.signedOut,
               pairs: toy.pairs.map((pair) => ({
                 left: versusSide(pair.left),
                 right: versusSide(pair.right),
@@ -274,6 +288,7 @@ function toyParts(toy: Toy): ToyParts | null {
             ...NO_TOY,
             whatsOn: {
               channels: toy.channels.map(({ network, series }, index) => ({
+                all: allOf(network),
                 label: channelLabel(index, network.name, series.title),
                 network: {
                   // the remote's mark is the square icon only (`ChannelMark`)
@@ -311,8 +326,9 @@ function toyParts(toy: Toy): ToyParts | null {
 }
 
 /** Today's toy as the app draws it; null when the web draws nothing */
-export function appToy(toy: Toy): AppHomeToy | null {
-  const parts = toyParts(toy);
+/** `signedIn`: the toy of a viewer's own plan (`/home/me`) */
+export function appToy(toy: Toy, signedIn: boolean): AppHomeToy | null {
+  const parts = toyParts(toy, signedIn);
   return parts
     ? { ...parts, kind: toy.kind, label: TOY_TITLE[toy.kind] }
     : null;

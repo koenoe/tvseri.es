@@ -1,14 +1,5 @@
 import { GRID_GAP } from '@/components/ui/tile/grid/tileGrid';
 
-export type GridShow = Readonly<{
-  id: number;
-  poster: string | null;
-  /** "4h 48m"; null when there is none */
-  runtime: string | null;
-  slug: string;
-  title: string;
-}>;
-
 /**
  * The all-shows grid's columns, across the page's 1216: 3 on a phone, 4
  * from 640, then 5 and 6 (about the Library's 158px tile, where the

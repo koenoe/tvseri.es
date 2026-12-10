@@ -56,6 +56,9 @@ export function codeRange(refs: ReadonlyArray<EpisodeRef>): string {
     : `${episodeCode(first)}–${episodeCode(last)}`;
 }
 
+/** "up to S03E05": what I'm up to… marked, mid-sentence */
+export const upToWhat = (ref: EpisodeRef) => `up to ${episodeCode(ref)}`;
+
 /** "Marked Season 3 · Just now · incl. 1 skipped · unmarked S03E07–S03E08" */
 export function markedMessage(
   input: Readonly<{

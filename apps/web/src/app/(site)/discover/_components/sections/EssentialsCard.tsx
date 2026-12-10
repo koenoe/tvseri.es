@@ -1,11 +1,5 @@
 import { hasEnoughPosters } from '@tvseri.es/constants';
 import Link from 'next/link';
-
-import { getGoDeeper } from '@/app/(site)/_discover/data/goDeeper';
-import {
-  DEFAULT_LOGO_RATIO,
-  getNetworkDetails,
-} from '@/app/(site)/_discover/data/network';
 import { arrowRightGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { SectionError } from '@/components/ui/row/RowError';
@@ -15,10 +9,18 @@ import CaptionGhost from '@/components/ui/tile/caption/CaptionGhost';
 import { POSTER_TILE } from '@/components/ui/tile/PosterTile';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
-import { pluralCapped } from '@/lib/format/text';
+import { getGoDeeper } from '@/lib/discover/data/goDeeper';
+import {
+  DEFAULT_LOGO_RATIO,
+  getNetworkDetails,
+} from '@/lib/discover/data/network';
+import { withYear } from '@/lib/discover/hub/hubShow';
+import {
+  DISCOVER_SECTIONS,
+  essentialsAll,
+  essentialsAllNamed,
+} from '@/lib/discover/hubCopy';
 import landingPath from '@/lib/routing/landingPath';
-
-import { withYear } from '../../_data/hubShow';
 import EssentialsTitle, { EssentialsTitleGhost } from '../EssentialsTitle';
 import HubPoster from '../HubPoster';
 import EssentialsFrame, {
@@ -47,10 +49,6 @@ export default async function EssentialsCard() {
   // without the logo, the name is the title
   const details = isUnavailable(found) ? null : found;
   const href = landingPath('network', network.slug);
-  const total = pluralCapped(essentials.total, 'series');
-  // a phone has no logo beside it: the row names the network
-  const named = `${network.name} series`;
-  const phoneTotal = pluralCapped(essentials.total, named);
   const title = (
     <EssentialsTitle
       href={href}
@@ -65,10 +63,10 @@ export default async function EssentialsCard() {
   const all = (
     <Link className={ALL_LINK} href={href}>
       <Icon glyph={arrowRightGlyph} size={14} />
-      {`All ${phoneTotal}`}
+      {essentialsAllNamed(essentials.total, network.name)}
     </Link>
   );
-  const pill = <RowLink href={href} label={`All ${total}`} />;
+  const pill = <RowLink href={href} label={essentialsAll(essentials.total)} />;
   return (
     <EssentialsFrame all={all} pill={pill} title={title}>
       {essentials.items.map((show) => (
@@ -126,7 +124,7 @@ function EssentialsFailed() {
       inset="flush"
       placeholder={essentialsGhost}
       state="unavailable"
-      title="Essentials"
+      title={DISCOVER_SECTIONS.essentials.title}
     />
   );
 }

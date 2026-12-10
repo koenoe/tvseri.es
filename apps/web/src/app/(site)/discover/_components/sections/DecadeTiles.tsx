@@ -1,4 +1,4 @@
-import { getDecadeHubTiles } from '../../_data/loaders';
+import { getDecadeHubTiles } from '@/lib/discover/hub/loaders';
 import { SECTION_GLYPHS } from '../sectionGlyphs';
 import HubTile from '../tile/HubTile';
 import DecadeGrid, { DECADE_TILE_HEIGHT, decadeTileSize } from './DecadeGrid';

@@ -40,7 +40,11 @@ const sharedPlan = async (day: string): Promise<HomeRows> => {
  */
 export async function sharedHome(): Promise<AppHome> {
   const day = await getHomeDay();
-  const sections = appSections(await resolveHome(await sharedPlan(day)), day);
+  const sections = appSections(
+    await resolveHome(await sharedPlan(day)),
+    day,
+    false,
+  );
   if (sections.length > 0 && sections.every((section) => section.failed)) {
     throw new ApiError(503, 'Unavailable');
   }

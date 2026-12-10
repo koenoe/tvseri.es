@@ -5,9 +5,8 @@ import { appearFrom } from '@/components/motion/appear';
 import Button from '@/components/ui/button/Button';
 import { lockGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
-
+import type { UsernameHint } from '@/lib/account/usernameHint';
 import InputShell, { INPUT_CLASS } from '../../_components/InputShell';
-import type { UsernameHint } from '../_lib/usernameHint';
 import Field from './Field';
 import { FORM_CARD } from './profileLayout';
 

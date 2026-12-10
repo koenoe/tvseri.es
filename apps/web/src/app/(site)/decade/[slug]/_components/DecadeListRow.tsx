@@ -2,7 +2,7 @@
 
 import { type CSSProperties, memo, useCallback } from 'react';
 
-import type { LandscapeShow } from '../_data/landscape';
+import type { LandscapeShow } from '@/lib/discover/decade/landscape';
 
 type Props = Readonly<{
   index: number;

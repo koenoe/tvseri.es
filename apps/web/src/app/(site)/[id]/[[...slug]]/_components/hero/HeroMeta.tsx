@@ -1,4 +1,3 @@
-import { landingSlugForId } from '@tvseri.es/constants';
 import type { TvSeries } from '@tvseri.es/schemas';
 import { plural } from '@tvseri.es/utils';
 import Link from 'next/link';
@@ -12,7 +11,7 @@ import {
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import { seriesSeasons } from '@/lib/format/status';
-import landingPath from '@/lib/routing/landingPath';
+import { landingPathFor } from '@/lib/routing/landingPath';
 
 /**
  * A genre link: 16px of text, 40px to the pointer. Off-centre on purpose: the
@@ -29,12 +28,12 @@ const GENRES_ITEM =
 
 function Genres({ genres }: Readonly<{ genres: TvSeries['genres'] }>) {
   return genres.map((genre, index) => {
-    const slug = landingSlugForId('genre', genre.id);
+    const href = landingPathFor('genre', genre.id);
     return (
       <Fragment key={genre.id}>
         {index > 0 ? ', ' : null}
-        {slug ? (
-          <Link className={GENRE_LINK} href={landingPath('genre', slug)}>
+        {href ? (
+          <Link className={GENRE_LINK} href={href}>
             {genre.name}
           </Link>
         ) : (

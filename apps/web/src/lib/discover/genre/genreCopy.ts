@@ -1,0 +1,25 @@
+/**
+ * A genre landing's section words, for the web's landing and the app's
+ * answer alike. The ranked list's title is `bestTitle` (its count is the
+ * list's).
+ */
+
+export const GENRE_COPY = {
+  bestSubtitle: 'Highest rated on TMDB, 1,000+ votes',
+  freshSubtitle: 'First aired in the last 12 months',
+  trendingSubtitle: 'This week on TMDB',
+} as const;
+
+/** The genre's name inside a sentence ("New in crime") */
+export const genreLower = (name: string): string => name.toLowerCase();
+
+export function genreTitles(name: string) {
+  const lower = genreLower(name);
+  return {
+    end: `That’s the best of ${lower}`,
+    fresh: `New in ${lower}`,
+    kind: `${name} by kind`,
+    kindSwitch: `Kind of ${lower}`,
+    trending: `Trending in ${name}`,
+  } as const;
+}

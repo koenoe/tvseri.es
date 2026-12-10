@@ -31,6 +31,7 @@ import {
   subline as likedSubline,
 } from '@/lib/home/ifYouLikedCopy';
 import { getHomeDay, homeSources } from '@/lib/home/loaders';
+import { resolveHome } from '@/lib/home/order';
 import {
   becauseSubtitle,
   moreGenreLength,
@@ -55,7 +56,7 @@ import {
 
 import { optionalProfileRead } from '../profile/profileUser';
 import { connectedByOf } from './homeMoments';
-import { pickTile } from './homeSections';
+import { appSections, pickTile } from './homeSections';
 import { factsOf, tile } from './homeTile';
 import { continueItemOf, thisWeekItemOf } from './itemMappers';
 
@@ -88,6 +89,7 @@ export async function answerHomeMe(
   fallbackRegion: string,
 ): Promise<AppHomeMe> {
   const day = await getHomeDay();
+  const now = Date.now();
   const user = await viewer.user();
   const region = user?.country || fallbackRegion;
   const checkGetStarted =
@@ -161,6 +163,7 @@ export async function answerHomeMe(
     const items = upNextItems.map((item, index) =>
       continueItemOf(
         item,
+        now,
         index === 0 ? firstArt : index === 1 ? secondArt : null,
         index === 0 ? (firstSeries?.backdropColor ?? '') : '',
       ),
@@ -203,13 +206,20 @@ export async function answerHomeMe(
     thisWeek: Promise.resolve(thisWeek.map((item) => item.seriesId)),
   });
 
-  const [plannedBecause, plannedToySlot, plannedMoreGenre, plannedPick] =
-    await Promise.all([
-      plan.becauseYouWatched.catch(() => null),
-      plan.toy.catch(() => null),
-      plan.moreGenre.catch(() => null),
-      plan.pick.catch(() => null),
-    ]);
+  const [
+    plannedBecause,
+    plannedToySlot,
+    plannedMoreGenre,
+    plannedPick,
+    planned,
+  ] = await Promise.all([
+    plan.becauseYouWatched.catch(() => null),
+    plan.toy.catch(() => null),
+    plan.moreGenre.catch(() => null),
+    plan.pick.catch(() => null),
+    // the shared rows as this viewer's plan draws them, as `/home` words them
+    resolveHome(plan),
+  ]);
 
   const plannedLiked =
     !isUnavailable(plannedToySlot) && plannedToySlot?.kind === 'if-you-liked'
@@ -359,6 +369,7 @@ export async function answerHomeMe(
     inProgressIds,
     moreGenre,
     pickOne,
+    sections: [...appSections(planned, day, true)],
     spotlightLines,
     startedIds,
     thisWeek,

@@ -2,10 +2,9 @@ import { permanentRedirect } from 'next/navigation';
 
 import NotFoundContent from '@/app/_not-found/NotFoundContent';
 import DataDownView from '@/components/ui/error/DataDownView';
+import { hasTvCredits } from '@/lib/person/tvCredits';
 import { resolveEntityRoute } from '@/lib/routing/entityRoute';
-
 import { PERSON_PAGE_ROUTE } from '../_data/route';
-import { hasTvCredits } from '../_lib/tvCredits';
 import PersonContent from './PersonContent';
 
 type Params = Promise<{ id: string; slug?: string[] }>;

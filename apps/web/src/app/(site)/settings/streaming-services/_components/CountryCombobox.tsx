@@ -15,14 +15,9 @@ import { checkGlyph, searchGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { focusOnMountInPlace } from '@/lib/a11y/focusOnMount';
 import cn from '@/lib/cn';
+import { type Country, filterCountries, listCountries } from '@/lib/countries';
 import { moveSelection } from '@/lib/grid/moveSelection';
-
 import InputShell, { INPUT_CLASS } from '../../_components/InputShell';
-import {
-  type Country,
-  filterCountries,
-  listCountries,
-} from '../_lib/countries';
 import Flag from './Flag';
 
 const COUNTRIES = listCountries(regionName);

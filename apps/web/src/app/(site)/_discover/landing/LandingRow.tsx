@@ -4,10 +4,9 @@ import { hasEnoughPosters } from '@tvseri.es/constants';
 import type { ComponentProps } from 'react';
 import RowError from '@/components/ui/row/RowError';
 import { isUnavailable } from '@/lib/cache/unavailable';
-
+import { plannedShows } from '@/lib/discover/landing/neverRepeat';
+import { planRow, type RowLoader } from '@/lib/discover/landing/planRow';
 import LandingShowRow from './LandingShowRow';
-import { plannedShows } from './neverRepeat';
-import { planRow, type RowLoader } from './planRow';
 
 type Props = Omit<ComponentProps<typeof LandingShowRow>, 'eager' | 'plan'> &
   Readonly<{

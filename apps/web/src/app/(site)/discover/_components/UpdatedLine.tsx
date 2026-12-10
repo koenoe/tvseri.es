@@ -1,7 +1,7 @@
-import { getGoDeeper } from '@/app/(site)/_discover/data/goDeeper';
 import { calendarGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import { isUnavailable } from '@/lib/cache/unavailable';
+import { getGoDeeper } from '@/lib/discover/data/goDeeper';
 import { updatedLine } from '@/lib/discover/hubFormat';
 
 /** "Updated Nov 10": the day today's rows were picked for */

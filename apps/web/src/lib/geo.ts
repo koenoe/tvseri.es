@@ -64,15 +64,36 @@ export async function resolveRegion(
 }
 
 /**
- * The region a native app names (`?region=`, from the device), in any case,
- * else 'US'. The app's public reads are kept by the CDN by URL, so a geo
- * header (which the answer doesn't vary by) never stands in; a malformed
- * value falls back rather than failing the page.
+ * The region a native app names (`?region=`, from the device), in any case;
+ * null when it names none, or none that is a country code.
  */
-export function regionFromParam(value: string | null): string {
+export function phoneRegion(value: string | null): string | null {
   const parsed = v.safeParse(
     CountryCodeSchema,
     value?.trim().toUpperCase() ?? '',
   );
-  return parsed.success ? parsed.output : DEFAULT_REGION;
+  return parsed.success ? parsed.output : null;
+}
+
+/**
+ * The region a native app names (`?region=`, from the device), else 'US'.
+ * The app's public reads are kept by the CDN by URL, so a geo header (which
+ * the answer doesn't vary by) never stands in; a malformed value falls back
+ * rather than failing the page.
+ */
+export function regionFromParam(value: string | null): string {
+  return phoneRegion(value) ?? DEFAULT_REGION;
+}
+
+/**
+ * `resolveRegionFromHeaders` for a native app: the member's saved country,
+ * else where the phone is (`?region=`), else 'US'. Never the IP's country:
+ * the app's reads and its writes name the same region, so a service a read
+ * listed is one the write can save.
+ */
+export function resolveRegionFromParam(
+  user: Readonly<Pick<User, 'country'>> | null | undefined,
+  value: string | null,
+): string {
+  return user?.country || regionFromParam(value);
 }

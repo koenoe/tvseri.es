@@ -1,5 +1,4 @@
 import { Suspense } from 'react';
-import { getNetworkDetails } from '@/app/(site)/_discover/data/network';
 import PageName from '@/components/header/PageName';
 import {
   calendarGlyph,
@@ -11,10 +10,12 @@ import MetaRow from '@/components/ui/meta/MetaRow';
 import { GHOST_FILL, GHOST_LOOK } from '@/components/ui/row/RowGhosts';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
+import { getLandingFacts } from '@/lib/discover/data/facts';
+import { getNetworkDetails } from '@/lib/discover/data/network';
+import { LANDING_CRUMB } from '@/lib/discover/landingCopy';
 import type { NetworkLook } from '@/lib/discover/network/look';
+import { getNetworkSince } from '@/lib/discover/network/since';
 import { sinceLine } from '@/lib/discover/network/sinceLine';
-
-import { getLandingFacts } from '../../_discover/data/facts';
 import {
   formatShows,
   LandingCrumb,
@@ -22,7 +23,6 @@ import {
   SpotlightSkeleton,
 } from '../../_discover/landing';
 import PerBreakpoint from '../../_discover/landing/PerBreakpoint';
-import { getNetworkSince } from '../_data/since';
 import NetworkLogo from './NetworkLogo';
 import NetworkSpotlight from './NetworkSpotlight';
 
@@ -39,7 +39,7 @@ const TITLE_ID = 'network-title';
 const BAR = cn('block rounded-8', GHOST_FILL);
 const FAILED_BAR = cn('block rounded-8', GHOST_LOOK.failed);
 
-export const networkCrumb = <LandingCrumb href="/network" label="Networks" />;
+export const networkCrumb = <LandingCrumb {...LANDING_CRUMB.network} />;
 
 const LOGO_BAR = `${BAR} h-12 w-40 md:h-18 md:w-56`;
 const logoGhost = <span aria-hidden className={LOGO_BAR} />;

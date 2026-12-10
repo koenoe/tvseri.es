@@ -13,7 +13,7 @@ vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
 const revalidateTag = vi.hoisted(() => vi.fn());
 vi.mock('next/cache', () => ({ cacheLife: () => undefined, revalidateTag }));
 
-const { DELETE, GET } = await import('./route');
+const { DELETE, GET, PUT } = await import('./route');
 
 const fetchStub = await stubApiFetch();
 
@@ -176,5 +176,121 @@ describe('DELETE /api/app/me', () => {
     } finally {
       delete state.deletionRequestedAt;
     }
+  });
+});
+
+/** The app's profile save: both fields, as the form holds them */
+const save = (id: string, body: unknown) =>
+  PUT(
+    new NextRequest('https://www.tvseri.es/api/app/me', {
+      body: typeof body === 'string' ? body : JSON.stringify(body),
+      headers: {
+        authorization: `Bearer ${stubToken(id)}`,
+        'content-type': 'application/json',
+        'x-client-platform': 'ios',
+        'x-client-version': '1',
+        'x-vercel-ip-country': 'US',
+      },
+      method: 'PUT',
+    }),
+    undefined,
+  );
+
+/** rae, the settings viewer who writes; their account put back after each test */
+const rae = () => {
+  const state = settingsOf(VIEWERS.rae.id);
+  if (!state) {
+    throw new Error('rae has no settings state');
+  }
+  return state;
+};
+
+const writesToMe = () =>
+  vi
+    .mocked(fetch)
+    .mock.calls.filter(
+      ([url, init]) =>
+        new URL(String(url)).pathname === '/me' && init?.method === 'PUT',
+    );
+
+describe('PUT /api/app/me', () => {
+  it('saves a new name and username as the web does, answers the member, and expires the pages under both usernames', async () => {
+    const state = rae();
+    const before = state.user;
+    try {
+      const res = await save(VIEWERS.rae.id, {
+        name: 'Rae Rivers',
+        username: 'rae-rivers',
+      });
+      expect(res.status).toBe(200);
+      expect(res.headers.get('cache-control')).toBe('private, no-store');
+      const body = await res.json();
+      expect(body).toEqual({
+        email: before.email ?? null,
+        id: VIEWERS.rae.id,
+        name: 'Rae Rivers',
+        region: 'GB',
+        username: 'rae-rivers',
+      });
+      await expectContract('me', 'saved', body);
+      expect(JSON.parse(String(writesToMe()[0]?.[1]?.body))).toEqual({
+        name: 'Rae Rivers',
+        username: 'rae-rivers',
+      });
+      const tags = revalidateTag.mock.calls.map(([tag]) => String(tag));
+      expect(tags.some((tag) => tag.includes('rae-rivers'))).toBe(true);
+      expect(tags.some((tag) => tag.includes(before.username))).toBe(true);
+    } finally {
+      state.user = before;
+    }
+  });
+
+  it('sends only what changed, and nothing when nothing did', async () => {
+    const state = rae();
+    const before = state.user;
+    try {
+      const same = await save(VIEWERS.rae.id, {
+        name: before.name ?? '',
+        username: before.username,
+      });
+      expect(same.status).toBe(200);
+      expect(writesToMe()).toEqual([]);
+      await save(VIEWERS.rae.id, {
+        name: 'Rae Rivers',
+        username: before.username,
+      });
+      expect(JSON.parse(String(writesToMe()[0]?.[1]?.body))).toEqual({
+        name: 'Rae Rivers',
+      });
+    } finally {
+      state.user = before;
+    }
+  });
+
+  it('refuses a username someone else has with UsernameTaken and saves nothing', async () => {
+    const state = rae();
+    const before = state.user;
+    const res = await save(VIEWERS.rae.id, {
+      name: before.name ?? '',
+      username: 'avery',
+    });
+    expect(res.status).toBe(409);
+    const body = await res.json();
+    expect(body).toEqual({ error: 'UsernameTaken' });
+    await expectContract('error', 'username-taken', body);
+    expect(state.user).toBe(before);
+  });
+
+  it.each([
+    ['a new username the slug rule refuses', { name: 'Rae', username: 'Rae!' }],
+    ['a reserved username', { name: 'Rae', username: 'settings' }],
+    ['a name over 128 characters', { name: 'x'.repeat(129), username: 'rae' }],
+    ['a missing field', { name: 'Rae' }],
+    ['a body that is no JSON', '{'],
+  ])('refuses %s with InvalidRequest and saves nothing', async (_, body) => {
+    const res = await save(VIEWERS.rae.id, body);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: 'InvalidRequest' });
+    expect(writesToMe()).toEqual([]);
   });
 });

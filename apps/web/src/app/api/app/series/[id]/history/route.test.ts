@@ -76,6 +76,16 @@ describe('GET /api/app/series/:id/history', () => {
     expect(episode(3, 5).restore).toBeNull();
   });
 
+  it('names where an episode came from by its source id, as History’s filter does', async () => {
+    const body = await (await get('136315')).json();
+    expect(body.seasons[1].episodes[5].source).toEqual({
+      id: 'netflix-sync',
+      label: 'Netflix sync',
+      logo: 'https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg',
+      name: 'Netflix',
+    });
+  });
+
   it('returns an empty watched history for a new viewer', async () => {
     const res = await get('136315', VIEWERS.nina.id);
     expect(res.status).toBe(200);

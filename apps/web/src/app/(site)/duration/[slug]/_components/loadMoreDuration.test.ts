@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const getDurationPage = vi.fn();
-vi.mock('../../../_discover/data/duration', () => ({
+vi.mock('@/lib/discover/data/duration', () => ({
   getDurationPage: (...args: unknown[]) => getDurationPage(...args),
 }));
 
 const { loadMoreDuration } = await import('./loadMoreDuration');
-const { durationCursor } = await import('./durationCursor');
+const { durationCursor } = await import(
+  '@/lib/discover/duration/durationCursor'
+);
 
 beforeEach(() => {
   getDurationPage.mockReset();

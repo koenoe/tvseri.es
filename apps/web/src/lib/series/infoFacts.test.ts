@@ -140,13 +140,70 @@ describe('informationItems', () => {
 
   it('lists the facts in the page’s order as words, leaving out what is empty', () => {
     expect(informationItems(series, { 1: [28, 34] })).toEqual([
-      { label: 'Status', value: 'Returning' },
-      { label: 'Next season', value: 'S06 · Thu Jan 28, 2027' },
-      { label: 'Aired', value: 'Jun 23, 2022 – present' },
-      { label: 'Country of origin', value: 'United States' },
-      { label: 'Spoken languages', value: 'English, Spanish' },
-      { label: 'Episodes', value: '5 seasons · 47 episodes · 28–34 min' },
-      { label: 'Network', value: 'Hulu' },
+      expect.objectContaining({ label: 'Status', value: 'Returning' }),
+      expect.objectContaining({
+        label: 'Next season',
+        value: 'S06 · Thu Jan 28, 2027',
+      }),
+      expect.objectContaining({
+        label: 'Aired',
+        value: 'Jun 23, 2022 – present',
+      }),
+      expect.objectContaining({
+        label: 'Country of origin',
+        value: 'United States',
+      }),
+      expect.objectContaining({
+        label: 'Spoken languages',
+        value: 'English, Spanish',
+      }),
+      expect.objectContaining({
+        label: 'Episodes',
+        value: '5 seasons · 47 episodes · 28–34 min',
+      }),
+      expect.objectContaining({ label: 'Network', value: 'Hulu' }),
     ]);
+  });
+
+  const partsOf = (label: string) =>
+    informationItems(series, {}).find((item) => item.label === label)?.parts;
+
+  it('links the country, each spoken language and the network to their landings, as the page does', () => {
+    expect(partsOf('Country of origin')).toEqual([
+      { href: '/country/us', text: 'United States' },
+    ]);
+    expect(partsOf('Spoken languages')).toEqual([
+      { href: '/language/en', text: 'English' },
+      { href: '/language/es', text: 'Spanish' },
+    ]);
+    expect(partsOf('Network')).toEqual([
+      { href: '/network/hulu', text: 'Hulu' },
+    ]);
+  });
+
+  it('keeps a fact with nothing to link as one plain part, its whole value', () => {
+    expect(partsOf('Status')).toEqual([{ href: null, text: 'Returning' }]);
+  });
+
+  it('leaves a value without a landing as plain words beside the linked ones', () => {
+    const odd = {
+      ...series,
+      languages: [
+        { code: 'xx', englishName: 'No Language', name: '' },
+        { code: 'en', englishName: 'English', name: 'English' },
+      ],
+      network: { id: 999_999, logo: '', name: 'Local TV' },
+      originCountry: { code: 'XX', name: 'Nowhere' },
+    } as unknown as Parameters<typeof informationItems>[0];
+    const parts = (label: string) =>
+      informationItems(odd, {}).find((item) => item.label === label)?.parts;
+    expect(parts('Spoken languages')).toEqual([
+      { href: null, text: 'No Language' },
+      { href: '/language/en', text: 'English' },
+    ]);
+    expect(parts('Country of origin')).toEqual([
+      { href: null, text: 'Nowhere' },
+    ]);
+    expect(parts('Network')).toEqual([{ href: null, text: 'Local TV' }]);
   });
 });

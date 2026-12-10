@@ -14,6 +14,14 @@ import {
 import RowSkeleton from '@/components/ui/row/RowSkeleton';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
+import { DECADE_COPY, decadeEnd } from '@/lib/discover/decade/decadeCopy';
+import { LANDSCAPE_SIZE } from '@/lib/discover/decade/landscape';
+import {
+  decadeOf,
+  decadeRows,
+  getLandscape,
+} from '@/lib/discover/decade/loaders';
+import { layoutTreemap } from '@/lib/discover/decade/treemap';
 import { loadSeriesStates } from '@/lib/marking/server/seriesStates';
 import {
   END_LINE,
@@ -23,9 +31,7 @@ import {
   LandingSections,
   type PlaceholderLook,
 } from '../../../_discover/landing';
-import { LANDSCAPE_SIZE } from '../_data/landscape';
-import { decadeOf, decadeRows, getLandscape } from '../_data/loaders';
-import { layoutTreemap } from '../_data/treemap';
+import { DECADE_CARD_BOX } from './DecadeCard';
 import DecadeLandscape from './DecadeLandscape';
 
 type Props = Readonly<{ params: Promise<{ slug: string }> }>;
@@ -33,7 +39,7 @@ type Props = Readonly<{ params: Promise<{ slug: string }> }>;
 /** The subtitle's eye (the outline drawing of the toggle glyph) */
 const EYE: Glyph = { outline: eyeGlyph.outline };
 
-const LANDSCAPE = 'The decade by attention';
+const LANDSCAPE = DECADE_COPY.landscape;
 
 /**
  * A typical decade's votes, biggest first (the eleven most rated fall off
@@ -56,7 +62,8 @@ function DecadeLandscapeSkeleton({
   const shape = loading ? GHOST_FILL : GHOST_LOOK.failed;
   const cellClass = cn('relative block size-full rounded-12', shape);
   const cardClass = cn(
-    'mt-4 grid h-47 grid-cols-[minmax(0,1fr)_auto] items-center gap-8 rounded-16 px-8 py-6 max-md:hidden lg:h-41',
+    'mt-4 grid h-47 grid-cols-[minmax(0,1fr)_auto] items-center gap-8 max-md:hidden lg:h-41',
+    DECADE_CARD_BOX,
     shape,
   );
   const rankBarClass = cn('mt-2 block h-1 w-full rounded-2', shape);
@@ -221,7 +228,7 @@ export async function DecadeLandscapeSection({ params }: Props) {
 export function DecadeSectionsSkeleton() {
   return (
     <LandingSections placeholder start="loose">
-      <RowSkeleton id="missed" look="landing" title="Missed by most" />
+      <RowSkeleton id="missed" look="landing" title={DECADE_COPY.missed} />
       <LandingEndCard line={END_LINE.decade} title="" titleGhost />
     </LandingSections>
   );
@@ -238,17 +245,17 @@ export async function DecadeSections({ params }: Props) {
     notFound();
   }
   const rows = decadeRows(slug);
-  const endTitle = `That’s the ${decade.label}`;
+  const endTitle = decadeEnd(decade);
   return (
     <LandingSections start="loose">
-      <LandingRowSlot id="missed" title="Missed by most">
+      <LandingRowSlot id="missed" title={DECADE_COPY.missed}>
         <LandingRow
           id="missed"
           index={1}
           loaders={rows}
-          subtitle="Rated as well, seen by a fraction"
+          subtitle={DECADE_COPY.missedSubtitle}
           subtitleGlyph={EYE}
-          title="Missed by most"
+          title={DECADE_COPY.missed}
         />
       </LandingRowSlot>
       <LandingEndCard line={END_LINE.decade} title={endTitle} />

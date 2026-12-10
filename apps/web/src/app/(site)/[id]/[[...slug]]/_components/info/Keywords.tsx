@@ -1,10 +1,9 @@
-import { keywordLanding } from '@tvseri.es/constants';
 import ChipCloud, {
   ChipCloudGhost,
   type CloudChip,
 } from '@/components/ui/button/ChipCloud';
 import { isUnavailable } from '@/lib/cache/unavailable';
-import landingPath from '@/lib/routing/landingPath';
+import { keywordLandingPath } from '@/lib/routing/landingPath';
 
 import { loadKeywords } from '@/lib/series/pageLoaders';
 
@@ -21,14 +20,13 @@ export default async function Keywords({
   if (isUnavailable(keywords) || keywords.length === 0) {
     return null;
   }
-  const chips = keywords.map((keyword): CloudChip => {
-    const landing = keywordLanding(Number(keyword.id));
-    return {
-      href: landing ? landingPath(landing.type, landing.slug) : undefined,
+  const chips = keywords.map(
+    (keyword): CloudChip => ({
+      href: keywordLandingPath(Number(keyword.id)),
       key: String(keyword.id),
       label: keyword.name,
-    };
-  });
+    }),
+  );
   return (
     <ChipCloud
       chips={chips}

@@ -60,7 +60,7 @@ The pre-commit hook runs `biome check --write` through lint-staged.
 
 ## Security
 
-- Never read `.env` files, API keys, certificates, or screenshots/devtools output.
+- Never read `.env` files, API keys or certificates, and never read screenshots or devtools output that show secrets (tokens, cookies, keys, `.env` values). UI checks in the browser (Tools) are fine.
 - Secrets come only through `Resource.X.value` or `process.env`.
 
 ## Code style
@@ -138,6 +138,9 @@ Vitest, test-first (the `tdd` skill): each package's `vitest.config.ts`, run by 
 `apps/web/e2e` holds Playwright specs that run on `next build && next start` with Next's testing API (`EXPOSE_TESTING_API=1`) against a stub API and auth server (`e2e/stub-api`, `e2e/stub-auth`): one `instant()` test per route and entry point, placeholder parity, plus redirects as real no-follow requests. Never run `instant()` on `next dev`. CI runs Chromium on Linux, except the specs listed in `MACOS_TEXT` (`playwright.config.ts`: placeholders held against macOS's text), which run on macOS with WebKit.
 
 Several agents share one machine through `pnpm agents:*` (`tools/agents/README.md`): `agents:serve`/`agents:stop` for servers on their own ports (`--stub` wires the stub API), `agents:e2e [-- e2e/<spec>.ts]` and `agents:heavy` queue builds and Playwright, `agents:checks` runs lint, types, knip, tests and the web build in one slot.
+
+- **Seams (overrides the `tdd` skill's confirm step):** pick the seams under test yourself and list each with a one-line reason; ask only when a seam needs a new public interface or changes product behaviour.
+- **Reviews report every real finding** (overrides caps or "fewer, high-conviction comments" in review skills such as `make-interfaces-feel-better`): rank by severity and confidence; "quick" narrows the scope, not the bar.
 
 ## Tools
 

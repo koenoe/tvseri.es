@@ -1,6 +1,10 @@
 import * as v from 'valibot';
 
-import { AppConnectedBySchema, AppHomeTileSchema } from './home';
+import {
+  AppConnectedBySchema,
+  AppHomeSectionSchema,
+  AppHomeTileSchema,
+} from './home';
 import { AppFactSchema } from './parts';
 import { AppContinueItemSchema, AppThisWeekItemSchema } from './profileParts';
 
@@ -24,8 +28,9 @@ const AppIfYouLikedItemSchema = v.strictObject({
 /**
  * `GET /api/app/home/me`: the signed-in viewer's personal Home overlay:
  * Get started / Continue watching, This week for you, Because you watched,
- * More {genre}, If you liked X, personalised Spotlight lines, and library ids
- * for live Watchlist buttons, Watched poster badges, and discovery filtering.
+ * More {genre}, If you liked X, personalised Spotlight lines, Home's sections
+ * as the viewer's plan draws them, and library ids for live Watchlist buttons
+ * and Watched poster badges.
  */
 export const AppHomeMeSchema = v.strictObject({
   becauseYouWatched: v.nullable(
@@ -51,7 +56,10 @@ export const AppHomeMeSchema = v.strictObject({
       steps: v.array(AppGetStartedStepSchema),
     }),
   ),
-  /** Series ids to filter out of discovery rows & Versus pairs */
+  /**
+   * Series ids in any of the viewer's lists. The current app filters the
+   * shared rows by them; kept until it draws `sections` instead
+   */
   hiddenIds: v.array(v.number()),
   ifYouLiked: v.nullable(
     v.strictObject({
@@ -68,7 +76,7 @@ export const AppHomeMeSchema = v.strictObject({
       title: v.string(),
     }),
   ),
-  /** Series ids currently in progress (for Pick One filtering) */
+  /** Series ids currently in progress (the current app's Pick one filter, until it draws `sections`) */
   inProgressIds: v.array(v.number()),
   moreGenre: v.nullable(
     v.strictObject({
@@ -79,6 +87,15 @@ export const AppHomeMeSchema = v.strictObject({
     }),
   ),
   pickOne: v.nullable(v.array(AppHomeTileSchema)),
+  /**
+   * Home's sections as the viewer's own plan draws them, in the page's
+   * order, to stand in for `/home`'s: their finished and watchlisted series
+   * left out, the rows refilled, and the series their rows above draw
+   * (Continue watching, This week for you) not drawn again, as the web's
+   * signed-in Home plans them. A row left with nothing is left out. The
+   * viewer's own rows are their own fields.
+   */
+  sections: v.array(AppHomeSectionSchema),
   /** Series id (stringified) -> personalised Spotlight hook line */
   spotlightLines: v.record(v.string(), v.string()),
   /** Series ids whose "Seen it before?" prompt is done (watched, in progress, stopped, skipped, or answered; excludes watchlist-only) */

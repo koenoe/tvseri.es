@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { episodeCode } from '@tvseri.es/schemas';
+import { episodeCode, type WatchSource } from '@tvseri.es/schemas';
 import { formatDuration } from '@tvseri.es/utils';
 
 import { airDay } from '@/lib/format/airDate';
@@ -31,15 +31,17 @@ export const runtimeWords = (minutes: number): string =>
 export const airDateOf = (airDate: string | undefined): string =>
   airDate && airDay(airDate) ? airDate.slice(0, 10) : '';
 
+/** How a watch's source reads, with its id (History's Came from and `?from=`) */
+export const recordSourceLookOf = (source: WatchSource) => ({
+  id: source,
+  label: sourceLabel(source),
+  logo: sourceLogo(source),
+  name: sourceName(source),
+});
+
 /** External watch source details for elsewhere marks (null when marked here) */
 export const recordSourceOf = (source: WatchRecord['source'] | undefined) =>
-  isElsewhere(source)
-    ? {
-        label: sourceLabel(source),
-        logo: sourceLogo(source),
-        name: sourceName(source),
-      }
-    : null;
+  isElsewhere(source) ? recordSourceLookOf(source) : null;
 
 /**
  * A watched episode's full record (source, import, service, minutes, date or
@@ -74,6 +76,7 @@ export const toTile = ({ episode, mark, record }: MarkedEpisode) => ({
   mark,
   record: appRecordOf(mark, record),
   runtime: runtimeWords(episode.runtime),
+  runtimeMinutes: Math.max(0, episode.runtime),
   seasonNumber: episode.seasonNumber,
   still: episode.stillImage ?? '',
   title: episode.title,

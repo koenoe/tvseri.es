@@ -16,6 +16,7 @@ import {
   noEstimateReason,
 } from '@/lib/format/returnEstimate';
 import { seriesSeasons, statusLabel } from '@/lib/format/status';
+import { landingPathFor } from '@/lib/routing/landingPath';
 
 import { formatAirDate } from '@/lib/series/episodes/format';
 
@@ -111,12 +112,47 @@ export const INFO_LABELS = {
   type: 'Type',
 } as const;
 
-type InfoItem = Readonly<{ label: string; value: string }>;
+/** Words of a fact, and the landing they link to (null: plain words) */
+type InfoPart = Readonly<{ href: string | null; text: string }>;
+
+/** A fact: its words, and the same words in the parts the page links */
+type InfoItem = Readonly<{
+  label: string;
+  /** The parts' words joined by ", " */
+  parts: ReadonlyArray<InfoPart>;
+  value: string;
+}>;
+
+const PART_SEPARATOR = ', ';
+
+const part = (text: string, href?: string): InfoPart => ({
+  href: href ?? null,
+  text,
+});
+
+/** A fact of plain words, one part; null when it has none */
+const plain = (label: string, value: string): InfoItem | null =>
+  value ? { label, parts: [part(value)], value } : null;
+
+/** A fact of linked words, each its own part; null when it has none */
+const linked = (
+  label: string,
+  parts: ReadonlyArray<InfoPart>,
+): InfoItem | null =>
+  parts.length > 0
+    ? {
+        label,
+        parts,
+        value: parts.map(({ text }) => text).join(PART_SEPARATOR),
+      }
+    : null;
 
 /**
  * The Information block as words, in the page's order (column by column):
- * what the native app lists. The page draws the same facts with its links
- * and the network's logo; the outside links stay on the page.
+ * what the native app lists. The country, each spoken language and the
+ * network link to their landings as the page's `Information` does (the
+ * same `landingPathFor`), a value without one plain words. The page draws
+ * the network's logo; the outside links stay on the page.
  */
 export function informationItems(
   series: Pick<
@@ -138,43 +174,44 @@ export function informationItems(
   runtimes: SeriesRuntimes,
 ): InfoItem[] {
   const range = runtimeRange(runtimes);
+  const { network, originCountry } = series;
   const items: ReadonlyArray<InfoItem | null> = [
-    series.originalTitle
-      ? { label: INFO_LABELS.originalTitle, value: series.originalTitle }
-      : null,
-    {
-      label: INFO_LABELS.status,
-      value: statusLabel({
+    plain(INFO_LABELS.originalTitle, series.originalTitle ?? ''),
+    plain(
+      INFO_LABELS.status,
+      statusLabel({
         renewedSeason: seriesSeasons(series).renewedSeason,
         status: series.status,
       }),
-    },
+    ),
     series.nextSeason
-      ? {
-          label: INFO_LABELS.nextSeason,
-          value: nextSeasonFact(series.nextSeason).value,
-        }
+      ? plain(INFO_LABELS.nextSeason, nextSeasonFact(series.nextSeason).value)
       : null,
-    series.type ? { label: INFO_LABELS.type, value: series.type } : null,
-    { label: INFO_LABELS.aired, value: airedRange(series) },
-    series.originCountry
-      ? { label: INFO_LABELS.country, value: series.originCountry.name }
+    plain(INFO_LABELS.type, series.type ?? ''),
+    plain(INFO_LABELS.aired, airedRange(series)),
+    originCountry
+      ? linked(INFO_LABELS.country, [
+          part(
+            originCountry.name,
+            landingPathFor('country', originCountry.code),
+          ),
+        ])
       : null,
-    {
-      label: INFO_LABELS.languages,
-      value: series.languages
-        .map((language) => language.englishName)
-        .join(', '),
-    },
-    {
-      label: INFO_LABELS.episodes,
-      value: [episodesFact(series), range].filter(Boolean).join(' · '),
-    },
-    series.network
-      ? { label: INFO_LABELS.network, value: series.network.name }
+    linked(
+      INFO_LABELS.languages,
+      series.languages.map((language) =>
+        part(language.englishName, landingPathFor('language', language.code)),
+      ),
+    ),
+    plain(
+      INFO_LABELS.episodes,
+      [episodesFact(series), range].filter(Boolean).join(' · '),
+    ),
+    network
+      ? linked(INFO_LABELS.network, [
+          part(network.name, landingPathFor('network', network.id)),
+        ])
       : null,
   ];
-  return items.filter(
-    (item): item is InfoItem => item !== null && item.value !== '',
-  );
+  return items.filter((item): item is InfoItem => item !== null);
 }

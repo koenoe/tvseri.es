@@ -1,7 +1,7 @@
 import type { PersonCareer, PersonCareerRow } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { besideBar, buildCareer, pickRows } from './career';
+import { besideBar, buildCareer, fillPieces, pickRows } from './career';
 
 const row = (
   id: number,
@@ -240,5 +240,27 @@ describe('runs', () => {
     expect(names).toContain('Posthumous');
     const last = view?.rows.find((r) => r.name === 'Last');
     expect(last?.runs.at(-1)?.end).toBeCloseTo(view?.marker.at ?? 0);
+  });
+});
+
+describe('fillPieces', () => {
+  const runs = [
+    { end: 20, start: 10 },
+    { end: 60, start: 50 },
+  ];
+
+  it('fills the watched share run by run, in order', () => {
+    expect(fillPieces(runs, 0.75)).toEqual([
+      { end: 20, lit: true, start: 10 },
+      { end: 55, lit: true, start: 50 },
+      { end: 60, lit: false, start: 55 },
+    ]);
+  });
+
+  it('leaves every run unlit with nothing watched, lit when all is', () => {
+    expect(fillPieces(runs, 0).every((piece) => !piece.lit)).toBe(true);
+    expect(fillPieces(runs, 1)).toEqual(
+      runs.map((run) => ({ ...run, lit: true })),
+    );
   });
 });

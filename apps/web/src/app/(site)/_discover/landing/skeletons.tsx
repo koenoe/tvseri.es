@@ -13,6 +13,7 @@ import {
 import { TitleArtFoot } from '@/components/ui/title/TitleArt';
 import { titleArt } from '@/components/ui/title/titleArtSpec';
 import cn from '@/lib/cn';
+import { START_TITLE } from '@/lib/discover/landingCopy';
 
 import {
   CHIPS_LINE,
@@ -381,7 +382,7 @@ export function WhereToStartSkeleton({
   title?: string;
 }>) {
   const card = cn('block h-39 md:h-48', CARD_RADIUS, GHOST_LOOK[look]);
-  const failedTitle = look === 'failed' ? 'Where to start' : undefined;
+  const failedTitle = look === 'failed' ? START_TITLE : undefined;
   const sectionTitle = title ?? failedTitle;
   return (
     <SectionPlaceholder look={look} name="start" title={sectionTitle}>

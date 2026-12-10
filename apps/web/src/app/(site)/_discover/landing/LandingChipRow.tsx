@@ -2,11 +2,10 @@ import 'server-only';
 
 import RowError from '@/components/ui/row/RowError';
 import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
+import type { ChipTab } from '@/lib/discover/data/rowSources';
 import { keywordLabel } from '@/lib/discover/format';
-
-import type { ChipTab } from '../data/rowSources';
+import type { RowLoader } from '@/lib/discover/landing/planRow';
 import LandingRow from './LandingRow';
-import type { RowLoader } from './planRow';
 
 type Props = Readonly<{
   id: string;

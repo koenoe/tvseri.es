@@ -8,6 +8,7 @@ import {
   AppProfileRelationKindSchema,
   AppThisWeekItemSchema,
 } from './profileParts';
+import { AppSettingsServiceSchema } from './settings';
 
 export const AppProfileFollowResultSchema = v.strictObject({
   followerCount: v.number(),
@@ -19,6 +20,11 @@ export const AppProfileWatchProvidersInputSchema = v.strictObject({
 });
 
 export const AppProfileWatchProvidersResultSchema = v.strictObject({
+  /**
+   * The list the API kept, in order: it keeps a service that syncs even
+   * when the list left it out, so Settings settles on this
+   */
+  services: v.array(AppSettingsServiceSchema),
   watchesOn: v.array(
     v.strictObject({
       logo: v.string(),

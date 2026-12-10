@@ -2,7 +2,7 @@ import type { User } from '@tvseri.es/schemas';
 import { formatGrouped, plural } from '@tvseri.es/utils';
 
 import { memberSince } from '@/lib/profile/memberSince';
-import type { SettingsCounts } from '../../_data/counts';
+import type { SettingsCounts } from '@/lib/profile/settingsCounts';
 import type { PreviewData } from './ProfilePreview';
 
 const joinParts = (parts: ReadonlyArray<string | null>) => {

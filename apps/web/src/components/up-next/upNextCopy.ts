@@ -1,4 +1,8 @@
-import { serviceOfSource, type UpNextItem } from '@tvseri.es/schemas';
+import {
+  type AppIcon,
+  serviceOfSource,
+  type UpNextItem,
+} from '@tvseri.es/schemas';
 import { DAY_MS, formatRuntime, hasAiredAt, todayUtc } from '@tvseri.es/utils';
 
 import { APP_NAMES } from '@/components/brand/appNames';
@@ -31,6 +35,32 @@ export type UpNextFact = Readonly<{
   /** The one highlighted fact of the line */
   highlight?: boolean;
 }>;
+
+/**
+ * How each fact is drawn, for both apps: its icon by name and whether only
+ * a wide line has room for it (a phone's "58m · Next Sun Nov 15")
+ */
+export const FACT_LOOK: Readonly<
+  Record<UpNextFact['kind'], Readonly<{ icon: AppIcon; wideOnly: boolean }>>
+> = {
+  aired: { icon: 'calendar', wideOnly: false },
+  finale: { icon: 'flag', wideOnly: true },
+  latest: { icon: 'onAir', wideOnly: true },
+  left: { icon: 'season', wideOnly: false },
+  next: { icon: 'calendar', wideOnly: false },
+  people: { icon: 'users', wideOnly: false },
+  runtime: { icon: 'clock', wideOnly: false },
+  seasons: { icon: 'season', wideOnly: false },
+  status: { icon: 'flag', wideOnly: false },
+  total: { icon: 'clock', wideOnly: false },
+  trending: { icon: 'onAir', wideOnly: false },
+};
+
+/** A fact of your own next episode's line (`ownerFacts`) */
+type OwnerFact = UpNextFact &
+  Readonly<{
+    kind: 'aired' | 'finale' | 'latest' | 'left' | 'next' | 'runtime';
+  }>;
 
 function toPercent(part: number, total: number): number {
   if (total <= 0) {
@@ -144,7 +174,7 @@ export const allOutTodayLabel = (
  * to air (as the progress bar's tick: another season's date, or one that
  * has aired, is no next of this one), else "Next season TBA"
  */
-function nextFact(item: UpNextItem, now: number): UpNextFact | null {
+function nextFact(item: UpNextItem, now: number): OwnerFact | null {
   const upcoming = item.nextToAir;
   if (upcoming) {
     return upcoming.season === item.season && !hasAiredAt(upcoming.airDate, now)
@@ -157,7 +187,7 @@ function nextFact(item: UpNextItem, now: number): UpNextFact | null {
   return item.nextSeasonTba ? { kind: 'next', text: 'Next season TBA' } : null;
 }
 
-function leftFact(item: UpNextItem): UpNextFact {
+function leftFact(item: UpNextItem): OwnerFact {
   const time = formatRuntime(item.timeLeftMinutes);
   return {
     kind: 'left',
@@ -170,10 +200,10 @@ function leftFact(item: UpNextItem): UpNextFact {
  * episode, Next date; a full season out is Aired month, runtime, "4 left ·
  * 3h 50m"; a finale is runtime, Season finale, Next season TBA.
  */
-export function ownerFacts(item: UpNextItem, now: number): UpNextFact[] {
+export function ownerFacts(item: UpNextItem, now: number): OwnerFact[] {
   const quiet = !item.isLatest && !item.seasonFinale;
   const runtime = formatRuntime(item.runtime);
-  const facts: Array<UpNextFact | null> = [
+  const facts: Array<OwnerFact | null> = [
     quiet && item.airDate
       ? { kind: 'aired', text: `Aired ${formatMonthYear(item.airDate)}` }
       : null,
@@ -187,5 +217,5 @@ export function ownerFacts(item: UpNextItem, now: number): UpNextFact[] {
     nextFact(item, now),
     quiet && item.toWatch > 1 ? leftFact(item) : null,
   ];
-  return facts.filter((fact): fact is UpNextFact => fact !== null);
+  return facts.filter((fact): fact is OwnerFact => fact !== null);
 }

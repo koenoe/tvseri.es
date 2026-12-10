@@ -1,10 +1,18 @@
-import type { AppMe, AppMeDeleted, User } from '@tvseri.es/schemas';
+import {
+  type AppMe,
+  type AppMeDeleted,
+  ProfileInputSchema,
+  type User,
+} from '@tvseri.es/schemas';
+import * as v from 'valibot';
 
 import { fetchMe } from '@/auth/me';
 import { deleteAccountFor } from '@/lib/account/deleteAccount';
+import { updateProfileFor } from '@/lib/account/profile';
 import { isNoProfile } from '@/lib/actions/noProfile';
 import { ApiError } from '@/lib/api/client';
 import { resolveRegionFromHeaders } from '@/lib/geo';
+import { revalidateUserInHandler } from '@/lib/stats/revalidateUser';
 
 import { appError, appRoute } from '../_lib/appRoute';
 
@@ -68,3 +76,45 @@ export const DELETE = appRoute(
     }
   },
 );
+
+/**
+ * Settings' Profile save, the web's rule and path (`updateProfileFor`): only
+ * the fields that differ go to the API, the slug rule applies to a username
+ * that is changing, and a rename expires the pages under both usernames.
+ * Answers the member as saved, so the app replaces what it holds in one go.
+ */
+export const PUT = appRoute(async (viewer, req): Promise<AppMe | Response> => {
+  const body: unknown = await req.json().catch(() => null);
+  const input = v.safeParse(ProfileInputSchema, body);
+  if (!input.success) {
+    return appError('InvalidRequest', 400);
+  }
+  const result = await updateProfileFor(
+    viewer,
+    input.output,
+    revalidateUserInHandler,
+  );
+  if (isNoProfile(result)) {
+    throw new ApiError(404, 'UserNotFound');
+  }
+  if (!result.ok) {
+    switch (result.error) {
+      case 'taken':
+        return appError('UsernameTaken', 409);
+      case 'invalid':
+        return appError('InvalidRequest', 400);
+      case 'unauthenticated':
+        return appError('Unauthorized', 401);
+      default:
+        return appError('Failed', 502);
+    }
+  }
+  // The profile read before the save (`updateProfileFor` holds it), with
+  // what the save changed
+  const user = await viewer.user();
+  if (!user) {
+    throw new ApiError(404, 'UserNotFound');
+  }
+  const { name, username } = result.data;
+  return toAppMe({ ...user, name, username }, req.headers);
+});

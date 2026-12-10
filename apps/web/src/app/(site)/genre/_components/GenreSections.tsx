@@ -3,7 +3,18 @@ import GuardedSection from '@/components/ui/row/GuardedSection';
 import RowSkeleton from '@/components/ui/row/RowSkeleton';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { bestTitle } from '@/lib/discover/genre/bestTitle';
-
+import {
+  GENRE_COPY,
+  genreLower,
+  genreTitles,
+} from '@/lib/discover/genre/genreCopy';
+import {
+  GENRE_ROW,
+  genreKindTabs,
+  genreRows,
+  getBestInGenre,
+} from '@/lib/discover/genre/rows';
+import { START_TITLE } from '@/lib/discover/landingCopy';
 import {
   END_LINE,
   LandingChipRow,
@@ -17,12 +28,6 @@ import {
   WhereToStartSkeleton,
 } from '../../_discover/landing';
 import { SwitchGhost } from '../../_discover/landing/skeletons';
-import {
-  GENRE_ROW,
-  genreKindTabs,
-  genreRows,
-  getBestInGenre,
-} from '../_data/rows';
 import { genreForSlug } from './genreSlug';
 
 /**
@@ -54,16 +59,11 @@ export default async function GenreSections({
 }: Readonly<{ params: Promise<{ slug: string }> }>) {
   const { slug } = await params;
   const genre = genreForSlug(slug);
-  const lower = genre.name.toLowerCase();
+  const lower = genreLower(genre.name);
   const rows = genreRows(slug);
-  const titles = {
-    best: bestTitle(lower, 50),
-    fresh: `New in ${lower}`,
-    kind: `${genre.name} by kind`,
-    trending: `Trending in ${genre.name}`,
-  };
-  const kindSwitchLabel = `Kind of ${lower}`;
-  const endTitle = `That’s the best of ${lower}`;
+  const titles = { ...genreTitles(genre.name), best: bestTitle(lower, 50) };
+  const kindSwitchLabel = titles.kindSwitch;
+  const endTitle = titles.end;
   return (
     <LandingSections>
       <LandingRowSlot id="trending" title={titles.trending}>
@@ -71,7 +71,7 @@ export default async function GenreSections({
           id="trending"
           index={GENRE_ROW.trending}
           loaders={rows}
-          subtitle="This week on TMDB"
+          subtitle={GENRE_COPY.trendingSubtitle}
           subtitleGlyph={trendingGlyph}
           title={titles.trending}
         />
@@ -79,7 +79,7 @@ export default async function GenreSections({
       <GuardedSection
         fallback={<WhereToStartSkeleton />}
         id="start"
-        title="Where to start"
+        title={START_TITLE}
       >
         <LandingStart
           by="genre"
@@ -104,7 +104,7 @@ export default async function GenreSections({
           id="fresh"
           index={GENRE_ROW.fresh}
           loaders={rows}
-          subtitle="First aired in the last 12 months"
+          subtitle={GENRE_COPY.freshSubtitle}
           subtitleGlyph={calendarGlyph}
           title={titles.fresh}
         />
@@ -135,7 +135,7 @@ async function GenreBest({
     <RankedList
       id="best"
       items={items}
-      subtitle="Highest rated on TMDB, 1,000+ votes"
+      subtitle={GENRE_COPY.bestSubtitle}
       title={listTitle}
     />
   );

@@ -8,9 +8,10 @@ import MetaRow from '@/components/ui/meta/MetaRow';
 import { RowErrorCard } from '@/components/ui/row/RowError';
 import { GHOST_LOOK } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
+import { INDEX_GROUND } from '@/lib/discover/indexCopy';
+import type { LandingChip } from '@/lib/discover/landing/types';
 
 import {
-  type LandingChip,
   LandingCrumb,
   LandingEndCard,
   LandingHero,
@@ -19,8 +20,6 @@ import {
   LandingTitle,
   type PlaceholderLook,
 } from '../landing';
-
-const GROUND = '#121718';
 
 type Props = Readonly<{
   /** the list, or its place while it loads (`LandingIndexChips` in a Suspense) */
@@ -45,7 +44,7 @@ export default function LandingIndex({
   title,
 }: Props) {
   return (
-    <LandingPage ground={GROUND}>
+    <LandingPage ground={INDEX_GROUND}>
       <LandingHero labelledBy={TITLE_ID}>
         <LandingCrumb />
         <LandingTitle id={TITLE_ID} name={title}>

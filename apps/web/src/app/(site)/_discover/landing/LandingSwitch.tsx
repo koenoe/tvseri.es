@@ -12,7 +12,7 @@ import { useShallow } from 'zustand/shallow';
 
 import { Segmented, SegmentedItem } from '@/components/ui/button/Segmented';
 
-import type { PressedTabs } from './neverRepeat';
+import type { PressedTabs } from '@/lib/discover/landing/neverRepeat';
 
 type SwitchStore = StoreApi<Readonly<{ pressed: PressedTabs }>>;
 

@@ -53,6 +53,8 @@ const AppSeriesCirclePersonSchema = v.strictObject({
   id: v.string(),
   level: v.nullable(v.picklist(TASTE_LEVELS)),
   sharedCount: v.number(),
+  /** "34 shared series", the count beside the level */
+  sharedLine: v.string(),
   state: v.picklist(SERIES_CIRCLE_STATE_ORDER),
   stopped: v.nullable(
     v.strictObject({ after: v.boolean(), season: v.number() }),

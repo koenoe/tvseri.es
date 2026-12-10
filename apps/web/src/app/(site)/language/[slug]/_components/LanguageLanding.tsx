@@ -1,8 +1,8 @@
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { languageLook } from '@/lib/discover/language/look';
 import { languageName } from '@/lib/discover/languageName';
 import { LandingPage, LandingShell } from '../../../_discover/landing';
-import { languageLook } from '../_data/look';
 import {
   LanguageHeading,
   LanguageHeadingSkeleton,

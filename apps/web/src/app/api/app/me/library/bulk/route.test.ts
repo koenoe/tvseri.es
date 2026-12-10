@@ -64,6 +64,84 @@ describe('POST /api/app/me/library/bulk', () => {
     expect(unstopped.counts.stopped).toBe(stopped.counts.stopped - 1);
   });
 
+  it('re-adds with each series’ original date, as the web’s bulk Undo does', async () => {
+    const { SHOWS } = await import(
+      '../../../../../../../e2e/stub-api/fixtures/user-profile/shows.ts'
+    );
+    const addedAt = Date.UTC(2025, 2, 14);
+    const res = await POST(
+      appRequest('/me/library/bulk', {
+        body: JSON.stringify({
+          action: 'watchlist-add',
+          addedAt: { [SHOWS.pitt.id]: addedAt },
+          seriesIds: [SHOWS.pitt.id],
+        }),
+        method: 'POST',
+      }),
+      undefined,
+    );
+    expect(res.status).toBe(200);
+    expect((await res.json()).failed).toEqual([]);
+    const adds = vi
+      .mocked(fetch)
+      .mock.calls.filter(
+        ([url, init]) =>
+          String(url).endsWith('/list/watchlist') && init?.method === 'POST',
+      );
+    expect(adds).toHaveLength(1);
+    expect(JSON.parse(String(adds[0]?.[1]?.body))).toMatchObject({
+      createdAt: addedAt,
+      id: SHOWS.pitt.id,
+    });
+  });
+
+  it('says which series failed, so the app offers Try again for those', async () => {
+    const { SHOWS } = await import(
+      '../../../../../../../e2e/stub-api/fixtures/user-profile/shows.ts'
+    );
+    const unknown = 999_999_991;
+    const res = await POST(
+      appRequest('/me/library/bulk', {
+        body: JSON.stringify({
+          action: 'watchlist-add',
+          seriesIds: [SHOWS.pitt.id, unknown],
+        }),
+        method: 'POST',
+      }),
+      undefined,
+    );
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.updatedCount).toBe(1);
+    expect(body.failed).toEqual([unknown]);
+  });
+
+  it.each([
+    ['a date for a series it isn’t sent', { 7: 1 }],
+    ['a negative date', { SELF: -1 }],
+    ['a fractional date', { SELF: 1.5 }],
+    ['a key that isn’t an id', { abc: 1 }],
+  ])('400s %s', async (_case, dates) => {
+    const addedAt = Object.fromEntries(
+      Object.entries(dates).map(([key, value]) => [
+        key === 'SELF' ? '1' : key,
+        value,
+      ]),
+    );
+    const res = await POST(
+      appRequest('/me/library/bulk', {
+        body: JSON.stringify({
+          action: 'watchlist-add',
+          addedAt,
+          seriesIds: [1],
+        }),
+        method: 'POST',
+      }),
+      undefined,
+    );
+    expect(res.status).toBe(400);
+  });
+
   it.each([
     [
       'more than the web’s 50 at once',

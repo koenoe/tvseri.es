@@ -3,7 +3,7 @@
 import type { PersonWatchedItem } from '@tvseri.es/schemas';
 import { create } from 'zustand';
 
-import { type CreditWatched, creditWatched } from '../../_lib/watched';
+import { type CreditWatched, creditWatched } from '@/lib/person/creditWatched';
 
 /**
  * The viewer's watched credits for the person on screen. The private hole
@@ -31,20 +31,11 @@ export const useWatchedStore = create<State>()((set) => ({
 export function useCreditWatched(
   personId: number,
   seriesId: number,
-): (CreditWatched & Readonly<{ fraction: number }>) | undefined {
+): CreditWatched | undefined {
   const item = useWatchedStore((state) =>
     state.personId === personId ? state.items.get(seriesId) : undefined,
   );
-  if (!item) {
-    return undefined;
-  }
-  const label = creditWatched(item);
-  const fraction = label.complete
-    ? 1
-    : item.episodeCount > 0
-      ? Math.min(1, item.episodesWatched / item.episodeCount)
-      : 0;
-  return { ...label, fraction };
+  return item ? creditWatched(item) : undefined;
 }
 
 /** Whether the viewer's marks for this person have arrived (signed in). */

@@ -6,7 +6,7 @@ import { arrowRightGlyph } from '@/components/ui/icon/glyphs';
 import NetworkWordmark from '@/components/ui/network/NetworkWordmark';
 import TitleArt, { TitleArtFoot } from '@/components/ui/title/TitleArt';
 import { openLabel } from '@/lib/home/homeCopy';
-import { channelScreen } from '@/lib/home/whatsOn';
+import { allOnLabel, channelScreen } from '@/lib/home/whatsOn';
 import showPath from '@/lib/routing/showPath';
 import {
   ACTION_PAIR,
@@ -91,7 +91,7 @@ export default function ChannelCaption({
               icon={arrowRightGlyph}
               size="sm"
             >
-              {`All on ${network.name}`}
+              {allOnLabel(network.name)}
             </ButtonLink>
           ) : null}
         </span>

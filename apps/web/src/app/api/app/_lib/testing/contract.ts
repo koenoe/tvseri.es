@@ -1,13 +1,22 @@
 import path from 'node:path';
 
 import {
+  AppConfigAnswerSchema,
   AppCreditsSchema,
+  AppDiscoverSchema,
   AppEpisodeSchema,
   AppErrorSchema,
   AppHomeMeSchema,
   AppHomeSchema,
+  AppLandingIndexSchema,
+  AppLandingMoreSchema,
+  AppLandingSchema,
   AppMeDeletedSchema,
   AppMeSchema,
+  AppPersonAwardsSchema,
+  AppPersonMeSchema,
+  AppPersonPageSchema,
+  AppPersonSelfCreditsSchema,
   AppProfileBulkResultSchema,
   AppProfileCalendarSchema,
   AppProfileCircleSchema,
@@ -27,6 +36,9 @@ import {
   AppSeriesMarkResultSchema,
   AppSeriesMeSchema,
   AppSeriesSchema,
+  AppSettingsCountsSchema,
+  AppSettingsServicesSchema,
+  AppUsernameCheckSchema,
 } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 import { expect } from 'vitest';
@@ -37,13 +49,22 @@ import { expect } from 'vitest';
  * (`error` holds the failed answers every endpoint shares).
  */
 export const APP_CONTRACT = {
+  config: AppConfigAnswerSchema,
   credits: AppCreditsSchema,
+  discover: AppDiscoverSchema,
+  'discover-index': AppLandingIndexSchema,
+  'discover-landing': AppLandingSchema,
+  'discover-landing-more': AppLandingMoreSchema,
   episode: AppEpisodeSchema,
   error: AppErrorSchema,
   home: AppHomeSchema,
   'home-me': AppHomeMeSchema,
   me: AppMeSchema,
   'me-delete': AppMeDeletedSchema,
+  person: AppPersonPageSchema,
+  'person-awards': AppPersonAwardsSchema,
+  'person-me': AppPersonMeSchema,
+  'person-self-credits': AppPersonSelfCreditsSchema,
   'profile-bulk': AppProfileBulkResultSchema,
   'profile-calendar': AppProfileCalendarSchema,
   'profile-circle': AppProfileCircleSchema,
@@ -63,6 +84,9 @@ export const APP_CONTRACT = {
   'series-history': AppSeriesHistorySchema,
   'series-marks': AppSeriesMarkResultSchema,
   'series-me': AppSeriesMeSchema,
+  'settings-counts': AppSettingsCountsSchema,
+  'settings-services': AppSettingsServicesSchema,
+  'username-check': AppUsernameCheckSchema,
 } as const;
 
 type AppEndpoint = keyof typeof APP_CONTRACT;

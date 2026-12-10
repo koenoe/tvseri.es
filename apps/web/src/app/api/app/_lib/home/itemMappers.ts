@@ -4,7 +4,11 @@ import type { AppHomeMe, ComingUpItem, UpNextItem } from '@tvseri.es/schemas';
 
 import { ticketText } from '@/components/ticket/ticketText';
 import type { UpNextArt } from '@/components/up-next/UpNextItemCard';
-import { airedPercent } from '@/components/up-next/upNextCopy';
+import {
+  airedPercent,
+  FACT_LOOK,
+  ownerFacts,
+} from '@/components/up-next/upNextCopy';
 import { ticketDate } from '@/lib/home/premiereFormat';
 import { bingeRowFact } from '@/lib/profile/upNextWait';
 
@@ -15,8 +19,22 @@ export type ContinueItemAnswer = NonNullable<
 >['items'][number];
 export type ThisWeekItemAnswer = AppHomeMe['thisWeek'][number];
 
+/** The card's facts line as the web's card words it, each with how it's drawn */
+export const upNextFactsOf = (
+  item: UpNextItem,
+  now: number,
+): ContinueItemAnswer['facts'] =>
+  ownerFacts(item, now).map((fact) => ({
+    highlight: fact.highlight ?? false,
+    icon: FACT_LOOK[fact.kind].icon,
+    kind: fact.kind,
+    text: fact.text,
+    wideOnly: FACT_LOOK[fact.kind].wideOnly,
+  }));
+
 export function continueItemOf(
   item: UpNextItem,
+  now: number,
   art: UpNextArt | null,
   backdropColor = '',
 ): ContinueItemAnswer {
@@ -32,6 +50,7 @@ export function continueItemOf(
     dripFact: bingeRowFact(item),
     episode: item.episode,
     episodeTitle: item.episodeTitle ?? '',
+    facts: upNextFactsOf(item, now),
     hasMoreAiredSeasons:
       (item.allOutSeasons ?? []).some((s) => s > item.season) ||
       (item.nextToAir !== null && item.nextToAir.season > item.season),

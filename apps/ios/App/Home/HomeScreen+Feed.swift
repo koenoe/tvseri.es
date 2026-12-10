@@ -85,6 +85,8 @@ extension HomeScreen {
         return me?.getStarted != nil || me?.continueWatching != nil || standaloneSyncNote(me)
             || !(me?.thisWeek.isEmpty ?? true)
             || me?.continueWatchingFailed == true || me?.thisWeekFailed == true
+            // The whole read failed: its rows' failed cards (`page`).
+            || (me == nil && model.homeViewer.personalFailed)
     }
 
     /// Nothing in progress but a sync note: the note alone in the slot, open
@@ -166,18 +168,14 @@ extension HomeScreen {
         // Slot directly below Spotlight (signed in only; signed out starts
         // directly with Top picks, matching web `Personal.tsx`).
         if signedIn {
-            let continueFailed = me?.continueWatchingFailed == true && !personalLoading
-            let weekFailed = me?.thisWeekFailed == true && !personalLoading
+            // The whole `/home/me` read failed: each of its rows fails in its
+            // own slot, as the web's do when the profile read fails (every
+            // personal row's read waits on it: "Continue watching didn’t load.").
+            let wholeFailed = model.homeViewer.personalFailed && me == nil && !personalLoading
+            let continueFailed = (me?.continueWatchingFailed == true && !personalLoading) || wholeFailed
+            let weekFailed = (me?.thisWeekFailed == true && !personalLoading) || wholeFailed
             let hasTopHeroCard = me?.getStarted != nil || me?.continueWatching != nil || continueFailed
                 || standaloneSyncNote(me)
-            if model.homeViewer.personalFailed && me == nil && !personalLoading {
-                // 120 holds the slot; a stacked card (164 with its room) grows it.
-                SectionFailedSlot(title: "Personal rows", height: 120) {
-                    await model.homeViewer.load(model: model)
-                }
-                .padding(.top, personalTop)
-                .zIndex(1)
-            }
             if continueFailed {
                 // The web's failed row in Continue watching's own space:
                 // the ghost of the rows the device last saw, the card over it.

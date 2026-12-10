@@ -1,0 +1,305 @@
+{
+  "end": {
+    "line": "Try another network next.",
+    "title": "That’s HBO"
+  },
+  "ground": "#0e0e10",
+  "hero": {
+    "chips": [],
+    "chipsHeading": "",
+    "crumb": "Networks",
+    "crumbTarget": {
+      "kind": "network",
+      "slug": null
+    },
+    "facts": [],
+    "line": "Prestige drama since The Sopranos.",
+    "logo": {
+      "ratio": 4,
+      "silhouette": true,
+      "src": "https://stub.test/img/logo/HBO.svg"
+    },
+    "meta": [
+      {
+        "icon": "globe",
+        "text": "United States"
+      },
+      {
+        "icon": "season",
+        "text": "381 series"
+      },
+      {
+        "icon": "calendar",
+        "text": "Since 1972"
+      }
+    ],
+    "spotlight": {
+      "backdrop": "https://stub.test/img/backdrop/The%20Last%20of%20Us.svg",
+      "id": 100107,
+      "kicker": "Returning Apr 12, 2027",
+      "logo": "https://stub.test/img/logo/The%20Last%20of%20Us.svg",
+      "logoRatio": null,
+      "meta": [
+        {
+          "icon": "calendar",
+          "text": "2023"
+        },
+        {
+          "icon": "season",
+          "text": "2 seasons"
+        },
+        {
+          "icon": "tag",
+          "text": "Drama"
+        }
+      ],
+      "reason": "The Last of Us: a stub description of the show.",
+      "title": "The Last of Us"
+    },
+    "title": "HBO"
+  },
+  "kind": "network",
+  "sections": [
+    {
+      "failed": false,
+      "icon": null,
+      "id": "network-best",
+      "kind": "switch",
+      "picks": [],
+      "ranked": [],
+      "shows": [],
+      "subtitle": "",
+      "switchLabel": "By decade",
+      "tabs": [
+        {
+          "key": "before-2010",
+          "name": "Before 2010",
+          "shows": [
+            {
+              "id": 100002,
+              "poster": "https://stub.test/img/poster/The%20Sopranos.svg",
+              "title": "The Sopranos",
+              "year": ""
+            },
+            {
+              "id": 100003,
+              "poster": "https://stub.test/img/poster/The%20Wire.svg",
+              "title": "The Wire",
+              "year": ""
+            },
+            {
+              "id": 100034,
+              "poster": "https://stub.test/img/poster/Six%20Feet%20Under.svg",
+              "title": "Six Feet Under",
+              "year": ""
+            },
+            {
+              "id": 100032,
+              "poster": "https://stub.test/img/poster/Deadwood.svg",
+              "title": "Deadwood",
+              "year": ""
+            },
+            {
+              "id": 100109,
+              "poster": "https://stub.test/img/poster/True%20Blood.svg",
+              "title": "True Blood",
+              "year": ""
+            }
+          ]
+        },
+        {
+          "key": "2010s",
+          "name": "2010s",
+          "shows": [
+            {
+              "id": 100031,
+              "poster": "https://stub.test/img/poster/Chernobyl.svg",
+              "title": "Chernobyl",
+              "year": ""
+            },
+            {
+              "id": 100033,
+              "poster": "https://stub.test/img/poster/Game%20of%20Thrones.svg",
+              "title": "Game of Thrones",
+              "year": ""
+            },
+            {
+              "id": 100035,
+              "poster": "https://stub.test/img/poster/Succession.svg",
+              "title": "Succession",
+              "year": ""
+            },
+            {
+              "id": 100058,
+              "poster": "https://stub.test/img/poster/True%20Detective.svg",
+              "title": "True Detective",
+              "year": ""
+            },
+            {
+              "id": 100014,
+              "poster": "https://stub.test/img/poster/Barry.svg",
+              "title": "Barry",
+              "year": ""
+            },
+            {
+              "id": 100108,
+              "poster": "https://stub.test/img/poster/The%20Deuce.svg",
+              "title": "The Deuce",
+              "year": ""
+            },
+            {
+              "id": 100111,
+              "poster": "https://stub.test/img/poster/Treme.svg",
+              "title": "Treme",
+              "year": ""
+            },
+            {
+              "id": 100110,
+              "poster": "https://stub.test/img/poster/Enlightened.svg",
+              "title": "Enlightened",
+              "year": ""
+            }
+          ]
+        },
+        {
+          "key": "2020s",
+          "name": "2020s",
+          "shows": [
+            {
+              "id": 100112,
+              "poster": "https://stub.test/img/poster/The%20Pitt.svg",
+              "title": "The Pitt",
+              "year": ""
+            },
+            {
+              "id": 100019,
+              "poster": "https://stub.test/img/poster/The%20Penguin.svg",
+              "title": "The Penguin",
+              "year": ""
+            },
+            {
+              "id": 100030,
+              "poster": "https://stub.test/img/poster/Mare%20of%20Easttown.svg",
+              "title": "Mare of Easttown",
+              "year": ""
+            },
+            {
+              "id": 100011,
+              "poster": "https://stub.test/img/poster/Task.svg",
+              "title": "Task",
+              "year": ""
+            },
+            {
+              "id": 100036,
+              "poster": "https://stub.test/img/poster/The%20White%20Lotus.svg",
+              "title": "The White Lotus",
+              "year": ""
+            }
+          ]
+        }
+      ],
+      "title": "The best of HBO"
+    },
+    {
+      "failed": false,
+      "icon": null,
+      "id": "network-running",
+      "kind": "row",
+      "picks": [],
+      "ranked": [],
+      "shows": [
+        {
+          "id": 100019,
+          "poster": "https://stub.test/img/poster/The%20Penguin.svg",
+          "title": "The Penguin",
+          "year": ""
+        },
+        {
+          "id": 100112,
+          "poster": "https://stub.test/img/poster/The%20Pitt.svg",
+          "title": "The Pitt",
+          "year": ""
+        },
+        {
+          "id": 100011,
+          "poster": "https://stub.test/img/poster/Task.svg",
+          "title": "Task",
+          "year": ""
+        }
+      ],
+      "subtitle": "",
+      "switchLabel": "",
+      "tabs": [],
+      "title": "Still running"
+    },
+    {
+      "failed": false,
+      "icon": "variantFilmStrip",
+      "id": "network-originals",
+      "kind": "row",
+      "picks": [],
+      "ranked": [],
+      "shows": [
+        {
+          "id": 100035,
+          "poster": "https://stub.test/img/poster/Succession.svg",
+          "title": "Succession",
+          "year": ""
+        },
+        {
+          "id": 100014,
+          "poster": "https://stub.test/img/poster/Barry.svg",
+          "title": "Barry",
+          "year": ""
+        },
+        {
+          "id": 100031,
+          "poster": "https://stub.test/img/poster/Chernobyl.svg",
+          "title": "Chernobyl",
+          "year": ""
+        },
+        {
+          "id": 100030,
+          "poster": "https://stub.test/img/poster/Mare%20of%20Easttown.svg",
+          "title": "Mare of Easttown",
+          "year": ""
+        },
+        {
+          "id": 100036,
+          "poster": "https://stub.test/img/poster/The%20White%20Lotus.svg",
+          "title": "The White Lotus",
+          "year": ""
+        },
+        {
+          "id": 100108,
+          "poster": "https://stub.test/img/poster/The%20Deuce.svg",
+          "title": "The Deuce",
+          "year": ""
+        },
+        {
+          "id": 100111,
+          "poster": "https://stub.test/img/poster/Treme.svg",
+          "title": "Treme",
+          "year": ""
+        },
+        {
+          "id": 100110,
+          "poster": "https://stub.test/img/poster/Enlightened.svg",
+          "title": "Enlightened",
+          "year": ""
+        },
+        {
+          "id": 100058,
+          "poster": "https://stub.test/img/poster/True%20Detective.svg",
+          "title": "True Detective",
+          "year": ""
+        }
+      ],
+      "subtitle": "First aired on HBO: about 340 of its 381 series",
+      "switchLabel": "",
+      "tabs": [],
+      "title": "HBO originals"
+    }
+  ],
+  "slug": "hbo"
+}

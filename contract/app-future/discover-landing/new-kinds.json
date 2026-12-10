@@ -1,0 +1,307 @@
+{
+  "end": {
+    "line": "Pick another mood next.",
+    "title": "That’s cosy"
+  },
+  "ground": "#1d1712",
+  "hero": {
+    "accent": "#e8a96b",
+    "chips": [
+      {
+        "label": "Small towns",
+        "target": {
+          "kind": "theme",
+          "slug": "small-town"
+        }
+      },
+      {
+        "label": "Found family",
+        "target": {
+          "kind": "theme",
+          "slug": "found-family"
+        }
+      }
+    ],
+    "chipsHeading": "Goes well with",
+    "crumb": "Moods",
+    "crumbTarget": {
+      "kind": "mood",
+      "slug": null
+    },
+    "facts": [],
+    "line": "",
+    "logo": null,
+    "meta": [
+      {
+        "icon": "sparkle",
+        "text": "Mood"
+      },
+      {
+        "icon": "season",
+        "text": "212 series"
+      }
+    ],
+    "spotlight": {
+      "backdrop": "https://image.tmdb.org/t/p/w1280/gilmore-girls-backdrop.jpg",
+      "id": 100045,
+      "kicker": "Start here",
+      "logo": "https://image.tmdb.org/t/p/w500/gilmore-girls-logo.png",
+      "logoRatio": 3.2,
+      "meta": [
+        {
+          "icon": "calendar",
+          "text": "2000"
+        },
+        {
+          "icon": "season",
+          "text": "7 seasons"
+        },
+        {
+          "icon": "tag",
+          "text": "Comedy"
+        }
+      ],
+      "reason": "Seven seasons of small-town talk: the series people put on to feel at home.",
+      "title": "Gilmore Girls"
+    },
+    "title": "Cosy"
+  },
+  "kind": "mood",
+  "sections": [
+    {
+      "failed": false,
+      "icon": null,
+      "id": "start",
+      "kind": "start",
+      "picks": [
+        {
+          "kicker": "A night",
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": "2022"
+            },
+            {
+              "icon": "season",
+              "text": "10 episodes"
+            },
+            {
+              "icon": "clock",
+              "text": "4h 10m"
+            }
+          ],
+          "show": {
+            "id": 100056,
+            "poster": "https://stub.test/img/poster/Cyberpunk%3A%20Edgerunners.svg",
+            "title": "Cyberpunk: Edgerunners",
+            "year": "2022"
+          }
+        },
+        {
+          "kicker": "A weekend",
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": "2017"
+            },
+            {
+              "icon": "season",
+              "text": "10 episodes"
+            },
+            {
+              "icon": "clock",
+              "text": "8h 40m"
+            }
+          ],
+          "show": {
+            "id": 100046,
+            "poster": "https://stub.test/img/poster/Electric%20Dreams.svg",
+            "title": "Electric Dreams",
+            "year": "2017"
+          }
+        },
+        {
+          "kicker": "The long haul",
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": "2017"
+            },
+            {
+              "icon": "season",
+              "text": "66 episodes"
+            },
+            {
+              "icon": "clock",
+              "text": "60h 30m"
+            }
+          ],
+          "show": {
+            "id": 100093,
+            "poster": "https://stub.test/img/poster/The%20Handmaid's%20Tale.svg",
+            "title": "The Handmaid's Tale",
+            "year": "2017"
+          }
+        }
+      ],
+      "ranked": [],
+      "shows": [],
+      "subtitle": "",
+      "switchLabel": "",
+      "tabs": [],
+      "title": "Where to start"
+    },
+    {
+      "failed": false,
+      "icon": "sparkle",
+      "id": "comfort",
+      "kind": "carousel",
+      "layout": "wide",
+      "picks": [],
+      "ranked": [],
+      "shows": [
+        {
+          "id": 100096,
+          "poster": "https://stub.test/img/poster/Attack%20on%20Titan.svg",
+          "title": "Attack on Titan",
+          "year": ""
+        },
+        {
+          "id": 100053,
+          "poster": "https://stub.test/img/poster/Silo.svg",
+          "title": "Silo",
+          "year": ""
+        },
+        {
+          "id": 100055,
+          "poster": "https://stub.test/img/poster/Pluribus.svg",
+          "title": "Pluribus",
+          "year": ""
+        },
+        {
+          "id": 100052,
+          "poster": "https://stub.test/img/poster/For%20All%20Mankind.svg",
+          "title": "For All Mankind",
+          "year": ""
+        }
+      ],
+      "subtitle": "Seen it before, here for the feeling",
+      "switchLabel": "",
+      "tabs": [],
+      "title": "Comfort rewatches"
+    },
+    {
+      "failed": false,
+      "icon": "star",
+      "id": "best",
+      "kind": "row",
+      "picks": [],
+      "ranked": [],
+      "shows": [
+        {
+          "id": 100096,
+          "poster": "https://stub.test/img/poster/Attack%20on%20Titan.svg",
+          "title": "Attack on Titan",
+          "year": ""
+        },
+        {
+          "id": 100053,
+          "poster": "https://stub.test/img/poster/Silo.svg",
+          "title": "Silo",
+          "year": ""
+        },
+        {
+          "id": 100055,
+          "poster": "https://stub.test/img/poster/Pluribus.svg",
+          "title": "Pluribus",
+          "year": ""
+        },
+        {
+          "id": 100052,
+          "poster": "https://stub.test/img/poster/For%20All%20Mankind.svg",
+          "title": "For All Mankind",
+          "year": ""
+        }
+      ],
+      "subtitle": "Highest rated, 300+ votes",
+      "switchLabel": "",
+      "tabs": [],
+      "title": "The best cosy series"
+    },
+    {
+      "failed": false,
+      "icon": null,
+      "id": "next",
+      "kind": "switch",
+      "picks": [],
+      "ranked": [],
+      "shows": [],
+      "subtitle": "",
+      "switchLabel": "Shares the tag",
+      "tabs": [
+        {
+          "key": "survival",
+          "name": "Survival",
+          "shows": [
+            {
+              "id": 1396,
+              "poster": "https://stub.test/img/poster/Breaking%20Bad.svg",
+              "title": "Breaking Bad",
+              "year": ""
+            },
+            {
+              "id": 100001,
+              "poster": "https://stub.test/img/poster/Better%20Call%20Saul.svg",
+              "title": "Better Call Saul",
+              "year": ""
+            },
+            {
+              "id": 100102,
+              "poster": "https://stub.test/img/poster/One%20Piece.svg",
+              "title": "One Piece",
+              "year": ""
+            },
+            {
+              "id": 100112,
+              "poster": "https://stub.test/img/poster/The%20Pitt.svg",
+              "title": "The Pitt",
+              "year": ""
+            }
+          ]
+        },
+        {
+          "key": "robots-and-ai",
+          "name": "Robots and AI",
+          "shows": [
+            {
+              "id": 100099,
+              "poster": "https://stub.test/img/poster/Frieren%3A%20Beyond%20Journey%E2%80%99s%20End.svg",
+              "title": "Frieren: Beyond Journey’s End",
+              "year": ""
+            },
+            {
+              "id": 100071,
+              "poster": "https://stub.test/img/poster/Reply%201988.svg",
+              "title": "Reply 1988",
+              "year": ""
+            },
+            {
+              "id": 100116,
+              "poster": "https://stub.test/img/poster/The%20Office.svg",
+              "title": "The Office",
+              "year": ""
+            },
+            {
+              "id": 100003,
+              "poster": "https://stub.test/img/poster/The%20Wire.svg",
+              "title": "The Wire",
+              "year": ""
+            }
+          ]
+        }
+      ],
+      "title": "Next door to cosy"
+    }
+  ],
+  "slug": "cosy"
+}

@@ -1,0 +1,57 @@
+{
+  "chips": [
+    {
+      "count": 212,
+      "label": "Cosy",
+      "target": {
+        "kind": "mood",
+        "slug": "cosy"
+      }
+    },
+    {
+      "count": 148,
+      "label": "Gripping",
+      "target": {
+        "kind": "mood",
+        "slug": "gripping"
+      }
+    },
+    {
+      "count": 96,
+      "label": "Light",
+      "target": {
+        "kind": "mood",
+        "slug": "light"
+      }
+    },
+    {
+      "count": 131,
+      "label": "Unsettling",
+      "target": {
+        "kind": "mood",
+        "slug": "unsettling"
+      }
+    }
+  ],
+  "end": {
+    "line": "There are more ways to browse.",
+    "title": "That’s every mood"
+  },
+  "failed": false,
+  "groups": [
+    {
+      "slugs": ["cosy", "light"],
+      "title": "Easy"
+    },
+    {
+      "slugs": ["gripping", "unsettling"],
+      "title": "Intense"
+    }
+  ],
+  "kind": "mood",
+  "meta": {
+    "icon": "sparkle",
+    "text": "4 moods"
+  },
+  "title": "Moods"
+}

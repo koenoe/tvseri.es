@@ -1,0 +1,659 @@
+{
+  "end": {
+    "line": "Try another genre next.",
+    "title": "That’s the best of crime"
+  },
+  "ground": "#1f1122",
+  "hero": {
+    "chips": [
+      {
+        "label": "Detectives",
+        "target": {
+          "kind": "theme",
+          "slug": "detectives"
+        }
+      },
+      {
+        "label": "Serial killers",
+        "target": {
+          "kind": "theme",
+          "slug": "serial-killers"
+        }
+      },
+      {
+        "label": "Organised crime",
+        "target": {
+          "kind": "theme",
+          "slug": "organised-crime"
+        }
+      },
+      {
+        "label": "Police",
+        "target": {
+          "kind": "theme",
+          "slug": "police"
+        }
+      },
+      {
+        "label": "Murder mysteries",
+        "target": {
+          "kind": "theme",
+          "slug": "murder-mysteries"
+        }
+      },
+      {
+        "label": "True crime",
+        "target": {
+          "kind": "theme",
+          "slug": "true-crime"
+        }
+      }
+    ],
+    "chipsHeading": "",
+    "crumb": "Genres",
+    "crumbTarget": null,
+    "facts": [
+      {
+        "caption": "series on TMDB",
+        "value": "10,927"
+      },
+      {
+        "caption": "are also Drama",
+        "value": "71%"
+      },
+      {
+        "caption": "started in the 2010s",
+        "value": "3,180"
+      },
+      {
+        "caption": "new in the last year",
+        "value": "1,040"
+      }
+    ],
+    "line": "Detectives, gangsters, heists and the people who chase them.",
+    "logo": null,
+    "meta": [
+      {
+        "icon": "season",
+        "text": "10,927 series"
+      },
+      {
+        "icon": "tag",
+        "text": "With Drama, Mystery"
+      }
+    ],
+    "spotlight": null,
+    "title": "Crime"
+  },
+  "kind": "genre",
+  "sections": [
+    {
+      "failed": false,
+      "icon": "trending",
+      "id": "trending",
+      "kind": "row",
+      "picks": [],
+      "ranked": [],
+      "shows": [
+        {
+          "id": 100027,
+          "poster": "https://stub.test/img/poster/Money%20Heist.svg",
+          "title": "Money Heist",
+          "year": ""
+        },
+        {
+          "id": 1396,
+          "poster": "https://stub.test/img/poster/Breaking%20Bad.svg",
+          "title": "Breaking Bad",
+          "year": ""
+        },
+        {
+          "id": 100004,
+          "poster": "https://stub.test/img/poster/Peaky%20Blinders.svg",
+          "title": "Peaky Blinders",
+          "year": ""
+        },
+        {
+          "id": 100029,
+          "poster": "https://stub.test/img/poster/Sherlock.svg",
+          "title": "Sherlock",
+          "year": ""
+        },
+        {
+          "id": 100023,
+          "poster": "https://stub.test/img/poster/Dark.svg",
+          "title": "Dark",
+          "year": ""
+        }
+      ],
+      "subtitle": "This week on TMDB",
+      "switchLabel": "",
+      "tabs": [],
+      "title": "Trending in Crime"
+    },
+    {
+      "failed": false,
+      "icon": null,
+      "id": "start",
+      "kind": "start",
+      "picks": [
+        {
+          "kicker": "A night",
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": "2025"
+            },
+            {
+              "icon": "season",
+              "text": "4 episodes"
+            },
+            {
+              "icon": "clock",
+              "text": "4h"
+            }
+          ],
+          "show": {
+            "id": 100016,
+            "poster": "https://stub.test/img/poster/Adolescence.svg",
+            "title": "Adolescence",
+            "year": "2025"
+          }
+        },
+        {
+          "kicker": "A weekend",
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": "2014"
+            },
+            {
+              "icon": "season",
+              "text": "10 episodes"
+            },
+            {
+              "icon": "clock",
+              "text": "8h 50m"
+            }
+          ],
+          "show": {
+            "id": 100115,
+            "poster": "https://stub.test/img/poster/Fargo.svg",
+            "title": "Fargo",
+            "year": "2014"
+          }
+        },
+        {
+          "kicker": "The long haul",
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": "2015"
+            },
+            {
+              "icon": "season",
+              "text": "63 episodes"
+            },
+            {
+              "icon": "clock",
+              "text": "48h 18m"
+            }
+          ],
+          "show": {
+            "id": 100001,
+            "poster": "https://stub.test/img/poster/Better%20Call%20Saul.svg",
+            "title": "Better Call Saul",
+            "year": "2015"
+          }
+        }
+      ],
+      "ranked": [],
+      "shows": [],
+      "subtitle": "",
+      "switchLabel": "",
+      "tabs": [],
+      "title": "Where to start"
+    },
+    {
+      "failed": false,
+      "icon": null,
+      "id": "kind",
+      "kind": "switch",
+      "picks": [],
+      "ranked": [],
+      "shows": [],
+      "subtitle": "",
+      "switchLabel": "Kind of crime",
+      "tabs": [
+        {
+          "key": "detectives",
+          "name": "Detectives",
+          "shows": [
+            {
+              "id": 100058,
+              "poster": "https://stub.test/img/poster/True%20Detective.svg",
+              "title": "True Detective",
+              "year": ""
+            },
+            {
+              "id": 100064,
+              "poster": "https://stub.test/img/poster/Brooklyn%20Nine-Nine.svg",
+              "title": "Brooklyn Nine-Nine",
+              "year": ""
+            },
+            {
+              "id": 100059,
+              "poster": "https://stub.test/img/poster/Luther.svg",
+              "title": "Luther",
+              "year": ""
+            },
+            {
+              "id": 100005,
+              "poster": "https://stub.test/img/poster/Monster.svg",
+              "title": "Monster",
+              "year": ""
+            },
+            {
+              "id": 100010,
+              "poster": "https://stub.test/img/poster/Dept.%20Q.svg",
+              "title": "Dept. Q",
+              "year": ""
+            },
+            {
+              "id": 100007,
+              "poster": "https://stub.test/img/poster/Line%20of%20Duty.svg",
+              "title": "Line of Duty",
+              "year": ""
+            },
+            {
+              "id": 100068,
+              "poster": "https://stub.test/img/poster/Endeavour.svg",
+              "title": "Endeavour",
+              "year": ""
+            },
+            {
+              "id": 100061,
+              "poster": "https://stub.test/img/poster/Prime%20Suspect.svg",
+              "title": "Prime Suspect",
+              "year": ""
+            },
+            {
+              "id": 100063,
+              "poster": "https://stub.test/img/poster/Shetland.svg",
+              "title": "Shetland",
+              "year": ""
+            },
+            {
+              "id": 100062,
+              "poster": "https://stub.test/img/poster/Cracker.svg",
+              "title": "Cracker",
+              "year": ""
+            }
+          ]
+        },
+        {
+          "key": "serial-killers",
+          "name": "Serial killers",
+          "shows": [
+            {
+              "id": 100100,
+              "poster": "https://stub.test/img/poster/Death%20Note.svg",
+              "title": "Death Note",
+              "year": ""
+            },
+            {
+              "id": 100058,
+              "poster": "https://stub.test/img/poster/True%20Detective.svg",
+              "title": "True Detective",
+              "year": ""
+            },
+            {
+              "id": 100059,
+              "poster": "https://stub.test/img/poster/Luther.svg",
+              "title": "Luther",
+              "year": ""
+            },
+            {
+              "id": 100060,
+              "poster": "https://stub.test/img/poster/The%20Fall.svg",
+              "title": "The Fall",
+              "year": ""
+            },
+            {
+              "id": 100013,
+              "poster": "https://stub.test/img/poster/Dexter%3A%20Resurrection.svg",
+              "title": "Dexter: Resurrection",
+              "year": ""
+            },
+            {
+              "id": 100062,
+              "poster": "https://stub.test/img/poster/Cracker.svg",
+              "title": "Cracker",
+              "year": ""
+            }
+          ]
+        },
+        {
+          "key": "organised-crime",
+          "name": "Organised crime",
+          "shows": [
+            {
+              "id": 100039,
+              "poster": "https://stub.test/img/poster/Narcos.svg",
+              "title": "Narcos",
+              "year": ""
+            },
+            {
+              "id": 100002,
+              "poster": "https://stub.test/img/poster/The%20Sopranos.svg",
+              "title": "The Sopranos",
+              "year": ""
+            },
+            {
+              "id": 100012,
+              "poster": "https://stub.test/img/poster/MobLand.svg",
+              "title": "MobLand",
+              "year": ""
+            },
+            {
+              "id": 100018,
+              "poster": "https://stub.test/img/poster/A%20Thousand%20Blows.svg",
+              "title": "A Thousand Blows",
+              "year": ""
+            },
+            {
+              "id": 100015,
+              "poster": "https://stub.test/img/poster/Mocro%20Maffia.svg",
+              "title": "Mocro Maffia",
+              "year": ""
+            }
+          ]
+        },
+        {
+          "key": "police",
+          "name": "Police",
+          "shows": [
+            {
+              "id": 100100,
+              "poster": "https://stub.test/img/poster/Death%20Note.svg",
+              "title": "Death Note",
+              "year": ""
+            },
+            {
+              "id": 100064,
+              "poster": "https://stub.test/img/poster/Brooklyn%20Nine-Nine.svg",
+              "title": "Brooklyn Nine-Nine",
+              "year": ""
+            },
+            {
+              "id": 100083,
+              "poster": "https://stub.test/img/poster/Reacher.svg",
+              "title": "Reacher",
+              "year": ""
+            },
+            {
+              "id": 100002,
+              "poster": "https://stub.test/img/poster/The%20Sopranos.svg",
+              "title": "The Sopranos",
+              "year": ""
+            },
+            {
+              "id": 100006,
+              "poster": "https://stub.test/img/poster/The%20Rookie.svg",
+              "title": "The Rookie",
+              "year": ""
+            },
+            {
+              "id": 100019,
+              "poster": "https://stub.test/img/poster/The%20Penguin.svg",
+              "title": "The Penguin",
+              "year": ""
+            },
+            {
+              "id": 100030,
+              "poster": "https://stub.test/img/poster/Mare%20of%20Easttown.svg",
+              "title": "Mare of Easttown",
+              "year": ""
+            },
+            {
+              "id": 100014,
+              "poster": "https://stub.test/img/poster/Barry.svg",
+              "title": "Barry",
+              "year": ""
+            },
+            {
+              "id": 100060,
+              "poster": "https://stub.test/img/poster/The%20Fall.svg",
+              "title": "The Fall",
+              "year": ""
+            },
+            {
+              "id": 100085,
+              "poster": "https://stub.test/img/poster/Bosch.svg",
+              "title": "Bosch",
+              "year": ""
+            },
+            {
+              "id": 100028,
+              "poster": "https://stub.test/img/poster/The%20Bridge.svg",
+              "title": "The Bridge",
+              "year": ""
+            },
+            {
+              "id": 100032,
+              "poster": "https://stub.test/img/poster/Deadwood.svg",
+              "title": "Deadwood",
+              "year": ""
+            },
+            {
+              "id": 100007,
+              "poster": "https://stub.test/img/poster/Line%20of%20Duty.svg",
+              "title": "Line of Duty",
+              "year": ""
+            },
+            {
+              "id": 100013,
+              "poster": "https://stub.test/img/poster/Dexter%3A%20Resurrection.svg",
+              "title": "Dexter: Resurrection",
+              "year": ""
+            },
+            {
+              "id": 100011,
+              "poster": "https://stub.test/img/poster/Task.svg",
+              "title": "Task",
+              "year": ""
+            },
+            {
+              "id": 100025,
+              "poster": "https://stub.test/img/poster/Top%20Boy%20(2019).svg",
+              "title": "Top Boy (2019)",
+              "year": ""
+            },
+            {
+              "id": 100080,
+              "poster": "https://stub.test/img/poster/The%20Killing.svg",
+              "title": "The Killing",
+              "year": ""
+            },
+            {
+              "id": 100061,
+              "poster": "https://stub.test/img/poster/Prime%20Suspect.svg",
+              "title": "Prime Suspect",
+              "year": ""
+            }
+          ]
+        }
+      ],
+      "title": "Crime by kind"
+    },
+    {
+      "failed": false,
+      "icon": "star",
+      "id": "best",
+      "kind": "ranked",
+      "picks": [],
+      "ranked": [
+        {
+          "id": 1396,
+          "network": "AMC",
+          "rank": 1,
+          "title": "Breaking Bad",
+          "year": "2008"
+        },
+        {
+          "id": 100001,
+          "network": "AMC",
+          "rank": 2,
+          "title": "Better Call Saul",
+          "year": "2015"
+        },
+        {
+          "id": 100100,
+          "network": "Nippon TV",
+          "rank": 3,
+          "title": "Death Note",
+          "year": "2006"
+        },
+        {
+          "id": 100002,
+          "network": "HBO",
+          "rank": 4,
+          "title": "The Sopranos",
+          "year": "1999"
+        },
+        {
+          "id": 100003,
+          "network": "HBO",
+          "rank": 5,
+          "title": "The Wire",
+          "year": "2002"
+        },
+        {
+          "id": 100004,
+          "network": "BBC Two",
+          "rank": 6,
+          "title": "Peaky Blinders",
+          "year": "2013"
+        },
+        {
+          "id": 100029,
+          "network": "BBC One",
+          "rank": 7,
+          "title": "Sherlock",
+          "year": "2010"
+        },
+        {
+          "id": 100006,
+          "network": "ABC",
+          "rank": 8,
+          "title": "The Rookie",
+          "year": "2018"
+        },
+        {
+          "id": 100019,
+          "network": "HBO",
+          "rank": 9,
+          "title": "The Penguin",
+          "year": "2024"
+        },
+        {
+          "id": 100065,
+          "network": "Hulu",
+          "rank": 10,
+          "title": "Only Murders in the Building",
+          "year": "2021"
+        },
+        {
+          "id": 100023,
+          "network": "Netflix",
+          "rank": 11,
+          "title": "Dark",
+          "year": "2017"
+        },
+        {
+          "id": 100058,
+          "network": "HBO",
+          "rank": 12,
+          "title": "True Detective",
+          "year": "2014"
+        },
+        {
+          "id": 100115,
+          "network": "FX",
+          "rank": 13,
+          "title": "Fargo",
+          "year": "2014"
+        },
+        {
+          "id": 100027,
+          "network": "Antena 3",
+          "rank": 14,
+          "title": "Money Heist",
+          "year": "2017"
+        },
+        {
+          "id": 100064,
+          "network": "NBC",
+          "rank": 15,
+          "title": "Brooklyn Nine-Nine",
+          "year": "2013"
+        },
+        {
+          "id": 100039,
+          "network": "Netflix",
+          "rank": 16,
+          "title": "Narcos",
+          "year": "2015"
+        },
+        {
+          "id": 100083,
+          "network": "Prime Video",
+          "rank": 17,
+          "title": "Reacher",
+          "year": "2022"
+        },
+        {
+          "id": 100030,
+          "network": "HBO",
+          "rank": 18,
+          "title": "Mare of Easttown",
+          "year": "2021"
+        },
+        {
+          "id": 100059,
+          "network": "BBC One",
+          "rank": 19,
+          "title": "Luther",
+          "year": "2010"
+        },
+        {
+          "id": 100016,
+          "network": "Netflix",
+          "rank": 20,
+          "title": "Adolescence",
+          "year": "2025"
+        },
+        {
+          "id": 100014,
+          "network": "HBO",
+          "rank": 21,
+          "title": "Barry",
+          "year": "2018"
+        },
+        {
+          "id": 100089,
+          "network": "Disney+",
+          "rank": 22,
+          "title": "Daredevil: Born Again",
+          "year": "2025"
+        }
+      ],
+      "shows": [],
+      "subtitle": "Highest rated on TMDB, 1,000+ votes",
+      "switchLabel": "",
+      "tabs": [],
+      "title": "The 22 best crime series"
+    }
+  ],
+  "slug": "crime"
+}

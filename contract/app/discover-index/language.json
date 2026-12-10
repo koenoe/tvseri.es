@@ -1,0 +1,78 @@
+{
+  "chips": [
+    {
+      "label": "Danish",
+      "target": {
+        "kind": "language",
+        "slug": "da"
+      }
+    },
+    {
+      "label": "Dutch",
+      "target": {
+        "kind": "language",
+        "slug": "nl"
+      }
+    },
+    {
+      "label": "English",
+      "target": {
+        "kind": "language",
+        "slug": "en"
+      }
+    },
+    {
+      "label": "French",
+      "target": {
+        "kind": "language",
+        "slug": "fr"
+      }
+    },
+    {
+      "label": "German",
+      "target": {
+        "kind": "language",
+        "slug": "de"
+      }
+    },
+    {
+      "label": "Japanese",
+      "target": {
+        "kind": "language",
+        "slug": "ja"
+      }
+    },
+    {
+      "label": "Korean",
+      "target": {
+        "kind": "language",
+        "slug": "ko"
+      }
+    },
+    {
+      "label": "Spanish",
+      "target": {
+        "kind": "language",
+        "slug": "es"
+      }
+    },
+    {
+      "label": "Swedish",
+      "target": {
+        "kind": "language",
+        "slug": "sv"
+      }
+    }
+  ],
+  "end": {
+    "line": "There are more ways to browse.",
+    "title": "That’s every language"
+  },
+  "failed": false,
+  "kind": "language",
+  "meta": {
+    "icon": "language",
+    "text": "9 languages"
+  },
+  "title": "Languages"
+}

@@ -1,0 +1,674 @@
+{
+  "end": {
+    "line": "Follow another theme next.",
+    "title": "That’s dystopia"
+  },
+  "ground": "#221211",
+  "hero": {
+    "chips": [
+      {
+        "label": "Post-apocalyptic",
+        "target": {
+          "kind": "theme",
+          "slug": "post-apocalyptic"
+        }
+      },
+      {
+        "label": "Survival",
+        "target": {
+          "kind": "theme",
+          "slug": "survival"
+        }
+      },
+      {
+        "label": "Robots and AI",
+        "target": {
+          "kind": "theme",
+          "slug": "robots-and-ai"
+        }
+      },
+      {
+        "label": "Politics",
+        "target": {
+          "kind": "theme",
+          "slug": "politics"
+        }
+      },
+      {
+        "label": "Alternate realities",
+        "target": {
+          "kind": "theme",
+          "slug": "alternate-realities"
+        }
+      },
+      {
+        "label": "Conspiracy",
+        "target": {
+          "kind": "theme",
+          "slug": "conspiracy"
+        }
+      }
+    ],
+    "chipsHeading": "Often tagged with",
+    "crumb": "Themes",
+    "crumbTarget": null,
+    "facts": [],
+    "line": "",
+    "logo": null,
+    "meta": [
+      {
+        "icon": "tag",
+        "text": "Theme"
+      },
+      {
+        "icon": "season",
+        "text": "146 series"
+      },
+      {
+        "icon": "variantFilmStrip",
+        "text": "Mostly Sci-Fi & Fantasy, Drama"
+      }
+    ],
+    "spotlight": {
+      "backdrop": "https://stub.test/img/backdrop/Black%20Mirror.svg",
+      "id": 100045,
+      "kicker": "Start here",
+      "logo": "https://stub.test/img/logo/Black%20Mirror.svg",
+      "logoRatio": null,
+      "meta": [
+        {
+          "icon": "calendar",
+          "text": "2011"
+        },
+        {
+          "icon": "season",
+          "text": "7 seasons"
+        },
+        {
+          "icon": "tag",
+          "text": "Sci-Fi & Fantasy"
+        }
+      ],
+      "reason": "An anthology: every episode stands alone, so any one is a way in.",
+      "title": "Black Mirror"
+    },
+    "title": "Dystopia"
+  },
+  "kind": "theme",
+  "sections": [
+    {
+      "failed": false,
+      "icon": null,
+      "id": "start",
+      "kind": "start",
+      "picks": [
+        {
+          "kicker": "A night",
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": "2022"
+            },
+            {
+              "icon": "season",
+              "text": "10 episodes"
+            },
+            {
+              "icon": "clock",
+              "text": "4h 10m"
+            }
+          ],
+          "show": {
+            "id": 100056,
+            "poster": "https://stub.test/img/poster/Cyberpunk%3A%20Edgerunners.svg",
+            "title": "Cyberpunk: Edgerunners",
+            "year": "2022"
+          }
+        },
+        {
+          "kicker": "A weekend",
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": "2017"
+            },
+            {
+              "icon": "season",
+              "text": "10 episodes"
+            },
+            {
+              "icon": "clock",
+              "text": "8h 40m"
+            }
+          ],
+          "show": {
+            "id": 100046,
+            "poster": "https://stub.test/img/poster/Electric%20Dreams.svg",
+            "title": "Electric Dreams",
+            "year": "2017"
+          }
+        },
+        {
+          "kicker": "The long haul",
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": "2017"
+            },
+            {
+              "icon": "season",
+              "text": "66 episodes"
+            },
+            {
+              "icon": "clock",
+              "text": "60h 30m"
+            }
+          ],
+          "show": {
+            "id": 100093,
+            "poster": "https://stub.test/img/poster/The%20Handmaid's%20Tale.svg",
+            "title": "The Handmaid's Tale",
+            "year": "2017"
+          }
+        }
+      ],
+      "ranked": [],
+      "shows": [],
+      "subtitle": "",
+      "switchLabel": "",
+      "tabs": [],
+      "title": "Where to start"
+    },
+    {
+      "failed": false,
+      "icon": "star",
+      "id": "best",
+      "kind": "row",
+      "picks": [],
+      "ranked": [],
+      "shows": [
+        {
+          "id": 100096,
+          "poster": "https://stub.test/img/poster/Attack%20on%20Titan.svg",
+          "title": "Attack on Titan",
+          "year": ""
+        },
+        {
+          "id": 100053,
+          "poster": "https://stub.test/img/poster/Silo.svg",
+          "title": "Silo",
+          "year": ""
+        },
+        {
+          "id": 100055,
+          "poster": "https://stub.test/img/poster/Pluribus.svg",
+          "title": "Pluribus",
+          "year": ""
+        },
+        {
+          "id": 100052,
+          "poster": "https://stub.test/img/poster/For%20All%20Mankind.svg",
+          "title": "For All Mankind",
+          "year": ""
+        },
+        {
+          "id": 100097,
+          "poster": "https://stub.test/img/poster/Alice%20in%20Borderland.svg",
+          "title": "Alice in Borderland",
+          "year": ""
+        },
+        {
+          "id": 100095,
+          "poster": "https://stub.test/img/poster/The%20Man%20in%20the%20High%20Castle.svg",
+          "title": "The Man in the High Castle",
+          "year": ""
+        },
+        {
+          "id": 100094,
+          "poster": "https://stub.test/img/poster/Snowpiercer.svg",
+          "title": "Snowpiercer",
+          "year": ""
+        }
+      ],
+      "subtitle": "Highest rated, 300+ votes",
+      "switchLabel": "",
+      "tabs": [],
+      "title": "The best dystopias"
+    },
+    {
+      "failed": false,
+      "icon": null,
+      "id": "next",
+      "kind": "switch",
+      "picks": [],
+      "ranked": [],
+      "shows": [],
+      "subtitle": "",
+      "switchLabel": "Shares the tag",
+      "tabs": [
+        {
+          "key": "survival",
+          "name": "Survival",
+          "shows": [
+            {
+              "id": 1396,
+              "poster": "https://stub.test/img/poster/Breaking%20Bad.svg",
+              "title": "Breaking Bad",
+              "year": ""
+            },
+            {
+              "id": 100001,
+              "poster": "https://stub.test/img/poster/Better%20Call%20Saul.svg",
+              "title": "Better Call Saul",
+              "year": ""
+            },
+            {
+              "id": 100102,
+              "poster": "https://stub.test/img/poster/One%20Piece.svg",
+              "title": "One Piece",
+              "year": ""
+            },
+            {
+              "id": 100112,
+              "poster": "https://stub.test/img/poster/The%20Pitt.svg",
+              "title": "The Pitt",
+              "year": ""
+            },
+            {
+              "id": 100005,
+              "poster": "https://stub.test/img/poster/Monster.svg",
+              "title": "Monster",
+              "year": ""
+            },
+            {
+              "id": 100031,
+              "poster": "https://stub.test/img/poster/Chernobyl.svg",
+              "title": "Chernobyl",
+              "year": ""
+            },
+            {
+              "id": 100070,
+              "poster": "https://stub.test/img/poster/Crash%20Landing%20on%20You.svg",
+              "title": "Crash Landing on You",
+              "year": ""
+            },
+            {
+              "id": 100029,
+              "poster": "https://stub.test/img/poster/Sherlock.svg",
+              "title": "Sherlock",
+              "year": ""
+            },
+            {
+              "id": 100107,
+              "poster": "https://stub.test/img/poster/The%20Last%20of%20Us.svg",
+              "title": "The Last of Us",
+              "year": ""
+            },
+            {
+              "id": 100006,
+              "poster": "https://stub.test/img/poster/The%20Rookie.svg",
+              "title": "The Rookie",
+              "year": ""
+            },
+            {
+              "id": 100065,
+              "poster": "https://stub.test/img/poster/Only%20Murders%20in%20the%20Building.svg",
+              "title": "Only Murders in the Building",
+              "year": ""
+            },
+            {
+              "id": 100054,
+              "poster": "https://stub.test/img/poster/Severance.svg",
+              "title": "Severance",
+              "year": ""
+            },
+            {
+              "id": 100072,
+              "poster": "https://stub.test/img/poster/Guardian%3A%20The%20Lonely%20and%20Great%20God.svg",
+              "title": "Guardian: The Lonely and Great God",
+              "year": ""
+            },
+            {
+              "id": 100115,
+              "poster": "https://stub.test/img/poster/Fargo.svg",
+              "title": "Fargo",
+              "year": ""
+            },
+            {
+              "id": 100073,
+              "poster": "https://stub.test/img/poster/Kingdom.svg",
+              "title": "Kingdom",
+              "year": ""
+            },
+            {
+              "id": 100027,
+              "poster": "https://stub.test/img/poster/Money%20Heist.svg",
+              "title": "Money Heist",
+              "year": ""
+            },
+            {
+              "id": 100084,
+              "poster": "https://stub.test/img/poster/Shameless.svg",
+              "title": "Shameless",
+              "year": ""
+            },
+            {
+              "id": 100034,
+              "poster": "https://stub.test/img/poster/Six%20Feet%20Under.svg",
+              "title": "Six Feet Under",
+              "year": ""
+            },
+            {
+              "id": 100079,
+              "poster": "https://stub.test/img/poster/Borgen.svg",
+              "title": "Borgen",
+              "year": ""
+            },
+            {
+              "id": 100092,
+              "poster": "https://stub.test/img/poster/Loki.svg",
+              "title": "Loki",
+              "year": ""
+            }
+          ]
+        },
+        {
+          "key": "robots-and-ai",
+          "name": "Robots and AI",
+          "shows": [
+            {
+              "id": 100099,
+              "poster": "https://stub.test/img/poster/Frieren%3A%20Beyond%20Journey%E2%80%99s%20End.svg",
+              "title": "Frieren: Beyond Journey’s End",
+              "year": ""
+            },
+            {
+              "id": 100071,
+              "poster": "https://stub.test/img/poster/Reply%201988.svg",
+              "title": "Reply 1988",
+              "year": ""
+            },
+            {
+              "id": 100116,
+              "poster": "https://stub.test/img/poster/The%20Office.svg",
+              "title": "The Office",
+              "year": ""
+            },
+            {
+              "id": 100003,
+              "poster": "https://stub.test/img/poster/The%20Wire.svg",
+              "title": "The Wire",
+              "year": ""
+            },
+            {
+              "id": 100074,
+              "poster": "https://stub.test/img/poster/The%20Glory.svg",
+              "title": "The Glory",
+              "year": ""
+            },
+            {
+              "id": 100077,
+              "poster": "https://stub.test/img/poster/Extraordinary%20Attorney%20Woo.svg",
+              "title": "Extraordinary Attorney Woo",
+              "year": ""
+            },
+            {
+              "id": 100038,
+              "poster": "https://stub.test/img/poster/The%20Boys.svg",
+              "title": "The Boys",
+              "year": ""
+            },
+            {
+              "id": 100023,
+              "poster": "https://stub.test/img/poster/Dark.svg",
+              "title": "Dark",
+              "year": ""
+            },
+            {
+              "id": 100072,
+              "poster": "https://stub.test/img/poster/Guardian%3A%20The%20Lonely%20and%20Great%20God.svg",
+              "title": "Guardian: The Lonely and Great God",
+              "year": ""
+            },
+            {
+              "id": 100084,
+              "poster": "https://stub.test/img/poster/Shameless.svg",
+              "title": "Shameless",
+              "year": ""
+            },
+            {
+              "id": 100040,
+              "poster": "https://stub.test/img/poster/Fleabag.svg",
+              "title": "Fleabag",
+              "year": ""
+            },
+            {
+              "id": 100008,
+              "poster": "https://stub.test/img/poster/Slow%20Horses.svg",
+              "title": "Slow Horses",
+              "year": ""
+            },
+            {
+              "id": 100013,
+              "poster": "https://stub.test/img/poster/Dexter%3A%20Resurrection.svg",
+              "title": "Dexter: Resurrection",
+              "year": ""
+            },
+            {
+              "id": 100030,
+              "poster": "https://stub.test/img/poster/Mare%20of%20Easttown.svg",
+              "title": "Mare of Easttown",
+              "year": ""
+            },
+            {
+              "id": 100047,
+              "poster": "https://stub.test/img/poster/After%20Life.svg",
+              "title": "After Life",
+              "year": ""
+            },
+            {
+              "id": 100012,
+              "poster": "https://stub.test/img/poster/MobLand.svg",
+              "title": "MobLand",
+              "year": ""
+            },
+            {
+              "id": 100007,
+              "poster": "https://stub.test/img/poster/Line%20of%20Duty.svg",
+              "title": "Line of Duty",
+              "year": ""
+            },
+            {
+              "id": 100080,
+              "poster": "https://stub.test/img/poster/The%20Killing.svg",
+              "title": "The Killing",
+              "year": ""
+            },
+            {
+              "id": 100051,
+              "poster": "https://stub.test/img/poster/11.22.63.svg",
+              "title": "11.22.63",
+              "year": ""
+            },
+            {
+              "id": 100118,
+              "poster": "https://stub.test/img/poster/Archer.svg",
+              "title": "Archer",
+              "year": ""
+            }
+          ]
+        },
+        {
+          "key": "politics",
+          "name": "Politics",
+          "shows": [
+            {
+              "id": 100035,
+              "poster": "https://stub.test/img/poster/Succession.svg",
+              "title": "Succession",
+              "year": ""
+            },
+            {
+              "id": 100008,
+              "poster": "https://stub.test/img/poster/Slow%20Horses.svg",
+              "title": "Slow Horses",
+              "year": ""
+            },
+            {
+              "id": 100079,
+              "poster": "https://stub.test/img/poster/Borgen.svg",
+              "title": "Borgen",
+              "year": ""
+            },
+            {
+              "id": 100088,
+              "poster": "https://stub.test/img/poster/The%20Morning%20Show.svg",
+              "title": "The Morning Show",
+              "year": ""
+            },
+            {
+              "id": 100087,
+              "poster": "https://stub.test/img/poster/Billions.svg",
+              "title": "Billions",
+              "year": ""
+            },
+            {
+              "id": 100009,
+              "poster": "https://stub.test/img/poster/The%20Night%20Manager.svg",
+              "title": "The Night Manager",
+              "year": ""
+            }
+          ]
+        },
+        {
+          "key": "alternate-realities",
+          "name": "Alternate realities",
+          "shows": [
+            {
+              "id": 100001,
+              "poster": "https://stub.test/img/poster/Better%20Call%20Saul.svg",
+              "title": "Better Call Saul",
+              "year": ""
+            },
+            {
+              "id": 100005,
+              "poster": "https://stub.test/img/poster/Monster.svg",
+              "title": "Monster",
+              "year": ""
+            },
+            {
+              "id": 100037,
+              "poster": "https://stub.test/img/poster/Stranger%20Things.svg",
+              "title": "Stranger Things",
+              "year": ""
+            },
+            {
+              "id": 100100,
+              "poster": "https://stub.test/img/poster/Death%20Note.svg",
+              "title": "Death Note",
+              "year": ""
+            },
+            {
+              "id": 100002,
+              "poster": "https://stub.test/img/poster/The%20Sopranos.svg",
+              "title": "The Sopranos",
+              "year": ""
+            },
+            {
+              "id": 100070,
+              "poster": "https://stub.test/img/poster/Crash%20Landing%20on%20You.svg",
+              "title": "Crash Landing on You",
+              "year": ""
+            },
+            {
+              "id": 100019,
+              "poster": "https://stub.test/img/poster/The%20Penguin.svg",
+              "title": "The Penguin",
+              "year": ""
+            },
+            {
+              "id": 100117,
+              "poster": "https://stub.test/img/poster/Malcolm%20in%20the%20Middle.svg",
+              "title": "Malcolm in the Middle",
+              "year": ""
+            },
+            {
+              "id": 100035,
+              "poster": "https://stub.test/img/poster/Succession.svg",
+              "title": "Succession",
+              "year": ""
+            },
+            {
+              "id": 100072,
+              "poster": "https://stub.test/img/poster/Guardian%3A%20The%20Lonely%20and%20Great%20God.svg",
+              "title": "Guardian: The Lonely and Great God",
+              "year": ""
+            },
+            {
+              "id": 100027,
+              "poster": "https://stub.test/img/poster/Money%20Heist.svg",
+              "title": "Money Heist",
+              "year": ""
+            },
+            {
+              "id": 100064,
+              "poster": "https://stub.test/img/poster/Brooklyn%20Nine-Nine.svg",
+              "title": "Brooklyn Nine-Nine",
+              "year": ""
+            },
+            {
+              "id": 100084,
+              "poster": "https://stub.test/img/poster/Shameless.svg",
+              "title": "Shameless",
+              "year": ""
+            },
+            {
+              "id": 100013,
+              "poster": "https://stub.test/img/poster/Dexter%3A%20Resurrection.svg",
+              "title": "Dexter: Resurrection",
+              "year": ""
+            },
+            {
+              "id": 100083,
+              "poster": "https://stub.test/img/poster/Reacher.svg",
+              "title": "Reacher",
+              "year": ""
+            },
+            {
+              "id": 100047,
+              "poster": "https://stub.test/img/poster/After%20Life.svg",
+              "title": "After Life",
+              "year": ""
+            },
+            {
+              "id": 100114,
+              "poster": "https://stub.test/img/poster/The%20Bear.svg",
+              "title": "The Bear",
+              "year": ""
+            },
+            {
+              "id": 100118,
+              "poster": "https://stub.test/img/poster/Archer.svg",
+              "title": "Archer",
+              "year": ""
+            },
+            {
+              "id": 100113,
+              "poster": "https://stub.test/img/poster/Paradise.svg",
+              "title": "Paradise",
+              "year": ""
+            },
+            {
+              "id": 100060,
+              "poster": "https://stub.test/img/poster/The%20Fall.svg",
+              "title": "The Fall",
+              "year": ""
+            }
+          ]
+        }
+      ],
+      "title": "Next door to dystopia"
+    }
+  ],
+  "slug": "dystopia"
+}

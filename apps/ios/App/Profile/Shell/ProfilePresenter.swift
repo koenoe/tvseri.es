@@ -83,21 +83,29 @@ final class ProfilePresenter {
 
 extension View {
     /// Hosts `presenter`'s overlays and toast over this view and hands it to
-    /// the pages inside.
-    func profilePresenter(_ presenter: ProfilePresenter) -> some View {
-        modifier(ProfilePresenterHost(presenter: presenter))
+    /// the pages inside. `hostsOverlays` off, it only hands it over: another
+    /// level of the same Library, the one in sight, hosts them (a member's
+    /// page pushed over their root list).
+    func profilePresenter(_ presenter: ProfilePresenter, hostsOverlays: Bool = true) -> some View {
+        modifier(ProfilePresenterHost(presenter: presenter, hosts: hostsOverlays))
     }
 }
 
 private struct ProfilePresenterHost: ViewModifier {
     let presenter: ProfilePresenter
+    let hosts: Bool
+
+    /// What a level that doesn't host presents: nothing. The same host
+    /// either way, so the level never rebuilds (its scroll, its state) when
+    /// a page comes over it or goes.
+    @State private var idle = OverlayPresenter<ProfileOverlay>()
 
     func body(content: Content) -> some View {
         content
             .environment(presenter)
             .modifier(
                 ProfileOverlayHost(
-                    presentation: presenter.presentation,
+                    presentation: hosts ? presenter.presentation : idle,
                     session: presenter.session,
                     toast: presenter.toast,
                     onOpenHistory: { page, series in

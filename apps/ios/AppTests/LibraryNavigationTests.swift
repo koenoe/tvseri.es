@@ -72,46 +72,86 @@ struct LibraryNavigationTests {
         #expect(navigation.path.count == 1)
     }
 
-    /// A member's Library opens over yours (from Circle) with a place of
-    /// its own: moving about in theirs never touches yours, and Back leaves
-    /// you where you were.
+    /// A member's Library is pushed on your Library's page column (from
+    /// Circle) with a place of its own: moving about in theirs never
+    /// touches yours, and Back leaves you where you were.
     @Test func aMembersLibraryNeverTouchesYourPlace() throws {
         let yours = LibraryNavigation(selection: .circle)
         yours.adopt(.sideBySide)
         let members = MemberLibraries()
-        members.open("mara")
+        let path = Binding { yours.path } set: { yours.path = $0 }
+        members.open("mara", signedIn: true, on: path)
         let theirs = try #require(members.entries.last).navigation
         #expect(theirs !== yours)
+        #expect(yours.path.count == 1)
 
         theirs.adopt(.sideBySide)
         theirs.select(.history)
         theirs.togglePanel()
-        theirs.push(SeriesRoute(id: 1, source: "library"))
         #expect(yours.selection == .circle)
-        #expect(yours.path.isEmpty)
         #expect(yours.visibility(in: .sideBySide) == .all)
 
-        members.close()
+        yours.path.removeLast()
+        members.pathChanged(count: yours.path.count)
         #expect(members.isEmpty)
         #expect(yours.selection == .circle)
+        #expect(yours.path.isEmpty)
     }
 
-    /// Each member opens on top and Back returns to the one before, at the
-    /// page they were on; the one on top opened again stays one.
+    /// Each member is pushed on top and Back returns to the one before, at
+    /// the page they were on; the one on top opened again stays one.
     @Test func membersStackAndBackFindsTheOneBefore() throws {
+        var stack = NavigationPath()
+        let path = Binding { stack } set: { stack = $0 }
         let members = MemberLibraries()
-        members.open("mara")
-        members.open("Mara")
+        members.open("mara", signedIn: true, on: path)
+        members.open("Mara", signedIn: true, on: path)
         #expect(members.entries.count == 1)
+        #expect(stack.count == 1)
         let mara = try #require(members.entries.last)
         mara.navigation.select(.circle)
-        members.open("nina")
+        members.open("nina", signedIn: true, on: path)
         #expect(members.entries.map(\.username) == ["mara", "nina"])
-        members.close()
+        stack.removeLast()
+        members.pathChanged(count: stack.count)
         #expect(members.entries.last?.id == mara.id)
         #expect(members.entries.last?.navigation.selection == .circle)
-        members.closeAll()
+        stack = NavigationPath()
+        members.pathChanged(count: 0)
         #expect(members.isEmpty)
+    }
+
+    /// Closed, a member is a collapsed split view: their page pushed over
+    /// their root list. A fold folds it back into one level, at the same
+    /// page; closing again pushes it; Back from it is their root list.
+    @Test func aMembersPageFollowsThePoseAsACollapsedSplitView() throws {
+        var stack = NavigationPath()
+        let path = Binding { stack } set: { stack = $0 }
+        let members = MemberLibraries()
+        members.open("mara", signedIn: true, on: path)
+        let mara = try #require(members.entries.last)
+        mara.navigation.select(.history)
+        members.pushPage(of: mara, on: path)
+        members.pushPage(of: mara, on: path)
+        #expect(stack.count == 2)
+
+        members.adopt(.sideBySide, on: path)
+        #expect(stack.count == 1)
+        #expect(!mara.pageOnStack)
+        #expect(mara.navigation.shown == .history)
+
+        members.adopt(.collapsed, on: path)
+        #expect(stack.count == 2)
+        #expect(mara.pageOnStack)
+
+        stack.removeLast()
+        members.pathChanged(count: stack.count)
+        #expect(!mara.pageOnStack)
+        #expect(mara.navigation.compactColumn == .sidebar)
+        // At their root list, a fold keeps it there.
+        members.adopt(.sideBySide, on: path)
+        members.adopt(.collapsed, on: path)
+        #expect(stack.count == 1)
     }
 
     @Test func popToRootReturnsToTheRootList() {

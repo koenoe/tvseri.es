@@ -31,6 +31,7 @@ struct LibraryRoot: View {
                         .toolbar(removing: .title)
                         .seriesNavigation()
                         .landingNavigation(path: $navigation.path)
+                        .memberNavigation()
                 }
             }
         }

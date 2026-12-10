@@ -41,6 +41,20 @@ struct LibraryProfileActions: ToolbarContent {
     }
 }
 
+extension LibraryProfileActions {
+    /// The actions for `username`'s Library, yours or a member's.
+    @MainActor
+    init(username: String, isOwner: Bool, model: AppModel, bold: Bool, openSettings: OpenSettingsAction) {
+        self.init(
+            isOwner: isOwner,
+            shareURL: username.isEmpty ? nil : model.profileURL(username: username),
+            username: isOwner ? nil : username,
+            bold: bold,
+            openSettings: openSettings
+        )
+    }
+}
+
 extension AppModel {
     /// A profile's web link (`/u/{username}`): what every profile Share sends.
     func profileURL(username: String) -> URL? {

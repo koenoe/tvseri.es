@@ -51,10 +51,11 @@ final class MemberLinksTests: XCTestCase {
         followers.tap()
         XCTAssertTrue(pageShown("mara’s circle", in: app), "the followers line didn't open their Circle")
 
-        // Back to their list, then Back to your Circle, as you left it.
+        // Back to their list (closed), then Back to your Circle, as you
+        // left it: the system's Back, their Library a pushed page.
         backToList(app)
-        let back = app.buttons["member-library-back"]
-        XCTAssertTrue(back.waitForExistence(timeout: 5), "no Back on their list")
+        let back = app.buttons["BackButton"].firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 5), "no Back on their Library")
         back.tap()
         XCTAssertTrue(pageShown("Circle", in: app), "Back didn't return to your Circle")
         XCTAssertTrue(maraRow(in: app).waitForExistence(timeout: 5), "your Circle lost its rows")
@@ -99,7 +100,7 @@ final class MemberLinksTests: XCTestCase {
         let mara = maraRow(in: app)
         XCTAssertTrue(mara.waitForExistence(timeout: 10))
         mara.tap()
-        XCTAssertTrue(app.buttons["member-library-back"].waitForExistence(timeout: 10), "mara's Library didn't open")
+        XCTAssertTrue(app.buttons["Share @mara’s profile"].waitForExistence(timeout: 10), "mara's Library didn't open")
         return app
     }
 
@@ -108,10 +109,13 @@ final class MemberLinksTests: XCTestCase {
         app.buttons.containing(NSPredicate(format: "label CONTAINS[c] 'mara'")).firstMatch
     }
 
-    /// A row of the list on screen (the root list closed).
+    /// A row of their list: the root list closed, the menu beside the page
+    /// open wide, the menu slid over the page from its button held tall.
     @MainActor
     private func openRow(_ title: String, in app: XCUIApplication) {
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+        let menu = app.buttons["Show panel"].firstMatch
+        if !row.waitForExistence(timeout: 3), menu.exists { menu.tap() }
         XCTAssertTrue(row.waitForExistence(timeout: 10), "no \(title) row")
         row.scrollOnScreen(in: app)
         row.tap()
@@ -127,14 +131,16 @@ final class MemberLinksTests: XCTestCase {
         return drawn.waitForExistence(timeout: 5)
     }
 
-    /// The system's Back from a page to the list (closed, in the Duo's
-    /// vertical bar).
+    /// Closed, the system's Back from a page to their root list (in the
+    /// Duo's vertical bar); held tall and open wide the pages share one
+    /// level, the menu picking each.
     @MainActor
     private func backToList(_ app: XCUIApplication) {
+        guard app.windows.firstMatch.frame.width < 560 else { return }
         let back = app.buttons["BackButton"].firstMatch
         guard back.waitForExistence(timeout: 5) else { return XCTFail("no Back on the page") }
         back.tap()
-        _ = app.buttons["member-library-back"].waitForExistence(timeout: 5)
+        _ = app.buttons["Share @mara’s profile"].waitForExistence(timeout: 5)
     }
 
     /// Drags the page until a lazily built element is in the tree (the

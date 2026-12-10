@@ -104,10 +104,16 @@ final class SearchState {
     }
 
     func recordOpened(id: Int, title: String, poster: String, year: String, from tab: AppTab, priorDepth: Int) {
-        let snapshotQuery = session.query
         session.recordRecent(id: id, title: title, poster: poster, year: year)
+        leave(for: tab, priorDepth: priorDepth)
+    }
+
+    /// A result pushed on `tab`'s stack (a series, a member's Library):
+    /// Search closes, and Back to `priorDepth` brings it back with its query.
+    func leave(for tab: AppTab, priorDepth: Int) {
+        let snapshotQuery = session.query
         // Snapshot the active query, then clear the active search session and
-        // close the overlay while pushing the series detail screen.
+        // close the overlay while pushing the result's page.
         let trimmed = snapshotQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         session.clear()
         isOpen = false

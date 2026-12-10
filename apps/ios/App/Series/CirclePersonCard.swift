@@ -10,7 +10,7 @@ struct CirclePersonCard: View {
     var inInspector = false
     var onDismissSheet: (() -> Void)? = nil
 
-    @Environment(MemberLibraries.self) private var members: MemberLibraries?
+    @Environment(\.memberNavigator) private var members
     @Environment(\.redactionReasons) private var redaction
 
     var body: some View {

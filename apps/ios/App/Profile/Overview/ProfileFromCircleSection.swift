@@ -16,7 +16,7 @@ struct ProfileFromCircleSection: View {
     @Environment(\.windowSize) private var windowSize
     @Environment(\.leadingPane) private var leadingPane
     @Environment(\.openSearchWithQuery) private var openSearchWithQuery
-    @Environment(MemberLibraries.self) private var members: MemberLibraries?
+    @Environment(\.memberNavigator) private var members
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s20) {

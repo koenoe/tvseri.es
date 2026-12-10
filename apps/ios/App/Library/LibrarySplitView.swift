@@ -9,19 +9,20 @@ import SwiftUI
 /// collapses the way iOS does, to the root list, pushing a page and coming
 /// Back. The menu's toolbar sits on the sidebar column, so it stays above it.
 ///
-/// One split view for every Library: yours (the tab's root) and a member's
-/// (`MemberLibrary`, over the viewer's context), the same menu, pages and
-/// rules; `isOwner` takes out what is yours alone (Edit, Settings, the
-/// menu's Up next) and the pages read it as `libraryIsOwner`.
+/// Yours alone: a member's Library is pushed on the stack it was opened
+/// from, and a split view can't be pushed (`MemberLibraryScreen` lays the
+/// same menu and pages out by the same `LibraryNavigation` rules).
+/// `isOwner` takes out what is yours alone (Edit, Settings, the menu's Up
+/// next) for tests that show a member's here; the pages read it as
+/// `libraryIsOwner`.
 struct LibrarySplitView: View {
     @Bindable var navigation: LibraryNavigation
     let presenter: ProfilePresenter
     /// Yours, or a member's; known before any answer.
     var isOwner = true
-    /// A member's Library: Back to where it was opened from. It sits at the
-    /// root of the window, so the system draws none (`MemberLibraries`).
-    var onBack: (() -> Void)?
     @Environment(\.openSettings) private var openSettings
+    /// A member's Library pushed on the detail column's stack.
+    @Environment(\.memberLibraryCovers) private var memberCovers
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
@@ -39,13 +40,13 @@ struct LibrarySplitView: View {
             upNext: isOwner ? session.overview?.owner?.upNext?.items : nil,
             counts: session.library?.counts
         )
-        let signedIn = model.phase == .signedIn
-
         // The visibility follows the pose this body reads, so the split view
         // never sees a form from before a turn; its own writes are the
         // viewer's toggle or edge swipe held tall.
+        // A member's Library pushed open wide has their own menu: yours goes
+        // while it's there (read, never written: your place stays).
         let visibility = Binding(
-            get: { navigation.visibility(in: layout) },
+            get: { memberCovers && layout == .sideBySide ? .detailOnly : navigation.visibility(in: layout) },
             set: { navigation.setVisibility($0, in: layout) }
         )
 
@@ -74,9 +75,6 @@ struct LibrarySplitView: View {
             .toolbarTitleDisplayMode(.inline)
             .toolbar(removing: .title)
             .toolbar {
-                // Closed the root list is the first page; otherwise the
-                // page's bar holds Back, beside the menu's toggle.
-                if collapsed { backButton }
                 // Open wide the page's bar holds them (below).
                 if layout != .sideBySide { profileActions }
             }
@@ -85,7 +83,7 @@ struct LibrarySplitView: View {
             // at its own 320 whatever is asked (owner, 10 Dec: kept), so
             // nothing assumes a wide width (`LibrarySidebarWidthTests`).
             .navigationSplitViewColumnWidth(LibrarySidebarSurface.slideOverColumn)
-            .modifier(LibrarySidebarToggle(shown: layout == .slideOver))
+            .modifier(LibrarySidebarToggle(shown: layout == .slideOver && !memberCovers))
         } detail: {
             NavigationStack(path: $navigation.path) {
                 LibraryDestinationView(destination: navigation.shown, session: session)
@@ -100,7 +98,6 @@ struct LibrarySplitView: View {
                     // would jump sides when it hides (actions audit, 10 Dec;
                     // swiftui-pro resizability.md). The panel button leads.
                     .toolbar {
-                        if !collapsed { backButton }
                         if layout == .sideBySide {
                             ToolbarItem(placement: .topBarLeading) { LibraryPanelButton() }
                             profileActions
@@ -108,52 +105,19 @@ struct LibrarySplitView: View {
                     }
                     .seriesNavigation()
                     .landingNavigation(path: $navigation.path)
+                    .memberNavigation()
             }
         }
         .modifier(LibrarySplitStyle(slideOver: layout == .slideOver))
         .environment(\.horizontalSizeClass, collapsed ? .compact : .regular)
-        .environment(\.libraryIsOwner, isOwner)
-        .onChange(of: layout, initial: true) { _, layout in navigation.adopt(layout) }
-        .environment(navigation)
-        .profilePresenter(presenter)
-        .task(id: "\(session.username)/\(signedIn)") {
-            // Signed out a member's Library is their year alone (the web
-            // serves only Stats signed out): nothing else is read.
-            guard !session.username.isEmpty, signedIn else { return }
-            session.hydrateCached(model: model)
-            async let overview: Void = session.loadOverview(model: model)
-            // Every shelf's count rides on any shelf's answer: the menu's
-            // counts come with the first.
-            if session.library == nil {
-                await session.loadLibrary(model: model, shelf: .watching)
-            }
-            await overview
-        }
-        // A mark moves its series between lanes from the store; a bulk write
-        // places none, so the hub reads again.
-        .onChange(of: model.profileStore.bulkGeneration) { _, _ in
-            Task { await session.loadOverview(model: model, force: true) }
-        }
-    }
-
-    @ToolbarContentBuilder
-    private var backButton: some ToolbarContent {
-        if let onBack {
-            ToolbarItem(placement: .topBarLeading) {
-                Button(action: onBack) {
-                    Label("Back", glyph: .chevronLeft16, bold: legibility == .bold)
-                }
-                .accessibilityIdentifier("member-library-back")
-            }
-        }
+        .libraryScope(navigation: navigation, presenter: presenter, isOwner: isOwner, layout: layout)
     }
 
     private var profileActions: LibraryProfileActions {
-        let username = presenter.session.username
-        return LibraryProfileActions(
+        LibraryProfileActions(
+            username: presenter.session.username,
             isOwner: isOwner,
-            shareURL: username.isEmpty ? nil : model.profileURL(username: username),
-            username: isOwner ? nil : username,
+            model: model,
             bold: legibility == .bold,
             openSettings: openSettings
         )

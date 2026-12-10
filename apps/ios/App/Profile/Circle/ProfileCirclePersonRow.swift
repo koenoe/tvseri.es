@@ -20,8 +20,8 @@ struct ProfileCirclePersonRow: View {
     let watching: ProfileCircle.WatchingNow?
     var onToggleFollow: () -> Void
 
-    /// The row opens the member's Library over the tab.
-    @Environment(MemberLibraries.self) private var members: MemberLibraries?
+    /// The row pushes the member's Library on the stack it's in.
+    @Environment(\.memberNavigator) private var members
     @Environment(\.kitWide) private var kitWide
     @Environment(\.redactionReasons) private var redaction
 

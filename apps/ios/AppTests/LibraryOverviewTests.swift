@@ -91,7 +91,8 @@ extension WindowSuites {
             SnapshotFrames.frames = [:]
             SnapshotFrames.mounted = [:]
             let members = MemberLibraries()
-            let root = LibraryRoot(navigation: navigation).memberLibraries(members).environment(model)
+            let path = Binding { navigation.path } set: { navigation.path = $0 }
+            let root = LibraryRoot(navigation: navigation).memberLibraries(members, path: path).environment(model)
             let window = try SnapshotWindow.show(root, in: state.pose)
             defer { window.isHidden = true }
             try await Task.sleep(for: .milliseconds(1500))
@@ -99,7 +100,7 @@ extension WindowSuites {
             case .wideMember:
                 // A member's Library over yours is the one Library: their
                 // identity in their menu, none on their Overview.
-                members.open("mara")
+                members.open("mara", signedIn: true, on: path)
                 try await Task.sleep(for: .milliseconds(1500))
             case .tallMenu, .tallPagePanel:
                 navigation.columnVisibility = .all

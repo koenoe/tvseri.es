@@ -60,7 +60,7 @@ struct YourDataView: View {
             YourDataStats(counts: counts)
                 .recordsSnapshotFrame("settings-stats")
         } else if data.countsFailed {
-            ProfileFailedBlock(title: String(localized: .yourData)) {
+            RetryLine(message: "\(String(localized: .yourData)) didn’t load.") {
                 Task { await data.loadCounts(model) }
             }
         } else {

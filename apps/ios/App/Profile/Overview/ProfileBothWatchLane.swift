@@ -11,9 +11,10 @@ struct ProfileBothWatchLane: View {
     var onAllShared: () -> Void = {}
 
     @State private var expanded = false
+    @Environment(\.redactionReasons) private var redaction
 
     var body: some View {
-        let theme = TasteLevelTheme.resolve(matchLevel)
+        let theme = TasteLevelTheme.resolve(matchLevel, redaction: redaction)
         let items = bothWatch.items
         let limit = expanded ? items.count : 4
         let shown = Array(items.prefix(limit))
@@ -102,7 +103,9 @@ struct ProfileBothWatchLane: View {
     }
 
     private func toneColor(_ tone: ProfileOverview.BothWatchItem.NextTone) -> Color {
-        switch tone {
+        // A ghost's date line carries no tone (owner, 9 Dec).
+        if redaction.contains(.placeholder) { return .white.opacity(0.8) }
+        return switch tone {
         case .cyan: .cyan
         case .pink: .pinkLight
         case .default, .unknown: .white.opacity(0.8)

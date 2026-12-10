@@ -23,13 +23,7 @@ struct HomeSectionView: View {
                 SectionHeader(verbatim: section.title, subtitle: section.subtitle, subtitleGlyph: subtitleGlyph, style: .row)
                     .padding(.horizontal, Spacing.page)
                 if section.failed {
-                    ZStack {
-                        Ghost(shape: RoundedRectangle(cornerRadius: 14), look: .failed)
-                            .frame(height: failedReserveHeight)
-                        RetryLine(message: .homeSectionUnavailable(section.title), retry: retry)
-                            .padding(.horizontal, Spacing.s16)
-                    }
-                    .padding(.horizontal, Spacing.page)
+                    HomeFailedSlot(title: section.title, height: failedReserveHeight, cornerRadius: 14, retry: retry)
                 } else {
                     rows
                 }
@@ -73,12 +67,7 @@ struct HomeSectionView: View {
         .hidden()
         .frame(maxWidth: .infinity)
         .overlay {
-            ZStack {
-                Ghost(shape: RoundedRectangle(cornerRadius: 14), look: .failed)
-                RetryLine(message: .homeSectionUnavailable(section.title), retry: retry)
-                    .padding(.horizontal, Spacing.s16)
-            }
-            .padding(.horizontal, Spacing.page)
+            HomeFailedSlot(title: section.title, cornerRadius: 14, fills: true, retry: retry)
         }
     }
 

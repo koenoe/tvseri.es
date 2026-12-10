@@ -38,6 +38,8 @@ struct TasteLevelMeter: View {
     let level: SeriesMe.TasteLevel?
     let size: Size
 
+    @Environment(\.redactionReasons) private var redaction
+
     init(level: SeriesMe.TasteLevel?, size: Size = .row) {
         self.level = level
         self.size = size
@@ -50,18 +52,17 @@ struct TasteLevelMeter: View {
 
     var body: some View {
         let theme = TasteLevelTheme.resolve(level)
+        // On a placeholder answer the meter is a flat ghost: every bar
+        // white/5, so no level shows before the answer (owner, 9 Dec).
+        let ghost = redaction.contains(.placeholder)
 
         HStack(alignment: .bottom, spacing: size.barGap) {
             ForEach(0..<6, id: \.self) { index in
                 RoundedRectangle(cornerRadius: 1.5)
-                    .fill(index < theme.litSteps ? theme.color : .white.opacity(0.14))
+                    .fill(ghost ? .white.opacity(0.05) : index < theme.litSteps ? theme.color : .white.opacity(0.14))
                     .frame(width: size.barWidth, height: size.heights[index])
             }
         }
         .accessibilityHidden(true)
-    }
-
-    static func color(for level: SeriesMe.TasteLevel) -> Color {
-        TasteLevelTheme.resolve(level).color
     }
 }

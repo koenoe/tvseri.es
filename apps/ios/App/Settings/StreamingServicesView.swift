@@ -21,7 +21,7 @@ struct StreamingServicesView: View {
             if let page = data.services {
                 content(page)
             } else if data.servicesFailed {
-                ProfileFailedBlock(title: String(localized: .streamingServices)) {
+                RetryLine(message: "\(String(localized: .streamingServices)) didn’t load.") {
                     Task { await data.loadServices(model) }
                 }
             } else {

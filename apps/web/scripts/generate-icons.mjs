@@ -249,6 +249,9 @@ const IOS_GLYPHS = [
   ['variant-film-strip', 14],
   ['variant-hourglass', 14],
   ['refresh', 18],
+  // The failed state's marks: a block's warning, a row's series disc.
+  ['warning', 20],
+  ['show', 24],
   // Profile tabs & identity (the web's exact Lucide glyphs):
   ['plus', 12],
   ['pencil', 15],

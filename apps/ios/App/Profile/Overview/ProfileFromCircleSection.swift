@@ -11,6 +11,7 @@ struct ProfileFromCircleSection: View {
     var onOpenRemote: (Int, String, String, String, String, CGRect) -> Void = { _, _, _, _, _, _ in }
 
     @Environment(\.pose) private var pose
+    @Environment(\.redactionReasons) private var redaction
     @Environment(\.kitWide) private var kitWide
     @Environment(\.windowSize) private var windowSize
     @Environment(\.leadingPane) private var leadingPane
@@ -206,7 +207,7 @@ struct ProfileFromCircleSection: View {
     }
 
     private func personChip(_ person: ProfileOverview.CirclePickPerson) -> some View {
-        let theme = TasteLevelTheme.resolve(person.level)
+        let theme = TasteLevelTheme.resolve(person.level, redaction: redaction)
 
         return NavigationLink(value: MemberRoute(username: person.username)) {
             HStack(spacing: 7) {

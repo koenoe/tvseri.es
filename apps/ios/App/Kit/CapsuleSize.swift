@@ -12,16 +12,21 @@ import SwiftUI
 ///   `md` across all Home row, card, header, and toy capsules (`Your profile`,
 ///   `Calendar`, `Fact`, `WhatsOn`, `Versus`, `Watchlist`, `Roll again`).
 /// - `xs`: 32 pt (`caption` 12 pt 500, 16 pt icon, 8 pt gap) — `WatchedGroup`.
+/// - `compact`: 36 pt (`bodySm` 14 pt 500, 16 pt icon, 8 pt gap) — a row's
+///   failed card's Try again (web `ROW_TRY_AGAIN`).
 enum CapsuleSize: Equatable, Sendable {
     case lg, md, sm
     /// 32 with a `caption` label (Guide · Buttons xs): the watched group's Show / Hide.
     case xs
+    /// 36 with a `bodySm` label: a row's failed card's Try again (`ROW_TRY_AGAIN`).
+    case compact
 
     var height: CGFloat {
         switch self {
         case .lg: 48
         case .md, .sm: 44
         case .xs: 32
+        case .compact: 36
         }
     }
 
@@ -29,7 +34,7 @@ enum CapsuleSize: Equatable, Sendable {
     var padding: CGFloat {
         switch self {
         case .lg: Spacing.s20
-        case .md, .sm: Spacing.s16
+        case .md, .sm, .compact: Spacing.s16
         case .xs: 14
         }
     }
@@ -38,7 +43,7 @@ enum CapsuleSize: Equatable, Sendable {
     var iconPadding: CGFloat {
         switch self {
         case .lg: Spacing.s16
-        case .md, .sm: 14
+        case .md, .sm, .compact: 14
         case .xs: 10
         }
     }
@@ -56,7 +61,7 @@ enum CapsuleSize: Equatable, Sendable {
     var font: KitFont {
         switch self {
         case .lg: .body
-        case .md, .sm: .bodySm
+        case .md, .sm, .compact: .bodySm
         case .xs: .caption
         }
     }
@@ -64,7 +69,7 @@ enum CapsuleSize: Equatable, Sendable {
     var textStyle: Font.TextStyle {
         switch self {
         case .lg: .callout
-        case .md, .sm: .subheadline
+        case .md, .sm, .compact: .subheadline
         case .xs: .caption
         }
     }

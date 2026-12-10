@@ -20,7 +20,7 @@ extension Glyph {
             .pauseCircle16, .play16, .progress13, .ring13, .show13, .sort16,
             .sparkle10, .sparkle13, .stop13, .stop16, .undo13, .users13, .users16,
             .database18, .downloadLine18, .info18, .plug18, .share18, .shield18, .userRound18, .logOut16, .external16, .trash16,
-            .tv18, .lock16, .grip16, .moveTop16, .arrowUp16, .arrowDown16, .moveBottom16, .search16: nil
+            .tv18, .lock16, .grip16, .moveTop16, .arrowUp16, .arrowDown16, .moveBottom16, .search16, .warning20, .show24: nil
         case .calendar13, .calendar22: "calendar"
         case .clock13: "clock"
         case .eye13, .eye20, .eye24: "eye"
@@ -74,9 +74,9 @@ extension Glyph {
             .lock16, .grip16, .moveTop16, .arrowUp16, .arrowDown16, .moveBottom16, .search16: 16
         case .calendarDays18, .history18, .library18, .overview18, .refresh18, .stats18, .users18,
             .database18, .downloadLine18, .info18, .plug18, .share18, .shield18, .userRound18, .tv18: 18
-        case .bookmark20, .calendarDays20, .eye20, .heart20, .history20, .library20, .overview20, .stats20, .users20: 20
+        case .bookmark20, .calendarDays20, .eye20, .heart20, .history20, .library20, .overview20, .stats20, .users20, .warning20: 20
         case .calendar22, .filter22, .layoutGrid22, .home22, .library22, .more22, .search22, .settings22, .share22, .userRound22: 22
-        case .bookmark24, .bookmarkFilled24, .eye24, .heart24, .heartFilled24: 24
+        case .bookmark24, .bookmarkFilled24, .eye24, .heart24, .heartFilled24, .show24: 24
         }
     }
 

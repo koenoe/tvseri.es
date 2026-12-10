@@ -289,6 +289,13 @@ export const infoGlyph: Glyph = {
   ),
 };
 
+/** Brand marks, drawn as line icons: a person's socials (web and app) */
+export const instagramGlyph: Glyph = {
+  outline: (
+    <path d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zM8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M17.5 6.5h.01" />
+  ),
+};
+
 export const keyboardGlyph: Glyph = {
   outline: (
     <>
@@ -604,6 +611,10 @@ export const tagGlyph: Glyph = {
   ),
 };
 
+export const tiktokGlyph: Glyph = {
+  outline: <path d="M9 12a4 4 0 1 0 4 4V3c.6 2.4 2.4 4.2 5 4.5" />,
+};
+
 export const trashGlyph: Glyph = {
   outline: (
     <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
@@ -777,5 +788,15 @@ export const warningGlyph: Glyph = {
 export const wifiGlyph: Glyph = {
   outline: (
     <path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01" />
+  ),
+};
+
+export const xGlyph: Glyph = {
+  outline: <path d="M4 4h4.5L20 20h-4.5zM20 4l-6.6 7.2M4 20l6.6-7.2" />,
+};
+
+export const youtubeGlyph: Glyph = {
+  outline: (
+    <path d="M2.5 17a24 24 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49 49 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24 24 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49 49 0 0 1-16.2 0A2 2 0 0 1 2.5 17M10 15l5-3-5-3z" />
   ),
 };

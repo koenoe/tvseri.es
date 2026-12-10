@@ -38,25 +38,16 @@ export const target = path.join(
 // trip knip's unused-export check.
 // compass and settings: the iOS app's Discover tab and You's gear (Lucide),
 // kept out of the web's set until the web uses them; filter: the iOS
-// Library's Filter item (three lines, shortening), likewise. The socials:
-// the iOS person page's circles; the web draws its own (`SocialIcon`).
-const SKIP = new Set([
-  'compass',
-  'filter',
-  'instagram',
-  'layout-grid',
-  'pause',
-  'settings',
-  'tiktok',
-  'x',
-  'youtube',
-]);
+// Library's Filter item (three lines, shortening), likewise.
+const SKIP = new Set(['compass', 'filter', 'layout-grid', 'pause', 'settings']);
 
 // The doc comment above a glyph, keyed by its file; a line break starts a
 // new line of a block comment.
 const COMMENTS = {
   binge:
     'Fast-forward: a season all at once; filled while waiting for it (B latched)',
+  instagram:
+    "Brand marks, drawn as line icons: a person's socials (web and app)",
   library:
     'Books on a shelf, one leaning: the Library tab (the iOS app\'s books.vertical); the TV stays "a series"',
   'list-order': 'A numbered list: an order the member set',

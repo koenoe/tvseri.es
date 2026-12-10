@@ -12,6 +12,8 @@ struct ProfileStatsView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
+    @Environment(\.legibilityWeight) private var legibility
+    @Environment(\.libraryIsOwner) private var isOwner
 
     /// The web's `md` (768 px window): the wide form only in a column that
     /// has its room. Beside the Library's sidebar open wide (about 480 pt)
@@ -26,6 +28,30 @@ struct ProfileStatsView: View {
     }
 
     var body: some View {
+        page
+            // The year's Share is a toolbar action, beside Back (owner,
+            // 10 Dec: native toolbar buttons only, no inline copies).
+            .toolbar { yearShare }
+    }
+
+    /// Share for the picked year with its card (the web's `hasShareCard`),
+    /// once its answer is in: the same link the year's card shares.
+    @ToolbarContentBuilder
+    private var yearShare: some ToolbarContent {
+        if let stats = session.stats, stats.hasShareCard,
+           let url = stats.shareCardPath.flatMap({ model.webURL($0) }) {
+            let year = String(stats.year)
+            ToolbarItem(placement: .topBarTrailing) {
+                ShareLink(item: url) {
+                    Label(.share, glyph: .share22, bold: legibility == .bold)
+                }
+                .accessibilityLabel(isOwner ? "Share your \(year)" : "Share @\(session.username)’s \(year)")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var page: some View {
         // The picker reads whichever year is loaded, so it stays while the
         // picked year loads or fails; the numbers below are only ever the
         // picked year's (`session.stats`). Until they land the same sections
@@ -93,19 +119,12 @@ struct ProfileStatsView: View {
         return hasAnyYear ? .yearFailed : .pageFailed
     }
 
-    /// The placeholder answer as `year`'s, with Share where the year has its
-    /// card (the web's `hasShareCard`: up to last year, and this year from
-    /// 1 December), so Share's ghost holds its place.
-    static func placeholder(year: Int, currentYear: Int, now: Date = .now) -> ProfileStats {
+    /// The placeholder answer as `year`'s. Share is the toolbar's, from the
+    /// year's own answer: the ghost holds no place for it.
+    static func placeholder(year: Int, currentYear: Int) -> ProfileStats {
         var stats = ProfileStats.placeholder
         stats.year = year
         stats.isCurrentYear = year == currentYear
-        var utc = Calendar(identifier: .gregorian)
-        utc.timeZone = .gmt
-        let today = utc.dateComponents([.year, .month], from: now)
-        let lastCardYear = today.month == 12 ? (today.year ?? year) : (today.year ?? year) - 1
-        stats.hasShareCard = year <= lastCardYear
-        stats.shareCardPath = stats.hasShareCard ? "/u/placeholder/stats/\(year)" : nil
         return stats
     }
 
@@ -125,16 +144,8 @@ struct ProfileStatsView: View {
 
     @ViewBuilder
     private func yearBody(_ stats: ProfileStats, loading: Bool) -> some View {
-        let shareURL = stats.hasShareCard
-            ? stats.shareCardPath.flatMap { model.webURL($0) }
-            : nil
-
         if let glance = stats.glance {
-            ProfileStatsGlanceSection(
-                year: stats.year,
-                glance: glance,
-                shareURL: shareURL
-            )
+            ProfileStatsGlanceSection(year: stats.year, glance: glance)
             .statsBlock("stats-glance", loading: loading)
         } else {
             failed("\(String(stats.year)) at a glance")

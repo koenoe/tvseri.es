@@ -241,36 +241,7 @@ extension WindowSuites {
         }
 
         private static func barItems(in window: UIWindow) -> [(label: String, enabled: Bool)] {
-            var controllers: [UIViewController] = window.rootViewController.map { [$0] } ?? []
-            var found: [(label: String, enabled: Bool)] = []
-            while let controller = controllers.popLast() {
-                controllers.append(contentsOf: controller.children)
-                if let presented = controller.presentedViewController { controllers.append(presented) }
-                let navigation = controller.navigationItem
-                let groups = navigation.leadingItemGroups + navigation.trailingItemGroups
-                let items = (navigation.leftBarButtonItems ?? []) + (navigation.rightBarButtonItems ?? [])
-                    + groups.flatMap(\.barButtonItems)
-                for item in items where !item.isHidden {
-                    let labels = [item.title, item.accessibilityLabel].compactMap { $0 } + viewLabels(item.customView)
-                    if let label = labels.first(where: { !$0.isEmpty }) {
-                        found.append((label, item.isEnabled))
-                    }
-                }
-            }
-            return found
-        }
-
-        /// The accessibility labels in a custom bar item's view.
-        private static func viewLabels(_ view: UIView?) -> [String] {
-            guard let view else { return [] }
-            var labels: [String] = []
-            var stack: [NSObject] = [view]
-            while let next = stack.popLast() {
-                if let label = next.accessibilityLabel, !label.isEmpty { labels.append(label) }
-                if let view = next as? UIView { stack.append(contentsOf: view.subviews) }
-                if let elements = next.accessibilityElements as? [NSObject] { stack.append(contentsOf: elements) }
-            }
-            return labels
+            BarItems.shown(in: window)
         }
     }
 }

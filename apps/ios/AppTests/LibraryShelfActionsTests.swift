@@ -52,7 +52,9 @@ extension WindowSuites {
         /// turn on in place when the shelf lands; there's no ⋯ any more.
         @Test func theShelfsItemsAreThereFromTheFirstFrameInEveryPose() async throws {
             for pose in SnapshotWindow.all {
-                let model = DemoServices.model(.signedIn, latency: .milliseconds(700))
+                // Long enough that a loaded simulator still draws the first
+                // frames before the answer (700 ms flaked open wide under load).
+                let model = DemoServices.model(.signedIn, latency: .seconds(3))
                 await model.refresh()
                 let session = ProfileSession(username: "alex", region: "GB")
                 let window = try SnapshotWindow.show(page(session: session, model: model, pose: pose), in: pose)
@@ -64,7 +66,7 @@ extension WindowSuites {
                 #expect(Self.barItem("Select", in: window) == false, "\(pose.name): Select while loading")
                 #expect(Self.barItem("More", in: window) == nil, "\(pose.name): no ⋯")
 
-                #expect(await SnapshotWindow.frames(until: { session.library != nil }, limit: 400))
+                #expect(await SnapshotWindow.frames(until: { session.library != nil }, limit: 1200))
                 await SnapshotWindow.frames(4)
                 #expect(Self.barItem("Filter", in: window) == true, "\(pose.name): Filter loaded; bar: \(Self.describe(window))")
                 #expect(Self.barItem("Select", in: window) == true, "\(pose.name): Select loaded")

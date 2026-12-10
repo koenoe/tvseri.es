@@ -135,6 +135,9 @@ struct ScheduleTicketView: View {
                                     ViewThatFits(in: .horizontal) {
                                         middleRow(labelColor: labelColor, includeNote: true)
                                         middleRow(labelColor: labelColor, includeNote: false)
+                                        // A narrow lane (Coming up in the fold's 358 pane, closed):
+                                        // the code alone, so the ticket never runs past its lane.
+                                        middleRow(labelColor: labelColor, includeNote: false, includeLabel: code?.isEmpty ?? true)
                                     }
                                 }
                             }
@@ -203,9 +206,9 @@ struct ScheduleTicketView: View {
         )
     }
 
-    private func middleRow(labelColor: Color, includeNote: Bool) -> some View {
+    private func middleRow(labelColor: Color, includeNote: Bool, includeLabel: Bool = true) -> some View {
         HStack(spacing: Spacing.s8) {
-            middleRowContent(labelColor: labelColor, includeNote: includeNote, singleLine: true)
+            middleRowContent(labelColor: labelColor, includeNote: includeNote, includeLabel: includeLabel, singleLine: true)
         }
     }
 
@@ -213,12 +216,13 @@ struct ScheduleTicketView: View {
     private func middleRowContent(
         labelColor: Color,
         includeNote: Bool,
+        includeLabel: Bool = true,
         singleLine: Bool
     ) -> some View {
         if let code, !code.isEmpty {
             BadgePill(text: code, variant: .code(minWidth: compactLayout ? 50 : 54, height: compactLayout ? 20 : 22))
         }
-        if !label.isEmpty {
+        if includeLabel, !label.isEmpty {
             Text(label)
                 .kitFont(.caption, weight: .medium)
                 .foregroundStyle(labelColor)

@@ -454,7 +454,7 @@ From Guide · Chrome.
 - **Remote open wide → `.popover` from the bar's ⋯** (owner, 6 Dec): the web's desktop popover.
 - **Hero shade: one proportional recipe instead of the web's phone/desktop split at 768** (owner, 6 Dec): the Duo crosses 768 live as it unfolds, and a step there would swap the shade mid-gesture. See "Hero shade" under Components.
 - **14 pt gaps → 16;** ticket text inset 14 → 16 vertical (the 4/8 scale); history chip rows sit 14 apart (web 5 on phones) for 44 pt targets.
-- **Two panes at the fold, open wide:** HIG Designing for iPhone Duo: even columns, content divides cleanly at the fold.
+- **Two panes at the fold, open wide:** HIG Designing for iPhone Duo: even columns, content divides cleanly at the fold. The web puts the profile's lanes side by side only from 1280 (each 416) and its tail in two columns from 768; the app's profile lanes (`ProfileLanePair`) split at the fold only where the width the page gets holds both panes at 336 (the closed page column, "never narrower than a phone's" as the web says): across the whole window they split (423 and 358), in the Library's detail column beside its panel they stack, as at accessibility sizes.
 - **A picture that fails to load shows its kind's missing-art fallback:** the web handles failure only in the Spotlight and leaves a broken image elsewhere; the app treats a failed picture as a missing one everywhere, so a logo always becomes the written title.
 - **Every picture fades in on load:** the web fades only the Spotlight and the countdown; the app fades every downloaded picture with the Spotlight's timing, so art never pops in.
 - **ArtPlaceholder's outline 10 → 8 in:** the 4/8 scale.

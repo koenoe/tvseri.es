@@ -349,6 +349,13 @@ describe('GET /api/app/home', () => {
     expect(whatsOn).toMatchObject({
       channels: expect.arrayContaining([
         expect.objectContaining({ number: '01', screen: 'CH 01' }),
+        // "All on HBO" opens the network's landing (`ChannelCaption`)
+        expect.objectContaining({
+          all: {
+            target: { kind: 'network', slug: expect.any(String) },
+            text: expect.stringMatching(/^All on /),
+          },
+        }),
       ]),
       down: 'Channel down',
       list: 'Channels',

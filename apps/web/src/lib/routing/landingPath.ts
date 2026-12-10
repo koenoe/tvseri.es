@@ -1,4 +1,5 @@
 import {
+  keywordLanding,
   type LandingType,
   landingFilter,
   landingSlugForId,
@@ -32,4 +33,17 @@ export function landingPathFor(
   return slug && landingFilter(type, slug)
     ? landingPath(type, slug)
     : undefined;
+}
+
+/**
+ * The landing a series' TMDB keyword leads to: its theme's, or the genre
+ * TMDB only has as a keyword (`/genre/horror`); undefined for the rest,
+ * which stay plain chips.
+ *
+ * @example
+ * keywordLandingPath(4565) // '/theme/dystopia'
+ */
+export function keywordLandingPath(id: number): string | undefined {
+  const landing = keywordLanding(id);
+  return landing ? landingPath(landing.type, landing.slug) : undefined;
 }

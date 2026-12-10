@@ -77,6 +77,7 @@ describe('GET /api/app/series/:id', () => {
     });
     expect(body.information).toContainEqual({
       label: 'Episodes',
+      parts: [{ target: null, text: expect.any(String) }],
       value: expect.stringMatching(/^5 seasons · 47 episodes/),
     });
     expect(body.website).toBe('https://www.hulu.com/series/the-bear');
@@ -97,6 +98,38 @@ describe('GET /api/app/series/:id', () => {
       ]),
     );
     await expectContract('series', 'the-bear', body);
+  });
+
+  it('links each genre, keyword, the country, the languages and the network to its landing, as the page does', async () => {
+    const body = await (await get('136315')).json();
+    // the hero's genres (`HeroMeta`)
+    expect(body.genres).toEqual([
+      { target: { kind: 'genre', slug: 'drama' }, text: 'Drama' },
+      { target: { kind: 'genre', slug: 'comedy' }, text: 'Comedy' },
+    ]);
+    // a keyword of a theme's set opens the theme; the rest are plain chips
+    expect(body.keywords).toContainEqual({
+      target: { kind: 'theme', slug: 'family-dramas' },
+      text: 'family business',
+    });
+    expect(body.keywords).toContainEqual({
+      target: { kind: 'theme', slug: 'workplace-comedies' },
+      text: 'workplace',
+    });
+    expect(body.keywords).toContainEqual({ target: null, text: 'restaurant' });
+    // Information: the country, each language and the network
+    const parts = (label: string) =>
+      body.information.find((item: { label: string }) => item.label === label)
+        ?.parts;
+    expect(parts('Country of origin')).toEqual([
+      { target: { kind: 'country', slug: 'us' }, text: 'United States' },
+    ]);
+    expect(parts('Spoken languages')).toEqual([
+      { target: { kind: 'language', slug: 'en' }, text: 'English' },
+    ]);
+    expect(parts('Network')).toEqual([
+      { target: { kind: 'network', slug: 'hulu' }, text: 'Hulu' },
+    ]);
   });
 
   it('answers signed out the same, for the CDN to keep, asking nothing about a viewer', async () => {

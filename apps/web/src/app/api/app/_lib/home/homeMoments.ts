@@ -5,6 +5,7 @@ import type {
   Feature,
   Toy,
   VersusSide,
+  WhatsOnChannel,
   WherePlace,
 } from '@tvseri.es/schemas';
 
@@ -36,6 +37,7 @@ import {
 import { compareRows } from '@/lib/home/versusRows';
 import { endOf, startOf } from '@/lib/home/viewerPaths';
 import {
+  allOnLabel,
   CHANNEL_DOWN,
   CHANNEL_UP,
   CHANNELS_LABEL,
@@ -51,6 +53,9 @@ import {
   setInLabel,
 } from '@/lib/home/whereSetCopy';
 
+import { landingPathFor } from '@/lib/routing/landingPath';
+
+import { landingTarget } from '../discover/targets';
 import { appBinge } from './homeBinge';
 import { factsOf, showTile } from './homeTile';
 
@@ -215,6 +220,14 @@ const versusSide = (side: VersusSide) => ({
   title: side.title,
 });
 
+/** "All on HBO" to the network's landing (`ChannelCaption`); null without one */
+const allOf = (network: WhatsOnChannel['network']) => {
+  const href = landingPathFor('network', network.id);
+  return href
+    ? { target: landingTarget(href), text: allOnLabel(network.name) }
+    : null;
+};
+
 /** A place's series (the day's pick first), with the tile's words */
 const placeOf = (place: WherePlace) => {
   const shows = [place.series, ...place.others];
@@ -275,6 +288,7 @@ function toyParts(toy: Toy, signedIn: boolean): ToyParts | null {
             ...NO_TOY,
             whatsOn: {
               channels: toy.channels.map(({ network, series }, index) => ({
+                all: allOf(network),
                 label: channelLabel(index, network.name, series.title),
                 network: {
                   // the remote's mark is the square icon only (`ChannelMark`)

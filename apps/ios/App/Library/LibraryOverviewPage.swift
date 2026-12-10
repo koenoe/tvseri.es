@@ -16,6 +16,9 @@ struct LibraryOverviewPage: View {
     @Environment(\.pose) private var pose
 
     var body: some View {
+        #if DEBUG
+        let _ = LayoutProbe.hit(.overviewBody)
+        #endif
         // The pose this body reads, not the one the navigation adopted a
         // frame later, so a fold never draws the identity twice.
         let showsIdentity = navigation.overviewShowsIdentity(in: LibrarySplitView.layout(for: pose))

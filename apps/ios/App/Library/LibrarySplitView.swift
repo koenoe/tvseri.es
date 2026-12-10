@@ -18,6 +18,9 @@ struct LibrarySplitView: View {
     @Environment(\.legibilityWeight) private var legibility
 
     var body: some View {
+        #if DEBUG
+        let _ = LayoutProbe.hit(.splitBody)
+        #endif
         let session = presenter.session
         let layout = Self.layout(for: pose)
         let collapsed = layout == .collapsed

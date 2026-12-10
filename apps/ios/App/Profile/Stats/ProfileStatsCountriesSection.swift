@@ -25,6 +25,7 @@ struct ProfileStatsCountriesSection: View {
         ProfileLaneCard(title: "Where the series are from", dotColor: .white, count: countries.totalCount) {
             HStack(alignment: .center, spacing: Spacing.s16) {
                 worldMapCanvas(alphaByCode: alphaByCode)
+                    .recordsSnapshotFrame("chart-map")
                     .aspectRatio(WorldDots.width / WorldDots.height, contentMode: .fit)
                     .frame(maxWidth: 560)
 

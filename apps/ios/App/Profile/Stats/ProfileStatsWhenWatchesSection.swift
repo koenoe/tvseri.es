@@ -48,6 +48,7 @@ struct ProfileStatsWhenWatchesSection: View {
                             .fill(ghost ? StatsGhost.fill : index == peakHour && value > 0 ? Color.white : .white.opacity(0.22))
                             .frame(maxWidth: .infinity)
                             .frame(height: height)
+                            .recordsSnapshotFrame("chart-hours-\(index)")
                     }
                 }
                 .frame(height: barHeight, alignment: .bottom)
@@ -79,6 +80,7 @@ struct ProfileStatsWhenWatchesSection: View {
                                     .fill(ghost ? StatsGhost.fill : index == peakDay && value > 0 ? Color.white : .white.opacity(0.22))
                                     .frame(maxWidth: .infinity)
                                     .frame(height: height)
+                                    .recordsSnapshotFrame("chart-weekdays-\(index)")
                             }
                         }
                         .frame(height: 48, alignment: .bottom)

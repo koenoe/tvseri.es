@@ -42,6 +42,7 @@ struct ProfileStatsShowsOverviewSlider: View {
                 MinimapBarcodeCanvas(rows: rows, trackHeight: trackHeight)
                     .equatable()
                     .frame(height: trackHeight)
+                    .recordsSnapshotFrame("chart-minimap")
                     .padding(.vertical, Spacing.s6)
             }
 

@@ -46,6 +46,7 @@ struct ProfileStatsNewOrBackSection: View {
                         let rightW = max(8, w - leftW)
                         HStack(spacing: 3) {
                             Capsule().fill(.white).frame(width: leftW, height: 8)
+                                .recordsSnapshotFrame("chart-new")
                             Capsule().fill(.white.opacity(0.25)).frame(width: rightW, height: 8)
                         }
                     }

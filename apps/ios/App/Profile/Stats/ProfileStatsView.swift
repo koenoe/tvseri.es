@@ -13,6 +13,18 @@ struct ProfileStatsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
 
+    /// The web's `md` (768 px window): the wide form only in a column that
+    /// has its room. Beside the Library's sidebar open wide (about 480 pt)
+    /// the page is the phone's form; with 53 bars 10 pt apart and three
+    /// tiles a row it had no room for the bars or the tiles' names (owner on
+    /// the Duo, 10 Dec). A host whose column can be narrower than the window
+    /// sets `kitWide` from it (`LibraryYearPage`).
+    nonisolated static let wideColumn: CGFloat = 700
+
+    nonisolated static func wideForm(windowWide: Bool, column: CGFloat) -> Bool {
+        windowWide && column >= wideColumn
+    }
+
     var body: some View {
         // The picker reads whichever year is loaded, so it stays while the
         // picked year loads or fails; the numbers below are only ever the

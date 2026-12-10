@@ -18,7 +18,11 @@ struct PersonHeader: View {
             VStack(alignment: .leading, spacing: Spacing.s16) {
                 PersonIdentity(page: page)
                 if !page.links.isEmpty {
+                    // The column's width, measured like the ghost's: the row
+                    // hugs however many circles the answer has.
                     PersonLinksRow(links: page.links)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .recordsSnapshotFrame("person-links")
                 }
             }
         } trailing: {
@@ -34,9 +38,11 @@ private struct PersonIdentity: View {
     var body: some View {
         HStack(alignment: .top, spacing: Spacing.s16) {
             PersonPortrait(image: page.image)
+                .recordsSnapshotFrame("person-portrait")
             VStack(alignment: .leading, spacing: Spacing.s8) {
                 VStack(alignment: .leading, spacing: 0) {
                     PersonName(name: page.name, fit: page.nameFit)
+                        .recordsSnapshotFrame("person-name")
                     if let lifeYears = page.lifeYears {
                         Text(verbatim: lifeYears)
                             .kitFont(.meta)
@@ -52,6 +58,8 @@ private struct PersonIdentity: View {
                             }
                         }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .recordsSnapshotFrame("person-facts")
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -99,8 +107,11 @@ private struct PersonName: View {
     var body: some View {
         let display = KitFont.display.spec(wide: wide)
         let size: CGFloat? = if let fit, width > 0 { min(display.size, width / fit) } else { nil }
+        // A ghost without the route's name holds two lines (`namelessName`).
+        let nameless = name == PersonPage.namelessName
         Text(verbatim: name)
             .kitFont(.display, size: size, lineHeight: size.map { $0 * 1.15 })
+            .lineLimit(nameless ? 2 : Int.max, reservesSpace: nameless)
             .foregroundStyle(.white)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -198,9 +209,12 @@ private struct PersonReading: View {
         VStack(alignment: .leading, spacing: Spacing.s16) {
             if !page.biography.isEmpty {
                 PersonBiography(text: page.biography, onReadMore: onReadMore)
+                    .recordsSnapshotFrame("person-biography")
             }
             if !page.family.isEmpty {
                 PersonFamily(family: page.family, onAwards: onAwards)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .recordsSnapshotFrame("person-family")
             }
             if let watched = me?.watched {
                 PersonWatchedLine(watched: watched)

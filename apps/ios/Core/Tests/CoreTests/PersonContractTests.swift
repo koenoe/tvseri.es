@@ -59,6 +59,17 @@ struct PersonContractTests {
         #expect(page.awards.more == "All 87")
     }
 
+    @Test func theNameFitIsTheServersOwn() throws {
+        for fixture in ["cranston", "degus", "reddick"] {
+            let page = try Self.page(fixture)
+            #expect(PersonPage.nameFit(for: page.name) == page.nameFit, "\(fixture)")
+        }
+        // The web's own cases (nameFit.test.ts).
+        #expect(PersonPage.nameFit(for: "Jon Hamm") == nil)
+        #expect(PersonPage.nameFit(for: "David Attenborough") == 7.32)
+        #expect(PersonPage.nameFit(for: "Anya Taylor-Joy") == nil)
+    }
+
     @Test func degusIsTheSparsePerson() throws {
         let page = try Self.page("degus")
 

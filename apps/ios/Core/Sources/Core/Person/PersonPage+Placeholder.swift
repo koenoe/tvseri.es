@@ -1,4 +1,8 @@
 extension PersonPage {
+    /// The ghost's name when the route carried none: the page sets it two
+    /// lines tall, where most names that wrap land.
+    public static let namelessName = "Person name"
+
     /// The answer a person page draws while it loads: every section at the
     /// shape most people's take (three facts, a biography, five Known for,
     /// a short career, six Series rows, a row of faces, four award cards),
@@ -84,8 +88,10 @@ extension PersonPage {
             lifeYears: nil,
             // Most people have an IMDb page: the pill holds its room.
             links: Links(imdb: "https://www.imdb.com", socials: []),
-            name: name.isEmpty ? "Person name" : name,
-            nameFit: nil,
+            // The route's name, set as the answer will set it; without one
+            // (a shared link) `namelessName`, which holds two lines.
+            name: name.isEmpty ? namelessName : name,
+            nameFit: nameFit(for: name),
             path: "",
             series: SeriesList(
                 filters: [],

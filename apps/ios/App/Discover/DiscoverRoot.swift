@@ -1,41 +1,43 @@
+import Core
 import SwiftUI
 
-/// The Discover tab, a placeholder until Discover is built: its page name and
-/// one line. Nothing sits top right (Menu · top-right per screen).
+/// The Discover tab's root: the hub in its navigation stack, which pushes
+/// landings, their kinds' indexes and series pages. The chosen lens lives
+/// here, above every pose, so folding or turning keeps it. Nothing sits top
+/// right.
 struct DiscoverRoot: View {
     private let externalPath: Binding<NavigationPath>?
     @State private var localPath = NavigationPath()
+    @State private var lens: LandingKind?
+    @State private var navigator = DiscoverNavigator()
 
-    init(path: Binding<NavigationPath>? = nil) {
+    /// - Parameter lens: the lens shown first; `nil` is the answer's first.
+    init(path: Binding<NavigationPath>? = nil, lens: LandingKind? = nil) {
         self.externalPath = path
+        _lens = State(initialValue: lens)
     }
 
     var body: some View {
         let binding = externalPath ?? $localPath
         NavigationStack(path: binding) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Spacing.s16) {
-                    Text(.tabDiscover)
-                        .kitFont(.display)
-                        .foregroundStyle(.white)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(.discoverLater)
-                        .kitFont(.body)
-                        .foregroundStyle(.white.opacity(0.8))
+            DiscoverScreen(lens: $lens)
+                // For VoiceOver and the app switcher; the page draws its own.
+                .navigationTitle(Text(.tabDiscover))
+                .toolbarTitleDisplayMode(.inline)
+                .toolbar(removing: .title)
+                .navigationDestination(for: DiscoverRoute.self) { route in
+                    switch route {
+                    case let .landing(kind, slug):
+                        LandingScreen(kind: kind, slug: slug)
+                    case let .index(kind):
+                        LandingIndexScreen(kind: kind)
+                    }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, Spacing.page)
-                .padding(.top, Spacing.s24)
-            }
-            .ignoresSafeArea(.keyboard)
-            .background(Color(.ground))
-            // For VoiceOver and the app switcher; the page draws its own.
-            .navigationTitle(Text(.tabDiscover))
-            .toolbarTitleDisplayMode(.inline)
-            .toolbar(removing: .title)
-            .seriesNavigation()
-            .memberNavigation(path: binding)
+                .seriesNavigation()
+                .memberNavigation(path: binding)
         }
+        .environment(navigator)
+        .onAppear { navigator.attach(binding) }
         .ignoresSafeArea(.keyboard)
     }
 }

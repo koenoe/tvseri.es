@@ -53,6 +53,25 @@ struct PlaceholderTests {
         #expect(calendar.days.map(\.date) == ["2027-02-09"])
     }
 
+    /// Discover's loading pages keep the loaded ones' shape: all six lenses
+    /// with a lead and two rows of tiles, the four sections in the web's
+    /// order, and each kind's landing as the server builds it.
+    @Test func theDiscoverPlaceholdersDecode() {
+        let hub = Discover.placeholder
+        #expect(hub.lenses.map(\.id) == [.duration, .decade, .country, .language, .network, .theme])
+        let tileCounts = hub.lenses.map(\.tiles.count)
+        #expect(tileCounts.allSatisfy { $0 == 5 })
+        #expect(hub.sections.map(\.kind) == [.essentials, .favourites, .goDeeper, .genre])
+        for kind in LandingKind.allCases where kind != .unknown {
+            let landing = Landing.placeholder(kind)
+            #expect(landing.kind == kind)
+            #expect(!landing.sections.isEmpty)
+            #expect(landing.hero.chips.isEmpty == !(kind == .genre || kind == .theme))
+            #expect((landing.hero.spotlight == nil) == !(kind == .network || kind == .theme))
+            #expect(LandingIndex.placeholder(kind).kind == kind)
+        }
+    }
+
     @Test func theEpisodePlaceholderDecodes() {
         #expect(Episode.placeholder.credits.contains { $0.role == "Guest starring" })
         #expect(!Episode.placeholder.title.isEmpty)

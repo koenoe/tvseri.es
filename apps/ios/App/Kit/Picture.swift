@@ -58,6 +58,9 @@ struct Picture: View {
     var onLoad: ((CGSize) -> Void)?
     /// Every source failed: the fallback is showing.
     var onFailure: (() -> Void)?
+    /// The part of a filled picture kept in frame where its slot crops it
+    /// (a Discover tile's `object-position`); the kind's own otherwise.
+    var focus: Alignment?
 
     @Environment(\.displayScale) private var displayScale
     @Environment(\.pose) private var pose
@@ -76,9 +79,11 @@ struct Picture: View {
         title: String = "",
         standIn: String = "",
         slot: DecodeSlot? = nil,
+        focus: Alignment? = nil,
         onLoad: ((CGSize) -> Void)? = nil,
         onFailure: (() -> Void)? = nil
     ) {
+        self.focus = focus
         self.url = url
         self.kind = kind
         self.radius = radius
@@ -146,7 +151,7 @@ struct Picture: View {
     }
 
     private var contentMode: SwiftUI.ContentMode { kind == .logo ? .fit : .fill }
-    private var alignment: Alignment { kind == .logo ? .bottomLeading : .center }
+    private var alignment: Alignment { focus ?? (kind == .logo ? .bottomLeading : .center) }
 
     /// The frame behind a picture while it loads: the web's, never a pulse.
     @ViewBuilder private var loadingFrame: some View {

@@ -1,0 +1,78 @@
+{
+  "chips": [
+    {
+      "label": "1940s",
+      "target": {
+        "kind": "decade",
+        "slug": "1940s"
+      }
+    },
+    {
+      "label": "1950s",
+      "target": {
+        "kind": "decade",
+        "slug": "1950s"
+      }
+    },
+    {
+      "label": "1960s",
+      "target": {
+        "kind": "decade",
+        "slug": "1960s"
+      }
+    },
+    {
+      "label": "1970s",
+      "target": {
+        "kind": "decade",
+        "slug": "1970s"
+      }
+    },
+    {
+      "label": "1980s",
+      "target": {
+        "kind": "decade",
+        "slug": "1980s"
+      }
+    },
+    {
+      "label": "1990s",
+      "target": {
+        "kind": "decade",
+        "slug": "1990s"
+      }
+    },
+    {
+      "label": "2000s",
+      "target": {
+        "kind": "decade",
+        "slug": "2000s"
+      }
+    },
+    {
+      "label": "2010s",
+      "target": {
+        "kind": "decade",
+        "slug": "2010s"
+      }
+    },
+    {
+      "label": "2020s",
+      "target": {
+        "kind": "decade",
+        "slug": "2020s"
+      }
+    }
+  ],
+  "end": {
+    "line": "There are more ways to browse.",
+    "title": "That’s every decade"
+  },
+  "failed": false,
+  "kind": "decade",
+  "meta": {
+    "icon": "calendar",
+    "text": "9 decades"
+  },
+  "title": "Decades"
+}

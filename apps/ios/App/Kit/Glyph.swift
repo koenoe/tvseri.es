@@ -240,6 +240,34 @@ enum Glyph: CaseIterable {
     case moveBottom16
     /// `search.svg` at 16 pt
     case search16
+    /// `calendar.svg` at 18 pt
+    case calendar18
+    /// `globe.svg` at 18 pt
+    case globe18
+    /// `language.svg` at 18 pt
+    case language18
+    /// `tag.svg` at 18 pt
+    case tag18
+    /// `variant-building.svg` at 18 pt
+    case variantBuilding18
+    /// `variant-hourglass.svg` at 18 pt
+    case variantHourglass18
+    /// `globe.svg` at 13 pt
+    case globe13
+    /// `language.svg` at 13 pt
+    case language13
+    /// `rule.svg` at 13 pt
+    case rule13
+    /// `variant-building.svg` at 13 pt
+    case variantBuilding13
+    /// `variant-film-strip.svg` at 13 pt
+    case variantFilmStrip13
+    /// `variant-hourglass.svg` at 13 pt
+    case variantHourglass13
+    /// `variant-tv.svg` at 13 pt
+    case variantTv13
+    /// `arrow-left.svg` at 16 pt
+    case arrowLeft16
 
     /// The image for the reader's legibility weight.
     func image(bold: Bool) -> ImageResource {
@@ -369,6 +397,20 @@ enum Glyph: CaseIterable {
         case .arrowDown16: "glyph.arrow-down.16"
         case .moveBottom16: "glyph.move-bottom.16"
         case .search16: "glyph.search.16"
+        case .calendar18: "glyph.calendar.18"
+        case .globe18: "glyph.globe.18"
+        case .language18: "glyph.language.18"
+        case .tag18: "glyph.tag.18"
+        case .variantBuilding18: "glyph.variant-building.18"
+        case .variantHourglass18: "glyph.variant-hourglass.18"
+        case .globe13: "glyph.globe.13"
+        case .language13: "glyph.language.13"
+        case .rule13: "glyph.rule.13"
+        case .variantBuilding13: "glyph.variant-building.13"
+        case .variantFilmStrip13: "glyph.variant-film-strip.13"
+        case .variantHourglass13: "glyph.variant-hourglass.13"
+        case .variantTv13: "glyph.variant-tv.13"
+        case .arrowLeft16: "glyph.arrow-left.16"
         }
     }
 }

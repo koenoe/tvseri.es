@@ -1,0 +1,88 @@
+{
+  "end": {
+    "line": "Try another length next.",
+    "title": "That’s under 6 hours"
+  },
+  "ground": "#1c2223",
+  "hero": {
+    "chips": [],
+    "chipsHeading": "",
+    "crumb": "Duration",
+    "crumbTarget": null,
+    "facts": [],
+    "line": "Miniseries under six hours in all.",
+    "logo": null,
+    "meta": [
+      {
+        "icon": "clock",
+        "text": "Under 6 h"
+      },
+      {
+        "icon": "season",
+        "text": "1,104 miniseries"
+      }
+    ],
+    "spotlight": null,
+    "title": "Under 6 hours"
+  },
+  "kind": "duration",
+  "sections": [
+    {
+      "failed": false,
+      "icon": null,
+      "id": "duration-list",
+      "kind": "grid",
+      "picks": [],
+      "ranked": [],
+      "shows": [
+        {
+          "id": 100031,
+          "poster": "https://stub.test/img/poster/Chernobyl.svg",
+          "title": "Chernobyl",
+          "year": "2019"
+        },
+        {
+          "id": 100016,
+          "poster": "https://stub.test/img/poster/Adolescence.svg",
+          "title": "Adolescence",
+          "year": "2025"
+        },
+        {
+          "id": 100041,
+          "poster": "https://stub.test/img/poster/Baby%20Reindeer.svg",
+          "title": "Baby Reindeer",
+          "year": "2024"
+        },
+        {
+          "id": 100026,
+          "poster": "https://stub.test/img/poster/Eric.svg",
+          "title": "Eric",
+          "year": "2024"
+        },
+        {
+          "id": 100091,
+          "poster": "https://stub.test/img/poster/Devs.svg",
+          "title": "Devs",
+          "year": "2020"
+        },
+        {
+          "id": 100017,
+          "poster": "https://stub.test/img/poster/Black%20Rabbit.svg",
+          "title": "Black Rabbit",
+          "year": "2025"
+        },
+        {
+          "id": 100011,
+          "poster": "https://stub.test/img/poster/Task.svg",
+          "title": "Task",
+          "year": "2025"
+        }
+      ],
+      "subtitle": "",
+      "switchLabel": "",
+      "tabs": [],
+      "title": "All series"
+    }
+  ],
+  "slug": "under-6-hours"
+}

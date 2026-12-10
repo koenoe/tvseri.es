@@ -1,0 +1,169 @@
+{
+  "end": {
+    "line": "Try another decade next.",
+    "title": "That’s the 2010s"
+  },
+  "ground": "#221122",
+  "hero": {
+    "chips": [],
+    "chipsHeading": "",
+    "crumb": "Decades",
+    "crumbTarget": {
+      "kind": "decade",
+      "slug": null
+    },
+    "facts": [],
+    "line": "",
+    "logo": null,
+    "meta": [
+      {
+        "icon": "calendar",
+        "text": "2010 to 2019"
+      },
+      {
+        "icon": "season",
+        "text": "20,000+ series"
+      }
+    ],
+    "spotlight": null,
+    "title": "2010s"
+  },
+  "kind": "decade",
+  "sections": [
+    {
+      "failed": false,
+      "icon": "eye",
+      "id": "missed",
+      "kind": "row",
+      "picks": [],
+      "ranked": [],
+      "shows": [
+        {
+          "id": 100071,
+          "poster": "https://stub.test/img/poster/Reply%201988.svg",
+          "title": "Reply 1988",
+          "year": ""
+        },
+        {
+          "id": 100072,
+          "poster": "https://stub.test/img/poster/Guardian%3A%20The%20Lonely%20and%20Great%20God.svg",
+          "title": "Guardian: The Lonely and Great God",
+          "year": ""
+        },
+        {
+          "id": 100076,
+          "poster": "https://stub.test/img/poster/SKY%20Castle.svg",
+          "title": "SKY Castle",
+          "year": ""
+        },
+        {
+          "id": 100079,
+          "poster": "https://stub.test/img/poster/Borgen.svg",
+          "title": "Borgen",
+          "year": ""
+        },
+        {
+          "id": 100007,
+          "poster": "https://stub.test/img/poster/Line%20of%20Duty.svg",
+          "title": "Line of Duty",
+          "year": ""
+        },
+        {
+          "id": 100085,
+          "poster": "https://stub.test/img/poster/Bosch.svg",
+          "title": "Bosch",
+          "year": ""
+        },
+        {
+          "id": 100028,
+          "poster": "https://stub.test/img/poster/The%20Bridge.svg",
+          "title": "The Bridge",
+          "year": ""
+        },
+        {
+          "id": 100025,
+          "poster": "https://stub.test/img/poster/Top%20Boy%20(2019).svg",
+          "title": "Top Boy (2019)",
+          "year": ""
+        },
+        {
+          "id": 100068,
+          "poster": "https://stub.test/img/poster/Endeavour.svg",
+          "title": "Endeavour",
+          "year": ""
+        },
+        {
+          "id": 100103,
+          "poster": "https://stub.test/img/poster/Midnight%20Diner%3A%20Tokyo%20Stories.svg",
+          "title": "Midnight Diner: Tokyo Stories",
+          "year": ""
+        },
+        {
+          "id": 100052,
+          "poster": "https://stub.test/img/poster/For%20All%20Mankind.svg",
+          "title": "For All Mankind",
+          "year": ""
+        },
+        {
+          "id": 100108,
+          "poster": "https://stub.test/img/poster/The%20Deuce.svg",
+          "title": "The Deuce",
+          "year": ""
+        },
+        {
+          "id": 100024,
+          "poster": "https://stub.test/img/poster/Top%20Boy.svg",
+          "title": "Top Boy",
+          "year": ""
+        },
+        {
+          "id": 100104,
+          "poster": "https://stub.test/img/poster/Hanzawa%20Naoki.svg",
+          "title": "Hanzawa Naoki",
+          "year": ""
+        },
+        {
+          "id": 100060,
+          "poster": "https://stub.test/img/poster/The%20Fall.svg",
+          "title": "The Fall",
+          "year": ""
+        },
+        {
+          "id": 100088,
+          "poster": "https://stub.test/img/poster/The%20Morning%20Show.svg",
+          "title": "The Morning Show",
+          "year": ""
+        },
+        {
+          "id": 100086,
+          "poster": "https://stub.test/img/poster/Sneaky%20Pete.svg",
+          "title": "Sneaky Pete",
+          "year": ""
+        },
+        {
+          "id": 100015,
+          "poster": "https://stub.test/img/poster/Mocro%20Maffia.svg",
+          "title": "Mocro Maffia",
+          "year": ""
+        },
+        {
+          "id": 100087,
+          "poster": "https://stub.test/img/poster/Billions.svg",
+          "title": "Billions",
+          "year": ""
+        },
+        {
+          "id": 100057,
+          "poster": "https://stub.test/img/poster/Louie.svg",
+          "title": "Louie",
+          "year": ""
+        }
+      ],
+      "subtitle": "Rated as well, seen by a fraction",
+      "switchLabel": "",
+      "tabs": [],
+      "title": "Missed by most"
+    }
+  ],
+  "slug": "2010s"
+}

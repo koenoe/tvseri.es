@@ -1,0 +1,270 @@
+{
+  "end": {
+    "line": "Try another country next.",
+    "title": "That’s the United Kingdom"
+  },
+  "ground": "#222211",
+  "hero": {
+    "chips": [],
+    "chipsHeading": "",
+    "crumb": "Countries",
+    "crumbTarget": {
+      "kind": "country",
+      "slug": null
+    },
+    "facts": [],
+    "line": "",
+    "logo": null,
+    "meta": [
+      {
+        "icon": "globe",
+        "text": "GB"
+      },
+      {
+        "icon": "season",
+        "text": "7,240 series"
+      },
+      {
+        "icon": "language",
+        "text": "Mostly in English"
+      }
+    ],
+    "spotlight": null,
+    "title": "United Kingdom"
+  },
+  "kind": "country",
+  "sections": [
+    {
+      "failed": false,
+      "icon": null,
+      "id": "country-start",
+      "kind": "start",
+      "picks": [
+        {
+          "kicker": "Everyone’s favourite",
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": "2013"
+            },
+            {
+              "icon": "variantTv",
+              "text": "BBC Two"
+            },
+            {
+              "icon": "clock",
+              "text": "34h 48m"
+            }
+          ],
+          "show": {
+            "id": 100004,
+            "poster": "https://stub.test/img/poster/Peaky%20Blinders.svg",
+            "title": "Peaky Blinders",
+            "year": "2013"
+          }
+        },
+        {
+          "kicker": "One weekend",
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": "2016"
+            },
+            {
+              "icon": "variantTv",
+              "text": "BBC Three"
+            },
+            {
+              "icon": "clock",
+              "text": "5h 24m"
+            }
+          ],
+          "show": {
+            "id": 100040,
+            "poster": "https://stub.test/img/poster/Fleabag.svg",
+            "title": "Fleabag",
+            "year": "2016"
+          }
+        },
+        {
+          "kicker": "The long haul",
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": "2011"
+            },
+            {
+              "icon": "variantTv",
+              "text": "Channel 4"
+            },
+            {
+              "icon": "clock",
+              "text": "33h"
+            }
+          ],
+          "show": {
+            "id": 100045,
+            "poster": "https://stub.test/img/poster/Black%20Mirror.svg",
+            "title": "Black Mirror",
+            "year": "2011"
+          }
+        }
+      ],
+      "ranked": [],
+      "shows": [],
+      "subtitle": "",
+      "switchLabel": "",
+      "tabs": [],
+      "title": "Where to start"
+    },
+    {
+      "failed": false,
+      "icon": null,
+      "id": "country-made-for",
+      "kind": "switch",
+      "picks": [],
+      "ranked": [],
+      "shows": [],
+      "subtitle": "",
+      "switchLabel": "Broadcaster",
+      "tabs": [
+        {
+          "key": "bbc-one",
+          "name": "BBC One",
+          "shows": [
+            {
+              "id": 100029,
+              "poster": "https://stub.test/img/poster/Sherlock.svg",
+              "title": "Sherlock",
+              "year": ""
+            },
+            {
+              "id": 100042,
+              "poster": "https://stub.test/img/poster/Doctor%20Who.svg",
+              "title": "Doctor Who",
+              "year": ""
+            },
+            {
+              "id": 100059,
+              "poster": "https://stub.test/img/poster/Luther.svg",
+              "title": "Luther",
+              "year": ""
+            },
+            {
+              "id": 100009,
+              "poster": "https://stub.test/img/poster/The%20Night%20Manager.svg",
+              "title": "The Night Manager",
+              "year": ""
+            },
+            {
+              "id": 100007,
+              "poster": "https://stub.test/img/poster/Line%20of%20Duty.svg",
+              "title": "Line of Duty",
+              "year": ""
+            },
+            {
+              "id": 100020,
+              "poster": "https://stub.test/img/poster/Life%20on%20Mars.svg",
+              "title": "Life on Mars",
+              "year": ""
+            },
+            {
+              "id": 100063,
+              "poster": "https://stub.test/img/poster/Shetland.svg",
+              "title": "Shetland",
+              "year": ""
+            },
+            {
+              "id": 100043,
+              "poster": "https://stub.test/img/poster/The%20Traitors.svg",
+              "title": "The Traitors",
+              "year": ""
+            },
+            {
+              "id": 100044,
+              "poster": "https://stub.test/img/poster/The%20Celebrity%20Traitors.svg",
+              "title": "The Celebrity Traitors",
+              "year": ""
+            }
+          ]
+        },
+        {
+          "key": "itv1",
+          "name": "ITV1",
+          "shows": [
+            {
+              "id": 100068,
+              "poster": "https://stub.test/img/poster/Endeavour.svg",
+              "title": "Endeavour",
+              "year": ""
+            },
+            {
+              "id": 100061,
+              "poster": "https://stub.test/img/poster/Prime%20Suspect.svg",
+              "title": "Prime Suspect",
+              "year": ""
+            },
+            {
+              "id": 100062,
+              "poster": "https://stub.test/img/poster/Cracker.svg",
+              "title": "Cracker",
+              "year": ""
+            }
+          ]
+        }
+      ],
+      "title": "Made for"
+    },
+    {
+      "failed": false,
+      "icon": "calendar",
+      "id": "country-new",
+      "kind": "row",
+      "picks": [],
+      "ranked": [],
+      "shows": [
+        {
+          "id": 100016,
+          "poster": "https://stub.test/img/poster/Adolescence.svg",
+          "title": "Adolescence",
+          "year": ""
+        },
+        {
+          "id": 100041,
+          "poster": "https://stub.test/img/poster/Baby%20Reindeer.svg",
+          "title": "Baby Reindeer",
+          "year": ""
+        },
+        {
+          "id": 100012,
+          "poster": "https://stub.test/img/poster/MobLand.svg",
+          "title": "MobLand",
+          "year": ""
+        },
+        {
+          "id": 100010,
+          "poster": "https://stub.test/img/poster/Dept.%20Q.svg",
+          "title": "Dept. Q",
+          "year": ""
+        },
+        {
+          "id": 100026,
+          "poster": "https://stub.test/img/poster/Eric.svg",
+          "title": "Eric",
+          "year": ""
+        },
+        {
+          "id": 100018,
+          "poster": "https://stub.test/img/poster/A%20Thousand%20Blows.svg",
+          "title": "A Thousand Blows",
+          "year": ""
+        }
+      ],
+      "subtitle": "First aired in the last 3 years",
+      "switchLabel": "",
+      "tabs": [],
+      "title": "New from the UK"
+    }
+  ],
+  "slug": "gb"
+}

@@ -71,26 +71,54 @@ struct StorylineSection: View {
 
 /// The web's keyword chips (Guide · Components, Keyword chips): 32 tall,
 /// 12 in, `caption` 500 white on white/3.5 with a 1 pt white/5 edge; 8
-/// across and 12 down. Words only: the app has no theme or genre pages yet.
+/// across and 12 down, each a 44 pt target. A series' keywords are words
+/// only; a landing's chips (a theme, a sub-genre) open their page, the same
+/// chip as a button (Discover, 9 Dec).
 struct KeywordChips: View {
-    let keywords: [String]
+    struct Chip: Identifiable {
+        let id: String
+        let label: String
+        var open: (() -> Void)?
+    }
+
+    let chips: [Chip]
+    var label: LocalizedStringResource = .keywords
+
+    init(keywords: [String]) {
+        chips = keywords.enumerated().map { Chip(id: "\($0.offset)", label: $0.element) }
+    }
+
+    init(chips: [Chip], label: LocalizedStringResource) {
+        self.chips = chips
+        self.label = label
+    }
 
     var body: some View {
-        if !keywords.isEmpty {
+        if !chips.isEmpty {
             FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s12) {
-                ForEach(Array(keywords.enumerated()), id: \.offset) { _, keyword in
-                    Text(keyword)
-                        .kitFont(.caption, weight: .medium)
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .padding(.horizontal, Spacing.s12)
-                        .frame(height: 32)
-                        .background(.white.opacity(0.035), in: .capsule)
-                        .overlay { Capsule().strokeBorder(.white.opacity(0.05), lineWidth: 1) }
+                ForEach(chips) { chip in
+                    if let open = chip.open {
+                        Button(action: open) { face(chip.label) }
+                            .buttonStyle(.plain)
+                            .contentShape(.capsule)
+                    } else {
+                        face(chip.label)
+                    }
                 }
             }
             .accessibilityElement(children: .contain)
-            .accessibilityLabel(Text(.keywords))
+            .accessibilityLabel(Text(label))
         }
+    }
+
+    private func face(_ text: String) -> some View {
+        Text(text)
+            .kitFont(.caption, weight: .medium)
+            .foregroundStyle(.white)
+            .lineLimit(1)
+            .padding(.horizontal, Spacing.s12)
+            .frame(height: 32)
+            .background(.white.opacity(0.035), in: .capsule)
+            .overlay { Capsule().strokeBorder(.white.opacity(0.05), lineWidth: 1) }
     }
 }

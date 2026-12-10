@@ -1,0 +1,99 @@
+{
+  "chips": [
+    {
+      "label": "Canada",
+      "target": {
+        "kind": "country",
+        "slug": "ca"
+      }
+    },
+    {
+      "label": "Denmark",
+      "target": {
+        "kind": "country",
+        "slug": "dk"
+      }
+    },
+    {
+      "label": "France",
+      "target": {
+        "kind": "country",
+        "slug": "fr"
+      }
+    },
+    {
+      "label": "Germany",
+      "target": {
+        "kind": "country",
+        "slug": "de"
+      }
+    },
+    {
+      "label": "Ireland",
+      "target": {
+        "kind": "country",
+        "slug": "ie"
+      }
+    },
+    {
+      "label": "Japan",
+      "target": {
+        "kind": "country",
+        "slug": "jp"
+      }
+    },
+    {
+      "label": "Netherlands",
+      "target": {
+        "kind": "country",
+        "slug": "nl"
+      }
+    },
+    {
+      "label": "South Korea",
+      "target": {
+        "kind": "country",
+        "slug": "kr"
+      }
+    },
+    {
+      "label": "Spain",
+      "target": {
+        "kind": "country",
+        "slug": "es"
+      }
+    },
+    {
+      "label": "Sweden",
+      "target": {
+        "kind": "country",
+        "slug": "se"
+      }
+    },
+    {
+      "label": "United Kingdom",
+      "target": {
+        "kind": "country",
+        "slug": "gb"
+      }
+    },
+    {
+      "label": "United States of America",
+      "target": {
+        "kind": "country",
+        "slug": "us"
+      }
+    }
+  ],
+  "end": {
+    "line": "There are more ways to browse.",
+    "title": "That’s every country"
+  },
+  "failed": false,
+  "kind": "country",
+  "meta": {
+    "icon": "globe",
+    "text": "12 countries"
+  },
+  "title": "Countries"
+}

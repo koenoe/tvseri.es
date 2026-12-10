@@ -51,6 +51,20 @@ enum SnapshotWindow {
         return window
     }
 
+    /// The page's scroll view: the one with the most to scroll.
+    static func primaryScroll(in view: UIView) -> UIScrollView? {
+        var best: UIScrollView?
+        var stack = [view]
+        while let next = stack.popLast() {
+            if let scroll = next as? UIScrollView, scroll.contentSize.height > scroll.bounds.height,
+               scroll.contentSize.height > (best?.contentSize.height ?? 0) {
+                best = scroll
+            }
+            stack.append(contentsOf: next.subviews)
+        }
+        return best
+    }
+
     /// The window as drawn on screen, presented sheets included.
     static func draw(_ window: UIWindow) -> UIImage {
         let format = UIGraphicsImageRendererFormat()

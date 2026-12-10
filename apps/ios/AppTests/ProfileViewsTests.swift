@@ -107,7 +107,7 @@ extension WindowSuites {
                     }
 
                     // Also export scrolled Overview, Calendar, History, and Stats slices.
-                    if let snapDir, let scroll = primaryScroll(in: window) {
+                    if let snapDir, let scroll = SnapshotWindow.primaryScroll(in: window) {
                         let maxY = max(0, scroll.contentSize.height - scroll.bounds.height)
                         let slices: [Int] = switch section {
                         case .overview: [1, 2, 3, 4]
@@ -234,19 +234,6 @@ extension WindowSuites {
             if let png = SnapshotWindow.draw(tallWindow).pngData() {
                 try png.write(to: snapDir.appendingPathComponent("calendar-day-overlay-tall.png"))
             }
-        }
-
-        private func primaryScroll(in view: UIView) -> UIScrollView? {
-            var best: UIScrollView?
-            var stack = [view]
-            while let next = stack.popLast() {
-                if let scroll = next as? UIScrollView, scroll.contentSize.height > scroll.bounds.height,
-                   scroll.contentSize.height > (best?.contentSize.height ?? 0) {
-                    best = scroll
-                }
-                stack.append(contentsOf: next.subviews)
-            }
-            return best
         }
 
         @Test func dayZeroAndVisitorProfilesRenderAcrossPoses() async throws {

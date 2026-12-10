@@ -12,6 +12,10 @@ struct LogoMark<Fallback: View>: View {
     /// Where the fitted mark sits in the frame (a network's wordmark keeps
     /// the web's `object-left`).
     var alignment: Alignment = .center
+    /// The art's box, when the caller sizes the mark to its ratio. Only the
+    /// art takes it: a name written in its place keeps its own width, never
+    /// squeezed into a box drawn for a wordmark (TWEAKED, 10 Dec).
+    var size: CGSize?
     @ViewBuilder let fallback: Fallback
 
     @Environment(\.displayScale) private var displayScale
@@ -26,6 +30,7 @@ struct LogoMark<Fallback: View>: View {
                 Color.clear
             }
             .id(address)
+            .frame(width: size?.width, height: size?.height, alignment: alignment)
             .accessibilityHidden(true)
         } else {
             fallback
@@ -35,7 +40,7 @@ struct LogoMark<Fallback: View>: View {
 
 extension LogoMark where Fallback == Text {
     /// A network's wordmark, or its name written when there's none.
-    init(network url: String, name: String, alignment: Alignment = .center) {
-        self.init(url: url, slot: .logo, alignment: alignment) { Text(name) }
+    init(network url: String, name: String, alignment: Alignment = .center, size: CGSize? = nil) {
+        self.init(url: url, slot: .logo, alignment: alignment, size: size) { Text(name) }
     }
 }

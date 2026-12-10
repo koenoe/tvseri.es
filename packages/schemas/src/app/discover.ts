@@ -56,9 +56,15 @@ export const AppWordmarkSchema = v.strictObject({
   src: v.string(),
 });
 
+/** A landing's link chip: a theme, a sub-genre */
+export const AppLandingChipSchema = v.strictObject({
+  label: v.string(),
+  target: AppLandingTargetSchema,
+});
+
 /**
- * One of Discover's tiles (the web's `HubTileView`): a lens's grid, the
- * genres. `look` says what it draws: a backdrop (`image` at `focus`), a deck
+ * One of Discover's tiles (the web's `HubTileView`): a section's door, a
+ * genre. `look` says what it draws: a backdrop (`image` at `focus`), a deck
  * of `posters`, or calm (the name alone).
  */
 export const AppDiscoverTileSchema = v.strictObject({
@@ -77,19 +83,6 @@ export const AppDiscoverTileSchema = v.strictObject({
   target: AppLandingTargetSchema,
   /** A network tile's logo, drawn in the name's place; null otherwise */
   wordmark: v.nullable(AppWordmarkSchema),
-});
-
-/**
- * One way into every series (Duration, Decade, Country, Language, Network,
- * Theme): its name, the web's line for it and its tiles. `failed`: its read
- * failed, no tiles.
- */
-export const AppDiscoverLensSchema = v.strictObject({
-  description: v.string(),
-  failed: v.boolean(),
-  id: AppLandingKindSchema,
-  tiles: v.array(AppDiscoverTileSchema),
-  title: v.string(),
 });
 
 /**
@@ -114,38 +107,153 @@ export const AppGoDeeperCardSchema = v.strictObject({
   why: v.string(),
 });
 
-/** Today's network Essentials: the network, its logo, the "All" link */
-export const AppEssentialsSchema = v.strictObject({
-  /** "All 1,234 series" */
-  all: v.string(),
-  logo: v.nullable(AppWordmarkSchema),
-  name: v.string(),
-  target: AppLandingTargetSchema,
+/** A line the web words per width: the phone's (below 768) and the wider one */
+const AppHubLineSchema = v.strictObject({
+  phone: v.string(),
+  wide: v.string(),
 });
 
 /**
- * A section under the lenses, in the web's order: today's Essentials, the
- * all-time favourites (numbered by their place), Go deeper, the genres.
- * `failed`: its read failed; the app draws the failed section in its place.
+ * A Duration door on its ruler (`DurationRow`): `range` labels the ruler
+ * over it; `apart` is the ended series, past a hairline with no ruler line.
+ * `width` is its width below 1024 (pt), `grow` its share of the row from
+ * 1024 (null: `apart`, a fixed width).
  */
-export const AppDiscoverSectionSchema = v.strictObject({
-  cards: v.array(AppGoDeeperCardSchema),
-  essentials: v.nullable(AppEssentialsSchema),
-  failed: v.boolean(),
-  id: v.string(),
-  kind: v.picklist(['essentials', 'favourites', 'genre', 'go-deeper']),
-  shows: v.array(AppDiscoverShowSchema),
-  subtitle: v.string(),
+const AppHubDurationCellSchema = v.strictObject({
+  apart: v.boolean(),
+  grow: v.nullable(v.number()),
+  range: v.string(),
+  tile: AppDiscoverTileSchema,
+  width: v.number(),
+});
+
+/**
+ * A decade's door (`DecadeGrid`), oldest first: `era` labels a phone's
+ * ruler over it ("1990", "1989 and older"); `big` is the newest, the phone's
+ * wider door (`width`, pt) and the tall third column from 768.
+ */
+const AppHubDecadeCellSchema = v.strictObject({
+  big: v.boolean(),
+  era: v.string(),
+  tile: AppDiscoverTileSchema,
+  width: v.number(),
+});
+
+const AppHubDecadeSchema = v.strictObject({
+  /** The year axis over the grid's three columns from 768 */
+  axis: v.array(v.string()),
+  cells: v.array(AppHubDecadeCellSchema),
+  /** At the phone ruler's far end: "now" */
+  now: v.string(),
+});
+
+/**
+ * Country or Language, one half of their section (`WherePair`): its doors
+ * (a phone's rows, from 768 one big and three small tiles) and its index
+ */
+export const AppHubWhereHalfSchema = v.strictObject({
+  /** "All countries": a phone's last row, the half's pill from 768 */
+  all: AppLandingChipSchema,
+  icon: AppIconSchema,
   tiles: v.array(AppDiscoverTileSchema),
   title: v.string(),
 });
 
-/** `GET /api/app/discover`: the hub, the same for everyone */
+/**
+ * Today's network Essentials (`EssentialsCard`), opening Network: its logo
+ * (or name) before the title, its series, and its "All" link
+ */
+export const AppHubEssentialsSchema = v.strictObject({
+  /** A phone's row: "All 86 AMC series" */
+  all: v.string(),
+  kicker: v.string(),
+  logo: v.nullable(AppWordmarkSchema),
+  name: v.string(),
+  /** The pill from 768: "All 86 series" */
+  pill: v.string(),
+  shows: v.array(AppDiscoverShowSchema),
+  target: AppLandingTargetSchema,
+  title: v.string(),
+});
+
+const AppHubNetworkSchema = v.strictObject({
+  /** The section header's "All" (a phone's), to every network */
+  all: AppLandingChipSchema,
+  /** null when the day has none (under three posters) or it failed */
+  essentials: v.nullable(AppHubEssentialsSchema),
+  /** Essentials' read failed: its failed card, the tiles stay */
+  essentialsFailed: v.boolean(),
+  /** "All networks · From AMC to ZDF": the last tile from 768 */
+  more: v.nullable(AppDiscoverTileSchema),
+  /** The networks: a phone's logo cards, tiles from 768 */
+  tiles: v.array(AppDiscoverTileSchema),
+});
+
+/** A genre in a masonry row: its slug, its share of the row and its least width (pt) */
+const AppHubMasonryTileSchema = v.strictObject({
+  min: v.number(),
+  slug: v.string(),
+  weight: v.number(),
+});
+
+const AppHubGenreSchema = v.strictObject({
+  /** From 768, beside the name: "Width follows the number of series (√)…" */
+  note: v.string(),
+  /** The packed rows (`packMasonry`): a phone's 326 wide, and 1216 from 768 */
+  rows: v.strictObject({
+    phone: v.array(v.array(AppHubMasonryTileSchema)),
+    wide: v.array(v.array(AppHubMasonryTileSchema)),
+  }),
+  tiles: v.array(AppDiscoverTileSchema),
+});
+
+/**
+ * One of the hub's sections, in the web's order (`discover/page.tsx`): its
+ * name and line, then the payload of its `kind` (the others null). `failed`:
+ * its read failed; the app draws the failed section in its place.
+ */
+export const AppHubSectionSchema = v.strictObject({
+  cards: v.nullable(v.array(AppGoDeeperCardSchema)),
+  decade: v.nullable(AppHubDecadeSchema),
+  description: AppHubLineSchema,
+  /** Before the line (the two rows' `rule`); null for none */
+  descriptionIcon: v.nullable(AppIconSchema),
+  duration: v.nullable(v.array(AppHubDurationCellSchema)),
+  failed: v.boolean(),
+  genre: v.nullable(AppHubGenreSchema),
+  id: v.string(),
+  kind: v.picklist([
+    'decade',
+    'duration',
+    'favourites',
+    'genre',
+    'go-deeper',
+    'network',
+    'theme',
+    'where',
+  ]),
+  network: v.nullable(AppHubNetworkSchema),
+  /** The all-time favourites, ranked in order (1 first) */
+  shows: v.nullable(v.array(AppDiscoverShowSchema)),
+  /** Theme's doors: the first the big one */
+  tiles: v.nullable(v.array(AppDiscoverTileSchema)),
+  title: v.string(),
+  where: v.nullable(v.array(AppHubWhereHalfSchema)),
+});
+
+/**
+ * `GET /api/app/discover?region=GB`: the hub as the web draws it, the same
+ * for everyone in a region: the name, its line, the region's line and the
+ * day the rows were picked, then the sections
+ */
 export const AppDiscoverSchema = v.strictObject({
-  lenses: v.array(AppDiscoverLensSchema),
-  sections: v.array(AppDiscoverSectionSchema),
+  /** "Streaming in the United Kingdom", for `?region` (the device's) */
+  region: v.string(),
+  sections: v.array(AppHubSectionSchema),
   subtitle: v.string(),
   title: v.string(),
+  /** "Updated Dec 10"; '' when the day's rows couldn't be read */
+  updated: v.string(),
 });
 
 export type AppDiscover = v.InferOutput<typeof AppDiscoverSchema>;
@@ -163,12 +271,6 @@ export const AppLandingSpotlightSchema = v.strictObject({
   /** One line built from the data */
   reason: v.string(),
   title: v.string(),
-});
-
-/** A landing's link chip: a theme, a sub-genre */
-export const AppLandingChipSchema = v.strictObject({
-  label: v.string(),
-  target: AppLandingTargetSchema,
 });
 
 export const AppLandingHeroSchema = v.strictObject({

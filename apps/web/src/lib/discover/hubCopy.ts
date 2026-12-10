@@ -76,9 +76,16 @@ export const WHERE_HALVES = {
   language: 'Language',
 } as const;
 
-/** Essentials' "All" link: "All 1,234 series" */
+/** Essentials' "All" link from md: "All 1,234 series" (its logo names the network) */
 export const essentialsAll = (total: number): string =>
   `All ${pluralCapped(total, 'series')}`;
+
+/** A phone's Essentials "All" row, which names the network: "All 99 FX series" */
+export const essentialsAllNamed = (total: number, network: string): string =>
+  `All ${pluralCapped(total, `${network} series`)}`;
+
+/** Over Essentials' title */
+export const ESSENTIALS_KICKER = 'Today’s network, a different one each day';
 
 /** A Go deeper card's kind, as its label names it */
 export const GO_DEEPER_KIND = {

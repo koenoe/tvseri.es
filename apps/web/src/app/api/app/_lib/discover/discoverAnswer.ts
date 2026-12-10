@@ -1,10 +1,20 @@
 import 'server-only';
 
-import { hasEnoughPosters } from '@tvseri.es/constants';
-import type { AppDiscover } from '@tvseri.es/schemas';
+import { DURATION_TILES, hasEnoughPosters } from '@tvseri.es/constants';
+import type { AppDiscover, AppIcon } from '@tvseri.es/schemas';
 import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
 import { type GoDeeperView, getGoDeeper } from '@/lib/discover/data/goDeeper';
 import { getNetworkDetails } from '@/lib/discover/data/network';
+import {
+  DECADE_AXIS,
+  DECADE_ERAS,
+  DECADE_NEWEST,
+  DECADE_NOW,
+  DURATION_CELLS,
+  DURATION_ENDED,
+  decadeWidth,
+  genreMasonry,
+} from '@/lib/discover/hub/hubLayout';
 import { withYear } from '@/lib/discover/hub/hubShow';
 import {
   getDecadeHubTiles,
@@ -13,19 +23,24 @@ import {
   getThemeHubTiles,
   getWhereHubTiles,
 } from '@/lib/discover/hub/loaders';
+import type { MasonryRows } from '@/lib/discover/hub/masonry';
 import { getAllTimeFavourites, getGenreCounts } from '@/lib/discover/hub/rows';
 import {
   DISCOVER_HUB_SUBTITLE,
   DISCOVER_PAGE_TITLE,
   DISCOVER_SECTIONS,
+  ESSENTIALS_KICKER,
   essentialsAll,
+  essentialsAllNamed,
   GO_DEEPER_KIND,
   goDeeperKicker,
   goDeeperOpen,
   WHERE_HALVES,
 } from '@/lib/discover/hubCopy';
-import { countLine, type HubTileView } from '@/lib/discover/hubTileModel';
-import { GENRE_TILES } from '@/lib/discover/hubTiles';
+import { updatedLine } from '@/lib/discover/hubFormat';
+import type { DurationHubTile, HubTileView } from '@/lib/discover/hubTileModel';
+import { regionFromParam } from '@/lib/geo';
+import { regionLine } from '@/lib/region/regionLine';
 import landingPath from '@/lib/routing/landingPath';
 
 import { degradedIf } from '../appRoute';
@@ -36,41 +51,104 @@ import {
   networkWordmark,
   settled,
 } from './parts';
+import { landingTarget } from './targets';
 import type {
-  AppDiscoverLens,
-  AppDiscoverSection,
-  AppEssentials,
   AppGoDeeperCard,
+  AppHubEssentials,
+  AppHubSection,
+  AppHubWhereHalf,
 } from './types';
 
-type Lens = AppDiscoverLens['id'];
+type Kind = AppHubSection['kind'];
 
-/** A lens, or its failed place when its read failed */
-const lens = (
-  id: Lens,
-  title: string,
-  description: string,
-  tiles: ReadonlyArray<HubTileView> | Unavailable,
-): AppDiscoverLens => ({
-  description,
-  failed: isUnavailable(tiles),
-  id,
-  tiles: isUnavailable(tiles) ? [] : tiles.map(appTile),
-  title,
-});
-
+/** A section's name and line; every payload null but its own */
 const section = (
-  parts: Pick<AppDiscoverSection, 'id' | 'kind' | 'title'> &
-    Partial<AppDiscoverSection>,
-): AppDiscoverSection => ({
-  cards: [],
-  essentials: null,
+  parts: Pick<AppHubSection, 'id' | 'kind' | 'title'> & Partial<AppHubSection>,
+): AppHubSection => ({
+  cards: null,
+  decade: null,
+  description: { phone: '', wide: '' },
+  descriptionIcon: null,
+  duration: null,
   failed: false,
-  shows: [],
-  subtitle: '',
-  tiles: [],
+  genre: null,
+  network: null,
+  shows: null,
+  tiles: null,
+  where: null,
   ...parts,
 });
+
+/** A line the web words once, for every width */
+const once = (line: string) => ({ phone: line, wide: line });
+
+/**
+ * A section's place when its read failed: its name and line, its payload
+ * empty (a list's []; an object's null)
+ */
+const failed = (head: AppHubSection): AppHubSection => ({
+  ...head,
+  ...EMPTY[head.kind],
+  failed: true,
+});
+
+const EMPTY: Readonly<Record<Kind, Partial<AppHubSection>>> = {
+  decade: {},
+  duration: { duration: [] },
+  favourites: { shows: [] },
+  genre: {},
+  'go-deeper': { cards: [] },
+  network: {},
+  theme: { tiles: [] },
+  where: { where: [] },
+};
+
+function durationSection(
+  tiles: ReadonlyArray<DurationHubTile> | Unavailable,
+): AppHubSection {
+  const copy = DISCOVER_SECTIONS.duration;
+  const head = section({
+    description: { phone: copy.phone, wide: copy.desktop },
+    id: copy.id,
+    kind: 'duration',
+    title: copy.title,
+  });
+  if (isUnavailable(tiles)) {
+    return failed(head);
+  }
+  // the lengths in the buckets' order, the ended series after them
+  const ordered = [
+    ...tiles.filter((tile) => tile.bucket !== DURATION_ENDED),
+    ...tiles.filter((tile) => tile.bucket === DURATION_ENDED),
+  ];
+  return {
+    ...head,
+    duration: ordered.map((tile) => ({
+      apart: tile.bucket === DURATION_ENDED,
+      grow: DURATION_CELLS[tile.bucket].grow,
+      range: DURATION_TILES[tile.bucket].range,
+      tile: appTile(tile),
+      width: DURATION_CELLS[tile.bucket].width,
+    })),
+  };
+}
+
+async function favouritesSection(): Promise<AppHubSection | null> {
+  const { description, id, title } = DISCOVER_SECTIONS.allTimeFavourites;
+  const head = section({
+    description: once(description),
+    descriptionIcon: 'rule',
+    id,
+    kind: 'favourites',
+    title,
+  });
+  const shows = await settled(getAllTimeFavourites());
+  if (isUnavailable(shows)) {
+    return failed(head);
+  }
+  // in rank order (1..N); under three posters the row steps aside (`rankedShows`)
+  return shows.length > 0 ? { ...head, shows: shows.map(appShow) } : null;
+}
 
 /** A Go deeper card draws three of its series (`GoDeeperCard`) */
 const CARD_SHOWS = 3;
@@ -90,106 +168,227 @@ const goDeeperCard = (
   why: card.why,
 });
 
-type Built = Readonly<{
-  section: AppDiscoverSection | null;
-  degraded: boolean;
-}>;
+function goDeeperSection(
+  goDeeper: GoDeeperView | Unavailable,
+): AppHubSection | null {
+  const { description, id, title } = DISCOVER_SECTIONS.goDeeper;
+  const head = section({
+    description: once(description),
+    descriptionIcon: 'rule',
+    id,
+    kind: 'go-deeper',
+    title,
+  });
+  if (isUnavailable(goDeeper)) {
+    return failed(head);
+  }
+  return goDeeper.cards.length > 0
+    ? { ...head, cards: goDeeper.cards.map(goDeeperCard) }
+    : null;
+}
+
+/** Decade's doors oldest first, the reading order (a phone opens at now) */
+function decadeSection(
+  tiles: ReadonlyArray<HubTileView> | Unavailable,
+): AppHubSection {
+  const copy = DISCOVER_SECTIONS.decade;
+  const head = section({
+    description: { phone: copy.phone, wide: copy.desktop },
+    id: copy.id,
+    kind: 'decade',
+    title: copy.title,
+  });
+  if (isUnavailable(tiles)) {
+    return failed(head);
+  }
+  return {
+    ...head,
+    decade: {
+      axis: [...DECADE_AXIS],
+      cells: [...tiles].reverse().map((tile) => ({
+        big: tile.name === DECADE_NEWEST,
+        era: DECADE_ERAS[tile.name] ?? '',
+        tile: appTile(tile),
+        width: decadeWidth(tile.name),
+      })),
+      now: DECADE_NOW,
+    },
+  };
+}
+
+const HALF_ICON = {
+  country: 'globe',
+  language: 'language',
+} as const satisfies Record<keyof typeof WHERE_HALVES, AppIcon>;
+
+/** A half's doors, and its last tile, the "All" page, apart */
+const whereHalf = (
+  half: keyof typeof WHERE_HALVES,
+  tiles: ReadonlyArray<HubTileView>,
+): AppHubWhereHalf => {
+  const last = tiles.at(-1);
+  return {
+    all: {
+      label: last?.name ?? '',
+      target: landingTarget(last?.href ?? `/${half}`),
+    },
+    icon: HALF_ICON[half],
+    tiles: tiles.slice(0, -1).map(appTile),
+    title: WHERE_HALVES[half],
+  };
+};
+
+function whereSection(
+  tiles: Awaited<ReturnType<typeof getWhereHubTiles>> | Unavailable,
+): AppHubSection {
+  const copy = DISCOVER_SECTIONS.countryAndLanguage;
+  const head = section({
+    description: once(copy.description),
+    id: copy.id,
+    kind: 'where',
+    title: copy.title,
+  });
+  if (isUnavailable(tiles)) {
+    return failed(head);
+  }
+  return {
+    ...head,
+    where: [
+      whereHalf('country', tiles.country),
+      whereHalf('language', tiles.language),
+    ],
+  };
+}
+
+type Built<T> = Readonly<{ value: T; degraded: boolean }>;
 
 /**
  * Today's network Essentials (`EssentialsCard`): none under three posters;
  * without its logo read, the name stands in (the answer lives shorter)
  */
-async function essentialsSection(
+async function essentialsOf(
   goDeeper: GoDeeperView | Unavailable,
-): Promise<Built> {
-  const { id, title } = DISCOVER_SECTIONS.essentials;
+): Promise<Built<AppHubEssentials | null>> {
   if (isUnavailable(goDeeper)) {
-    return {
-      degraded: true,
-      section: section({ failed: true, id, kind: 'essentials', title }),
-    };
+    return { degraded: true, value: null };
   }
   const { essentials } = goDeeper;
   if (!hasEnoughPosters(essentials.items.length)) {
-    return { degraded: false, section: null };
+    return { degraded: false, value: null };
   }
-  const { network } = essentials;
+  const { network, total } = essentials;
   const details = await settled(getNetworkDetails(network.id));
-  const card: AppEssentials = {
-    all: essentialsAll(essentials.total),
-    logo: networkWordmark(isUnavailable(details) ? null : details),
-    name: network.name,
-    target: { kind: 'network', slug: network.slug },
-  };
   return {
     degraded: isUnavailable(details),
-    section: section({
-      essentials: card,
-      id,
-      kind: 'essentials',
+    value: {
+      all: essentialsAllNamed(total, network.name),
+      kicker: ESSENTIALS_KICKER,
+      logo: networkWordmark(isUnavailable(details) ? null : details),
+      name: network.name,
+      pill: essentialsAll(total),
       shows: essentials.items.map((show) => appShow(withYear(show))),
-      title,
+      target: { kind: 'network', slug: network.slug },
+      title: DISCOVER_SECTIONS.essentials.title,
+    },
+  };
+}
+
+function networkSection(
+  tiles: ReadonlyArray<HubTileView> | Unavailable,
+  essentials: AppHubEssentials | null,
+  essentialsFailed: boolean,
+): AppHubSection {
+  const copy = DISCOVER_SECTIONS.network;
+  const head = section({
+    description: once(copy.description),
+    id: copy.id,
+    kind: 'network',
+    title: copy.title,
+  });
+  if (isUnavailable(tiles)) {
+    return failed(head);
+  }
+  // the last tile is "All networks": a tile from 768, the header's "All" on a phone
+  const more = tiles.at(-1);
+  return {
+    ...head,
+    network: {
+      all: { label: copy.actionLabel, target: landingTarget('/network') },
+      essentials,
+      essentialsFailed,
+      more: more ? appTile(more) : null,
+      tiles: tiles.slice(0, -1).map(appTile),
+    },
+  };
+}
+
+function themeSection(
+  tiles: ReadonlyArray<HubTileView> | Unavailable,
+): AppHubSection {
+  const copy = DISCOVER_SECTIONS.theme;
+  const head = section({
+    description: once(copy.description),
+    id: copy.id,
+    kind: 'theme',
+    title: copy.title,
+  });
+  return isUnavailable(tiles)
+    ? failed(head)
+    : { ...head, tiles: tiles.map(appTile) };
+}
+
+const masonryRows = (rows: MasonryRows) =>
+  rows.map((row) =>
+    row.map((tile) => ({ min: tile.min, slug: tile.key, weight: tile.width })),
+  );
+
+/**
+ * The genres as the web packs them; without their counts every genre
+ * weighs the same and its tile keeps its name (`GenreMasonry`)
+ */
+async function genreSection(): Promise<Built<AppHubSection>> {
+  const copy = DISCOVER_SECTIONS.genre;
+  const found = await settled(getGenreCounts());
+  const { desktop, items, phone } = genreMasonry(
+    isUnavailable(found) ? null : found,
+  );
+  const tiles: ReadonlyArray<HubTileView> = items.map((item) => ({
+    href: landingPath('genre', item.key),
+    line: item.meta,
+    lineGlyph: 'layers',
+    look: { kind: 'calm' },
+    name: item.label,
+  }));
+  return {
+    degraded: missesACount(tiles),
+    value: section({
+      // from 768 the web's line is the note beside the name
+      description: { phone: copy.phone, wide: '' },
+      genre: {
+        note: copy.desktopNote,
+        rows: { phone: masonryRows(phone), wide: masonryRows(desktop) },
+        tiles: tiles.map(appTile),
+      },
+      id: copy.id,
+      kind: 'genre',
+      title: copy.title,
     }),
   };
 }
 
-function goDeeperSection(
-  goDeeper: GoDeeperView | Unavailable,
-): AppDiscoverSection | null {
-  const { description, id, title } = DISCOVER_SECTIONS.goDeeper;
-  const parts = {
-    id,
-    kind: 'go-deeper',
-    subtitle: description,
-    title,
-  } as const;
-  if (isUnavailable(goDeeper)) {
-    return section({ ...parts, failed: true });
-  }
-  return goDeeper.cards.length > 0
-    ? section({ ...parts, cards: goDeeper.cards.map(goDeeperCard) })
-    : null;
-}
-
-async function favouritesSection(): Promise<AppDiscoverSection | null> {
-  const { description, id, title } = DISCOVER_SECTIONS.allTimeFavourites;
-  const parts = {
-    id,
-    kind: 'favourites',
-    subtitle: description,
-    title,
-  } as const;
-  const shows = await settled(getAllTimeFavourites());
-  if (isUnavailable(shows)) {
-    return section({ ...parts, failed: true });
-  }
-  // in rank order; under three posters the row steps aside (`rankedShows`)
-  return shows.length > 0
-    ? section({ ...parts, shows: shows.map(appShow) })
-    : null;
-}
-
-/** Every genre opens its landing; without its count a tile keeps its name */
-async function genreTiles(): Promise<ReadonlyArray<HubTileView>> {
-  const found = await settled(getGenreCounts());
-  const counts = isUnavailable(found) ? null : found;
-  return GENRE_TILES.map((genre) => ({
-    href: landingPath('genre', genre.slug),
-    line: countLine(counts?.[genre.slug]),
-    lineGlyph: 'layers',
-    look: { kind: 'calm' },
-    name: genre.name,
-  }));
-}
-
 /**
- * Discover as the web's hub draws it: its six lenses (Country and Language,
- * one section on the web, as a lens each), then Essentials, the all-time
- * favourites, Go deeper and the genres. Each part reads on its own and
- * fails on its own; any gap (a failed part, a count or a logo that
- * couldn't be read) keeps the answer only the outage life (`degradedIf`).
+ * Discover as the web's hub draws it (`discover/page.tsx`), in its order:
+ * the name, its line, the region's line and the day the rows were picked,
+ * then Duration, the all-time favourites, Go deeper, Decade, Country and
+ * language, Network (today's Essentials first), Theme and Genre. Each part
+ * reads on its own and fails on its own; any gap (a failed part, a count or
+ * a logo that couldn't be read) keeps the answer only the outage life
+ * (`degradedIf`). `region` is the app's (`?region=`, the device's), as the
+ * series page's.
  */
-export async function discoverAnswer(): Promise<AppDiscover> {
+export async function discoverAnswer(
+  region: string | null,
+): Promise<AppDiscover> {
   const [duration, decade, where, network, theme, goDeeper, favourites, genre] =
     await Promise.all([
       settled(getDurationHubTiles()),
@@ -199,58 +398,39 @@ export async function discoverAnswer(): Promise<AppDiscover> {
       settled(getThemeHubTiles()),
       settled(getGoDeeper()),
       favouritesSection(),
-      genreTiles(),
+      genreSection(),
     ]);
-  const copy = DISCOVER_SECTIONS;
-  const pair = copy.countryAndLanguage.description;
-  const lenses = [
-    lens('duration', copy.duration.title, copy.duration.phone, duration),
-    lens('decade', copy.decade.title, copy.decade.phone, decade),
-    lens(
-      'country',
-      WHERE_HALVES.country,
-      pair,
-      isUnavailable(where) ? where : where.country,
-    ),
-    lens(
-      'language',
-      WHERE_HALVES.language,
-      pair,
-      isUnavailable(where) ? where : where.language,
-    ),
-    lens('network', copy.network.title, copy.network.description, network),
-    lens('theme', copy.theme.title, copy.theme.description, theme),
-  ];
-  const essentials = await essentialsSection(goDeeper);
+  const essentials = await essentialsOf(goDeeper);
   const sections = [
-    essentials.section,
+    durationSection(duration),
     favourites,
     goDeeperSection(goDeeper),
-    section({
-      id: copy.genre.id,
-      kind: 'genre',
-      subtitle: copy.genre.phone,
-      tiles: genre.map(appTile),
-      title: copy.genre.title,
-    }),
+    decadeSection(decade),
+    whereSection(where),
+    networkSection(
+      network,
+      essentials.value,
+      isUnavailable(goDeeper) && !isUnavailable(network),
+    ),
+    themeSection(theme),
+    genre.value,
   ].filter((part) => part !== null);
-  const counted = [duration, decade, network, theme, genre].flatMap((tiles) =>
+  const counted = [duration, decade, network, theme].flatMap((tiles) =>
     isUnavailable(tiles) ? [] : [tiles],
   );
   const missing =
     missesACount(counted.flat()) ||
+    genre.degraded ||
     (!isUnavailable(where) &&
       missesACount([...where.country, ...where.language]));
   return degradedIf(
     {
-      lenses,
+      region: regionLine(regionFromParam(region)),
       sections,
       subtitle: DISCOVER_HUB_SUBTITLE,
       title: DISCOVER_PAGE_TITLE,
+      updated: isUnavailable(goDeeper) ? '' : updatedLine(goDeeper.date),
     },
-    missing ||
-      essentials.degraded ||
-      lenses.some((part) => part.failed) ||
-      sections.some((part) => part.failed),
+    missing || essentials.degraded || sections.some((part) => part.failed),
   );
 }

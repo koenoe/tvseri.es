@@ -15,8 +15,11 @@ import {
   getNetworkDetails,
 } from '@/lib/discover/data/network';
 import { withYear } from '@/lib/discover/hub/hubShow';
-import { DISCOVER_SECTIONS, essentialsAll } from '@/lib/discover/hubCopy';
-import { pluralCapped } from '@/lib/format/text';
+import {
+  DISCOVER_SECTIONS,
+  essentialsAll,
+  essentialsAllNamed,
+} from '@/lib/discover/hubCopy';
 import landingPath from '@/lib/routing/landingPath';
 import EssentialsTitle, { EssentialsTitleGhost } from '../EssentialsTitle';
 import HubPoster from '../HubPoster';
@@ -46,9 +49,6 @@ export default async function EssentialsCard() {
   // without the logo, the name is the title
   const details = isUnavailable(found) ? null : found;
   const href = landingPath('network', network.slug);
-  // a phone has no logo beside it: the row names the network
-  const named = `${network.name} series`;
-  const phoneTotal = pluralCapped(essentials.total, named);
   const title = (
     <EssentialsTitle
       href={href}
@@ -63,7 +63,7 @@ export default async function EssentialsCard() {
   const all = (
     <Link className={ALL_LINK} href={href}>
       <Icon glyph={arrowRightGlyph} size={14} />
-      {`All ${phoneTotal}`}
+      {essentialsAllNamed(essentials.total, network.name)}
     </Link>
   );
   const pill = <RowLink href={href} label={essentialsAll(essentials.total)} />;

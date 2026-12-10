@@ -7,15 +7,9 @@ import MetaRow from '@/components/ui/meta/MetaRow';
 import { GhostLine } from '@/components/ui/row/RowGhosts';
 import { TILE_INSET } from '@/components/ui/tile/tileInset';
 import cn from '@/lib/cn';
-import { countLine } from '@/lib/discover/hubTileModel';
-import { GENRE_TILES } from '@/lib/discover/hubTiles';
+import { genreMasonry } from '@/lib/discover/hub/hubLayout';
+import type { MasonryRows } from '@/lib/discover/hub/masonry';
 import landingPath from '@/lib/routing/landingPath';
-import {
-  GENRE_MASONRY,
-  type MasonryItem,
-  type MasonryRows,
-  packMasonry,
-} from '../../_data/masonry';
 
 const TILE = cn(
   'flex h-20 flex-col justify-end gap-1.5 rounded-12 bg-white/4 md:h-28 md:rounded-14',
@@ -75,18 +69,8 @@ export default function GenreMasonry({
   counts: Readonly<Record<string, number>> | null;
   placeholder?: ReactNode;
 }>) {
-  const items: ReadonlyArray<MasonryItem> = GENRE_TILES.map((genre) => {
-    const count = counts?.[genre.slug];
-    return {
-      key: genre.slug,
-      label: genre.name,
-      meta: countLine(count),
-      value: counts ? (count ?? 0) : 1,
-    };
-  });
+  const { desktop, items, phone } = genreMasonry(counts);
   const byKey = new Map(items.map((item) => [item.key, item]));
-  const desktop = packMasonry(items, GENRE_MASONRY.desktop).rows;
-  const phone = packMasonry(items, GENRE_MASONRY.phone).rows;
   const render = (key: string) => {
     const item = byKey.get(key);
     if (!item) {

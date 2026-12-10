@@ -1,10 +1,10 @@
 import type {
-  AppDiscoverLensSchema,
-  AppDiscoverSectionSchema,
   AppDiscoverShowSchema,
   AppDiscoverTileSchema,
-  AppEssentialsSchema,
   AppGoDeeperCardSchema,
+  AppHubEssentialsSchema,
+  AppHubSectionSchema,
+  AppHubWhereHalfSchema,
   AppLandingChipSchema,
   AppLandingHeroSchema,
   AppLandingSectionSchema,
@@ -20,11 +20,11 @@ import type * as v from 'valibot';
 /** The contract's parts the Discover answers build, by their schemas */
 export type AppLandingTarget = v.InferOutput<typeof AppLandingTargetSchema>;
 export type AppDiscoverTile = v.InferOutput<typeof AppDiscoverTileSchema>;
-export type AppDiscoverLens = v.InferOutput<typeof AppDiscoverLensSchema>;
-export type AppDiscoverSection = v.InferOutput<typeof AppDiscoverSectionSchema>;
 export type AppDiscoverShow = v.InferOutput<typeof AppDiscoverShowSchema>;
-export type AppEssentials = v.InferOutput<typeof AppEssentialsSchema>;
 export type AppGoDeeperCard = v.InferOutput<typeof AppGoDeeperCardSchema>;
+export type AppHubEssentials = v.InferOutput<typeof AppHubEssentialsSchema>;
+export type AppHubSection = v.InferOutput<typeof AppHubSectionSchema>;
+export type AppHubWhereHalf = v.InferOutput<typeof AppHubWhereHalfSchema>;
 export type AppLandingChip = v.InferOutput<typeof AppLandingChipSchema>;
 export type AppLandingHero = v.InferOutput<typeof AppLandingHeroSchema>;
 export type AppLandingSection = v.InferOutput<typeof AppLandingSectionSchema>;

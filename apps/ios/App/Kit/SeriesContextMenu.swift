@@ -66,7 +66,17 @@ private struct SeriesContextMenuModifier: ViewModifier {
                 .contextMenu {
                     SeriesMenuKeys(seriesID: seriesID, context: context)
                 }
+                // The menu's facts and Edit watch history's series, kept on
+                // the device, read in on the press (a tile without its own
+                // zoom source's warm: Search's).
+                .warmsOnPress(warm)
         }
+    }
+
+    private func warm() {
+        guard let seriesID, seriesID > 0 else { return }
+        let model = model
+        Task { await SeriesPage.restoreKept(seriesID, region: Locale.appRegion, model: model) }
     }
 }
 

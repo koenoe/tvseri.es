@@ -101,5 +101,26 @@ extension View {
     /// Attaches the role-based long-press context menu for an episode tile.
     func episodeContextMenu(_ episode: EpisodeTile) -> some View {
         modifier(EpisodeTileContextMenu(episode: episode))
+            .modifier(EpisodePressWarm(ref: episode.ref))
+    }
+}
+
+/// The episode's kept copy read in on the tile's press, so its sheet's first
+/// frame finds it in memory (`EpisodeSheet.resolvedEpisode`).
+private struct EpisodePressWarm: ViewModifier {
+    let ref: Episode.Ref
+
+    @Environment(AppModel.self) private var model
+    @Environment(\.episodeMenuActions) private var actions
+
+    func body(content: Content) -> some View {
+        content.warmsOnPress(warm)
+    }
+
+    private func warm() {
+        guard let series = actions?.page.id else { return }
+        let screen = Screen.episode(ref, of: series, signedIn: model.phase == .signedIn)
+        let model = model
+        Task { _ = await model.restore(screen) }
     }
 }

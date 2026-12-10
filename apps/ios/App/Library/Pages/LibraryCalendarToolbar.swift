@@ -43,15 +43,14 @@ struct LibraryCalendarToolbar: Equatable {
     }
 }
 
-/// `LibraryCalendarToolbar` in the bar.
+/// `LibraryCalendarToolbar` in the bar. The page builds `bar` in its own
+/// body, so a view's observation of the session redraws the items.
 struct LibraryCalendarToolbarContent: ToolbarContent {
+    let bar: LibraryCalendarToolbar
     let session: ProfileSession
-    let form: LibraryCalendarForm
     let bold: Bool
 
     var body: some ToolbarContent {
-        let bar = LibraryCalendarToolbar(session: session, form: form)
-
         ToolbarItem(placement: .topBarTrailing) {
             Button(action: session.showCalendarToday) {
                 Label("Today", glyph: .calendar22, bold: bold)

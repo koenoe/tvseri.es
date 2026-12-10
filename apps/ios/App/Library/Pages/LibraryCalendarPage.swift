@@ -68,7 +68,8 @@ struct LibraryCalendarPage: View {
     }
 
     private func page(_ form: LibraryCalendarForm) -> some View {
-        LibraryPageHost(session: session, section: .calendar) {
+        let bar = LibraryCalendarToolbar(session: session, form: form)
+        return LibraryPageHost(session: session, section: .calendar) {
             LibraryCalendarBody(
                 session: session,
                 form: form,
@@ -86,7 +87,7 @@ struct LibraryCalendarPage: View {
         // Today ‹ › are the bar's, in every form and pose (owner, 10 Dec:
         // actions are native toolbar buttons): the Duo takes them into its
         // vertical bar under Back.
-        .toolbar { LibraryCalendarToolbarContent(session: session, form: form, bold: legibility == .bold) }
+        .toolbar { LibraryCalendarToolbarContent(bar: bar, session: session, bold: legibility == .bold) }
         .libraryNavigationTitle("Calendar")
     }
 

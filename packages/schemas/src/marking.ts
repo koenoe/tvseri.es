@@ -156,11 +156,14 @@ export const bulkLibraryList = <
   item: Item,
 ) => v.pipe(v.array(item), v.minLength(1), v.maxLength(BULK_LIBRARY_MAX));
 
+/** When a show went on a list (ms): a re-add (Undo) puts it back there */
+export const BulkAddedAtSchema = v.pipe(v.number(), v.integer(), v.minValue(0));
+
 export const BulkLibraryInputSchema = v.object({
   /** Each show, with its original added date for a re-add (Undo) */
   items: bulkLibraryList(
     v.object({
-      addedAt: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0))),
+      addedAt: v.optional(BulkAddedAtSchema),
       id: PositiveIdSchema,
     }),
   ),

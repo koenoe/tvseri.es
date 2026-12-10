@@ -123,22 +123,50 @@ extension WindowSuites {
 
         // MARK: Row 30
 
+        /// The failed card lies over the header's placeholder: the same
+        /// height in every pose, full and compact (the menu's), so nothing
+        /// jumps when it replaces the ghost.
         @Test func aProfileThatFailsToLoadSaysSoInTheIdentitysPlace() async throws {
-            for compact in [false, true] {
-                SnapshotFrames.mounted = [:]
-                SnapshotFrames.frames = [:]
-                let model = DemoServices.model(.signedIn, outages: DemoOutages([.overview]))
-                await model.refresh()
-                let session = ProfileSession(username: "mara")
-                let header = ProfileSessionHeader(session: session, toast: ToastCenter(), compact: compact)
-                    .environment(model)
-                    .task { await session.loadOverview(model: model) }
-                let window = try SnapshotWindow.show(header, in: SnapshotWindow.closed)
-                defer { window.isHidden = true }
-
-                #expect(await Self.settle { Self.drawn("profile-header-failed") }, "compact \(compact): still the placeholder")
-                #expect(session.overviewError != nil)
+            for pose in SnapshotWindow.all {
+                for compact in [false, true] {
+                    let ghost = try await Self.headerHeight(compact: compact, pose: pose) {
+                        DemoServices.model(.signedIn, hanging: ["/api/app/u/mara/overview"])
+                    } until: { _ in Self.drawn("placeholder-profile-header") }
+                    let failed = try await Self.headerHeight(compact: compact, pose: pose) {
+                        DemoServices.model(.signedIn, outages: DemoOutages([.overview]))
+                    } until: { session in session.overviewError != nil && Self.drawn("profile-header-failed") }
+                    let name = "\(pose.name) \(compact ? "compact" : "full")"
+                    #expect(ghost > 20, "\(name): no placeholder header")
+                    #expect(abs(failed - ghost) < 0.5, "\(name): failed \(failed) for the ghost's \(ghost)")
+                }
             }
+        }
+
+        /// A member's header alone in the pose's window, its height once `done`.
+        private static func headerHeight(
+            compact: Bool,
+            pose: SnapshotWindow.Pose,
+            model make: () -> AppModel,
+            until done: @escaping (ProfileSession) -> Bool
+        ) async throws -> CGFloat {
+            SnapshotFrames.mounted = [:]
+            SnapshotFrames.frames = [:]
+            let model = make()
+            await model.refresh()
+            let session = ProfileSession(username: "mara")
+            // In a scroll view as on its page: the header at its own height.
+            let header = ScrollView {
+                ProfileSessionHeader(session: session, toast: ToastCenter(), compact: compact, pageInset: !compact)
+                    .recordsSnapshotFrame("test-header")
+            }
+            .environment(model)
+            .task { await session.loadOverview(model: model) }
+            let window = try SnapshotWindow.show(header, in: pose)
+            defer { window.isHidden = true }
+            #expect(await Self.settle { done(session) }, "\(pose.name): never settled")
+            await SnapshotWindow.frames(3)
+            try save(window, "header-\(pose.name)-\(compact ? "compact" : "full")-\(session.overviewError == nil ? "ghost" : "failed")")
+            return SnapshotFrames.frames["test-header"]?.height ?? 0
         }
 
         // MARK: Row 37
@@ -207,6 +235,50 @@ extension WindowSuites {
             await SnapshotWindow.frames(2)
             #expect(!session.historyPickPending)
             await refresh.value
+        }
+
+        /// A pick's diary opens at its top once it lands, wherever the last
+        /// one was scrolled to.
+        @Test func aPickScrollsTheDiaryToItsTopOnceItLands() async throws {
+            SnapshotFrames.mounted = [:]
+            SnapshotFrames.frames = [:]
+            // A diary of six months: far more than the window to scroll.
+            var history = try #require(
+                try JSONSerialization.jsonObject(with: Data(DemoProfileData.historyOwner.utf8)) as? [String: Any]
+            )
+            let month = try #require((history["months"] as? [[String: Any]])?.first)
+            history["months"] = (0..<6).map { index in
+                var copy = month
+                copy["key"] = "2026-\(String(format: "%02d", 12 - index))"
+                return copy
+            }
+            let body = String(decoding: try JSONSerialization.data(withJSONObject: history), as: UTF8.self)
+            let model = DemoServices.model(.signedIn, latency: .milliseconds(300), answers: ["/api/app/u/alex/history": body])
+            await model.refresh()
+            let (session, view) = Self.library("alex", at: .history, model: model)
+            let window = try SnapshotWindow.show(view, in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+            #expect(await Self.settle { session.history != nil && Self.drawn("history-month-0") })
+            let scroll = try #require(SnapshotWindow.primaryScroll(in: window))
+            let top = -scroll.adjustedContentInset.top
+            // Down the diary, again each frame while its lazy rows still
+            // grow the page, until it stays there.
+            let down = await Self.settle {
+                let bottom = scroll.contentSize.height - scroll.bounds.height + scroll.adjustedContentInset.bottom
+                scroll.setContentOffset(CGPoint(x: 0, y: bottom), animated: false)
+                return scroll.contentOffset.y > top + 600
+            }
+            try #require(down, "the diary doesn't scroll")
+            await SnapshotWindow.frames(3)
+            #expect(scroll.contentOffset.y > top + 200)
+
+            let pick = Task { await session.showHistory(from: .netflixSync, model: model) }
+            #expect(await Self.settle { session.historyPickPending })
+            // Still reading: the page stays where it was.
+            #expect(scroll.contentOffset.y > top + 200)
+            await pick.value
+
+            #expect(await Self.settle { abs(scroll.contentOffset.y - top) < 1 }, "at \(scroll.contentOffset.y), top \(top)")
         }
 
         // MARK: Row 27

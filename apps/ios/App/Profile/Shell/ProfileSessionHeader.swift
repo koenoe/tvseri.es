@@ -16,21 +16,31 @@ struct ProfileSessionHeader: View {
 
     var body: some View {
         let identity = session.identity
-        if identity == nil, session.overviewError != nil, !session.loadingOverview {
-            // Nothing says who they are: the web's failed card over the
-            // identity's place, never a placeholder pulsing for good.
-            RetryLine(
-                message: "Profile didn’t load.",
-                detail: compact ? nil : "The rest of the page is fine."
-            ) {
-                Task { await session.loadOverview(model: model, force: true) }
+        let failed = identity == nil && session.overviewError != nil && !session.loadingOverview
+        header(identity)
+            // Nothing says who they are: the web's failed card lies over the
+            // identity's own placeholder (`IdentityError`), so the header
+            // keeps its height when it fails and when Try again lands.
+            .opacity(failed ? 0 : 1)
+            .allowsHitTesting(!failed)
+            .accessibilityHidden(failed)
+            .overlay {
+                if failed {
+                    GeometryReader { room in
+                        RetryLine(
+                            message: "Profile didn’t load.",
+                            // The block's 16 padding each way inside the room.
+                            minHeight: max(0, room.size.height - 2 * Spacing.s16),
+                            look: compact ? .line : .block
+                        ) {
+                            Task { await session.loadOverview(model: model, force: true) }
+                        }
+                    }
+                    .recordsSnapshotFrame("profile-header-failed")
+                    .padding(.horizontal, pageInset ? Spacing.page : 0)
+                    .padding(.top, pageInset ? Spacing.s16 : 0)
+                }
             }
-            .recordsSnapshotFrame("profile-header-failed")
-            .padding(.horizontal, pageInset ? Spacing.page : 0)
-            .padding(.top, pageInset ? Spacing.s16 : 0)
-        } else {
-            header(identity)
-        }
     }
 
     private func header(_ identity: ProfileIdentity?) -> some View {

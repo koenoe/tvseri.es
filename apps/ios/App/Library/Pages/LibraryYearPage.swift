@@ -3,8 +3,9 @@ import SwiftUI
 
 /// The Library's Your year: the whole year (the hub's glance opens it),
 /// headed by the year's own glance ("2026"), as the web names it once.
-/// Open wide the sidebar's Years panel picks the year; anywhere else the
-/// page's pills and More (the web's phone and tablet form).
+/// Its actions are toolbar items (owner, 10 Dec: no pills, no Share in the
+/// page): Share where the year has its card, and Years (the years sheet)
+/// wherever the sidebar's Years panel isn't showing.
 struct LibraryYearPage: View {
     let session: ProfileSession
 
@@ -12,6 +13,8 @@ struct LibraryYearPage: View {
     @Environment(\.librarySidebarHostsPanel) private var sidebarHostsPanel
     @Environment(\.kitWide) private var windowWide
     @Environment(\.libraryIsOwner) private var isOwner
+    @Environment(AppModel.self) private var model
+    @Environment(\.legibilityWeight) private var legibility
     /// The detail column's width: narrow beside the sidebar open wide.
     @State private var column: CGFloat?
 
@@ -36,9 +39,7 @@ struct LibraryYearPage: View {
                     if let column {
                         ProfileStatsView(
                             session: session,
-                            toast: presenter.toast,
-                            onOpenYears: { presenter.open(.statsYears) },
-                            showsYearPills: !sidebarHostsPanel
+                            toast: presenter.toast
                         )
                         .environment(\.kitWide, ProfileStatsView.wideForm(windowWide: windowWide, column: column))
                     }
@@ -51,5 +52,32 @@ struct LibraryYearPage: View {
             }
         }
         .libraryNavigationTitle(LibraryDestination.year.title(isOwner: isOwner))
+        .toolbar { actions }
+    }
+
+    /// Mounted from the first frame (the placeholder year says whether its
+    /// card exists) and live once the year lands, so nothing pops in late.
+    @ToolbarContentBuilder private var actions: some ToolbarContent {
+        let bold = legibility == .bold
+        if !sidebarHostsPanel {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    presenter.open(.statsYears)
+                } label: {
+                    Label("Years", glyph: .calendar22, bold: bold)
+                }
+                .disabled(session.anyStats?.years.isEmpty ?? true)
+            }
+        }
+        let shown = session.stats ?? ProfileStatsView.placeholder(year: session.selectedStatsYear, currentYear: session.currentYear)
+        if let url = ProfileStatsView.shareURL(shown, model: model) {
+            ToolbarItem(placement: .primaryAction) {
+                ShareLink(item: url) {
+                    Label(.share, glyph: .share22, bold: bold)
+                }
+                .disabled(session.stats == nil)
+                .accessibilityLabel("Share \(String(shown.year))")
+            }
+        }
     }
 }

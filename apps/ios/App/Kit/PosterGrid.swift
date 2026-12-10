@@ -2,7 +2,7 @@ import Core
 import SwiftUI
 
 /// Posters in a grid at the page's width (the web's `ShowGridList`, a
-/// length's "All series"): three across closed, four held tall, five open
+/// length's "All series"): two across closed, four held tall, five open
 /// wide; 12 across and 20 down apart (16 and 28 open wide). Each the shared
 /// poster tile over its caption.
 struct PosterGrid: View {
@@ -64,10 +64,12 @@ struct PosterGrid: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 
+    /// Closed two across and held tall three, as the Library's shelves
+    /// (owner, 10 Dec); open wide the page has the full width.
     static func columns(_ pose: Pose) -> Int {
         switch pose {
-        case .closed: 3
-        case .tall: 4
+        case .closed: 2
+        case .tall: 3
         case .wide: 5
         }
     }

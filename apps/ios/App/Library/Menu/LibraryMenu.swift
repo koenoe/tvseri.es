@@ -1,8 +1,8 @@
 import Core
 import SwiftUI
 
-/// The Library open wide (and sliding over the page held tall): the
-/// sidebar's menu (`X-hub-root`'s frosted panel) beside the page it shows.
+/// The Library's menu: open wide beside the page, held tall and closed
+/// sliding over it: the sidebar's menu (`X-hub-root`'s frosted panel) beside the page it shows.
 /// Your compact identity heads it in the place of the "Library" title
 /// (LIBRARY-STRUCTURE-10DEC), then the rows in the web's tab order, with
 /// glyphs and counts, the shown page marked.
@@ -35,7 +35,7 @@ struct LibraryMenu: View {
     private func row(_ destination: LibraryDestination) -> some View {
         LibraryMenuRow(
             destination: destination,
-            style: .sidebar(selected: navigation.shown == destination),
+            selected: navigation.shown == destination,
             // Overview names the next episode in place of a count.
             subtitle: destination == .overview ? facts.subtitles[destination] : nil,
             count: facts.counts[destination]

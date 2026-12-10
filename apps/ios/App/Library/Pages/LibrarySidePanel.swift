@@ -12,9 +12,10 @@ extension View {
         glyph: Glyph,
         isOpen: Binding<Bool>,
         toolbarButton: Bool = true,
+        scrolls: Bool = true,
         @ViewBuilder panel: @escaping () -> Panel
     ) -> some View {
-        modifier(LibrarySidePanel(title: title, glyph: glyph, isOpen: isOpen, toolbarButton: toolbarButton, panel: panel))
+        modifier(LibrarySidePanel(title: title, glyph: glyph, isOpen: isOpen, toolbarButton: toolbarButton, scrolls: scrolls, panel: panel))
     }
 }
 
@@ -24,6 +25,8 @@ private struct LibrarySidePanel<Panel: View>: ViewModifier {
     @Binding var isOpen: Bool
     /// The leading bar button; off where the page has its own trigger.
     let toolbarButton: Bool
+    /// Off for a panel that scrolls and insets itself (the Library's menu).
+    let scrolls: Bool
     @ViewBuilder let panel: () -> Panel
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -78,19 +81,25 @@ private struct LibrarySidePanel<Panel: View>: ViewModifier {
                             }
                         }
                         .accessibilityAddTraits(isOpen ? .isSelected : [])
+                        .accessibilityIdentifier("side-panel-toggle")
                     }
                 }
             }
             .sensoryFeedback(.selection, trigger: isOpen)
     }
 
+    @ViewBuilder
     private var surface: some View {
-        ScrollView {
+        if scrolls {
+            ScrollView {
+                panel()
+                    .padding(EdgeInsets(top: Spacing.s24, leading: Spacing.s12, bottom: Spacing.s24, trailing: Spacing.s12))
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+        } else {
             panel()
-                .padding(EdgeInsets(top: Spacing.s24, leading: Spacing.s12, bottom: Spacing.s24, trailing: Spacing.s12))
         }
-        .scrollIndicators(.hidden)
-        .scrollBounceBehavior(.basedOnSize)
     }
 
     private func close() {

@@ -10,11 +10,11 @@ nonisolated enum LibraryCalendarForm: Equatable, Sendable {
     /// with its summary, Today and ‹ ›, six weeks of poster cells and the
     /// legend; a day opens as the popover on its cell.
     case month
-    /// Open wide beside the sidebar (its months list, or the menu after
-    /// "Library"): the month in the closed display's cells with its summary,
-    /// Today and ‹ ›, and the picked day under it.
+    /// Held tall, and open wide beside the sidebar (its months list, or
+    /// the menu after "Library"): the month in the closed display's cells
+    /// with its summary, Today and ‹ ›, and the picked day under it.
     case compact
-    /// Closed and held tall: title and the month's summary, the picked day's
+    /// Closed: title and the month's summary, the picked day's
     /// week strip under the month's header with Today ‹ › (its name opens
     /// the grid panel) and the day.
     case strip
@@ -27,11 +27,11 @@ nonisolated enum LibraryCalendarForm: Equatable, Sendable {
         return pageHasGrid(pose) ? .compact : .strip
     }
 
-    /// Whether the page draws the month grid itself (open wide, whatever the
-    /// sidebar holds); otherwise the slide-in panel holds the grid. The
-    /// panel reads it too: the months list beside a grid, the grid beside a
-    /// strip.
-    static func pageHasGrid(_ pose: Pose) -> Bool { pose == .wide }
+    /// Whether the page draws the month grid itself (held tall and open
+    /// wide; owner, 10 Dec: held tall has the room for the whole month);
+    /// closed the slide-in panel holds the grid. The panel reads it too:
+    /// the months list beside a grid, the grid beside a strip.
+    static func pageHasGrid(_ pose: Pose) -> Bool { pose != .closed }
 }
 
 /// The Library's Calendar in the form its width gives it

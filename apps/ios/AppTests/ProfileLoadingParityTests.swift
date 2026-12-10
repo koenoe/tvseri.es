@@ -73,8 +73,8 @@ extension WindowSuites {
             ),
             "stats": Tab(
                 destination: .year,
-                keys: ["stats-years", "stats-glance"],
-                y: ["stats-years", "stats-glance"],
+                keys: ["stats-glance"],
+                y: ["stats-glance"],
                 unsizedHeight: [],
                 tallViewport: false
             ),

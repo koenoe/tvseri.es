@@ -75,12 +75,13 @@ private struct SuggestionGrid: View {
     let toast: ToastCenter
 
     @Environment(\.pose) private var pose
+    @Environment(\.librarySidebarBeside) private var sidebarBeside
     @Environment(\.kitWide) private var kitWide
 
     var body: some View {
         let columns = Array(
             repeating: GridItem(.flexible(), spacing: kitWide ? Spacing.s16 : Spacing.s12, alignment: .top),
-            count: ProfileLibraryView.columnCount(for: pose)
+            count: ProfileLibraryView.columnCount(for: pose, sidebarBeside: sidebarBeside)
         )
         LazyVGrid(columns: columns, spacing: kitWide ? 28 : Spacing.s20) {
             ForEach(suggestions) { suggestion in

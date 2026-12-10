@@ -1,8 +1,8 @@
 import XCTest
 
 /// A member's Library is the one Library (owner, 10 Dec): every link on
-/// their Overview opens their page, Back returns to their list and then to
-/// where they were opened from, and nothing that is the viewer's alone
+/// their Overview opens their page, the menu goes between their pages, Back
+/// returns to where they were opened from, and nothing that is the viewer's alone
 /// (Settings, Edit profile, Select, Find people) is there.
 final class MemberLinksTests: XCTestCase {
     override func setUp() {
@@ -25,14 +25,13 @@ final class MemberLinksTests: XCTestCase {
         let app = openMara()
 
         for link in links {
-            openRow("Overview", in: app)
+            app.openLibraryRow("Overview")
             let button = app.buttons.matching(identifier: "profile-head-link")
                 .matching(NSPredicate(format: "label == %@", link.label)).firstMatch
             reveal(button, in: app)
             guard button.exists, button.scrollOnScreen(in: app, steps: 30) else {
                 let shown = app.buttons.matching(identifier: "profile-head-link").allElementsBoundByIndex.map(\.label)
                 XCTFail("\(link.label) never showed; head links in the tree: \(shown)")
-                backToList(app)
                 continue
             }
             button.tap()
@@ -41,20 +40,18 @@ final class MemberLinksTests: XCTestCase {
                 let readOut = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", summary)).firstMatch
                 XCTAssertTrue(readOut.waitForExistence(timeout: 5), "\(link.label) opened \(link.page) without \(summary)")
             }
-            backToList(app)
         }
 
-        openRow("Overview", in: app)
+        app.openLibraryRow("Overview")
         let followers = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '12 followers'")).firstMatch
         reveal(followers, in: app, down: false)
         XCTAssertTrue(followers.scrollOnScreen(in: app, steps: 30), "the followers line never showed")
         followers.tap()
         XCTAssertTrue(pageShown("mara’s circle", in: app), "the followers line didn't open their Circle")
 
-        // Back to their list, then Back to your Circle, as you left it.
-        backToList(app)
+        // Back to your Circle, as you left it.
         let back = app.buttons["member-library-back"]
-        XCTAssertTrue(back.waitForExistence(timeout: 5), "no Back on their list")
+        XCTAssertTrue(back.waitForExistence(timeout: 5), "no Back on their page")
         back.tap()
         XCTAssertTrue(pageShown("Circle", in: app), "Back didn't return to your Circle")
         XCTAssertTrue(maraRow(in: app).waitForExistence(timeout: 5), "your Circle lost its rows")
@@ -66,17 +63,16 @@ final class MemberLinksTests: XCTestCase {
     func testAMembersLibraryHasNoneOfYourActions() throws {
         let app = openMara()
 
-        XCTAssertTrue(app.buttons["Share @mara’s profile"].waitForExistence(timeout: 5), "no Share on their list")
-        XCTAssertFalse(app.buttons["Settings"].exists, "Settings on their list")
-        XCTAssertFalse(app.buttons["Edit profile"].exists, "Edit profile on their list")
+        XCTAssertTrue(app.buttons["Share @mara’s profile"].waitForExistence(timeout: 5), "no Share on their page")
+        XCTAssertFalse(app.buttons["Settings"].exists, "Settings on their page")
+        XCTAssertFalse(app.buttons["Edit profile"].exists, "Edit profile on their page")
 
-        openRow("Favourites", in: app)
+        app.openLibraryRow("Favourites")
         XCTAssertTrue(pageShown("Favourites", in: app))
         XCTAssertTrue(app.buttons["Filter"].firstMatch.waitForExistence(timeout: 5), "no Filter on their shelf")
         XCTAssertFalse(app.buttons["Select"].exists, "Select on their shelf")
-        backToList(app)
 
-        openRow("Circle", in: app)
+        app.openLibraryRow("Circle")
         XCTAssertTrue(pageShown("mara’s circle", in: app))
         XCTAssertFalse(app.buttons["Find people"].exists, "Find people on their Circle")
     }
@@ -95,7 +91,7 @@ final class MemberLinksTests: XCTestCase {
             let chosen = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: library)
             _ = XCTWaiter.wait(for: [chosen], timeout: 3)
         }
-        openRow("Circle", in: app)
+        app.openLibraryRow("Circle")
         let mara = maraRow(in: app)
         XCTAssertTrue(mara.waitForExistence(timeout: 10))
         mara.tap()
@@ -108,15 +104,6 @@ final class MemberLinksTests: XCTestCase {
         app.buttons.containing(NSPredicate(format: "label CONTAINS[c] 'mara'")).firstMatch
     }
 
-    /// A row of the list on screen (the root list closed).
-    @MainActor
-    private func openRow(_ title: String, in app: XCUIApplication) {
-        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "no \(title) row")
-        row.scrollOnScreen(in: app)
-        row.tap()
-    }
-
     /// The page's own title (the Library's pages draw it); Stats draws
     /// none, its year's numeral heads it.
     @MainActor
@@ -125,16 +112,6 @@ final class MemberLinksTests: XCTestCase {
         let drawn = app.staticTexts.matching(identifier: "library-page-title")
             .matching(NSPredicate(format: "label == %@", title)).firstMatch
         return drawn.waitForExistence(timeout: 5)
-    }
-
-    /// The system's Back from a page to the list (closed, in the Duo's
-    /// vertical bar).
-    @MainActor
-    private func backToList(_ app: XCUIApplication) {
-        let back = app.buttons["BackButton"].firstMatch
-        guard back.waitForExistence(timeout: 5) else { return XCTFail("no Back on the page") }
-        back.tap()
-        _ = app.buttons["member-library-back"].waitForExistence(timeout: 5)
     }
 
     /// Drags the page until a lazily built element is in the tree (the

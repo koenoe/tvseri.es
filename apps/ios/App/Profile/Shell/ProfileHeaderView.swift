@@ -28,23 +28,26 @@ struct ProfileHeaderView: View {
                 ProfileHandleText(username: identity.username, style: .full)
 
                 if pose == .wide {
+                    // Watches on under the lines, its marks beside its label;
+                    // the action (a member's Follow) in the second column.
                     HStack(alignment: .top, spacing: Spacing.s40) {
-                        ProfileIdentityMetaLines(identity: identity, onSelectCircle: onSelectCircle)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-
                         VStack(alignment: .leading, spacing: 22) {
+                            ProfileIdentityMetaLines(identity: identity, onSelectCircle: onSelectCircle)
                             ProfileWatchesOnRow(
                                 isOwner: identity.isOwner,
                                 watchesOn: watchesOn,
-                                watchesOnExtra: watchesOnExtra
-                            )
-                            ProfileActionControl(
-                                identity: identity,
-                                compact: false,
-                                isTogglingFollow: isTogglingFollow,
-                                onToggleFollow: onToggleFollow
+                                watchesOnExtra: watchesOnExtra,
+                                packed: true
                             )
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                        ProfileActionControl(
+                            identity: identity,
+                            compact: false,
+                            isTogglingFollow: isTogglingFollow,
+                            onToggleFollow: onToggleFollow
+                        )
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 } else {
@@ -136,7 +139,7 @@ private struct CompactProfileHeader: View {
 
 /// A member's Follow / Following / Unavailable (`ProfileAction.tsx`) with
 /// the shared `BorderedCapsule` and `PrimaryCapsule` kit styles. Your own
-/// identity has none: Edit and Share are the Library's toolbar items
+/// identity has none: Edit is the Library's toolbar item
 /// (`LibraryProfileActions`), each action once (owner, 10 Dec). Follow stays
 /// here: the toolbar doesn't carry it, and it shows the viewer's state.
 private struct ProfileActionControl: View {

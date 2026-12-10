@@ -77,9 +77,7 @@ final class CalendarMonthControlTests: XCTestCase {
         let library = app.buttons["Library"]
         XCTAssertTrue(library.waitForExistence(timeout: 10))
         library.tap()
-        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Calendar'")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "the Library has no Calendar row")
-        row.tap()
+        app.openLibraryRow("Calendar")
         return app
     }
 }

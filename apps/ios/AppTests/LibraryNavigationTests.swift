@@ -4,7 +4,7 @@ import Testing
 @testable import tvseries
 
 /// The Library tab's place: select, push, Back and folding between the
-/// collapsed root list and the open-wide menu beside its page.
+/// closed page with its slide-in menu and the open-wide menu beside it.
 @MainActor
 struct LibraryNavigationTests {
     /// Held tall, Calendar's month name slides its grid over the page, even
@@ -26,8 +26,8 @@ struct LibraryNavigationTests {
         let navigation = LibraryNavigation()
         #expect(navigation.selection == nil)
         #expect(navigation.shown == .overview)
-        // Collapsed, nothing is chosen yet: the root list.
-        #expect(navigation.compactColumn == .sidebar)
+        // Closed too: Overview is the first page (no root list).
+        #expect(!navigation.isClosedMenuOpen)
     }
 
     @Test func selectingARowShowsItsPage() {
@@ -35,7 +35,6 @@ struct LibraryNavigationTests {
         navigation.select(.watchlist)
         #expect(navigation.selection == .watchlist)
         #expect(navigation.shown == .watchlist)
-        #expect(navigation.compactColumn == .detail)
     }
 
     /// Home's sync note: History from its one source (the web's
@@ -53,13 +52,22 @@ struct LibraryNavigationTests {
         #expect(navigation.historyRequest?.source == nil)
     }
 
-    @Test func backKeepsTheSelectionForTheMenuBesideIt() {
+    /// Closed, the Library button slides the menu over the page; a row
+    /// shows its page and puts the menu away. Only closed it opens.
+    @Test func closedTheMenuSlidesOverThePageAndAPickPutsItAway() {
         let navigation = LibraryNavigation()
+        navigation.setClosedMenu(true)
+        #expect(!navigation.isClosedMenuOpen)
+        navigation.adopt(.collapsed)
+        navigation.setClosedMenu(true)
+        #expect(navigation.isClosedMenuOpen)
         navigation.select(.finished)
-        // The system's Back sets the collapsed column back to the root list.
-        navigation.compactColumn = .sidebar
-        #expect(navigation.selection == .finished)
+        #expect(!navigation.isClosedMenuOpen)
         #expect(navigation.shown == .finished)
+        navigation.setClosedMenu(true)
+        navigation.adopt(.sideBySide)
+        #expect(!navigation.isClosedMenuOpen)
+        #expect(navigation.visibility(in: .sideBySide) == .all)
     }
 
     @Test func foldingKeepsTheSelectionAndThePushedRoutes() {
@@ -69,7 +77,6 @@ struct LibraryNavigationTests {
         // Folding swaps the split view's form; the model above it is untouched.
         #expect(navigation.selection == .favourites)
         #expect(navigation.path.count == 1)
-        #expect(navigation.compactColumn == .detail)
     }
 
     @Test func anotherRowStartsItsPageWithNothingPushed() {
@@ -79,13 +86,6 @@ struct LibraryNavigationTests {
         navigation.select(.stopped)
         #expect(navigation.path.isEmpty)
         #expect(navigation.shown == .stopped)
-    }
-
-    @Test func aPushFromTheRootListLandsOnAPage() {
-        let navigation = LibraryNavigation()
-        navigation.push(SeriesRoute(id: 1, source: "library"))
-        #expect(navigation.compactColumn == .detail)
-        #expect(navigation.path.count == 1)
     }
 
     /// A member's Library opens over yours (from Circle) with a place of
@@ -130,14 +130,21 @@ struct LibraryNavigationTests {
         #expect(members.isEmpty)
     }
 
-    @Test func popToRootReturnsToTheRootList() {
-        let navigation = LibraryNavigation(selection: .calendar)
-        #expect(navigation.compactColumn == .detail)
-        navigation.push(SeriesRoute(id: 1, source: "library"))
-        navigation.popToRoot()
-        #expect(navigation.path.isEmpty)
-        #expect(navigation.compactColumn == .sidebar)
-        #expect(navigation.selection == .calendar)
+    @Test func popToRootClearsThePushesAndClosedReturnsToOverview() {
+        let wide = LibraryNavigation(selection: .calendar)
+        wide.push(SeriesRoute(id: 1, source: "library"))
+        wide.popToRoot()
+        #expect(wide.path.isEmpty)
+        #expect(wide.selection == .calendar)
+
+        let closed = LibraryNavigation(selection: .calendar)
+        closed.adopt(.collapsed)
+        closed.setClosedMenu(true)
+        closed.push(SeriesRoute(id: 1, source: "library"))
+        closed.popToRoot()
+        #expect(closed.path.isEmpty)
+        #expect(closed.shown == .overview)
+        #expect(!closed.isClosedMenuOpen)
     }
 
     @Test func heldTallStartsOnThePageWithTheMenuPutAway() {
@@ -219,9 +226,8 @@ struct LibraryNavigationTests {
         navigation.adopt(.slideOver)
         navigation.select(.calendar)
         navigation.adopt(.collapsed)
-        // Closed, the chosen page is the one pushed over the root list.
+        // Closed, the chosen page fills the screen.
         #expect(navigation.selection == .calendar)
-        #expect(navigation.compactColumn == .detail)
         navigation.adopt(.sideBySide)
         #expect(navigation.shown == .calendar)
         #expect(navigation.columnVisibility == .all)

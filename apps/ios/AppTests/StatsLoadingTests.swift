@@ -17,10 +17,10 @@ extension WindowSuites {
     struct StatsLoadingTests {
         enum Host: String, CaseIterable, Sendable {
             /// Your Library's Your year: the years in the sidebar's panel open
-            /// wide and held tall (slid in), the pills closed.
+            /// wide and held tall (slid in), the toolbar's Years closed.
             case library
             /// A member's Library's Stats, the same split view pushed over a
-            /// stack: the same panel and pills.
+            /// stack: the same panel and Years.
             case member
 
             /// The block above the year's column, which never loads with it.
@@ -182,7 +182,7 @@ extension WindowSuites {
         // MARK: - The header holds still
 
         /// In one window: the page's head (the page's top or the profile
-        /// header), the year pills or the Years panel and the year's glance
+        /// header), the Years panel and the year's glance
         /// stay where they are, within 1 pt, as the answer lands, as another
         /// year is picked (its ghosts under the kept head) and as that year
         /// lands. The panel's ghost rows are the web's three, so its height
@@ -192,10 +192,10 @@ extension WindowSuites {
             var misses: [String] = []
             for pose in Self.poses {
                 // The Library's years are in the sidebar wherever there is one:
-                // beside the page open wide, slid away held tall (no pills).
+                // beside the page open wide, slid away held tall; elsewhere
+                // the toolbar's Years (no pills, owner 10 Dec).
                 let panel = pose.name == SnapshotWindow.wide.name
-                let pills = pose.name == SnapshotWindow.closed.name
-                let head = [host.anchor, "stats-glance"] + (panel ? ["years-panel"] : []) + (pills ? ["stats-years"] : [])
+                let head = [host.anchor, "stats-glance"] + (panel ? ["years-panel"] : [])
                 let gate26 = DemoGate([host.path(2026)])
                 let gate25 = DemoGate([host.path(2025)])
                 let model = DemoServices.model(.signedIn, gates: [gate26, gate25])
@@ -235,10 +235,10 @@ extension WindowSuites {
 
         // MARK: - Where the years are
 
-        /// Your year reads only `librarySidebarHostsPanel`: with the panel
-        /// beside it, no pills; without, the pills (and More).
+        /// No year pills in the page whatever holds the years (owner, 10 Dec):
+        /// the sidebar's panel, or else the toolbar's Years.
         @Test(arguments: [false, true])
-        func thePillsShowUnlessTheSidebarHoldsTheYears(_ sidebarHolds: Bool) async throws {
+        func thePageHasNoYearPills(_ sidebarHolds: Bool) async throws {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
             let session = ProfileSession(username: "alex", currentYear: Self.year)
@@ -252,7 +252,7 @@ extension WindowSuites {
             let keys = SnapshotFrames.frames.keys
             #expect(keys.contains("stats-glance") || keys.contains("placeholder-stats-glance"))
             let pills = keys.contains("stats-years") || keys.contains("placeholder-stats-years")
-            #expect(pills == !sidebarHolds)
+            #expect(!pills)
         }
 
         // MARK: - A year with nothing in it
@@ -340,7 +340,7 @@ extension WindowSuites {
             }
         }
 
-        /// What the pills, the sheet and the Years panel do.
+        /// What the Years sheet and the Years panel do.
         private static func switchYear(_ session: ProfileSession, to year: Int, model: AppModel) {
             session.pickStatsYear(year, model: model)
         }

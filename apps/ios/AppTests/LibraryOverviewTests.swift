@@ -58,28 +58,29 @@ extension WindowSuites {
         private static let blocks = ["overview-main", "overview-favourites", "overview-recent", "overview-tail"]
 
         /// The doc's table, each state with where the identity shows: the
-        /// compact one in the menu or root list, the full one on Overview.
+        /// compact one in the menu, the full one on Overview.
         enum State: String, CaseIterable {
-            case wideMenu, widePanelHidden, widePagePanel, wideMember, tallMenu, tallPagePanel, closedRoot, closedOverview
+            case wideMenu, widePanelHidden, widePagePanel, wideMember, tallMenu, tallPagePanel, closedMenu, closedOverview
 
             @MainActor var pose: SnapshotWindow.Pose {
                 switch self {
                 case .wideMenu, .widePanelHidden, .widePagePanel, .wideMember: SnapshotWindow.wide
                 case .tallMenu, .tallPagePanel: SnapshotWindow.tall
-                case .closedRoot, .closedOverview: SnapshotWindow.closed
+                case .closedMenu, .closedOverview: SnapshotWindow.closed
                 }
             }
 
             var selection: LibraryDestination? {
                 switch self {
                 case .widePagePanel, .tallPagePanel: .history
-                case .closedRoot: nil
                 default: .overview
                 }
             }
 
-            var menuIdentity: Bool { [.wideMenu, .wideMember, .tallMenu, .closedRoot].contains(self) }
-            var overviewIdentity: Bool { [.widePanelHidden, .tallMenu, .closedOverview].contains(self) }
+            var menuIdentity: Bool { [.wideMenu, .wideMember, .tallMenu, .closedMenu].contains(self) }
+            // The menu slides over the page held tall and closed: the page's
+            // identity stays under it.
+            var overviewIdentity: Bool { [.widePanelHidden, .tallMenu, .closedMenu, .closedOverview].contains(self) }
         }
 
         @Test(arguments: State.allCases)
@@ -104,6 +105,9 @@ extension WindowSuites {
             case .tallMenu, .tallPagePanel:
                 navigation.columnVisibility = .all
                 try await Task.sleep(for: .milliseconds(1000))
+            case .closedMenu:
+                navigation.setClosedMenu(true)
+                try await Task.sleep(for: .milliseconds(1000))
             default:
                 break
             }
@@ -111,11 +115,7 @@ extension WindowSuites {
 
             let bounds = window.bounds
             #expect(SnapshotFrames.isShown("library-identity", in: bounds) == state.menuIdentity, "menu")
-            // Collapsed at the root list, the split view keeps the page
-            // mounted under it, out of sight: only the root list counts.
-            if state != .closedRoot {
-                #expect(SnapshotFrames.isShown("overview-identity", in: bounds) == state.overviewIdentity, "Overview")
-            }
+            #expect(SnapshotFrames.isShown("overview-identity", in: bounds) == state.overviewIdentity, "Overview")
         }
 
         /// Overview in every pose: every section in the web's order and every

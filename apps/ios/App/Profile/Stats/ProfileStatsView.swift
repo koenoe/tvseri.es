@@ -6,9 +6,6 @@ import SwiftUI
 struct ProfileStatsView: View {
     @Bindable var session: ProfileSession
     let toast: ToastCenter
-    var onOpenYears: () -> Void = {}
-    /// The year pills; off where the Library's Years panel holds the years.
-    var showsYearPills = true
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
@@ -26,9 +23,9 @@ struct ProfileStatsView: View {
     }
 
     var body: some View {
-        // The picker reads whichever year is loaded, so it stays while the
-        // picked year loads or fails; the numbers below are only ever the
-        // picked year's (`session.stats`). Until they land the same sections
+        // The numbers are only ever the picked year's (`session.stats`); the
+        // year is picked from the page's Years button or the sidebar's
+        // panel (owner, 10 Dec: no pills). Until they land the same sections
         // draw on a placeholder answer, in the same branch (one tree, so
         // nothing is rebuilt or moves when the answer lands), each block its
         // own pulse. A year switch shows the picked year's ghosts, as the
@@ -42,27 +39,12 @@ struct ProfileStatsView: View {
             retry
                 .padding(.horizontal, Spacing.page)
         } else {
-            let pageLoading = session.anyStats == nil
-            let anyStats = session.anyStats ?? .placeholder
             let yearLoading = slot == .ghosts
             let yearFailed = slot == .yearFailed
             let shown = session.stats ?? Self.placeholder(year: session.selectedStatsYear, currentYear: session.currentYear)
             let sectionGap: CGFloat = kitWide ? 64 : Spacing.s48
 
             LazyVStack(alignment: .leading, spacing: sectionGap) {
-                if showsYearPills, !anyStats.years.isEmpty {
-                    ProfileStatsYearPicker(
-                        selectedYear: session.selectedStatsYear,
-                        currentYear: session.currentYear,
-                        years: anyStats.years,
-                        onSelectYear: { session.pickStatsYear($0, model: model) },
-                        onOpenMore: onOpenYears
-                    )
-                    .placeholderState(pageLoading)
-                    .recordsSnapshotFrame("stats-years")
-                    .padding(.bottom, -Spacing.s16)
-                }
-
                 if yearFailed {
                     retry
                 } else {
@@ -80,7 +62,7 @@ struct ProfileStatsView: View {
         case pageFailed
         /// The year's answer is still to come: its ghosts.
         case ghosts
-        /// Another year is drawn and this one failed: its Try again under the kept picker.
+        /// Another year is drawn and this one failed: its Try again.
         case yearFailed
         case loaded
     }
@@ -95,7 +77,7 @@ struct ProfileStatsView: View {
 
     /// The placeholder answer as `year`'s, with Share where the year has its
     /// card (the web's `hasShareCard`: up to last year, and this year from
-    /// 1 December), so Share's ghost holds its place.
+    /// 1 December), so the toolbar's Share is there from the first frame.
     static func placeholder(year: Int, currentYear: Int, now: Date = .now) -> ProfileStats {
         var stats = ProfileStats.placeholder
         stats.year = year
@@ -107,6 +89,11 @@ struct ProfileStatsView: View {
         stats.hasShareCard = year <= lastCardYear
         stats.shareCardPath = stats.hasShareCard ? "/u/placeholder/stats/\(year)" : nil
         return stats
+    }
+
+    /// The year's share card on the web, where the year has one.
+    static func shareURL(_ stats: ProfileStats, model: AppModel) -> URL? {
+        stats.hasShareCard ? stats.shareCardPath.flatMap { model.webURL($0) } : nil
     }
 
     private var retry: some View {
@@ -125,15 +112,10 @@ struct ProfileStatsView: View {
 
     @ViewBuilder
     private func yearBody(_ stats: ProfileStats, loading: Bool) -> some View {
-        let shareURL = stats.hasShareCard
-            ? stats.shareCardPath.flatMap { model.webURL($0) }
-            : nil
-
         if let glance = stats.glance {
             ProfileStatsGlanceSection(
                 year: stats.year,
-                glance: glance,
-                shareURL: shareURL
+                glance: glance
             )
             .statsBlock("stats-glance", loading: loading)
         } else {

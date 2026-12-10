@@ -44,9 +44,9 @@ extension WindowSuites {
                 let width = pose.size.width - pose.bar
                 switch pose.name {
                 case SnapshotWindow.closed.name:
-                    // The root list, the page's whole width.
-                    let list = try #require(SnapshotFrames.frames["library-sidebar"], "closed: no root list")
-                    #expect(abs(list.minX) < 1 && list.width > width - 40, "closed: root list at \(list)")
+                    // Their Overview, the page's whole width (no root list).
+                    let identity = try #require(SnapshotFrames.frames["overview-identity"], "closed: no Overview")
+                    #expect(identity.minX >= 0 && identity.maxX <= width, "closed: Overview at \(identity)")
                 case SnapshotWindow.tall.name:
                     // The page, the menu away.
                     let identity = try #require(SnapshotFrames.frames["overview-identity"], "tall: no Overview")

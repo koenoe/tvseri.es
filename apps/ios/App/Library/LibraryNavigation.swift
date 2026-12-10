@@ -10,7 +10,9 @@ import SwiftUI
 final class LibraryNavigation {
     /// How the split view lays out the menu for the window's pose.
     enum Layout {
-        /// Closed: collapsed as iOS does, the root list pushing each page.
+        /// Closed: the page fills the screen (Overview first) and the menu
+        /// slides in over it from the leading Library button (owner,
+        /// 10 Dec: no root list repeating Overview).
         case collapsed
         /// Held tall: the page fills the screen and the menu slides over it
         /// from the leading edge, as Mail on the Duo (owner, 9 Dec).
@@ -22,11 +24,9 @@ final class LibraryNavigation {
     /// The destination the viewer chose; nil until they choose one.
     private(set) var selection: LibraryDestination?
     private(set) var layout = Layout.sideBySide
-    /// Collapsed: the root list or the chosen page.
-    var compactColumn = NavigationSplitViewColumn.sidebar
-    /// Held tall, whether the menu is slid over the page: only the viewer
-    /// opens it (the system's toggle or its edge swipe); a pose change and
-    /// a choice put it away.
+    /// Held tall and closed, whether the menu is slid over the page: only
+    /// the viewer opens it (held tall the system's toggle or its edge swipe,
+    /// closed the Library button); a pose change and a choice put it away.
     private(set) var menuOverPage = false
     /// Series and landings pushed over the destination.
     var path = NavigationPath()
@@ -39,7 +39,6 @@ final class LibraryNavigation {
 
     init(selection: LibraryDestination? = nil) {
         self.selection = selection
-        if selection != nil { compactColumn = .detail }
     }
 
     /// The page the detail column shows: held tall and open wide always
@@ -165,14 +164,13 @@ final class LibraryNavigation {
         layout = next
     }
 
-    /// A menu row or the root list's row: that page, with nothing pushed on
+    /// A menu row: that page, with nothing pushed on
     /// it. Held tall the menu slides away to show it.
     func select(_ destination: LibraryDestination) {
         if selection != destination || !path.isEmpty {
             path = NavigationPath()
         }
         selection = destination
-        compactColumn = .detail
         menuPinned = false
         menuOverPage = false
     }
@@ -194,16 +192,26 @@ final class LibraryNavigation {
         historyRequest = HistoryRequest(source: source)
     }
 
-    /// A route pushed over the page (a series, a landing): collapsed at the
-    /// root, it lands on the page shown beneath it.
+    /// A route pushed over the page (a series, a landing).
     func push(_ route: some Hashable) {
         path.append(route)
-        compactColumn = .detail
     }
 
-    /// Back to the root list (collapsed) or the menu's first page.
+    /// Signed out: nothing pushed; closed, back to Overview, the tab's
+    /// first page, with the menu put away.
     func popToRoot() {
         path = NavigationPath()
-        compactColumn = .sidebar
+        guard layout == .collapsed else { return }
+        selection = nil
+        if menuOverPage { menuOverPage = false }
+    }
+
+    /// Closed, whether the menu is slid in over the page.
+    var isClosedMenuOpen: Bool { layout == .collapsed && menuOverPage }
+
+    /// Closed, the Library button or a tap outside the menu.
+    func setClosedMenu(_ open: Bool) {
+        guard layout == .collapsed, open != menuOverPage else { return }
+        menuOverPage = open
     }
 }

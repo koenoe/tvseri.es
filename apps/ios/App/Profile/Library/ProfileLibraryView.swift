@@ -19,6 +19,7 @@ struct ProfileLibraryView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
+    @Environment(\.librarySidebarBeside) private var sidebarBeside
     @Environment(\.kitWide) private var kitWide
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
 
@@ -31,11 +32,14 @@ struct ProfileLibraryView: View {
         return .placeholder(owner: owner, shelf: shelf, lastKnownCount: session.library?.counts?.count(for: shelf))
     }
 
-    static func columnCount(for pose: Pose) -> Int {
+    /// Closed two across, held tall three, open wide three beside the
+    /// sidebar and four with it put away (owner, 10 Dec: four made the
+    /// titles and their lines too tight for the column).
+    static func columnCount(for pose: Pose, sidebarBeside: Bool) -> Int {
         switch pose {
-        case .closed: 3
-        case .tall: 4
-        case .wide: 4
+        case .closed: 2
+        case .tall: 3
+        case .wide: sidebarBeside ? 3 : 4
         }
     }
 
@@ -171,7 +175,7 @@ struct ProfileLibraryView: View {
     }
 
     private func tilesGrid(_ library: ProfileLibrary) -> some View {
-        let count = Self.columnCount(for: pose)
+        let count = Self.columnCount(for: pose, sidebarBeside: sidebarBeside)
         let columns = Array(
             repeating: GridItem(.flexible(), spacing: kitWide ? Spacing.s16 : Spacing.s12, alignment: .top),
             count: count

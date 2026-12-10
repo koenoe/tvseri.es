@@ -2,13 +2,12 @@ import Core
 import SwiftUI
 
 /// Web `YearGlance` (`YearHeader` + `WeekChart` + hairline `Tiles`): no boxed
-/// container around KPIs! Large year numeral (`48` `< md` / `64` `>= md`) + Share
-/// button, editorial summary sentence, 53-week thin-stem chart (`h: 88` / `150`),
+/// container around KPIs! Large year numeral (`48` `< md` / `64` `>= md`; its
+/// Share is the page's toolbar item, owner 10 Dec), editorial summary sentence, 53-week thin-stem chart (`h: 88` / `150`),
 /// month axis + streak bracket, and 6 hairline-divided KPI cells (`2-col` / `3-col`).
 struct ProfileStatsGlanceSection: View {
     let year: Int
     let glance: ProfileStats.Glance
-    let shareURL: URL?
 
     @Environment(\.kitWide) private var kitWide
     @Environment(\.redactionReasons) private var redaction
@@ -28,33 +27,11 @@ struct ProfileStatsGlanceSection: View {
 
     private var headerRow: some View {
         VStack(alignment: .leading, spacing: Spacing.s12) {
-            HStack(alignment: .center, spacing: Spacing.s16) {
-                Text(String(year))
-                    .kitFont(.numeralXL, tracking: 0)
-                    .monospacedDigit()
-                    .foregroundStyle(.white)
-                    .accessibilityIdentifier("stats-year")
-
-                Spacer(minLength: 0)
-
-                if let shareURL {
-                    if kitWide {
-                        ShareLink(item: shareURL) {
-                            HStack(spacing: Spacing.s8) {
-                                GlyphIcon(glyph: .share22, size: 16, textStyle: .subheadline)
-                                Text("Share")
-                            }
-                        }
-                        .buttonStyle(.borderedCapsule(.sm, leadingIcon: true))
-                    } else {
-                        ShareLink(item: shareURL) {
-                            GlyphIcon(glyph: .share22, size: 18)
-                                .foregroundStyle(.white)
-                        }
-                        .buttonStyle(.glassCircle(40, roomy: true))
-                    }
-                }
-            }
+            Text(String(year))
+                .kitFont(.numeralXL, tracking: 0)
+                .monospacedDigit()
+                .foregroundStyle(.white)
+                .accessibilityIdentifier("stats-year")
 
             if let headline = glance.headline, !headline.isEmpty {
                 Text(headline)

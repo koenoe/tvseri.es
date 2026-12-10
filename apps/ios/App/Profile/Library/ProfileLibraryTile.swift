@@ -206,13 +206,20 @@ struct ProfileLibraryTile: View {
                 }
                 .frame(height: 20)
             } else if hasCode || fact != nil {
-                metaLine(fact: fact, useNarrowText: false, iconOnly: false)
-                    .frame(height: 20)
+                // A fact alone (no code) fits whole, then narrow, then cut
+                // short: at its ideal width it pushed the tile past its
+                // column and the row off the grid (owner, 10 Dec).
+                ViewThatFits(in: .horizontal) {
+                    metaLine(fact: fact, useNarrowText: false, iconOnly: false)
+                    metaLine(fact: fact, useNarrowText: true, iconOnly: false)
+                    metaLine(fact: fact, useNarrowText: true, iconOnly: false, truncates: true)
+                }
+                .frame(height: 20)
             }
         }
     }
 
-    private func metaLine(fact: ProfileLibrary.TileFact?, useNarrowText: Bool, iconOnly: Bool) -> some View {
+    private func metaLine(fact: ProfileLibrary.TileFact?, useNarrowText: Bool, iconOnly: Bool, truncates: Bool = false) -> some View {
         let hasCode = tile.code?.isEmpty == false
         return HStack(spacing: kitWide ? Spacing.s12 : Spacing.s8) {
             if let code = tile.code, !code.isEmpty {
@@ -221,7 +228,7 @@ struct ProfileLibraryTile: View {
             }
 
             if let fact {
-                factView(fact, useNarrowText: useNarrowText, iconOnly: iconOnly)
+                factView(fact, useNarrowText: useNarrowText, iconOnly: iconOnly, truncates: truncates)
                 if !hasCode {
                     Spacer(minLength: 0)
                 }
@@ -241,7 +248,7 @@ struct ProfileLibraryTile: View {
     }
 
     @ViewBuilder
-    private func factView(_ fact: ProfileLibrary.TileFact, useNarrowText: Bool, iconOnly: Bool) -> some View {
+    private func factView(_ fact: ProfileLibrary.TileFact, useNarrowText: Bool, iconOnly: Bool, truncates: Bool) -> some View {
         let displayText = (useNarrowText || pose == .closed) ? (fact.narrowText ?? fact.text) : fact.text
         let glyph = glyph(for: fact.kind)
         if !iconOnly || glyph != nil {
@@ -255,7 +262,7 @@ struct ProfileLibraryTile: View {
                         .kitFont(kitWide ? .meta : .caption)
                         .monospacedDigit()
                         .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
+                        .fixedSize(horizontal: !truncates, vertical: false)
                 }
             }
             .foregroundStyle(.white.opacity(0.6))

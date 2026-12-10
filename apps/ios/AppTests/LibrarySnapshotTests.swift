@@ -6,9 +6,9 @@ import UIKit
 @testable import tvseries
 
 extension WindowSuites {
-    /// The Library tab in the three poses, from one model each: the hub (the
-    /// root list collapsed, the menu beside Up next open wide), Up next as a
-    /// page, and one shelf's screen. `SNAPSHOT_DIR` keeps the PNGs.
+    /// The Library tab in the three poses, from one model each: the hub
+    /// (Overview, the menu beside it open wide), each page, and one shelf's
+    /// screen. `SNAPSHOT_DIR` keeps the PNGs.
     @MainActor
     struct LibrarySnapshotTests {
         private nonisolated static let snapshotDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
@@ -36,7 +36,6 @@ extension WindowSuites {
 
                 // Folding never drops the place: the model above the split view holds it.
                 #expect(navigation.selection == selection)
-                #expect(navigation.compactColumn == (selection == nil ? .sidebar : .detail))
                 // Held tall the page shows first, the menu put away.
                 if pose.name == "tall" {
                     #expect(navigation.columnVisibility == .detailOnly)

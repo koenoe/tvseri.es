@@ -5,9 +5,10 @@ import SwiftUI
 /// (`LibraryNavigation.Layout`): open wide, the menu beside the chosen page
 /// until the panel button puts it away for the page's full width; held tall, the page fills the screen and the menu slides
 /// over it from the leading edge with the system's sidebar toggle, as Mail
-/// on the Duo (owner, 9 Dec), never a split at the fold; closed, it
-/// collapses the way iOS does, to the root list, pushing a page and coming
-/// Back. The menu's toolbar sits on the sidebar column, so it stays above it.
+/// on the Duo (owner, 9 Dec), never a split at the fold; closed, the same:
+/// the page fills the screen, Overview first, and the menu slides in from
+/// its leading Library button (owner, 10 Dec: no root list repeating
+/// Overview's Up next), so closed is a stack, not a collapsed split view.
 ///
 /// One split view for every Library: yours (the tab's root) and a member's
 /// (`MemberLibrary`, over the viewer's context), the same menu, pages and
@@ -49,73 +50,20 @@ struct LibrarySplitView: View {
             set: { navigation.setVisibility($0, in: layout) }
         )
 
-        NavigationSplitView(
-            columnVisibility: visibility,
-            preferredCompactColumn: $navigation.compactColumn
-        ) {
-            Group {
-                if collapsed {
-                    LibraryRootList(session: session, facts: facts)
-                } else if navigation.sidebarShowsPanel(in: layout) {
-                    LibrarySidebarPanel(session: session, destination: navigation.shown)
-                } else {
-                    LibraryMenu(session: session, facts: facts)
-                }
-            }
-            .recordsSnapshotFrame("library-sidebar")
-            .modifier(LibrarySidebarSurfaceIfShown(shown: !collapsed))
-            // Each column is hosted on its own, so the tab's keyboard rule
-            // stops at the split view: Search's keyboard comes up over the
-            // sidebar, never into it (DESIGN.md; a row pinned at the menu's
-            // foot rode it up 261 pt open wide).
-            .ignoresSafeArea(.keyboard)
-            // A member's Library is named by their handle (VoiceOver, Back).
-            .navigationTitle(isOwner ? Text(.tabLibrary) : Text(verbatim: "@\(session.username)"))
-            .toolbarTitleDisplayMode(.inline)
-            .toolbar(removing: .title)
-            .toolbar {
-                // Closed the root list is the first page; otherwise the
-                // page's bar holds Back, beside the menu's toggle.
-                if collapsed { backButton }
-                // Open wide the page's bar holds them (below).
-                if layout != .sideBySide { profileActions }
-            }
-            // Held tall, the menu covers about 60% of the page, as Mail's.
-            // Open wide the system keeps an iPhone's side-by-side sidebar
-            // at its own 320 whatever is asked (owner, 10 Dec: kept), so
-            // nothing assumes a wide width (`LibrarySidebarWidthTests`).
-            .navigationSplitViewColumnWidth(LibrarySidebarSurface.slideOverColumn)
-            .modifier(LibrarySidebarToggle(shown: layout == .slideOver))
-        } detail: {
-            NavigationStack(path: $navigation.path) {
-                LibraryDestinationView(destination: navigation.shown, session: session)
-                    .id(navigation.shown)
-                    // The detail column too: its own host, under the keyboard.
-                    .ignoresSafeArea(.keyboard)
-                    .environment(\.librarySidebarHostsPanel, navigation.sidebarShowsPanel(in: layout))
-                    // Open wide the panel button and Settings sit on the
-                    // page's bar whether the sidebar shows or not: the Duo
-                    // moves a page's actions into its vertical bar but keeps
-                    // a sidebar's above the sidebar, so on the sidebar they
-                    // would jump sides when it hides (actions audit, 10 Dec;
-                    // swiftui-pro resizability.md). The panel button leads.
-                    .toolbar {
-                        if !collapsed { backButton }
-                        if layout == .sideBySide {
-                            ToolbarItem(placement: .topBarLeading) { LibraryPanelButton() }
-                            profileActions
-                        }
-                    }
-                    .seriesNavigation()
-                    .landingNavigation(path: $navigation.path)
+        Group {
+            if collapsed {
+                closedStack(session: session, facts: facts)
+            } else {
+                split(session: session, facts: facts, layout: layout, visibility: visibility)
             }
         }
-        .modifier(LibrarySplitStyle(slideOver: layout == .slideOver))
-        .environment(\.horizontalSizeClass, collapsed ? .compact : .regular)
         .environment(\.libraryIsOwner, isOwner)
         .onChange(of: layout, initial: true) { _, layout in navigation.adopt(layout) }
         .environment(navigation)
         .profilePresenter(presenter)
+        // Outside the presenter, so its overlays (a calendar day's popover,
+        // card and sheet) push on the page's stack too.
+        .environment(\.openSeriesRoute, OpenSeriesRouteAction { navigation.push($0) })
         .task(id: "\(session.username)/\(signedIn)") {
             // Signed out a member's Library is their year alone (the web
             // serves only Stats signed out): nothing else is read.
@@ -136,6 +84,102 @@ struct LibrarySplitView: View {
         }
     }
 
+    /// Held tall and open wide: the split view, the menu or a page's panel
+    /// in the sidebar.
+    private func split(
+        session: ProfileSession,
+        facts: LibraryMenuFacts,
+        layout: LibraryNavigation.Layout,
+        visibility: Binding<NavigationSplitViewVisibility>
+    ) -> some View {
+        NavigationSplitView(columnVisibility: visibility) {
+            Group {
+                if navigation.sidebarShowsPanel(in: layout) {
+                    LibrarySidebarPanel(session: session, destination: navigation.shown)
+                } else {
+                    LibraryMenu(session: session, facts: facts)
+                }
+            }
+            .recordsSnapshotFrame("library-sidebar")
+            .modifier(LibrarySidebarSurface())
+            // Each column is hosted on its own, so the tab's keyboard rule
+            // stops at the split view: Search's keyboard comes up over the
+            // sidebar, never into it (DESIGN.md; a row pinned at the menu's
+            // foot rode it up 261 pt open wide).
+            .ignoresSafeArea(.keyboard)
+            // A member's Library is named by their handle (VoiceOver, Back).
+            .navigationTitle(isOwner ? Text(.tabLibrary) : Text(verbatim: "@\(session.username)"))
+            .toolbarTitleDisplayMode(.inline)
+            .toolbar(removing: .title)
+            .toolbar {
+                // Open wide the page's bar holds them (below).
+                if layout != .sideBySide { profileActions }
+            }
+            // Open wide the sidebar's bar holds nothing (the page's bar has
+            // the panel button and the actions), yet kept its height: the
+            // card started ~50 pt below the page's first heading (owner,
+            // 10 Dec). Without it the two tops line up.
+            .toolbar(layout == .sideBySide ? .hidden : .automatic, for: .navigationBar)
+            // Held tall, the menu covers about 60% of the page, as Mail's.
+            // Open wide the system keeps an iPhone's side-by-side sidebar
+            // at its own 320 whatever is asked (owner, 10 Dec: kept), so
+            // nothing assumes a wide width (`LibrarySidebarWidthTests`).
+            .navigationSplitViewColumnWidth(LibrarySidebarSurface.slideOverColumn)
+            .modifier(LibrarySidebarToggle(shown: layout == .slideOver))
+        } detail: {
+            NavigationStack(path: $navigation.path) {
+                LibraryDestinationView(destination: navigation.shown, session: session)
+                    .id(navigation.shown)
+                    // The detail column too: its own host, under the keyboard.
+                    .ignoresSafeArea(.keyboard)
+                    .environment(\.librarySidebarHostsPanel, navigation.sidebarShowsPanel(in: layout))
+                    .environment(\.librarySidebarBeside, layout == .sideBySide && navigation.visibility(in: layout) != .detailOnly)
+                    // Open wide the panel button and Settings sit on the
+                    // page's bar whether the sidebar shows or not: the Duo
+                    // moves a page's actions into its vertical bar but keeps
+                    // a sidebar's above the sidebar, so on the sidebar they
+                    // would jump sides when it hides (actions audit, 10 Dec;
+                    // swiftui-pro resizability.md). The panel button leads.
+                    .toolbar {
+                        backButton
+                        if layout == .sideBySide {
+                            ToolbarItem(placement: .topBarLeading) { LibraryPanelButton() }
+                            profileActions
+                        }
+                    }
+                    .seriesNavigation()
+                    .landingNavigation(path: $navigation.path)
+            }
+        }
+        .modifier(LibrarySplitStyle(slideOver: layout == .slideOver))
+        .environment(\.horizontalSizeClass, .regular)
+    }
+
+    /// Closed: the shown page (Overview first) in a stack, the menu sliding
+    /// in over it from the leading Library button, as held tall.
+    private func closedStack(session: ProfileSession, facts: LibraryMenuFacts) -> some View {
+        let menuOpen = Binding(
+            get: { navigation.isClosedMenuOpen },
+            set: { navigation.setClosedMenu($0) }
+        )
+        return NavigationStack(path: $navigation.path) {
+            LibraryDestinationView(destination: navigation.shown, session: session)
+                .id(navigation.shown)
+                .ignoresSafeArea(.keyboard)
+                .environment(\.librarySidebarHostsPanel, false)
+                .librarySidePanel("Library menu", glyph: .panelLeft22, isOpen: menuOpen, scrolls: false) {
+                    LibraryMenu(session: session, facts: facts)
+                }
+                .toolbar {
+                    backButton
+                    profileActions
+                }
+                .seriesNavigation()
+                .landingNavigation(path: $navigation.path)
+        }
+        .environment(\.horizontalSizeClass, .compact)
+    }
+
     @ToolbarContentBuilder
     private var backButton: some ToolbarContent {
         if let onBack {
@@ -153,7 +197,7 @@ struct LibrarySplitView: View {
         return LibraryProfileActions(
             isOwner: isOwner,
             shareURL: username.isEmpty ? nil : model.profileURL(username: username),
-            username: isOwner ? nil : username,
+            username: username,
             bold: legibility == .bold,
             openSettings: openSettings
         )
@@ -194,19 +238,6 @@ private struct LibrarySidebarToggle: ViewModifier {
             content
         } else {
             content.toolbar(removing: .sidebarToggle)
-        }
-    }
-}
-
-/// Closed the column is the root list, a page of its own: no panel.
-private struct LibrarySidebarSurfaceIfShown: ViewModifier {
-    let shown: Bool
-
-    func body(content: Content) -> some View {
-        if shown {
-            content.modifier(LibrarySidebarSurface())
-        } else {
-            content
         }
     }
 }

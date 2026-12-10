@@ -8,9 +8,11 @@ import UIKit
 enum PageScroll {
     /// The page's vertical scroll view, a screen at a time from the top to
     /// the foot, each drawn once its pictures have faded in.
-    static func screens(of window: UIWindow) async throws -> [(offset: CGFloat, image: UIImage)] {
+    /// `scrollView` names the page's own scroll where it is narrower than
+    /// the window (a page in the Library's detail column).
+    static func screens(of window: UIWindow, scrollView: UIScrollView? = nil) async throws -> [(offset: CGFloat, image: UIImage)] {
         // A page shorter than the screen (a sparse person) is one screen.
-        guard let scroll = pageScrollView(in: window) else {
+        guard let scroll = scrollView ?? pageScrollView(in: window) else {
             return [(0, SnapshotWindow.draw(window))]
         }
         let top = -scroll.adjustedContentInset.top

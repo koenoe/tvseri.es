@@ -49,7 +49,8 @@ extension WindowSuites {
             let window = try SnapshotWindow.show(column, in: pose)
             defer { window.isHidden = true }
             try await Task.sleep(for: .seconds(1.5))
-            let screens = try await PageScroll.screens(of: window)
+            let scroll = try #require(SnapshotWindow.primaryScroll(in: window))
+            let screens = try await PageScroll.screens(of: window, scrollView: scroll)
             try #require(PageScroll.stitch(screens, width: pose.size.width).pngData())
                 .write(to: folder.appending(path: "person-library-column-wide-full.png"))
         }

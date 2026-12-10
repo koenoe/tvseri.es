@@ -8,6 +8,9 @@ extension View {
     /// (the web's `inPulse`), so nothing dims twice. With Reduce Motion it
     /// rests at full, as the web's reduced-motion rule leaves it. `active:
     /// false` holds it still (a failed block's ghosts don't pulse).
+    /// Apply it to one view: on several siblings (a builder's rows) its
+    /// scroll-visibility hook makes them one view and stacks them on top of
+    /// one another (Home's Spotlight row, 9 Dec). Wrap them in a stack first.
     func ghostPulse(_ active: Bool = true) -> some View {
         modifier(GhostPulse(active: active))
     }

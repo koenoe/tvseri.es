@@ -95,6 +95,8 @@ private struct DemoTransport: HTTPTransport {
             return (Data(), Self.response(url, 200))
         case ("GET", "/api/app/home"):
             return (Data(DemoHomeData.home.utf8), Self.response(url, 200))
+        case ("GET", "/api/app/home/me"):
+            return (Data(DemoHomeMeData.member.utf8), Self.response(url, 200))
         case ("GET", "/api/app/search"):
             return (Self.search(url), Self.response(url, 200))
         case ("GET", "/api/app/search/me"):

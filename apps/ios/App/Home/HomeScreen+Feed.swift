@@ -23,17 +23,23 @@ extension HomeScreen {
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(visibleSections.enumerated()), id: \.element.kind) { index, section in
-                    sectionRow(
-                        section: section,
-                        index: index,
-                        sections: visibleSections,
-                        becauseAnchor: becauseAnchor,
-                        signedIn: signedIn,
-                        me: me,
-                        personalLoading: personalLoading,
-                        placeholder: placeholder,
-                        topPersonalPresent: topPersonalPresent
-                    )
+                    // One view per row: a row is several blocks (the Spotlight
+                    // and the personal rows under it), and a modifier that
+                    // needs one view (the pulse's scroll visibility) would
+                    // otherwise stack them on top of one another.
+                    VStack(alignment: .leading, spacing: 0) {
+                        sectionRow(
+                            section: section,
+                            index: index,
+                            sections: visibleSections,
+                            becauseAnchor: becauseAnchor,
+                            signedIn: signedIn,
+                            me: me,
+                            personalLoading: personalLoading,
+                            placeholder: placeholder,
+                            topPersonalPresent: topPersonalPresent
+                        )
+                    }
                     .ghostPulse(placeholder)
                 }
                 if signedIn,

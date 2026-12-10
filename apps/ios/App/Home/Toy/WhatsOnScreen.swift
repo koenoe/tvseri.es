@@ -5,7 +5,8 @@ import SwiftUI
 /// The TV screen (`WhatsOn` + `ChannelCaption`, `whats-on/layout.ts`):
 /// channel backdrop shaded into its series' `backdropColor` (and darker top
 /// band under `CH 01` + network wordmark); tapping the title treatment opens
-/// the series alongside `Open {Show}`.
+/// the series alongside `Open {Show}`, and `All on {network}` opens the
+/// network's landing.
 struct WhatsOnScreen: View {
     let channel: Home.Toy.WhatsOn.Channel
 
@@ -84,14 +85,40 @@ struct WhatsOnScreen: View {
             .accessibilityHidden(true)
 
             ShowFacts(tile: channel.show)
-            ToyOpenButton(
-                id: channel.show.id,
-                title: channel.show.title,
-                color: channel.show.color,
-                source: "whats-on",
-                words: channel.open
-            )
+            actions
         }
         .padding(kitWide ? Spacing.s32 : Spacing.s20)
+    }
+
+    /// Open, then "All on HBO" to the network's landing where it has one
+    /// (the web's `ACTION_PAIR`, 12 apart); stacked when the pair doesn't
+    /// fit on one line.
+    @ViewBuilder
+    private var actions: some View {
+        let open = ToyOpenButton(
+            id: channel.show.id,
+            title: channel.show.title,
+            color: channel.show.color,
+            source: "whats-on",
+            words: channel.open
+        )
+        if let all = channel.all, let route = all.target.flatMap(DiscoverRoute.init) {
+            let allOn = NavigationLink(value: route) {
+                CapsuleLabel(verbatim: all.text, glyph: .arrowRight16)
+            }
+            .buttonStyle(.borderedCapsule())
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Spacing.s12) {
+                    open.fixedSize()
+                    allOn.fixedSize()
+                }
+                VStack(alignment: .leading, spacing: Spacing.s8) {
+                    open
+                    allOn
+                }
+            }
+        } else {
+            open
+        }
     }
 }

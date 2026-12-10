@@ -4,11 +4,14 @@ import SwiftUI
 
 /// One fact in the hero's meta line: the icon the server names, and its
 /// kind, so the row knows which item may shorten by whole genre names when
-/// space is tight.
+/// space is tight. The genres carry their links (`Series.genres`): each
+/// opens its genre's landing, as the web's `HeroMeta`.
 struct HeroFact: Equatable, Sendable {
     let kind: Series.MetaFact.Kind
     let icon: AppIcon
     let text: String
+    /// The fact's words one by one with their landings; [] for plain words.
+    var links: [LandingLink] = []
 
     var glyph: Glyph? { icon.glyph }
 }
@@ -50,10 +53,10 @@ struct HeroMetaRow: View {
                 if !facts.isEmpty {
                     FlowLayout(spacing: gap, lineSpacing: Spacing.s4) {
                         ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in
-                            MetaItem(text: fact.text, glyph: fact.glyph)
+                            HeroFactItem(fact: fact)
                         }
                     }
-                    .accessibilityElement(children: .combine)
+                    .accessibilityElement(children: Self.links(in: facts) ? .contain : .combine)
                 }
                 if hasTrailing {
                     RatingAndProvider(rating: rating, provider: provider)
@@ -85,11 +88,11 @@ struct HeroMetaRow: View {
             if !items.isEmpty {
                 HStack(spacing: gap) {
                     ForEach(Array(items.enumerated()), id: \.offset) { _, fact in
-                        MetaItem(text: fact.text, glyph: fact.glyph)
+                        HeroFactItem(fact: fact)
                             .fixedSize()
                     }
                 }
-                .accessibilityElement(children: .combine)
+                .accessibilityElement(children: Self.links(in: items) ? .contain : .combine)
             }
             if hasTrailing {
                 if !items.isEmpty {
@@ -122,8 +125,23 @@ struct HeroMetaRow: View {
         }
     }
 
+    /// The answer's facts, the genres with their links when the answer has
+    /// them (an answer from before the links keeps plain words).
     static func facts(for series: Series) -> [HeroFact] {
-        series.meta.prefix(3).map { HeroFact(kind: $0.kind, icon: $0.icon, text: $0.text) }
+        series.meta.prefix(3).map { fact in
+            HeroFact(
+                kind: fact.kind,
+                icon: fact.icon,
+                text: fact.text,
+                links: fact.kind == .genres ? series.genres : []
+            )
+        }
+    }
+
+    /// Whether a row holds links: then each is its own VoiceOver button,
+    /// not merged into one reading of the line.
+    static func links(in facts: [HeroFact]) -> Bool {
+        facts.contains { fact in fact.links.contains { $0.target != nil } }
     }
 
     /// Ordered candidates from fullest to tightest: first shorten a trailing
@@ -136,16 +154,18 @@ struct HeroMetaRow: View {
         var result: [[HeroFact]] = [full]
 
         if let lastIndex = full.indices.last, full[lastIndex].kind == .genres {
-            let parts = full[lastIndex].text
-                .split(separator: ", ", omittingEmptySubsequences: true)
-                .map(String.init)
+            let genres = full[lastIndex]
+            let parts = genres.links.isEmpty
+                ? genres.text.split(separator: ", ", omittingEmptySubsequences: true).map(String.init)
+                : genres.links.map(\.text)
             if parts.count > 1 {
                 for count in stride(from: parts.count - 1, through: 1, by: -1) {
                     var shortened = full
                     shortened[lastIndex] = HeroFact(
                         kind: .genres,
-                        icon: full[lastIndex].icon,
-                        text: parts.prefix(count).joined(separator: ", ")
+                        icon: genres.icon,
+                        text: parts.prefix(count).joined(separator: ", "),
+                        links: Array(genres.links.prefix(count))
                     )
                     result.append(shortened)
                 }
@@ -159,6 +179,29 @@ struct HeroMetaRow: View {
         }
 
         return result
+    }
+}
+
+/// One fact of the hero's meta line: `MetaItem`, or for the genres with
+/// links the same glyph and words, each genre opening its landing. The
+/// links reach 17 up and 7 down (the web's `GENRE_LINK`): the progress
+/// line's own target starts just under the row.
+private struct HeroFactItem: View {
+    let fact: HeroFact
+
+    var body: some View {
+        if fact.links.contains(where: { $0.target != nil }) {
+            HStack(spacing: Spacing.iconGap) {
+                if let glyph = fact.glyph {
+                    GlyphIcon(glyph: glyph, size: 13, textStyle: .footnote, weight: .regular)
+                        .accessibilityHidden(true)
+                }
+                LinkedWords(parts: fact.links, token: .meta, style: .inlineLink(top: 17, bottom: 7))
+            }
+            .foregroundStyle(.white.opacity(0.6))
+        } else {
+            MetaItem(text: fact.text, glyph: fact.glyph)
+        }
     }
 }
 

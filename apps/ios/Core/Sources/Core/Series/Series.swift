@@ -1,6 +1,7 @@
 /// `GET /api/app/series/:id`: the series page as it is for everyone. A part
 /// whose read failed comes back empty (nil or []) rather than failing the
-/// page. Unknown keys are ignored.
+/// page. Unknown keys are ignored; the linked words (genres, keywords,
+/// Information's parts) decode lossily.
 public struct Series: Decodable, Sendable, Equatable, Identifiable {
     public struct Art: Decodable, Sendable, Equatable {
         /// TMDB URLs, '' for what the series lacks.
@@ -47,13 +48,38 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
         }
     }
 
+    /// One Information fact: its label, its words, and the same words in
+    /// the parts the web links (the country, each spoken language, the
+    /// network), joined by ", ". A fact with nothing linked is one plain
+    /// part, its whole value.
     public struct Fact: Decodable, Sendable, Equatable {
         public var label: String
         public var value: String
+        public var parts: [LandingLink]
 
-        public init(label: String, value: String) {
+        public init(label: String, value: String, parts: [LandingLink]? = nil) {
             self.label = label
             self.value = value
+            self.parts = Self.parts(parts ?? [], value: value)
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case label, parts, value
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            self.init(
+                label: try c.decode(String.self, forKey: .label),
+                value: try c.decode(String.self, forKey: .value),
+                parts: c.landingLinks(forKey: .parts)
+            )
+        }
+
+        /// An answer from before the parts (or one whose parts didn't
+        /// decode) reads as its whole value, plain.
+        private static func parts(_ parts: [LandingLink], value: String) -> [LandingLink] {
+            parts.isEmpty ? [LandingLink(text: value)] : parts
         }
     }
 
@@ -268,13 +294,18 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
     public var description: String
     /// The hero's meta line: "2022", "5 seasons", "Comedy, Drama".
     public var facts: [String]
+    /// The meta line's genres one by one, each opening its genre's landing;
+    /// [] in answers from before the links (the meta line's words stand).
+    public var genres: [LandingLink]
     /// The same line with each fact's kind and icon.
     public var meta: [MetaFact]
     public var id: Int
     public var imdb: IMDb?
     /// The Information block, in the web's order.
     public var information: [Fact]
-    public var keywords: [String]
+    /// Storyline's chips: a theme's keyword (or a genre TMDB only has as a
+    /// keyword) opens its landing; the rest are plain chips.
+    public var keywords: [LandingLink]
     /// The age rating in the request's region ("15", "TV-MA"); nil without
     /// one, and in answers cached before it shipped.
     public var contentRating: ContentRating?
@@ -320,6 +351,43 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
     /// (specials come last), as the web.
     public var firstSeason: Int? {
         seasons.first { $0.number > 0 }?.number ?? seasons.first?.number
+    }
+}
+
+extension Series {
+    private enum CodingKeys: String, CodingKey {
+        case art, cast, contentRating, creators, description, facts, genres, id, imdb, information,
+             keywords, meta, network, nextSeason, progress, prompt, provider, recommendations, seasons,
+             slug, title, wait, website
+    }
+
+    /// The synthesized decoding, except the linked words: lossy, and empty
+    /// where an answer from before them has none.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        art = try c.decode(Art.self, forKey: .art)
+        cast = try c.decodeIfPresent(Cast.self, forKey: .cast)
+        contentRating = try c.decodeIfPresent(ContentRating.self, forKey: .contentRating)
+        creators = try c.decode([Creator].self, forKey: .creators)
+        description = try c.decode(String.self, forKey: .description)
+        facts = try c.decode([String].self, forKey: .facts)
+        genres = c.landingLinks(forKey: .genres)
+        id = try c.decode(Int.self, forKey: .id)
+        imdb = try c.decodeIfPresent(IMDb.self, forKey: .imdb)
+        information = try c.decode([Fact].self, forKey: .information)
+        keywords = c.landingLinks(forKey: .keywords)
+        meta = try c.decode([MetaFact].self, forKey: .meta)
+        network = try c.decodeIfPresent(Network.self, forKey: .network)
+        nextSeason = try c.decodeIfPresent(NextSeason.self, forKey: .nextSeason)
+        progress = try c.decodeIfPresent(Progress.self, forKey: .progress)
+        prompt = try c.decodeIfPresent(Prompt.self, forKey: .prompt)
+        provider = try c.decodeIfPresent(Provider.self, forKey: .provider)
+        recommendations = try c.decode([Recommendation].self, forKey: .recommendations)
+        seasons = try c.decode([SeasonOption].self, forKey: .seasons)
+        slug = try c.decode(String.self, forKey: .slug)
+        title = try c.decode(String.self, forKey: .title)
+        wait = try c.decodeIfPresent(WaitOffer.self, forKey: .wait)
+        website = try c.decodeIfPresent(String.self, forKey: .website)
     }
 }
 

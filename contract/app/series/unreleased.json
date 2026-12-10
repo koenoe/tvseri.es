@@ -57,6 +57,15 @@
     "1 season",
     "Drama"
   ],
+  "genres": [
+    {
+      "target": {
+        "kind": "genre",
+        "slug": "drama"
+      },
+      "text": "Drama"
+    }
+  ],
   "id": 900005,
   "imdb": {
     "rating": {
@@ -68,50 +77,149 @@
   "information": [
     {
       "label": "Original title",
+      "parts": [
+        {
+          "target": null,
+          "text": "Before the Premiere"
+        }
+      ],
       "value": "Before the Premiere"
     },
     {
       "label": "Status",
+      "parts": [
+        {
+          "target": null,
+          "text": "Returning"
+        }
+      ],
       "value": "Returning"
     },
     {
       "label": "Type",
+      "parts": [
+        {
+          "target": null,
+          "text": "Scripted"
+        }
+      ],
       "value": "Scripted"
     },
     {
       "label": "Aired",
+      "parts": [
+        {
+          "target": null,
+          "text": "Nov 15, 2026 – present"
+        }
+      ],
       "value": "Nov 15, 2026 – present"
     },
     {
       "label": "Country of origin",
+      "parts": [
+        {
+          "target": {
+            "kind": "country",
+            "slug": "us"
+          },
+          "text": "United States"
+        }
+      ],
       "value": "United States"
     },
     {
       "label": "Spoken languages",
+      "parts": [
+        {
+          "target": {
+            "kind": "language",
+            "slug": "en"
+          },
+          "text": "English"
+        }
+      ],
       "value": "English"
     },
     {
       "label": "Episodes",
+      "parts": [
+        {
+          "target": null,
+          "text": "1 season · 6 episodes · 22–42 min"
+        }
+      ],
       "value": "1 season · 6 episodes · 22–42 min"
     },
     {
       "label": "Network",
+      "parts": [
+        {
+          "target": {
+            "kind": "network",
+            "slug": "hulu"
+          },
+          "text": "Hulu"
+        }
+      ],
       "value": "Hulu"
     }
   ],
   "keywords": [
-    "harbour town",
-    "family business",
-    "small town",
-    "ensemble cast",
-    "workplace",
-    "restaurant",
-    "rivalry",
-    "secrets",
-    "coming of age",
-    "night shift",
-    "ferry",
-    "inheritance"
+    {
+      "target": null,
+      "text": "harbour town"
+    },
+    {
+      "target": {
+        "kind": "theme",
+        "slug": "family-dramas"
+      },
+      "text": "family business"
+    },
+    {
+      "target": null,
+      "text": "small town"
+    },
+    {
+      "target": null,
+      "text": "ensemble cast"
+    },
+    {
+      "target": {
+        "kind": "theme",
+        "slug": "workplace-comedies"
+      },
+      "text": "workplace"
+    },
+    {
+      "target": null,
+      "text": "restaurant"
+    },
+    {
+      "target": null,
+      "text": "rivalry"
+    },
+    {
+      "target": null,
+      "text": "secrets"
+    },
+    {
+      "target": null,
+      "text": "coming of age"
+    },
+    {
+      "target": null,
+      "text": "night shift"
+    },
+    {
+      "target": null,
+      "text": "ferry"
+    },
+    {
+      "target": null,
+      "text": "inheritance"
+    }
   ],
   "meta": [
     {

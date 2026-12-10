@@ -40,6 +40,33 @@ struct HeroMetaRowTests {
         ])
     }
 
+    @Test func shortenedGenresKeepTheLinksOfTheGenresTheyKeep() {
+        let crime = LandingLink(text: "Crime", target: LandingTarget(kind: .genre, slug: "crime"))
+        let drama = LandingLink(text: "Drama", target: LandingTarget(kind: .genre, slug: "drama"))
+        let mystery = LandingLink(text: "Mystery", target: LandingTarget(kind: .genre, slug: "mystery"))
+        let facts = [
+            HeroFact(kind: .date, icon: .calendar, text: "2026–"),
+            HeroFact(kind: .genres, icon: .tag, text: "Crime, Drama, Mystery", links: [crime, drama, mystery]),
+        ]
+
+        let genres = HeroMetaRow.variants(for: facts).compactMap { $0.last?.kind == .genres ? $0.last : nil }
+
+        #expect(genres.map(\.text) == ["Crime, Drama, Mystery", "Crime, Drama", "Crime"])
+        #expect(genres.map(\.links) == [[crime, drama, mystery], [crime, drama], [crime]])
+    }
+
+    @Test func theSeriesGenresBecomeTheGenreFactsLinks() throws {
+        let series = try JSONDecoder().decode(Series.self, from: Data(DemoTulsaKingData.series.utf8))
+
+        let facts = HeroMetaRow.facts(for: series)
+
+        #expect(facts.first { $0.kind == .genres }?.links == series.genres)
+        let othersLinkNowhere = facts.filter { $0.kind != .genres }.allSatisfy { $0.links.isEmpty }
+        #expect(othersLinkNowhere)
+        #expect(HeroMetaRow.links(in: facts))
+        #expect(!HeroMetaRow.links(in: facts.filter { $0.kind != .genres }))
+    }
+
     @Test func tightClosedRowKeepsSingleLineHeightWithoutOverflow() {
         let facts = [
             HeroFact(kind: .date, icon: .calendar, text: "1997–"),

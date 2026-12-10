@@ -1309,6 +1309,13 @@
         "whatsOn": {
           "channels": [
             {
+              "all": {
+                "target": {
+                  "kind": "network",
+                  "slug": "prime-video"
+                },
+                "text": "All on Prime Video"
+              },
               "label": "Channel 01, Prime Video: The Boys",
               "network": {
                 "icon": "https://image.tmdb.org/t/p/w500/st_prov_prime.png",
@@ -1356,6 +1363,13 @@
               }
             },
             {
+              "all": {
+                "target": {
+                  "kind": "network",
+                  "slug": "disney-plus"
+                },
+                "text": "All on Disney+"
+              },
               "label": "Channel 02, Disney+: The Bear",
               "network": {
                 "icon": "",

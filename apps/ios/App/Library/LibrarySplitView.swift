@@ -89,6 +89,7 @@ struct LibrarySplitView: View {
                         }
                     }
                     .seriesNavigation()
+                    .landingNavigation(path: $navigation.path)
                     // A member from Circle, Search or a series' circle opens
                     // the one member page every tab pushes (the web's tabs,
                     // every link wired; 10 Dec audit), at its section.

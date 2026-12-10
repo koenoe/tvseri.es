@@ -30,6 +30,7 @@ struct LibraryRoot: View {
                         .toolbarTitleDisplayMode(.inline)
                         .toolbar(removing: .title)
                         .seriesNavigation()
+                        .landingNavigation(path: $navigation.path)
                         .memberNavigation(path: $navigation.path)
                 }
             }

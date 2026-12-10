@@ -57,6 +57,15 @@
     "3 seasons",
     "Drama"
   ],
+  "genres": [
+    {
+      "target": {
+        "kind": "genre",
+        "slug": "drama"
+      },
+      "text": "Drama"
+    }
+  ],
   "id": 930001,
   "imdb": {
     "rating": {
@@ -68,45 +77,117 @@
   "information": [
     {
       "label": "Original title",
+      "parts": [
+        {
+          "target": null,
+          "text": "Salt Flats"
+        }
+      ],
       "value": "Salt Flats"
     },
     {
       "label": "Status",
+      "parts": [
+        {
+          "target": null,
+          "text": "Returning"
+        }
+      ],
       "value": "Returning"
     },
     {
       "label": "Next season",
+      "parts": [
+        {
+          "target": null,
+          "text": "S04 · probably 2027"
+        }
+      ],
       "value": "S04 · probably 2027"
     },
     {
       "label": "Type",
+      "parts": [
+        {
+          "target": null,
+          "text": "Scripted"
+        }
+      ],
       "value": "Scripted"
     },
     {
       "label": "Aired",
+      "parts": [
+        {
+          "target": null,
+          "text": "Jul 11, 2021 – present"
+        }
+      ],
       "value": "Jul 11, 2021 – present"
     },
     {
       "label": "Country of origin",
+      "parts": [
+        {
+          "target": {
+            "kind": "country",
+            "slug": "us"
+          },
+          "text": "United States"
+        }
+      ],
       "value": "United States"
     },
     {
       "label": "Spoken languages",
+      "parts": [
+        {
+          "target": {
+            "kind": "language",
+            "slug": "en"
+          },
+          "text": "English"
+        }
+      ],
       "value": "English"
     },
     {
       "label": "Episodes",
+      "parts": [
+        {
+          "target": null,
+          "text": "3 seasons · 21 episodes · 22–45 min"
+        }
+      ],
       "value": "3 seasons · 21 episodes · 22–45 min"
     },
     {
       "label": "Network",
+      "parts": [
+        {
+          "target": {
+            "kind": "network",
+            "slug": "hulu"
+          },
+          "text": "Hulu"
+        }
+      ],
       "value": "Hulu"
     }
   ],
   "keywords": [
-    "family",
-    "small town",
-    "ensemble cast"
+    {
+      "target": null,
+      "text": "family"
+    },
+    {
+      "target": null,
+      "text": "small town"
+    },
+    {
+      "target": null,
+      "text": "ensemble cast"
+    }
   ],
   "meta": [
     {

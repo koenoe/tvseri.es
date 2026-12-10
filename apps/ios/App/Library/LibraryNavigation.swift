@@ -50,12 +50,10 @@ final class LibraryNavigation {
     /// (LIBRARY-STRUCTURE-10DEC): closed, held tall (the menu slides over
     /// it or is away), open wide with the panel put away. So the identity
     /// shows once.
-    static func overviewShowsIdentity(layout: Layout, panelHidden: Bool) -> Bool {
-        layout != .sideBySide || panelHidden
-    }
-
+    /// Read from `visibility(in:)`, the one rule for whether the sidebar
+    /// shows beside the page.
     func overviewShowsIdentity(in layout: Layout) -> Bool {
-        Self.overviewShowsIdentity(layout: layout, panelHidden: false)
+        layout != .sideBySide || visibility(in: layout) == .detailOnly
     }
 
     /// The one rule for where a page's own controls go (Calendar's months,

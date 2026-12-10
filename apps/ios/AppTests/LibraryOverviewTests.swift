@@ -24,10 +24,12 @@ struct LibraryStructureTests {
     /// Overview draws the full identity only where the menu, with the
     /// compact one, isn't beside it.
     @Test func overviewDrawsTheIdentityWhereTheMenuIsntBesideIt() {
-        #expect(!LibraryNavigation.overviewShowsIdentity(layout: .sideBySide, panelHidden: false))
-        #expect(LibraryNavigation.overviewShowsIdentity(layout: .sideBySide, panelHidden: true))
-        #expect(LibraryNavigation.overviewShowsIdentity(layout: .slideOver, panelHidden: false))
-        #expect(LibraryNavigation.overviewShowsIdentity(layout: .collapsed, panelHidden: false))
+        let navigation = LibraryNavigation(selection: .overview)
+        #expect(!navigation.overviewShowsIdentity(in: .sideBySide))
+        #expect(navigation.overviewShowsIdentity(in: .slideOver))
+        #expect(navigation.overviewShowsIdentity(in: .collapsed))
+        navigation.togglePanel()
+        #expect(navigation.overviewShowsIdentity(in: .sideBySide))
     }
 }
 
@@ -43,13 +45,12 @@ extension WindowSuites {
 
         /// The doc's table, each state with where the identity shows: the
         /// compact one in the menu or root list, the full one on Overview.
-        /// (Open wide with the panel hidden joins with the panel button.)
         enum State: String, CaseIterable {
-            case wideMenu, widePagePanel, wideMember, tallMenu, tallPagePanel, closedRoot, closedOverview
+            case wideMenu, widePanelHidden, widePagePanel, wideMember, tallMenu, tallPagePanel, closedRoot, closedOverview
 
             @MainActor var pose: SnapshotWindow.Pose {
                 switch self {
-                case .wideMenu, .widePagePanel, .wideMember: SnapshotWindow.wide
+                case .wideMenu, .widePanelHidden, .widePagePanel, .wideMember: SnapshotWindow.wide
                 case .tallMenu, .tallPagePanel: SnapshotWindow.tall
                 case .closedRoot, .closedOverview: SnapshotWindow.closed
                 }
@@ -64,7 +65,7 @@ extension WindowSuites {
             }
 
             var menuIdentity: Bool { [.wideMenu, .wideMember, .tallMenu, .closedRoot].contains(self) }
-            var overviewIdentity: Bool { [.tallMenu, .closedOverview].contains(self) }
+            var overviewIdentity: Bool { [.widePanelHidden, .tallMenu, .closedOverview].contains(self) }
             var memberIdentity: Bool { self == .wideMember }
         }
 
@@ -73,6 +74,7 @@ extension WindowSuites {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
             let navigation = LibraryNavigation(selection: state.selection)
+            if state == .widePanelHidden { navigation.togglePanel() }
             SnapshotFrames.frames = [:]
             SnapshotFrames.mounted = [:]
             let window = try SnapshotWindow.show(LibraryRoot(navigation: navigation).environment(model), in: state.pose)

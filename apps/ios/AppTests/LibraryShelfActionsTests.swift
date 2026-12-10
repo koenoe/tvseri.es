@@ -127,8 +127,8 @@ extension WindowSuites {
             Group {
                 if pose.name == SnapshotWindow.wide.name {
                     NavigationSplitView {
+                        // No column width: open wide the system's 320, as the hub's.
                         List { Text("Library") }
-                            .navigationSplitViewColumnWidth(431)
                     } detail: {
                         detail
                     }

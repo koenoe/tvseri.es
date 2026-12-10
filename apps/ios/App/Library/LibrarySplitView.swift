@@ -63,11 +63,11 @@ struct LibrarySplitView: View {
                     ToolbarItem(placement: .topBarTrailing) { settingsButton }
                 }
             }
-            // Held tall, the menu covers about 60% of the page, as Mail's;
-            // open wide it should fill the left display up to the fold, but
-            // there the system keeps an iPhone's side-by-side sidebar at its
-            // own 320 (10 Dec, `LibrarySidebarWidthTests`).
-            .navigationSplitViewColumnWidth(min: sidebarWidth(layout), ideal: sidebarWidth(layout), max: sidebarWidth(layout))
+            // Held tall, the menu covers about 60% of the page, as Mail's.
+            // Open wide the system keeps an iPhone's side-by-side sidebar
+            // at its own 320 whatever is asked (owner, 10 Dec: kept), so
+            // nothing assumes a wide width (`LibrarySidebarWidthTests`).
+            .navigationSplitViewColumnWidth(LibrarySidebarSurface.slideOverColumn)
             .modifier(LibrarySidebarToggle(shown: layout == .slideOver))
         } detail: {
             NavigationStack(path: $navigation.path) {
@@ -125,10 +125,6 @@ struct LibrarySplitView: View {
         Button { openSettings() } label: {
             Label(.settings, glyph: .settings22, bold: legibility == .bold)
         }
-    }
-
-    private func sidebarWidth(_ layout: LibraryNavigation.Layout) -> CGFloat {
-        layout == .slideOver ? 400 : LibrarySidebarSurface.wideColumn
     }
 
     static func layout(for pose: Pose) -> LibraryNavigation.Layout {

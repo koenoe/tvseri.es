@@ -99,8 +99,7 @@ extension WindowSuites {
                     List {
                         Text("Library")
                     }
-                    // The hub's sidebar width (`LibrarySplitView`; the system keeps 320).
-                    .navigationSplitViewColumnWidth(LibrarySidebarSurface.wideColumn)
+                    // No column width: open wide the system's 320, as the hub's.
                 } detail: {
                     detail
                 }

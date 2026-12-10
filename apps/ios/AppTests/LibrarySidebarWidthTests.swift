@@ -5,13 +5,13 @@ import UIKit
 @testable import tvseries
 
 extension WindowSuites {
-    /// The Library's sidebar at the width the code gives it: 431 open wide
-    /// (to the fold), 400 sliding over the page held tall (10 Dec: the
-    /// snapshots drew it about 310 wide).
+    /// The Library's sidebar column: open wide the system's own 320, which
+    /// no column width moves (owner, 10 Dec: kept), so nothing may assume
+    /// more; held tall the 400 it asks for, sliding over the page.
     @MainActor
     struct LibrarySidebarWidthTests {
         @Test func theSidebarIsItsColumnsWidth() async throws {
-            for (pose, width) in [(SnapshotWindow.wide, LibrarySidebarSurface.wideColumn), (SnapshotWindow.tall, 400)] {
+            for (pose, width) in [(SnapshotWindow.wide, 320), (SnapshotWindow.tall, LibrarySidebarSurface.slideOverColumn)] {
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
                 let navigation = LibraryNavigation(selection: .overview)
@@ -25,18 +25,7 @@ extension WindowSuites {
                 }
                 let sidebar = try #require(SnapshotFrames.frames["library-sidebar"])
                 let column = sidebar.width + 2 * Spacing.s8
-                if pose.name == "wide" {
-                    // The system keeps an iPhone's side-by-side sidebar at
-                    // 320 and ignores the column width; a UIKit pin on the
-                    // split view fought SwiftUI and hung. Open: a custom
-                    // two-column layout, or 320 in the design.
-                    withKnownIssue("open wide the sidebar is the system's 320, not 431") {
-                        #expect(abs(column - width) < 1, "wide: the sidebar column is \(column) pt wide")
-                    }
-                    #expect(abs(column - 320) < 1, "wide: the sidebar column is \(column) pt wide")
-                } else {
-                    #expect(abs(column - width) < 1, "\(pose.name): the sidebar column is \(column) pt wide")
-                }
+                #expect(abs(column - width) < 1, "\(pose.name): the sidebar column is \(column) pt wide")
             }
         }
     }

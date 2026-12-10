@@ -61,12 +61,15 @@ extension WindowSuites {
         // MARK: - Where they are
 
         /// In each pose, yours and a member's: the three controls are the
-        /// bar's, and the page's content (the month's card) has none of them,
-        /// only the month's name.
+        /// bar's, and nothing in the month's card carries their labels, only
+        /// the month's name. (SwiftUI hosts the bar's items outside
+        /// `UINavigationBar` and exposes each several times, so the card is
+        /// told apart by its frame.)
         @Test(arguments: Whose.allCases)
         func theBarHoldsTheMonthControlsAndTheCardNone(_ whose: Whose) async throws {
             AccessibilityTree.enable()
             for pose in SnapshotWindow.all {
+                SnapshotFrames.frames = [:]
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
                 let (view, session) = Self.library(whose, model: model)
@@ -74,20 +77,28 @@ extension WindowSuites {
                 defer { window.isHidden = true }
                 #expect(await SnapshotWindow.frames(until: { session.calendar != nil }, limit: 600), "\(pose.name): no calendar")
                 await SnapshotWindow.frames(20)
+                let card = try #require(
+                    SnapshotFrames.frames["calendar-week"] ?? SnapshotFrames.frames["calendar-month"],
+                    "\(whose) \(pose.name): no month card"
+                )
 
                 let bar = ToolbarItems.describe(window)
                 for control in Self.controls {
                     #expect(ToolbarItems.enabled(control, in: window) != nil, "\(whose) \(pose.name): no \(control) in the bar: \(bar)")
                 }
-                let content = AccessibilityTree.contentLabels(in: window)
-                for control in Self.controls {
-                    #expect(!content.contains(control), "\(whose) \(pose.name): the page draws its own \(control)")
-                }
-                // The tree was read: the month's name is there.
+                let inCard = AccessibilityTree.elements(in: window) { Self.controls.contains($0) }
+                    .filter { AccessibilityTree.frame(of: $0, in: window).intersects(card) }
+                    .compactMap(\.accessibilityLabel)
+                #expect(inCard.isEmpty, "\(whose) \(pose.name): the card draws its own \(inCard)")
+                // The frames agree: the month's name is found in the card.
                 let calendar = try #require(session.calendar)
                 let shown = try #require(calendar.months.first { $0.key == session.selectedCalendarMonth })
                 let name = "\(shown.label) \(String(shown.year))"
-                #expect(content.contains { $0.hasPrefix(name) }, "\(whose) \(pose.name): no \(name) in \(content)")
+                let names = AccessibilityTree.elements(in: window) { $0.hasPrefix(name) }
+                #expect(
+                    names.contains { AccessibilityTree.frame(of: $0, in: window).intersects(card) },
+                    "\(whose) \(pose.name): no \(name) in the card \(card): \(names.map { AccessibilityTree.frame(of: $0, in: window) })"
+                )
 
                 if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"].map({ URL(filePath: $0) }) {
                     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

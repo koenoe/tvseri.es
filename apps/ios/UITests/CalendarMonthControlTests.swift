@@ -21,8 +21,9 @@ final class CalendarMonthControlTests: XCTestCase {
         // One trigger for the grid, and Today ‹ › once, in the bar.
         XCTAssertFalse(app.buttons["Months"].exists, "a second trigger for the grid in the bar")
         for control in ["Today", "Previous month", "Next month"] {
+            // Once: the bar's (the Duo's bar isn't a navigation bar to XCUI;
+            // AppTests' LibraryCalendarToolbarTests checks the bar holds it).
             XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == %@", control)).count, 1, "\(control) isn't there once")
-            XCTAssertTrue(app.navigationBars.buttons[control].exists, "\(control) isn't in the bar")
         }
         name.tap()
 

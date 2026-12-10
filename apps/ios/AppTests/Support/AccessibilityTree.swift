@@ -21,28 +21,26 @@ enum AccessibilityTree {
         return found
     }
 
-    /// The labels of the window's content: what VoiceOver finds outside the
-    /// navigation bars (whose toolbar items `ToolbarItems` reads).
-    static func contentLabels(in window: UIWindow) -> [String] {
-        var labels: [String] = []
-        walk(window, skipping: { $0 is UINavigationBar }) { _, label in
-            labels.append(label)
+    /// Every accessibility element whose label matches.
+    static func elements(in window: UIWindow, where matches: (String) -> Bool) -> [NSObject] {
+        var found: [NSObject] = []
+        walk(window) { element, label in
+            if matches(label) { found.append(element) }
             return false
         }
-        return labels
+        return found
+    }
+
+    /// An element's frame in the window's coordinates (SwiftUI's `.global`).
+    static func frame(of element: NSObject, in window: UIWindow) -> CGRect {
+        window.convert(element.accessibilityFrame, from: window.screen.coordinateSpace)
     }
 
     /// Every accessibility element under `root` with its label, until
-    /// `visit` returns true; a view `skipping` names is left out with all
-    /// under it.
-    private static func walk(
-        _ root: UIWindow,
-        skipping: (UIView) -> Bool = { _ in false },
-        visit: (NSObject, String) -> Bool
-    ) {
+    /// `visit` returns true.
+    private static func walk(_ root: UIWindow, visit: (NSObject, String) -> Bool) {
         var stack: [NSObject] = [root]
         while let next = stack.popLast() {
-            if let view = next as? UIView, skipping(view) { continue }
             if next !== root, next.isAccessibilityElement, let label = next.accessibilityLabel, visit(next, label) { return }
             if let view = next as? UIView { stack.append(contentsOf: view.subviews) }
             if let elements = next.accessibilityElements as? [NSObject] {

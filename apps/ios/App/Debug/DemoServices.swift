@@ -294,13 +294,17 @@ private struct DemoTransport: HTTPTransport {
         }
     }
 
-    /// Search answers The Bear for any query, so UITests can open a result.
+    /// Search answers The Bear for any query, so UITests can open a result;
+    /// "jeremy" also answers its lead, for the people rows' snapshots.
     private static func search(_ url: URL) -> Data {
         let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?
             .queryItems?.first { $0.name == "q" }?.value ?? ""
+        let people: [[String: Any]] = query.lowercased().contains("jeremy")
+            ? [["id": 1_234_567, "image": "", "knownFor": "The Bear, Shameless", "name": "Jeremy Allen White", "role": "Acting"]]
+            : []
         let answer: [String: Any] = [
             "first": "series",
-            "people": [],
+            "people": people,
             "query": query,
             "series": [["hasAired": true, "id": 136315, "poster": "", "title": "The Bear", "year": "2022"]],
         ]

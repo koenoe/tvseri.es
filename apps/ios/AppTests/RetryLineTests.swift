@@ -87,39 +87,21 @@ extension WindowSuites {
                 let window = try SnapshotWindow.show(view, in: SnapshotWindow.closed)
                 defer { window.isHidden = true }
                 await SnapshotWindow.frames(10)
-                let tryAgain = try #require(Self.element(labelled: "Try again", in: window), "\(look): no Try again")
-                #expect(Self.element(labelled: "Loading…", in: window) == nil)
+                let tryAgain = try #require(AccessibilityTree.element(labelled: "Try again", in: window), "\(look): no Try again")
+                #expect(AccessibilityTree.element(labelled: "Loading…", in: window) == nil)
 
                 #expect(tryAgain.accessibilityActivate(), "\(look): Try again didn't press")
-                #expect(await SnapshotWindow.frames(until: { Self.element(labelled: "Loading…", in: window) != nil }, limit: 60), "\(look): never said Loading…")
-                #expect(Self.element(labelled: "Try again", in: window) == nil, "\(look): Try again still offered while busy")
+                #expect(await SnapshotWindow.frames(until: { AccessibilityTree.element(labelled: "Loading…", in: window) != nil }, limit: 60), "\(look): never said Loading…")
+                #expect(AccessibilityTree.element(labelled: "Try again", in: window) == nil, "\(look): Try again still offered while busy")
                 // A second press while busy starts nothing.
-                Self.element(labelled: "Loading…", in: window)?.accessibilityActivate()
+                AccessibilityTree.element(labelled: "Loading…", in: window)?.accessibilityActivate()
                 await SnapshotWindow.frames(5)
                 #expect(hold.runs == 1, "\(look): pressed twice while busy")
 
                 hold.finish()
-                #expect(await SnapshotWindow.frames(until: { Self.element(labelled: "Try again", in: window) != nil }, limit: 60), "\(look): never came back to Try again")
-                #expect(Self.element(labelled: "Loading…", in: window) == nil)
+                #expect(await SnapshotWindow.frames(until: { AccessibilityTree.element(labelled: "Try again", in: window) != nil }, limit: 60), "\(look): never came back to Try again")
+                #expect(AccessibilityTree.element(labelled: "Loading…", in: window) == nil)
             }
-        }
-
-        /// The first accessibility element with this label in the window.
-        private static func element(labelled label: String, in window: UIWindow) -> NSObject? {
-            var stack: [NSObject] = [window]
-            while let next = stack.popLast() {
-                if next !== window, next.isAccessibilityElement, next.accessibilityLabel == label { return next }
-                if let view = next as? UIView { stack.append(contentsOf: view.subviews) }
-                if let elements = next.accessibilityElements as? [NSObject] {
-                    stack.append(contentsOf: elements)
-                } else {
-                    let count = next.accessibilityElementCount()
-                    if count != NSNotFound, count > 0 {
-                        stack.append(contentsOf: (0..<count).compactMap { next.accessibilityElement(at: $0) as? NSObject })
-                    }
-                }
-            }
-            return nil
         }
 
         /// The box (in points) holding every pixel that matches.

@@ -255,6 +255,34 @@ extension WindowSuites {
             #expect(pills == !sidebarHolds)
         }
 
+        // MARK: - A year with nothing in it
+
+        /// The web's `EmptyYear`: one quiet line naming the member, and
+        /// See {year} to the newest year with stats (STATE-GAPS row 40).
+        @Test func anEmptyYearSaysSoAndLinksTheLatestYear() async throws {
+            let url = URL(filePath: #filePath)
+                .deletingLastPathComponent().deletingLastPathComponent()
+                .deletingLastPathComponent().deletingLastPathComponent()
+                .appending(path: "contract/app/profile-stats/current.json")
+            var answer = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+            answer["empty"] = true
+            answer["latestNonEmptyYear"] = 2025
+            let body = String(decoding: try JSONSerialization.data(withJSONObject: answer), as: UTF8.self)
+            let model = DemoServices.model(.signedIn, answers: ["/api/app/u/mara/stats/2026": body])
+            await model.refresh()
+            let session = ProfileSession(username: "mara", currentYear: Self.year)
+            let page = NavigationStack { LibraryYearPage(session: session) }
+                .profilePresenter(ProfilePresenter(session: session))
+                .environment(model)
+            SnapshotFrames.frames = [:]
+            let window = try SnapshotWindow.show(page, in: SnapshotWindow.tall)
+            defer { window.isHidden = true }
+
+            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["stats-empty-year"] != nil }, limit: 300))
+            #expect(AccessibilityTree.element(labelled: "mara has nothing logged with a date in 2026.", in: window) != nil)
+            #expect(AccessibilityTree.element(labelled: "See 2025", in: window) != nil)
+        }
+
         // MARK: - Snapshots
 
         /// Each pose loading, loaded, switching year and switched, and a

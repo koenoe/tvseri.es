@@ -147,23 +147,29 @@ struct ProfileStatsView: View {
         }
     }
 
-    @ViewBuilder
+    /// The web's `EmptyYear`: the header and tiles stay, the blocks give
+    /// way to one quiet line and a link to the newest year with stats.
     private func emptyYearCard(_ stats: ProfileStats) -> some View {
         let shape = RoundedRectangle(cornerRadius: 16)
-        VStack(alignment: .leading, spacing: Spacing.s12) {
-            Text("Nothing logged in \(String(stats.year))")
-                .kitFont(.title3)
-                .foregroundStyle(.white)
+        return VStack(alignment: .leading, spacing: Spacing.s12) {
+            Text(Self.emptyYearLine(username: session.username, year: stats.year))
+                .kitFont(.body)
+                .foregroundStyle(.white.opacity(0.8))
             if let latest = stats.latestNonEmptyYear {
-                Button("Jump to \(String(latest))") {
+                ProfileHeadLink(title: "See \(String(latest))") {
                     session.pickStatsYear(latest, model: model)
                 }
-                .buttonStyle(.borderedCapsule(.sm, leadingIcon: false))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Spacing.s20)
+        .padding(18)
         .background(.black.opacity(0.22), in: shape)
+        .recordsSnapshotFrame("stats-empty-year")
+    }
+
+    /// "mara has nothing logged with a date in 2024." (`EmptyYear`).
+    static func emptyYearLine(username: String, year: Int) -> String {
+        "\(username) has nothing logged with a date in \(String(year))."
     }
 
     @ViewBuilder

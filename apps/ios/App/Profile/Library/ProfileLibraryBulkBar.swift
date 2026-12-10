@@ -67,7 +67,7 @@ struct ProfileLibraryBulkBar: View {
         case .favouritesAdd, .favouritesRemove: .heart16
         case .resume, .unstop: .play16
         case .stop: .stop16
-        case .watchlistRemove: .bookmark20
+        case .watchlistAdd, .watchlistRemove: .bookmark20
         case .unknown: .check16
         }
     }
@@ -108,6 +108,10 @@ private struct LibraryBulkBarHost: ViewModifier {
                 ) {
                     apply(bulk, on: library)
                 }
+                // The toast is hosted above the page, out of this bar's safe
+                // area: it's told where the bar starts, to rise above it.
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { toast.pinnedBarTop = $0 }
+                .onDisappear { toast.pinnedBarTop = nil }
                 .padding(.horizontal, Spacing.page)
                 .padding(.bottom, Spacing.s16)
                 .recordsSnapshotFrame("library-bulk-bar")
@@ -115,27 +119,52 @@ private struct LibraryBulkBarHost: ViewModifier {
         }
     }
 
-    /// One write, then its toast in the web's words with Undo where the
-    /// route can put it back (`ProfileSession.runBulk`).
+    /// One write, then its toast in the web's words: Undo when it changed
+    /// every series, Try again for the ones a partial write couldn't
+    /// (`ProfileSession.runBulk`).
     private func apply(_ bulk: ProfileLibrary.BulkAction, on library: ProfileLibrary) {
-        let ids = Array(controls.selection.ids)
-        // Finished's Add to favourites leaves out the hearts already there.
-        let alreadyOn: Set<Int> = bulk.kind == .favouritesAdd
-            ? Set(library.items.lazy.filter { model.listState(.favorites, seriesID: $0.id, fallback: $0.heart).isOn == true }.map(\.id))
+        let selected = library.items.filter { controls.selection.contains($0.id) }
+        // Finished's Add to favourites leaves out the hearts already there,
+        // and takes no dates: a shelf's date is the day it was finished, not
+        // a favourite's (the web's `useShelfSelect`).
+        let adding = bulk.kind == .favouritesAdd
+        let alreadyOn: Set<Int> = adding
+            ? Set(selected.filter { model.listState(.favorites, seriesID: $0.id, fallback: $0.heart).isOn == true }.map(\.id))
             : []
+        let addedAt = adding ? [:] : Dictionary(selected.map { ($0.id, Int($0.addedAt)) }) { first, _ in first }
+        let ids = Array(controls.selection.ids)
         Task {
-            guard let outcome = await session.runBulk(bulk.kind, seriesIds: ids, alreadyOn: alreadyOn, model: model) else { return }
-            // A failed write keeps the selection, to try again.
-            if !outcome.isError { controls.isSelecting = false }
-            guard let undo = outcome.undo else {
-                toast.show(outcome.message, isError: outcome.isError)
-                return
+            await run(BulkWrite(action: bulk.kind, seriesIds: ids, addedAt: addedAt), alreadyOn: alreadyOn)
+        }
+    }
+
+    private func run(_ write: BulkWrite, alreadyOn: Set<Int> = []) async {
+        guard let outcome = await session.runBulk(
+            write.action,
+            seriesIds: write.seriesIds,
+            addedAt: write.addedAt,
+            alreadyOn: alreadyOn,
+            model: model
+        ) else { return }
+        // Only a write that changed nothing keeps the selection, to try again
+        // from the bar; a partial one hands the rest to the toast's Try again.
+        if !outcome.isError || outcome.retry != nil { controls.isSelecting = false }
+        show(outcome)
+    }
+
+    private func show(_ outcome: BulkOutcome) {
+        if let retry = outcome.retry {
+            toast.show(outcome.message, isError: true, undoLabel: "Try again") {
+                await run(retry)
             }
+        } else if let undo = outcome.undo {
             toast.show(outcome.message, isError: false, undoLabel: "Undo") {
                 if await !session.undoBulk(undo, model: model) {
                     toast.show(MarkingCopy.errorMessage, isError: true)
                 }
             }
+        } else {
+            toast.show(outcome.message, isError: outcome.isError)
         }
     }
 }

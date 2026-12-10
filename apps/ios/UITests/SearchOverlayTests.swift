@@ -51,17 +51,27 @@ final class SearchOverlayTests: XCTestCase {
     @MainActor
     private func closeIfOpen(_ field: XCUIElement, in app: XCUIApplication) {
         guard field.exists else { return }
-        // The circle, once it can take the tap: while the card still rides
-        // the keyboard up, its hit point is off screen ({-1, -1}).
+        // The circle once it holds still on screen, tapped by its point:
+        // with the software keyboard up XCUI calls the circle unhittable
+        // ({-1, -1}) for as long as it waits, before the 10 Dec keyboard
+        // change as after it, while a touch there still closes Search. Only
+        // the circle and the card's plain white sit at that point, so the
+        // field going away below proves the circle took it.
+        let screen = app.windows.firstMatch.frame
         let deadline = Date.now.addingTimeInterval(5)
-        var circle: XCUIElement?
-        while Date.now < deadline {
-            circle = app.buttons.matching(identifier: "Close search").allElementsBoundByIndex.first { $0.frame.width < 80 && $0.isHittable }
-            if circle != nil { break }
-            usleep(100_000)
+        var settled: XCUIElement?
+        var last = CGRect.null
+        while Date.now < deadline, settled == nil {
+            let circle = app.buttons.matching(identifier: "Close search").allElementsBoundByIndex.first { $0.frame.width < 80 }
+            let frame = circle?.frame ?? .null
+            if let circle, frame == last, screen.contains(frame) {
+                settled = circle
+            }
+            last = frame
+            usleep(150_000)
         }
-        guard let circle else { return XCTFail("the Close circle never became tappable") }
-        circle.tap()
+        guard let settled else { return XCTFail("the Close circle never held still on screen (last at \(last))") }
+        settled.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(field.waitForNonExistence(timeout: 5), "the Close circle didn't close Search")
     }
 

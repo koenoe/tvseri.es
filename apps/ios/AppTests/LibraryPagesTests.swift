@@ -69,7 +69,7 @@ extension WindowSuites {
         // MARK: - Snapshots
 
         private enum Page: String, CaseIterable {
-            case calendar, calendarPanel, history, circle, overview, member, year
+            case calendar, calendarPanel, history, circle, overview, year
         }
 
         @ViewBuilder
@@ -80,7 +80,6 @@ extension WindowSuites {
             case .history: LibraryHistoryPage(session: session)
             case .circle: LibraryCirclePage(session: session)
             case .overview: LibraryOverviewPage(session: session)
-            case .member: MemberProfileScreen(username: "mara")
             case .year: LibraryYearPage(session: session)
             }
         }
@@ -92,7 +91,6 @@ extension WindowSuites {
             let detail = NavigationStack {
                 view(page, session: session)
                     .seriesNavigation()
-                    .memberNavigation(path: .constant(NavigationPath()))
             }
             if pose.name == SnapshotWindow.wide.name {
                 NavigationSplitView {

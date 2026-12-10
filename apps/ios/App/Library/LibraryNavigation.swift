@@ -27,7 +27,7 @@ final class LibraryNavigation {
     /// opens it (the system's toggle or its edge swipe); a pose change and
     /// a choice put it away.
     private(set) var menuOverPage = false
-    /// Series and members pushed over the destination.
+    /// Series and landings pushed over the destination.
     var path = NavigationPath()
     /// Open wide, the sidebar went back from a page's panel to the menu.
     private(set) var menuPinned = false
@@ -61,7 +61,7 @@ final class LibraryNavigation {
     /// in place of the menu, while the pose has the page's panel and the
     /// sidebar is free to show it beside the page; in the page otherwise:
     /// closed, open wide with the panel put away, after "Library" went back
-    /// to the menu, or with a series or member pushed over the page (the
+    /// to the menu, or with a series pushed over the page (the
     /// sidebar then shows the menu, not the panel of a page out of sight).
     /// Held tall the panel slides in from the one leading button (owner,
     /// 9 Dec). A function of the pose the body reads, so the first frame
@@ -176,7 +176,7 @@ final class LibraryNavigation {
         menuOverPage = false
     }
 
-    /// A route pushed over the page (a series, a member): collapsed at the
+    /// A route pushed over the page (a series, a landing): collapsed at the
     /// root, it lands on the page shown beneath it.
     func push(_ route: some Hashable) {
         path.append(route)

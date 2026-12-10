@@ -33,6 +33,7 @@ struct ProfileStatsGlanceSection: View {
                     .kitFont(.numeralXL, tracking: 0)
                     .monospacedDigit()
                     .foregroundStyle(.white)
+                    .accessibilityIdentifier("stats-year")
 
                 Spacer(minLength: 0)
 

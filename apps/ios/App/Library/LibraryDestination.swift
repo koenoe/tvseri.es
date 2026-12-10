@@ -1,10 +1,10 @@
 import Core
 import SwiftUI
 
-/// Every place the Library tab leads to: one row of the hub's menu each, plus
-/// a member's profile pushed from Circle or Search. Shared by the hub (the
-/// split view, its menu and the list screens) and the pages in
-/// `App/Library/Pages/`; `LibraryDestinationView` maps each case to its view.
+/// Every place a Library leads to, yours or a member's: one row of the
+/// menu each. Shared by the split view, its menu and the list screens and
+/// the pages in `App/Library/Pages/`; `LibraryDestinationView` maps each
+/// case to its view.
 enum LibraryDestination: Hashable {
     case overview
     case watching
@@ -12,11 +12,13 @@ enum LibraryDestination: Hashable {
     case finished
     case favourites
     case stopped
+    /// Every series on the profile (the web's `/library/all`): no menu row,
+    /// only links open it (a member's "All shared", You both watch's).
+    case all
     case calendar
     case history
     case circle
     case year
-    case member(String)
 
     /// The menu's rows, in the web's tab order (`tabs.ts`: Overview,
     /// Calendar, Library, History, Circle, Stats), the shelves standing in
@@ -26,7 +28,26 @@ enum LibraryDestination: Hashable {
         .history, .circle, .year,
     ]
 
-    var title: String {
+    /// The rows a viewer gets: every one signed in, yours or a member's (the
+    /// web's `tabs.ts` hides none); signed out only the year, the one
+    /// profile page the web serves to everyone (the rest answer 401).
+    static func menu(signedIn: Bool) -> [LibraryDestination] {
+        signedIn ? menu : [.year]
+    }
+
+    /// Where a member's Library opens: Overview, or signed out the year.
+    static func first(signedIn: Bool) -> LibraryDestination {
+        signedIn ? .overview : .year
+    }
+
+    /// The row's and the page's name. A member's year is the web's tab
+    /// name, Stats: "Your year" is yours alone.
+    func title(isOwner: Bool) -> String {
+        if self == .year, !isOwner { return "Stats" }
+        return title
+    }
+
+    private var title: String {
         switch self {
         case .overview: "Overview"
         case .watching: "Watching"
@@ -34,11 +55,11 @@ enum LibraryDestination: Hashable {
         case .finished: "Finished"
         case .favourites: "Favourites"
         case .stopped: "Stopped"
+        case .all: "All series"
         case .calendar: "Calendar"
         case .history: "History"
         case .circle: "Circle"
         case .year: "Your year"
-        case let .member(username): "@\(username)"
         }
     }
 
@@ -51,11 +72,11 @@ enum LibraryDestination: Hashable {
         case .finished: .complete16
         case .favourites: .heart16
         case .stopped: .stop16
+        case .all: .library18
         case .calendar: .calendarDays18
         case .history: .history18
         case .circle: .users16
         case .year: .stats18
-        case .member: .userRound22
         }
     }
 
@@ -67,6 +88,7 @@ enum LibraryDestination: Hashable {
         case .finished: .finished
         case .favourites: .favourites
         case .stopped: .stopped
+        case .all: .all
         default: nil
         }
     }

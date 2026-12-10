@@ -12,10 +12,6 @@ struct ProfileHeaderView: View {
     let isTogglingFollow: Bool
     var onToggleFollow: () -> Void = {}
     var onSelectCircle: () -> Void = {}
-    var onSelectOverview: (() -> Void)? = nil
-    /// Your own identity's Share circle beside Edit (LIBRARY-STRUCTURE-10DEC);
-    /// nil for a member's, whose page shares from its toolbar.
-    var shareURL: URL? = nil
 
     @Environment(\.pose) private var pose
 
@@ -24,9 +20,7 @@ struct ProfileHeaderView: View {
             CompactProfileHeader(
                 identity: identity,
                 isTogglingFollow: isTogglingFollow,
-                onToggleFollow: onToggleFollow,
-                onSelectOverview: onSelectOverview,
-                shareURL: shareURL
+                onToggleFollow: onToggleFollow
             )
             .frame(maxWidth: .infinity, alignment: .leading)
         } else {
@@ -48,8 +42,7 @@ struct ProfileHeaderView: View {
                                 identity: identity,
                                 compact: false,
                                 isTogglingFollow: isTogglingFollow,
-                                onToggleFollow: onToggleFollow,
-                                shareURL: shareURL
+                                onToggleFollow: onToggleFollow
                             )
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -65,8 +58,7 @@ struct ProfileHeaderView: View {
                         identity: identity,
                         compact: false,
                         isTogglingFollow: isTogglingFollow,
-                        onToggleFollow: onToggleFollow,
-                        shareURL: shareURL
+                        onToggleFollow: onToggleFollow
                     )
                 }
             }
@@ -80,32 +72,20 @@ private struct CompactProfileHeader: View {
     let identity: ProfileIdentity
     let isTogglingFollow: Bool
     let onToggleFollow: () -> Void
-    let onSelectOverview: (() -> Void)?
-    let shareURL: URL?
 
     var body: some View {
         let episodesWord = identity.episodesCount == 1 ? "episode" : "episodes"
 
         HStack(alignment: .center, spacing: Spacing.s12) {
-            if let onSelectOverview {
-                Button(action: onSelectOverview) {
-                    compactIdentityColumn(episodesWord: episodesWord)
-                }
-                .buttonStyle(.plain)
-                .contentShape(Rectangle())
-                .accessibilityHint("Shows profile overview")
-            } else {
-                compactIdentityColumn(episodesWord: episodesWord)
-            }
+            compactIdentityColumn(episodesWord: episodesWord)
 
-            // The buttons never truncate (LIBRARY-STRUCTURE-10DEC); the
-            // identity column gives way instead.
+            // A member's Follow never truncates (LIBRARY-STRUCTURE-10DEC);
+            // the identity column gives way instead.
             ProfileActionControl(
                 identity: identity,
                 compact: true,
                 isTogglingFollow: isTogglingFollow,
-                onToggleFollow: onToggleFollow,
-                shareURL: shareURL
+                onToggleFollow: onToggleFollow
             )
             .fixedSize()
         }
@@ -115,19 +95,12 @@ private struct CompactProfileHeader: View {
     private func compactIdentityColumn(episodesWord: String) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s8) {
             ProfileHandleText(username: identity.username, style: .compact)
-            // Two lines before it ever cuts a count off, and both always
-            // held: the ghost's counts and the member's may wrap differently,
-            // and the header must not change height when they land (the
-            // web's compact counts are one fixed line).
-            ZStack(alignment: .topLeading) {
-                // Unredacted: redacted, it holds one line, not two.
-                Text(verbatim: "0\n0")
-                    .kitFont(.meta)
-                    .unredacted()
-                    .hidden()
-                    .accessibilityHidden(true)
-                compactCounts(episodesWord: episodesWord)
-            }
+            // One line, as the web's compact counts: Edit and Share left the
+            // identity for the toolbar (owner, 10 Dec), so the counts have
+            // the room, and where they still don't fit the finished count
+            // gives way, never a number cut. One line whatever the answer,
+            // so the ghost and the member's counts hold the same height.
+            compactCounts(episodesWord: episodesWord)
         }
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
     }
@@ -142,55 +115,49 @@ private struct CompactProfileHeader: View {
                     .foregroundStyle(.white.opacity(0.6))
                     .lineLimit(1)
             } else {
-                Text("\(identity.episodesCount.formatted()) \(episodesWord) · \(identity.finishedCount.formatted()) finished")
-                    .kitFont(.meta)
-                    .monospacedDigit()
-                    .foregroundStyle(.white.opacity(0.6))
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
+                let episodes = "\(identity.episodesCount.formatted()) \(episodesWord)"
+                ViewThatFits(in: .horizontal) {
+                    countsLine("\(episodes) · \(identity.finishedCount.formatted()) finished")
+                    countsLine(episodes)
+                }
             }
         }
     }
+
+    private func countsLine(_ text: String) -> some View {
+        Text(text)
+            .kitFont(.meta)
+            .monospacedDigit()
+            .foregroundStyle(.white.opacity(0.6))
+            .lineLimit(1)
+    }
 }
 
-/// Owner Edit / Visitor Follow / Unavailable action control matching `ProfileAction.tsx`
-/// using the shared Home `BorderedCapsule` and `PrimaryCapsule` kit styles.
+/// A member's Follow / Following / Unavailable (`ProfileAction.tsx`) with
+/// the shared `BorderedCapsule` and `PrimaryCapsule` kit styles. Your own
+/// identity has none: Edit and Share are the Library's toolbar items
+/// (`LibraryProfileActions`), each action once (owner, 10 Dec). Follow stays
+/// here: the toolbar doesn't carry it, and it shows the viewer's state.
 private struct ProfileActionControl: View {
     let identity: ProfileIdentity
     let compact: Bool
     let isTogglingFollow: Bool
     let onToggleFollow: () -> Void
-    var shareURL: URL? = nil
 
     @Environment(\.redactionReasons) private var redaction
-    @Environment(\.openSettings) private var openSettings
 
-    /// A flat ghost in its own box until the identity is known; your own
-    /// Share circle after it, 8 apart.
+    /// A flat ghost in its own box until the identity is known.
     var body: some View {
-        let ghost = redaction.contains(.placeholder)
-        HStack(spacing: Spacing.s8) {
+        if !identity.isOwner {
             control
-                .ghostFace(Capsule(), active: ghost)
-            if identity.isOwner, let shareURL {
-                ProfileShareCircle(url: shareURL)
-                    .ghostFace(Circle(), active: ghost)
-            }
+                .ghostFace(Capsule(), active: redaction.contains(.placeholder))
         }
     }
 
     @ViewBuilder
     private var control: some View {
         let capsuleSize: CapsuleSize = compact ? .sm : .md
-        if identity.isOwner {
-            Button { openSettings(.profile) } label: {
-                HStack(spacing: Spacing.s8) {
-                    GlyphIcon(glyph: .pencil15, size: 16, textStyle: .subheadline)
-                    Text(compact ? "Edit" : "Edit profile")
-                }
-            }
-            .buttonStyle(.borderedCapsule(capsuleSize, leadingIcon: true, fullWidth: !compact))
-        } else if let following = identity.following {
+        if let following = identity.following {
             if following {
                 Button(action: onToggleFollow) {
                     followLabel(following: true)

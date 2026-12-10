@@ -80,12 +80,13 @@ extension ProfileSession {
     }
 
     /// The Filter sheet's Reset: the shelf as it opens (no status, its
-    /// first sort, nothing found, no letter), kept on the same shelf.
+    /// first sort, nothing found, no letter, a member's shelf with no lens),
+    /// kept on the same shelf.
     public func resetLibraryFilters(model: AppModel) async {
         libraryFilter = nil
         libraryQuery = ""
         librarySort = nil
-        await loadLibrary(model: model, q: "", clearFilter: true, clearLetter: true)
+        await loadLibrary(model: model, q: "", clearFilter: true, clearLetter: true, clearWithFilter: true)
     }
 
     /// A shelf opened afresh: no filter, sort, find or letter carried over

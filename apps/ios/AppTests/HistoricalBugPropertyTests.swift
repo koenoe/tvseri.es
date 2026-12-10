@@ -245,7 +245,7 @@ struct HistoricalBugPropertyTests {
         }
     }
 
-    // MARK: - Component #2: ProfileHandleText & ProfileSectionBar properties
+    // MARK: - Component #2: ProfileHandleText properties
 
     @Test func profileHandleFontSizeRespectsBoundsAndIsMonotonicWithWidth() {
         let usernames = ["a", "alex", "koen", "honorable-hummingbird-000", "mmmmmmmmmmmmmmmmmmmmmm"]
@@ -262,28 +262,6 @@ struct HistoricalBugPropertyTests {
                     #expect(size >= previous, "Font size shrunk as width grew for \(username) at \(width)")
                     previous = size
                 }
-            }
-        }
-    }
-
-    @Test func profileSectionBarFitsWidthAndExactHeightForAllTabsAndPoses() {
-        let specs: [(Pose, CGFloat, CGFloat)] = [
-            (.closed, 336, 58),
-            (.tall, 605, 58),
-            (.wide, 821, 56),
-            (.wide, 887, 56),
-        ]
-
-        for section in YouSection.allCases {
-            for (pose, width, expectedHeight) in specs {
-                let host = UIHostingController(
-                    rootView: ProfileSectionBar(selection: .constant(section))
-                        .frame(width: width)
-                        .environment(\.pose, pose)
-                )
-                let measured = host.sizeThatFits(in: CGSize(width: width, height: 120))
-                #expect(measured.width <= width + 0.5, "Tab \(section) overflowed \(width) in \(pose): \(measured.width)")
-                #expect(abs(measured.height - expectedHeight) <= 0.5, "Expected height \(expectedHeight) in \(pose), got \(measured.height)")
             }
         }
     }
@@ -805,24 +783,21 @@ extension WindowSuites {
                 outWindow.isHidden = true
 
                 for username in ["alex", "nina", "mara"] {
-                    let sections: [YouSection] = switch username {
-                    case "alex": YouSection.allCases
-                    case "mara": [.overview, .library, .circle]
+                    let destinations: [LibraryDestination] = switch username {
+                    case "alex": LibraryDestination.menu
+                    case "mara": [.overview, .favourites, .circle]
                     default: [.overview]
                     }
-                    for section in sections {
+                    for destination in destinations {
                         let model = DemoServices.model(.signedIn)
                         let session = ProfileSession(username: username, region: "GB")
-                        let root = NavigationStack {
-                            ProfileShellView(session: session, section: .constant(section))
-                                .seriesNavigation()
-                                .memberNavigation(path: .constant(NavigationPath()))
-                        }
-                        .environment(model)
+                        // Yours and a member's are the one Library.
+                        let root = MemberLibrary(session: session, navigation: LibraryNavigation(selection: destination))
+                            .environment(model)
 
                         let window = try SnapshotWindow.show(root, in: pose)
                         try await Task.sleep(for: .milliseconds(300))
-                        assertNoHorizontalOverflow(in: window, pose: pose, label: "Profile.\(username).\(section.rawValue)")
+                        assertNoHorizontalOverflow(in: window, pose: pose, label: "Profile.\(username).\(destination)")
                         window.isHidden = true
                     }
                 }

@@ -12,6 +12,7 @@ struct LibraryMenu: View {
 
     @Environment(LibraryNavigation.self) private var navigation
     @Environment(ProfilePresenter.self) private var presenter
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s12) {
@@ -20,7 +21,7 @@ struct LibraryMenu: View {
 
             ScrollView {
                 VStack(spacing: MenuRow.spacing) {
-                    ForEach(LibraryDestination.menu, id: \.self) { destination in
+                    ForEach(LibraryDestination.menu(signedIn: model.phase == .signedIn), id: \.self) { destination in
                         row(destination)
                     }
                 }

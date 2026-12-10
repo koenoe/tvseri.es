@@ -16,6 +16,7 @@ struct ProfileFromCircleSection: View {
     @Environment(\.windowSize) private var windowSize
     @Environment(\.leadingPane) private var leadingPane
     @Environment(\.openSearchWithQuery) private var openSearchWithQuery
+    @Environment(MemberLibraries.self) private var members: MemberLibraries?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s20) {
@@ -209,7 +210,9 @@ struct ProfileFromCircleSection: View {
     private func personChip(_ person: ProfileOverview.CirclePickPerson) -> some View {
         let theme = TasteLevelTheme.resolve(person.level, redaction: redaction)
 
-        return NavigationLink(value: MemberRoute(username: person.username)) {
+        return Button {
+            members?.open(person.username)
+        } label: {
             HStack(spacing: 7) {
                 TasteLevelMeter(level: person.level, size: .chip)
 

@@ -15,14 +15,14 @@ extension WindowSuites {
     @MainActor
     struct InCardSurfaceTests {
         enum Card: String, CaseIterable, CustomTestStringConvertible {
-            case settings, episode, status, cameFrom, jump, years
+            case settings, episode, libraryFilter, historyFilter, years
 
             var testDescription: String { rawValue }
         }
 
         @Test(arguments: Card.allCases)
         func aCardMountsNoNavigationController(_ card: Card) async throws {
-            let window = try SnapshotWindow.show(try Self.view(card, asSheet: false), in: SnapshotWindow.closed)
+            let window = try SnapshotWindow.show(try await Self.view(card, asSheet: false), in: SnapshotWindow.closed)
             defer { window.isHidden = true }
             try await Task.sleep(for: .milliseconds(300))
             #expect(!Self.hasNavigationController(try #require(window.rootViewController)))
@@ -30,15 +30,15 @@ extension WindowSuites {
 
         /// The check can fail: the same surface as a sheet has one.
         @Test func aSheetMountsANavigationController() async throws {
-            let window = try SnapshotWindow.show(try Self.view(.status, asSheet: true), in: SnapshotWindow.closed)
+            let window = try SnapshotWindow.show(try await Self.view(.libraryFilter, asSheet: true), in: SnapshotWindow.closed)
             defer { window.isHidden = true }
             try await Task.sleep(for: .milliseconds(300))
             #expect(Self.hasNavigationController(try #require(window.rootViewController)))
         }
 
-        @Test(arguments: [Card.settings, .status, .cameFrom, .jump, .years])
+        @Test(arguments: [Card.settings, .libraryFilter, .historyFilter, .years])
         func aCardLetsTheCardsGlassShowThrough(_ card: Card) async throws {
-            let red = try await Self.redShare(try Self.view(card, asSheet: false))
+            let red = try await Self.redShare(try await Self.view(card, asSheet: false))
             #expect(red > 0.3, "\(card) painted its own ground: \(red) of it shows the red under it")
         }
 
@@ -57,16 +57,16 @@ extension WindowSuites {
             var sources = try #require(cameFrom["sources"] as? [[String: Any]])
             sources.removeAll { $0["id"] as? String == "csv" || $0["id"] as? String == "plex" }
 
-            let base = try await Self.listHeight(Self.cameFrom(json, cameFrom: cameFrom, sources: sources))
-            let withAnother = try await Self.listHeight(Self.cameFrom(json, cameFrom: cameFrom, sources: sources + [Self.source("plex")]))
-            let withCsv = try await Self.listHeight(Self.cameFrom(json, cameFrom: cameFrom, sources: sources + [Self.source("csv")]))
+            let base = try await Self.listHeight(try Self.cameFrom(json, cameFrom: cameFrom, sources: sources))
+            let withAnother = try await Self.listHeight(try Self.cameFrom(json, cameFrom: cameFrom, sources: sources + [Self.source("plex")]))
+            let withCsv = try await Self.listHeight(try Self.cameFrom(json, cameFrom: cameFrom, sources: sources + [Self.source("csv")]))
             #expect(withAnother > base + 20, "A new source drew no row (\(base) → \(withAnother)): the check can't see one")
             #expect(abs(withCsv - withAnother) < 0.5, "CSV import's row (\(base) → \(withCsv)) isn't another source's (\(base) → \(withAnother))")
         }
 
         // MARK: - Fixtures
 
-        private static func view(_ card: Card, asSheet: Bool) throws -> AnyView {
+        private static func view(_ card: Card, asSheet: Bool) async throws -> AnyView {
             let decoder = JSONDecoder()
             let model = DemoServices.model(.signedIn)
             let view: AnyView
@@ -79,24 +79,16 @@ extension WindowSuites {
                     start: Episode.Ref(seasonNumber: 1, episodeNumber: 1),
                     onClose: asSheet ? nil : {}
                 ))
-            case .status:
-                let library = try decoder.decode(ProfileLibrary.self, from: Data(DemoProfileData.libraryOwner.utf8))
-                let filters = try #require(library.watchingFilters)
-                view = AnyView(ProfileLibraryStatusSheet(filters: filters, active: nil, asSheet: asSheet, onPick: { _ in }, onClose: {}))
-            case .cameFrom:
-                let history = try decoder.decode(ProfileHistory.self, from: Data(DemoProfileData.historyOwner.utf8))
-                view = AnyView(ProfileHistoryCameFromSheet(cameFrom: try #require(history.cameFrom), asSheet: asSheet, onPick: { _ in }, onClose: {}))
-            case .jump:
-                let history = try decoder.decode(ProfileHistory.self, from: Data(DemoProfileData.historyOwner.utf8))
-                view = AnyView(ProfileHistoryJumpSheet(
-                    jump: history.jump,
-                    activeMonth: nil,
-                    isOwner: true,
-                    asSheet: asSheet,
-                    onJumpLatest: {},
-                    onSelectMonth: { _ in },
-                    onClose: {}
-                ))
+            case .libraryFilter:
+                let session = ProfileSession(username: "alex", region: "GB")
+                await session.loadLibrary(model: model, shelf: .watching)
+                _ = try #require(session.library)
+                view = AnyView(LibraryListFilterSheet(session: session, asSheet: asSheet, onClose: {}))
+            case .historyFilter:
+                let session = ProfileSession(username: "alex", region: "GB")
+                await session.loadHistory(model: model)
+                _ = try #require(session.history)
+                view = AnyView(LibraryHistoryFilterSheet(session: session, asSheet: asSheet, onClose: {}))
             case .years:
                 let stats = try decoder.decode(ProfileStats.self, from: Data(DemoProfileData.statsCurrent.utf8))
                 view = AnyView(ProfileStatsYearsSheet(years: stats.years, selectedYear: stats.year, currentYear: stats.year, asSheet: asSheet, onPickYear: { _ in }, onClose: {}))
@@ -108,13 +100,12 @@ extension WindowSuites {
             ["count": 3, "id": id, "label": "Source \(id)", "logo": NSNull(), "name": "Source \(id)"]
         }
 
-        private static func cameFrom(_ json: [String: Any], cameFrom: [String: Any], sources: [[String: Any]]) throws -> ProfileHistory.CameFrom {
+        private static func cameFrom(_ json: [String: Any], cameFrom: [String: Any], sources: [[String: Any]]) throws -> String {
             var json = json
             var cameFrom = cameFrom
             cameFrom["sources"] = sources
             json["cameFrom"] = cameFrom
-            let history = try JSONDecoder().decode(ProfileHistory.self, from: JSONSerialization.data(withJSONObject: json))
-            return try #require(history.cameFrom)
+            return String(decoding: try JSONSerialization.data(withJSONObject: json), as: UTF8.self)
         }
 
         // MARK: - Probes
@@ -125,16 +116,17 @@ extension WindowSuites {
                 || controller.presentedViewController.map(hasNavigationController) == true
         }
 
-        /// Came from as a card, and the height of its scrolling list.
-        private static func listHeight(_ cameFrom: ProfileHistory.CameFrom) async throws -> CGFloat {
-            let card = ProfileHistoryCameFromSheet(cameFrom: cameFrom, asSheet: false, onPick: { _ in }, onClose: {})
-                .environment(DemoServices.model(.signedIn))
-            let window = try SnapshotWindow.show(card, in: SnapshotWindow.closed)
-            defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(300))
-            window.layoutIfNeeded()
-            let scroll = try #require(scrollViews(in: window).max { $0.contentSize.height < $1.contentSize.height })
-            return scroll.contentSize.height
+        /// History's Filter as a card on this answer, and its height: as a
+        /// card it is the card's content, no scroll view of its own.
+        private static func listHeight(_ history: String) async throws -> CGFloat {
+            let model = DemoServices.model(.signedIn, answers: ["/api/app/u/alex/history": history])
+            let session = ProfileSession(username: "alex", region: "GB")
+            await session.loadHistory(model: model)
+            _ = try #require(session.history)
+            let card = LibraryHistoryFilterSheet(session: session, asSheet: false, onClose: {})
+                .environment(model)
+            let host = UIHostingController(rootView: card)
+            return host.sizeThatFits(in: CGSize(width: SnapshotWindow.closed.size.width, height: 10_000)).height
         }
 
         /// The share of the view's own frame still pure red with the view
@@ -174,10 +166,6 @@ extension WindowSuites {
                 }
             }
             return Double(red) / Double(max(1, all))
-        }
-
-        private static func scrollViews(in view: UIView) -> [UIScrollView] {
-            ((view as? UIScrollView).map { [$0] } ?? []) + view.subviews.flatMap { scrollViews(in: $0) }
         }
     }
 }

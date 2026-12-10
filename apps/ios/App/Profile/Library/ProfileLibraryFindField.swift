@@ -1,7 +1,6 @@
 import SwiftUI
 
 /// The web's `FindField` on a shelf: "Find in <shelf>", clearing with its ×.
-/// The page's own text field, kept clear of the keyboard (`ProfilePageField`).
 /// Settings' finds say what they search (`prompt`, "Filter services").
 struct ProfileLibraryFindField: View {
     let title: String
@@ -45,6 +44,5 @@ struct ProfileLibraryFindField: View {
             RoundedRectangle(cornerRadius: 10)
                 .strokeBorder(.white.opacity(0.1), lineWidth: 1)
         }
-        .id(ProfilePageField.id)
     }
 }

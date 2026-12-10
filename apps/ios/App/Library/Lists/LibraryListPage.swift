@@ -6,7 +6,10 @@ import SwiftUI
 /// system toolbar items, so the Duo moves them to its vertical bar: Filter
 /// (one sheet of Find, Status on Watching, and Sort), Select, and in select
 /// mode Done (`LibraryShelfToolbar`); the bulk bar is pinned at the page's
-/// foot. Each tile's ⋯ opens the Remote.
+/// foot. Each tile's ⋯ opens the Remote. On a member's Library the shelf
+/// is theirs: no Select or bulk bar from the first frame (the web's visitor
+/// shelf has none), the Filter sheet adds their New to you / You both lens,
+/// and each tile keeps the viewer's own marks (the relation and its +).
 struct LibraryListPage: View {
     let destination: LibraryDestination
     @Bindable var session: ProfileSession
@@ -15,8 +18,8 @@ struct LibraryListPage: View {
     @Environment(ProfilePresenter.self) private var presenter
     @Environment(\.kitWide) private var kitWide
     @Environment(\.legibilityWeight) private var legibility
+    @Environment(\.libraryIsOwner) private var isOwner
     @State private var controls: ProfileLibraryControls
-    @FocusState private var findFocused: Bool
 
     /// `controls`: a test's own, to draw the page in select mode.
     init(destination: LibraryDestination, session: ProfileSession, controls: ProfileLibraryControls = ProfileLibraryControls()) {
@@ -39,10 +42,8 @@ struct LibraryListPage: View {
                 ProfileLibraryView(
                     session: session,
                     controls: controls,
-                    chrome: .systemToolbar,
                     shelf: shelf,
                     toast: presenter.toast,
-                    onOpenStatus: { presenter.open(.libraryFilter) },
                     onOpenRemote: { tile, frame in
                         presenter.openRemote(
                             seriesID: tile.id,
@@ -51,13 +52,13 @@ struct LibraryListPage: View {
                             frame: frame,
                             model: model
                         )
-                    },
-                    findFocus: $findFocused
+                    }
                 )
             }
             .padding(.top, Spacing.s16)
             .padding(.bottom, Spacing.s64)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .background(alignment: .top) { Color.clear.frame(height: 0).recordsSnapshotFrame("library-page-top") }
         }
         .scrollIndicators(.hidden)
         .libraryBulkBar(library: current, session: session, controls: controls, toast: presenter.toast)
@@ -65,15 +66,18 @@ struct LibraryListPage: View {
         .ignoresSafeArea(.keyboard)
         .scrollDismissesKeyboard(.interactively)
         .background(Color(.ground))
-        .navigationTitle(destination.title)
+        .navigationTitle(destination.title(isOwner: isOwner))
         .toolbarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
         .toolbar { toolbar(current) }
         .task(id: "\(session.username)/\(shelf)") {
             // Before the member is known the page draws its placeholders.
             guard !session.username.isEmpty else { return }
-            if session.library?.shelf != shelf || session.libraryShelf != shelf {
-                await session.selectShelf(shelf, model: model)
+            // A link with a member's lens (Favourites' count: New to you)
+            // set the shelf and lens before selecting this page: kept.
+            let lens = session.libraryShelf == shelf ? session.libraryWith : nil
+            if session.library?.shelf != shelf || session.libraryShelf != shelf || session.library?.withFilter != lens {
+                await session.selectShelf(shelf, withFilter: lens, model: model)
             } else if session.isStale(.library, model: model) {
                 await session.loadLibrary(model: model)
             }
@@ -83,10 +87,11 @@ struct LibraryListPage: View {
 
     private func header(_ library: ProfileLibrary?) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s4) {
-            Text(destination.title)
+            Text(destination.title(isOwner: isOwner))
                 .kitFont(.display)
                 .foregroundStyle(.white)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("library-page-title")
 
             if let library {
                 // The web's sub-page count: `text-[14px] leading-5 text-white/60`.
@@ -105,35 +110,35 @@ struct LibraryListPage: View {
 
                 summary(library)
             } else {
-                GhostLine(.meta, width: .points(80))
+                // The count, the shelf's line open wide and the summary, each
+                // in its own line box, so the grid lands where its ghost was.
+                GhostLine(.bodySm, lineHeight: 20, width: .points(80))
+                if kitWide {
+                    GhostLine(.meta, width: .fraction(0.6))
+                        .padding(.top, Spacing.s4)
+                }
+                GhostLine(.meta, weight: .medium, width: .points(140))
+                    .padding(.top, Spacing.s8)
             }
         }
     }
 
-    /// What the list shows (status on Watching, sort, Find), as the
-    /// prototype's "All · Last watched"; it reopens the Filter sheet.
+    /// What the list shows (a member's lens, status on Watching, sort,
+    /// Find), as the prototype's "All · Last watched": a read-out only, the
+    /// toolbar's Filter being the one way to change it (owner, 10 Dec: no
+    /// doubled sort or filter controls).
     private func summary(_ library: ProfileLibrary) -> some View {
         let text = LibraryListSummary.text(
             library,
             status: session.libraryFilter ?? library.filter,
             query: session.libraryQuery
         )
-        return Button { presenter.open(.libraryFilter) } label: {
-            HStack(spacing: Spacing.s4) {
-                Text(text)
-                    .lineLimit(1)
-                GlyphIcon(glyph: .chevronDown15, size: 12)
-                    .accessibilityHidden(true)
-            }
+        return Text(text)
+            .lineLimit(1)
             .kitFont(.meta, weight: .medium)
             .foregroundStyle(.white.opacity(0.6))
-            .frame(minHeight: 44)
-            .contentShape(.rect)
-            .padding(.vertical, -Spacing.s12)
-        }
-        .buttonStyle(.plain)
-        .padding(.top, Spacing.s8)
-        .accessibilityLabel("Filter: \(text)")
+            .padding(.top, Spacing.s8)
+            .accessibilityLabel("Showing \(text)")
     }
 
     /// Filter, Select and Done, each its own plain item with a glyph and a
@@ -147,7 +152,8 @@ struct LibraryListPage: View {
         let bar = LibraryShelfToolbar(
             isLoading: library == nil,
             isSelecting: controls.isSelecting,
-            isOwner: library?.isOwner ?? true,
+            // Known before the answer, so a member's first frame has no Select.
+            isOwner: library?.isOwner ?? isOwner,
             canSelect: library.map { $0.bulkAction != nil && !$0.items.isEmpty } ?? false
         )
         let bold = legibility == .bold

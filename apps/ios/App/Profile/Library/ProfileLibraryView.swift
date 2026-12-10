@@ -2,30 +2,20 @@ import AuthenticationServices
 import Core
 import SwiftUI
 
-/// Profile Library screen (`ShelfPage` + `LibraryView`): horizontal shelf chips,
-/// responsive toolbar (`SortMenu`, `FindField`, `Status` sheet, visitor filter chips,
-/// owner `Select`), Duo `3 / 4 / 4` poster grid, A–Z jump rail and pagination; its bulk bar is pinned by the page
-/// that hosts it (`libraryBulkBar`).
+/// A shelf's grid (`ShelfPage` + `LibraryView`): the Duo `3 / 4 / 4`
+/// poster grid, the A–Z jump rail and pagination. Its controls (Filter with
+/// Find, a member's lens, Status and Sort; Select) are the list screen's
+/// system toolbar items, never in the page (owner, 10 Dec: no doubled sort
+/// or filter controls); its bulk bar is pinned by the page that hosts it
+/// (`libraryBulkBar`).
 struct ProfileLibraryView: View {
-    /// Where the shelf's controls live: the member's profile draws the chips
-    /// and its own toolbar; the Library's list screens put them in the system
-    /// toolbar, so the grid starts at once.
-    enum Chrome {
-        case inPage
-        case systemToolbar
-    }
-
     @Bindable var session: ProfileSession
     @Bindable var controls: ProfileLibraryControls
-    var chrome = Chrome.inPage
-    /// The Library's list screens: the shelf this screen shows. Until its
-    /// answer lands another shelf's tiles never show; the ghost grid takes
-    /// this shelf's last-known size instead.
+    /// The shelf this screen shows. Until its answer lands another shelf's
+    /// tiles never show; the ghost grid takes this shelf's last-known size.
     var shelf: ProfileLibrary.Shelf?
     let toast: ToastCenter
-    var onOpenStatus: () -> Void = {}
     var onOpenRemote: (ProfileLibrary.Tile, CGRect) -> Void = { _, _ in }
-    var findFocus: FocusState<Bool>.Binding
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
@@ -57,7 +47,7 @@ struct ProfileLibraryView: View {
             }
             .padding(.horizontal, Spacing.page)
         } else {
-            // One tree: the real chips, toolbar and tiles on a placeholder
+            // One tree: the real rail and tiles on a placeholder
             // answer until the library lands. Each block pulses itself.
             let loading = current == nil
             let library = current ?? placeholder
@@ -68,96 +58,50 @@ struct ProfileLibraryView: View {
     }
 
     private func content(_ library: ProfileLibrary, loading: Bool) -> some View {
-        VStack(alignment: .leading, spacing: kitWide ? Spacing.s24 : Spacing.s16) {
-            if chrome == .inPage {
-                ProfileLibraryShelfChips(
-                    counts: library.counts,
-                    activeShelf: session.libraryShelf ?? library.shelf
-                ) { shelf in
-                    controls.reset()
-                    session.libraryShelf = shelf
-                    Task { await session.selectShelf(shelf, model: model) }
-                }
-                .ghostPulse(loading)
-                .recordsSnapshotFrame("library-shelves")
+        VStack(alignment: .leading, spacing: kitWide ? 28 : Spacing.s20) {
+            if library.sort == "az", !library.letters.isEmpty {
+                azRail(letters: library.letters, active: library.fromLetter)
             }
 
-            VStack(alignment: .leading, spacing: kitWide ? 28 : Spacing.s20) {
-                if chrome == .inPage {
-                    ProfileLibraryToolbar(
-                        library: library,
-                        activeFilter: session.libraryFilter ?? library.filter,
-                        query: $session.libraryQuery,
-                        isFindOpen: $controls.isFindOpen,
-                        isSelecting: $controls.isSelecting,
-                        findFocus: findFocus,
-                        onOpenStatus: onOpenStatus,
-                        onSelectSort: { sort in
-                            Task { await session.loadLibrary(model: model, sort: sort) }
-                        },
-                        onToggleWithFilter: { tapped in
-                            let clearing = library.withFilter == tapped
-                            Task {
-                                await session.loadLibrary(
-                                    model: model,
-                                    withFilter: clearing ? nil : tapped,
-                                    clearWithFilter: clearing
-                                )
-                            }
-                        },
-                        onSubmitQuery: { next in
-                            queryTask?.cancel()
-                            Task { await session.loadLibrary(model: model, q: next) }
-                        }
-                    )
+            if library.before > 0, let earlier = library.earlierLabel {
+                DashedFoldPill(
+                    title: earlier,
+                    isLoading: session.loadingMoreLibrary
+                ) {
+                    Task { await session.loadEarlierLibrary(model: model) }
+                }
+            }
+
+            if library.items.isEmpty {
+                let hasFilter = !library.q.isEmpty || library.filter != nil || library.withFilter != nil || library.fromLetter != nil
+                ProfileLibraryEmptyView(
+                    empty: library.empty,
+                    hasActiveFilter: hasFilter
+                ) {
+                    session.libraryQuery = ""
+                    session.libraryFilter = nil
+                    Task {
+                        await session.loadLibrary(
+                            model: model,
+                            q: "",
+                            clearFilter: true,
+                            clearLetter: true,
+                            clearWithFilter: true
+                        )
+                    }
+                }
+            } else {
+                tilesGrid(library)
                     .ghostPulse(loading)
-                    .recordsSnapshotFrame("library-toolbar")
-                }
+                    .recordsSnapshotFrame("library-tiles")
+            }
 
-                if library.sort == "az", !library.letters.isEmpty {
-                    azRail(letters: library.letters, active: library.fromLetter)
-                }
-
-                if library.before > 0, let earlier = library.earlierLabel {
-                    DashedFoldPill(
-                        title: earlier,
-                        isLoading: session.loadingMoreLibrary
-                    ) {
-                        Task { await session.loadEarlierLibrary(model: model) }
-                    }
-                }
-
-                if library.items.isEmpty {
-                    let hasFilter = !library.q.isEmpty || library.filter != nil || library.withFilter != nil || library.fromLetter != nil
-                    ProfileLibraryEmptyView(
-                        empty: library.empty,
-                        hasActiveFilter: hasFilter
-                    ) {
-                        session.libraryQuery = ""
-                        session.libraryFilter = nil
-                        Task {
-                            await session.loadLibrary(
-                                model: model,
-                                q: "",
-                                clearFilter: true,
-                                clearLetter: true,
-                                clearWithFilter: true
-                            )
-                        }
-                    }
-                } else {
-                    tilesGrid(library)
-                        .ghostPulse(loading)
-                        .recordsSnapshotFrame("library-tiles")
-                }
-
-                if library.nextCursor != nil {
-                    DashedFoldPill(
-                        title: "Show more",
-                        isLoading: session.loadingMoreLibrary
-                    ) {
-                        Task { await session.loadMoreLibrary(model: model) }
-                    }
+            if library.nextCursor != nil {
+                DashedFoldPill(
+                    title: "Show more",
+                    isLoading: session.loadingMoreLibrary
+                ) {
+                    Task { await session.loadMoreLibrary(model: model) }
                 }
             }
         }

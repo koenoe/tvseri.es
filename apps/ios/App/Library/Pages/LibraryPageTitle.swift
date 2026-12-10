@@ -2,12 +2,13 @@ import SwiftUI
 
 /// A Library page's large title, drawn in the page as Discover draws its own
 /// (the navigation title stays for VoiceOver and the Back button), with the
-/// page's summary or active filter under it.
+/// page's summary or active filter under it: a read-out, never a second way
+/// into the filter (owner, 10 Dec: the toolbar's Filter is the one).
 struct LibraryPageTitle: View {
     let title: String
-    var summary: String = ""
-    /// An active filter's summary reopens its Filter sheet.
-    var onTapSummary: (() -> Void)?
+    /// Nil until the page's answer lands: a ghost line holds its place, so
+    /// the page below never moves down when it comes.
+    var summary: String? = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s4) {
@@ -15,19 +16,11 @@ struct LibraryPageTitle: View {
                 .kitFont(.display)
                 .foregroundStyle(.white)
                 .accessibilityAddTraits(.isHeader)
-            if !summary.isEmpty {
-                if let onTapSummary {
-                    Button(action: onTapSummary) {
-                        summaryText
-                            .frame(minHeight: 44, alignment: .leading)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityHint("Opens the filter")
-                    .padding(.vertical, -Spacing.s12)
-                } else {
-                    summaryText
-                }
+                .accessibilityIdentifier("library-page-title")
+            if let summary {
+                if !summary.isEmpty { summaryText(summary) }
+            } else {
+                GhostLine(.bodySm, lineHeight: 20, width: .points(120))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -36,7 +29,7 @@ struct LibraryPageTitle: View {
     }
 
     /// The web's sub-page count: `text-[14px] leading-5 text-white/60`.
-    private var summaryText: some View {
+    private func summaryText(_ summary: String) -> some View {
         Text(summary)
             .kitFont(.bodySm, lineHeight: 20)
             .monospacedDigit()

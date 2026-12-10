@@ -14,11 +14,25 @@ struct LibraryStructureTests {
             .overview, .calendar, .watching, .watchlist, .finished, .favourites, .stopped,
             .history, .circle, .year,
         ])
-        #expect(LibraryDestination.menu.map(\.title) == [
+        #expect(LibraryDestination.menu.map { $0.title(isOwner: true) } == [
             "Overview", "Calendar", "Watching", "Watchlist", "Finished", "Favourites", "Stopped",
             "History", "Circle", "Your year",
         ])
         #expect(LibraryDestination.overview.glyph == .overview18)
+    }
+
+    /// A member's Library has the same rows (the web hides no tab from a
+    /// visitor); only the year takes the web's tab name. Signed out the web
+    /// serves a profile's Stats alone, so that's the one row and the page.
+    @Test func aMembersRowsAreYoursWithTheirYearAsStats() {
+        #expect(LibraryDestination.menu(signedIn: true) == LibraryDestination.menu)
+        #expect(LibraryDestination.menu.map { $0.title(isOwner: false) } == [
+            "Overview", "Calendar", "Watching", "Watchlist", "Finished", "Favourites", "Stopped",
+            "History", "Circle", "Stats",
+        ])
+        #expect(LibraryDestination.menu(signedIn: false) == [.year])
+        #expect(LibraryDestination.first(signedIn: false) == .year)
+        #expect(LibraryDestination.first(signedIn: true) == .overview)
     }
 
     /// Overview draws the full identity only where the menu, with the
@@ -66,7 +80,6 @@ extension WindowSuites {
 
             var menuIdentity: Bool { [.wideMenu, .wideMember, .tallMenu, .closedRoot].contains(self) }
             var overviewIdentity: Bool { [.widePanelHidden, .tallMenu, .closedOverview].contains(self) }
-            var memberIdentity: Bool { self == .wideMember }
         }
 
         @Test(arguments: State.allCases)
@@ -77,12 +90,16 @@ extension WindowSuites {
             if state == .widePanelHidden { navigation.togglePanel() }
             SnapshotFrames.frames = [:]
             SnapshotFrames.mounted = [:]
-            let window = try SnapshotWindow.show(LibraryRoot(navigation: navigation).environment(model), in: state.pose)
+            let members = MemberLibraries()
+            let root = LibraryRoot(navigation: navigation).memberLibraries(members).environment(model)
+            let window = try SnapshotWindow.show(root, in: state.pose)
             defer { window.isHidden = true }
             try await Task.sleep(for: .milliseconds(1500))
             switch state {
             case .wideMember:
-                navigation.push(MemberRoute(username: "mara"))
+                // A member's Library over yours is the one Library: their
+                // identity in their menu, none on their Overview.
+                members.open("mara")
                 try await Task.sleep(for: .milliseconds(1500))
             case .tallMenu, .tallPagePanel:
                 navigation.columnVisibility = .all
@@ -99,7 +116,6 @@ extension WindowSuites {
             if state != .closedRoot {
                 #expect(SnapshotFrames.isShown("overview-identity", in: bounds) == state.overviewIdentity, "Overview")
             }
-            #expect(SnapshotFrames.isShown("member-identity", in: bounds) == state.memberIdentity, "member")
         }
 
         /// Overview in every pose: every section in the web's order and every

@@ -5,11 +5,13 @@ import Testing
 @testable import tvseries
 
 extension WindowSuites {
-    /// Each Profile tab loading (its real components on the placeholder
-    /// answer) against the same tab loaded (the demo member alex, his own
-    /// profile), per Duo pose: every anchored block within 2 pt in x and
-    /// width, in height unless only the answer can size it, and in y down to
-    /// the first such block. Excluded, with the reason:
+    /// Each Library page loading (its real components on the placeholder
+    /// answer) against the same page loaded, per Duo pose, for both
+    /// Libraries: yours (alex, the tab's split view) and a member's (mara,
+    /// `MemberLibrary` pushed over a stack): every anchored block within
+    /// 2 pt in x and width, in height unless only the answer can size it,
+    /// and in y down to the first such block, measured from the page's top
+    /// (`library-page-top`). Excluded, with the reason:
     /// - `overview-main` height (and y below it): the lanes' rows and the
     ///   circle's picks are the member's series, as many as the answer has;
     ///   `overview-favourites` and `overview-tail` heights: one tile per
@@ -26,7 +28,7 @@ extension WindowSuites {
         private static let poses = [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide]
 
         private struct Tab: Sendable {
-            let section: String
+            let destination: LibraryDestination
             let keys: [String]
             let y: Set<String>
             let unsizedHeight: Set<String>
@@ -34,50 +36,53 @@ extension WindowSuites {
             var tallViewport = true
         }
 
-        private nonisolated static let tabs: [Tab] = [
-            Tab(
-                section: "overview",
-                keys: ["profile-header", "overview-main", "overview-favourites", "overview-recent", "overview-tail"],
-                y: ["profile-header", "overview-main"],
+        enum Whose: String, CaseIterable, Sendable {
+            case yours, member
+        }
+
+        private nonisolated static let tabs: [String: Tab] = [
+            "overview": Tab(
+                destination: .overview,
+                keys: ["overview-identity", "overview-main", "overview-favourites", "overview-recent", "overview-tail"],
+                y: ["overview-identity", "overview-main"],
                 unsizedHeight: ["overview-main", "overview-favourites", "overview-tail"]
             ),
-            Tab(
-                section: "library",
-                keys: ["profile-header", "library-shelves", "library-toolbar", "library-tiles", "library-tile"],
-                y: ["profile-header", "library-shelves", "library-toolbar", "library-tiles", "library-tile"],
+            "library": Tab(
+                destination: .favourites,
+                keys: ["library-tiles", "library-tile"],
+                y: ["library-tiles", "library-tile"],
                 unsizedHeight: ["library-tiles"]
             ),
-            Tab(
-                section: "calendar",
-                keys: ["profile-header", "calendar-month"],
-                y: ["profile-header", "calendar-month"],
+            "calendar": Tab(
+                destination: .calendar,
+                keys: ["calendar-month", "calendar-week"],
+                y: ["calendar-month", "calendar-week"],
                 unsizedHeight: ["calendar-month"]
             ),
-            Tab(
-                section: "history",
-                keys: ["profile-header", "history-month-0"],
-                y: ["profile-header", "history-month-0"],
+            "history": Tab(
+                destination: .history,
+                keys: ["history-month-0"],
+                y: ["history-month-0"],
                 unsizedHeight: ["history-month-0"]
             ),
-            Tab(
-                section: "circle",
-                keys: ["profile-header", "circle-body", "circle-row"],
-                y: ["profile-header", "circle-body"],
+            "circle": Tab(
+                destination: .circle,
+                keys: ["circle-body", "circle-row"],
+                y: ["circle-body"],
                 unsizedHeight: ["circle-body"]
             ),
-            Tab(
-                section: "stats",
-                keys: ["profile-header", "stats-years", "stats-glance"],
-                y: ["profile-header", "stats-years", "stats-glance"],
+            "stats": Tab(
+                destination: .year,
+                keys: ["stats-years", "stats-glance"],
+                y: ["stats-years", "stats-glance"],
                 unsizedHeight: [],
                 tallViewport: false
             ),
         ]
 
-        @Test(arguments: tabs.map(\.section))
-        func aTabsBlocksLandWhereTheirGhostsWere(_ name: String) async throws {
-            let tab = try #require(Self.tabs.first { $0.section == name })
-            let section = try #require(YouSection(rawValue: name))
+        @Test(arguments: ["overview", "library", "calendar", "history", "circle", "stats"], Whose.allCases)
+        func aPagesBlocksLandWhereTheirGhostsWere(_ name: String, _ whose: Whose) async throws {
+            let tab = try #require(Self.tabs[name])
             var misses: [String] = []
             let height = tab.tallViewport ? Self.pageHeight : nil
             for pose in Self.poses {
@@ -85,12 +90,16 @@ extension WindowSuites {
                 await loadedModel.refresh()
                 let loadingModel = AppModel(services: Self.pendingServices())
                 await loadingModel.refresh()
-                let loaded = Self.onThePage(try await FrameParity.frames(of: Self.shell(section, model: loadedModel), in: pose, height: height))
-                let loading = Self.onThePage(try await FrameParity.frames(of: Self.shell(section, model: loadingModel), in: pose, height: height, prefix: "placeholder-"))
+                let loaded = try await Self.frames(of: Self.library(tab.destination, whose, model: loadedModel), in: pose, height: height, loading: false)
+                let loading = try await Self.frames(of: Self.library(tab.destination, whose, model: loadingModel), in: pose, height: height, loading: true)
+                // A block a pose doesn't draw (the strip's week open wide,
+                // the year pills beside the sidebar) is in neither.
+                let keys = tab.keys.filter { loaded[$0] != nil || loading[$0] != nil }
+                if keys.isEmpty { misses.append("\(pose.name): none of \(tab.keys) drew") }
                 let found = FrameParity.misses(
                     loading: loading,
                     loaded: loaded,
-                    keys: tab.keys,
+                    keys: keys,
                     y: tab.y,
                     unsizedHeight: tab.unsizedHeight
                 ).map { "\(pose.name) \($0)" }
@@ -99,7 +108,7 @@ extension WindowSuites {
                     misses.append("\(pose.name) frames loading \(Self.dump(loading)) loaded \(Self.dump(loaded))")
                 }
             }
-            #expect(misses.isEmpty, "\(name): \(misses.joined(separator: "; "))")
+            #expect(misses.isEmpty, "\(name), \(whose): \(misses.joined(separator: "; "))")
         }
 
         private static func dump(_ frames: [String: CGRect]) -> String {
@@ -108,25 +117,47 @@ extension WindowSuites {
                 .joined(separator: ",")
         }
 
-        /// Taller than a tab's page: its lazy blocks all lay out.
+        /// Taller than a page: its lazy blocks all lay out.
         private static let pageHeight: CGFloat = 6000
 
-        /// The frames in the page's own coordinates, the header at its 16 pt:
+        /// The page's frames, a block's ghost under its own name while
+        /// loading, in the page's own coordinates (from `library-page-top`):
         /// a lazy stack keeps its scroll anchor while the tall test viewport
         /// lays it out, moving the whole page by a different amount per run.
-        private static func onThePage(_ frames: [String: CGRect]) -> [String: CGRect] {
-            guard let header = frames["profile-header"] else { return frames }
-            let shift = Spacing.s16 - header.minY
-            return frames.mapValues { $0.offsetBy(dx: 0, dy: shift) }
+        private static func frames(of view: some View, in pose: SnapshotWindow.Pose, height: CGFloat?, loading: Bool) async throws -> [String: CGRect] {
+            _ = try await FrameParity.frames(of: view, in: pose, height: height)
+            var frames: [String: CGRect] = [:]
+            for (key, rect) in SnapshotFrames.frames where !key.hasPrefix("placeholder-") {
+                frames[key] = rect
+            }
+            if loading {
+                for (key, rect) in SnapshotFrames.frames where key.hasPrefix("placeholder-") {
+                    frames[String(key.dropFirst("placeholder-".count))] = rect
+                }
+            }
+            guard let top = frames["library-page-top"] else { return frames }
+            return frames.mapValues { $0.offsetBy(dx: 0, dy: -top.minY) }
         }
 
-        private static func shell(_ section: YouSection, model: AppModel) -> some View {
-            NavigationStack {
-                ProfileShellView(session: ProfileSession(username: "alex", region: "GB"), section: .constant(section))
-                    .seriesNavigation()
-                    .memberNavigation(path: .constant(NavigationPath()))
+        /// Yours: the tab's split view at the page. A member's: their
+        /// Library pushed on a stack, as from Circle or Search.
+        private static func library(_ destination: LibraryDestination, _ whose: Whose, model: AppModel) -> AnyView {
+            switch whose {
+            case .yours:
+                let presenter = ProfilePresenter(session: ProfileSession(username: "alex", region: "GB"))
+                return AnyView(
+                    LibrarySplitView(navigation: LibraryNavigation(selection: destination), presenter: presenter)
+                        .environment(model)
+                )
+            case .member:
+                return AnyView(
+                    MemberLibrary(
+                        session: ProfileSession(username: "mara", region: "GB"),
+                        navigation: LibraryNavigation(selection: destination)
+                    )
+                    .environment(model)
+                )
             }
-            .environment(model)
         }
 
         /// Signed in as alex, whose profile never answers: the member is

@@ -11,6 +11,7 @@ struct LibraryYearPage: View {
     @Environment(ProfilePresenter.self) private var presenter
     @Environment(\.librarySidebarHostsPanel) private var sidebarHostsPanel
     @Environment(\.kitWide) private var windowWide
+    @Environment(\.libraryIsOwner) private var isOwner
     /// The detail column's width: narrow beside the sidebar open wide.
     @State private var column: CGFloat?
 
@@ -48,6 +49,6 @@ struct LibraryYearPage: View {
                 }
             }
         }
-        .libraryNavigationTitle("Your year")
+        .libraryNavigationTitle(LibraryDestination.year.title(isOwner: isOwner))
     }
 }

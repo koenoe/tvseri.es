@@ -9,7 +9,7 @@ import SwiftUI
 struct ProfileOverviewView: View {
     @Bindable var session: ProfileSession
     let toast: ToastCenter
-    var onSelectSection: (YouSection) -> Void = { _ in }
+    var onSelectSection: (LibraryDestination) -> Void = { _ in }
     var onOpenLibrary: (ProfileLibrary.Shelf, ProfileLibrary.WithFilter?) -> Void = { _, _ in }
     var onOpenRemote: (Int, String, String, String, String, CGRect) -> Void = { _, _, _, _, _, _ in }
     var onOpenRemoteFromMenu: ((Int, String, String, String, String) -> Void)? = nil
@@ -262,7 +262,7 @@ struct ProfileOverviewView: View {
                 ProfileYearSoFarSection(
                     yearSoFar: yearSoFar,
                     isOwner: isOwner,
-                    onOpenStats: { onSelectSection(.stats) }
+                    onOpenStats: { onSelectSection(.year) }
                 )
             }
         }

@@ -1,17 +1,13 @@
 import Core
 import SwiftUI
 
-/// Web `MonthHeader` (`history/_components/MonthHeader.tsx`):
-/// `< md` wraps `month.summary` onto line 2 beside trailing `Came from` and `Jump`
-/// pills (`h: 30`); `>= md` renders a single horizontal row with a `2 pt white/8` rule.
+/// Web `MonthHeader` (`history/_components/MonthHeader.tsx`): `< md` the
+/// month over its summary; `>= md` one row with a `2 pt white/8` rule.
+/// Came from and Jump are the Library's Filter sheet, never pills here
+/// (owner, 10 Dec: no doubled filter controls).
 struct ProfileHistoryMonthHeader: View {
     let title: String
     let summary: String
-    let hasActiveSource: Bool
-    let hasSources: Bool
-    let hasJump: Bool
-    var onOpenCameFrom: () -> Void
-    var onOpenJump: () -> Void
 
     @Environment(\.kitWide) private var kitWide
 
@@ -35,94 +31,23 @@ struct ProfileHistoryMonthHeader: View {
                     .foregroundStyle(.white.opacity(0.6))
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
-
-                pills
             }
             .padding(.vertical, Spacing.s12)
         } else {
-            ViewThatFits(in: .horizontal) {
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(alignment: .center, spacing: 10) {
-                        Text(title)
-                            .kitFont(.body, weight: .semibold)
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .kitFont(.body, weight: .semibold)
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
 
-                        Spacer(minLength: Spacing.s8)
-
-                        pills
-                    }
-
-                    summaryText
-                        .fixedSize(horizontal: true, vertical: false)
-                }
-
-                VStack(alignment: .leading, spacing: Spacing.s6) {
-                    Text(title)
-                        .kitFont(.body, weight: .semibold)
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-
-                    HStack(alignment: .center, spacing: Spacing.s8) {
-                        summaryText
-                            .fixedSize(horizontal: true, vertical: false)
-                        Spacer(minLength: Spacing.s4)
-                        pills
-                    }
-                }
-
-                VStack(alignment: .leading, spacing: Spacing.s6) {
-                    Text(title)
-                        .kitFont(.body, weight: .semibold)
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-
-                    summaryText
-
-                    pills
-                        .padding(.top, Spacing.s2)
-                }
+                Text(summary)
+                    .kitFont(.meta)
+                    .monospacedDigit()
+                    .foregroundStyle(.white.opacity(0.6))
+                    .lineLimit(1)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 10)
-        }
-    }
-
-    private var summaryText: some View {
-        Text(summary)
-            .kitFont(.meta)
-            .monospacedDigit()
-            .foregroundStyle(.white.opacity(0.6))
-            .lineLimit(1)
-    }
-
-    @ViewBuilder
-    private var pills: some View {
-        if hasSources || hasJump {
-            HStack(spacing: Spacing.s8) {
-                if hasSources {
-                    if hasActiveSource {
-                        Button("Came from", action: onOpenCameFrom)
-                            .buttonStyle(.primaryCapsule(.xs, leadingIcon: false, fullWidth: false))
-                    } else {
-                        Button("Came from", action: onOpenCameFrom)
-                            .buttonStyle(.borderedCapsule(.xs, leadingIcon: false))
-                    }
-                }
-
-                if hasJump {
-                    Button(action: onOpenJump) {
-                        HStack(spacing: Spacing.s6) {
-                            GlyphIcon(glyph: .calendar13, size: 14)
-                                .accessibilityHidden(true)
-                            Text("Jump")
-                                .lineLimit(1)
-                                .fixedSize(horizontal: true, vertical: false)
-                        }
-                    }
-                    .buttonStyle(.borderedCapsule(.xs, leadingIcon: true))
-                }
-            }
         }
     }
 }

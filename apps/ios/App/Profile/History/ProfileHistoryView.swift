@@ -3,20 +3,16 @@ import AuthenticationServices
 import Core
 import SwiftUI
 
-/// Profile Watch History screen (`HistoryPage` + `Diary`): `kitWide` section
-/// header, active `FilterStatus` banner, `ProfileHistoryMonthHeader` (`Came from`
-/// & `Jump` modal sheets), `44/72 pt` day left rail, backdrop-tinted cards with
-/// always-open runs, pagination, and zero CSV/import copy.
+/// The diary (`HistoryPage` + `Diary`): month headers, the `44/72 pt` day
+/// rail, backdrop-tinted cards with always-open runs, pagination, and zero
+/// CSV/import copy. Came from and Jump to are the Library's Filter sheet,
+/// and the page title carries the count and the active filter (owner,
+/// 10 Dec: no doubled sort or filter controls).
 struct ProfileHistoryView: View {
     @Bindable var session: ProfileSession
     let toast: ToastCenter
-    var onOpenCameFrom: () -> Void = {}
-    var onOpenJump: () -> Void = {}
     var onOpenRemote: (ProfileHistory.Row, CGRect) -> Void = { _, _ in }
     var onOpenHistory: (ProfileHistory.Row) -> Void = { _ in }
-    /// The Library's History: Came from and Jump sit in the system toolbar
-    /// and the page title carries the count and the active filter.
-    var controlsInToolbar = false
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
@@ -50,41 +46,8 @@ struct ProfileHistoryView: View {
     @ViewBuilder
     private func content(_ history: ProfileHistory, loading: Bool) -> some View {
         let isEmpty = history.months.isEmpty && history.cameFrom?.active == nil && session.historyMonth == nil
-        let hasSources = !(history.cameFrom?.sources.isEmpty ?? true)
-        let hasJump = !controlsInToolbar && (!history.jump.years.isEmpty || (history.jump.thisWeek?.count ?? 0) > 0)
 
         VStack(alignment: .leading, spacing: Spacing.s20) {
-            if kitWide && !controlsInToolbar {
-                VStack(alignment: .leading, spacing: Spacing.s8) {
-                    ProfileSectionHead(
-                        title: "History",
-                        trailing: {
-                            if history.episodesCount > 0 {
-                                Text("\(history.episodesCount.formatted()) episodes")
-                                    .kitFont(.meta)
-                                    .monospacedDigit()
-                                    .foregroundStyle(.white.opacity(0.6))
-                            }
-                        }
-                    )
-
-                    Text(
-                        history.isOwner
-                            ? "Everything you watched, by day, newest first. One row is one series on one day."
-                            : "What @\(history.username) watched, by day, newest first."
-                    )
-                    .kitFont(.meta)
-                    .foregroundStyle(.white.opacity(0.6))
-                }
-                .ghostPulse(loading)
-            }
-
-            if !controlsInToolbar,
-               let cameFrom = history.cameFrom,
-               let activeSource = cameFrom.active {
-                filterStatusBanner(cameFrom: cameFrom, activeSource: activeSource)
-            }
-
             if let newer = history.newerMonth {
                 DashedFoldPill(title: "Back to \(newer.title)", compact: true) {
                     Task { await session.loadHistory(model: model, month: newer.key) }
@@ -98,15 +61,9 @@ struct ProfileHistoryView: View {
             } else {
                 LazyVStack(alignment: .leading, spacing: Spacing.s20) {
                     ForEach(Array(history.months.enumerated()), id: \.element.id) { index, month in
-                        monthSection(
-                            month,
-                            isOwner: history.isOwner,
-                            hasActiveSource: history.cameFrom?.active != nil,
-                            hasSources: !controlsInToolbar && hasSources,
-                            hasJump: hasJump
-                        )
-                        .ghostPulse(loading)
-                        .recordsSnapshotFrame("history-month-\(index)")
+                        monthSection(month, isOwner: history.isOwner)
+                            .ghostPulse(loading)
+                            .recordsSnapshotFrame("history-month-\(index)")
                     }
                 }
             }
@@ -130,85 +87,9 @@ struct ProfileHistoryView: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 
-    private func filterStatusBanner(
-        cameFrom: ProfileHistory.CameFrom,
-        activeSource: ProfileWatchSource
-    ) -> some View {
-        let match = cameFrom.sources.first { $0.id == activeSource }
-        let label = cameFrom.activeLabel ?? match?.label ?? activeSource.rawValue
-        let count = cameFrom.activeCount ?? match?.count
-        let shape = RoundedRectangle(cornerRadius: 12)
-
-        return HStack(spacing: 10) {
-            if let logo = match?.logo, !logo.isEmpty {
-                LogoMark(url: logo, slot: .icon) {
-                    Color.white.opacity(0.1)
-                }
-                .frame(width: 16, height: 16)
-                .clipShape(.rect(cornerRadius: 4))
-            } else {
-                GlyphIcon(glyph: .eye16, size: 16)
-                    .foregroundStyle(.white.opacity(0.7))
-            }
-
-            HStack(spacing: Spacing.s4) {
-                if kitWide {
-                    Text("Showing")
-                }
-                Text(label)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.white)
-                if let count {
-                    Text("· \(count.formatted())")
-                        .monospacedDigit()
-                    if kitWide {
-                        Text(count == 1 ? "episode" : "episodes")
-                    }
-                }
-            }
-            .kitFont(.bodySm)
-            .foregroundStyle(.white.opacity(0.8))
-            .lineLimit(1)
-
-            Spacer(minLength: 0)
-
-            Button {
-                Task { await session.loadHistory(model: model, clearSource: true) }
-            } label: {
-                HStack(spacing: Spacing.s6) {
-                    GlyphIcon(glyph: .close16, size: 14)
-                        .accessibilityHidden(true)
-                    Text("Show everything")
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
-                }
-            }
-            .buttonStyle(.borderedCapsule(.xs, leadingIcon: true))
-        }
-        .padding(.leading, 14)
-        .padding(.trailing, Spacing.s6)
-        .padding(.vertical, Spacing.s6)
-        .frame(minHeight: 44)
-        .background(.white.opacity(0.05), in: shape)
-    }
-
-    private func monthSection(
-        _ month: ProfileHistory.Month,
-        isOwner: Bool,
-        hasActiveSource: Bool,
-        hasSources: Bool,
-        hasJump: Bool
-    ) -> some View {
+    private func monthSection(_ month: ProfileHistory.Month, isOwner: Bool) -> some View {
         LazyVStack(alignment: .leading, spacing: 0) {
-            ProfileHistoryMonthHeader(
-                title: month.title,
-                summary: month.summary,
-                hasActiveSource: hasActiveSource,
-                hasSources: hasSources,
-                hasJump: hasJump,
-                onOpenCameFrom: onOpenCameFrom,
-                onOpenJump: onOpenJump
-            )
+            ProfileHistoryMonthHeader(title: month.title, summary: month.summary)
 
             ForEach(month.days) { day in
                 dayBlock(day, isOwner: isOwner)

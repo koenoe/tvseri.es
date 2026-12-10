@@ -47,6 +47,14 @@ extension WindowSuites {
             #expect(visitor.entries.first { $0.item == .select }?.isHidden == true)
         }
 
+        /// A member's shelf has no Select from its first frame: the Library
+        /// knows whose it is before the answer, so it never shows and goes.
+        @Test func aMembersShelfHasNoSelectWhileLoading() {
+            let loading = LibraryShelfToolbar(isLoading: true, isSelecting: false, isOwner: false, canSelect: false)
+            #expect(loading.entries.first { $0.item == .select }?.isHidden == true)
+            #expect(loading.entries.first { $0.item == .filter }?.isHidden == false)
+        }
+
         /// The shelf's bar drawn in each pose, on a slow answer: Filter and
         /// Select are in the toolbar from the first frames, disabled, and
         /// turn on in place when the shelf lands; there's no ⋯ any more.

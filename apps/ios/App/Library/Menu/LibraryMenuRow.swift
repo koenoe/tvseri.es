@@ -17,12 +17,14 @@ struct LibraryMenuRow: View {
     var count: Int?
     let action: () -> Void
 
+    @Environment(\.libraryIsOwner) private var isOwner
+
     var body: some View {
         Button(action: action) {
             MenuRowLabel(
                 glyph: destination.glyph,
                 glyphFit: CGSize(width: 17, height: 17),
-                title: destination.title,
+                title: destination.title(isOwner: isOwner),
                 subtitle: isRoot ? subtitle : nil,
                 selected: selected,
                 accessibilityValue: accessibilityValue

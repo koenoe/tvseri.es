@@ -51,7 +51,7 @@ struct LibraryShelfToolbar: Equatable {
             role: .trailing,
             priority: .high,
             isEnabled: !isLoading && canSelect,
-            isHidden: isSelecting || (!isLoading && !isOwner)
+            isHidden: isSelecting || !isOwner
         )
         done = Entry(item: .done, role: .confirmation, priority: .high, isEnabled: true, isHidden: !isSelecting)
     }

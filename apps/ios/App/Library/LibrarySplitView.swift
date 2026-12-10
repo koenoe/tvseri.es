@@ -8,9 +8,19 @@ import SwiftUI
 /// on the Duo (owner, 9 Dec), never a split at the fold; closed, it
 /// collapses the way iOS does, to the root list, pushing a page and coming
 /// Back. The menu's toolbar sits on the sidebar column, so it stays above it.
+///
+/// One split view for every Library: yours (the tab's root) and a member's
+/// (`MemberLibrary`, over the viewer's context), the same menu, pages and
+/// rules; `isOwner` takes out what is yours alone (Edit, Settings, the
+/// menu's Up next) and the pages read it as `libraryIsOwner`.
 struct LibrarySplitView: View {
     @Bindable var navigation: LibraryNavigation
     let presenter: ProfilePresenter
+    /// Yours, or a member's; known before any answer.
+    var isOwner = true
+    /// A member's Library: Back to where it was opened from. It sits at the
+    /// root of the window, so the system draws none (`MemberLibraries`).
+    var onBack: (() -> Void)?
     @Environment(\.openSettings) private var openSettings
 
     @Environment(AppModel.self) private var model
@@ -24,10 +34,12 @@ struct LibrarySplitView: View {
         let session = presenter.session
         let layout = Self.layout(for: pose)
         let collapsed = layout == .collapsed
+        // A member's overview has no Up next: their rows carry counts only.
         let facts = LibraryMenuFacts(
-            upNext: session.overview?.owner?.upNext?.items,
+            upNext: isOwner ? session.overview?.owner?.upNext?.items : nil,
             counts: session.library?.counts
         )
+        let signedIn = model.phase == .signedIn
 
         // The visibility follows the pose this body reads, so the split view
         // never sees a form from before a turn; its own writes are the
@@ -57,14 +69,16 @@ struct LibrarySplitView: View {
             // sidebar, never into it (DESIGN.md; a row pinned at the menu's
             // foot rode it up 261 pt open wide).
             .ignoresSafeArea(.keyboard)
-            .navigationTitle(Text(.tabLibrary))
+            // A member's Library is named by their handle (VoiceOver, Back).
+            .navigationTitle(isOwner ? Text(.tabLibrary) : Text(verbatim: "@\(session.username)"))
             .toolbarTitleDisplayMode(.inline)
             .toolbar(removing: .title)
             .toolbar {
-                // Open wide the page's bar holds Settings (below).
-                if layout != .sideBySide {
-                    ToolbarItem(placement: .topBarTrailing) { settingsButton }
-                }
+                // Closed the root list is the first page; otherwise the
+                // page's bar holds Back, beside the menu's toggle.
+                if collapsed { backButton }
+                // Open wide the page's bar holds them (below).
+                if layout != .sideBySide { profileActions }
             }
             // Held tall, the menu covers about 60% of the page, as Mail's.
             // Open wide the system keeps an iPhone's side-by-side sidebar
@@ -86,29 +100,26 @@ struct LibrarySplitView: View {
                     // would jump sides when it hides (actions audit, 10 Dec;
                     // swiftui-pro resizability.md). The panel button leads.
                     .toolbar {
+                        if !collapsed { backButton }
                         if layout == .sideBySide {
                             ToolbarItem(placement: .topBarLeading) { LibraryPanelButton() }
-                            ToolbarItem(placement: .topBarTrailing) { settingsButton }
+                            profileActions
                         }
                     }
                     .seriesNavigation()
                     .landingNavigation(path: $navigation.path)
-                    // A member from Circle, Search or a series' circle opens
-                    // the one member page every tab pushes (the web's tabs,
-                    // every link wired; 10 Dec audit), at its section.
-                    .environment(MemberNavigator { navigation.push($0) })
-                    .navigationDestination(for: MemberRoute.self) { route in
-                        MemberProfileScreen(username: route.username, initialSection: route.initialSection)
-                    }
             }
         }
         .modifier(LibrarySplitStyle(slideOver: layout == .slideOver))
         .environment(\.horizontalSizeClass, collapsed ? .compact : .regular)
+        .environment(\.libraryIsOwner, isOwner)
         .onChange(of: layout, initial: true) { _, layout in navigation.adopt(layout) }
         .environment(navigation)
         .profilePresenter(presenter)
-        .task(id: session.username) {
-            guard !session.username.isEmpty else { return }
+        .task(id: "\(session.username)/\(signedIn)") {
+            // Signed out a member's Library is their year alone (the web
+            // serves only Stats signed out): nothing else is read.
+            guard !session.username.isEmpty, signedIn else { return }
             session.hydrateCached(model: model)
             async let overview: Void = session.loadOverview(model: model)
             // Every shelf's count rides on any shelf's answer: the menu's
@@ -125,10 +136,27 @@ struct LibrarySplitView: View {
         }
     }
 
-    private var settingsButton: some View {
-        Button { openSettings() } label: {
-            Label(.settings, glyph: .settings22, bold: legibility == .bold)
+    @ToolbarContentBuilder
+    private var backButton: some ToolbarContent {
+        if let onBack {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(action: onBack) {
+                    Label("Back", glyph: .chevronLeft16, bold: legibility == .bold)
+                }
+                .accessibilityIdentifier("member-library-back")
+            }
         }
+    }
+
+    private var profileActions: LibraryProfileActions {
+        let username = presenter.session.username
+        return LibraryProfileActions(
+            isOwner: isOwner,
+            shareURL: username.isEmpty ? nil : model.profileURL(username: username),
+            username: isOwner ? nil : username,
+            bold: legibility == .bold,
+            openSettings: openSettings
+        )
     }
 
     static func layout(for pose: Pose) -> LibraryNavigation.Layout {

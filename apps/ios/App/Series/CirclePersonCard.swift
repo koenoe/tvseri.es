@@ -10,24 +10,17 @@ struct CirclePersonCard: View {
     var inInspector = false
     var onDismissSheet: (() -> Void)? = nil
 
-    @Environment(MemberNavigator.self) private var memberNavigator: MemberNavigator?
+    @Environment(MemberLibraries.self) private var members: MemberLibraries?
     @Environment(\.redactionReasons) private var redaction
 
     var body: some View {
-        if inInspector {
-            NavigationLink(value: MemberRoute(username: person.username)) {
-                cardContent
-            }
-            .buttonStyle(TileButton())
-        } else {
-            Button {
-                onDismissSheet?()
-                memberNavigator?.open(MemberRoute(username: person.username))
-            } label: {
-                cardContent
-            }
-            .buttonStyle(TileButton())
+        Button {
+            onDismissSheet?()
+            members?.open(person.username)
+        } label: {
+            cardContent
         }
+        .buttonStyle(TileButton())
     }
 
     private var cardContent: some View {

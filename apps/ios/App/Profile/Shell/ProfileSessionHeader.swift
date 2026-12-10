@@ -9,7 +9,6 @@ struct ProfileSessionHeader: View {
     let toast: ToastCenter
     var compact = false
     var onSelectCircle: () -> Void = {}
-    var onSelectOverview: (() -> Void)? = nil
     /// A page's header sits at the page margin; the Library's menu sets its own.
     var pageInset = true
 
@@ -30,9 +29,7 @@ struct ProfileSessionHeader: View {
             onToggleFollow: {
                 Task { await session.pressFollow(model: model, toast: toast) }
             },
-            onSelectCircle: onSelectCircle,
-            onSelectOverview: onSelectOverview,
-            shareURL: model.profileURL(username: session.username)
+            onSelectCircle: onSelectCircle
         )
         .placeholderState(identity == nil)
         .recordsSnapshotFrame("profile-header")

@@ -2,22 +2,28 @@ import Core
 import SwiftUI
 
 /// The Library collapsed (closed), as iOS collapses a split view: the root
-/// list. Your compact identity (in the place of the "Library" title), the
+/// list. The compact identity (in the place of the "Library" title), your
 /// Up next card (and Paused while there's no card), then a row per
-/// destination, each pushing its page.
+/// destination, each pushing its page. A member's has no Up next of yours
+/// to show: their identity, then the rows (their overview's head, the
+/// match card, is Overview's).
 struct LibraryRootList: View {
     @Bindable var session: ProfileSession
     let facts: LibraryMenuFacts
 
     @Environment(LibraryNavigation.self) private var navigation
     @Environment(ProfilePresenter.self) private var presenter
+    @Environment(AppModel.self) private var model
+    @Environment(\.libraryIsOwner) private var isOwner
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.s16) {
                 LibraryIdentity(session: session, toast: presenter.toast)
 
-                LibraryHubSections(session: session)
+                if isOwner {
+                    LibraryHubSections(session: session)
+                }
 
                 rows
                     .padding(.horizontal, -Spacing.s12)
@@ -33,7 +39,7 @@ struct LibraryRootList: View {
 
     private var rows: some View {
         VStack(spacing: MenuRow.spacing) {
-            ForEach(LibraryDestination.menu, id: \.self) { destination in
+            ForEach(LibraryDestination.menu(signedIn: model.phase == .signedIn), id: \.self) { destination in
                 LibraryMenuRow(
                     destination: destination,
                     style: .root,

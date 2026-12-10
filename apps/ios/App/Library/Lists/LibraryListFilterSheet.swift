@@ -1,8 +1,9 @@
 import Core
 import SwiftUI
 
-/// A shelf's Filter sheet: Find, Status on Watching, and Sort. A status or
-/// sort applies at once and the sheet stays; Reset puts all three back.
+/// A shelf's Filter sheet: Find, a member's Show (New to you, You both:
+/// the web's visitor chips), Status on Watching, and Sort. A choice applies
+/// at once and the sheet stays; Reset puts them all back.
 struct LibraryListFilterSheet: View {
     @Bindable var session: ProfileSession
     var asSheet = true
@@ -22,6 +23,36 @@ struct LibraryListFilterSheet: View {
                 onReset: reset,
                 onClose: onClose
             ) {
+                // A member's shelf only: the server sends no counts for your own.
+                if !library.isOwner, let visitor = library.visitorFilters,
+                   visitor.newCount > 0 || visitor.sharedCount > 0 {
+                    LibraryFilterSection(title: "Show") {
+                        LibraryFilterRow(title: "All", glyph: .eye16, selected: library.withFilter == nil) {
+                            show(nil)
+                        }
+                        if visitor.newCount > 0 || library.withFilter == .new {
+                            LibraryFilterRow(
+                                title: "New to you",
+                                count: visitor.newCount,
+                                glyph: .sparkle13,
+                                selected: library.withFilter == .new
+                            ) {
+                                show(.new)
+                            }
+                        }
+                        if visitor.sharedCount > 0 || library.withFilter == .shared {
+                            LibraryFilterRow(
+                                title: "You both",
+                                count: visitor.sharedCount,
+                                glyph: .users13,
+                                selected: library.withFilter == .shared
+                            ) {
+                                show(.shared)
+                            }
+                        }
+                    }
+                }
+
                 if library.shelf == .watching, let filters = library.watchingFilters {
                     LibraryFilterSection(title: "Status") {
                         LibraryFilterRow(title: "All", count: filters.all, glyph: .eye16, selected: status == nil) {
@@ -67,6 +98,10 @@ struct LibraryListFilterSheet: View {
     private func pick(_ status: ProfileLibrary.WatchingFilter?) {
         session.libraryFilter = status
         Task { await session.loadLibrary(model: model, filter: status, clearFilter: status == nil) }
+    }
+
+    private func show(_ with: ProfileLibrary.WithFilter?) {
+        Task { await session.loadLibrary(model: model, withFilter: with, clearWithFilter: with == nil) }
     }
 
     private func reset() {

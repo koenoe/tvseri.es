@@ -7,8 +7,8 @@ import UIKit
 
 extension WindowSuites {
     /// Stats' year page while its answer loads, as it lands and across a
-    /// year switch, in both places it's drawn (the Library's Your year and a
-    /// profile's Stats tab), per Duo pose (owner on the Duo, 10 Dec: the
+    /// year switch, in both Libraries it's drawn in (your Your year and a
+    /// member's Stats, their Library pushed on a stack), per Duo pose (owner on the Duo, 10 Dec: the
     /// loading state was all over the place). The web's rule: the
     /// placeholder and the loaded page share their layout, so nothing moves
     /// when the data arrives (`e2e/placeholders-stats.spec.ts`).
@@ -16,26 +16,29 @@ extension WindowSuites {
     @MainActor
     struct StatsLoadingTests {
         enum Host: String, CaseIterable, Sendable {
-            /// The Library's Your year: the years in the sidebar's panel open
+            /// Your Library's Your year: the years in the sidebar's panel open
             /// wide and held tall (slid in), the pills closed.
             case library
-            /// A profile's Stats tab: the year pills on the page.
-            case shell
+            /// A member's Library's Stats, the same split view pushed over a
+            /// stack: the same panel and pills.
+            case member
 
             /// The block above the year's column, which never loads with it.
-            var anchor: String {
+            var anchor: String { "library-year-top" }
+
+            var username: String {
                 switch self {
-                case .library: "library-year-top"
-                case .shell: "profile-header"
+                case .library: "alex"
+                case .member: "mara"
                 }
             }
+
+            func path(_ year: Int) -> String { "/api/app/u/\(username)/stats/\(year)" }
         }
 
         private nonisolated static let snapshotDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
         private static let poses = [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide]
         private static let year = 2026
-        private static let path2026 = "/api/app/u/alex/stats/2026"
-        private static let path2025 = "/api/app/u/alex/stats/2025"
         /// The web's blocks, as the page names them (`placeholders-stats`).
         private static let blocks = [
             "stats-glance", "stats-shows", "stats-first-last", "stats-finished", "stats-every-day", "stats-when",
@@ -55,10 +58,10 @@ extension WindowSuites {
             var misses: [String] = []
             for pose in Self.poses {
                 let loading = try await Self.pageFrames(host, in: pose, prefix: "placeholder-") {
-                    DemoServices.model(.signedIn, hanging: [Self.path2026])
+                    DemoServices.model(.signedIn, hanging: [host.path(2026)])
                 }
                 let loaded = try await Self.pageFrames(host, in: pose, prefix: nil) {
-                    DemoServices.model(.signedIn, answers: [Self.path2026: fixture])
+                    DemoServices.model(.signedIn, answers: [host.path(2026): fixture])
                 }
                 let keys = Self.blocks.filter { loading[$0] != nil || loaded[$0] != nil }
                 #expect(keys.count >= 9, "\(host) \(pose.name): only \(keys) drawn")
@@ -95,10 +98,9 @@ extension WindowSuites {
             case reentered
         }
 
-        /// The charts every loaded page draws, by their marks' key; the wide
-        /// form adds the map and the service and new-or-back shares.
+        /// The charts every loaded page draws, by their marks' key (both
+        /// hosts draw the phone's form beside the sidebar).
         private static let charts = ["week", "hours", "every-day", "genres", "gantt"]
-        private static let wideCharts = ["map", "services", "new"]
 
         /// Loaded, every chart draws its marks with a size (the week bars,
         /// the hours and weekdays, every day, the map, the genre, service
@@ -116,19 +118,19 @@ extension WindowSuites {
             for pose in Self.poses {
                 var drawn: [Path: [String: CGRect]] = [:]
 
-                let gate = DemoGate([Self.path2026])
-                let coldModel = DemoServices.model(.signedIn, gates: [gate], answers: [Self.path2026: fixture])
+                let gate = DemoGate([host.path(2026)])
+                let coldModel = DemoServices.model(.signedIn, gates: [gate], answers: [host.path(2026): fixture])
                 await coldModel.refresh()
-                let coldSession = ProfileSession(username: "alex", currentYear: Self.year)
+                let coldSession = ProfileSession(username: host.username, currentYear: Self.year)
                 let cold = try Self.showTall(host, session: coldSession, model: coldModel, in: pose)
                 _ = try await Self.settled(prefix: "placeholder-")
                 await gate.open()
                 drawn[.cold] = try await Self.marks { coldSession.stats != nil }
                 cold.isHidden = true
 
-                let model = DemoServices.model(.signedIn, answers: [Self.path2026: fixture])
+                let model = DemoServices.model(.signedIn, answers: [host.path(2026): fixture])
                 await model.refresh()
-                let session = ProfileSession(username: "alex", currentYear: Self.year)
+                let session = ProfileSession(username: host.username, currentYear: Self.year)
                 let window = try Self.showTall(host, session: session, model: model, in: pose)
                 drawn[.sameFrame] = try await Self.marks { session.stats != nil }
                 SnapshotFrames.frames = [:]
@@ -141,17 +143,16 @@ extension WindowSuites {
                 drawn[.reentered] = try await Self.marks { session.stats?.year == Self.year }
                 again.isHidden = true
 
-                let heldModel = DemoServices.model(.signedIn, answers: [Self.path2026: fixture])
+                let heldModel = DemoServices.model(.signedIn, answers: [host.path(2026): fixture])
                 await heldModel.refresh()
-                let held = ProfileSession(username: "alex", currentYear: Self.year)
+                let held = ProfileSession(username: host.username, currentYear: Self.year)
                 await held.loadStats(year: Self.year, model: heldModel)
                 let heldWindow = try Self.showTall(host, session: held, model: heldModel, in: pose)
                 drawn[.cachedAtMount] = try await Self.marks { held.stats != nil }
                 heldWindow.isHidden = true
 
                 // Beside the Library's sidebar the page is the phone's form.
-                let wideForm = host == .shell && pose.name == SnapshotWindow.wide.name
-                let required = Self.charts + (wideForm ? Self.wideCharts : [])
+                let required = Self.charts
                 for path in Path.allCases {
                     let marks = drawn[path] ?? [:]
                     let name = "\(pose.name) \(path.rawValue)"
@@ -192,14 +193,14 @@ extension WindowSuites {
             for pose in Self.poses {
                 // The Library's years are in the sidebar wherever there is one:
                 // beside the page open wide, slid away held tall (no pills).
-                let panel = host == .library && pose.name == SnapshotWindow.wide.name
-                let pills = host == .shell || pose.name == SnapshotWindow.closed.name
+                let panel = pose.name == SnapshotWindow.wide.name
+                let pills = pose.name == SnapshotWindow.closed.name
                 let head = [host.anchor, "stats-glance"] + (panel ? ["years-panel"] : []) + (pills ? ["stats-years"] : [])
-                let gate26 = DemoGate([Self.path2026])
-                let gate25 = DemoGate([Self.path2025])
+                let gate26 = DemoGate([host.path(2026)])
+                let gate25 = DemoGate([host.path(2025)])
                 let model = DemoServices.model(.signedIn, gates: [gate26, gate25])
                 await model.refresh()
-                let session = ProfileSession(username: "alex", currentYear: Self.year)
+                let session = ProfileSession(username: host.username, currentYear: Self.year)
                 SnapshotFrames.frames = [:]
                 let window = try SnapshotWindow.show(Self.page(host, session: session, model: model), in: pose)
                 defer { window.isHidden = true }
@@ -261,11 +262,11 @@ extension WindowSuites {
         @Test(arguments: Host.allCases)
         func theYearPageInEveryPose(_ host: Host) async throws {
             for pose in Self.poses {
-                let gate26 = DemoGate([Self.path2026])
-                let gate25 = DemoGate([Self.path2025])
+                let gate26 = DemoGate([host.path(2026)])
+                let gate25 = DemoGate([host.path(2025)])
                 let model = DemoServices.model(.signedIn, gates: [gate26, gate25])
                 await model.refresh()
-                let session = ProfileSession(username: "alex", currentYear: Self.year)
+                let session = ProfileSession(username: host.username, currentYear: Self.year)
                 let name = "stats-\(host.rawValue)-\(pose.name)"
                 let window = try SnapshotWindow.show(Self.page(host, session: session, model: model), in: pose)
                 defer { window.isHidden = true }
@@ -302,14 +303,10 @@ extension WindowSuites {
                     LibrarySplitView(navigation: LibraryNavigation(selection: .year), presenter: ProfilePresenter(session: session))
                         .environment(model)
                 )
-            case .shell:
+            case .member:
                 AnyView(
-                    NavigationStack {
-                        ProfileShellView(session: session, section: .constant(.stats))
-                            .seriesNavigation()
-                            .memberNavigation(path: .constant(NavigationPath()))
-                    }
-                    .environment(model)
+                    MemberLibrary(session: session, navigation: LibraryNavigation(selection: .year))
+                        .environment(model)
                 )
             }
         }
@@ -331,7 +328,7 @@ extension WindowSuites {
         ) async throws -> [String: CGRect] {
             let model = model()
             await model.refresh()
-            let session = ProfileSession(username: "alex", currentYear: year)
+            let session = ProfileSession(username: host.username, currentYear: year)
             let frames = try await FrameParity.frames(of: page(host, session: session, model: model), in: pose, height: 6000, prefix: prefix)
             let anchor = try #require(
                 SnapshotFrames.frames[host.anchor] ?? SnapshotFrames.frames["placeholder-\(host.anchor)"],

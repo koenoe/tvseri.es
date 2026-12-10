@@ -65,6 +65,27 @@ extension WindowSuites {
             }
         }
 
+        /// Signed out, a member's Library is their year alone: the one
+        /// profile page the web serves everyone (`/u/[username]/stats`).
+        @Test func signedOutAMembersLibraryIsTheirYearAlone() async throws {
+            let model = DemoServices.model(.signedOut)
+            await model.refresh()
+            let members = MemberLibraries()
+            let window = try SnapshotWindow.show(HomeRoot().memberLibraries(members).environment(model), in: .tall)
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .milliseconds(1200))
+
+            SnapshotFrames.frames = [:]
+            members.open("mara")
+            try await Task.sleep(for: .milliseconds(1800))
+            try save(window, name: "member-library-signed-out-tall")
+
+            #expect(members.entries.last?.navigation.selection == .year)
+            #expect(LibraryDestination.menu(signedIn: false) == [.year])
+            #expect(SnapshotFrames.frames["stats-glance"] != nil, "no year drawn")
+            #expect(SnapshotFrames.frames["overview-identity"] == nil, "the Overview drawn signed out")
+        }
+
         private func save(_ window: UIWindow, name: String) throws {
             guard let folder = Self.snapshotDir.map({ URL(filePath: $0) }) else { return }
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

@@ -173,6 +173,8 @@ const ROUTES: Readonly<Record<string, Target>> = {
   [`POST /me/connections/${SERVICE}/unresolved/dismiss`]: 'write',
   [`POST /me/connections/${SERVICE}/unresolved/dismiss-all`]: 'write',
   [`POST /me/connections/${SERVICE}/unresolved/resolve`]: 'write',
+  'POST /app-attest/assertions': 'write',
+  'POST /app-attest/attestations': 'write',
   'POST /me/connections/link-code': 'write',
   'POST /me/imports': 'write',
   'POST /me/imports/:importId/batch': 'write',

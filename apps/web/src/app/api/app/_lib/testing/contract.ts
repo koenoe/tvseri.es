@@ -1,6 +1,8 @@
 import path from 'node:path';
 
 import {
+  AppAttestChallengeSchema,
+  AppAttestTokenSchema,
   AppConfigAnswerSchema,
   AppCreditsSchema,
   AppDiscoverSchema,
@@ -49,6 +51,8 @@ import { expect } from 'vitest';
  * (`error` holds the failed answers every endpoint shares).
  */
 export const APP_CONTRACT = {
+  'attest-challenge': AppAttestChallengeSchema,
+  'attest-token': AppAttestTokenSchema,
   config: AppConfigAnswerSchema,
   credits: AppCreditsSchema,
   discover: AppDiscoverSchema,

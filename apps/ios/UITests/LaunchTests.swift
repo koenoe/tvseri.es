@@ -32,7 +32,8 @@ final class LaunchTests: XCTestCase {
         shoot("signed-out-home")
 
         app.buttons["Discover"].tap()
-        XCTAssertTrue(app.staticTexts["Discover comes in a later update."].waitForExistence(timeout: 5))
+        // Discover is open to all, its lenses first.
+        XCTAssertTrue(app.buttons["Duration"].waitForExistence(timeout: 5))
         shoot("discover")
 
         app.buttons["Library"].tap()

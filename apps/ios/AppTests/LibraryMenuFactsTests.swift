@@ -36,4 +36,24 @@ struct LibraryMenuFactsTests {
         #expect(facts.counts[.calendar] == nil)
         #expect(facts.counts[.overview] == nil)
     }
+
+    /// Stopped is left out at 0 (the web's `shelvesFor`), unless it's the
+    /// page shown; before any shelf answer counts it, it stays within reach.
+    @Test func stoppedIsLeftOutAtZeroUnlessShown() throws {
+        var counts = try #require(ProfileLibrary.placeholder(owner: true).counts)
+        let unknown = LibraryMenuFacts(upNext: nil, counts: nil)
+        #expect(LibraryDestination.menu(signedIn: true, counts: unknown.counts).contains(.stopped))
+
+        counts.stopped = 0
+        let none = LibraryMenuFacts(upNext: nil, counts: counts)
+        #expect(!LibraryDestination.menu(signedIn: true, counts: none.counts, shown: .watching).contains(.stopped))
+        #expect(LibraryDestination.menu(signedIn: true, counts: none.counts, shown: .stopped).contains(.stopped))
+        #expect(LibraryDestination.menu(signedIn: true, counts: none.counts).count == LibraryDestination.menu.count - 1)
+
+        counts.stopped = 2
+        let some = LibraryMenuFacts(upNext: nil, counts: counts)
+        #expect(LibraryDestination.menu(signedIn: true, counts: some.counts) == LibraryDestination.menu)
+
+        #expect(LibraryDestination.menu(signedIn: false, counts: some.counts) == [.year])
+    }
 }

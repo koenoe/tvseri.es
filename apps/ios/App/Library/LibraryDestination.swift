@@ -31,8 +31,14 @@ enum LibraryDestination: Hashable {
     /// The rows a viewer gets: every one signed in, yours or a member's (the
     /// web's `tabs.ts` hides none); signed out only the year, the one
     /// profile page the web serves to everyone (the rest answer 401).
-    static func menu(signedIn: Bool) -> [LibraryDestination] {
-        signedIn ? menu : [.year]
+    /// Stopped is left out at 0 unless it's the page shown (the web's
+    /// `shelvesFor`, `HIDDEN_AT_ZERO`: an empty one says nothing worth
+    /// saying); before any shelf answer counts it, it stays within reach.
+    static func menu(signedIn: Bool, counts: [LibraryDestination: Int] = [:], shown: LibraryDestination? = nil) -> [LibraryDestination] {
+        guard signedIn else { return [.year] }
+        return menu.filter { destination in
+            destination != .stopped || destination == shown || (counts[.stopped] ?? 1) > 0
+        }
     }
 
     /// Where a member's Library opens: Overview, or signed out the year.

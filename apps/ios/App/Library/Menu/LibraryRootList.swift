@@ -39,7 +39,7 @@ struct LibraryRootList: View {
 
     private var rows: some View {
         VStack(spacing: MenuRow.spacing) {
-            ForEach(LibraryDestination.menu(signedIn: model.phase == .signedIn), id: \.self) { destination in
+            ForEach(LibraryDestination.menu(signedIn: model.phase == .signedIn, counts: facts.counts, shown: navigation.shown), id: \.self) { destination in
                 LibraryMenuRow(
                     destination: destination,
                     style: .root,

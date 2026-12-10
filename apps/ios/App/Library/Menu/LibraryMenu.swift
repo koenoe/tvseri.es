@@ -21,7 +21,7 @@ struct LibraryMenu: View {
 
             ScrollView {
                 VStack(spacing: MenuRow.spacing) {
-                    ForEach(LibraryDestination.menu(signedIn: model.phase == .signedIn), id: \.self) { destination in
+                    ForEach(LibraryDestination.menu(signedIn: model.phase == .signedIn, counts: facts.counts, shown: navigation.shown), id: \.self) { destination in
                         row(destination)
                     }
                 }

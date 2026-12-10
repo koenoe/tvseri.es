@@ -18,6 +18,8 @@ struct SectionHeader<Action: View>: View {
     }
 
     private let title: Text
+    /// The web's count chip after the name ("67": a person's Series).
+    private var count: String?
     private let subtitle: String
     private let subtitleGlyph: Glyph?
     private var style = Style.section
@@ -25,17 +27,19 @@ struct SectionHeader<Action: View>: View {
 
     @Environment(\.pose) private var pose
 
-    /// A row's header with its link at the end of the line.
+    /// A row's header with its link at the end of the line; `.section`
+    /// keeps the rule between the words and the link (a person's "All 26 ›").
     init(
         verbatim title: String,
         subtitle: String = "",
         subtitleGlyph: Glyph? = nil,
+        style: Style = .row,
         @ViewBuilder action: () -> Action
     ) {
         self.title = Text(verbatim: title)
         self.subtitle = subtitle
         self.subtitleGlyph = subtitleGlyph
-        style = .row
+        self.style = style
         self.action = action()
     }
 
@@ -45,10 +49,15 @@ struct SectionHeader<Action: View>: View {
                 HStack(alignment: .center, spacing: Spacing.s16) {
                     words
                         .fixedSize(horizontal: true, vertical: false)
-                    Spacer(minLength: Spacing.s8)
+                    if style == .section {
+                        rule
+                    } else {
+                        Spacer(minLength: Spacing.s8)
+                    }
                     action
                         .fixedSize(horizontal: true, vertical: false)
                 }
+                .frame(minHeight: style == .section ? 44 : nil)
                 VStack(alignment: .leading, spacing: Spacing.s8) {
                     words
                     action
@@ -68,11 +77,7 @@ struct SectionHeader<Action: View>: View {
                     // The words take the width they need first; the rule gets
                     // the rest, so it never makes the name wrap early.
                     .layoutPriority(1)
-                Rectangle()
-                    .fill(.white.opacity(0.08))
-                    .frame(height: 2)
-                    .clipShape(.rect(cornerRadius: 2))
-                    .accessibilityHidden(true)
+                rule
             }
             .frame(minHeight: 44)
         case .row:
@@ -81,13 +86,32 @@ struct SectionHeader<Action: View>: View {
         }
     }
 
+    private var rule: some View {
+        Rectangle()
+            .fill(.white.opacity(0.08))
+            .frame(height: 2)
+            .clipShape(.rect(cornerRadius: 2))
+            .accessibilityHidden(true)
+    }
+
     private var words: some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.s20) {
-            title
-                .kitFont(.title2)
-                .foregroundStyle(.white)
-                .lineLimit(1)
-                .accessibilityAddTraits(.isHeader)
+            HStack(alignment: .center, spacing: Spacing.s12) {
+                title
+                    .kitFont(.title2)
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .accessibilityAddTraits(.isHeader)
+                if let count {
+                    Text(verbatim: count)
+                        .kitFont(.caption, weight: .semibold)
+                        .monospacedDigit()
+                        .foregroundStyle(.white.opacity(0.8))
+                        .padding(.horizontal, Spacing.s8)
+                        .frame(height: 24)
+                        .background(.white.opacity(0.1), in: .capsule)
+                }
+            }
             if pose == .wide, !subtitle.isEmpty {
                 subtitleLine
             }
@@ -110,8 +134,9 @@ struct SectionHeader<Action: View>: View {
 }
 
 extension SectionHeader where Action == EmptyView {
-    init(title: LocalizedStringResource) {
+    init(title: LocalizedStringResource, count: String? = nil) {
         self.title = Text(title)
+        self.count = count
         subtitle = ""
         subtitleGlyph = nil
         action = nil
@@ -120,6 +145,7 @@ extension SectionHeader where Action == EmptyView {
     /// A name the server wrote ("Top Picks for November"), and its subtitle.
     init(verbatim title: String, subtitle: String = "", subtitleGlyph: Glyph? = nil, style: Style = .section) {
         self.title = Text(verbatim: title)
+        count = nil
         self.subtitle = subtitle
         self.subtitleGlyph = subtitleGlyph
         self.style = style

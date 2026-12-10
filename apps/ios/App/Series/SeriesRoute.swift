@@ -46,7 +46,8 @@ struct SeriesPress {
 }
 
 extension View {
-    /// Makes a navigation stack push series pages: put it on the stack's root.
+    /// Makes a navigation stack push series pages, and person pages (each
+    /// opens the other): put it on the stack's root.
     func seriesNavigation() -> some View {
         modifier(SeriesNavigation())
     }
@@ -81,6 +82,7 @@ private struct SeriesNavigation: ViewModifier {
                     screen
                 }
             }
+            .personNavigation()
     }
 }
 

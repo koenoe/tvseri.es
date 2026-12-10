@@ -25,11 +25,11 @@ struct SeriesSnapshotTests {
             let window = try SnapshotWindow.show(Self.page(sheet: nil, mode: .signedOut), in: pose)
             defer { window.isHidden = true }
             try await Task.sleep(for: .seconds(1.5))
-            let screens = try await Self.scrollThrough(window)
+            let screens = try await PageScroll.screens(of: window)
             for (index, screen) in screens.enumerated() {
                 try #require(screen.image.pngData()).write(to: folder.appending(path: "series-\(pose.name)-screen-\(index + 1).png"))
             }
-            try #require(Self.stitch(screens, width: pose.size.width).pngData())
+            try #require(PageScroll.stitch(screens, width: pose.size.width).pngData())
                 .write(to: folder.appending(path: "series-\(pose.name)-full.png"))
         }
     }
@@ -88,53 +88,5 @@ struct SeriesSnapshotTests {
         }
         .environment(\.launchOptions, LaunchOptions(openSeries: nil, openSheet: sheet))
         .environment(DemoServices.model(mode))
-    }
-
-    /// The page's vertical scroll view, a screen at a time from the top to
-    /// the foot, each drawn once its pictures have faded in.
-    private static func scrollThrough(_ window: UIWindow) async throws -> [(offset: CGFloat, image: UIImage)] {
-        let scroll = try #require(pageScrollView(in: window), "no vertical scroll view on the page")
-        let top = -scroll.adjustedContentInset.top
-        let bottom = max(top, scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height)
-        var offsets: [CGFloat] = []
-        var offset = top
-        while offset < bottom {
-            offsets.append(offset)
-            offset += scroll.bounds.height
-        }
-        offsets.append(bottom)
-        var screens: [(offset: CGFloat, image: UIImage)] = []
-        for offset in offsets {
-            scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: offset), animated: false)
-            try await Task.sleep(for: .seconds(1))
-            screens.append((offset - top, SnapshotWindow.draw(window)))
-        }
-        return screens
-    }
-
-    private static func pageScrollView(in view: UIView) -> UIScrollView? {
-        var best: UIScrollView?
-        var queue = [view]
-        while !queue.isEmpty {
-            let next = queue.removeFirst()
-            if let scroll = next as? UIScrollView,
-               scroll.contentSize.height > scroll.bounds.height,
-               scroll.bounds.width >= view.bounds.width * 0.9,
-               scroll.contentSize.height > (best?.contentSize.height ?? 0) {
-                best = scroll
-            }
-            queue.append(contentsOf: next.subviews)
-        }
-        return best
-    }
-
-    /// The screens laid at their offsets, later ones over earlier ones.
-    private static func stitch(_ screens: [(offset: CGFloat, image: UIImage)], width: CGFloat) -> UIImage {
-        let height = (screens.last.map { $0.offset + $0.image.size.height }) ?? 0
-        return UIGraphicsImageRenderer(size: CGSize(width: width, height: height)).image { _ in
-            for screen in screens {
-                screen.image.draw(at: CGPoint(x: 0, y: screen.offset))
-            }
-        }
     }
 }

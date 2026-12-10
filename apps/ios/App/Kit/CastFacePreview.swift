@@ -3,15 +3,23 @@ import Core
 import SwiftUI
 
 /// Custom context-menu preview card for a cast or guest star face (`long-press-and-season-plan.md`):
-/// larger circular portrait + full name + character / role, and "Open cast & crew" when available.
+/// larger circular portrait + full name + character / role, then "Open person" (first, where the
+/// page can push it) and "Open cast & crew" when available.
 struct CastFacePreview: ViewModifier {
     let person: Person
     var onOpenCredits: (() -> Void)? = nil
+
+    @Environment(\.openPerson) private var openPerson
 
     func body(content: Content) -> some View {
         content
             .contentShape(.contextMenuPreview, Circle())
             .contextMenu {
+                if let openPerson {
+                    Button(String(localized: .personOpen), systemImage: "person") {
+                        openPerson(PersonRoute(id: person.id, name: person.name))
+                    }
+                }
                 if let onOpenCredits {
                     Button("Open cast & crew", systemImage: "person.2", action: onOpenCredits)
                 }

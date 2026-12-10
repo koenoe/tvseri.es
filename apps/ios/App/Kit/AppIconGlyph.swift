@@ -6,6 +6,7 @@ extension AppIcon {
     /// One this build doesn't know draws its text without one.
     var glyph: Glyph? {
         switch self {
+        case .briefcase: .briefcase13
         case .calendar: .calendar13
         case .clock: .clock13
         case .eye: .eye13
@@ -14,6 +15,7 @@ extension AppIcon {
         case .language: .language13
         case .network: .network13
         case .onAir: .onAir13
+        case .pin: .pin13
         case .rule: .rule13
         case .season: .season13
         case .star: .star13

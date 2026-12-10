@@ -19,11 +19,7 @@ struct SeriesWidePanels: View {
     let onOpenHistory: (Int?) -> Void
     let onClose: () -> Void
 
-    @Environment(\.leadingPane) private var leadingPane
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var creditsCount: String?
-    @State private var inspectorDragX: CGFloat = 0
-    @State private var inspectorSwiping = false
 
     var body: some View {
         let episodeRef: Episode.Ref? = if case let .episode(ref) = panel { ref } else { nil }
@@ -65,99 +61,19 @@ struct SeriesWidePanels: View {
             WatchHistoryModal(history: history, toast: toast, onClose: onClose)
                 .zIndex(4)
 
-            if inspectorPanel != nil {
-                // Dims the page left of the inspector and blocks it; a tap closes.
-                let scrimOpacity = 0.28 * max(0, 1 - Double(max(0, inspectorDragX) / 300))
-                Color.black.opacity(scrimOpacity)
-                    .ignoresSafeArea()
-                    .contentShape(.rect)
-                    .onTapGesture { onClose() }
-                    .accessibilityHidden(true)
-                    .transition(.opacity)
-                    .zIndex(0)
+            InspectorOverlay(
+                item: inspectorPanel,
+                title: { Self.title(of: $0, series: series) },
+                subtitle: { subtitle(of: $0) },
+                onClose: onClose
+            ) { panel in
+                inspectorContent(panel)
             }
-
-            if let inspectorPanel {
-                inspector(inspectorPanel)
-                    .zIndex(1)
-            }
-        }
-        .onChange(of: panel) { _, next in
-            if next != nil {
-                inspectorDragX = 0
-                inspectorSwiping = false
-            }
+            .zIndex(0)
         }
     }
 
     // MARK: - Inspector
-
-    private func inspector(_ panel: SeriesSheet) -> some View {
-        HStack(spacing: 0) {
-            Color.clear
-                .frame(width: leftClearance)
-                .allowsHitTesting(false)
-            inspectorBody(panel)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .offset(x: max(0, inspectorDragX))
-                .simultaneousGesture(inspectorRightSwipe)
-        }
-        .accessibilityElement(children: .contain)
-        .transition(reduceMotion ? .opacity : .move(edge: .trailing))
-    }
-
-    /// Horizontal-only swipe right to dismiss, leaving vertical scrolling
-    /// inside the inspector alone.
-    private var inspectorRightSwipe: some Gesture {
-        DragGesture(minimumDistance: 16, coordinateSpace: .global)
-            .onChanged { value in
-                let dx = value.translation.width
-                let dy = abs(value.translation.height)
-                if !inspectorSwiping {
-                    guard dx > 20, dx > dy * 1.6 else { return }
-                    inspectorSwiping = true
-                }
-                inspectorDragX = max(0, dx)
-            }
-            .onEnded { value in
-                guard inspectorSwiping else { return }
-                inspectorSwiping = false
-                let dx = value.translation.width
-                let predicted = value.predictedEndTranslation.width
-                if dx > 90 || predicted > 180 {
-                    onClose()
-                } else {
-                    withAnimation(.snappy(duration: 0.25)) {
-                        inspectorDragX = 0
-                    }
-                }
-            }
-    }
-
-    /// Leading page margin + leading pane + fold band = trailing edge of the
-    /// fold (`x 495` on the 951 pt Duo).
-    private var leftClearance: CGFloat {
-        guard let leadingPane else { return 0 }
-        return Spacing.page + leadingPane + Spacing.foldGap
-    }
-
-    private func inspectorBody(_ panel: SeriesSheet) -> some View {
-        VStack(spacing: 0) {
-            OverlayHeader(title: Self.title(of: panel, series: series), subtitle: subtitle(of: panel), onClose: onClose)
-            inspectorContent(panel)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .background {
-            PanelMaterialFill()
-                .ignoresSafeArea(.container, edges: [.top, .bottom, .trailing])
-        }
-        .overlay(alignment: .leading) {
-            Rectangle()
-                .fill(.white.opacity(0.14))
-                .frame(width: 0.5)
-                .ignoresSafeArea(.container, edges: [.top, .bottom])
-        }
-    }
 
     @ViewBuilder
     private func inspectorContent(_ panel: SeriesSheet) -> some View {
@@ -167,7 +83,7 @@ struct SeriesWidePanels: View {
                 creditsCount = count
             }
         case .storyline:
-            SynopsisPanelBody(series: series)
+            SynopsisPanelBody(text: series.description)
         case .circle:
             if let me = page.me {
                 CirclePanelBody(me: me, inInspector: true, onDismissSheet: nil)

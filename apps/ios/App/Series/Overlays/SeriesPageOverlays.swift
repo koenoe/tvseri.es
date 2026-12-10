@@ -165,7 +165,7 @@ struct SeriesPageOverlays {
 
 /// Swipe-down on a closed card's content while it fits; once it scrolls
 /// (`CappedScroll` turns scrolling on), a drag scrolls it instead.
-private struct ClosedCardDragSurface<Content: View>: View {
+struct ClosedCardDragSurface<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     @Environment(\.closedCardDrag) private var closedCardDrag

@@ -38,8 +38,19 @@ export const target = path.join(
 // trip knip's unused-export check.
 // compass and settings: the iOS app's Discover tab and You's gear (Lucide),
 // kept out of the web's set until the web uses them; filter: the iOS
-// Library's Filter item (three lines, shortening), likewise.
-const SKIP = new Set(['compass', 'filter', 'layout-grid', 'pause', 'settings']);
+// Library's Filter item (three lines, shortening), likewise. The socials:
+// the iOS person page's circles; the web draws its own (`SocialIcon`).
+const SKIP = new Set([
+  'compass',
+  'filter',
+  'instagram',
+  'layout-grid',
+  'pause',
+  'settings',
+  'tiktok',
+  'x',
+  'youtube',
+]);
 
 // The doc comment above a glyph, keyed by its file; a line break starts a
 // new line of a block comment.
@@ -342,6 +353,21 @@ const IOS_GLYPHS = [
   ['variant-hourglass', 13],
   ['variant-tv', 13],
   ['arrow-left', 16],
+  // The person page: the header's facts and family lines at 13 (the web's
+  // Fact), the Series rows' mic and crew film, Known for's film; the
+  // no-photo portrait and face at 24 and 20; the social circles at 14.
+  ['pin', 13],
+  ['briefcase', 13],
+  ['award', 13],
+  ['mic', 13],
+  ['film', 13],
+  ['variant-grid-film', 13],
+  ['user', 20],
+  ['user', 24],
+  ['instagram', 14],
+  ['tiktok', 14],
+  ['x', 14],
+  ['youtube', 14],
 ];
 
 // Stroke per point size, in viewBox units: the boards' (Guide-Chrome: tabs,

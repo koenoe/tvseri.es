@@ -11,6 +11,7 @@ struct SearchResultsBody: View {
     let desktopLayout: Bool
     var onOpenYou: () -> Void = {}
     var onOpenMember: (String) -> Void = { _ in }
+    var onOpenPerson: (PersonRoute) -> Void = { _ in }
     let onOpenSeries: (Int, String, String, String, Bool) -> Void
     let onRetry: () -> Void
 
@@ -242,14 +243,14 @@ struct SearchResultsBody: View {
                 let columns = Array(repeating: GridItem(.flexible(), spacing: Spacing.s16, alignment: .top), count: 4)
                 LazyVGrid(columns: columns, alignment: .center, spacing: Spacing.s24) {
                     ForEach(items) { person in
-                        SearchPersonCell(person: person, desktop: true)
+                        SearchPersonCell(person: person, desktop: true, onOpen: onOpenPerson)
                     }
                 }
             } else {
                 ScrollView(.horizontal) {
                     HStack(alignment: .top, spacing: Spacing.s12) {
                         ForEach(items) { person in
-                            SearchPersonCell(person: person, desktop: false)
+                            SearchPersonCell(person: person, desktop: false, onOpen: onOpenPerson)
                                 .frame(width: 96)
                         }
                     }
@@ -462,8 +463,18 @@ private struct SearchSeriesCell: View {
 private struct SearchPersonCell: View {
     let person: SearchResults.PersonResult
     let desktop: Bool
+    let onOpen: (PersonRoute) -> Void
 
     var body: some View {
+        Button {
+            onOpen(PersonRoute(id: person.id, name: person.name))
+        } label: {
+            cell.contentShape(.rect)
+        }
+        .buttonStyle(TileButton())
+    }
+
+    @ViewBuilder private var cell: some View {
         let avatarSize: CGFloat = desktop ? 72 : 64
         VStack(spacing: 0) {
             ZStack {

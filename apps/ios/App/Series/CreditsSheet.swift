@@ -223,9 +223,26 @@ private struct PersonRow: View {
     let person: Person
     let wide: Bool
 
+    /// The series page's: the sheet closes and the person is pushed on the
+    /// page's stack (PERSON-10DEC, decision 6).
+    @Environment(\.openPerson) private var openPerson
+
     var body: some View {
+        if let openPerson {
+            Button {
+                openPerson(PersonRoute(id: person.id, name: person.name))
+            } label: {
+                row.contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+        } else {
+            row
+        }
+    }
+
+    private var row: some View {
         let faceSize: CGFloat = wide ? 56 : 44
-        HStack(spacing: wide ? Spacing.s16 : Spacing.s12) {
+        return HStack(spacing: wide ? Spacing.s16 : Spacing.s12) {
             Picture(person.image, .face)
                 .frame(width: faceSize, height: faceSize)
                 .overlay(Circle().strokeBorder(.white.opacity(0.1), lineWidth: 1))

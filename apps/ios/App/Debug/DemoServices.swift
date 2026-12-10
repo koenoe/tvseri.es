@@ -115,6 +115,8 @@ private struct DemoTransport: HTTPTransport {
             return (Data(Self.series(path).utf8), Self.response(url, 200))
         case let ("GET", path) where path.hasPrefix("/api/app/u/"):
             return (Data(Self.profile(path).utf8), Self.response(url, 200))
+        case let ("GET", path) where path.hasPrefix("/api/app/person/"):
+            return (Data(Self.person(path).utf8), Self.response(url, 200))
         case let ("GET", path) where path.hasPrefix("/api/app/me/ledger/"):
             return (Data(DemoProfileData.ledgerShow.utf8), Self.response(url, 200))
         case let ("POST", path) where path.hasPrefix("/api/app/u/") && path.hasSuffix("/follow"):
@@ -186,6 +188,23 @@ private struct DemoTransport: HTTPTransport {
             default: return DemoTulsaKingData.season4
             }
         default: return "{}"
+        }
+    }
+
+    /// The person page's answers (`DemoPersonData`): James Degus for
+    /// 1721838, the sparse person; Bryan Cranston with Wikidata down for
+    /// `wikidataDownID`; Bryan Cranston for every other id.
+    private static func person(_ path: String) -> String {
+        let parts = path.split(separator: "/").map(String.init) // api app person :id …
+        let id = parts.count > 3 ? Int(parts[3]) : nil
+        let degus = id == DemoPersonData.degusID
+        switch parts.count > 4 ? parts[4] : nil {
+        case "me": return degus ? DemoPersonData.degusMe : DemoPersonData.cranstonMe
+        case "awards": return DemoPersonData.awards
+        case "self-credits": return DemoPersonData.selfCredits
+        default:
+            if degus { return DemoPersonData.degus }
+            return id == DemoPersonData.wikidataDownID ? DemoPersonData.wikidataDown : DemoPersonData.cranston
         }
     }
 

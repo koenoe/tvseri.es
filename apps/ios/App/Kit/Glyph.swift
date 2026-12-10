@@ -268,6 +268,30 @@ enum Glyph: CaseIterable {
     case variantTv13
     /// `arrow-left.svg` at 16 pt
     case arrowLeft16
+    /// `pin.svg` at 13 pt
+    case pin13
+    /// `briefcase.svg` at 13 pt
+    case briefcase13
+    /// `award.svg` at 13 pt
+    case award13
+    /// `mic.svg` at 13 pt
+    case mic13
+    /// `film.svg` at 13 pt
+    case film13
+    /// `variant-grid-film.svg` at 13 pt
+    case variantGridFilm13
+    /// `user.svg` at 20 pt
+    case user20
+    /// `user.svg` at 24 pt
+    case user24
+    /// `instagram.svg` at 14 pt
+    case instagram14
+    /// `tiktok.svg` at 14 pt
+    case tiktok14
+    /// `x.svg` at 14 pt
+    case x14
+    /// `youtube.svg` at 14 pt
+    case youtube14
 
     /// The image for the reader's legibility weight.
     func image(bold: Bool) -> ImageResource {
@@ -411,6 +435,18 @@ enum Glyph: CaseIterable {
         case .variantHourglass13: "glyph.variant-hourglass.13"
         case .variantTv13: "glyph.variant-tv.13"
         case .arrowLeft16: "glyph.arrow-left.16"
+        case .pin13: "glyph.pin.13"
+        case .briefcase13: "glyph.briefcase.13"
+        case .award13: "glyph.award.13"
+        case .mic13: "glyph.mic.13"
+        case .film13: "glyph.film.13"
+        case .variantGridFilm13: "glyph.variant-grid-film.13"
+        case .user20: "glyph.user.20"
+        case .user24: "glyph.user.24"
+        case .instagram14: "glyph.instagram.14"
+        case .tiktok14: "glyph.tiktok.14"
+        case .x14: "glyph.x.14"
+        case .youtube14: "glyph.youtube.14"
         }
     }
 }

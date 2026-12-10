@@ -15,14 +15,17 @@ struct TitleWall: View {
         let wide = pose == .wide
         let columns = wide ? 4 : 2
         let gap: CGFloat = wide ? 16 : 12
-        Grid(horizontalSpacing: gap, verticalSpacing: gap) {
+        // Equal columns, as the web's `grid-cols-2`/`grid-cols-4`, each row
+        // as tall as its tallest card. A `Grid` sized each column by its
+        // cards' words, so the ghost's columns and the answer's differed.
+        VStack(alignment: .leading, spacing: gap) {
             ForEach(Array(stride(from: 0, to: cards.count, by: columns)), id: \.self) { start in
-                GridRow {
+                EqualColumns(spacing: gap) {
                     ForEach(start..<start + columns, id: \.self) { index in
                         if cards.indices.contains(index) {
                             TitleCardView(card: cards[index], script: script, source: source)
                         } else {
-                            Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                            Color.clear
                         }
                     }
                 }

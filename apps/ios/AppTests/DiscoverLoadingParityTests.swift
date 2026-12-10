@@ -6,11 +6,13 @@ import UIKit
 
 extension WindowSuites {
     /// Discover's and its landings' loading pages against the loaded ones on
-    /// the demo stack, per pose: every block within 2 pt, so nothing moves
+    /// the demo stack, per pose: every block within 0.5 pt, so nothing moves
     /// when the answer lands.
     @MainActor
     @Suite struct DiscoverLoadingParityTests {
         private static let poses = [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide]
+        /// Discover's bar: half a point (the app's 2 elsewhere).
+        private static let tolerance: CGFloat = 0.5
 
         /// The hub: its name and its eight sections, each where its ghost
         /// was (the placeholder line wraps as the answer's does in every pose).
@@ -20,7 +22,7 @@ extension WindowSuites {
             let loaded = try await FrameParity.frames(of: Self.discover(.signedOut), in: pose)
             let loading = try await FrameParity.frames(of: Self.discover(.loading), in: pose, prefix: "placeholder-")
             let keys = ["discover-title", "duration", "favourites", "go-deeper", "decade", "where", "network", "essentials", "theme", "genre"]
-            let misses = FrameParity.misses(loading: loading, loaded: loaded, keys: keys, y: Set(keys))
+            let misses = FrameParity.misses(loading: loading, loaded: loaded, keys: keys, y: Set(keys), tolerance: Self.tolerance)
             #expect(misses.isEmpty, "\(poseName): \(misses.joined(separator: "; "))")
         }
 
@@ -37,9 +39,9 @@ extension WindowSuites {
                 let loaded = try await FrameParity.frames(of: Self.landing(kind, .signedOut), in: pose)
                 let loading = try await FrameParity.frames(of: Self.landing(kind, .loading), in: pose, prefix: "placeholder-")
                 let keys = loaded.keys.sorted()
-                let unsized = Set(keys.filter { (!fixedHero && $0 == "landing-hero") || $0.hasSuffix("-grid") })
+                let unsized = Set(keys.filter { (!fixedHero && ($0 == "landing-hero" || $0 == "lead-hero")) || $0.hasSuffix("-grid") })
                 let y: Set<String> = fixedHero ? Set(keys) : ["landing-hero"]
-                let misses = FrameParity.misses(loading: loading, loaded: loaded, keys: keys, y: y, unsizedHeight: unsized)
+                let misses = FrameParity.misses(loading: loading, loaded: loaded, keys: keys, y: y, unsizedHeight: unsized, tolerance: Self.tolerance)
                 #expect(keys.contains("landing-end"), "\(kind) \(pose.name): no end card")
                 #expect(misses.isEmpty, "\(kind) \(pose.name): \(misses.joined(separator: "; "))")
             }

@@ -32,7 +32,7 @@ struct EdgeRow<Content: View>: View {
             row.scrollTargetLayout()
         }
         .scrollDisabled(still)
-        .defaultScrollAnchor(opensAtEnd ? .trailing : .leading, for: .initialOffset)
+        .modifier(OpensAtEnd(on: opensAtEnd, still: still))
         .modifier(TilesShowing(action: onTilesShow))
         // Aligns to the content margin below, so a tile lands on the page
         // margin, not at x = 0.
@@ -59,6 +59,55 @@ extension EdgeRow {
             LazyHStack(alignment: .top, spacing: spacing ?? pose.gutter) {
                 content
             }
+        }
+    }
+}
+
+/// Decade's row opens at its end (the web's reversed row): held at the
+/// trailing edge until the viewer scrolls it, through every change of its
+/// content, margins or width (its safe-area margin lands a pass after the
+/// first layout, and a turn from the still grid open wide hands it a new
+/// width), and again whenever it stops holding still. An initial-offset
+/// anchor alone is taken once, before those changes, and left the row past
+/// its end with its newest door off screen. Fixed per row, so the branch
+/// never flips; the other rows open at their start as a scroll view does.
+private struct OpensAtEnd: ViewModifier {
+    let on: Bool
+    let still: Bool
+
+    @State private var position = ScrollPosition(edge: .trailing)
+    @State private var moved = false
+
+    func body(content: Content) -> some View {
+        if on {
+            content
+                .scrollPosition($position)
+                .onScrollGeometryChange(for: Extent.self) { Extent($0) } action: { _, _ in
+                    if !moved { position.scrollTo(edge: .trailing) }
+                }
+                .onScrollPhaseChange { _, phase in
+                    if phase == .interacting { moved = true }
+                }
+                .onChange(of: still) { _, still in
+                    guard !still else { return }
+                    moved = false
+                    position.scrollTo(edge: .trailing)
+                }
+        } else {
+            content
+        }
+    }
+
+    /// What decides where the end is.
+    private struct Extent: Equatable {
+        let content: CGFloat
+        let container: CGFloat
+        let insets: CGFloat
+
+        init(_ geometry: ScrollGeometry) {
+            content = geometry.contentSize.width
+            container = geometry.containerSize.width
+            insets = geometry.contentInsets.leading + geometry.contentInsets.trailing
         }
     }
 }

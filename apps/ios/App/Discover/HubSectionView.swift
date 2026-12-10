@@ -14,14 +14,15 @@ struct HubSectionView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: pose == .wide ? Spacing.s24 : Spacing.s16) {
             head
+                .recordsSnapshotFrame("lead-\(section.kind.rawValue)-head")
                 .padding(.horizontal, Spacing.page)
             if section.failed {
-                HubSectionBody(shape: Discover.placeholderBody(section.kind), retry: retry)
+                HubSectionBody(kind: section.kind, shape: Discover.placeholderBody(section.kind), retry: retry)
                     .hidden()
                     .overlay { SectionFailedSlot(title: section.title, fills: true, retry: retry) }
                     .accessibilityElement(children: .contain)
             } else {
-                HubSectionBody(shape: section.body, retry: retry)
+                HubSectionBody(kind: section.kind, shape: section.body, retry: retry)
             }
         }
     }
@@ -52,12 +53,26 @@ struct HubSectionView: View {
     }
 }
 
-/// A section's shape by its kind.
+/// A section's shape by its kind, on the page margin (DESIGN.md, Spacing:
+/// 32 in every pose): a row runs edge to edge and sets its own margin as its
+/// scroll content's (`EdgeRow`), every other shape sits inside the margin,
+/// here and nowhere else.
 struct HubSectionBody: View {
+    let kind: Discover.Section.Kind
     let shape: Discover.Section.Body
     let retry: () -> Void
 
     var body: some View {
+        if shape.isRow {
+            content
+        } else {
+            content
+                .recordsSnapshotFrame("lead-body-\(kind.rawValue)")
+                .padding(.horizontal, Spacing.page)
+        }
+    }
+
+    @ViewBuilder private var content: some View {
         switch shape {
         case let .duration(cells):
             DurationRow(cells: cells)
@@ -69,17 +84,25 @@ struct HubSectionBody: View {
             DecadeGrid(decade: decade)
         case let .where(halves):
             WherePair(halves: halves)
-                .padding(.horizontal, Spacing.page)
         case let .network(network):
             NetworkSection(network: network, retry: retry)
         case let .theme(tiles):
             ThemeGrid(tiles: tiles)
-                .padding(.horizontal, Spacing.page)
         case let .genre(genre):
             GenreMasonry(genre: genre)
-                .padding(.horizontal, Spacing.page)
         case .none:
             EmptyView()
+        }
+    }
+}
+
+private extension Discover.Section.Body {
+    /// A row that scrolls edge to edge (Decade's open wide too: its axis
+    /// and grid take the margin themselves, as the row's content does).
+    var isRow: Bool {
+        switch self {
+        case .duration, .favourites, .goDeeper, .decade: true
+        case .where, .network, .theme, .genre, .none: false
         }
     }
 }

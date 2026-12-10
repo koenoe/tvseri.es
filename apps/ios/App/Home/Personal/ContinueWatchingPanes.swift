@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Continue watching's Up next card and In progress lane: side by side open
 /// wide, the card in the leading pane and the row as tall as the taller of
-/// the two; stacked closed and held tall, with the footer under them. One
+/// the two, both drawn that tall (the web's `lg:items-stretch`); stacked closed and held tall, with the footer under them. One
 /// `AnyLayout` whose children never change with the pose, so a fold re-lays
 /// out the same card: its state and its glass bake (`BakedGlassImage.last`)
 /// carry through, where an `if` would build a new card with bare glass
@@ -41,8 +41,11 @@ struct ContinueWatchingPanes<Card: View, Lane: View, Footer: View>: View {
                 .frame(maxHeight: fill, alignment: .top)
                 .recordsSnapshotFrame("continue-card")
             if let lane {
-                lane.frame(maxWidth: fill, maxHeight: fill, alignment: .top)
-                    .recordsSnapshotFrame("continue-lane")
+                // The lane's own panel, measured before the frame that offers
+                // it the row's height: beside the card it takes that height
+                // itself (`InProgressLane.besideCard`).
+                lane.recordsSnapshotFrame("continue-lane")
+                    .frame(maxWidth: fill, maxHeight: fill, alignment: .top)
             }
             footer
         }

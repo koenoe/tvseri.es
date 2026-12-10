@@ -1,3 +1,4 @@
+import Core
 import SwiftUI
 
 /// Where the Library tab is: the chosen destination, how the split view
@@ -155,6 +156,23 @@ final class LibraryNavigation {
         compactColumn = .detail
         menuPinned = false
         menuOverPage = false
+    }
+
+    /// History shown from one source, or from all (nil), asked for from
+    /// outside the Library (Home's sync note, the web's `?from=`): the
+    /// Library's session applies it (`LibraryRoot`). A new request each time,
+    /// so the same source asked again still applies.
+    struct HistoryRequest: Equatable {
+        let id = UUID()
+        let source: ProfileWatchSource?
+    }
+
+    private(set) var historyRequest: HistoryRequest?
+
+    /// History, filtered by `source` (nil: everything).
+    func showHistory(from source: ProfileWatchSource?) {
+        select(.history)
+        historyRequest = HistoryRequest(source: source)
     }
 
     /// A route pushed over the page (a series, a member): collapsed at the

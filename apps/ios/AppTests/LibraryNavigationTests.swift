@@ -1,3 +1,4 @@
+import Core
 import SwiftUI
 import Testing
 @testable import tvseries
@@ -35,6 +36,21 @@ struct LibraryNavigationTests {
         #expect(navigation.selection == .watchlist)
         #expect(navigation.shown == .watchlist)
         #expect(navigation.compactColumn == .detail)
+    }
+
+    /// Home's sync note: History from its one source (the web's
+    /// `?from=bbc-sync`), or all of it; asked again, it asks again.
+    @Test func historyFromASourceShowsHistoryAndAsksForThatSource() {
+        let navigation = LibraryNavigation(selection: .watchlist)
+        navigation.showHistory(from: .bbcSync)
+        let first = navigation.historyRequest
+        #expect(navigation.shown == .history)
+        #expect(first?.source == .bbcSync)
+
+        navigation.showHistory(from: .bbcSync)
+        #expect(navigation.historyRequest != first)
+        navigation.showHistory(from: nil)
+        #expect(navigation.historyRequest?.source == nil)
     }
 
     @Test func backKeepsTheSelectionForTheMenuBesideIt() {

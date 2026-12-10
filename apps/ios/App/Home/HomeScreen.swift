@@ -8,6 +8,9 @@ import SwiftUI
 /// with Top picks).
 struct HomeScreen: View {
     var onOpenLibrary: (LibraryDestination) -> Void = { _ in }
+    /// The Library's History from one source (nil: all), as the sync note's
+    /// link (the web's `/u/<you>/history?from=bbc-sync`).
+    var onOpenHistory: (ProfileWatchSource?) -> Void = { _ in }
 
     @Environment(AppModel.self) var model
     @State var home: Home?
@@ -28,6 +31,8 @@ struct HomeScreen: View {
     @Environment(\.homeStackCovered) private var stackCovered
     @Environment(\.pose) var pose
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
+    @Environment(\.kitWide) var kitWide
 
     var body: some View {
         let forms = overlayForms
@@ -114,6 +119,17 @@ struct HomeScreen: View {
 
     private func openHistory(page: SeriesPage, series: Series) {
         overlays.open(.history(SeriesOverlayTarget(page: page, fallbackSeries: series)))
+    }
+
+    /// The sync note's link: History in the Library, or the web's
+    /// Connected apps (the app leaves connections to the web).
+    func openSyncNote(_ destination: HomeMe.SyncNote.Destination) {
+        switch destination {
+        case let .history(source):
+            onOpenHistory(source)
+        case let .web(path):
+            if let url = model.webURL(path) { openURL(url) }
+        }
     }
 
     func openContinueHistory(_ item: HomeMe.ContinueItem) {

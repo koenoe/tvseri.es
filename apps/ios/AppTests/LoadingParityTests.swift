@@ -107,19 +107,29 @@ extension WindowSuites {
             let pose = try #require(Self.poses.first { $0.name == poseName })
             let full = try #require(HomeMe.placeholderFull.continueWatching)
             for count in [1, 2, full.items.count] {
-                var data = full
-                data.items = Array(full.items.prefix(count))
-                let loaded = try await FrameParity.frames(
-                    of: Self.section(ContinueWatchingSection(getStarted: nil, continueWatching: data)),
-                    in: pose
-                )
-                let hint = HomeSlotHint(topSlot: .continueWatching, continueCount: count)
-                let ghost = try #require(HomeMe.placeholder(for: hint).continueWatching)
-                let loading = try await FrameParity.frames(of: Self.section(ContinueWatchingGhost(data: ghost)), in: pose)
-                let keys = Set(loaded.keys).union(loading.keys).sorted()
-                let misses = FrameParity.misses(loading: loading, loaded: loaded, keys: keys, y: Set(keys))
-                #expect(keys.contains("section"), "\(poseName), \(count) series: no frames recorded")
-                #expect(misses.isEmpty, "\(poseName), \(count) series: \(misses.joined(separator: "; "))")
+                // With the title row's sync note too: its ghost holds the
+                // row's place (the note's words size it, so not its own box).
+                for withNote in [false, true] {
+                    var data = full
+                    data.items = Array(full.items.prefix(count))
+                    let note = withNote ? ContinueWatchingLayoutTests.note : nil
+                    let loaded = try await FrameParity.frames(
+                        of: Self.section(ContinueWatchingSection(getStarted: nil, continueWatching: data, syncNote: note)),
+                        in: pose
+                    )
+                    let hint = HomeSlotHint(topSlot: .continueWatching, continueCount: count, hasSyncNote: withNote)
+                    let placeholder = HomeMe.placeholder(for: hint)
+                    let ghost = try #require(placeholder.continueWatching)
+                    let loading = try await FrameParity.frames(
+                        of: Self.section(ContinueWatchingGhost(data: ghost, syncNote: placeholder.syncNote != nil)),
+                        in: pose
+                    )
+                    let keys = Set(loaded.keys).union(loading.keys).subtracting(["continue-sync"]).sorted()
+                    let misses = FrameParity.misses(loading: loading, loaded: loaded, keys: keys, y: Set(keys))
+                    let label = "\(poseName), \(count) series\(withNote ? ", sync note" : "")"
+                    #expect(keys.contains("section"), "\(label): no frames recorded")
+                    #expect(misses.isEmpty, "\(label): \(misses.joined(separator: "; "))")
+                }
             }
         }
 

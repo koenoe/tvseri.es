@@ -44,7 +44,12 @@ struct ShellView: View {
                 Tab(value: AppTab.home) {
                     HomeRoot(
                         path: $homePath,
-                        onOpenLibrary: { openLibrary($0) }
+                        onOpenLibrary: { openLibrary($0) },
+                        onOpenHistory: { source in
+                            library.showHistory(from: source)
+                            search.close()
+                            tab = .library
+                        }
                     )
                     .ignoresSafeArea(.keyboard)
                     .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in

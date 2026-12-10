@@ -14,6 +14,9 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
     /// Continue watching's series, up to 4 (the card and the widest lane's
     /// three rows), so its ghost draws the lane the answer will.
     public var continueCount: Int
+    /// The last answer had a sync note (the web's `data-home-sync`): the
+    /// title row's ghost holds its place open wide.
+    public var hasSyncNote: Bool
     public var thisWeekCount: Int
     public var hasBecauseYouWatched: Bool
     public var hasMoreGenre: Bool
@@ -35,6 +38,7 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
     public init(
         topSlot: TopSlot = .none,
         continueCount: Int = 0,
+        hasSyncNote: Bool = false,
         thisWeekCount: Int = 0,
         hasBecauseYouWatched: Bool = false,
         hasMoreGenre: Bool = false,
@@ -47,6 +51,7 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
     ) {
         self.topSlot = topSlot
         self.continueCount = continueCount
+        self.hasSyncNote = hasSyncNote
         self.thisWeekCount = thisWeekCount
         self.hasBecauseYouWatched = hasBecauseYouWatched
         self.hasMoreGenre = hasMoreGenre
@@ -59,7 +64,7 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case topSlot, continueCount, thisWeekCount, hasBecauseYouWatched, hasMoreGenre, hasIfYouLiked
+        case topSlot, continueCount, hasSyncNote, thisWeekCount, hasBecauseYouWatched, hasMoreGenre, hasIfYouLiked
         case trackedIds, hasLibrary, promptAnsweredIds, promptSuppressedIds, hasPromptLibrary
     }
 
@@ -68,6 +73,7 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
         topSlot = try c.decode(TopSlot.self, forKey: .topSlot)
         // A hint saved before the count: the full lane, as the ghost drew it then.
         continueCount = try c.decodeIfPresent(Int.self, forKey: .continueCount) ?? 4
+        hasSyncNote = try c.decodeIfPresent(Bool.self, forKey: .hasSyncNote) ?? false
         thisWeekCount = try c.decode(Int.self, forKey: .thisWeekCount)
         hasBecauseYouWatched = try c.decode(Bool.self, forKey: .hasBecauseYouWatched)
         hasMoreGenre = try c.decode(Bool.self, forKey: .hasMoreGenre)

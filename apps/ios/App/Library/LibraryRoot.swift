@@ -38,6 +38,12 @@ struct LibraryRoot: View {
         .ignoresSafeArea(.keyboard)
         .onAppear { ensurePresenter() }
         .onChange(of: model.me?.username) { _, _ in ensurePresenter() }
+        // History asked for from Home's sync note: its source's diary.
+        .task(id: navigation.historyRequest) {
+            guard let request = navigation.historyRequest else { return }
+            ensurePresenter()
+            await presenter.session.showHistory(from: request.source, model: model)
+        }
     }
 
     private var signedOut: some View {

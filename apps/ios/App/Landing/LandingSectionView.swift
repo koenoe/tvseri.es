@@ -30,6 +30,7 @@ struct LandingSectionView: View {
             VStack(alignment: .leading, spacing: headGap(wide: wide)) {
                 if hasHead {
                     LandingRowHead(section: section, shown: shownTab?.key, select: select)
+                        .recordsSnapshotFrame("lead-\(section.id)-head")
                         .padding(.horizontal, Spacing.page)
                 }
                 if section.failed {
@@ -68,17 +69,21 @@ struct LandingSectionView: View {
             }
         case .start:
             LandingStartPicks(picks: section.picks, source: source)
+                .recordsSnapshotFrame("lead-\(section.id)-body")
                 .padding(.horizontal, Spacing.page)
         case .ranked:
             LandingRankedList(section: section, source: source)
         case .grid:
             LandingShowGrid(section: section, kind: kind, slug: slug, source: source)
+                .recordsSnapshotFrame("lead-\(section.id)-body")
                 .padding(.horizontal, Spacing.page)
         case .landscape:
             DecadeLandscape(items: section.landscape)
+                .recordsSnapshotFrame("lead-\(section.id)-body")
                 .padding(.horizontal, Spacing.page)
         case .wall:
             TitleWall(cards: section.cards, script: script, source: source)
+                .recordsSnapshotFrame("lead-\(section.id)-body")
                 .padding(.horizontal, Spacing.page)
         case .unknown:
             EmptyView()

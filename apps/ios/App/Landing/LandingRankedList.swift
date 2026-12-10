@@ -24,6 +24,7 @@ struct LandingRankedList: View {
         let wide = pose == .wide
         VStack(alignment: .leading, spacing: Spacing.s24) {
             head(wide: wide)
+                .recordsSnapshotFrame("lead-\(section.id)-head")
                 .padding(.horizontal, Spacing.page)
             Group {
                 if wide {

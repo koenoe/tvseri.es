@@ -27,8 +27,13 @@ struct PosterGrid: View {
         let columns = Self.columns(pose)
         let across = Self.across(pose)
         let tileWidth = max(0, (width - CGFloat(columns - 1) * across) / CGFloat(columns))
+        // Flexible columns: the grid is always its proposal's width. Fixed
+        // ones at the measured width kept a turn's old width (open wide's
+        // five columns in a closed page), which widened the page past the
+        // screen and pushed every block off the margin, and measured itself
+        // back at that width.
         LazyVGrid(
-            columns: Array(repeating: GridItem(.fixed(tileWidth), spacing: across, alignment: .top), count: columns),
+            columns: Array(repeating: GridItem(.flexible(minimum: 0), spacing: across, alignment: .top), count: columns),
             alignment: .leading,
             spacing: Self.down(pose)
         ) {

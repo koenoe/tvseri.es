@@ -16,17 +16,23 @@ struct WherePair: View {
     var body: some View {
         let wide = pose == .wide
         let pair = Array(halves.prefix(2))
-        WhereLayout(wide: wide, counts: pair.map(\.tiles.count)) {
+        // Open wide the "All" is the head's pill, so no row is given; a
+        // phone's rows only when each half has its index to open.
+        let alls = !wide && pair.allSatisfy { DiscoverRoute($0.all.target) != nil }
+        WhereLayout(wide: wide, counts: pair.map(\.tiles.count), alls: alls) {
             ForEach(pair) { half in
                 WhereHead(half: half, wide: wide)
             }
-            ForEach(pair) { half in
+            ForEach(Array(pair.enumerated()), id: \.element.id) { side, half in
                 ForEach(Array(half.tiles.enumerated()), id: \.element.id) { index, tile in
                     WhereDoor(tile: tile, lead: index == 0, glyph: half.glyph, wide: wide)
+                        .recordsSnapshotFrame("where-door-\(side)-\(index)")
                 }
             }
-            ForEach(pair) { half in
-                WhereAll(all: half.all, wide: wide)
+            if alls {
+                ForEach(pair) { half in
+                    WhereAll(all: half.all)
+                }
             }
             Rectangle()
                 .fill(.white.opacity(wide ? 0 : 0.08))
@@ -119,10 +125,9 @@ private struct WhereDoor: View {
 /// A phone's last row, "→ All countries"; open wide it is the head's pill.
 private struct WhereAll: View {
     let all: LandingChip
-    let wide: Bool
 
     var body: some View {
-        if !wide, let route = DiscoverRoute(all.target) {
+        if let route = DiscoverRoute(all.target) {
             NavigationLink(value: route) {
                 HStack(spacing: Spacing.s8) {
                     GlyphIcon(glyph: .arrowRight16, size: 14, textStyle: .footnote)
@@ -142,7 +147,7 @@ private struct WhereAll: View {
 }
 
 /// Lays out the pair's parts, in order: the heads, each half's doors, the
-/// "All" rows and the hairline. Closed: `1fr 1px 1fr`, 12 either side of
+/// "All" rows (a phone's, when given) and the hairline. Closed: `1fr 1px 1fr`, 12 either side of
 /// the hairline, each line as tall as its taller side (the web's subgrid).
 /// Open wide: two columns 32 apart, each a grid of three 12 apart, the lead
 /// across it at 230 and the rest 160.
@@ -150,6 +155,8 @@ struct WhereLayout: Layout {
     let wide: Bool
     /// Each half's doors.
     let counts: [Int]
+    /// The "All" rows are given.
+    let alls: Bool
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? 0
@@ -164,7 +171,8 @@ struct WhereLayout: Layout {
 
     private func frames(_ width: CGFloat, _ subviews: Subviews) -> [CGRect] {
         let halves = counts.count
-        guard halves > 0, subviews.count == 2 * halves + counts.reduce(0, +) + 1 else {
+        let allRows = alls ? halves : 0
+        guard halves > 0, subviews.count == halves + counts.reduce(0, +) + allRows + 1 else {
             return subviews.map { _ in .zero }
         }
         let heads = Array(subviews[0..<halves])
@@ -174,7 +182,7 @@ struct WhereLayout: Layout {
             doors.append(Array(subviews[start..<(start + count)]))
             start += count
         }
-        let alls = Array(subviews[start..<(start + halves)])
+        let alls = Array(subviews[start..<(start + allRows)])
         let gap: CGFloat = wide ? 32 : 12
         let rule: CGFloat = wide ? 0 : 1
         // Between two columns: 32 open wide; closed the hairline and 12 either side.
@@ -209,7 +217,7 @@ struct WhereLayout: Layout {
                 let lines = CGFloat(((doors[index].count - 1) + 2) / 3)
                 bottom = max(bottom, rowY + max(0, lines * (160 + 12) - 12))
             }
-            allFrames = (0..<halves).map { CGRect(x: x[$0], y: bottom, width: 0, height: 0) }
+            allFrames = []
             y = bottom
         } else {
             let lines = counts.max() ?? 0
@@ -221,7 +229,7 @@ struct WhereLayout: Layout {
                 y += height
             }
             let allHeight = alls.map(fit).max() ?? 0
-            allFrames = (0..<halves).map { CGRect(x: x[$0], y: y, width: columnWidth, height: allHeight) }
+            allFrames = (0..<allRows).map { CGRect(x: x[$0], y: y, width: columnWidth, height: allHeight) }
             y += allHeight
         }
         let ruleFrame = wide || halves < 2

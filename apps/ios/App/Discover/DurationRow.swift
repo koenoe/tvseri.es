@@ -18,7 +18,7 @@ struct DurationRow: View {
         EdgeRow(spacing: Self.gap) {
             ForEach(Array(lengths.enumerated()), id: \.element.id) { index, cell in
                 let last = index == lengths.count - 1
-                door(cell) {
+                door(cell, lead: index == 0) {
                     HubRuler(label: cell.range, leading: index == 0 ? .clock13 : nil, join: last ? 0 : Self.gap) {
                         if last {
                             GlyphIcon(glyph: .chevronRight13, size: 11, textStyle: .caption)
@@ -41,12 +41,13 @@ struct DurationRow: View {
         }
     }
 
-    private func door(_ cell: Discover.DurationCell, @ViewBuilder ruler: () -> some View) -> some View {
+    private func door(_ cell: Discover.DurationCell, lead: Bool = false, @ViewBuilder ruler: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ruler()
             HubTile(tile: cell.tile, size: .compact, deck: .phone, calmGlyph: LandingKind.duration.calmGlyph)
                 .frame(height: Self.height)
         }
         .frame(width: cell.width)
+        .recordsSnapshotFrame(lead ? "lead-row-duration" : "")
     }
 }

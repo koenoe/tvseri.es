@@ -14,8 +14,9 @@ struct GoDeeperRow: View {
 
     var body: some View {
         EdgeRow(spacing: pose == .wide ? Spacing.s24 : Spacing.s12) {
-            ForEach(cards) { card in
+            ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
                 GoDeeperCard(card: card, width: cardWidth)
+                    .recordsSnapshotFrame(index == 0 ? "lead-row-go-deeper" : "")
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }

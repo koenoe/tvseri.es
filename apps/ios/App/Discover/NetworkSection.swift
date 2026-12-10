@@ -22,16 +22,19 @@ struct NetworkSection: View {
                     .hidden()
                     .overlay { SectionFailedSlot(title: ghost.title, fills: true, inset: false, retry: retry) }
             }
-            NetworkLayout(wide: wide, hasMore: network.more != nil) {
-                ForEach(network.tiles) { tile in
+            NetworkLayout(wide: wide) {
+                ForEach(Array(network.tiles.enumerated()), id: \.element.id) { index, tile in
                     NetworkDoor(tile: tile, wide: wide)
+                        .recordsSnapshotFrame("network-door-\(index)")
                 }
-                if let more = network.more {
-                    NetworkDoor(tile: more, wide: wide, onlyWide: true)
+                // All networks: the grid's last tile open wide; a phone's
+                // way to it is the head's pill.
+                if wide, let more = network.more {
+                    NetworkDoor(tile: more, wide: true)
+                        .recordsSnapshotFrame("network-door-\(network.tiles.count)")
                 }
             }
         }
-        .padding(.horizontal, Spacing.page)
     }
 
     /// The placeholder's card, for a failed Essentials' room.
@@ -45,13 +48,11 @@ struct NetworkSection: View {
 private struct NetworkDoor: View {
     let tile: Discover.Tile
     let wide: Bool
-    /// All networks: a tile open wide, the header's pill otherwise.
-    var onlyWide = false
 
     var body: some View {
         if wide {
             HubTile(tile: tile, size: .compact, deck: .short, calmGlyph: LandingKind.network.calmGlyph)
-        } else if !onlyWide, let route = DiscoverRoute(tile.target) {
+        } else if let route = DiscoverRoute(tile.target) {
             NavigationLink(value: route) {
                 VStack(spacing: Spacing.s8) {
                     if let wordmark = tile.wordmark, !wordmark.src.isEmpty {
@@ -82,12 +83,11 @@ private struct NetworkDoor: View {
     }
 }
 
-/// Four logo cards across 8 apart at 80 (All networks left out), or open
-/// wide five tiles 16 apart at 200.
+/// Four logo cards across 8 apart at 80, or open wide five tiles 16 apart
+/// at 200: every part it is given, in order (the caller leaves All networks
+/// out on a phone, so no part is told apart by its place).
 struct NetworkLayout: Layout {
     let wide: Bool
-    /// The last part is All networks.
-    let hasMore: Bool
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? 0
@@ -106,9 +106,7 @@ struct NetworkLayout: Layout {
         let height: CGFloat = wide ? 200 : 80
         let cell = max(0, width - CGFloat(columns - 1) * gap) / CGFloat(columns)
         return (0..<count).map { index in
-            // A phone's grid holds the networks; All networks is the header's pill.
-            guard wide || !hasMore || index < count - 1 else { return .zero }
-            return CGRect(
+            CGRect(
                 x: CGFloat(index % columns) * (cell + gap),
                 y: CGFloat(index / columns) * (height + gap),
                 width: cell,

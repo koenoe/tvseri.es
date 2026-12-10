@@ -24,6 +24,7 @@ struct DecadeGrid: View {
                 DecadeLayout(wide: wide, width: max(0, width - 2 * Spacing.page), widths: decade.cells.map { CGFloat($0.width) }) {
                     ForEach(Array(decade.cells.enumerated()), id: \.element.id) { index, cell in
                         DecadeDoor(cell: cell, joins: index < decade.cells.count - 1, now: decade.now, wide: wide)
+                            .recordsSnapshotFrame("decade-door-\(index)")
                     }
                 }
             }

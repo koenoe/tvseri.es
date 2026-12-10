@@ -67,6 +67,7 @@ struct LandingPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 LandingHeroView(landing: landing, script: $script)
+                    .recordsSnapshotFrame("lead-hero")
                     .padding(.horizontal, Spacing.page)
                     .padding(.top, heroTop(wide: wide))
                     .background(alignment: .top) {
@@ -94,6 +95,7 @@ struct LandingPage: View {
                     .recordsSnapshotFrame("landing-\(index)-\(section.kind.rawValue)")
                 }
                 LandingEndCard(title: landing.end.title.text(wide: wide), line: landing.end.line)
+                    .recordsSnapshotFrame("lead-end")
                     .padding(.horizontal, Spacing.page)
                     .padding(.top, landing.sections.isEmpty ? firstGap(nil, wide: wide) : pose.sectionGap)
                     .ghostPulse(loading)

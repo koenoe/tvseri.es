@@ -10,7 +10,7 @@ struct PersonPageView: View {
     let me: PersonMe?
     let loading: Bool
     let open: (PersonSheet) -> Void
-    let retry: () -> Void
+    let retry: () async -> Void
 
     @Environment(\.pose) private var pose
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -111,7 +111,7 @@ extension PersonPage.PartState {
 /// opens nothing (the app has no film pages).
 private struct PersonKnownFor: View {
     let part: PersonPage.KnownFor
-    let retry: () -> Void
+    let retry: () async -> Void
 
     var body: some View {
         // The web's Known for posters: 128 × 192 in every width.
@@ -162,7 +162,7 @@ private struct KnownForTile: View {
 /// Faces 96 × 120, the name and their role under each; a face opens their page.
 private struct PersonCollaborators: View {
     let part: PersonPage.Collaborators
-    let retry: () -> Void
+    let retry: () async -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s16) {

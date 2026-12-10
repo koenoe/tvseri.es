@@ -20,6 +20,8 @@ public final class AppServices: Sendable {
     private let snapshots: any SnapshotStore
     private let traces: SessionTraces
     private let background: any BackgroundActivity
+    /// The clock the session and caches read (a test's hand-moved one).
+    let now: @Sendable () -> Date
     private let endedSink: AsyncStream<Void>.Continuation
 
     public init(
@@ -48,6 +50,7 @@ public final class AppServices: Sendable {
         self.snapshots = snapshots
         self.traces = traces
         self.background = background
+        self.now = now
         (ended, endedSink) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
         hook.set { [weak self] in await self?.endSession() }
     }

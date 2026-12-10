@@ -1,0 +1,262 @@
+{
+  "dotMap": null,
+  "end": {
+    "line": "Follow another theme next.",
+    "title": {
+      "phone": "That’s dystopia",
+      "wide": "That’s dystopia"
+    }
+  },
+  "glow": null,
+  "ground": "#151c1f",
+  "hero": {
+    "chips": [
+      {
+        "label": "Post-apocalyptic",
+        "target": {
+          "kind": "theme",
+          "slug": "post-apocalyptic"
+        }
+      },
+      {
+        "label": "Survival",
+        "target": {
+          "kind": "theme",
+          "slug": "survival"
+        }
+      },
+      {
+        "label": "Robots and AI",
+        "target": {
+          "kind": "theme",
+          "slug": "robots-and-ai"
+        }
+      },
+      {
+        "label": "Politics",
+        "target": {
+          "kind": "theme",
+          "slug": "politics"
+        }
+      },
+      {
+        "label": "Alternate realities",
+        "target": {
+          "kind": "theme",
+          "slug": "alternate-realities"
+        }
+      },
+      {
+        "label": "Conspiracy",
+        "target": {
+          "kind": "theme",
+          "slug": "conspiracy"
+        }
+      }
+    ],
+    "chipsHeading": "Often tagged with",
+    "crumb": "Themes",
+    "crumbHub": "",
+    "crumbTarget": null,
+    "facts": [],
+    "line": {
+      "phone": "",
+      "wide": ""
+    },
+    "logo": null,
+    "meta": [
+      {
+        "icon": "tag",
+        "text": {
+          "phone": "Theme",
+          "wide": "Theme"
+        }
+      },
+      {
+        "icon": "season",
+        "text": {
+          "phone": "146 series",
+          "wide": "146 series"
+        }
+      },
+      {
+        "icon": "variantFilmStrip",
+        "text": {
+          "phone": "",
+          "wide": "Mostly Sci-Fi & Fantasy, Drama"
+        }
+      }
+    ],
+    "nativeName": null,
+    "scripts": null,
+    "spotlight": null,
+    "spotlightFailed": true,
+    "titleLang": "",
+    "title": "Dystopia"
+  },
+  "kind": "theme",
+  "sections": [
+    {
+      "cards": [],
+      "failed": false,
+      "icon": null,
+      "id": "start",
+      "kind": "start",
+      "landscape": [],
+      "neverRepeat": null,
+      "nextCursor": null,
+      "picks": [
+        {
+          "kicker": "A night",
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": {
+                "phone": "2022",
+                "wide": "2022"
+              }
+            },
+            {
+              "icon": "season",
+              "text": {
+                "phone": "",
+                "wide": "10 episodes"
+              }
+            },
+            {
+              "icon": "clock",
+              "text": {
+                "phone": "4h 10m",
+                "wide": "4h 10m"
+              }
+            }
+          ],
+          "show": {
+            "id": 100056,
+            "poster": "https://stub.test/img/poster/Cyberpunk%3A%20Edgerunners.svg",
+            "title": "Cyberpunk: Edgerunners",
+            "year": "2022"
+          },
+          "why": "10 episodes, 4h 10m in all"
+        },
+        {
+          "kicker": "A weekend",
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": {
+                "phone": "2017",
+                "wide": "2017"
+              }
+            },
+            {
+              "icon": "season",
+              "text": {
+                "phone": "",
+                "wide": "10 episodes"
+              }
+            },
+            {
+              "icon": "clock",
+              "text": {
+                "phone": "8h 40m",
+                "wide": "8h 40m"
+              }
+            }
+          ],
+          "show": {
+            "id": 100046,
+            "poster": "https://stub.test/img/poster/Electric%20Dreams.svg",
+            "title": "Electric Dreams",
+            "year": "2017"
+          },
+          "why": "10 episodes, 8h 40m in all"
+        },
+        {
+          "kicker": "The long haul",
+          "meta": [
+            {
+              "icon": "calendar",
+              "text": {
+                "phone": "2011",
+                "wide": "2011"
+              }
+            },
+            {
+              "icon": "season",
+              "text": {
+                "phone": "",
+                "wide": "33 episodes"
+              }
+            },
+            {
+              "icon": "clock",
+              "text": {
+                "phone": "33h",
+                "wide": "33h"
+              }
+            }
+          ],
+          "show": {
+            "id": 100045,
+            "poster": "https://stub.test/img/poster/Black%20Mirror.svg",
+            "title": "Black Mirror",
+            "year": "2011"
+          },
+          "why": "33 episodes, 33h 0m in all"
+        }
+      ],
+      "ranked": [],
+      "shows": [],
+      "subtitle": "",
+      "switchLabel": "",
+      "tabs": [],
+      "title": {
+        "phone": "Where to start",
+        "wide": "Where to start"
+      }
+    },
+    {
+      "cards": [],
+      "failed": true,
+      "icon": "star",
+      "id": "best",
+      "kind": "row",
+      "landscape": [],
+      "neverRepeat": null,
+      "nextCursor": null,
+      "picks": [],
+      "ranked": [],
+      "shows": [],
+      "subtitle": "Highest rated, 300+ votes",
+      "switchLabel": "",
+      "tabs": [],
+      "title": {
+        "phone": "The best dystopias",
+        "wide": "The best dystopias"
+      }
+    },
+    {
+      "cards": [],
+      "failed": true,
+      "icon": null,
+      "id": "next",
+      "kind": "switch",
+      "landscape": [],
+      "neverRepeat": null,
+      "nextCursor": null,
+      "picks": [],
+      "ranked": [],
+      "shows": [],
+      "subtitle": "",
+      "switchLabel": "",
+      "tabs": [],
+      "title": {
+        "phone": "Next door to dystopia",
+        "wide": "Next door to dystopia"
+      }
+    }
+  ],
+  "slug": "dystopia",
+  "wash": null
+}

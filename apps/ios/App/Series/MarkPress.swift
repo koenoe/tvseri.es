@@ -36,7 +36,8 @@ extension AppModel {
 /// Runs a press and shows its toast, wherever it starts: the server's words
 /// once it saved, with its Undo and the follow-up the press offers ("Mark
 /// the N before too", "Use release dates"); every failure says so, a partial
-/// save as one (the web's `copy.ts` words) with the Undo of what saved.
+/// save as one (the web's `copy.ts` words) with Try again and the Undo of
+/// what saved; a write that met an ended session asks to sign in.
 @MainActor
 extension MarkTarget {
     /// True once the writes saved; false when they failed, or another press
@@ -74,10 +75,24 @@ extension MarkTarget {
             return true
         case .refused:
             return false
+        case .signedOut:
+            toast?.showSignIn()
+            return false
         case .failed:
             let message = result.failureMessage ?? MarkingCopy.errorMessage
-            // Part of it saved: its Undo takes that part back.
-            toast?.show(message, isError: true, undoLabel: undo == nil ? nil : "Undo", undo: undo)
+            // The web's Try again: the same press once more. Part of it
+            // saved: its Undo takes that part back.
+            let retry: @MainActor () async -> Void = { @MainActor in
+                await self.press(plan, toast: toast, afterUndo: afterUndo)
+            }
+            toast?.show(
+                message,
+                isError: true,
+                undoLabel: MarkingCopy.tryAgainLabel,
+                undo: retry,
+                extraLabel: undo == nil ? nil : "Undo",
+                extra: undo
+            )
             return false
         }
     }
@@ -99,3 +114,8 @@ extension MarkTarget {
         }
     }
 }
+
+/// A wall's mark control was pressed: the episode, and the touch that
+/// pressed it (`TouchSpot.info`; nil where the web passes none, the season
+/// line), for the press gate.
+typealias MarkEpisode = (EpisodeTile, PressGate.Info?) -> Void

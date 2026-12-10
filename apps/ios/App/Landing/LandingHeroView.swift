@@ -10,12 +10,14 @@ import SwiftUI
 /// script switch closes it.
 struct LandingHeroView: View {
     let landing: Landing
+    var retry: () async -> Void = {}
 
     @Environment(\.pose) private var pose
     @Binding var script: Landing.Scripts.Key?
 
-    init(landing: Landing, script: Binding<Landing.Scripts.Key?> = .constant(nil)) {
+    init(landing: Landing, script: Binding<Landing.Scripts.Key?> = .constant(nil), retry: @escaping () async -> Void = {}) {
         self.landing = landing
+        self.retry = retry
         _script = script
     }
 
@@ -30,6 +32,11 @@ struct LandingHeroView: View {
                 .padding(.bottom, landing.kind == .country && wide ? 24 : 0)
             if let spotlight = hero.spotlight {
                 LandingSpotlight(spotlight: spotlight)
+                    .padding(.top, wide ? 48 : 40)
+            } else if hero.spotlightFailed {
+                // The web's failed tile (`SpotlightSkeleton look="failed"`):
+                // the tile's size, saying what didn't load.
+                SectionFailedSlot(title: landing.kind == .theme ? "Start here" : "The recommendation", height: wide ? 440 : 300, inset: false, retry: retry)
                     .padding(.top, wide ? 48 : 40)
             }
         }

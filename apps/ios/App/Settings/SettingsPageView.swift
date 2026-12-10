@@ -13,7 +13,7 @@ struct SettingsPageView: View {
     var body: some View {
         switch page {
         case .section(.profile):
-            ProfileSettingsView(identity: identity, identityFailed: identityFailed, services: data.services?.selected)
+            ProfileSettingsView(identity: identity, identityFailed: identityFailed, services: data.services?.selected, data: data)
         case .section(.services):
             StreamingServicesView(data: data)
         case .section(.yourData):

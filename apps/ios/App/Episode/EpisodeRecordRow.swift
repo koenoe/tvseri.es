@@ -24,6 +24,8 @@ struct EpisodeRecordRow: View {
     @Environment(AppModel.self) private var model
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @Environment(\.pose) private var pose
+    /// The app's day (`DayClock`), so the words move on at UTC midnight.
+    @Environment(\.today) private var today
     @State private var markTapTick = 0
 
     var body: some View {
@@ -37,7 +39,7 @@ struct EpisodeRecordRow: View {
             if watched, (episode.mark == .undated || record.at == nil) {
                 return "Watched · don’t remember when"
             }
-            let base = record.text(now: .now)
+            let base = record.text(now: today)
             if pose == .wide, let at = record.at {
                 return "\(base) · \(Self.timeString(fromMs: at))"
             }

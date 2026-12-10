@@ -12,7 +12,7 @@ struct SeriesBody: View {
     let series: Series
     let episodes: Namespace.ID
     let onOpenSheet: (SeriesSheet) -> Void
-    var onMarkEpisode: ((EpisodeTile) -> Void)? = nil
+    var onMarkEpisode: MarkEpisode? = nil
     var onPaintSeasonRun: (([EpisodeTile], Bool) -> Void)? = nil
     var onPromptStarting: (() -> Void)? = nil
     var onPromptFinished: (() -> Void)? = nil
@@ -58,7 +58,7 @@ struct SeriesBody: View {
                     promptHint: promptHint,
                     onReadMore: { onOpenSheet(.storyline) },
                     onRetryMe: {
-                        if let page { Task { await page.retryMe() } }
+                        await page?.retryMe()
                     },
                     onOpenCircle: { onOpenSheet(.circle) },
                     onOpenHistory: { onOpenSheet(.history(season: nil)) },
@@ -81,6 +81,12 @@ struct SeriesBody: View {
                         CreatorsAndCast(series: series) { onOpenSheet(.credits) }
                             .ghostPulse(loading)
                             .recordsSnapshotFrame("cast")
+                        if series.castFailed, !loading {
+                            // The web's per-section failure, in the faces' place.
+                            SectionFailedSlot(title: "The cast", height: 120, inset: false) {
+                                await page?.load()
+                            }
+                        }
                         if loading || page == nil {
                             SeasonGhost()
                         } else if let page {
@@ -105,6 +111,11 @@ struct SeriesBody: View {
                             .ghostPulse(loading)
                             .recordsSnapshotFrame("recommendations")
                             .padding(.top, pose.sectionGap)
+                    } else if series.recommendationsFailed, !loading {
+                        SectionFailedSlot(title: "Recommendations", height: 200) {
+                            await page?.load()
+                        }
+                        .padding(.top, pose.sectionGap)
                     }
                     LowerBand(series: series)
                         .ghostPulse(loading)

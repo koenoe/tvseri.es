@@ -7,6 +7,8 @@ extension AppModel {
         case taken
         /// 400: the server's rules refused a field.
         case invalid
+        /// The session ended under it: ask to sign in.
+        case signedOut
         case failed
     }
 
@@ -26,7 +28,7 @@ extension AppModel {
             return .invalid
         } catch {
             await handle(error)
-            return .failed
+            return error == .signedOut ? .signedOut : .failed
         }
         guard phase == .signedIn, let saved = try? JSONDecoder().decode(Me.self, from: response.body) else {
             return .failed

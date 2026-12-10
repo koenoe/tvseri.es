@@ -10,7 +10,7 @@ struct SeasonSection: View {
     let episodes: Namespace.ID
     @Binding var seasonPopoverOpen: Bool
     let onEpisode: (Episode.Ref) -> Void
-    var onMarkEpisode: ((EpisodeTile) -> Void)? = nil
+    var onMarkEpisode: MarkEpisode? = nil
     var onPaintSeasonRun: (([EpisodeTile], Bool) -> Void)? = nil
     var onOpenSeasonPanel: (() -> Void)? = nil
 
@@ -61,7 +61,7 @@ struct SeasonSection: View {
                     ZStack {
                         WallSkeleton(look: .failed)
                         RetryLine(message: .seasonUnavailable, look: .row) {
-                            Task { await page.select(season: selected) }
+                            await page.select(season: selected)
                         }
                         .padding(.horizontal, Spacing.s16)
                     }

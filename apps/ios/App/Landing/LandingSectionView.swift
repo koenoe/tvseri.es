@@ -16,7 +16,7 @@ struct LandingSectionView: View {
     let rowShows: [Landing.Show]
     /// A language's pressed script.
     let script: Landing.Scripts.Key?
-    let retry: () -> Void
+    let retry: () async -> Void
     let select: (String) -> Void
 
     @Environment(\.pose) private var pose

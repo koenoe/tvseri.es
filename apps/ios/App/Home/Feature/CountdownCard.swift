@@ -18,6 +18,8 @@ struct CountdownCard: View {
     @Environment(\.pose) private var pose
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The app's day (`DayClock`), so the words move on at UTC midnight.
+    @Environment(\.today) private var today
     @State private var shown = 0
 
     static let source = "feature-countdown"
@@ -29,7 +31,7 @@ struct CountdownCard: View {
             let premiere = drawn[index]
             ZStack(alignment: .bottomLeading) {
                 backdrops(drawn, index: index)
-                CountdownBody(premiere: premiere, now: .now, source: Self.source)
+                CountdownBody(premiere: premiere, now: today, source: Self.source)
                     .id(premiere.id)
                     .transition(.opacity)
                     .padding(.horizontal, inset)

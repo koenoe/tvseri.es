@@ -9,6 +9,15 @@ import Testing
 struct SettingsTests {
     // MARK: Rows
 
+    /// Get started's "Your history" step opens Connected apps through the
+    /// same link Settings lists, there before the config is read.
+    @Test func connectedAppsIsALinkFromTheFirstFrame() throws {
+        let url = try #require(AppConfig.bundled.webLink(.connectedApps)?.url(host: "www.tvseri.es"))
+        #expect(url.absoluteString.hasSuffix("/settings/connected-apps"))
+        let none = AppConfig(settings: AppConfig.Settings(webLinks: []))
+        #expect(none.webLink(.connectedApps) == nil)
+    }
+
     @Test func signedInShowsTheAccountsSectionsTheWebRowsAndSignOut() {
         let rows = SettingsRows(signedIn: true, config: .bundled)
 

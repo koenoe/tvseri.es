@@ -31,7 +31,12 @@ struct YourDataView: View {
         }
         .alert(Text(.deleteAccountTitle), isPresented: $isConfirming) {
             TextField(text: $typed) {
-                Text(.typeToConfirm(username))
+                // Without the member, never "Type  to confirm".
+                if username.isEmpty {
+                    Text(.typeUsernameToConfirm)
+                } else {
+                    Text(.typeToConfirm(username))
+                }
             }
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
@@ -46,7 +51,7 @@ struct YourDataView: View {
             }
         } message: {
             if let episodes, episodes > 0 {
-                Text(.deleteAccountMessageCounted(SettingsHero.episodes(episodes)))
+                Text(.deleteAccountMessageCounted(ProfileIdentity.episodes(episodes)))
             } else {
                 Text(.deleteAccountMessage)
             }
@@ -61,7 +66,7 @@ struct YourDataView: View {
                 .recordsSnapshotFrame("settings-stats")
         } else if data.countsFailed {
             RetryLine(message: "\(String(localized: .yourData)) didn’t load.") {
-                Task { await data.loadCounts(model) }
+                await data.loadCounts(model)
             }
         } else {
             YourDataStats(counts: .placeholder)

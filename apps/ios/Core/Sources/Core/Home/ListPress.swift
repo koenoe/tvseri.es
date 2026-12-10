@@ -73,7 +73,8 @@ extension AppModel {
         _ list: SeriesMarkCommand.ListKind,
         seriesID: Int,
         fallback: Bool? = nil,
-        onError: @escaping @MainActor () -> Void
+        onError: @escaping @MainActor () -> Void,
+        onSignedOut: @escaping @MainActor () -> Void = {}
     ) -> ListPressOutcome {
         guard phase == .signedIn else { return .signIn }
         let state = listState(list, seriesID: seriesID, fallback: fallback)
@@ -97,7 +98,11 @@ extension AppModel {
             // Drawn before this returns: the control shows its new value at once.
             let press = seriesStore.start(seriesID, markPlan)
             Task {
-                if case .failed = await press.value.outcome { onError() }
+                switch await press.value.outcome {
+                case .failed: onError()
+                case .signedOut: onSignedOut()
+                case .saved, .savedUnread, .refused: break
+                }
             }
             return .started
         }
@@ -110,5 +115,26 @@ extension AppModel {
 
     public func isAllWatched(_ seriesID: Int) -> Bool {
         seriesStore.existing(seriesID)?.me?.allWatched == true || homeViewer.watchedIds.contains(seriesID)
+    }
+
+    /// What the device knows of a series for a landing's mark control
+    /// (`MarkControlState.drawn`): nil signed out or before the library is
+    /// known. `pressed` once the series' own read or a write of this launch
+    /// is in the store: that wins over the landing's read.
+    public func markLocal(_ seriesID: Int) -> MarkControlState.Local? {
+        guard phase == .signedIn else { return nil }
+        let entry = seriesStore.existing(seriesID)
+        let pressed = entry.map { $0.me != nil || !$0.pendingCommands.isEmpty || $0.placedAt > 0 } ?? false
+        guard pressed || homeViewer.hasLibraryHint else { return nil }
+        let membership: MarkControlState.Local.Membership = if isAllWatched(seriesID) {
+            .watched
+        } else if isStarted(seriesID) {
+            .started
+        } else if listState(.watchlist, seriesID: seriesID).isOn == true {
+            .watchlist
+        } else {
+            .new
+        }
+        return .init(membership, pressed: pressed)
     }
 }

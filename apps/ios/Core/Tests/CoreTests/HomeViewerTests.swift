@@ -58,6 +58,33 @@ struct HomeViewerTests {
         """.utf8)
     }
 
+    /// `/home/me` with Continue watching's and This week's reads failed
+    /// (`home-me/continue-failed`): each row says so in its place, and the
+    /// device's hint keeps the rows' last shape rather than "none".
+    @Test func failedRowsKeepTheirHintAndSaySo() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let member = sampleHomeMeJSON(hiddenIds: [136315], watchlistIds: [], watchedIds: [])
+        let failed = try Contract.data("app/home-me/continue-failed.json")
+        let answer: (Data) async -> Void = { body in
+            await h.server.answerAPI { request in
+                request.url?.path() == "/api/app/home/me" ? (200, [:], body) : (404, [:], Data())
+            }
+        }
+        await answer(member)
+        let model = h.model()
+        await model.homeViewer.load(model: model, region: "GB")
+        #expect(model.homeViewer.slotHint.topSlot == .continueWatching)
+
+        await answer(failed)
+        await model.homeViewer.load(model: model, region: "GB", force: true)
+
+        let me = try #require(model.homeViewer.answer)
+        #expect(me.continueWatchingFailed && me.thisWeekFailed)
+        #expect(model.homeViewer.slotHint.topSlot == .continueWatching)
+        #expect(model.homeViewer.slotHint.continueCount == 1)
+    }
+
     @Test func loadPersistsSlotHintAndIsTrackedHintWorksBeforeLoad() async throws {
         let h = Harness()
         try await h.signIn()

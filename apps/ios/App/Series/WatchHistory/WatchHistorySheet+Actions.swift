@@ -9,28 +9,30 @@ extension WatchHistorySheet {
     }
 
     /// Runs a press on some chips, keeping them busy until it lands.
-    private func pressChips(_ refs: [Episode.Ref], plan: MarkPlan) {
+    @discardableResult
+    private func pressChips(_ refs: [Episode.Ref], plan: MarkPlan) -> Task<Void, Never> {
         let codes = Set(refs.map(\.code))
         busyCodes.formUnion(codes)
         hapticTick += 1
-        Task {
+        return Task {
             defer { busyCodes.subtract(codes) }
             await page.press(plan, toast: toast)
         }
     }
 
     /// Runs a press on a whole season or the series, the scope buttons busy until it lands.
-    private func pressScope(_ outcome: MarkPlanOutcome) {
+    private func pressScope(_ outcome: MarkPlanOutcome) -> Task<Void, Never>? {
         switch outcome {
         case let .run(plan):
-            guard !page.busyScope else { return }
+            guard !page.busyScope else { return nil }
             hapticTick += 1
-            Task.immediate { await page.press(plan, toast: toast) }
+            return Task.immediate { _ = await page.press(plan, toast: toast) }
         case let .blocked(message):
             toast.show(message)
         case .nothing:
             break
         }
+        return nil
     }
 
     func handlePaintCommit(_ commit: ChipPaintCommit, season: Int) {
@@ -115,7 +117,10 @@ extension WatchHistorySheet {
                   !currentHistory.openEpisodes(before: ref).isEmpty {
             beforeAskTarget = ref
         }
-        pressChips([ref], plan: toggle)
+        // Through the press gate: a double-tap toggles the chip once.
+        PressGate.shared.press(.episode(series: page.id, ref), TouchSpot.info) {
+            pressChips([ref], plan: toggle)
+        }
     }
 
     func applyEpisodeDate(_ episode: SeriesHistory.EpisodeItem, season: Int, pick: DatePick) {
@@ -129,12 +134,14 @@ extension WatchHistorySheet {
 
     func runMarkScope(season: Int?, when: ScopeMarkWhen) {
         guard let history else { return }
-        pressScope(history.scopePlan(season: season, when: when, intent: .mark))
+        PressGate.shared.press(.scope(series: page.id, season: season), TouchSpot.info) {
+            pressScope(history.scopePlan(season: season, when: when, intent: .mark))
+        }
     }
 
     func runUnmarkScope(season: Int?) {
         guard let history else { return }
-        pressScope(history.scopePlan(season: season, intent: .unmark))
+        _ = pressScope(history.scopePlan(season: season, intent: .unmark))
     }
 
     func loadHistory(force: Bool = false) async {

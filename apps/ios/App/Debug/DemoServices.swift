@@ -17,7 +17,14 @@ enum DemoServices {
               arguments.indices.contains(index + 1),
               let mode = Mode(rawValue: arguments[index + 1])
         else { return nil }
-        return services(mode)
+        var answers: [String: String] = [:]
+        if arguments.contains("-TVSDemoEmptySpotlight") {
+            answers["/api/app/home"] = DemoHomeData.homeWithoutSpotlight
+        }
+        if arguments.contains("-TVSDemoRowsFailed") {
+            answers["/api/app/home/me"] = DemoOutage.homeMeRowsFailed
+        }
+        return services(mode, answers: answers, failures: DemoOutage.failures(arguments))
     }
 
     /// - Parameter latency: how long every answer takes (AppTests: an
@@ -28,6 +35,8 @@ enum DemoServices {
     ///   (a page's skeleton, then the moment its answer lands).
     /// - Parameter answers: bodies that replace the demo's for these paths
     ///   (a contract fixture as the answer).
+    /// - Parameter failures: statuses for these requests, keyed
+    ///   `"METHOD /path"` (`"PUT /api/app/me": 409`).
     /// - Parameter outages: the profile's failure states (`DemoOutages`).
     @MainActor
     static func model(
@@ -36,9 +45,10 @@ enum DemoServices {
         hanging: Set<String> = [],
         gates: [DemoGate] = [],
         answers: [String: String] = [:],
+        failures: [String: Int] = [:],
         outages: DemoOutages = DemoOutages()
     ) -> AppModel {
-        AppModel(services: services(mode, latency: latency, hanging: hanging, gates: gates, answers: answers, outages: outages))
+        AppModel(services: services(mode, latency: latency, hanging: hanging, gates: gates, answers: answers, failures: failures, outages: outages))
     }
 
     /// - Parameter log: records every request the app sends (AppTests).
@@ -49,6 +59,7 @@ enum DemoServices {
         hanging: Set<String> = [],
         gates: [DemoGate] = [],
         answers: [String: String] = [:],
+        failures: [String: Int] = [:],
         outages: DemoOutages = DemoOutages()
     ) -> AppServices {
         let tokens = InMemoryTokenStore(
@@ -73,6 +84,7 @@ enum DemoServices {
                 hanging: hanging,
                 gates: gates,
                 answers: answers,
+                failures: failures,
                 outages: outages
             )
         )
@@ -116,6 +128,7 @@ private struct DemoTransport: HTTPTransport {
     var hanging: Set<String> = []
     var gates: [DemoGate] = []
     var answers: [String: String] = [:]
+    var failures: [String: Int] = [:]
     var outages = DemoOutages()
 
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
@@ -133,13 +146,21 @@ private struct DemoTransport: HTTPTransport {
         if update {
             return (Data(#"{"error":"UpgradeRequired"}"#.utf8), Self.response(url, 426))
         }
+        let method = request.httpMethod ?? "GET"
+        if let status = failures["\(method) \(url.path())"] {
+            return (Data(#"{"error":"Demo"}"#.utf8), Self.response(url, status))
+        }
         if let answer = answers[url.path()] {
             return (Data(answer.utf8), Self.response(url, 200))
         }
         if let outage = outages.answer(request) {
             return (Data(outage.body.utf8), Self.response(url, outage.status))
         }
-        switch (request.httpMethod ?? "GET", url.path()) {
+        if let status = try await DemoOutage.status(method: method, url: url, body: request.httpBody) {
+            let error = status == 404 ? "NotFound" : status == 409 ? "Conflict" : "Demo"
+            return (Data(#"{"error":"\#(error)"}"#.utf8), Self.response(url, status))
+        }
+        switch (method, url.path()) {
         case ("GET", "/api/app/content/scenes"):
             return (AppScenes.bundledJSONData, Self.response(url, 200))
         case ("GET", "/api/app/me"):
@@ -153,6 +174,8 @@ private struct DemoTransport: HTTPTransport {
             return (DemoSettingsData.services(), Self.response(url, 200))
         case ("PUT", "/api/app/me/region"):
             return (DemoSettingsData.region(request.httpBody), Self.response(url, 200))
+        case ("GET", "/api/app/me/series-states"):
+            return (DemoSeriesStates.answer(url), Self.response(url, 200))
         case ("GET", "/api/app/me/counts"):
             return (Data(DemoSettingsData.counts.utf8), Self.response(url, 200))
         case ("DELETE", "/api/app/me"), ("POST", "/revoke"):
@@ -170,6 +193,7 @@ private struct DemoTransport: HTTPTransport {
             case 1: DemoDiscoverData.index(parts[0])
             // A length's grid read on: one more page, then the end.
             case 3 where parts[2] == "more": DemoDiscoverData.more
+            case 2 where parts[1] == DemoOutage.spotlightFailedSlug: DemoOutage.landingSpotlightFailed(parts[0])
             default: DemoDiscoverData.landing(parts.first ?? "")
             }
             if let answer {
@@ -200,7 +224,10 @@ private struct DemoTransport: HTTPTransport {
             // No stored marks: the write fails, but late enough that the
             // drawn mark shows first (the perf suite's mark latency), as
             // over a real network, before it's taken back.
-            try await Task.sleep(for: .seconds(1.5))
+            // The press gate's UI test (`DemoOutage.withProgress`) holds
+            // the write out longer, so its check runs before the take-back.
+            let out: Duration = path.contains("/\(DemoOutage.withProgress)/") ? .seconds(10) : .seconds(1.5)
+            try await Task.sleep(for: out)
             return (Data(#"{"error":"Demo"}"#.utf8), Self.response(url, 503))
         default:
             return (Data(), Self.response(url, 404))
@@ -221,6 +248,8 @@ private struct DemoTransport: HTTPTransport {
         }
         let id = Int(parts[3]) ?? 0
         switch parts.dropFirst(4).first {
+        case nil where signedIn && id == DemoOutage.withProgress: return DemoSeriesData.mePartway
+        case nil where !signedIn && id == DemoOutage.sections: return DemoOutage.sectionsSeries
         case nil: return DemoRecordedSeries.answer(for: id) ?? DemoSeriesData.series(for: id)
         case "credits": return DemoSeriesData.credits
         case "seasons" where parts.contains("episodes"):

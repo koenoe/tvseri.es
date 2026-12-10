@@ -215,12 +215,15 @@ public struct Landing: Decodable, Sendable, Equatable {
         public var nativeName: NativeName?
         public var scripts: Scripts?
         public var spotlight: Spotlight?
+        /// The Spotlight's read failed (a theme's or network's): the failed
+        /// card in the tile's place. False in answers from before the field.
+        public var spotlightFailed: Bool
         public var title: String
         /// The title's language where it isn't English ("ja"); '' else.
         public var titleLang: String
 
         private enum CodingKeys: String, CodingKey {
-            case chipsHeading, chips, crumb, crumbHub, crumbTarget, facts, line, logo, meta, nativeName, scripts, spotlight, title, titleLang
+            case chipsHeading, chips, crumb, crumbHub, crumbTarget, facts, line, logo, meta, nativeName, scripts, spotlight, spotlightFailed, title, titleLang
         }
 
         public init(from decoder: any Decoder) throws {
@@ -237,6 +240,7 @@ public struct Landing: Decodable, Sendable, Equatable {
             nativeName = try? c.decodeIfPresent(NativeName.self, forKey: .nativeName)
             scripts = (try? c.decodeIfPresent(Scripts.self, forKey: .scripts)).flatMap { $0 }.flatMap { $0.tabs.count > 1 ? $0 : nil }
             spotlight = try? c.decodeIfPresent(Spotlight.self, forKey: .spotlight)
+            spotlightFailed = (try? c.decodeIfPresent(Bool.self, forKey: .spotlightFailed)) ?? false
             title = try c.decode(String.self, forKey: .title)
             titleLang = try c.decodeIfPresent(String.self, forKey: .titleLang) ?? ""
         }

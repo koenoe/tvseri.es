@@ -11,6 +11,8 @@ struct PremiereTicket: View {
     let tile: Home.Tile
 
     @Environment(\.pose) private var pose
+    /// The app's day (`DayClock`), so the words move on at UTC midnight.
+    @Environment(\.today) private var today
 
     var body: some View {
         let route = SeriesRoute(id: tile.id, source: Self.source, color: tile.color, hasAired: tile.inferredHasAired())
@@ -24,7 +26,7 @@ struct PremiereTicket: View {
             .frame(minHeight: 84)
             // The stub runs the ticket's whole height, beside the body.
             .background(alignment: .leading) {
-                TicketStub(countdown: tile.countdown(now: .now))
+                TicketStub(countdown: tile.countdown(now: today))
                     .frame(width: Self.stub)
             }
             .background(.white.opacity(0.05))
@@ -81,12 +83,12 @@ struct PremiereTicket: View {
 
     /// `ticketLabel`: the series, spoken countdown, then what and when.
     private var accessibilityLabel: String {
-        let countdownWord: String? = switch tile.countdown(now: .now)?.unit {
+        let countdownWord: String? = switch tile.countdown(now: today)?.unit {
         case nil: nil
         case .today: "Tonight"
-        case .day: tile.countdown(now: .now).map { $0.count == 1 ? "1 day" : "\($0.count) days" }
-        case .week: tile.countdown(now: .now).map { $0.count == 1 ? "1 week" : "\($0.count) weeks" }
-        case .month: tile.countdown(now: .now).map { $0.count == 1 ? "1 month" : "\($0.count) months" }
+        case .day: tile.countdown(now: today).map { $0.count == 1 ? "1 day" : "\($0.count) days" }
+        case .week: tile.countdown(now: today).map { $0.count == 1 ? "1 week" : "\($0.count) weeks" }
+        case .month: tile.countdown(now: today).map { $0.count == 1 ? "1 month" : "\($0.count) months" }
         }
         return ([tile.title, countdownWord, tile.label] + tile.facts)
             .compactMap { $0 }

@@ -33,14 +33,16 @@ extension AppModel {
 
     /// A page drawn from one answer: the device's copy while nothing is
     /// drawn, then the server's, each handed to `show` only when it differs
-    /// from what's drawn. True when the page has nothing to draw and the
-    /// read failed; a read called off (the page left: a tab switch, a push)
-    /// is no failure, the page asks again when it's back.
+    /// from what's drawn. Its failure when the page has nothing to draw and
+    /// the read failed, or `.notFound` whatever is drawn (gone on the
+    /// server: the kept copy is dropped with it); a read called off (the
+    /// page left: a tab switch, a push) is no failure, the page asks again
+    /// when it's back.
     public func loadPage<Value: Equatable>(
         _ screen: Screen<Value>,
         showing drawn: Value?,
         show: (Value) -> Void
-    ) async -> Bool {
+    ) async -> PageFailure? {
         var drawn = drawn
         if drawn == nil, let kept = await restore(screen) {
             drawn = kept
@@ -51,9 +53,10 @@ extension AppModel {
             if fresh != drawn {
                 show(fresh)
             }
-            return false
+            return nil
         } catch {
-            return drawn == nil && !error.isCancellation
+            if error == .api(.notFound) { return .notFound }
+            return drawn == nil && !error.isCancellation ? .unavailable : nil
         }
     }
 

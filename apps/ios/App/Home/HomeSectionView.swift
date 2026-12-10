@@ -9,7 +9,7 @@ import SwiftUI
 /// boards and the web draw them.
 struct HomeSectionView: View {
     let section: Home.Section
-    let retry: () -> Void
+    let retry: () async -> Void
 
     var body: some View {
         if section.kind.headsItself {

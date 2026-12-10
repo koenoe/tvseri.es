@@ -20,7 +20,7 @@ struct MemberLibrary: View {
             if presenter.session.memberGone {
                 // No such member (an unknown handle, or an account deleted
                 // since): the web's 404 page, with Back to where it opened.
-                SeriesFailure(failure: .notFound, retry: {}, onGoBack: onBack)
+                PageFailureView(failure: .notFound, retry: {}, onGoBack: onBack)
                     .recordsSnapshotFrame("member-library-not-found")
             } else {
                 LibrarySplitView(

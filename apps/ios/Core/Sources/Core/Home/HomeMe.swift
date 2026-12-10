@@ -253,6 +253,9 @@ public struct HomeMe: Decodable, Sendable, Equatable {
 
     public var becauseYouWatched: BecauseYouWatched?
     public var continueWatching: ContinueWatching?
+    /// Continue watching's read failed: the row's failed card in its
+    /// place, never "nothing in progress". False before the field.
+    public var continueWatchingFailed: Bool
     public var day: String
     public var getStarted: GetStarted?
     public var hiddenIds: [Int]
@@ -266,13 +269,18 @@ public struct HomeMe: Decodable, Sendable, Equatable {
     public var spotlightLines: [String: String]
     public var startedIds: [Int]?
     public var thisWeek: [ThisWeekItem]
+    /// This week's read failed: its failed card, never an empty week.
+    public var thisWeekFailed: Bool
+    /// The Up to date part of `watchedIds` (the rest is Finished): the web's
+    /// five states for a series' mark pair. [] before the field.
+    public var upToDateIds: [Int]
     public var watchedIds: [Int]
     public var watchlistIds: [Int]
 
     private enum CodingKeys: String, CodingKey {
-        case becauseYouWatched, continueWatching, day, getStarted, hiddenIds
+        case becauseYouWatched, continueWatching, continueWatchingFailed, day, getStarted, hiddenIds
         case ifYouLiked, inProgressIds, moreGenre, sections, spotlightLines, startedIds, thisWeek
-        case watchedIds, watchlistIds
+        case thisWeekFailed, upToDateIds, watchedIds, watchlistIds
     }
 
     public init(from decoder: any Decoder) throws {
@@ -294,6 +302,9 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         sections = c.section(Home.Sections.self, forKey: .sections)?.drawable
         spotlightLines = c.section([String: String].self, forKey: .spotlightLines) ?? [:]
         thisWeek = c.lossySection([ThisWeekItem].self, forKey: .thisWeek) ?? []
+        continueWatchingFailed = c.section(Bool.self, forKey: .continueWatchingFailed) ?? false
+        thisWeekFailed = c.section(Bool.self, forKey: .thisWeekFailed) ?? false
+        upToDateIds = c.section([Int].self, forKey: .upToDateIds) ?? []
     }
 
     public var watchedSet: Set<Int> { Set(watchedIds) }

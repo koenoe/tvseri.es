@@ -92,8 +92,8 @@ struct UpToPanelBody: View {
             if let activeHistory {
                 formBody(activeHistory, ground: ground)
             } else if failed {
-                RetryLine(message: .episodeUnavailable, look: .row) {
-                    Task { await loadHistory() }
+                RetryLine(message: .sectionUnavailable("Watch history"), look: .row) {
+                    await loadHistory()
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, Spacing.s48)

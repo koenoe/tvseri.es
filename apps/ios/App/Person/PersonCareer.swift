@@ -12,7 +12,7 @@ import SwiftUI
 struct PersonCareer: View {
     let career: PersonPage.Career
     let me: PersonMe?
-    let retry: () -> Void
+    let retry: () async -> Void
     let onAll: () -> Void
     let onGuest: () -> Void
 

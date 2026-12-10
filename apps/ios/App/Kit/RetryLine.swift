@@ -18,6 +18,10 @@ import SwiftUI
 /// - `.line` (a block of one or two lines: the menu's identity; the web's
 ///   `FailedBlock` `line`): the warning, the title cut short, Try again as
 ///   a word, on a 10-corner card that fills the placeholder it lies over.
+///
+/// Try again given an async retry is busy while it runs, in every look (the
+/// web's `TryAgain`): a spinner in the icon slot, "Loading…", dimmed and deaf
+/// to taps, the button as wide as its wider label, so the card doesn't move.
 struct RetryLine: View {
     enum Look { case block, row, line }
 
@@ -27,7 +31,42 @@ struct RetryLine: View {
     var detail: LocalizedStringResource? = "The rest of the page is fine."
     var minHeight: CGFloat = 0
     var look: Look = .block
-    let retry: () -> Void
+    private let retry: Retry
+    @State private var busy = false
+
+    private enum Retry {
+        case now(() -> Void)
+        case running(() async -> Void)
+    }
+
+    init(
+        message: LocalizedStringResource,
+        detail: LocalizedStringResource? = "The rest of the page is fine.",
+        minHeight: CGFloat = 0,
+        look: Look = .block,
+        retry: @escaping () -> Void
+    ) {
+        self.message = message
+        self.detail = detail
+        self.minHeight = minHeight
+        self.look = look
+        self.retry = .now(retry)
+    }
+
+    /// Busy until `retry` returns.
+    init(
+        message: LocalizedStringResource,
+        detail: LocalizedStringResource? = "The rest of the page is fine.",
+        minHeight: CGFloat = 0,
+        look: Look = .block,
+        retry: @escaping () async -> Void
+    ) {
+        self.message = message
+        self.detail = detail
+        self.minHeight = minHeight
+        self.look = look
+        self.retry = .running(retry)
+    }
 
     var body: some View {
         Group {
@@ -122,10 +161,12 @@ struct RetryLine: View {
                 .foregroundStyle(.white.opacity(0.8))
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Button(action: retry) {
-                HStack(spacing: Spacing.s4) {
-                    GlyphIcon(glyph: .refresh18, size: 12)
-                    Text(.tryAgain)
+            Button(action: press) {
+                busyLabel(iconSize: 12, gap: Spacing.s4) {
+                    HStack(spacing: Spacing.s4) {
+                        GlyphIcon(glyph: .refresh18, size: 12)
+                        Text(.tryAgain)
+                    }
                 }
                 .kitFont(.caption, weight: .medium)
                 .foregroundStyle(.white)
@@ -135,6 +176,7 @@ struct RetryLine: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .modifier(BusyPress(busy: busy))
         }
         .padding(.horizontal, Spacing.s12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -142,10 +184,47 @@ struct RetryLine: View {
     }
 
     private func tryAgain(_ size: CapsuleSize) -> some View {
-        Button(action: retry) {
-            CapsuleLabel(title: .tryAgain, glyph: .refresh18, size: size)
+        Button(action: press) {
+            busyLabel(iconSize: size.iconSize, gap: size.iconGap) {
+                CapsuleLabel(title: .tryAgain, glyph: .refresh18, size: size)
+            }
         }
         .buttonStyle(.borderedCapsule(size))
+        .modifier(BusyPress(busy: busy))
+    }
+
+    /// Both labels laid out, one shown, so the width holds while busy: Try
+    /// again, or a spinner in the icon slot and "Loading…".
+    private func busyLabel(iconSize: CGFloat, gap: CGFloat, @ViewBuilder idle: () -> some View) -> some View {
+        ZStack {
+            idle()
+                .opacity(busy ? 0 : 1)
+                .accessibilityHidden(busy)
+            HStack(spacing: gap) {
+                ProgressView()
+                    .controlSize(.mini)
+                    .tint(.white)
+                    .frame(width: iconSize, height: iconSize)
+                Text(.loading)
+            }
+            .lineLimit(1)
+            .opacity(busy ? 1 : 0)
+            .accessibilityHidden(!busy)
+        }
+    }
+
+    private func press() {
+        switch retry {
+        case let .now(retry):
+            retry()
+        case let .running(retry):
+            guard !busy else { return }
+            busy = true
+            Task {
+                await retry()
+                busy = false
+            }
+        }
     }
 
     /// The room from which a row's card lies in a line (`@min-[560px]`).
@@ -154,7 +233,20 @@ struct RetryLine: View {
     static let card = Color(red: 0x23 / 255, green: 0x2a / 255, blue: 0x2b / 255)
 }
 
-/// The card both looks draw on: #232a2b, 16 corners, the white/8 rim; a row's
+/// A retry in flight, the same in every look (the web's `PENDING`): dimmed
+/// and deaf to taps.
+private struct BusyPress: ViewModifier {
+    let busy: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(busy ? 0.5 : 1)
+            .allowsHitTesting(!busy)
+            .accessibilityAddTraits(busy ? .updatesFrequently : [])
+    }
+}
+
+/// The card every look draws on: #232a2b, 16 corners (a line 10), the white/8 rim; a row's
 /// card lies over its ghost with the web's `0 16px 32px -12px` black/50 drop.
 private struct FailedCardSurface: ViewModifier {
     var raised = false

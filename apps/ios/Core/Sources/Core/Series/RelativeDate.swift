@@ -103,6 +103,11 @@ public enum RelativeDate {
         return "\(months[month - 1]) \(year)"
     }
 
+    /// True when both moments fall on one UTC day.
+    public static func sameUTCDay(_ one: Date, _ other: Date) -> Bool {
+        day(one) == day(other)
+    }
+
     // MARK: Private
 
     private static func parseISO(_ text: String) -> Date? {

@@ -109,3 +109,20 @@ public struct ProfileIdentity: Decodable, Sendable, Equatable {
         watchesOnExtra = try c.decode(Int.self, forKey: .watchesOnExtra)
     }
 }
+
+extension ProfileIdentity {
+    /// Whether the counts were read: false draws "Counts unavailable right
+    /// now" in their place (the web's `IdentityMeta`), never zeros.
+    public var countsShown: Bool { !countsFailed }
+
+    /// Settings' episodes fact: "4,812 episodes", "No episodes yet", or
+    /// "Counts unavailable right now" when they didn't read.
+    public var episodesFact: String {
+        countsFailed ? "Counts unavailable right now" : Self.episodes(episodesCount)
+    }
+
+    /// "4,812 episodes", "1 episode", "No episodes yet".
+    public static func episodes(_ count: Int) -> String {
+        count == 0 ? "No episodes yet" : "\(count.formatted()) \(count == 1 ? "episode" : "episodes")"
+    }
+}

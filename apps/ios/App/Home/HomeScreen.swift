@@ -27,6 +27,9 @@ struct HomeScreen: View {
     @Environment(\.spotlightScreenHeight) var hostScreenHeight
     @Environment(\.homeStackCovered) private var stackCovered
     @Environment(\.pose) var pose
+    /// The app's day: a premiere that aired since the answer leaves the page.
+    @Environment(\.today) var today
+    @Environment(\.openURL) var openURL
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -140,7 +143,7 @@ struct HomeScreen: View {
     func load() async {
         failed = false
         async let viewerTask: Void = model.homeViewer.load(model: model)
-        failed = await model.loadPage(.home, showing: home) { home = $0 }
+        failed = await model.loadPage(.home, showing: home) { home = $0 } != nil
         await viewerTask
     }
 }

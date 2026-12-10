@@ -69,6 +69,9 @@ public final class ProfileSession {
     // Calendar UI selection state
     public var selectedCalendarMonth: String?
     public var selectedCalendarDay: String?
+    /// The months panel's "No date yet": each press asks the page to
+    /// scroll to its No date yet section.
+    public var calendarNoDateJumps = 0
 
     // History query state
     public var historyFrom: ProfileWatchSource?

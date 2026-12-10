@@ -50,6 +50,44 @@ extension WindowSuites {
             }
         }
 
+        /// Open wide with the whole window (the sidebar put away), Calendar is
+        /// the web's desktop month: poster cells, its own Today ‹ ›, and a day
+        /// opens as the popover on its cell.
+        @Test func calendarWithTheWholeWindowIsTheWebsDesktopMonth() async throws {
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            let session = ProfileSession(username: "alex", region: "GB")
+            let presenter = ProfilePresenter(session: session)
+            let page = NavigationStack {
+                LibraryCalendarPage(session: session)
+                    .seriesNavigation()
+            }
+            // The sidebar put away: the page hosts its own controls.
+            .environment(\.librarySidebarHostsPanel, false)
+            .environment(LibraryNavigation(selection: .calendar))
+            .profilePresenter(presenter)
+            .environment(model)
+
+            let window = try SnapshotWindow.show(page, in: SnapshotWindow.wide)
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .milliseconds(1500))
+            #expect(session.calendar != nil)
+            try write(SnapshotWindow.draw(window), as: "library-calendar-full-wide")
+
+            presenter.openCalendarDay(date: "2026-12-10", frame: .zero)
+            try await Task.sleep(for: .milliseconds(800))
+            #expect(session.selectedCalendarDay == "2026-12-10")
+            try write(SnapshotWindow.draw(window), as: "library-calendar-full-day-wide")
+        }
+
+        private func write(_ image: UIImage, as name: String) throws {
+            let png = try #require(image.pngData())
+            if let folder = Self.snapshotDir.map({ URL(filePath: $0) }) {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                try png.write(to: folder.appending(path: "\(name).png"))
+            }
+        }
+
         /// Held tall, the menu opened as soon as the page appears stays open:
         /// nothing puts the pose's form back behind the viewer (9 Dec: a
         /// re-adopt a beat after appearing closed it again).

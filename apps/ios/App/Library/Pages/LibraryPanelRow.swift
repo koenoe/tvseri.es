@@ -8,6 +8,8 @@ struct LibraryPanelRow: View {
 
     let title: String
     var count: Int?
+    /// The count in words ("4 series") where a bare number would be unclear.
+    var countText: String?
     let selected: Bool
     let action: () -> Void
 
@@ -19,8 +21,8 @@ struct LibraryPanelRow: View {
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if let count {
-                    Text(count.formatted())
+                if let text = countText ?? count?.formatted() {
+                    Text(text)
                         .kitFont(.meta)
                         .monospacedDigit()
                         .foregroundStyle(.white.opacity(count == 0 ? 0.4 : 0.6))

@@ -24,8 +24,12 @@ struct LibraryDestinationView: View {
 
     var body: some View {
         switch destination {
-        case .upNext:
-            LibraryUpNextPage(session: session)
+        case .overview:
+            LibraryOverviewPage(
+                session: session,
+                onSelectSection: { navigation.select(Self.destination(for: $0)) },
+                onOpenLibrary: { shelf, _ in navigation.select(Self.destination(for: shelf)) }
+            )
         case .watching, .watchlist, .finished, .favourites, .stopped:
             LibraryListPage(destination: destination, session: session)
         case .calendar:
@@ -38,21 +42,18 @@ struct LibraryDestinationView: View {
             }
         case .year:
             LibraryYearPage(session: session)
-        case .profile:
-            LibraryProfilePage(
-                session: session,
-                onSelectSection: { navigation.select(Self.destination(for: $0)) },
-                onOpenLibrary: { shelf, _ in navigation.select(Self.destination(for: shelf)) }
-            )
         case let .member(username):
-            LibraryMemberPage(username: username)
+            // One member page whatever opened it: the shell with the web's
+            // tabs, every link inside it wired (10 Dec audit: the Library's
+            // own member page dropped seven of them).
+            MemberProfileScreen(username: username)
         }
     }
 
-    /// Your profile's links to its sections, as the Library's pages.
+    /// Overview's links to its sections, as the Library's pages.
     static func destination(for section: YouSection) -> LibraryDestination {
         switch section {
-        case .overview: .profile
+        case .overview: .overview
         case .calendar: .calendar
         case .library: .watching
         case .history: .history

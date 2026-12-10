@@ -29,6 +29,11 @@ struct FoldPanesLayout: Layout {
     /// The leading pane's width, or `nil` to stack.
     var split: CGFloat?
     var stackSpacing: CGFloat
+    /// When set, the panes also stack where the width they're given can't
+    /// hold both this wide: `split` is the window's fold, and a column
+    /// narrower than the window (the Library's detail beside its panel)
+    /// would squeeze the trailing pane to nothing.
+    var minimumPaneWidth: CGFloat?
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         guard let leading = subviews.first else { return .zero }
@@ -36,7 +41,7 @@ struct FoldPanesLayout: Layout {
         // An unbounded proposal (a scroll axis, a probe) is no width to fill
         // (as Swiftfin's ImageContentColumnsLayout resolves it).
         let proposed = proposal.width.flatMap { $0.isFinite ? $0 : nil }
-        if let split {
+        if let split = resolvedSplit(in: proposed) {
             let width = proposed ?? split + Spacing.foldGap + (trailing?.sizeThatFits(.unspecified).width ?? 0)
             let leadingSize = leading.sizeThatFits(ProposedViewSize(width: split, height: proposal.height))
             let trailingSize = trailing?.sizeThatFits(ProposedViewSize(width: trailingWidth(in: width, split: split), height: proposal.height)) ?? .zero
@@ -51,7 +56,7 @@ struct FoldPanesLayout: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         guard let leading = subviews.first else { return }
         let trailing = subviews.dropFirst().first
-        if let split {
+        if let split = resolvedSplit(in: bounds.width) {
             leading.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(width: split, height: proposal.height))
             trailing?.place(
                 at: CGPoint(x: bounds.minX + split + Spacing.foldGap, y: bounds.minY),
@@ -66,6 +71,15 @@ struct FoldPanesLayout: Layout {
         let gap = trailingHeight > 0 ? stackSpacing : 0
         leading.place(at: bounds.origin, anchor: .topLeading, proposal: width)
         trailing?.place(at: CGPoint(x: bounds.minX, y: bounds.minY + leadingHeight + gap), anchor: .topLeading, proposal: width)
+    }
+
+    /// `split` when the panes go side by side in `width` (`nil`: no width
+    /// to fill, so the window's split stands).
+    func resolvedSplit(in width: CGFloat?) -> CGFloat? {
+        guard let split else { return nil }
+        guard let minimumPaneWidth, let width else { return split }
+        let fits = split >= minimumPaneWidth && trailingWidth(in: width, split: split) >= minimumPaneWidth
+        return fits ? split : nil
     }
 
     private func trailingWidth(in width: CGFloat, split: CGFloat) -> CGFloat {

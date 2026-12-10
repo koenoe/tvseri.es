@@ -12,7 +12,7 @@ extension WindowSuites {
     @MainActor
     struct LibraryLoadingTests {
         @Test(arguments: [
-            LibraryDestination?.none, .upNext, .watching, .watchlist, .calendar, .history, .circle, .year, .profile,
+            LibraryDestination?.none, .overview, .watching, .watchlist, .calendar, .history, .circle, .year,
         ])
         func aSlowFirstLoadShowsThePlaceholderNeverTheFailedState(_ destination: LibraryDestination?) async throws {
             for pose in SnapshotWindow.all {

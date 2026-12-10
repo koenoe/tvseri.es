@@ -6,10 +6,10 @@ import Testing
 /// collapsed root list and the open-wide menu beside its page.
 @MainActor
 struct LibraryNavigationTests {
-    @Test func openWideShowsUpNextUntilTheViewerPicks() {
+    @Test func openWideShowsOverviewUntilTheViewerPicks() {
         let navigation = LibraryNavigation()
         #expect(navigation.selection == nil)
-        #expect(navigation.shown == .upNext)
+        #expect(navigation.shown == .overview)
         // Collapsed, nothing is chosen yet: the root list.
         #expect(navigation.compactColumn == .sidebar)
     }
@@ -72,7 +72,7 @@ struct LibraryNavigationTests {
         navigation.adopt(.slideOver)
         #expect(navigation.columnVisibility == .detailOnly)
         #expect(!navigation.isMenuOverPage)
-        #expect(navigation.shown == .upNext)
+        #expect(navigation.shown == .overview)
     }
 
     /// The split view reads the pose its body measured, before `adopt`

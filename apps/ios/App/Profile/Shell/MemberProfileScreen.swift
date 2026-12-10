@@ -1,7 +1,7 @@
 import Core
 import SwiftUI
 
-/// Pushed visitor/member profile screen (`MemberRoute`), with its own isolated
+/// A member's page (`MemberRoute`), the same whatever tab pushed it, with its own isolated
 /// `ProfileSession` per navigation push and a trailing `ShareLink`.
 struct MemberProfileScreen: View {
     let username: String

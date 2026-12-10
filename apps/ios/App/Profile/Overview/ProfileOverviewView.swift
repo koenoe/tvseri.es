@@ -3,8 +3,9 @@ import SwiftUI
 
 /// Profile Overview coordinator (`OwnerOverview.tsx` + `VisitorOverview.tsx` +
 /// `@tail`): preserves a unified view tree across Closed, Held Tall, and Open
-/// Wide poses (`FoldPanes` splits Owner 3/3 lanes, Visitor lanes, and `@tail`
-/// across the hinge in Open Wide).
+/// Wide poses. `ProfileLanePair` splits the owner's 3/3 lanes, a member's
+/// lanes and `@tail` at the fold when the page has the whole window, and
+/// stacks them in a narrower column (the Library's detail beside its panel).
 struct ProfileOverviewView: View {
     @Bindable var session: ProfileSession
     let toast: ToastCenter
@@ -13,9 +14,6 @@ struct ProfileOverviewView: View {
     var onOpenRemote: (Int, String, String, String, String, CGRect) -> Void = { _, _, _, _, _, _ in }
     var onOpenRemoteFromMenu: ((Int, String, String, String, String) -> Void)? = nil
     var onOpenHistory: (Int, String, String, String, String) -> Void = { _, _, _, _, _ in }
-    /// The Library's Your profile is the public page: the owner's lanes live
-    /// on the Library hub, so only the shared parts show here.
-    var showsOwnerLanes = true
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
@@ -52,17 +50,15 @@ struct ProfileOverviewView: View {
         return LazyVStack(alignment: .leading, spacing: sectionGap) {
             // One block in the lazy stack (its parts `sectionGap` apart, as
             // the stack would set them), so it pulses and measures as one.
-            if overview.owner == nil || showsOwnerLanes {
-                VStack(alignment: .leading, spacing: sectionGap) {
-                    if let owner = overview.owner {
-                        ownerMain(owner: owner, isDayZero: isDayZero, sectionGap: sectionGap)
-                    } else if let visitor = overview.visitor {
-                        visitorMain(visitor: visitor, identity: overview.identity)
-                    }
+            VStack(alignment: .leading, spacing: sectionGap) {
+                if let owner = overview.owner {
+                    ownerMain(owner: owner, isDayZero: isDayZero, sectionGap: sectionGap)
+                } else if let visitor = overview.visitor {
+                    visitorMain(visitor: visitor, identity: overview.identity)
                 }
-                .ghostPulse(loading)
-                .recordsSnapshotFrame("overview-main")
             }
+            .ghostPulse(loading)
+            .recordsSnapshotFrame("overview-main")
 
             Group {
                 if let favourites = overview.favourites {
@@ -121,106 +117,64 @@ struct ProfileOverviewView: View {
         isDayZero: Bool,
         sectionGap: CGFloat
     ) -> some View {
-        let hasUpNext = !(owner.upNext?.items.isEmpty ?? true)
-
         VStack(alignment: .leading, spacing: Spacing.s48) {
             if let getStarted = owner.getStarted {
                 ProfileGetStartedCard(session: session, getStarted: getStarted, toast: toast)
             }
 
             if let upNext = owner.upNext {
-                ProfileOwnerUpNextSection(
-                    upNext: upNext,
-                    onOpenRemote: onOpenRemote,
-                    onOpenRemoteFromMenu: onOpenRemoteFromMenu,
-                    onOpenHistory: onOpenHistory
-                )
+                VStack(alignment: .leading, spacing: kitWide ? Spacing.s24 : Spacing.s20) {
+                    ProfileOwnerUpNextSection(
+                        upNext: upNext,
+                        onOpenRemote: onOpenRemote,
+                        onOpenRemoteFromMenu: onOpenRemoteFromMenu,
+                        onOpenHistory: onOpenHistory
+                    )
+                    inProgress(upNext.items)
+                }
             } else {
                 failed("Up next")
             }
         }
 
-        FoldPanes(stackSpacing: Spacing.s20) {
-            VStack(alignment: .leading, spacing: Spacing.s20) {
-                if let almostDone = owner.almostDone {
-                    ProfileAlmostDoneLane(
-                        session: session,
-                        almostDone: almostDone,
-                        hasUpNext: hasUpNext,
-                        isDayZero: isDayZero,
-                        toast: toast,
-                        onAllInProgress: { onOpenLibrary(.watching, nil) }
-                    )
-                } else {
-                    failed("Almost done")
-                }
+        ProfileOwnerLanes(
+            session: session,
+            owner: owner,
+            isDayZero: isDayZero,
+            toast: toast,
+            sectionGap: sectionGap,
+            onAllInProgress: { onOpenLibrary(.watching, nil) },
+            onOpenCalendar: { onSelectSection(.calendar) },
+            onOpenRemote: onOpenRemote,
+            onOpenHistory: onOpenHistory,
+            onRetry: { Task { await session.loadOverview(model: model, force: true) } }
+        )
+    }
 
-                if let ledger = owner.seasonLedger {
-                    ProfileSeasonLedgerLane(
-                        session: session,
-                        ledger: ledger,
-                        isDayZero: isDayZero,
-                        toast: toast,
-                        onOpenHistory: onOpenHistory
-                    )
-                } else {
-                    failed("Season ledger")
-                }
-
-                if let paused = owner.paused {
-                    ProfilePausedLane(
-                        session: session,
-                        items: paused.items,
-                        isDayZero: isDayZero,
-                        toast: toast
-                    )
-                } else {
-                    failed("Paused")
-                }
-            }
-        } trailing: {
-            VStack(alignment: .leading, spacing: Spacing.s20) {
-                if let outNow = owner.outNow {
-                    ProfileOutNowLane(
-                        session: session,
-                        outNow: outNow,
-                        toast: toast,
-                        onOpenRemote: onOpenRemote
-                    )
-                } else {
-                    failed("Out now")
-                }
-
-                if let catchingUp = owner.catchingUp {
-                    ProfileCatchingUpLane(
-                        session: session,
-                        catchingUp: catchingUp,
-                        isDayZero: isDayZero,
-                        toast: toast,
-                        onOpenRemote: onOpenRemote
-                    )
-                } else {
-                    failed("Catching up")
-                }
-
-                if let comingUp = owner.comingUp {
-                    ProfileComingUpLane(comingUp: comingUp) {
-                        onSelectSection(.calendar)
+    /// The series in progress after the one Up next holds, as Home's
+    /// Continue watching lists them.
+    @ViewBuilder
+    private func inProgress(_ items: [HomeMe.ContinueItem]) -> some View {
+        if items.count > 1 {
+            InProgressLane(
+                count: items.count,
+                rows: Array(items.dropFirst()),
+                onOpenRemote: { item, frame in
+                    onOpenRemote(item.seriesId, item.title, item.poster, item.backdrop, item.backdropColor, frame)
+                },
+                onOpenRemoteFromMenu: { item in
+                    if let onOpenRemoteFromMenu {
+                        onOpenRemoteFromMenu(item.seriesId, item.title, item.poster, item.backdrop, item.backdropColor)
+                    } else {
+                        onOpenRemote(item.seriesId, item.title, item.poster, item.backdrop, item.backdropColor, .zero)
                     }
-                } else {
-                    failed("Coming up")
-                }
-            }
-        }
-
-        if let circle = owner.circle {
-            ProfileFromCircleSection(
-                circle: circle,
-                isDayZero: isDayZero,
-                onOpenRemote: onOpenRemote
+                },
+                onOpenHistory: { item in
+                    onOpenHistory(item.seriesId, item.title, item.poster, item.backdrop, item.backdropColor)
+                },
+                onAll: { onOpenLibrary(.watching, nil) }
             )
-        } else {
-            failed("From your circle")
+            .recordsSnapshotFrame("overview-in-progress")
         }
     }
 
@@ -245,7 +199,7 @@ struct ProfileOverviewView: View {
             toast: toast
         )
 
-        FoldPanes(stackSpacing: Spacing.s20) {
+        ProfileLanePair(stackSpacing: Spacing.s20, name: "lanes") {
             if let bothWatch = visitor.bothWatch {
                 ProfileBothWatchLane(
                     bothWatch: bothWatch,
@@ -281,7 +235,7 @@ struct ProfileOverviewView: View {
 
     @ViewBuilder
     private func tailRow(overview: ProfileOverview, isOwner: Bool) -> some View {
-        FoldPanes(stackSpacing: Spacing.s32) {
+        ProfileLanePair(stackSpacing: Spacing.s32, name: "tail") {
             if let owner = overview.owner {
                 if let pickOne = owner.pickOne {
                     ProfilePickOneSection(

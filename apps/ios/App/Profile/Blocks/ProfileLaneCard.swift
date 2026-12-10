@@ -19,6 +19,8 @@ struct ProfileLaneCard<HeaderTrailing: View, Content: View>: View {
     @ViewBuilder let headerTrailing: () -> HeaderTrailing
     @ViewBuilder let content: () -> Content
 
+    @Environment(\.redactionReasons) private var redactionReasons
+
     init(
         title: String,
         dotColor: Color,
@@ -77,7 +79,8 @@ struct ProfileLaneCard<HeaderTrailing: View, Content: View>: View {
 
     private var leadingTitle: some View {
         HStack(spacing: 10) {
-            ProfileDot(color: dotColor, hollow: hollow, glow: glow)
+            // A ghost lane is the plain lane (the web's `LaneGhost`): no glow.
+            ProfileDot(color: dotColor, hollow: hollow, glow: glow && !isPlaceholder)
             Text(title)
                 .kitFont(.title3)
                 .foregroundStyle(.white)
@@ -89,8 +92,18 @@ struct ProfileLaneCard<HeaderTrailing: View, Content: View>: View {
         }
     }
 
+    private var isPlaceholder: Bool {
+        redactionReasons.contains(.placeholder)
+    }
+
+    /// While the lane is a ghost its surface is the standard one: the Out
+    /// now tint would say there's something new before the answer does.
+    private var shownStyle: SurfaceStyle {
+        isPlaceholder ? .standard : style
+    }
+
     private var backgroundFill: Color {
-        switch style {
+        switch shownStyle {
         case .standard:
             .black.opacity(0.22)
         case let .outNow(empty):
@@ -99,7 +112,7 @@ struct ProfileLaneCard<HeaderTrailing: View, Content: View>: View {
     }
 
     private var borderColor: Color? {
-        switch style {
+        switch shownStyle {
         case .standard:
             nil
         case let .outNow(empty):

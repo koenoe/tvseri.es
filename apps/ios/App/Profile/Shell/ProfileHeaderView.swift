@@ -13,6 +13,9 @@ struct ProfileHeaderView: View {
     var onToggleFollow: () -> Void = {}
     var onSelectCircle: () -> Void = {}
     var onSelectOverview: (() -> Void)? = nil
+    /// Your own identity's Share circle beside Edit (LIBRARY-STRUCTURE-10DEC);
+    /// nil for a member's, whose page shares from its toolbar.
+    var shareURL: URL? = nil
 
     @Environment(\.pose) private var pose
 
@@ -22,7 +25,8 @@ struct ProfileHeaderView: View {
                 identity: identity,
                 isTogglingFollow: isTogglingFollow,
                 onToggleFollow: onToggleFollow,
-                onSelectOverview: onSelectOverview
+                onSelectOverview: onSelectOverview,
+                shareURL: shareURL
             )
             .frame(maxWidth: .infinity, alignment: .leading)
         } else {
@@ -44,7 +48,8 @@ struct ProfileHeaderView: View {
                                 identity: identity,
                                 compact: false,
                                 isTogglingFollow: isTogglingFollow,
-                                onToggleFollow: onToggleFollow
+                                onToggleFollow: onToggleFollow,
+                                shareURL: shareURL
                             )
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -60,7 +65,8 @@ struct ProfileHeaderView: View {
                         identity: identity,
                         compact: false,
                         isTogglingFollow: isTogglingFollow,
-                        onToggleFollow: onToggleFollow
+                        onToggleFollow: onToggleFollow,
+                        shareURL: shareURL
                     )
                 }
             }
@@ -75,6 +81,7 @@ private struct CompactProfileHeader: View {
     let isTogglingFollow: Bool
     let onToggleFollow: () -> Void
     let onSelectOverview: (() -> Void)?
+    let shareURL: URL?
 
     var body: some View {
         let episodesWord = identity.episodesCount == 1 ? "episode" : "episodes"
@@ -91,12 +98,16 @@ private struct CompactProfileHeader: View {
                 compactIdentityColumn(episodesWord: episodesWord)
             }
 
+            // The buttons never truncate (LIBRARY-STRUCTURE-10DEC); the
+            // identity column gives way instead.
             ProfileActionControl(
                 identity: identity,
                 compact: true,
                 isTogglingFollow: isTogglingFollow,
-                onToggleFollow: onToggleFollow
+                onToggleFollow: onToggleFollow,
+                shareURL: shareURL
             )
+            .fixedSize()
         }
         .padding(.top, Spacing.s8)
     }
@@ -113,11 +124,13 @@ private struct CompactProfileHeader: View {
                         .foregroundStyle(.white.opacity(0.6))
                         .lineLimit(1)
                 } else {
+                    // Two lines before it ever cuts a count off.
                     Text("\(identity.episodesCount.formatted()) \(episodesWord) · \(identity.finishedCount.formatted()) finished")
                         .kitFont(.meta)
                         .monospacedDigit()
                         .foregroundStyle(.white.opacity(0.6))
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -132,14 +145,23 @@ private struct ProfileActionControl: View {
     let compact: Bool
     let isTogglingFollow: Bool
     let onToggleFollow: () -> Void
+    var shareURL: URL? = nil
 
     @Environment(\.redactionReasons) private var redaction
     @Environment(\.openSettings) private var openSettings
 
-    /// A flat ghost in its own box until the identity is known.
+    /// A flat ghost in its own box until the identity is known; your own
+    /// Share circle after it, 8 apart.
     var body: some View {
-        control
-            .ghostFace(Capsule(), active: redaction.contains(.placeholder))
+        let ghost = redaction.contains(.placeholder)
+        HStack(spacing: Spacing.s8) {
+            control
+                .ghostFace(Capsule(), active: ghost)
+            if identity.isOwner, let shareURL {
+                ProfileShareCircle(url: shareURL)
+                    .ghostFace(Circle(), active: ghost)
+            }
+        }
     }
 
     @ViewBuilder

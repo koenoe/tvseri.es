@@ -23,8 +23,7 @@ struct LibrarySplitView: View {
         let collapsed = layout == .collapsed
         let facts = LibraryMenuFacts(
             upNext: session.overview?.owner?.upNext?.items,
-            counts: session.library?.counts,
-            username: session.overview?.identity.username ?? session.username
+            counts: session.library?.counts
         )
 
         // The visibility follows the pose this body reads, so the split view
@@ -45,13 +44,14 @@ struct LibrarySplitView: View {
                 } else if navigation.sidebarShowsPanel(in: layout) {
                     LibrarySidebarPanel(session: session, destination: navigation.shown)
                 } else {
-                    LibraryMenu(facts: facts)
+                    LibraryMenu(session: session, facts: facts)
                 }
             }
+            .recordsSnapshotFrame("library-sidebar")
             .modifier(LibrarySidebarSurfaceIfShown(shown: !collapsed))
             // Each column is hosted on its own, so the tab's keyboard rule
             // stops at the split view: Search's keyboard comes up over the
-            // sidebar, never into it (DESIGN.md; Your profile at the menu's
+            // sidebar, never into it (DESIGN.md; a row pinned at the menu's
             // foot rode it up 261 pt open wide).
             .ignoresSafeArea(.keyboard)
             .navigationTitle(Text(.tabLibrary))
@@ -63,10 +63,11 @@ struct LibrarySplitView: View {
                     ToolbarItem(placement: .topBarTrailing) { settingsButton }
                 }
             }
-            // Held tall, the menu covers about 60% of the page, as Mail's;
-            // open wide it fills the left display up to the fold. The
-            // balanced style ignores a single width, so it gets all three.
-            .navigationSplitViewColumnWidth(min: sidebarWidth(layout), ideal: sidebarWidth(layout), max: sidebarWidth(layout))
+            // Held tall, the menu covers about 60% of the page, as Mail's.
+            // Open wide the system keeps an iPhone's side-by-side sidebar
+            // at its own 320 whatever is asked (owner, 10 Dec: kept), so
+            // nothing assumes a wide width (`LibrarySidebarWidthTests`).
+            .navigationSplitViewColumnWidth(LibrarySidebarSurface.slideOverColumn)
             .modifier(LibrarySidebarToggle(shown: layout == .slideOver))
         } detail: {
             NavigationStack(path: $navigation.path) {
@@ -89,11 +90,11 @@ struct LibrarySplitView: View {
                     }
                     .seriesNavigation()
                     // A member from Circle, Search or a series' circle opens
-                    // as the Library's member page (`.member`), never the
-                    // old profile shell.
+                    // the one member page every tab pushes (the web's tabs,
+                    // every link wired; 10 Dec audit), at its section.
                     .environment(MemberNavigator { navigation.push($0) })
                     .navigationDestination(for: MemberRoute.self) { route in
-                        LibraryDestinationView(destination: .member(route.username), session: session)
+                        MemberProfileScreen(username: route.username, initialSection: route.initialSection)
                     }
             }
         }
@@ -124,10 +125,6 @@ struct LibrarySplitView: View {
         Button { openSettings() } label: {
             Label(.settings, glyph: .settings22, bold: legibility == .bold)
         }
-    }
-
-    private func sidebarWidth(_ layout: LibraryNavigation.Layout) -> CGFloat {
-        layout == .slideOver ? 400 : LibrarySidebarSurface.wideColumn
     }
 
     static func layout(for pose: Pose) -> LibraryNavigation.Layout {

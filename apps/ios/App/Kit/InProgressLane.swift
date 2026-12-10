@@ -5,7 +5,7 @@ import SwiftUI
 /// `• In progress` with its count, then a row per series after the one the
 /// Up next card holds: poster, title and `N to go`, the segment bar, the
 /// episode code with the drip fact or time to finish, and `⋯` for the Remote.
-/// One lane for Home's Continue watching and the Library's Up next.
+/// One lane for Home's Continue watching and the Library's Overview.
 struct InProgressLane: View {
     let count: Int
     let rows: [HomeMe.ContinueItem]

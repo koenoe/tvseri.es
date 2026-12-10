@@ -404,7 +404,7 @@ nonisolated enum DemoProfileData {
       "yearSoFar": {
         "currentWeekIndex": 48,
         "hasEpisodes": true,
-        "sentence": "92 episodes across 14 series so far in 2026.",
+        "sentence": "410 episodes, 14d 8h of TV. Mostly Drama and Crime, mostly on Netflix.",
         "weeks": [2, 4, 1, 0, 3, 5, 2, 4, 3, 1, 2, 6, 4, 2, 3, 1],
         "year": 2026
       }
@@ -761,7 +761,7 @@ nonisolated enum DemoProfileData {
       "yearSoFar": {
         "currentWeekIndex": 48,
         "hasEpisodes": true,
-        "sentence": "64 episodes so far in 2026.",
+        "sentence": "64 episodes, 2d 3h of TV. Mostly Comedy and Drama, mostly on Apple TV.",
         "weeks": [1, 2, 0, 4, 3, 2],
         "year": 2026
       }

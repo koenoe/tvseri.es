@@ -10,6 +10,8 @@ struct ProfileSessionHeader: View {
     var compact = false
     var onSelectCircle: () -> Void = {}
     var onSelectOverview: (() -> Void)? = nil
+    /// A page's header sits at the page margin; the Library's menu sets its own.
+    var pageInset = true
 
     @Environment(AppModel.self) private var model
 
@@ -29,12 +31,13 @@ struct ProfileSessionHeader: View {
                 Task { await session.pressFollow(model: model, toast: toast) }
             },
             onSelectCircle: onSelectCircle,
-            onSelectOverview: onSelectOverview
+            onSelectOverview: onSelectOverview,
+            shareURL: model.profileURL(username: session.username)
         )
         .placeholderState(identity == nil)
         .recordsSnapshotFrame("profile-header")
         .snapshotFramePrefix(identity == nil ? "placeholder-" : "")
-        .padding(.horizontal, Spacing.page)
-        .padding(.top, Spacing.s16)
+        .padding(.horizontal, pageInset ? Spacing.page : 0)
+        .padding(.top, pageInset ? Spacing.s16 : 0)
     }
 }

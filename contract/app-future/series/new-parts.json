@@ -36,6 +36,22 @@
   ],
   "description": "A made-up kitchen drama about a family sandwich shop.",
   "facts": ["2022", "5 seasons", "Drama, Comedy"],
+  "genres": [
+    {
+      "target": {
+        "kind": "genre",
+        "slug": "drama"
+      },
+      "text": "Drama"
+    },
+    {
+      "target": {
+        "kind": "mood",
+        "slug": "funny"
+      },
+      "text": "Comedy"
+    }
+  ],
   "id": 136315,
   "imdb": {
     "rating": {
@@ -47,14 +63,65 @@
   "information": [
     {
       "label": "Original title",
+      "parts": [
+        {
+          "target": null,
+          "text": "The Bear"
+        }
+      ],
       "value": "The Bear"
     },
     {
       "label": "Status",
+      "parts": [
+        {
+          "target": null,
+          "text": "Ended"
+        }
+      ],
       "value": "Ended"
+    },
+    {
+      "label": "Spoken languages",
+      "parts": [
+        {
+          "target": {
+            "kind": "language",
+            "slug": "en"
+          },
+          "text": "English"
+        },
+        {
+          "target": {
+            "kind": "dialect",
+            "slug": "en-gb"
+          },
+          "text": "British English"
+        }
+      ],
+      "value": "English, British English"
     }
   ],
-  "keywords": ["chicago, illinois", "restaurant", "group therapy"],
+  "keywords": [
+    {
+      "target": null,
+      "text": "chicago, illinois"
+    },
+    {
+      "target": {
+        "kind": "theme",
+        "slug": "workplace-comedies"
+      },
+      "text": "workplace"
+    },
+    {
+      "target": {
+        "kind": "mood",
+        "slug": "comfort"
+      },
+      "text": "group therapy"
+    }
+  ],
   "meta": [
     {
       "icon": "calendar",

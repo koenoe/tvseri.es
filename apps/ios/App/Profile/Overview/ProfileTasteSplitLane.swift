@@ -3,7 +3,8 @@ import SwiftUI
 
 /// Web `TasteSplit` (`visitor/TasteSplit.tsx`): white dot (no count pill, no
 /// header link), up to 2 genre rows showing monochrome `white/80` lead vs
-/// `white/35` trail `4 pt` comparison bars with right-aligned tabular counts.
+/// `white/35` trail `4 pt` comparison bars with right-aligned tabular counts;
+/// each row opens its genre's landing.
 struct ProfileTasteSplitLane: View {
     let tasteSplit: ProfileOverview.TasteSplit
 
@@ -26,12 +27,27 @@ struct ProfileTasteSplitLane: View {
                 } else {
                     VStack(alignment: .leading, spacing: 10) {
                         ForEach(items) { item in
-                            splitRow(item)
+                            link(item)
                         }
                     }
                 }
             }
         )
+    }
+
+    /// A row opens its genre's landing, as the web's (`splitCopy`'s href);
+    /// read as one button of its words.
+    @ViewBuilder
+    private func link(_ item: ProfileOverview.TasteSplitItem) -> some View {
+        if !item.genreSlug.isEmpty, !redaction.contains(.placeholder) {
+            NavigationLink(value: DiscoverRoute.landing(.genre, slug: item.genreSlug)) {
+                splitRow(item)
+            }
+            .buttonStyle(InlineLinkStyle(top: 0, bottom: 0, side: 0))
+            .accessibilityElement(children: .combine)
+        } else {
+            splitRow(item)
+        }
     }
 
     private func splitRow(_ item: ProfileOverview.TasteSplitItem) -> some View {

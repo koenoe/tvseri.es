@@ -99,7 +99,13 @@ extension WindowSuites {
             var start: ContinuousClock.Instant?
             var samples: [Sample] = []
             while clock.now < end {
-                if let sheet = presented(in: window), let view = sheet.view {
+                // From the frame the sheet is on screen: `present` sets
+                // `presentedViewController` at once, but the transition adds
+                // its view to the window a pass later, unplaced (0 × 0 at the
+                // origin) until then, which no eye sees. Read without loading
+                // it (`viewIfLoaded`): `view` would load it ahead of UIKit. A
+                // view in the window at the wrong height still counts.
+                if let sheet = presented(in: window), let view = sheet.viewIfLoaded, view.window != nil {
                     let begun = start ?? clock.now
                     start = begun
                     let model = view.convert(view.bounds, to: window)

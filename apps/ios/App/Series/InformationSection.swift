@@ -110,6 +110,8 @@ struct InformationSection: View {
 
 /// One fact (web `Information.tsx` `Item`): label in `bodySm` white/60 over
 /// value in `bodySm` white, `4 pt` apart (`12 pt` when drawing a network logo).
+/// The country, each spoken language and the network open their landings
+/// (the fact's `parts`), looking as the words do, as the web's links at rest.
 /// "Next season" draws its confidence meter and reason underneath in `meta` white/60.
 private struct FactItem: View {
     let fact: Series.Fact
@@ -123,13 +125,33 @@ private struct FactItem: View {
         return false
     }
 
+    /// The landing the whole value opens (the network's wordmark).
+    private var route: DiscoverRoute? {
+        guard fact.parts.count == 1, let target = fact.parts.first?.target else { return nil }
+        return DiscoverRoute(target)
+    }
+
+    private var linked: Bool {
+        fact.parts.contains { $0.target != nil }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: showsLogo ? Spacing.s12 : Spacing.s4) {
             Text(fact.label)
                 .kitFont(.bodySm)
                 .foregroundStyle(.white.opacity(0.6))
             if let network, showsLogo {
-                NetworkWordmark(network: network)
+                if let route {
+                    // The 96 × 32 box reaches 6 up and down to 44.
+                    NavigationLink(value: route) { NetworkWordmark(network: network) }
+                        .buttonStyle(.inlineLink(top: 6, bottom: 6))
+                        .accessibilityLabel(Text(verbatim: network.name))
+                } else {
+                    NetworkWordmark(network: network)
+                }
+            } else if linked {
+                LinkedWords(parts: fact.parts, token: .bodySm, wraps: true)
+                    .foregroundStyle(.white)
             } else {
                 Text(fact.value)
                     .kitFont(.bodySm)
@@ -147,7 +169,8 @@ private struct FactItem: View {
                 }
             }
         }
-        .accessibilityElement(children: .combine)
+        // Linked, each link is its own button after the label.
+        .accessibilityElement(children: linked ? .contain : .combine)
     }
 }
 

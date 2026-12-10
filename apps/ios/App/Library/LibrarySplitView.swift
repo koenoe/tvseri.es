@@ -77,6 +77,7 @@ struct LibrarySplitView: View {
                     .ignoresSafeArea(.keyboard)
                     .environment(\.librarySidebarHostsPanel, navigation.sidebarHostsPanels(in: layout))
                     .seriesNavigation()
+                    .landingNavigation(path: $navigation.path)
                     // A member from Circle, Search or a series' circle opens
                     // as the Library's member page (`.member`), never the
                     // old profile shell.

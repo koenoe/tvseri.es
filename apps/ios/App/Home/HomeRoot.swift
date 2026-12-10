@@ -27,6 +27,7 @@ struct HomeRoot: View {
                 .toolbarTitleDisplayMode(.inline)
                 .toolbar(removing: .title)
                 .seriesNavigation()
+                .landingNavigation(path: binding)
                 .memberNavigation(path: binding)
         }
         .ignoresSafeArea(.keyboard)

@@ -94,6 +94,9 @@ extension Home {
             }
 
             public struct Channel: Decodable, Sendable, Equatable {
+                /// "All on HBO" beside Open, to the network's landing; nil
+                /// without one (or one this build can't open or read).
+                public var all: LandingLink?
                 /// "Channel 01, HBO: The Wire", for VoiceOver.
                 public var label: String
                 public var network: Network
@@ -104,6 +107,21 @@ extension Home {
                 public var screen: String?
                 /// "Open The Boys".
                 public var open: String?
+
+                private enum CodingKeys: String, CodingKey {
+                    case all, label, network, number, show, screen, open
+                }
+
+                public init(from decoder: any Decoder) throws {
+                    let c = try decoder.container(keyedBy: CodingKeys.self)
+                    all = c.section(LandingLink.self, forKey: .all).flatMap { $0.target == nil ? nil : $0 }
+                    label = try c.decode(String.self, forKey: .label)
+                    network = try c.decode(Network.self, forKey: .network)
+                    number = try c.decode(String.self, forKey: .number)
+                    show = try c.decode(Tile.self, forKey: .show)
+                    screen = try c.decodeIfPresent(String.self, forKey: .screen)
+                    open = try c.decodeIfPresent(String.self, forKey: .open)
+                }
             }
 
             public var channels: [Channel]

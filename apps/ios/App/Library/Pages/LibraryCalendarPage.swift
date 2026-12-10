@@ -7,16 +7,16 @@ import SwiftUI
 nonisolated enum LibraryCalendarForm: Equatable, Sendable {
     /// The web's desktop calendar (from 768 pt, the web's `md`: open wide
     /// with the sidebar put away): title and the calendar's count, the month
-    /// with its summary, Today and ‹ ›, six weeks of poster cells and the
-    /// legend; a day opens as the popover on its cell.
+    /// with its summary, six weeks of poster cells and the legend; a day
+    /// opens as the popover on its cell.
     case month
     /// Open wide beside the sidebar (its months list, or the menu after
     /// "Library"): the month in the closed display's cells with its summary,
-    /// Today and ‹ ›, and the picked day under it.
+    /// and the picked day under it.
     case compact
     /// Closed and held tall: title and the month's summary, the picked day's
-    /// week strip under the month's header with Today ‹ › (its name opens
-    /// the grid panel) and the day.
+    /// week strip under the month's name (which opens the grid panel) and
+    /// the day.
     case strip
 
     /// The web's `md` (768): from it the month grid takes desktop cells.
@@ -37,7 +37,8 @@ nonisolated enum LibraryCalendarForm: Equatable, Sendable {
 /// The Library's Calendar in the form its width gives it
 /// (`LibraryCalendarForm`). Where its panel goes is the Library's one rule
 /// (`librarySidebarHostsPanel`): the sidebar's, or else the page's own
-/// slide-in, which only the strip needs.
+/// slide-in, which only the strip needs. Today ‹ › are the page's toolbar
+/// items in every form (`LibraryCalendarToolbar`), never in the month's card.
 /// Long-press on a ticket: the ticket menu, each write with its Undo.
 struct LibraryCalendarPage: View {
     let session: ProfileSession
@@ -49,6 +50,7 @@ struct LibraryCalendarPage: View {
     /// The strip's month name opens the sidebar's panel through it; absent
     /// where the page is drawn outside the Library's split view.
     @Environment(LibraryNavigation.self) private var navigation: LibraryNavigation?
+    @Environment(\.legibilityWeight) private var legibility
     @State private var panelOpen: Bool
 
     /// `panelOpen`: the page shows with its month panel out (a snapshot).
@@ -81,8 +83,10 @@ struct LibraryCalendarPage: View {
         // A page with its own grid needs no slide-in grid: the slide-in
         // reads this as "hosted elsewhere" and draws nothing.
         .environment(\.librarySidebarHostsPanel, sidebarHostsPanel || form != .strip)
-        // Today ‹ › live in the month's header in every form, as the web's
-        // (owner, 10 Dec): nothing for the bar, and the header's own tick.
+        // Today ‹ › are the bar's, in every form and pose (owner, 10 Dec:
+        // actions are native toolbar buttons): the Duo takes them into its
+        // vertical bar under Back.
+        .toolbar { LibraryCalendarToolbarContent(session: session, form: form, bold: legibility == .bold) }
         .libraryNavigationTitle("Calendar")
     }
 

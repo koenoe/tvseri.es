@@ -110,8 +110,9 @@ struct LibraryCalendarBody: View {
         .padding(.horizontal, Spacing.page)
     }
 
-    /// The web's desktop month: its own Today ‹ ›, poster cells, the legend;
-    /// a day opens as the popover on its cell (the Library's presenter).
+    /// The web's desktop month: poster cells, the legend (Today ‹ › are the
+    /// toolbar's); a day opens as the popover on its cell (the Library's
+    /// presenter).
     private func monthGrid(_ calendar: ProfileCalendar, activeMonth: String) -> some View {
         let dayOpen = if case .calendarDay = presenter.presentation.activeTarget { true } else { false }
         return ProfileCalendarMonthCard(
@@ -123,7 +124,9 @@ struct LibraryCalendarBody: View {
             onJumpToday: { session.showCalendarToday() },
             onSelectDay: { date, frame in presenter.openCalendarDay(date: date, frame: frame) },
             onOpenNextMonth: { session.showCalendarMonth($0) },
-            onOpenNoDateYet: { session.calendarNoDateJumps += 1 }
+            onOpenNoDateYet: { session.calendarNoDateJumps += 1 },
+            showsNavigation: false,
+            monthStep: session.calendarMonthStep
         )
         // The web's desktop cells at any pose wide enough for them.
         .environment(\.pose, .wide)
@@ -132,7 +135,7 @@ struct LibraryCalendarBody: View {
     }
 
     /// The month in the closed display's cells, as the web draws it at this
-    /// width, with the header open wide always has: summary, Today, ‹ ›.
+    /// width, with the summary the header open wide always has.
     private func compactMonth(_ calendar: ProfileCalendar, activeMonth: String) -> some View {
         ProfileCalendarMonthCard(
             calendar: calendar,
@@ -144,16 +147,17 @@ struct LibraryCalendarBody: View {
             onSelectDay: { date, _ in session.selectCalendarDay(date) },
             onOpenNextMonth: { session.showCalendarMonth($0) },
             onOpenNoDateYet: { session.calendarNoDateJumps += 1 },
-            showsSummary: true,
-            showsToday: true
+            showsNavigation: false,
+            monthStep: session.calendarMonthStep,
+            showsSummary: true
         )
         .environment(\.pose, .closed)
         .environment(\.kitWide, false)
         .recordsSnapshotFrame("calendar-month")
     }
 
-    /// The picked day's week under the month's header with Today ‹ › (in
-    /// every form, as the web's); its month's name opens the grid panel.
+    /// The picked day's week under the month's name, alone on its row (Today
+    /// ‹ › are the toolbar's); the name opens the grid panel.
     private func weekStrip(_ calendar: ProfileCalendar, activeMonth: String) -> some View {
         ProfileCalendarMonthCard(
             calendar: calendar,
@@ -165,9 +169,10 @@ struct LibraryCalendarBody: View {
             onSelectDay: { date, _ in session.selectCalendarDay(date) },
             onOpenNextMonth: { session.showCalendarMonth($0) },
             onOpenNoDateYet: { session.calendarNoDateJumps += 1 },
+            showsNavigation: false,
+            monthStep: session.calendarMonthStep,
             weekOf: session.selectedCalendarDay ?? "\(activeMonth)-01",
-            onTapTitle: onOpenMonths,
-            showsToday: true
+            onTapTitle: onOpenMonths
         )
         .recordsSnapshotFrame("calendar-week")
     }

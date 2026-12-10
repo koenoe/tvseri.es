@@ -12,9 +12,38 @@ enum AccessibilityTree {
 
     /// The first accessibility element whose label matches.
     static func first(in window: UIWindow, where matches: (String) -> Bool) -> NSObject? {
-        var stack: [NSObject] = [window]
+        var found: NSObject?
+        walk(window) { element, label in
+            guard matches(label) else { return false }
+            found = element
+            return true
+        }
+        return found
+    }
+
+    /// The labels of the window's content: what VoiceOver finds outside the
+    /// navigation bars (whose toolbar items `ToolbarItems` reads).
+    static func contentLabels(in window: UIWindow) -> [String] {
+        var labels: [String] = []
+        walk(window, skipping: { $0 is UINavigationBar }) { _, label in
+            labels.append(label)
+            return false
+        }
+        return labels
+    }
+
+    /// Every accessibility element under `root` with its label, until
+    /// `visit` returns true; a view `skipping` names is left out with all
+    /// under it.
+    private static func walk(
+        _ root: UIWindow,
+        skipping: (UIView) -> Bool = { _ in false },
+        visit: (NSObject, String) -> Bool
+    ) {
+        var stack: [NSObject] = [root]
         while let next = stack.popLast() {
-            if next !== window, next.isAccessibilityElement, let label = next.accessibilityLabel, matches(label) { return next }
+            if let view = next as? UIView, skipping(view) { continue }
+            if next !== root, next.isAccessibilityElement, let label = next.accessibilityLabel, visit(next, label) { return }
             if let view = next as? UIView { stack.append(contentsOf: view.subviews) }
             if let elements = next.accessibilityElements as? [NSObject] {
                 stack.append(contentsOf: elements)
@@ -25,7 +54,6 @@ enum AccessibilityTree {
                 }
             }
         }
-        return nil
     }
 
     /// SwiftUI builds its accessibility elements only while an assistive

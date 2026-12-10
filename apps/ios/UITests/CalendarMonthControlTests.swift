@@ -9,7 +9,7 @@ final class CalendarMonthControlTests: XCTestCase {
     }
 
     /// Closed, the week strip's month name is the grid's one trigger, and
-    /// Today ‹ › show once.
+    /// Today ‹ › show once, in the bar (owner, 10 Dec: native toolbar items).
     @MainActor
     func testClosedTheMonthNameOpensTheMonths() {
         let app = openCalendar()
@@ -18,16 +18,19 @@ final class CalendarMonthControlTests: XCTestCase {
 
         let name = app.buttons["December 2026"]
         XCTAssertTrue(name.waitForExistence(timeout: 10), "the week strip has no month name to open the months")
-        // One trigger for the grid, and Today ‹ › once, in the month's header.
+        // One trigger for the grid, and Today ‹ › once, in the bar.
         XCTAssertFalse(app.buttons["Months"].exists, "a second trigger for the grid in the bar")
-        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == 'Previous month'")).count, 1)
+        for control in ["Today", "Previous month", "Next month"] {
+            XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == %@", control)).count, 1, "\(control) isn't there once")
+            XCTAssertTrue(app.navigationBars.buttons[control].exists, "\(control) isn't in the bar")
+        }
         name.tap()
 
         XCTAssertTrue(months.waitForExistence(timeout: 3), "the month name's ⌄ opened nothing")
     }
 
-    /// Open wide, the panel beside the page is the one place to change the
-    /// month, and its › does.
+    /// Open wide, the bar's ‹ › are the one place to step the month (the
+    /// panel beside the page lists the months), and its › does.
     @MainActor
     func testOpenWideTheMonthChangesInOnePlace() throws {
         let app = XCUIApplication()

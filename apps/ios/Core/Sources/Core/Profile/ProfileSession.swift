@@ -78,7 +78,16 @@ public final class ProfileSession {
     public var libraryBeforeCount = 0
 
     // Calendar UI selection state
-    public var selectedCalendarMonth: String?
+    public var selectedCalendarMonth: String? {
+        didSet {
+            guard let oldValue, let selectedCalendarMonth, oldValue != selectedCalendarMonth else { return }
+            calendarMonthStep = selectedCalendarMonth > oldValue ? 1 : -1
+        }
+    }
+    /// The way the last month change went (+1 later, −1 earlier; 0 before
+    /// any): the month card rolls that way whatever changed the month (the
+    /// toolbar's ‹ › and Today, a swipe, a panel pick), in the same update.
+    public private(set) var calendarMonthStep = 0
     public var selectedCalendarDay: String?
     /// The months panel's "No date yet": each press asks the page to
     /// scroll to its No date yet section.

@@ -11,7 +11,7 @@ import { formatCountdown } from '@/lib/series/episodes/format';
 import { CONTRACT_DIR } from './_lib/testing/contract';
 
 /**
- * `contract/rules/relative-date/`: the one port in the native apps. Words
+ * `contract/rules/relative-date/`: rules the native apps port. Words
  * that depend on "now" never ride in an answer (the app paints its last
  * answer again later); the answer carries the instant or the air day, and
  * the app words it by these rules, replaying each file in its own tests.

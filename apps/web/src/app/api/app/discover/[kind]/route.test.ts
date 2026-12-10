@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   appRequest,
+  failApiReads,
   paramsOf,
   useStubApi,
   verifyStubToken,
@@ -20,16 +21,6 @@ const { GET } = await import('./route');
 
 const index = (kind: string) =>
   GET(appRequest(`/discover/${kind}`, { viewer: null }), paramsOf({ kind }));
-
-/** The stub answers 503 for every API path `pattern` matches */
-function failing(pattern: RegExp) {
-  const stub = vi.mocked(fetch).getMockImplementation();
-  vi.mocked(fetch).mockImplementation((input, init) =>
-    pattern.test(new URL(String(input)).pathname)
-      ? Promise.resolve(Response.json({}, { status: 503 }))
-      : (stub?.(input, init) ?? Promise.reject(new Error('no stub'))),
-  );
-}
 
 const MEDIUM = 'public, s-maxage=604800, stale-while-revalidate=86400';
 const OUTAGE = 'public, s-maxage=30, stale-while-revalidate=86400';
@@ -119,7 +110,7 @@ describe('GET /api/app/discover/:kind', () => {
   });
 
   it('answers failed, without a count or chips, for the outage life', async () => {
-    failing(/^\/discover\/countries$/);
+    failApiReads(/^\/discover\/countries$/);
     const res = await index('country');
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toBe(OUTAGE);

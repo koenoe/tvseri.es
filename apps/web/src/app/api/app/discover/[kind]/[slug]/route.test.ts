@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   appRequest,
+  failApiReads,
   paramsOf,
   useStubApi,
   verifyStubToken,
@@ -23,16 +24,6 @@ const landing = (kind: string, slug: string) =>
     appRequest(`/discover/${kind}/${slug}`, { viewer: null }),
     paramsOf({ kind, slug }),
   );
-
-/** The stub answers 503 for every API path `pattern` matches */
-function failing(pattern: RegExp) {
-  const stub = vi.mocked(fetch).getMockImplementation();
-  vi.mocked(fetch).mockImplementation((input, init) =>
-    pattern.test(new URL(String(input)).pathname)
-      ? Promise.resolve(Response.json({}, { status: 503 }))
-      : (stub?.(input, init) ?? Promise.reject(new Error('no stub'))),
-  );
-}
 
 beforeEach(async () => {
   await useStubApi();
@@ -254,7 +245,7 @@ describe('GET /api/app/discover/:kind/:slug', () => {
 
     it('keeps the tile without its logo, for the outage life, when its series can’t be read', async () => {
       // Black Mirror, the stub's Start here tile for dystopia
-      failing(/^\/series\/100045$/);
+      failApiReads(/^\/series\/100045$/);
       const res = await landing('theme', 'dystopia');
       expect(res.headers.get('cache-control')).toBe(OUTAGE);
       const body = await res.json();
@@ -269,7 +260,7 @@ describe('GET /api/app/discover/:kind/:slug', () => {
     });
 
     it('keeps the hero title-led and only the outage life when the tile can’t be read', async () => {
-      failing(/^\/discover$/);
+      failApiReads(/^\/discover$/);
       const res = await landing('theme', 'dystopia');
       expect(res.status).toBe(200);
       expect(res.headers.get('cache-control')).toBe(OUTAGE);
@@ -360,7 +351,7 @@ describe('GET /api/app/discover/:kind/:slug', () => {
     });
 
     it('answers the tile failed when it can’t be read, never as no tile', async () => {
-      failing(/^\/discover$/);
+      failApiReads(/^\/discover$/);
       const res = await landing('network', 'hbo');
       expect(res.status).toBe(200);
       expect(res.headers.get('cache-control')).toBe(OUTAGE);
@@ -465,7 +456,7 @@ describe('GET /api/app/discover/:kind/:slug', () => {
     });
 
     it('answers Missed by most failed and only the outage life while the API is down', async () => {
-      failing(/^\/discover(\/landing)?/);
+      failApiReads(/^\/discover(\/landing)?/);
       const res = await landing('decade', '2010s');
       expect(res.status).toBe(200);
       expect(res.headers.get('cache-control')).toBe(OUTAGE);
@@ -553,7 +544,7 @@ describe('GET /api/app/discover/:kind/:slug', () => {
     });
 
     it('answers the title wall failed, for the outage life, while its titles can’t be read', async () => {
-      failing(/^\/series\/romanized-titles$/);
+      failApiReads(/^\/series\/romanized-titles$/);
       const res = await landing('language', 'ja');
       expect(res.status).toBe(200);
       expect(res.headers.get('cache-control')).toBe(OUTAGE);
@@ -678,7 +669,7 @@ describe('GET /api/app/discover/:kind/:slug', () => {
     });
 
     it('answers the grid failed and only the outage life while the lengths can’t be read', async () => {
-      failing(/^\/duration/);
+      failApiReads(/^\/duration/);
       const res = await landing('duration', 'under-6-hours');
       expect(res.status).toBe(200);
       expect(res.headers.get('cache-control')).toBe(OUTAGE);

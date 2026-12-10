@@ -27,7 +27,6 @@ struct LibraryOverviewPage: View {
                 if showsIdentity {
                     ProfileSessionHeader(
                         session: session,
-                        toast: presenter.toast,
                         onSelectCircle: { onSelectSection(.circle) }
                     )
                     .recordsSnapshotFrame("overview-identity")

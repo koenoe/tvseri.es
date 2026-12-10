@@ -149,14 +149,31 @@ struct LibrarySplitView: View {
     }
 
     private var profileActions: LibraryProfileActions {
-        let username = presenter.session.username
+        let session = presenter.session
+        let username = session.username
         return LibraryProfileActions(
             isOwner: isOwner,
             shareURL: username.isEmpty ? nil : model.profileURL(username: username),
             username: isOwner ? nil : username,
+            follow: memberFollow,
             bold: legibility == .bold,
             openSettings: openSettings
         )
+    }
+
+    /// A member's Follow, signed in (the profile header's until 10 Dec).
+    private var memberFollow: LibraryProfileActions.Follow? {
+        let session = presenter.session
+        guard !isOwner, model.phase == .signedIn, !session.username.isEmpty else { return nil }
+        let state: LibraryProfileActions.Follow.State = if let identity = session.identity {
+            identity.following.map { .following($0) } ?? .unavailable
+        } else {
+            .loading
+        }
+        let toast = presenter.toast
+        return LibraryProfileActions.Follow(state: state, busy: session.isTogglingFollow) { [model] in
+            Task { await session.pressFollow(model: model, toast: toast) }
+        }
     }
 
     static func layout(for pose: Pose) -> LibraryNavigation.Layout {

@@ -11,12 +11,11 @@ struct LibraryMenu: View {
     let facts: LibraryMenuFacts
 
     @Environment(LibraryNavigation.self) private var navigation
-    @Environment(ProfilePresenter.self) private var presenter
     @Environment(AppModel.self) private var model
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s12) {
-            LibraryIdentity(session: session, toast: presenter.toast)
+            LibraryIdentity(session: session)
                 .padding(.horizontal, Spacing.s12)
 
             ScrollView {

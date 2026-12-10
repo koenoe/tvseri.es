@@ -12,14 +12,13 @@ struct LibraryRootList: View {
     let facts: LibraryMenuFacts
 
     @Environment(LibraryNavigation.self) private var navigation
-    @Environment(ProfilePresenter.self) private var presenter
     @Environment(AppModel.self) private var model
     @Environment(\.libraryIsOwner) private var isOwner
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.s16) {
-                LibraryIdentity(session: session, toast: presenter.toast)
+                LibraryIdentity(session: session)
 
                 if isOwner {
                     LibraryHubSections(session: session)

@@ -45,34 +45,27 @@ final class LibraryNavigation {
     /// have one, so until the viewer picks, it's Up next.
     var shown: LibraryDestination { selection ?? .upNext }
 
-    /// Open wide and held tall, the sidebar holds the shown page's own panel
-    /// (Calendar's month grid, History's months) in place of the menu, until
-    /// "Library" goes back to it: held tall it slides in with it from the one
-    /// leading button (owner, 9 Dec), never a second slider on the page.
-    /// Like the visibility, a function of the pose the body reads, so the
-    /// first frame never mounts a panel the pose doesn't have (its read
-    /// started and called off a frame later).
+    /// The one rule for where a page's own controls go (Calendar's months,
+    /// History's sources and months, Your year's years): in the sidebar,
+    /// in place of the menu, while the pose has the page's panel and the
+    /// sidebar is free to show it beside the page; in the page otherwise:
+    /// closed, open wide with the panel put away, after "Library" went back
+    /// to the menu, or with a series or member pushed over the page (the
+    /// sidebar then shows the menu, not the panel of a page out of sight).
+    /// Held tall the panel slides in from the one leading button (owner,
+    /// 9 Dec). A function of the pose the body reads, so the first frame
+    /// never mounts a panel the pose doesn't have. The split view hands it
+    /// to the pages as `librarySidebarHostsPanel`.
     func sidebarShowsPanel(in layout: Layout) -> Bool {
-        sidebarHostsPanels(in: layout) && Self.hasPanel(shown)
-    }
-
-    var sidebarShowsPanel: Bool { sidebarShowsPanel(in: layout) }
-
-    /// The one rule for where a page's own controls go (months, sources,
-    /// years): in the sidebar while it can show them beside the page, open
-    /// wide with the panel out or held tall; in the page otherwise: closed,
-    /// open wide with the panel put away, after "Library" went back to the
-    /// menu, or with a series or member pushed over the page (the sidebar
-    /// then shows the menu, not the panel of a page out of sight).
-    func sidebarHostsPanels(in layout: Layout) -> Bool {
-        switch layout {
+        let free = switch layout {
         case .collapsed: false
         case .sideBySide: !panelHiddenWide && !menuPinned && path.isEmpty
         case .slideOver: !menuPinned && path.isEmpty
         }
+        return free && Self.hasPanel(shown, in: layout)
     }
 
-    var sidebarHostsPanels: Bool { sidebarHostsPanels(in: layout) }
+    var sidebarShowsPanel: Bool { sidebarShowsPanel(in: layout) }
 
     /// A pick in the sidebar's panel: held tall the sidebar slides away to
     /// show it, as a menu choice does; open wide it stays beside the page.
@@ -80,8 +73,15 @@ final class LibraryNavigation {
         if layout == .slideOver { menuOverPage = false }
     }
 
-    static func hasPanel(_ destination: LibraryDestination) -> Bool {
-        destination == .calendar || destination == .history
+    /// Your year's Years panel only open wide: held tall the page keeps its
+    /// pills and the slide-over keeps the menu (the web's phone and tablet
+    /// form; the one exception to the slide-over hosting the panel).
+    static func hasPanel(_ destination: LibraryDestination, in layout: Layout) -> Bool {
+        switch destination {
+        case .calendar, .history: layout != .collapsed
+        case .year: layout == .sideBySide
+        default: false
+        }
     }
 
     /// The panel's "Library": back to the menu beside the same page.

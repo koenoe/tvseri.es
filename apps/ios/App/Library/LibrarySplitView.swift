@@ -74,7 +74,7 @@ struct LibrarySplitView: View {
                     .id(navigation.shown)
                     // The detail column too: its own host, under the keyboard.
                     .ignoresSafeArea(.keyboard)
-                    .environment(\.librarySidebarHostsPanel, navigation.sidebarHostsPanels(in: layout))
+                    .environment(\.librarySidebarHostsPanel, navigation.sidebarShowsPanel(in: layout))
                     // Open wide the panel button and Settings sit on the
                     // page's bar whether the sidebar shows or not: the Duo
                     // moves a page's actions into its vertical bar but keeps

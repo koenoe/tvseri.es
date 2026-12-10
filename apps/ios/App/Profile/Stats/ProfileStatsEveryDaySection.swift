@@ -10,6 +10,7 @@ struct ProfileStatsEveryDaySection: View {
 
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
+    @Environment(\.redactionReasons) private var redaction
     @State private var preparedCache: EveryDayPrepared?
 
     private static let stepAlphas: [Double] = [0.045, 0.14, 0.26, 0.46, 0.82]
@@ -97,7 +98,8 @@ struct ProfileStatsEveryDaySection: View {
     }
 
     private func miniMonthCanvas(monthData: MonthGridData) -> some View {
-        Canvas { context, size in
+        let ghost = redaction.drawsStatsGhost
+        return Canvas { context, size in
             let cols: CGFloat = 7
             let rows: CGFloat = 6
             let gap: CGFloat = 2
@@ -119,8 +121,9 @@ struct ProfileStatsEveryDaySection: View {
                 paths[step].addRoundedRect(in: rect, cornerSize: corner)
             }
 
+            // Loading: every day the ghost fill, no day lit.
             for step in 0..<5 where !paths[step].isEmpty {
-                context.fill(paths[step], with: .color(.white.opacity(Self.stepAlphas[step])))
+                context.fill(paths[step], with: .color(ghost ? StatsGhost.fill : .white.opacity(Self.stepAlphas[step])))
             }
         }
     }
@@ -129,6 +132,7 @@ struct ProfileStatsEveryDaySection: View {
         let weeks = prepared.weeksCount
         let firstOffset = prepared.firstYearOffset
         let yearSteps = prepared.yearSteps
+        let ghost = redaction.drawsStatsGhost
 
         return HStack(alignment: .top, spacing: 10) {
             VStack(alignment: .trailing, spacing: 0) {
@@ -175,7 +179,7 @@ struct ProfileStatsEveryDaySection: View {
                     }
 
                     for step in 0..<5 where !paths[step].isEmpty {
-                        context.fill(paths[step], with: .color(.white.opacity(Self.stepAlphas[step])))
+                        context.fill(paths[step], with: .color(ghost ? StatsGhost.fill : .white.opacity(Self.stepAlphas[step])))
                     }
                 }
                 .frame(height: 7 * 11 + 6 * 3)

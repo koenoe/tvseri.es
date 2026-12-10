@@ -7,6 +7,7 @@ struct ProfileStatsGenresSection: View {
     let genres: [ProfileStats.GenreRow]
 
     @Environment(\.kitWide) private var kitWide
+    @Environment(\.redactionReasons) private var redaction
 
     var body: some View {
         let shown = Array(genres.prefix(kitWide ? 10 : 6))
@@ -22,11 +23,14 @@ struct ProfileStatsGenresSection: View {
                             .frame(width: kitWide ? 136 : 124, alignment: .leading)
 
                         GeometryReader { proxy in
+                            // Loading: the track alone, no share (the web's ghost track).
                             ZStack(alignment: .leading) {
-                                Capsule().fill(.white.opacity(0.06))
-                                Capsule()
-                                    .fill(index == 0 ? Color.white : .white.opacity(0.4))
-                                    .frame(width: max(4, proxy.size.width * min(1, max(0, row.fraction))))
+                                Capsule().fill(redaction.drawsStatsGhost ? StatsGhost.fill : .white.opacity(0.06))
+                                if !redaction.drawsStatsGhost {
+                                    Capsule()
+                                        .fill(index == 0 ? Color.white : .white.opacity(0.4))
+                                        .frame(width: max(4, proxy.size.width * min(1, max(0, row.fraction))))
+                                }
                             }
                         }
                         .frame(height: 4)

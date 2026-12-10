@@ -11,6 +11,7 @@ struct ProfileStatsGlanceSection: View {
     let shareURL: URL?
 
     @Environment(\.kitWide) private var kitWide
+    @Environment(\.redactionReasons) private var redaction
 
     private static let singleLetterMonths = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"]
     private static let shortMonths = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -74,11 +75,17 @@ struct ProfileStatsGlanceSection: View {
         let peak = max(1, counts.max() ?? 1)
         let chartHeight: CGFloat = kitWide ? 150 : 88
 
+        let ghost = redaction.drawsStatsGhost
+
         return VStack(alignment: .leading, spacing: Spacing.s6) {
             HStack(alignment: .bottom, spacing: kitWide ? 10 : 4) {
                 ForEach(Array(counts.enumerated()), id: \.offset) { index, value in
                     let inFuture = glance.currentWeekIndex.map { index > $0 } ?? false
-                    let color: Color = if index == glance.peakWeekIndex && value > 0 {
+                    // Loading: every week a flat ghost at a third of the
+                    // chart (the web's `WEEK_GHOST`), no peak or this week lit.
+                    let color: Color = if ghost {
+                        StatsGhost.fill
+                    } else if index == glance.peakWeekIndex && value > 0 {
                         .white
                     } else if index == glance.currentWeekIndex {
                         .cyan
@@ -87,7 +94,9 @@ struct ProfileStatsGlanceSection: View {
                     } else {
                         .white.opacity(0.08)
                     }
-                    let barHeight: CGFloat = if inFuture || value == 0 {
+                    let barHeight: CGFloat = if ghost {
+                        chartHeight * StatsGhost.barShare
+                    } else if inFuture || value == 0 {
                         inFuture ? 3 : 2
                     } else {
                         max(4, CGFloat(value) / CGFloat(peak) * chartHeight)
@@ -103,10 +112,21 @@ struct ProfileStatsGlanceSection: View {
 
             monthAxis
 
-            if let bracket = glance.streakBracket, !bracket.label.isEmpty {
-                streakBracketView(bracket)
-            }
+            // The bracket's row is always there (the web's `h-9`), so a year
+            // without a streak, or its ghost, puts the tiles where they land.
+            streakBracketRow(ghost ? nil : glance.streakBracket)
         }
+    }
+
+    private func streakBracketRow(_ bracket: ProfileStats.StreakBracket?) -> some View {
+        Color.clear
+            .frame(height: 28)
+            .overlay(alignment: .topLeading) {
+                if let bracket, !bracket.label.isEmpty {
+                    streakBracketView(bracket)
+                }
+            }
+            .padding(.top, 2)
     }
 
     @ViewBuilder
@@ -165,7 +185,6 @@ struct ProfileStatsGlanceSection: View {
             .offset(x: startX)
         }
         .frame(height: 28)
-        .padding(.top, 2)
     }
 
     private var kpiGrid: some View {
@@ -204,6 +223,8 @@ struct ProfileStatsGlanceSection: View {
                 .foregroundStyle(.white)
                 .lineLimit(1)
 
+            // Always a third line (the web's `h-5` Delta row), so tiles
+            // without a change keep the row's height.
             if let delta = tile.deltaText, !delta.isEmpty {
                 HStack(spacing: 3) {
                     if tile.deltaTone != .neutral && tile.deltaTone != .unknown {
@@ -215,12 +236,16 @@ struct ProfileStatsGlanceSection: View {
                         .kitFont(.caption, weight: .medium)
                         .monospacedDigit()
                 }
-                .foregroundStyle(deltaColor(tile.deltaTone))
+                .foregroundStyle(redaction.drawsStatsGhost ? .white.opacity(0.6) : deltaColor(tile.deltaTone))
             } else if let sub = tile.subtext, !sub.isEmpty {
                 Text(sub)
                     .kitFont(.caption)
                     .foregroundStyle(.white.opacity(0.6))
                     .lineLimit(1)
+            } else {
+                Text(verbatim: " ")
+                    .kitFont(.caption)
+                    .hidden()
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -173,7 +173,23 @@ struct LibraryNavigationTests {
         navigation.select(.calendar)
         navigation.adopt(.collapsed)
         #expect(!navigation.sidebarShowsPanel)
-        #expect(!navigation.sidebarHostsPanels)
+    }
+
+    /// Your year's Years panel is beside the page only open wide; held tall
+    /// the page keeps its pills and the slide-over its menu, and after
+    /// "Library" the years go back to the page.
+    @Test func yourYearHoldsItsYearsInThePanelOnlyOpenWide() {
+        let navigation = LibraryNavigation(selection: .year)
+        navigation.adopt(.sideBySide)
+        #expect(navigation.sidebarShowsPanel)
+        navigation.showMenu()
+        #expect(!navigation.sidebarShowsPanel)
+        #expect(!navigation.sidebarShowsPanel, "back at the menu the page draws its pills")
+        let tall = LibraryNavigation(selection: .year)
+        tall.adopt(.slideOver)
+        #expect(!tall.sidebarShowsPanel)
+        tall.adopt(.collapsed)
+        #expect(!tall.sidebarShowsPanel)
     }
 
     /// Held tall, the one leading button slides in the same panel the
@@ -183,7 +199,6 @@ struct LibraryNavigationTests {
         navigation.adopt(.slideOver)
         navigation.select(.history)
         #expect(navigation.sidebarShowsPanel)
-        #expect(navigation.sidebarHostsPanels)
         navigation.columnVisibility = .all
         #expect(navigation.isMenuOverPage)
         navigation.panelPicked()
@@ -248,11 +263,11 @@ struct LibraryNavigationTests {
         let navigation = LibraryNavigation()
         navigation.adopt(.sideBySide)
         navigation.select(.calendar)
-        #expect(navigation.sidebarHostsPanels(in: .sideBySide))
+        #expect(navigation.sidebarShowsPanel(in: .sideBySide))
         navigation.togglePanel()
-        #expect(!navigation.sidebarHostsPanels(in: .sideBySide))
-        #expect(navigation.sidebarHostsPanels(in: .slideOver))
-        #expect(!navigation.sidebarHostsPanels(in: .collapsed))
+        #expect(!navigation.sidebarShowsPanel(in: .sideBySide))
+        #expect(navigation.sidebarShowsPanel(in: .slideOver))
+        #expect(!navigation.sidebarShowsPanel(in: .collapsed))
     }
 
     /// One rule for where a page's controls go: the page draws its own
@@ -264,13 +279,11 @@ struct LibraryNavigationTests {
         navigation.adopt(.sideBySide)
         navigation.select(.history)
         navigation.showMenu()
-        #expect(!navigation.sidebarHostsPanels)
         #expect(!navigation.sidebarShowsPanel)
         navigation.select(.history)
         #expect(navigation.sidebarShowsPanel)
         navigation.push(SeriesRoute(id: 1, source: "library"))
         #expect(!navigation.sidebarShowsPanel)
-        #expect(!navigation.sidebarHostsPanels)
         navigation.path = NavigationPath()
         #expect(navigation.sidebarShowsPanel)
         navigation.adopt(.slideOver)

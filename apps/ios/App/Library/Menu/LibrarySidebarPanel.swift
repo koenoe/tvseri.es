@@ -1,8 +1,9 @@
 import Core
 import SwiftUI
 
-/// The sidebar while Calendar or History shows: "Library" back to the menu,
-/// the page's name, and the page's own panel (the month grid, the months).
+/// The sidebar while Calendar, History or (open wide) Your year shows:
+/// "Library" back to the menu, the page's name, and the page's own panel
+/// (the month grid, the months, the years).
 /// Open wide it stays beside the page; held tall it slides over the page
 /// from the leading button and slides away on a pick.
 struct LibrarySidebarPanel: View {
@@ -49,6 +50,7 @@ struct LibrarySidebarPanel: View {
         switch destination {
         case .calendar: LibraryCalendarPanel(session: session) { navigation.panelPicked() }
         case .history: LibraryHistoryPanel(session: session) { navigation.panelPicked() }
+        case .year: LibraryYearsPanel(session: session) { navigation.panelPicked() }
         default: EmptyView()
         }
     }

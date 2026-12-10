@@ -31,7 +31,7 @@ struct HeroVeil: View {
     @Environment(\.pose) private var pose
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The last copy shown, so a picture the cache lets go of stays veiled.
-    @State private var held: CGImage?
+    @State private var held: Held?
     /// The ambient that couldn't load, if one couldn't.
     @State private var missing: URL?
 
@@ -40,7 +40,7 @@ struct HeroVeil: View {
             let width = proxy.size.width
             let address = Picture.address(HeroShade.ambientSource(backdrop), slot: .ambient, pose: pose, displayScale: 1)
             let key = address.map { Self.key($0, recipe: recipe, width: width) }
-            let veil = key.flatMap { Self.veil($0, address: address, recipe: recipe, width: width) } ?? held
+            let veil = key.flatMap { Self.veil($0, address: address, recipe: recipe, width: width) } ?? Self.kept(held, for: address)
             let covered = veil == nil && (address == nil ? false : missing != address)
             ZStack(alignment: .top) {
                 ambient(drawn: veil != nil)
@@ -48,9 +48,12 @@ struct HeroVeil: View {
                     .frame(height: recipe.height)
                     .frame(maxWidth: .infinity)
                     .clipped()
-                layers(veil)
-                    .frame(height: recipe.height, alignment: .top)
-                    .clipped()
+                // No picture (a cold placeholder): nothing to dissolve.
+                if !backdrop.isEmpty {
+                    layers(veil)
+                        .frame(height: recipe.height, alignment: .top)
+                        .clipped()
+                }
                 cover(covered)
             }
             .frame(width: width, height: frameHeight, alignment: .top)
@@ -118,7 +121,9 @@ struct HeroVeil: View {
             if shown {
                 HeroInkLayer(ink: ink) { $0.color }
                     .frame(height: recipe.box)
-                    .transition(.opacity)
+                    // On at once (a hero whose picture changes in place
+                    // never dips to the ink), off with the pictures' fade.
+                    .transition(.asymmetric(insertion: .identity, removal: .opacity))
             }
         }
         .frame(maxHeight: .infinity, alignment: .top)
@@ -130,16 +135,30 @@ struct HeroVeil: View {
     private func load(_ key: GlassBake.Key?, address: URL?, width: CGFloat) async {
         guard let key, let address, width > 0 else { return }
         if let ready = Self.veil(key, address: address, recipe: recipe, width: width) {
-            if held !== ready { held = ready }
+            if held?.image !== ready { held = Held(address: address, image: ready) }
             return
         }
         let made = await Self.make(key, address: address, recipe: recipe, width: width)
         guard !Task.isCancelled else { return }
         if let made {
-            held = made
+            held = Held(address: address, image: made)
         } else {
             missing = address
         }
+    }
+
+    /// A copy and the ambient it was made from.
+    struct Held {
+        let address: URL
+        let image: CGImage
+    }
+
+    /// The held copy, if it is `address`'s: never the last picture's veil
+    /// over new art (the series hero keeps its shade from the tile's
+    /// placeholder to the series, whose picture may differ).
+    static func kept(_ held: Held?, for address: URL?) -> CGImage? {
+        guard let held, held.address == address else { return nil }
+        return held.image
     }
 
     /// Makes the copy for `backdrop` in a hero `width` wide ahead of its

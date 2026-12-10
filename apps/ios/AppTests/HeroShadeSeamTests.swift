@@ -60,6 +60,29 @@ extension WindowSuites {
             try Self.expectNoHardLine(frames, foot: host.foot, "\(poseName) swipe")
         }
 
+        /// The series hero keeps its shade when the series lands with
+        /// another picture than its tile's: the old picture's veil never
+        /// stays over the new art.
+        @Test(arguments: ["closed", "wide"])
+        func aHeroWhosePictureChangesInPlaceDrawsNoHardLine(_ poseName: String) async throws {
+            let pose = try #require([SnapshotWindow.closed, SnapshotWindow.wide].first { $0.name == poseName })
+            await SnapshotArtwork.home()
+            let slides = try Self.slides()
+            let (tile, series) = (slides[0], slides[3])
+            let live = ShadeHost.Live(backdrop: tile.backdrop, color: tile.color)
+            var host = ShadeHost(kind: .show, pose: pose, live: live)
+            host.renews = false
+            let window = try SnapshotWindow.show(host, in: pose)
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .seconds(1))
+            ArtworkCache.clearMemory()
+            try await Self.artInMemory(series.backdrop, pose: pose)
+            live.backdrop = series.backdrop
+            live.color = series.color
+            let frames = try await Self.frames(of: window, count: 60, shot: "\(poseName)-show-in-place")
+            try Self.expectNoHardLine(frames, foot: host.foot, "\(poseName) in place")
+        }
+
         /// What the dissolve costs a frame: no mask and no group opacity
         /// (each an offscreen pass) while the cover fades or after, and at
         /// rest no more layers than the shade drew before its cover existed.
@@ -235,6 +258,9 @@ extension WindowSuites {
 
             let kind: HeroShade.Kind
             let live: Live
+            /// A new picture is a new shade, as a deck's slide is; the
+            /// series hero keeps its shade from placeholder to series.
+            var renews = true
             let height: CGFloat
             /// How far the shade is lifted out of the window's top.
             let lift: CGFloat
@@ -253,9 +279,8 @@ extension WindowSuites {
 
             var body: some View {
                 ScrollView {
-                    // A new picture is a new shade, as a deck's slide is.
                     HeroShade(kind: kind, backdrop: live.backdrop, color: live.color, includeReachInFrame: true, height: height)
-                        .id(live.backdrop)
+                        .id(renews ? live.backdrop : "")
                         .padding(.top, -lift)
                 }
                 .scrollDisabled(true)
@@ -276,5 +301,21 @@ extension WindowSuites {
                 .environment(DemoServices.model(.signedOut))
             }
         }
+    }
+}
+
+/// The veil a shade keeps after the cache lets go of it is its own
+/// picture's: a hero whose picture changes in place (the tile's placeholder,
+/// then the series) never draws the last picture's veil over the new art.
+struct HeroVeilHoldTests {
+    @Test func aHeldVeilIsKeptOnlyForItsOwnPicture() throws {
+        let image = try #require(UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1)).image { _ in }.cgImage)
+        let tile = try #require(URL(string: "https://snapshot.invalid/tile.png"))
+        let series = try #require(URL(string: "https://snapshot.invalid/series.png"))
+        let held = HeroVeil.Held(address: tile, image: image)
+        #expect(HeroVeil.kept(held, for: tile) === image)
+        #expect(HeroVeil.kept(held, for: series) == nil)
+        #expect(HeroVeil.kept(held, for: nil) == nil)
+        #expect(HeroVeil.kept(nil, for: tile) == nil)
     }
 }

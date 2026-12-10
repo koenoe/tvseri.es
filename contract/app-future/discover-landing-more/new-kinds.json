@@ -1,0 +1,27 @@
+{
+  "nextCursor": "3",
+  "shows": [
+    {
+      "id": 100031,
+      "poster": "https://stub.test/img/poster/Chernobyl.svg",
+      "runtime": "5h 25m",
+      "title": "Chernobyl",
+      "year": ""
+    },
+    {
+      "id": 100016,
+      "poster": "https://stub.test/img/poster/Adolescence.svg",
+      "runtime": "4h",
+      "title": "Adolescence",
+      "year": ""
+    },
+    {
+      "id": 100041,
+      "poster": "https://stub.test/img/poster/Baby%20Reindeer.svg",
+      "runtime": "4h 5m",
+      "title": "Baby Reindeer",
+      "year": ""
+    }
+  ],
+  "total": 1104
+}

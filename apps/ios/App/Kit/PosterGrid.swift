@@ -1,12 +1,22 @@
 import Core
 import SwiftUI
 
-/// Posters in a grid at the page's width (a landing's "All" grid, the
-/// web's `LandingShowGrid`): three across closed, four held tall, six open
-/// wide, the pose's gutter apart, each the shared poster tile.
+/// Posters in a grid at the page's width (the web's `ShowGridList`, a
+/// length's "All series"): three across closed, four held tall, five open
+/// wide; 12 across and 20 down apart (16 and 28 open wide). Each the shared
+/// poster tile over its caption.
 struct PosterGrid: View {
-    let items: [PosterRow.Item]
+    struct Item: Identifiable {
+        let id: Int
+        let poster: String
+        let title: String
+        /// The caption's fact ("7h 39m").
+        var fact = ""
+    }
+
+    let items: [Item]
     let source: String
+    var factGlyph: Glyph = .clock13
 
     @Environment(\.pose) private var pose
     @Environment(AppModel.self) private var model: AppModel?
@@ -15,23 +25,28 @@ struct PosterGrid: View {
     var body: some View {
         let watched = model?.homeViewer.watchedIds ?? []
         let columns = Self.columns(pose)
-        let tileWidth = max(0, (width - CGFloat(columns - 1) * pose.gutter) / CGFloat(columns))
+        let across = Self.across(pose)
+        let tileWidth = max(0, (width - CGFloat(columns - 1) * across) / CGFloat(columns))
         LazyVGrid(
-            columns: Array(repeating: GridItem(.fixed(tileWidth), spacing: pose.gutter, alignment: .top), count: columns),
+            columns: Array(repeating: GridItem(.fixed(tileWidth), spacing: across, alignment: .top), count: columns),
             alignment: .leading,
-            spacing: pose.gutter
+            spacing: Self.down(pose)
         ) {
             ForEach(items) { item in
-                PosterTile(
-                    id: item.id,
-                    poster: item.poster,
-                    title: item.title,
-                    source: source,
-                    color: item.color,
-                    hasAired: item.hasAired,
-                    isWatched: watched.contains(item.id),
-                    width: tileWidth
-                )
+                // The library tile's 10 between the poster and its words.
+                VStack(alignment: .leading, spacing: 10) {
+                    PosterTile(
+                        id: item.id,
+                        poster: item.poster,
+                        title: item.title,
+                        source: source,
+                        isWatched: watched.contains(item.id),
+                        width: tileWidth
+                    )
+                    PosterCaption(title: item.title, fact: item.fact, glyph: factGlyph)
+                        .frame(width: tileWidth, alignment: .leading)
+                        .accessibilityHidden(true)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -42,7 +57,10 @@ struct PosterGrid: View {
         switch pose {
         case .closed: 3
         case .tall: 4
-        case .wide: 6
+        case .wide: 5
         }
     }
+
+    static func across(_ pose: Pose) -> CGFloat { pose == .wide ? 16 : 12 }
+    static func down(_ pose: Pose) -> CGFloat { pose == .wide ? 28 : 20 }
 }

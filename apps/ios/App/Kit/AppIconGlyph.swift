@@ -25,6 +25,7 @@ extension AppIcon {
         case .variantBurst: .variantBurst13
         case .variantFilmStrip: .variantFilmStrip13
         case .variantHourglass: .variantHourglass13
+        case .variantT: .variantT13
         case .variantTv: .variantTv13
         case .unknown: nil
         }

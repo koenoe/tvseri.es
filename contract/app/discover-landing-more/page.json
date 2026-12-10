@@ -1,0 +1,54 @@
+{
+  "nextCursor": "3",
+  "shows": [
+    {
+      "id": 100031,
+      "poster": "https://stub.test/img/poster/Chernobyl.svg",
+      "title": "Chernobyl",
+      "year": "",
+      "runtime": "5h 25m"
+    },
+    {
+      "id": 100016,
+      "poster": "https://stub.test/img/poster/Adolescence.svg",
+      "title": "Adolescence",
+      "year": "",
+      "runtime": "4h"
+    },
+    {
+      "id": 100041,
+      "poster": "https://stub.test/img/poster/Baby%20Reindeer.svg",
+      "title": "Baby Reindeer",
+      "year": "",
+      "runtime": "4h 5m"
+    },
+    {
+      "id": 100026,
+      "poster": "https://stub.test/img/poster/Eric.svg",
+      "title": "Eric",
+      "year": "",
+      "runtime": "6h"
+    },
+    {
+      "id": 100091,
+      "poster": "https://stub.test/img/poster/Devs.svg",
+      "title": "Devs",
+      "year": "",
+      "runtime": "6h 40m"
+    },
+    {
+      "id": 100017,
+      "poster": "https://stub.test/img/poster/Black%20Rabbit.svg",
+      "title": "Black Rabbit",
+      "year": "",
+      "runtime": "7h 20m"
+    },
+    {
+      "id": 100011,
+      "poster": "https://stub.test/img/poster/Task.svg",
+      "title": "Task",
+      "year": "",
+      "runtime": "7h"
+    }
+  ]
+}

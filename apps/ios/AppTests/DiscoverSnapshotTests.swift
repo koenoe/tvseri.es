@@ -7,8 +7,7 @@ import UIKit
 
 extension WindowSuites {
     /// Discover and every landing kind in the three poses on the demo stack
-    /// (the contract's answers): the hub with its lens pills closed and held
-    /// tall and its panel open wide, each landing and each kind's index.
+    /// (the contract's answers): the hub, each landing and each kind's index.
     /// `SNAPSHOT_DIR` keeps the PNGs.
     @MainActor
     struct DiscoverSnapshotTests {
@@ -18,38 +17,8 @@ extension WindowSuites {
             await SnapshotArtwork.discover()
             for pose in SnapshotWindow.all {
                 let root = DiscoverRoot().environment(DemoServices.model(.signedOut))
-                try await shoot(root, name: "discover", pose: pose, loaded: "lens-grid", slices: 4)
+                try await shoot(root, name: "discover", pose: pose, loaded: "duration", slices: 8)
             }
-        }
-
-        /// The lenses whose tiles carry TMDB art in the contract (Duration's
-        /// is the stub's): the backdrop's dim, a tile's focus and the poster
-        /// deck, closed and open wide. (The networks' wordmarks are the
-        /// stub's, so their names show.)
-        @Test(arguments: [LandingKind.decade, .network, .theme])
-        func aLensWithArtRenders(_ lens: LandingKind) async throws {
-            await SnapshotArtwork.discover()
-            for pose in [SnapshotWindow.closed, SnapshotWindow.wide] {
-                let root = DiscoverRoot(lens: lens).environment(DemoServices.model(.signedOut))
-                try await shoot(root, name: "discover-\(lens.rawValue)", pose: pose, loaded: "lens-grid")
-            }
-        }
-
-        /// Open wide the name and the lenses are the panel's, left of the
-        /// fold, and the page's grid starts after the fold band.
-        @Test func openWideTheNameSitsInThePanelAndTheGridAfterTheFold() async throws {
-            let model = DemoServices.model(.signedOut)
-            SnapshotFrames.frames = [:]
-            let window = try SnapshotWindow.show(DiscoverRoot().environment(model), in: SnapshotWindow.wide)
-            defer { window.isHidden = true }
-            #expect(await SnapshotWindow.frames { SnapshotFrames.frames["lens-grid"] != nil })
-            // Settled: the window's first pass lays out before its pose.
-            try await Task.sleep(for: .milliseconds(1500))
-            let grid = try #require(SnapshotFrames.frames["lens-grid"])
-            // Its tiles start right of the fold band (455 + 40), at the
-            // page margin (the frame holds the margin).
-            #expect(abs(grid.minX + Spacing.page - (455 + 40)) <= FrameParity.tolerance)
-            #expect(SnapshotFrames.frames["discover-title"].map { $0.minX < 455 } == true)
         }
 
         @Test(arguments: LandingKind.allCases.filter { $0 != .unknown })

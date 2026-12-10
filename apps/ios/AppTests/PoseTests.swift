@@ -53,21 +53,25 @@ struct PlaceholderTests {
         #expect(calendar.days.map(\.date) == ["2027-02-09"])
     }
 
-    /// Discover's loading pages keep the loaded ones' shape: all six lenses
-    /// with a lead and two rows of tiles, the four sections in the web's
-    /// order, and each kind's landing as the server builds it.
-    @Test func theDiscoverPlaceholdersDecode() {
+    /// Discover's loading pages keep the loaded ones' shape: the hub's eight
+    /// sections in the web's order with the answer's tiles, and each kind's
+    /// landing as the server builds it.
+    @Test func theDiscoverPlaceholdersDecode() throws {
         let hub = Discover.placeholder
-        #expect(hub.lenses.map(\.id) == [.duration, .decade, .country, .language, .network, .theme])
-        let tileCounts = hub.lenses.map(\.tiles.count)
-        #expect(tileCounts.allSatisfy { $0 == 5 })
-        #expect(hub.sections.map(\.kind) == [.essentials, .favourites, .goDeeper, .genre])
+        let answer = try JSONDecoder().decode(Discover.self, from: Data(DemoDiscoverData.hub.utf8))
+        #expect(hub.sections.map(\.kind) == [.duration, .favourites, .goDeeper, .decade, .where, .network, .theme, .genre])
+        #expect(hub.sections.map(\.tiles.count) == answer.sections.map(\.tiles.count))
+        #expect(hub.sections.map(\.title) == answer.sections.map(\.title))
         for kind in LandingKind.allCases where kind != .unknown {
             let landing = Landing.placeholder(kind)
+            let loaded = try JSONDecoder().decode(Landing.self, from: Data(try #require(DemoDiscoverData.landing(kind.rawValue)).utf8))
             #expect(landing.kind == kind)
-            #expect(!landing.sections.isEmpty)
-            #expect(landing.hero.chips.isEmpty == !(kind == .genre || kind == .theme))
-            #expect((landing.hero.spotlight == nil) == !(kind == .network || kind == .theme))
+            #expect(landing.sections.map(\.kind) == loaded.sections.map(\.kind), "\(kind)")
+            #expect(landing.hero.chips.count == loaded.hero.chips.count, "\(kind)")
+            #expect((landing.hero.spotlight == nil) == (loaded.hero.spotlight == nil), "\(kind)")
+            #expect((landing.hero.scripts == nil) == (loaded.hero.scripts == nil), "\(kind)")
+            // Colourless while it loads: no ground, nothing drawn on it.
+            #expect(landing.ground.isEmpty && landing.glow == nil && landing.wash == nil && landing.dotMap == nil)
             #expect(LandingIndex.placeholder(kind).kind == kind)
         }
     }

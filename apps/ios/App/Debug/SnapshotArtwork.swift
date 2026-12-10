@@ -69,17 +69,22 @@ enum SnapshotArtwork {
         await load(pictures.filter { !$0.0.isEmpty })
     }
 
-    /// Discover's first screen: the lens tiles' art, Essentials' and the
-    /// favourites' posters, and the networks' wordmarks.
+    /// Discover's first screen: every tile's art, wordmark and posters, and
+    /// the shows' posters.
     static func discover() async {
         guard let hub = try? JSONDecoder().decode(Discover.self, from: Data(DemoDiscoverData.hub.utf8)) else { return }
-        var pictures: [(String, DecodeSlot)] = hub.lenses.flatMap { lens in
-            lens.tiles.flatMap { tile -> [(String, DecodeSlot)] in
-                [(tile.image, .card), (tile.image, .still), (tile.wordmark?.src ?? "", .logo)] + tile.posters.map { ($0, .poster) }
-            }
+        var pictures: [(String, DecodeSlot)] = hub.sections.flatMap(\.tiles).flatMap { tile -> [(String, DecodeSlot)] in
+            [(tile.image, .card), (tile.image, .still), (tile.wordmark?.src ?? "", .logo)] + tile.posters.map { ($0, .poster) }
         }
-        pictures += hub.sections.flatMap { section in
-            section.shows.prefix(8).map { ($0.poster, DecodeSlot.poster) } + section.cards.flatMap { $0.shows.map { ($0.poster, DecodeSlot.poster) } }
+        for section in hub.sections {
+            switch section.body {
+            case let .favourites(shows): pictures += shows.prefix(8).map { ($0.poster, .poster) }
+            case let .goDeeper(cards): pictures += cards.flatMap { $0.shows.map { ($0.poster, .poster) } }
+            case let .network(network):
+                pictures += (network.essentials?.shows ?? []).map { ($0.poster, .poster) }
+                pictures.append((network.essentials?.logo?.src ?? "", .logo))
+            default: break
+            }
         }
         await load(pictures.filter { !$0.0.isEmpty })
     }
@@ -96,7 +101,8 @@ enum SnapshotArtwork {
         }
         if let logo = landing.hero.logo { pictures.append((logo.src, .logo)) }
         pictures += landing.sections.flatMap { section in
-            (section.shows + section.picks.map(\.show) + (section.tabs.first?.shows ?? [])).prefix(8).map { ($0.poster, DecodeSlot.poster) }
+            let posters = section.shows.map(\.poster) + section.picks.map(\.show.poster) + (section.tabs.first?.shows.map(\.poster) ?? [])
+            return posters.prefix(8).map { ($0, DecodeSlot.poster) } + section.landscape.map { ($0.backdrop, DecodeSlot.still) }
         }
         await load(pictures.filter { !$0.0.isEmpty })
     }

@@ -1,22 +1,22 @@
 import XCTest
 
-/// Discover's journey on the demo stack: the tab, a lens, one of its tiles
-/// to its landing, and a poster there to its series; then Back to Discover
-/// from the landing's end. Closed and open wide (where the lens is a row in
-/// the panel). Each step is shot into `SNAPSHOT_DIR` when the runner sets it.
+/// Discover's journey on the demo stack: the tab, down the page to its
+/// Network section, a network to its landing, and a poster there to its
+/// series; then Back to Discover from the landing's end. Closed and open
+/// wide. Each step is shot into `SNAPSHOT_DIR` when the runner sets it.
 final class DiscoverJourneyTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
     }
 
     @MainActor
-    func testClosedDiscoverToALensToALandingToASeries() throws {
+    func testClosedDiscoverToALandingToASeries() throws {
         try journey("closed", wide: false)
     }
 
     /// Skipped where the simulator keeps the window upright on its side.
     @MainActor
-    func testOpenWideDiscoverToALensToALandingToASeries() throws {
+    func testOpenWideDiscoverToALandingToASeries() throws {
         try journey("wide", wide: true)
     }
 
@@ -34,14 +34,13 @@ final class DiscoverJourneyTests: XCTestCase {
         XCTAssertTrue(tab.waitForExistence(timeout: 30), "\(pose): no Discover tab")
         tab.tap()
 
-        // The Network lens: a pill closed, a panel row open wide.
-        let lens = app.buttons["Network"]
-        XCTAssertTrue(lens.waitForExistence(timeout: 20), "\(pose): no Network lens")
-        lens.tap()
+        // Down the one page to the Network section's HBO.
+        let first = app.staticTexts["Duration"].firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 20), "\(pose): Discover's first section never showed")
         let tile = app.buttons["HBO"].firstMatch
-        let shown = tile.waitForExistence(timeout: 20)
-        shoot("discover-journey-\(pose)-1-lens", app)
-        XCTAssertTrue(shown, "\(pose): the Network lens's HBO tile never showed")
+        for _ in 0..<12 where !tile.isHittable { app.swipeUp() }
+        shoot("discover-journey-\(pose)-1-hub", app)
+        XCTAssertTrue(tile.isHittable, "\(pose): the Network section's HBO never showed")
         tile.tap()
 
         // HBO's landing: a poster in its first row opens the series.
@@ -63,7 +62,7 @@ final class DiscoverJourneyTests: XCTestCase {
         for _ in 0..<8 where !end.isHittable { app.swipeUp() }
         XCTAssertTrue(end.isHittable, "\(pose): no Back to Discover at the landing's end")
         end.tap()
-        XCTAssertTrue(lens.waitForExistence(timeout: 10), "\(pose): Back to Discover didn't return to Discover")
+        XCTAssertTrue(tile.waitForExistence(timeout: 10), "\(pose): Back to Discover didn't return to Discover")
     }
 
     private func shoot(_ name: String, _ app: XCUIApplication) {

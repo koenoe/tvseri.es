@@ -2,23 +2,9 @@ import Core
 import Foundation
 import Testing
 
-/// Which lens, tab and page Discover shows: the viewer's choice while it's
-/// still offered, else the first; a link only where the app has its page.
+/// Which tab and page Discover shows: the viewer's choice while it's still
+/// offered, else the first; a link only where the app has its page.
 struct DiscoverSelectionTests {
-    @Test func theFirstLensShowsUntilOneIsChosen() throws {
-        let discover = try DiscoverContractTests.hub()
-
-        #expect(discover.lens(chosen: nil)?.id == .duration)
-        #expect(discover.lens(chosen: .network)?.id == .network)
-    }
-
-    @Test func aChosenLensTheAnswerNoLongerOffersFallsBackToTheFirst() throws {
-        var discover = try DiscoverContractTests.hub()
-        discover.lenses.removeAll { $0.id == .theme }
-
-        #expect(discover.lens(chosen: .theme)?.id == .duration)
-    }
-
     @Test func aTargetOpensALandingOrAnIndexOnlyWhereTheAppHasThem() {
         #expect(LandingTarget(kind: .genre, slug: "crime").opens)
         #expect(LandingTarget(kind: .decade, slug: nil).opens)
@@ -60,6 +46,9 @@ struct DiscoverSelectionTests {
         #expect(crime.key != drama.key)
         #expect(crime.access == .public)
         #expect(Screen<LandingIndex>.landingIndex(.country).path == "/api/app/discover/country")
-        #expect(Screen<Discover>.discover.path == "/api/app/discover")
+        #expect(Screen<Discover>.discover(region: "gb").path == "/api/app/discover")
+        // The region words the hub's line: a region's answer is its own.
+        #expect(Screen<Discover>.discover(region: "gb").queryItems == [URLQueryItem(name: "region", value: "GB")])
+        #expect(Screen<Discover>.discover(region: "GB").key != Screen<Discover>.discover(region: "NL").key)
     }
 }

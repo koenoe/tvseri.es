@@ -38,10 +38,11 @@ struct PosterRow: View {
                     source: source,
                     color: item.color,
                     hasAired: item.hasAired,
-                    isWatched: watched.contains(item.id)
+                    isWatched: watched.contains(item.id),
+                    width: item.rank == nil ? nil : pose.rankedTile * pose.rankedPosterShare
                 )
                 if let rank = item.rank {
-                    RankedPoster(rank: rank, width: pose.posterWidth) { tile }
+                    RankedPoster(rank: rank, tile: pose.rankedTile, posterShare: pose.rankedPosterShare) { tile }
                 } else {
                     tile
                 }
@@ -79,6 +80,8 @@ struct PosterTile: View {
     /// A width of the caller's (a card's or a grid's column); the pose's
     /// row width otherwise.
     var width: CGFloat?
+    /// A card's own corner (Go deeper's 8); the pose's otherwise.
+    var radius: CGFloat?
 
     @Environment(\.pose) private var pose
     @Environment(\.redactionReasons) private var redactionReasons
@@ -89,6 +92,7 @@ struct PosterTile: View {
     var body: some View {
         let route = SeriesRoute(id: id, source: source, color: color, hasAired: hasAired)
         let tileWidth = width ?? pose.posterWidth
+        let corner = radius ?? pose.posterRadius
         let size = CGSize(width: tileWidth, height: tileWidth * 3 / 2)
         // A missing poster draws its placeholder art at once, unless the
         // whole page is a redacted ghost.
@@ -97,7 +101,7 @@ struct PosterTile: View {
             Picture(
                 poster,
                 .poster,
-                radius: pose.posterRadius,
+                radius: corner,
                 title: title,
                 onLoad: { _ in artDrawn = true },
                 onFailure: { artDrawn = true }
@@ -110,11 +114,11 @@ struct PosterTile: View {
                 }
             }
             // The web's soft tile shadow, not the deep one a few pages set.
-            .tileShadow(size: size, radius: pose.posterRadius, shows: showsShadow)
+            .tileShadow(size: size, radius: corner, shows: showsShadow)
         }
         .buttonStyle(TileButton())
         .seriesZoomSource(route)
-        .seriesContextMenu(for: route.id, in: .rect(cornerRadius: pose.posterRadius))
+        .seriesContextMenu(for: route.id, in: .rect(cornerRadius: corner))
         .accessibilityLabel(isWatched ? "\(title), Watched" : title)
     }
 }

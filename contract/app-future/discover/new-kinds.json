@@ -1,10 +1,42 @@
 {
   "layout": "wide",
-  "lenses": [
+  "region": "Streaming in the United Kingdom",
+  "sections": [
     {
-      "description": "By how a series leaves you feeling.",
+      "cards": null,
+      "decade": null,
+      "description": {
+        "phone": "By how a series leaves you feeling.",
+        "wide": "By how a series leaves you feeling."
+      },
+      "descriptionIcon": "sparkle",
+      "duration": null,
       "failed": false,
+      "genre": null,
       "id": "mood",
+      "kind": "mood",
+      "mood": { "tiles": [] },
+      "network": null,
+      "shows": null,
+      "tiles": null,
+      "title": "Mood",
+      "where": null
+    },
+    {
+      "cards": null,
+      "decade": null,
+      "description": {
+        "phone": "Themes from TMDB’s keywords, five we keep coming back to.",
+        "wide": "Themes from TMDB’s keywords, five we keep coming back to."
+      },
+      "descriptionIcon": null,
+      "duration": null,
+      "failed": false,
+      "genre": null,
+      "id": "theme",
+      "kind": "theme",
+      "network": null,
+      "shows": null,
       "tiles": [
         {
           "accent": "#c47840",
@@ -17,31 +49,62 @@
           "posters": [],
           "target": { "kind": "mood", "slug": "cosy" },
           "wordmark": null
-        }
-      ],
-      "title": "Mood"
-    }
-  ],
-  "sections": [
-    {
-      "cards": [],
-      "essentials": null,
-      "failed": false,
-      "id": "new-seasons",
-      "kind": "new-seasons",
-      "shows": [
+        },
         {
-          "id": 95396,
-          "poster": "https://stub.test/img/poster/Severance.svg",
-          "title": "Severance",
-          "year": "2022"
+          "focus": { "x": 0.5, "y": 0.5 },
+          "image": "",
+          "line": "204 series",
+          "lineIcon": "season",
+          "look": "calm",
+          "name": "Dystopia",
+          "posters": [],
+          "target": { "kind": "theme", "slug": "dystopia" },
+          "wordmark": null
         }
       ],
-      "subtitle": "Back this month",
-      "tiles": [],
-      "title": "New seasons"
+      "title": "Theme",
+      "where": null
+    },
+    {
+      "cards": null,
+      "decade": null,
+      "description": {
+        "phone": "Shortest first; a wider tile is a longer watch.",
+        "wide": "Four lengths on one ruler, shortest first; a wider tile is a longer watch. Ended series sit apart."
+      },
+      "descriptionIcon": null,
+      "duration": [
+        {
+          "apart": false,
+          "grow": 2,
+          "range": "Under 6 h",
+          "rangeIcon": "clock",
+          "tile": {
+            "focus": { "x": 0.5, "y": 0.5 },
+            "image": "",
+            "line": "1,104 miniseries",
+            "lineIcon": "season",
+            "look": "calm",
+            "name": "Under 6 hours",
+            "posters": [],
+            "target": { "kind": "duration", "slug": "under-6-hours" },
+            "wordmark": null
+          },
+          "width": 140
+        }
+      ],
+      "failed": false,
+      "genre": null,
+      "id": "duration",
+      "kind": "duration",
+      "network": null,
+      "shows": null,
+      "tiles": null,
+      "title": "Duration",
+      "where": null
     }
   ],
   "subtitle": "Six ways into every series, and our all-time favourites. Every tile opens its own page.",
-  "title": "Discover"
+  "title": "Discover",
+  "updated": "Updated Dec 10"
 }

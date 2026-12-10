@@ -13,6 +13,8 @@ struct TitleArt: View {
         case tile
         /// A card: `title2`, two lines, the soft shadow.
         case card
+        /// A landing's Spotlight: `title1`, two lines, the soft shadow.
+        case feature
         /// A hero (the series page, the Spotlight): `display`, no shadow.
         case hero
 
@@ -20,6 +22,7 @@ struct TitleArt: View {
             switch self {
             case .tile: .title3
             case .card: .title2
+            case .feature: .title1
             case .hero: .display
             }
         }

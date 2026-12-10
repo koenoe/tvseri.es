@@ -38,6 +38,7 @@
     "title": "That’s every mood"
   },
   "failed": false,
+  "ground": "#121718",
   "groups": [
     {
       "slugs": ["cosy", "light"],

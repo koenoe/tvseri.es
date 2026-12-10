@@ -38,12 +38,26 @@ final class DiscoverNavigator {
     func backToDiscover() {
         path?.wrappedValue = NavigationPath()
     }
+
+    /// A series from a control outside the stack's links (a decade's sheet).
+    func openSeries(_ route: SeriesRoute) {
+        path?.wrappedValue.append(route)
+    }
+
+    /// The hub section Discover scrolls to once it's back (a length's crumb:
+    /// the web's `/discover#duration`); Discover clears it when it has.
+    var section: String?
+
+    func backToDiscover(section: String) {
+        self.section = section
+        backToDiscover()
+    }
 }
 
 extension LandingKind {
-    /// The lens's mark (the web's section glyphs), at 18: the open-wide
-    /// panel's rows and a calm tile. The pills carry none, as the board.
-    var rowGlyph: Glyph {
+    /// The section's mark (the web's `SECTION_GLYPHS`): a calm tile's,
+    /// drawn at 24 open wide, and Where's halves' heads.
+    var calmGlyph: Glyph {
         switch self {
         case .duration: .variantHourglass18
         case .decade: .calendar18

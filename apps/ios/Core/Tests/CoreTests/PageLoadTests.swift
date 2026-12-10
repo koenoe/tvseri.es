@@ -22,7 +22,7 @@ struct PageLoadTests {
         await h.server.onAPIRequest { await gate.wait() }
 
         var shown: [Discover] = []
-        let load = Task { await model.loadPage(.discover, showing: nil) { shown.append($0) } }
+        let load = Task { await model.loadPage(.discover(), showing: nil) { shown.append($0) } }
         await gate.waitUntilEntered()
         load.cancel()
         let failed = await load.value
@@ -37,7 +37,7 @@ struct PageLoadTests {
         let model = h.model()
         await h.server.answerAPI { _ in (503, [:], Data()) }
 
-        let failed = await model.loadPage(.discover, showing: nil) { _ in }
+        let failed = await model.loadPage(.discover(), showing: nil) { _ in }
 
         #expect(failed)
     }
@@ -46,11 +46,11 @@ struct PageLoadTests {
         let h = Harness()
         let model = h.model()
         try await answer(h)
-        let drawn = try await model.load(.discover)
+        let drawn = try await model.load(.discover())
         await h.server.answerAPI { _ in (503, [:], Data()) }
 
         var shown: [Discover] = []
-        let failed = await model.loadPage(.discover, showing: drawn) { shown.append($0) }
+        let failed = await model.loadPage(.discover(), showing: drawn) { shown.append($0) }
 
         #expect(failed == false)
         #expect(shown.isEmpty)
@@ -62,9 +62,9 @@ struct PageLoadTests {
         try await answer(h)
 
         var shown: [Discover] = []
-        let first = await model.loadPage(.discover, showing: nil) { shown.append($0) }
+        let first = await model.loadPage(.discover(), showing: nil) { shown.append($0) }
         let drawn = try #require(shown.last)
-        let again = await model.loadPage(.discover, showing: drawn) { shown.append($0) }
+        let again = await model.loadPage(.discover(), showing: drawn) { shown.append($0) }
 
         #expect(first == false && again == false)
         #expect(shown.count == 1)

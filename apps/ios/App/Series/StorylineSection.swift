@@ -71,7 +71,7 @@ struct StorylineSection: View {
 
 /// The web's keyword chips (`ChipCloud`; Guide · Components, Keyword chips):
 /// 32 tall, 12 in, `caption` 500 on white/3.5 with a 1 pt white/5 edge; 8
-/// across and 12 down, each a 44 pt target. A chip that opens a page (a
+/// across and 12 down (8 down in a landing's cloud), each a 44 pt target. A chip that opens a page (a
 /// series' keyword of a theme's set, a landing's theme or sub-genre) is
 /// white; a plain one white/60, so the ones that lead somewhere stand out,
 /// as the web's.
@@ -86,6 +86,9 @@ struct KeywordChips: View {
 
     let chips: [Chip]
     var label: LocalizedStringResource = .keywords
+    /// 12 down under a series' keywords; a landing's and an index's chip
+    /// cloud wraps 8 down (the web's `ChipCloud`, `gap-2`).
+    var lineSpacing = Spacing.s12
 
     /// A series' keywords: each with a landing pushes it.
     init(keywords: [LandingLink]) {
@@ -94,14 +97,15 @@ struct KeywordChips: View {
         }
     }
 
-    init(chips: [Chip], label: LocalizedStringResource) {
+    init(chips: [Chip], label: LocalizedStringResource, lineSpacing: CGFloat = Spacing.s8) {
         self.chips = chips
         self.label = label
+        self.lineSpacing = lineSpacing
     }
 
     var body: some View {
         if !chips.isEmpty {
-            FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s12) {
+            FlowLayout(spacing: Spacing.s8, lineSpacing: lineSpacing) {
                 ForEach(chips) { chip in
                     if let route = chip.route {
                         NavigationLink(value: route) { face(chip.label, linked: true) }

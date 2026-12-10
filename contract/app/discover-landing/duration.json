@@ -1,37 +1,59 @@
 {
+  "dotMap": null,
   "end": {
     "line": "Try another length next.",
-    "title": "That’s under 6 hours"
+    "title": {
+      "phone": "That’s under 6 hours",
+      "wide": "That’s under 6 hours"
+    }
   },
+  "glow": null,
   "ground": "#1c2223",
   "hero": {
     "chips": [],
     "chipsHeading": "",
     "crumb": "Duration",
+    "crumbHub": "duration",
     "crumbTarget": null,
     "facts": [],
-    "line": "Miniseries under six hours in all.",
+    "line": {
+      "phone": "Miniseries under six hours in all.",
+      "wide": "Miniseries under six hours in all."
+    },
     "logo": null,
     "meta": [
       {
         "icon": "clock",
-        "text": "Under 6 h"
+        "text": {
+          "phone": "Under 6 h",
+          "wide": "Under 6 h"
+        }
       },
       {
         "icon": "season",
-        "text": "1,104 miniseries"
+        "text": {
+          "phone": "1,104 miniseries",
+          "wide": "1,104 miniseries"
+        }
       }
     ],
+    "nativeName": null,
+    "scripts": null,
     "spotlight": null,
+    "titleLang": "",
     "title": "Under 6 hours"
   },
   "kind": "duration",
   "sections": [
     {
+      "cards": [],
       "failed": false,
       "icon": null,
       "id": "duration-list",
       "kind": "grid",
+      "landscape": [],
+      "neverRepeat": null,
+      "nextCursor": null,
       "picks": [],
       "ranked": [],
       "shows": [
@@ -39,50 +61,61 @@
           "id": 100031,
           "poster": "https://stub.test/img/poster/Chernobyl.svg",
           "title": "Chernobyl",
-          "year": "2019"
+          "year": "",
+          "runtime": "5h 25m"
         },
         {
           "id": 100016,
           "poster": "https://stub.test/img/poster/Adolescence.svg",
           "title": "Adolescence",
-          "year": "2025"
+          "year": "",
+          "runtime": "4h"
         },
         {
           "id": 100041,
           "poster": "https://stub.test/img/poster/Baby%20Reindeer.svg",
           "title": "Baby Reindeer",
-          "year": "2024"
+          "year": "",
+          "runtime": "4h 5m"
         },
         {
           "id": 100026,
           "poster": "https://stub.test/img/poster/Eric.svg",
           "title": "Eric",
-          "year": "2024"
+          "year": "",
+          "runtime": "6h"
         },
         {
           "id": 100091,
           "poster": "https://stub.test/img/poster/Devs.svg",
           "title": "Devs",
-          "year": "2020"
+          "year": "",
+          "runtime": "6h 40m"
         },
         {
           "id": 100017,
           "poster": "https://stub.test/img/poster/Black%20Rabbit.svg",
           "title": "Black Rabbit",
-          "year": "2025"
+          "year": "",
+          "runtime": "7h 20m"
         },
         {
           "id": 100011,
           "poster": "https://stub.test/img/poster/Task.svg",
           "title": "Task",
-          "year": "2025"
+          "year": "",
+          "runtime": "7h"
         }
       ],
       "subtitle": "",
       "switchLabel": "",
       "tabs": [],
-      "title": "All series"
+      "title": {
+        "phone": "All series",
+        "wide": "All series"
+      }
     }
   ],
-  "slug": "under-6-hours"
+  "slug": "under-6-hours",
+  "wash": null
 }

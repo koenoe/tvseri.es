@@ -20,6 +20,10 @@ struct BorderedCapsule: ButtonStyle {
     var minWidth: CGFloat?
     /// Expand to fill a proposed container box (e.g. equal-size button rows).
     var fullWidth = false
+    /// The label's token where the web sets its own on a smaller pill
+    /// (a compact pill with `text-body-sm`: the season ledger, Paused,
+    /// Find people, Calendar's Today).
+    var label: KitFont?
 
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -36,7 +40,7 @@ struct BorderedCapsule: ButtonStyle {
         let ghost = redaction.contains(.placeholder)
         let fillOpacity: Double = ghost ? 0.05 : configuration.isPressed ? 0.14 : (active ? 0.11 : 0.05)
         configuration.label
-            .kitFont(size.font, weight: .medium)
+            .kitFont(label ?? size.font, weight: .medium)
             .lineLimit(1)
             .foregroundStyle(.white.opacity(active ? 1 : 0.85))
             .opacity(ghost ? 0 : 1)
@@ -65,8 +69,9 @@ extension ButtonStyle where Self == BorderedCapsule {
         leadingIcon: Bool = true,
         active: Bool = false,
         minWidth: CGFloat? = nil,
-        fullWidth: Bool = false
+        fullWidth: Bool = false,
+        label: KitFont? = nil
     ) -> BorderedCapsule {
-        BorderedCapsule(size: size, leadingIcon: leadingIcon, active: active, minWidth: minWidth, fullWidth: fullWidth)
+        BorderedCapsule(size: size, leadingIcon: leadingIcon, active: active, minWidth: minWidth, fullWidth: fullWidth, label: label)
     }
 }

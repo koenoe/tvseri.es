@@ -53,7 +53,7 @@ struct PlaceDetail: View {
     }
 
     /// "Set in Baltimore" (the board's `k-lastpill`: 32 tall, white/5 on the
-    /// material, caption 500 white/80 with the pin).
+    /// material, caption 500 white with the pin).
     private var chip: some View {
         HStack(spacing: Spacing.iconGap) {
             GlyphIcon(glyph: .pin16, textStyle: .footnote)
@@ -62,7 +62,8 @@ struct PlaceDetail: View {
                 .kitFont(.caption, weight: .medium)
                 .lineLimit(1)
         }
-        .foregroundStyle(.white.opacity(0.8))
+        // White: the place's `CHIP` class on the web.
+        .foregroundStyle(.white)
         // `k-lastpill`'s own 0 12 0 10, the icon side 2 tighter (off the scale).
         .padding(.leading, 10)
         .padding(.trailing, Spacing.s12)

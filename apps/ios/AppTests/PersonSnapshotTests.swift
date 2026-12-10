@@ -35,6 +35,26 @@ extension WindowSuites {
             }
         }
 
+        /// Open wide, the page in a column narrower than the window, as the
+        /// Library's detail beside its panel (~631): the window's fold still
+        /// comes down the environment, so the head and Series must stack
+        /// rather than squeeze a second pane to ~100.
+        @Test(.enabled(if: folder != nil))
+        func thePageInTheLibrarysDetailColumnOpenWide() async throws {
+            let folder = try Self.output()
+            let pose = SnapshotWindow.wide
+            let column = Self.page(Self.cranston, mode: .signedIn)
+                .frame(width: 631)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            let window = try SnapshotWindow.show(column, in: pose)
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .seconds(1.5))
+            let scroll = try #require(SnapshotWindow.primaryScroll(in: window))
+            let screens = try await PageScroll.screens(of: window, scrollView: scroll)
+            try #require(PageScroll.stitch(screens, width: pose.size.width).pngData())
+                .write(to: folder.appending(path: "person-library-column-wide-full.png"))
+        }
+
         @Test(.enabled(if: folder != nil))
         func theLoadingPagePerPose() async throws {
             let folder = try Self.output()

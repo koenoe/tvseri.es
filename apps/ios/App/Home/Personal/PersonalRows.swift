@@ -179,6 +179,7 @@ struct BecauseYouWatchedSection: View {
     let data: HomeMe.BecauseYouWatched
 
     @Environment(\.pose) private var pose
+    @Environment(\.kitWide) private var kitWide
     @Environment(AppModel.self) private var model: AppModel?
 
     var body: some View {
@@ -202,8 +203,9 @@ struct BecauseYouWatchedSection: View {
                             MetaRow(items: tile.metaItems)
                                 .frame(width: pose.posterWidth, alignment: .leading)
                         } else if !tile.line.isEmpty {
+                            // `text-caption md:text-meta` (`captionStyles.ts`).
                             Text(tile.line)
-                                .kitFont(.caption)
+                                .kitFont(kitWide ? .meta : .caption)
                                 .foregroundStyle(.white.opacity(0.6))
                                 .lineLimit(1)
                                 .frame(width: pose.posterWidth, alignment: .leading)
@@ -281,15 +283,7 @@ struct IfYouLikedCard: View {
             || (model.phase == .signedIn && model.homeViewer.watchedIds.contains(data.source.id))
 
         VStack(alignment: .leading, spacing: Spacing.s12) {
-            HStack(spacing: Spacing.s6) {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.6))
-                Text(data.title)
-                    .kitFont(.overline)
-                    .textCase(.uppercase)
-                    .foregroundStyle(.white.opacity(0.6))
-            }
+            ToyLabel(systemName: "sparkles", title: data.title)
 
             if !data.subline.isEmpty {
                 Text(data.subline)
@@ -324,8 +318,9 @@ struct IfYouLikedCard: View {
                             MetaRow(items: items)
                                 .frame(width: posterWidth, alignment: .leading)
                         } else {
+                            // `text-caption md:text-meta` (`LikedSource`).
                             Text(data.source.from)
-                                .kitFont(.caption)
+                                .kitFont(kitWide ? .meta : .caption)
                                 .foregroundStyle(.white.opacity(0.6))
                                 .lineLimit(1)
                                 .frame(width: posterWidth, alignment: .leading)
@@ -354,13 +349,14 @@ struct IfYouLikedCard: View {
                             if !pick.reason.isEmpty {
                                 HStack(alignment: .firstTextBaseline, spacing: Spacing.s4) {
                                     if let symbol = reasonSymbol(for: pick.reasonKind) {
-                                        Image(systemName: symbol)
-                                            .font(.system(size: 11, weight: .medium))
-                                            .foregroundStyle(.white.opacity(0.5))
+                                        // The web's 13 pt glyph, the line's /60.
+                                        GlyphIcon(systemName: symbol, size: 13, textStyle: .footnote)
+                                            .foregroundStyle(.white.opacity(0.6))
                                             .accessibilityHidden(true)
                                     }
+                                    // `text-caption md:text-meta` (`LikedPick`).
                                     Text(pick.reason)
-                                        .kitFont(.caption)
+                                        .kitFont(kitWide ? .meta : .caption)
                                         .foregroundStyle(.white.opacity(0.6))
                                         .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                                         .fixedSize(horizontal: false, vertical: true)

@@ -55,7 +55,7 @@ struct ConnectedNode: View {
 
     private var name: some View {
         Text(verbatim: node.name)
-            .kitFont(.tileTitle)
+            .kitFont(.bodySm, weight: .semibold)
             .foregroundStyle(.white)
             .multilineTextAlignment(.center)
             .lineLimit(pose == .wide ? 1 : 2, reservesSpace: pose != .wide)

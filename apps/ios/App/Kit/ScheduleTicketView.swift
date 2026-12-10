@@ -199,8 +199,9 @@ struct ScheduleTicketView: View {
                         GlyphIcon(glyph: .binge13, size: 12)
                             .foregroundStyle(.white.opacity(0.6))
                         if pose != .closed && !compactLayout {
+                            // `MetaItem`: meta (`Ticket`).
                             Text("Waiting to binge")
-                                .kitFont(.caption)
+                                .kitFont(.meta)
                                 .foregroundStyle(.white.opacity(0.6))
                                 .lineLimit(1)
                         }
@@ -211,7 +212,7 @@ struct ScheduleTicketView: View {
                             .foregroundStyle(.white.opacity(0.6))
                         if pose != .closed && !compactLayout {
                             Text("Watchlist")
-                                .kitFont(.caption)
+                                .kitFont(.meta)
                                 .foregroundStyle(.white.opacity(0.6))
                                 .lineLimit(1)
                         }

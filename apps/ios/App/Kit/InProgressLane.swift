@@ -29,13 +29,8 @@ struct InProgressLane: View {
                 Text("In progress")
                     .kitFont(.title3)
                     .foregroundStyle(.white)
-                Text("\(count)")
-                    .kitFont(.caption, weight: .semibold)
-                    .monospacedDigit()
-                    .foregroundStyle(.white.opacity(0.8))
-                    .padding(.horizontal, Spacing.s8)
-                    .frame(height: 22)
-                    .background(.white.opacity(0.1), in: .capsule)
+                // The web's `Badge` `count` (`Lane`).
+                BadgePill(text: "\(count)", variant: .count)
                 Spacer(minLength: 0)
                 if let onAll {
                     ProfileHeadLink(title: "All in progress", action: onAll)
@@ -98,13 +93,8 @@ struct InProgressLane: View {
 
                         // Row 3: S02E02 code badge + drip fact OR time to finish (10 pt under segments)
                         HStack(spacing: 10) {
-                            Text(item.code)
-                                .kitFont(.caption, weight: .semibold)
-                                .monospacedDigit()
-                                .foregroundStyle(.white.opacity(0.9))
-                                .padding(.horizontal, Spacing.s6)
-                                .frame(height: 22)
-                                .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
+                            // `CodeBadge size="home"`: 50 × 20.
+                            BadgePill(text: item.code, variant: .code(minWidth: 50, height: 20))
 
                             if let drip = item.dripFact, !drip.isEmpty {
                                 HStack(spacing: Spacing.s4) {

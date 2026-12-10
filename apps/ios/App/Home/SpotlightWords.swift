@@ -33,7 +33,7 @@ struct SpotlightWords: View {
                 }
             }
             .padding(.bottom, pose.spotlightRankGap)
-            TitleArt(logo: tile.logo, title: tile.title, variant: .hero, box: logoBox, lines: pose == .wide ? 2 : 1, centred: pose.spotlightCentred) { size in
+            TitleArt(logo: tile.logo, title: tile.title, variant: .hero, box: logoBox, lines: pose == .wide ? 2 : 1, centred: pose.spotlightCentred, lineHeight: pose == .wide ? 70 : nil) { size in
                 guard size.height > 0 else { return }
                 ratio = (tile.logo, size.width / size.height)
             }

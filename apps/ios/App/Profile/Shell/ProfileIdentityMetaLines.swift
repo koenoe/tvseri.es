@@ -54,7 +54,8 @@ struct ProfileIdentityMetaLines: View {
             .buttonStyle(.plain)
             .accessibilityLabel("\(identity.followersCount) \(followersWord), \(identity.followingCount) following")
         }
-        .font(Font.custom(KitFont.Face.inter.name, size: 14, relativeTo: .subheadline))
+        // `text-[14px] leading-[normal]` (`IdentityLines`): bodySm on Inter's own line.
+        .kitFont(.bodySm, lineHeight: 17)
         .foregroundStyle(.white.opacity(0.7))
     }
 }

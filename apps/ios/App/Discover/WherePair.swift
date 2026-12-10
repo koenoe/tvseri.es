@@ -50,7 +50,7 @@ private struct WhereHead: View {
                 GlyphIcon(glyph: half.glyph, size: wide ? 15 : 14, textStyle: .subheadline)
                     .accessibilityHidden(true)
                 Text(verbatim: half.title)
-                    .kitFont(.body, weight: .semibold, size: wide ? 16 : 15, lineHeight: wide ? 24 : 20)
+                    .kitFont(.body, weight: .semibold, size: wide ? 16 : 15, lineHeight: wide ? 28 : 20)
                     .lineLimit(1)
             }
             .foregroundStyle(.white)

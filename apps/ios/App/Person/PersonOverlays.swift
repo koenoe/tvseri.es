@@ -43,7 +43,7 @@ struct PersonOverlays {
     // MARK: - Closed
 
     func cardHeader(_ sheet: PersonSheet) -> some View {
-        OverlayHeader(title: title(sheet), onClose: onClose)
+        OverlayHeader(title: title(sheet), sideSheet: sheet == .awards, onClose: onClose)
     }
 
     @ViewBuilder
@@ -70,7 +70,7 @@ struct PersonOverlays {
     // MARK: - Open wide
 
     func panels(_ panel: PersonSheet?) -> some View {
-        InspectorOverlay(item: panel, title: title, subtitle: { _ in page.name }, onClose: onClose) { panel in
+        InspectorOverlay(item: panel, title: title, subtitle: { _ in page.name }, sideSheet: { $0 == .awards }, onClose: onClose) { panel in
             switch panel {
             case .biography:
                 SynopsisPanelBody(text: page.biography)

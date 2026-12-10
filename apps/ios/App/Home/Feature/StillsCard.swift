@@ -4,7 +4,8 @@ import SwiftUI
 /// One season in stills (the board's "9 · Feature · One season in stills",
 /// the web's `SeasonInStills`): a black/22 card (r16), 24 in. Open wide the
 /// board's: the label over the headline ("The Bear, season 2 in stills" in
-/// title2, " · 10 episodes, June 2023" in white/60 at 400) with "Open …" on
+/// title1 as the web's `STILLS_HEADLINE`, " · 10 episodes, June 2023" in
+/// white/60, its weight too) with "Open …" on
 /// its foot line, 16 apart; 24 below, the season picture (400 × 225) and,
 /// 16 beside it, the stills sharing its height. Closed and held tall the
 /// web's phone card: the facts on their own line, the picture full width,
@@ -61,23 +62,22 @@ struct StillsCard: View {
             FeatureLabel(title: label, glyph: Home.Feature.Kind.stills.labelGlyph)
             if stacked {
                 Text(verbatim: stills.title)
-                    .kitFont(.title2)
+                    .kitFont(.title1)
                     .foregroundStyle(.white)
                 if !stills.facts.isEmpty {
                     Text(verbatim: stills.facts)
-                        .kitFont(.title2, weight: .regular)
+                        .kitFont(.title1)
                         .foregroundStyle(.white.opacity(0.6))
                 }
             } else if stills.facts.isEmpty {
                 Text(verbatim: stills.title)
-                    .kitFont(.title2)
+                    .kitFont(.title1)
                     .foregroundStyle(.white)
             } else {
                 let facts = Text(verbatim: " · \(stills.facts)")
-                    .fontWeight(.regular)
                     .foregroundStyle(.white.opacity(0.6))
                 Text("\(Text(verbatim: stills.title))\(facts)")
-                    .kitFont(.title2)
+                    .kitFont(.title1)
                     .foregroundStyle(.white)
             }
         }

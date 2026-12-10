@@ -73,7 +73,7 @@ private struct AwardCard: View {
             Text(verbatim: card.detail)
                 .kitFont(.caption)
                 .foregroundStyle(.white.opacity(0.6))
-                .lineLimit(2)
+                .lineLimit(1)
         }
         .accessibilityElement(children: .combine)
     }
@@ -116,9 +116,10 @@ struct PersonAwardsBody: View {
     private func list(_ answer: PersonAwards) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s24) {
             if !answer.counts.isEmpty {
+                // The SideSheet's description: meta /60.
                 Text(verbatim: answer.counts)
-                    .kitFont(.bodySm)
-                    .foregroundStyle(.white.opacity(0.8))
+                    .kitFont(.meta)
+                    .foregroundStyle(.white.opacity(0.6))
             }
             group(.personAwardsWon, answer.won)
             group(.personAwardsNominated, answer.nominated)
@@ -132,19 +133,21 @@ struct PersonAwardsBody: View {
                 Text(title)
                     .kitFont(.overline)
                     .textCase(.uppercase)
-                    .foregroundStyle(.white.opacity(0.6))
+                    .foregroundStyle(.white.opacity(0.8))
                     .accessibilityAddTraits(.isHeader)
                 ForEach(Array(awards.enumerated()), id: \.offset) { _, award in
                     VStack(alignment: .leading, spacing: 0) {
                         Text(verbatim: award.award)
-                            .kitFont(.bodySm, weight: .medium)
+                            .kitFont(.bodySm, weight: .semibold)
                             .foregroundStyle(.white)
                             .fixedSize(horizontal: false, vertical: true)
-                        let line = [award.work, award.year].filter { !$0.isEmpty }.joined(separator: " · ")
-                        if !line.isEmpty {
-                            Text(verbatim: line)
-                                .kitFont(.caption)
-                                .foregroundStyle(.white.opacity(0.6))
+                        // The work and the year as the web's `MetaRow`, 12 apart.
+                        let items = [
+                            award.work.isEmpty ? nil : MetaItem(text: award.work, glyph: .show13),
+                            award.year.isEmpty ? nil : MetaItem(text: award.year, glyph: .calendar13),
+                        ].compactMap { $0 }
+                        if !items.isEmpty {
+                            MetaRow(items: items, spacing: Spacing.s12)
                         }
                     }
                     .accessibilityElement(children: .combine)
@@ -155,7 +158,7 @@ struct PersonAwardsBody: View {
 
     private var ghost: some View {
         VStack(alignment: .leading, spacing: Spacing.s12) {
-            GhostLine(.bodySm, width: .fraction(0.5))
+            GhostLine(.meta, width: .fraction(0.5))
             ForEach(0..<6, id: \.self) { _ in
                 GhostText(token: .bodySm, lines: 2)
             }

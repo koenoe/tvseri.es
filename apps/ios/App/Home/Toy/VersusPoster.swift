@@ -28,7 +28,8 @@ struct VersusPoster: View {
                     }
                     .shadow(color: .black.opacity(0.35), radius: 9, y: 10)
                 Text(verbatim: side.title)
-                    .kitFont(.tileTitle)
+                    // The web's 15/20 (`versus/layout.ts`).
+                    .kitFont(.tileTitle, size: 15)
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
                     .lineLimit(1)

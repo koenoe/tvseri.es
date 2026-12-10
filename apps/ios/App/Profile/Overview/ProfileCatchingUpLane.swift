@@ -219,8 +219,9 @@ struct ProfileCatchingUpLane: View {
         Group {
             if runway.kind == .outNow {
                 HStack(spacing: 10) {
+                    // `font-medium text-cyan` in the row's `MetaRow`: meta.
                     Text(runway.label)
-                        .kitFont(.caption, weight: .medium)
+                        .kitFont(.meta, weight: .medium)
                         .foregroundStyle(Color.cyan)
                     if !runway.date.isEmpty {
                         MetaItem(text: "Premiered \(runway.date)", glyph: .calendar13)

@@ -208,13 +208,13 @@ struct ProfilePausedLane: View {
             Button("Snooze") {
                 applyPausedAction(item: item, stop: false)
             }
-            .buttonStyle(.borderedCapsule(.xs, leadingIcon: false, active: true))
+            .buttonStyle(.borderedCapsule(.xs, leadingIcon: false, active: true, label: .bodySm))
             .disabled(disabled)
 
             Button("Stop watching") {
                 applyPausedAction(item: item, stop: true)
             }
-            .buttonStyle(.borderedCapsule(.xs, leadingIcon: false))
+            .buttonStyle(.borderedCapsule(.xs, leadingIcon: false, label: .bodySm))
             .disabled(disabled)
         }
     }

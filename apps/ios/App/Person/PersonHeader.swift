@@ -14,7 +14,9 @@ struct PersonHeader: View {
     let onAwards: () -> Void
 
     var body: some View {
-        FoldPanes(stackSpacing: Spacing.s16) {
+        // Stacked where the page is narrower than the window (the Library's
+        // detail column): the reading pane would be ~100 wide.
+        FoldPanes(stackSpacing: Spacing.s16, minimumPaneWidth: ProfileLane.minimumWidth) {
             VStack(alignment: .leading, spacing: Spacing.s16) {
                 PersonIdentity(page: page)
                 if !page.links.isEmpty {

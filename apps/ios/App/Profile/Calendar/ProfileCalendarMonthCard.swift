@@ -227,11 +227,12 @@ struct ProfileCalendarMonthCard: View {
                 VStack(alignment: .leading, spacing: Spacing.s2) {
                     HStack(alignment: .firstTextBaseline, spacing: Spacing.s6) {
                         Text(month.label)
-                            .kitFont(nameToken, weight: compactToday ? .semibold : .bold, size: nameSize, lineHeight: nameLine)
+                            // `MONTH_NAME`: −0.02em at every width.
+                            .kitFont(nameToken, weight: compactToday ? .semibold : .bold, size: nameSize, lineHeight: nameLine, tracking: -0.02)
                             .foregroundStyle(.white)
 
                         Text(String(month.year))
-                            .kitFont(nameToken, weight: .medium, size: nameSize, lineHeight: nameLine)
+                            .kitFont(nameToken, weight: .medium, size: nameSize, lineHeight: nameLine, tracking: -0.02)
                             .monospacedDigit()
                             .foregroundStyle(.white.opacity(0.6))
 
@@ -291,7 +292,8 @@ struct ProfileCalendarMonthCard: View {
                     }
                     onJumpToday()
                 }
-                .buttonStyle(.borderedCapsule(.xs, leadingIcon: false))
+                // `TODAY_BUTTON`: meta 500.
+                .buttonStyle(.borderedCapsule(.xs, leadingIcon: false, label: .meta))
                 .padding(.trailing, compactToday ? 0 : Spacing.s4)
             }
 
@@ -389,7 +391,7 @@ struct ProfileCalendarMonthCard: View {
                     }
                     onOpenNextMonth(nextKey)
                 }
-                .buttonStyle(.borderedCapsule(.xs, leadingIcon: false))
+                .buttonStyle(.borderedCapsule(.xs, leadingIcon: false, label: .bodySm))
             }
         }
         .padding(.horizontal, kitWide ? 14 : Spacing.s12)
@@ -401,8 +403,9 @@ struct ProfileCalendarMonthCard: View {
         let labels = kitWide ? Self.wideWeekdays : Self.shortWeekdays
         return HStack(spacing: kitWide ? 8 : 4) {
             ForEach(Array(labels.enumerated()), id: \.offset) { _, label in
+                // `WeekdayRow`: the overline on a 16 line from md, 24 on a phone.
                 Text(label.uppercased())
-                    .kitFont(.overline)
+                    .kitFont(.overline, lineHeight: kitWide ? 16 : 24)
                     .foregroundStyle(.white.opacity(0.6))
                     .frame(maxWidth: .infinity, alignment: kitWide ? .leading : .center)
                     .padding(.leading, kitWide ? 10 : 0)

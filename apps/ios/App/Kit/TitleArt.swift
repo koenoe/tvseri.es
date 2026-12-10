@@ -13,7 +13,9 @@ struct TitleArt: View {
         case tile
         /// A card: `title2`, two lines, the soft shadow.
         case card
-        /// A landing's Spotlight: `title1`, two lines, the soft shadow.
+        /// A feature (a landing's Spotlight, Home's Countdown and What's on):
+        /// the display face at `title1`'s size, as the web's `font-display
+        /// text-title-1`, two lines, the soft shadow.
         case feature
         /// A hero (the series page, the Spotlight): `display`, no shadow.
         case hero
@@ -40,13 +42,17 @@ struct TitleArt: View {
     /// The written title centred in its box (the web's phone Spotlight,
     /// `justify-center`); bottom-left otherwise.
     var centred = false
+    /// The written title's line height where the place sets its own (Home's
+    /// Spotlight open wide: `md:leading-[70px]`).
+    var lineHeight: CGFloat?
 
     /// The logo that failed, so a new one gets its own try.
     @State private var failedLogo: String?
     @Environment(\.redactionReasons) private var redaction
 
-    init(logo: String, title: String, variant: Variant, box: CGSize, lines: Int? = nil, centred: Bool = false, onLoad: ((CGSize) -> Void)? = nil) {
+    init(logo: String, title: String, variant: Variant, box: CGSize, lines: Int? = nil, centred: Bool = false, lineHeight: CGFloat? = nil, onLoad: ((CGSize) -> Void)? = nil) {
         self.centred = centred
+        self.lineHeight = lineHeight
         self.logo = logo
         self.title = title
         self.variant = variant
@@ -60,7 +66,7 @@ struct TitleArt: View {
             // When TMDB has no logo at all (and not a redacted placeholder),
             // let the display title span the column (web `TitleArt.tsx` /
             // `SlideBody.tsx`) instead of squeezing it into a logo box.
-            WrittenTitle(title: title, token: variant.token, lines: lines, centred: centred, shrinks: true)
+            WrittenTitle(title: title, variant: variant, lines: lines, centred: centred, shrinks: true, lineHeight: lineHeight)
                 .frame(maxWidth: .infinity, alignment: centred ? .bottom : .bottomLeading)
                 .accessibilityElement()
                 .accessibilityLabel(title)
@@ -68,7 +74,7 @@ struct TitleArt: View {
             Group {
                 if logo.isEmpty || failedLogo == logo {
                     // The display face shrinks into its box before it cuts.
-                    WrittenTitle(title: title, token: variant.token, lines: lines, centred: centred, shrinks: variant == .hero)
+                    WrittenTitle(title: title, variant: variant, lines: lines, centred: centred, shrinks: variant == .hero, lineHeight: lineHeight)
                 } else {
                     Picture(logo, .logo, onLoad: onLoad) { failedLogo = logo }
                 }
@@ -89,10 +95,13 @@ struct TitleArt: View {
 /// spaces ("IransFrauen–Dieandere…", owner, 10 Dec).
 private struct WrittenTitle: View {
     let title: String
-    let token: KitFont
+    let variant: TitleArt.Variant
     let lines: Int?
     let centred: Bool
     let shrinks: Bool
+    let lineHeight: CGFloat?
+
+    private var token: KitFont { variant.token }
 
     @Environment(\.kitWide) private var wide
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -102,7 +111,7 @@ private struct WrittenTitle: View {
 
     var body: some View {
         if shrinks, let lines {
-            let spec = token.spec(wide: wide)
+            let spec = shrinkSpec
             // The tallest the title may be: its lines at the token's line
             // height, scaled as kitFont scales it.
             let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
@@ -117,6 +126,14 @@ private struct WrittenTitle: View {
                     .lineLimit(lines)
             }
             .frame(maxHeight: bound, alignment: .bottom)
+        } else if variant == .feature {
+            // `font-display text-title-1`: Jakarta at title1's size and line, no tracking.
+            let spec = KitFont.title1.spec(wide: wide)
+            Text(title)
+                .kitFont(.display, size: spec.size, lineHeight: spec.lineHeight, tracking: 0)
+                .foregroundStyle(.white)
+                .lineLimit(lines)
+                .multilineTextAlignment(centred ? .center : .leading)
         } else {
             Text(title)
                 .kitFont(token)
@@ -124,6 +141,13 @@ private struct WrittenTitle: View {
                 .lineLimit(lines)
                 .multilineTextAlignment(centred ? .center : .leading)
         }
+    }
+
+    /// The token's spec, with the place's own line height.
+    private var shrinkSpec: KitFont.Spec {
+        let spec = token.spec(wide: wide)
+        guard let lineHeight else { return spec }
+        return KitFont.Spec(face: spec.face, size: spec.size, lineHeight: lineHeight, weight: spec.weight, textStyle: spec.textStyle, tracking: spec.tracking)
     }
 
     private func text(spec: KitFont.Spec, step: CGFloat) -> some View {

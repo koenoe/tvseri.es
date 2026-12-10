@@ -16,10 +16,15 @@ struct CapsuleLabel: View {
         self.size = size
     }
 
-    init(verbatim: String, glyph: Glyph, size: CapsuleSize = .sm) {
+    /// A fact after the label in meta white/60 at 400 (the web's
+    /// `MarkSingle` `FACT`: Finished's "4 seasons").
+    private var fact: String?
+
+    init(verbatim: String, glyph: Glyph, size: CapsuleSize = .sm, fact: String? = nil) {
         self.text = Text(verbatim: verbatim)
         self.glyph = glyph
         self.size = size
+        self.fact = fact
     }
 
     var body: some View {
@@ -27,6 +32,12 @@ struct CapsuleLabel: View {
             GlyphIcon(glyph: glyph, size: size.iconSize, textStyle: size.textStyle, weight: .medium)
                 .accessibilityHidden(true)
             text
+            if let fact, !fact.isEmpty {
+                Text(verbatim: fact)
+                    .kitFont(.meta)
+                    .monospacedDigit()
+                    .foregroundStyle(.white.opacity(0.6))
+            }
         }
         .lineLimit(1)
     }

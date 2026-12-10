@@ -39,7 +39,8 @@ struct VersusRows: View {
 
     private func value(_ text: String, wins: Bool, lost: Bool) -> some View {
         Text(verbatim: text)
-            .kitFont(.tileTitle, weight: wins ? .bold : .regular)
+            // The web's 15 px values, the winner bold (`versus/layout.ts`).
+            .kitFont(.tileTitle, weight: wins ? .bold : .regular, size: 15)
             .monospacedDigit()
             .lineLimit(1)
             .foregroundStyle(.white.opacity(lost ? 0.6 : 1))

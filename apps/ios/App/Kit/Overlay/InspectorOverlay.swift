@@ -9,6 +9,8 @@ struct InspectorOverlay<Item: Equatable, Content: View>: View {
     let item: Item?
     let title: (Item) -> String
     var subtitle: (Item) -> String? = { _ in nil }
+    /// Items the web shows in a `SideSheet` (its `title-2` title).
+    var sideSheet: (Item) -> Bool = { _ in false }
     let onClose: () -> Void
     @ViewBuilder let content: (Item) -> Content
 
@@ -95,7 +97,7 @@ struct InspectorOverlay<Item: Equatable, Content: View>: View {
 
     private func panel(_ item: Item) -> some View {
         VStack(spacing: 0) {
-            OverlayHeader(title: title(item), subtitle: subtitle(item), onClose: onClose)
+            OverlayHeader(title: title(item), subtitle: subtitle(item), sideSheet: sideSheet(item), onClose: onClose)
             content(item)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }

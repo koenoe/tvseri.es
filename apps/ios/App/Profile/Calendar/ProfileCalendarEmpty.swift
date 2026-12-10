@@ -32,7 +32,8 @@ struct ProfileCalendarEmpty: View {
                 .accessibilityAddTraits(.isHeader)
 
             Text("When \(who) gets a new episode or season, its date shows on this calendar. Renewed series without a date wait under it.")
-                .kitFont(.bodySm)
+                // `CalendarEmpty`: body-sm on a 22 line.
+                .kitFont(.bodySm, lineHeight: 22)
                 .foregroundStyle(.white.opacity(0.72))
 
             if let onOpenLibrary {

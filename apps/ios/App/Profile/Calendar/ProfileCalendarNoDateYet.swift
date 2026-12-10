@@ -144,8 +144,9 @@ struct ProfileCalendarNoDateYet: View {
                     }
 
                 VStack(alignment: .leading, spacing: Spacing.s4) {
+                    // `NoDateTile`: body-sm 600 on a 22 line, the lines under it 18.
                     Text(item.title)
-                        .kitFont(.bodySm, weight: .semibold)
+                        .kitFont(.bodySm, weight: .semibold, lineHeight: 22)
                         .foregroundStyle(.white)
                         .lineLimit(1)
 
@@ -158,7 +159,7 @@ struct ProfileCalendarNoDateYet: View {
                                     .foregroundStyle(Color.pinkLight)
                             }
                         }
-                        .kitFont(.caption, weight: .medium)
+                        .kitFont(.caption, weight: .medium, lineHeight: 18)
                         .foregroundStyle(.white.opacity(0.85))
                         .lineLimit(1)
 
@@ -173,7 +174,7 @@ struct ProfileCalendarNoDateYet: View {
                             GlyphIcon(glyph: .clock13, size: 12)
                                 .accessibilityHidden(true)
                             Text(lastAired)
-                                .kitFont(.caption)
+                                .kitFont(.caption, lineHeight: 18)
                                 .monospacedDigit()
                                 .lineLimit(1)
                         }

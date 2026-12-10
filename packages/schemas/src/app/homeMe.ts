@@ -73,12 +73,19 @@ export const AppHomeMeSchema = v.strictObject({
     }),
   ),
   connectedBy: v.nullable(AppConnectedBySchema),
+  /** null: nothing to continue, or Get started has the slot */
   continueWatching: v.nullable(
     v.strictObject({
       count: v.number(),
       items: v.array(AppContinueItemSchema),
     }),
   ),
+  /**
+   * Continue watching's read failed: the web's failed row in its place
+   * (`Slots`), not an absent row. Never with Get started, which then has
+   * the slot
+   */
+  continueWatchingFailed: v.boolean(),
   day: v.string(),
   getStarted: v.nullable(
     v.strictObject({
@@ -133,8 +140,18 @@ export const AppHomeMeSchema = v.strictObject({
   startedIds: v.array(v.number()),
   /** Null under Get started, with nothing linked, or nothing to say */
   syncNote: v.nullable(AppSyncNoteSchema),
+  /** [] when nothing airs this week */
   thisWeek: v.array(AppThisWeekItemSchema),
+  /** This week's read failed: its failed row, not an empty week */
+  thisWeekFailed: v.boolean(),
+  /**
+   * The part of `watchedIds` that is Up to date (caught up on a series
+   * still running); the rest of `watchedIds` is Finished. A control's own
+   * words come from `/me/series-states`
+   */
+  upToDateIds: v.array(v.number()),
   versusLine: v.nullable(v.string()),
+  /** Series ids caught up on: Finished and Up to date together (`upToDateIds` tells them apart) */
   watchedIds: v.array(v.number()),
   watchlistIds: v.array(v.number()),
 });

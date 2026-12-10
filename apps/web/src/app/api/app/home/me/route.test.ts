@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   appRequest,
+  failApiReads,
   useStubApi,
   verifyStubToken,
 } from '../../_lib/testing/appCall';
@@ -323,6 +324,68 @@ describe('GET /api/app/home/me', () => {
     const body = await res.json();
     expect(body.startedIds).toEqual([34307, 136315, 900004]);
     expect(body.startedIds).not.toContain(76331);
+  });
+
+  it('draws Continue watching and This week as read, neither failed', async () => {
+    const body = await (await GET(appRequest('/home/me'), undefined)).json();
+    expect(body.continueWatching).not.toBeNull();
+    expect(body.continueWatchingFailed).toBe(false);
+    expect(body.thisWeekFailed).toBe(false);
+  });
+
+  it('fails Continue watching and This week in place when their read fails, never an empty row', async () => {
+    failApiReads('/me/overview');
+    const res = await GET(appRequest('/home/me'), undefined);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.continueWatching).toBeNull();
+    expect(body.continueWatchingFailed).toBe(true);
+    expect(body.thisWeek).toEqual([]);
+    expect(body.thisWeekFailed).toBe(true);
+    await expectContract('home-me', 'continue-failed', body);
+  });
+
+  it('leaves a Continue watching failure out while Get started has the slot', async () => {
+    const { PEOPLE } = await import(
+      '../../../../../../e2e/stub-api/fixtures/user-profile/people.ts'
+    );
+    const nina = PEOPLE.nina.user as { createdAt: string };
+    const createdAt = nina.createdAt;
+    nina.createdAt = '2026-11-12T11:00:00.000Z';
+    try {
+      failApiReads('/me/overview');
+      const body = await (
+        await GET(
+          appRequest('/home/me', { viewer: PEOPLE.nina.user.id }),
+          undefined,
+        )
+      ).json();
+      expect(body.getStarted).not.toBeNull();
+      expect(body.continueWatchingFailed).toBe(false);
+      expect(body.thisWeekFailed).toBe(true);
+    } finally {
+      nina.createdAt = createdAt;
+    }
+  });
+
+  it('tells Up to date apart from Finished among the caught-up series', async () => {
+    const stub = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation(async (input, init) =>
+      new URL(String(input)).pathname === '/me/library-ids'
+        ? Response.json({
+            favorites: [],
+            inProgress: [],
+            started: [],
+            stopped: [],
+            upToDate: [250307],
+            watched: [95396, 250307],
+            watchlist: [],
+          })
+        : (stub?.(input, init) ?? Promise.reject(new Error('no stub'))),
+    );
+    const body = await (await GET(appRequest('/home/me'), undefined)).json();
+    expect(body.watchedIds).toEqual([95396, 250307]);
+    expect(body.upToDateIds).toEqual([250307]);
   });
 
   it('requires a signed-in viewer', async () => {

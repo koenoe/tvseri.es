@@ -1,3 +1,4 @@
+export * from './app/attest';
 export * from './app/config';
 export * from './app/discover';
 export * from './app/episode';
@@ -21,6 +22,7 @@ export * from './app/season';
 export * from './app/series';
 export * from './app/seriesHistory';
 export * from './app/seriesMe';
+export * from './app/seriesStates';
 export * from './app/settings';
 export * from './binge';
 export * from './cache';

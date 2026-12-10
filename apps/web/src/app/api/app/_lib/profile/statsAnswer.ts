@@ -86,7 +86,7 @@ import {
 } from '@/lib/stats/whenModel';
 
 import { AppNotFound, degradedIf } from '../appRoute';
-import { formatWatchesOn } from './profileUser';
+import { identityOf } from './profileUser';
 
 const statusWord = (
   kind: 'synced' | 'listed' | 'unlisted',
@@ -245,27 +245,16 @@ export async function answerProfileStats(
     ? { back: [], new: [] }
     : newOrBackLoaded;
 
-  const counts = isUnavailable(countsLoaded)
-    ? { episodes: 0, finished: 0, followers: 0, following: 0 }
-    : countsLoaded;
-  const { watchesOn, watchesOnExtra } = formatWatchesOn(
-    userLoaded.watchProviders,
+  // public: no follow state, and Day zero only from counts that loaded
+  const identity: AppProfileStats['identity'] = identityOf(
+    userLoaded,
+    countsLoaded,
+    {
+      follow: { following: null, followsYou: false },
+      isDayZero: !isUnavailable(countsLoaded) && countsLoaded.episodes === 0,
+      isOwner: false,
+    },
   );
-  const identity: AppProfileStats['identity'] = {
-    createdAt: userLoaded.createdAt,
-    episodesCount: counts.episodes,
-    finishedCount: counts.finished,
-    followersCount: counts.followers,
-    following: null,
-    followingCount: counts.following,
-    followsYou: false,
-    id: userLoaded.id,
-    isDayZero: counts.episodes === 0,
-    isOwner: false,
-    username: userLoaded.username,
-    watchesOn,
-    watchesOnExtra,
-  };
 
   const joinedYear = new Date(userLoaded.createdAt).getUTCFullYear() || year;
   const sortedYears = isUnavailable(yearsLoaded) ? [] : yearsLoaded.years;

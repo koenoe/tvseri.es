@@ -246,23 +246,38 @@ const AppProfilePickOneCardSchema = v.strictObject({
   title: v.string(),
 });
 
+/**
+ * Your own profile's lanes. A lane whose read failed is null, and the app
+ * draws its failed block (the web's `Hole`): Up next, Almost done, Out now,
+ * Catching up, Coming up and Paused all read the overview, Season ledger the
+ * ledger, From your circle the circle. An empty lane is its own empty value,
+ * never null. `getStarted` is null by design once it's done.
+ */
 const AppProfileOwnerOverviewSchema = v.strictObject({
-  almostDone: v.strictObject({
-    closestText: v.nullable(v.string()),
-    items: v.array(AppProfileAlmostDoneItemSchema),
-  }),
-  catchingUp: v.strictObject({
-    items: v.array(AppProfileCatchingUpItemSchema),
-  }),
-  circle: v.strictObject({
-    followingCount: v.number(),
-    picks: v.array(AppProfileCirclePickSchema),
-  }),
-  comingUp: v.strictObject({
-    later: v.array(AppProfileComingUpLaterItemSchema),
-    nothingAhead: v.boolean(),
-    tickets: v.array(AppThisWeekItemSchema),
-  }),
+  almostDone: v.nullable(
+    v.strictObject({
+      closestText: v.nullable(v.string()),
+      items: v.array(AppProfileAlmostDoneItemSchema),
+    }),
+  ),
+  catchingUp: v.nullable(
+    v.strictObject({
+      items: v.array(AppProfileCatchingUpItemSchema),
+    }),
+  ),
+  circle: v.nullable(
+    v.strictObject({
+      followingCount: v.number(),
+      picks: v.array(AppProfileCirclePickSchema),
+    }),
+  ),
+  comingUp: v.nullable(
+    v.strictObject({
+      later: v.array(AppProfileComingUpLaterItemSchema),
+      nothingAhead: v.boolean(),
+      tickets: v.array(AppThisWeekItemSchema),
+    }),
+  ),
   getStarted: v.nullable(
     v.strictObject({
       doneCount: v.number(),
@@ -271,27 +286,35 @@ const AppProfileOwnerOverviewSchema = v.strictObject({
       steps: v.array(AppProfileGetStartedStepSchema),
     }),
   ),
-  outNow: v.strictObject({
-    items: v.array(AppProfileOutNowItemSchema),
-    nextComingUpText: v.nullable(v.string()),
-  }),
-  paused: v.strictObject({
-    items: v.array(AppProfilePausedItemSchema),
-  }),
+  outNow: v.nullable(
+    v.strictObject({
+      items: v.array(AppProfileOutNowItemSchema),
+      nextComingUpText: v.nullable(v.string()),
+    }),
+  ),
+  paused: v.nullable(
+    v.strictObject({
+      items: v.array(AppProfilePausedItemSchema),
+    }),
+  ),
   pickOne: v.strictObject({
     badge: v.nullable(v.string()),
     cards: v.array(AppProfilePickOneCardSchema),
     source: v.picklist(['circle', 'empty', 'trending', 'watchlist']),
     watchlistCount: v.number(),
   }),
-  seasonLedger: v.strictObject({
-    active: v.nullable(AppProfileLedgerSchema),
-    shows: v.array(AppProfileLedgerSummaryShowSchema),
-  }),
-  upNext: v.strictObject({
-    borrowedPicks: v.array(AppProfileBorrowedPickSchema),
-    items: v.array(AppContinueItemSchema),
-  }),
+  seasonLedger: v.nullable(
+    v.strictObject({
+      active: v.nullable(AppProfileLedgerSchema),
+      shows: v.array(AppProfileLedgerSummaryShowSchema),
+    }),
+  ),
+  upNext: v.nullable(
+    v.strictObject({
+      borrowedPicks: v.array(AppProfileBorrowedPickSchema),
+      items: v.array(AppContinueItemSchema),
+    }),
+  ),
 });
 
 const AppProfileMatchProofPartSchema = v.strictObject({
@@ -399,14 +422,18 @@ const AppProfileVisitorOverviewSchema = v.strictObject({
 
 /** `GET /api/app/u/[username]/overview` */
 export const AppProfileOverviewSchema = v.strictObject({
-  favourites: v.strictObject({
-    items: v.array(AppProfileFavouriteSliceSchema),
-    suggestions: v.array(AppProfileFavouriteSliceSchema),
-    totalCount: v.number(),
-  }),
+  /** null: the favourites didn't load (its failed block); none is `items: []` */
+  favourites: v.nullable(
+    v.strictObject({
+      items: v.array(AppProfileFavouriteSliceSchema),
+      suggestions: v.array(AppProfileFavouriteSliceSchema),
+      totalCount: v.number(),
+    }),
+  ),
   identity: AppProfileIdentitySchema,
   owner: v.nullable(AppProfileOwnerOverviewSchema),
-  recentlyWatched: v.array(AppProfileRecentStackSchema),
+  /** null: the watch history didn't load (its failed block); none is [] */
+  recentlyWatched: v.nullable(v.array(AppProfileRecentStackSchema)),
   visitor: v.nullable(AppProfileVisitorOverviewSchema),
   yearSoFar: v.nullable(AppProfileYearSoFarSchema),
 });

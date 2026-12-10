@@ -9,6 +9,14 @@ import { CountryCodeSchema } from '../user';
  * so fields are only ever added.
  */
 export const AppMeSchema = v.strictObject({
+  /**
+   * When the account was made (ISO 8601). The one-time welcome after the
+   * sign-in that made it ("Welcome", with "Pick a username": the web's
+   * `WelcomeToast`) follows the web's rule, `isFirstSignIn`
+   * (`contract/rules/first-sign-in`): this is no earlier than a minute
+   * before the app started that sign-in
+   */
+  createdAt: v.string(),
   email: v.nullable(v.string()),
   id: v.string(),
   name: v.nullable(v.string()),

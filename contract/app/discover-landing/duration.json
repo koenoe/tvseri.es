@@ -40,6 +40,7 @@
     "nativeName": null,
     "scripts": null,
     "spotlight": null,
+    "spotlightFailed": false,
     "titleLang": "",
     "title": "Under 6 hours"
   },

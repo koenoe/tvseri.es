@@ -144,6 +144,7 @@ export async function networkLanding(slug: string): Promise<LandingParts> {
         ],
       ),
       spotlight: tile.spotlight,
+      spotlightFailed: tile.spotlightFailed,
       title: network.name,
     }),
     sections,

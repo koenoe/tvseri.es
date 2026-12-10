@@ -1,0 +1,226 @@
+{
+  "art": {
+    "backdrop": "https://assets.test/img/ep_bear_bd.jpg",
+    "backdropColor": "#29251f",
+    "logo": "https://assets.test/img/ep_bear_logo.png",
+    "poster": "https://assets.test/img/ep_bear_bd.jpg"
+  },
+  "cast": null,
+  "castFailed": true,
+  "contentRating": null,
+  "creators": [
+    {
+      "id": 298401,
+      "name": "Christopher Storer"
+    }
+  ],
+  "degraded": true,
+  "description": "A made-up kitchen drama about a family sandwich shop.",
+  "facts": [
+    "2022",
+    "5 seasons",
+    "Drama, Comedy"
+  ],
+  "genres": [
+    {
+      "target": {
+        "kind": "genre",
+        "slug": "drama"
+      },
+      "text": "Drama"
+    },
+    {
+      "target": {
+        "kind": "genre",
+        "slug": "comedy"
+      },
+      "text": "Comedy"
+    }
+  ],
+  "id": 900092,
+  "imdb": {
+    "rating": null,
+    "url": "https://www.imdb.com/title/tt14452776/"
+  },
+  "information": [
+    {
+      "label": "Original title",
+      "parts": [
+        {
+          "target": null,
+          "text": "The Bear"
+        }
+      ],
+      "value": "The Bear"
+    },
+    {
+      "label": "Status",
+      "parts": [
+        {
+          "target": null,
+          "text": "Ended"
+        }
+      ],
+      "value": "Ended"
+    },
+    {
+      "label": "Type",
+      "parts": [
+        {
+          "target": null,
+          "text": "Scripted"
+        }
+      ],
+      "value": "Scripted"
+    },
+    {
+      "label": "Aired",
+      "parts": [
+        {
+          "target": null,
+          "text": "Jun 23, 2022 – Jun 25, 2026"
+        }
+      ],
+      "value": "Jun 23, 2022 – Jun 25, 2026"
+    },
+    {
+      "label": "Country of origin",
+      "parts": [
+        {
+          "target": {
+            "kind": "country",
+            "slug": "us"
+          },
+          "text": "United States"
+        }
+      ],
+      "value": "United States"
+    },
+    {
+      "label": "Spoken languages",
+      "parts": [
+        {
+          "target": {
+            "kind": "language",
+            "slug": "en"
+          },
+          "text": "English"
+        }
+      ],
+      "value": "English"
+    },
+    {
+      "label": "Episodes",
+      "parts": [
+        {
+          "target": null,
+          "text": "5 seasons · 47 episodes"
+        }
+      ],
+      "value": "5 seasons · 47 episodes"
+    },
+    {
+      "label": "Network",
+      "parts": [
+        {
+          "target": {
+            "kind": "network",
+            "slug": "hulu"
+          },
+          "text": "Hulu"
+        }
+      ],
+      "value": "Hulu"
+    }
+  ],
+  "keywords": [],
+  "meta": [
+    {
+      "icon": "calendar",
+      "kind": "date",
+      "text": "2022"
+    },
+    {
+      "icon": "season",
+      "kind": "seasons",
+      "text": "5 seasons"
+    },
+    {
+      "icon": "tag",
+      "kind": "genres",
+      "text": "Drama, Comedy"
+    }
+  ],
+  "network": {
+    "id": 453,
+    "logo": "https://assets.test/img/ep_logo_hulu.png",
+    "name": "Hulu",
+    "silhouette": true
+  },
+  "nextSeason": null,
+  "progress": {
+    "aired": 100,
+    "airing": false,
+    "facts": [
+      "47 episodes"
+    ],
+    "label": "Watch history: 47 episodes"
+  },
+  "prompt": {
+    "finished": "Finished it all",
+    "label": "Where are you in this series?",
+    "notNow": "Not now",
+    "starting": "Just starting",
+    "upTo": "I’m up to…",
+    "question": "Seen Partial Outage before?"
+  },
+  "provider": null,
+  "recommendations": [],
+  "recommendationsFailed": true,
+  "seasons": [
+    {
+      "label": "Season 1, 8 episodes",
+      "name": "Season 1",
+      "number": 1,
+      "state": "",
+      "sub": "2022 · 8 episodes",
+      "tone": "default"
+    },
+    {
+      "label": "Season 2, 10 episodes",
+      "name": "Season 2",
+      "number": 2,
+      "state": "",
+      "sub": "2023 · 10 episodes",
+      "tone": "default"
+    },
+    {
+      "label": "Season 3, 10 episodes",
+      "name": "Season 3",
+      "number": 3,
+      "state": "",
+      "sub": "2024 · 10 episodes",
+      "tone": "default"
+    },
+    {
+      "label": "Season 4, 10 episodes",
+      "name": "Season 4",
+      "number": 4,
+      "state": "",
+      "sub": "2025 · 10 episodes",
+      "tone": "default"
+    },
+    {
+      "label": "Season 5, 9 episodes",
+      "name": "Season 5",
+      "number": 5,
+      "state": "",
+      "sub": "2026 · 9 episodes",
+      "tone": "default"
+    }
+  ],
+  "slug": "partial-outage",
+  "title": "Partial Outage",
+  "wait": null,
+  "website": "https://www.hulu.com/series/partial-outage"
+}

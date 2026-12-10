@@ -1,7 +1,4 @@
-import { cacheControlHeader } from '@tvseri.es/constants';
-
-/** The iOS app: Team ID and bundle id, public by design */
-const APP_ID = 'DKH28E327P.es.tvseri.app';
+import { cacheControlHeader, IOS_APP_ID } from '@tvseri.es/constants';
 
 /**
  * Apple's association file for www (the apex redirects at CloudFront, and
@@ -13,8 +10,8 @@ const APP_ID = 'DKH28E327P.es.tvseri.app';
  * too.
  */
 const ASSOCIATION = {
-  applinks: { details: [{ appIDs: [APP_ID], components: [] }] },
-  webcredentials: { apps: [APP_ID] },
+  applinks: { details: [{ appIDs: [IOS_APP_ID], components: [] }] },
+  webcredentials: { apps: [IOS_APP_ID] },
 };
 
 export function GET(): Response {

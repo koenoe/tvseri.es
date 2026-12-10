@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   appRequest,
+  failApiReads,
   useStubApi,
   verifyStubToken,
 } from '../_lib/testing/appCall';
@@ -20,16 +21,6 @@ const { GET } = await import('./route');
 
 const discover = (viewer?: string | null, region = 'GB') =>
   GET(appRequest(`/discover?region=${region}`, { viewer }), undefined);
-
-/** The stub answers 503 for every API path `failing` matches */
-function failing(pattern: RegExp) {
-  const stub = vi.mocked(fetch).getMockImplementation();
-  vi.mocked(fetch).mockImplementation((input, init) =>
-    pattern.test(new URL(String(input)).pathname)
-      ? Promise.resolve(Response.json({}, { status: 503 }))
-      : (stub?.(input, init) ?? Promise.reject(new Error('no stub'))),
-  );
-}
 
 beforeEach(async () => {
   await useStubApi();
@@ -284,7 +275,7 @@ describe('GET /api/app/discover', () => {
   });
 
   it('answers a failed Duration and Go deeper in their place, kept only the outage life', async () => {
-    failing(/^\/(duration|discover\/go-deeper)$/);
+    failApiReads(/^\/(duration|discover\/go-deeper)$/);
     const res = await discover(null);
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toBe(OUTAGE);
@@ -312,7 +303,7 @@ describe('GET /api/app/discover', () => {
   });
 
   it('keeps the tiles but only for the outage life when their counts can’t be read', async () => {
-    failing(/\/counts$/);
+    failApiReads(/\/counts$/);
     const res = await discover(null);
     expect(res.headers.get('cache-control')).toBe(OUTAGE);
     const body: AppDiscover = await res.json();

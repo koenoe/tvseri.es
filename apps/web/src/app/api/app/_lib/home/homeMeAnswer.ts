@@ -85,7 +85,8 @@ function getStartedOf(
 /**
  * Signed-in Home overlay (`GET /api/app/home/me`): runs the web's personal
  * Home reads in parallel and answers with words and IDs ready to weave into
- * the shared Home feed. Individual section failures degrade cleanly to null/[].
+ * the shared Home feed. Continue watching and This week say when their read
+ * failed; the other rows are left out.
  */
 export async function answerHomeMe(
   viewer: ViewerContext,
@@ -189,6 +190,10 @@ export async function answerHomeMe(
       : null;
 
   const thisWeek = thisWeekOf(overviewRaw?.comingUp ?? []).map(thisWeekItemOf);
+  // a failed read fails its row in place, as the web's slots do; when Get
+  // started has the slot, a Continue watching failure is nobody's
+  const thisWeekFailed = overviewRaw === null;
+  const continueWatchingFailed = thisWeekFailed && getStarted === null;
 
   const shared = homeSources(day);
   const ownPaths = optionalProfileRead(
@@ -379,6 +384,7 @@ export async function answerHomeMe(
     becauseYouWatched,
     connectedBy,
     continueWatching,
+    continueWatchingFailed,
     day,
     getStarted,
     hiddenIds: [...hiddenSet],
@@ -391,6 +397,8 @@ export async function answerHomeMe(
     startedIds,
     syncNote: syncNote ? appSyncNoteOf(syncNote) : null,
     thisWeek,
+    thisWeekFailed,
+    upToDateIds: [...(library?.upToDate ?? [])],
     versusLine: VERSUS_LINE.signedIn,
     watchedIds,
     watchlistIds,

@@ -1,13 +1,10 @@
-import { episodeCode } from '@tvseri.es/schemas';
-
 import {
   completeGlyph,
   onAirGlyph,
   playGlyph,
 } from '@/components/ui/icon/glyphs';
 import type { Glyph } from '@/components/ui/icon/types';
-import { formatAirWeekdayDate } from '@/lib/format/airDate';
-import type { ControlState } from '@/lib/marking/controlState';
+import { type LinkState, linkWords } from '@/lib/marking/faceWords';
 import episodePath from '@/lib/routing/episodePath';
 
 export type MarkShow = Readonly<{
@@ -19,12 +16,6 @@ export type MarkShow = Readonly<{
   title: string;
 }>;
 
-/** A state the one button draws as a link to the series page */
-export type LinkState = Extract<
-  ControlState,
-  { kind: 'finished' | 'up-to-date' | 'watching' }
->;
-
 export type LinkFace = Readonly<{
   /** the second fact, at the button's end; null: the label is centred */
   fact: string | null;
@@ -33,43 +24,26 @@ export type LinkFace = Readonly<{
   label: string;
 }>;
 
+const GLYPH = {
+  finished: completeGlyph,
+  'up-to-date': onAirGlyph,
+  watching: playGlyph,
+} as const satisfies Readonly<Record<LinkState['kind'], Glyph>>;
+
 /**
- * Continue opens the next episode on the series page, with the season's
- * progress at its end; Up to date and Finished open the series page (nothing is
- * marked), with the next air date or the tile's seasons at the end.
+ * The one button's face (`linkWords`): Continue opens the next episode on
+ * the series page; Up to date and Finished open the series page (nothing
+ * is marked).
  */
 export function linkFace(state: LinkState, show: MarkShow): LinkFace {
-  const { href } = show;
-  switch (state.kind) {
-    case 'watching': {
-      const { next, seasonTotal, seasonWatched } = state;
-      return {
-        fact:
-          seasonWatched !== null && seasonTotal
-            ? `${seasonWatched} of ${seasonTotal}`
-            : null,
-        glyph: playGlyph,
-        href: next
-          ? episodePath(href, next.seasonNumber, next.episodeNumber)
-          : href,
-        label: next ? `Continue ${episodeCode(next)}` : 'Continue',
-      };
-    }
-    case 'up-to-date':
-      return {
-        fact: state.nextAirDate
-          ? formatAirWeekdayDate(state.nextAirDate)
-          : null,
-        glyph: onAirGlyph,
-        href,
-        label: 'Up to date',
-      };
-    case 'finished':
-      return {
-        fact: show.seasons || null,
-        glyph: completeGlyph,
-        href,
-        label: 'Finished',
-      };
-  }
+  const { fact, label } = linkWords(state, show.seasons ?? null);
+  const next = state.kind === 'watching' ? state.next : null;
+  return {
+    fact,
+    glyph: GLYPH[state.kind],
+    href: next
+      ? episodePath(show.href, next.seasonNumber, next.episodeNumber)
+      : show.href,
+    label,
+  };
 }

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   appRequest,
+  failApiReads,
   paramsOf,
   useStubApi,
   verifyStubToken,
@@ -16,6 +17,25 @@ vi.mock('next/cache', () => ({
 }));
 
 const { GET } = await import('./route');
+
+const overviewOf = async (username: string) => {
+  const res = await GET(
+    appRequest(`/u/${username}/overview`),
+    paramsOf({ username }),
+  );
+  expect(res.status).toBe(200);
+  return res.json();
+};
+
+/** The owner's lanes that read `/me/overview` */
+const OVERVIEW_LANES = [
+  'almostDone',
+  'catchingUp',
+  'comingUp',
+  'outNow',
+  'paused',
+  'upNext',
+] as const;
 
 beforeEach(async () => {
   await useStubApi();
@@ -66,10 +86,74 @@ describe('GET /api/app/u/[username]/overview', () => {
       const body = await res.json();
       expect(body.identity.isOwner).toBe(true);
       expect(body.identity.isDayZero).toBe(true);
+      // nothing yet is each lane's own empty value, never its failed null
+      expect(body.owner.upNext).toEqual(expect.objectContaining({ items: [] }));
+      expect(body.favourites).toEqual(expect.objectContaining({ items: [] }));
+      expect(body.recentlyWatched).toEqual([]);
       await expectContract('profile-overview', 'day-zero', body);
     } finally {
       ninaUser.createdAt = previousCreatedAt;
     }
+  });
+
+  it('reads the follow state and the counts it has', async () => {
+    const body = await overviewOf('juno');
+    expect(typeof body.identity.following).toBe('boolean');
+    expect(body.identity.countsFailed).toBe(false);
+  });
+
+  it('says it cannot tell when the follow state did not load (null, not "not following")', async () => {
+    const body = await overviewOf('out-500-follow');
+    expect(body.identity.isOwner).toBe(false);
+    expect(body.identity.following).toBeNull();
+    expect(body.identity.followsYou).toBe(false);
+    expect(body.identity.countsFailed).toBe(false);
+    await expectContract('profile-overview', 'visitor-follow-failed', body);
+  });
+
+  it('marks counts that did not load as failed, not as zero episodes', async () => {
+    const body = await overviewOf('out-500-counts');
+    expect(body.identity.countsFailed).toBe(true);
+    expect(body.identity.episodesCount).toBe(0);
+    expect(typeof body.identity.following).toBe('boolean');
+    await expectContract('profile-overview', 'visitor-counts-failed', body);
+  });
+
+  it('draws every lane of a failed read as failed (null), the others as they are', async () => {
+    failApiReads('/me/overview');
+    const body = await overviewOf('alex');
+    for (const lane of OVERVIEW_LANES) {
+      expect(body.owner[lane], lane).toBeNull();
+    }
+    expect(body.owner.circle).not.toBeNull();
+    expect(body.owner.seasonLedger).not.toBeNull();
+    expect(body.favourites).not.toBeNull();
+    expect(body.recentlyWatched).not.toBeNull();
+  });
+
+  it('answers an owner whose reads all failed with failed lanes, never empty ones', async () => {
+    failApiReads(
+      '/me/overview',
+      '/me/ledger',
+      '/me/circle',
+      /^\/user\/[^/]+\/list\/favorites$/,
+      /^\/user\/[^/]+\/watched$/,
+    );
+    const body = await overviewOf('alex');
+    for (const lane of [...OVERVIEW_LANES, 'circle', 'seasonLedger']) {
+      expect(body.owner[lane], lane).toBeNull();
+    }
+    expect(body.favourites).toBeNull();
+    expect(body.recentlyWatched).toBeNull();
+    await expectContract('profile-overview', 'owner-outage', body);
+  });
+
+  it('answers a visitor whose favourites and history did not load with both failed', async () => {
+    failApiReads(/^\/user\/[^/]+\/list\/favorites$/);
+    const body = await overviewOf('out-500-history');
+    expect(body.favourites).toBeNull();
+    expect(body.recentlyWatched).toBeNull();
+    expect(body.visitor).not.toBeNull();
   });
 
   it('requires a signed-in viewer', async () => {

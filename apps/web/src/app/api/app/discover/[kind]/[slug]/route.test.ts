@@ -154,6 +154,20 @@ describe('GET /api/app/discover/:kind/:slug', () => {
       await expectContract('discover-landing', 'theme', body);
     });
 
+    it('keeps the tile without its logo, for the outage life, when its series can’t be read', async () => {
+      // Black Mirror, the stub's Start here tile for dystopia
+      failing(/^\/series\/100045$/);
+      const res = await landing('theme', 'dystopia');
+      expect(res.headers.get('cache-control')).toBe(OUTAGE);
+      const body = await res.json();
+      expect(body.hero.spotlight).toMatchObject({
+        id: 100045,
+        logo: '',
+        logoRatio: null,
+        title: 'Black Mirror',
+      });
+    });
+
     it('keeps the hero title-led and only the outage life when the tile can’t be read', async () => {
       failing(/^\/discover$/);
       const res = await landing('theme', 'dystopia');

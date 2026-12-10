@@ -35,7 +35,7 @@ const ROW = { best: 1, originals: 3, running: 2 } as const;
 async function networkSpotlight(networkId: number) {
   const spot = await settled(getNetworkSpotlight(networkId));
   if (isUnavailable(spot) || !spot) {
-    return spot;
+    return landingSpotlight(spot);
   }
   return landingSpotlight({
     backdrop: spot.backdrop,
@@ -105,7 +105,7 @@ export async function networkLanding(slug: string): Promise<LandingParts> {
   if (!network) {
     throw new AppNotFound();
   }
-  const [details, facts, firstShow, spotlight, sections] = await Promise.all([
+  const [details, facts, firstShow, tile, sections] = await Promise.all([
     settled(getNetworkDetails(network.id)),
     settled(getLandingFacts('network', network.slug)),
     // some networks have a known year: no read for those
@@ -117,7 +117,7 @@ export async function networkLanding(slug: string): Promise<LandingParts> {
   const count = isUnavailable(facts) || !facts ? null : facts.count;
   return {
     // each of the hero's reads fails on its own: its item left out
-    degraded: [details, facts, firstShow, spotlight].some(isUnavailable),
+    degraded: tile.degraded || [details, facts, firstShow].some(isUnavailable),
     end: networkTitles(network.name).end,
     ground: networkLook(network.slug).ground,
     hero: landingHero('network', {
@@ -131,7 +131,7 @@ export async function networkLanding(slug: string): Promise<LandingParts> {
           isUnavailable(firstShow) ? null : sinceLine(network, firstShow),
         ],
       ),
-      spotlight: isUnavailable(spotlight) ? null : spotlight,
+      spotlight: tile.spotlight,
       title: network.name,
     }),
     sections,

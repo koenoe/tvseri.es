@@ -38,7 +38,7 @@ import type { LandingParts } from './types';
 async function themeSpotlight(slug: string) {
   const spot = await settled(getThemeSpotlight(slug));
   if (isUnavailable(spot) || !spot) {
-    return spot;
+    return landingSpotlight(spot);
   }
   const seasons =
     spot.seasons === null
@@ -76,7 +76,7 @@ export async function themeLanding(slug: string): Promise<LandingParts> {
   const titles = themeTitles(slug, theme.name);
   const rows = themeRows(slug);
   const nextTabs = await settled(themeNextTabs(slug));
-  const [look, spotlight, start, best, next] = await Promise.all([
+  const [look, tile, start, best, next] = await Promise.all([
     themeLook(slug),
     themeSpotlight(slug),
     keptStartSection('theme', slug, rows, THEME_ROW.start),
@@ -102,7 +102,7 @@ export async function themeLanding(slug: string): Promise<LandingParts> {
   const known = isUnavailable(facts) ? null : facts;
   const chips = themeChips(known?.oftenTaggedWith ?? []);
   return {
-    degraded: known === null || isUnavailable(spotlight),
+    degraded: known === null || tile.degraded,
     end: titles.end,
     ground: look.ground,
     hero: landingHero('theme', {
@@ -114,7 +114,7 @@ export async function themeLanding(slug: string): Promise<LandingParts> {
         ['season', known ? formatShows(known.count) : null],
         ['variantFilmStrip', known ? mostlyLine(known) : null],
       ),
-      spotlight: isUnavailable(spotlight) ? null : spotlight,
+      spotlight: tile.spotlight,
       title: theme.name,
     }),
     sections: [start, best, next],

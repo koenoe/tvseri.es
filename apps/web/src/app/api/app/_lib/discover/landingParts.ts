@@ -34,7 +34,7 @@ import {
   startKicker,
 } from '@/lib/discover/landingCopy';
 import { logoRatioOf } from '@/lib/home/slide';
-import { loadSeriesOrNull } from '@/lib/series/loaders';
+import { loadSeries } from '@/lib/series/loaders';
 
 import { appShow, settled } from './parts';
 import type {
@@ -306,24 +306,39 @@ type SpotlightOf = Readonly<{
   title: string;
 }>;
 
+/** A hero's tile and whether an outage left a part of it out */
+export type BuiltSpotlight = Readonly<{
+  degraded: boolean;
+  spotlight: AppLandingSpotlight | null;
+}>;
+
 /**
  * A hero's recommendation tile (`Spotlight`), with its title treatment's
- * ratio from the series' own cached read (the show page's), so the app
- * holds its box before the logo loads
+ * ratio from the series' cached read (the show page's, which gave the tile
+ * its logo), so the app holds its box before the logo loads. When that read
+ * failed the tile goes without its logo, for the outage life, as the web's
+ * tile does (`getThemeSpotlight`).
  */
 export async function landingSpotlight(
-  spot: SpotlightOf,
-): Promise<AppLandingSpotlight> {
-  const series = spot.logo ? await settled(loadSeriesOrNull(spot.id)) : null;
+  spot: SpotlightOf | null | Unavailable,
+): Promise<BuiltSpotlight> {
+  if (isUnavailable(spot) || !spot) {
+    return { degraded: isUnavailable(spot), spotlight: null };
+  }
+  const series = await settled(loadSeries(spot.id));
+  const known = isUnavailable(series) ? null : series;
   return {
-    backdrop: spot.backdrop ?? '',
-    id: spot.id,
-    kicker: spot.kicker,
-    logo: spot.logo ?? '',
-    logoRatio: series && !isUnavailable(series) ? logoRatioOf(series) : null,
-    meta: [...spot.meta],
-    reason: spot.reason,
-    title: spot.title,
+    degraded: isUnavailable(series),
+    spotlight: {
+      backdrop: spot.backdrop ?? '',
+      id: spot.id,
+      kicker: spot.kicker,
+      logo: spot.logo ?? '',
+      logoRatio: known ? logoRatioOf(known) : null,
+      meta: [...spot.meta],
+      reason: spot.reason,
+      title: spot.title,
+    },
   };
 }
 

@@ -22,7 +22,7 @@ struct LandingMarkPair: View {
 
     var body: some View {
         let route = SeriesRoute(id: id, source: source)
-        switch MarkControlState.drawn(states?[id], local: local, seasons: seasons) {
+        switch MarkControlState.drawn(states?[id], local: model.markLocal(id), seasons: seasons) {
         case .pair:
             HStack(spacing: pose == .wide ? Spacing.s12 : Spacing.s8) {
                 WatchlistCapsule(seriesID: id, title: title, solid: true)
@@ -36,23 +36,6 @@ struct LandingMarkPair: View {
             }
             .buttonStyle(.borderedCapsule())
         }
-    }
-
-    /// What the device knows: nil signed out or before the library is.
-    private var local: MarkControlState.Local? {
-        guard model.phase == .signedIn else { return nil }
-        let pressed = model.seriesStore.existing(id)?.me != nil
-        guard pressed || model.homeViewer.hasLibraryHint else { return nil }
-        let membership: MarkControlState.Local.Membership = if model.isAllWatched(id) {
-            .watched
-        } else if model.isStarted(id) {
-            .started
-        } else if model.listState(.watchlist, seriesID: id).isOn == true {
-            .watchlist
-        } else {
-            .new
-        }
-        return .init(membership, pressed: pressed)
     }
 
     private static func glyph(_ kind: SeriesState.Kind) -> Glyph {

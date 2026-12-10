@@ -290,7 +290,7 @@ private struct DemoTransport: HTTPTransport {
             }
         case "library":
             let answer = switch username {
-            case "nina": DemoProfileData.libraryEmpty
+            case "nina": DemoProfileData.libraryEmpty(for: url)
             case "mara": DemoProfileData.libraryVisitor
             default: DemoProfileData.libraryOwner
             }

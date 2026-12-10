@@ -32,6 +32,17 @@ extension WindowSuites {
             try SnapshotWindow.draw(window).pngData()?.write(to: folder.appending(path: "state-gaps-\(name).png"))
         }
 
+        /// The App API's answer from the contract (`contract/app/`).
+        private static func contract(_ fixture: String) throws -> String {
+            let url = URL(filePath: #filePath)
+                .deletingLastPathComponent() // AppTests
+                .deletingLastPathComponent() // ios
+                .deletingLastPathComponent() // apps
+                .deletingLastPathComponent() // repo root
+                .appending(path: "contract/app/\(fixture).json")
+            return try String(contentsOf: url, encoding: .utf8)
+        }
+
         private static func settle(until done: () -> Bool) async -> Bool {
             await SnapshotWindow.frames(until: done, limit: 300)
         }
@@ -298,19 +309,58 @@ extension WindowSuites {
 
         // MARK: Row 36
 
-        @Test func anEmptyShelfOffersItsFirstStep() async throws {
+        enum FirstStep: String, CaseIterable, CustomTestStringConvertible {
+            case popular, seen, favourites, pickHero = "pick-hero"
+
+            var testDescription: String { rawValue }
+
+            var shelf: (destination: LibraryDestination, raw: String) {
+                switch self {
+                case .popular: (.watchlist, "watchlist")
+                case .seen: (.finished, "finished")
+                case .favourites: (.favourites, "favourites")
+                case .pickHero: (.watching, "watching")
+                }
+            }
+
+            var frame: String {
+                switch self {
+                case .popular: "library-suggestions-Popular this week"
+                case .seen: "library-suggestions-Seen any of these?"
+                case .favourites: "library-suggestions-favourites"
+                case .pickHero: "library-suggestions-pick"
+                }
+            }
+        }
+
+        /// Each owner shelf's first step on the App API's answers: the
+        /// contract's empty shelf as that shelf, day zero's Up next picks.
+        @Test(arguments: FirstStep.allCases)
+        func anEmptyShelfOffersItsFirstStep(_ step: FirstStep) async throws {
             SnapshotFrames.mounted = [:]
             SnapshotFrames.frames = [:]
-            let model = DemoServices.model(.signedIn)
+            var library = try #require(
+                try JSONSerialization.jsonObject(with: Data(Self.contract("profile-library/empty").utf8)) as? [String: Any]
+            )
+            var empty = try #require(library["empty"] as? [String: Any])
+            empty["suggestionsKind"] = step.rawValue
+            if step == .pickHero { empty["suggestions"] = [Any]() }
+            library["empty"] = empty
+            library["shelf"] = step.shelf.raw
+            let body = String(decoding: try JSONSerialization.data(withJSONObject: library), as: UTF8.self)
+            let model = DemoServices.model(.signedIn, answers: [
+                "/api/app/u/nina/library": body,
+                "/api/app/u/nina/overview": try Self.contract("profile-overview/day-zero"),
+            ])
             await model.refresh()
-            let (session, view) = Self.library("nina", at: .watching, model: model)
+            let (session, view) = Self.library("nina", at: step.shelf.destination, model: model)
             let window = try SnapshotWindow.show(view, in: SnapshotWindow.closed)
             defer { window.isHidden = true }
 
-            #expect(await Self.settle { Self.drawn("library-suggestions-Popular this week") })
+            #expect(await Self.settle { Self.drawn(step.frame) }, "\(step.rawValue): no first step")
+            #expect(session.library?.empty?.suggestionsKind?.rawValue == step.rawValue)
             try await Task.sleep(for: .milliseconds(600))
-            try Self.save(window, "empty-watching")
-            #expect(session.library?.empty?.suggestionsKind == .popular)
+            try Self.save(window, "empty-\(step.rawValue)")
         }
 
         @Test func emptyShelvesSayWhatTheirSuggestionsAre() throws {
@@ -325,15 +375,9 @@ extension WindowSuites {
 
         // MARK: Rows 4, 5 and 6: the App API's null parts
 
-        /// The App API's answer from the contract (`contract/app/profile-overview/`).
+        /// A member's overview as the App API answers it.
         private static func overview(_ fixture: String) throws -> String {
-            let url = URL(filePath: #filePath)
-                .deletingLastPathComponent() // AppTests
-                .deletingLastPathComponent() // ios
-                .deletingLastPathComponent() // apps
-                .deletingLastPathComponent() // repo root
-                .appending(path: "contract/app/profile-overview/\(fixture).json")
-            return try String(contentsOf: url, encoding: .utf8)
+            try contract("profile-overview/\(fixture)")
         }
 
         @Test func aFollowStateTheAPICouldntReadIsUnavailableNotFollow() async throws {

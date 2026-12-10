@@ -76,6 +76,27 @@ struct ProfileStateGapsTests {
         #expect(model.ownerProfile.overview == nil)
     }
 
+    /// A member's profile as one viewer saw it (their match, whether they
+    /// follow) is never what the next viewer's session starts from.
+    @Test func aMembersProfileAsYouSawItLeavesWithYourSession() async throws {
+        let h = Harness()
+        try await h.signIn()
+        try await h.answerMe()
+        let model = h.model()
+        await model.refresh()
+        let visitor = try Contract.data("app/profile-overview/visitor.json")
+        await h.server.answerAPI { _ in (200, [:], visitor) }
+        let seen = ProfileSession(username: "mara")
+        await seen.loadOverview(model: model)
+        #expect(seen.overview?.visitor != nil)
+        #expect(model.stored(.profileOverview(username: "mara")) != nil)
+
+        await model.signOut()
+
+        #expect(model.stored(.profileOverview(username: "mara")) == nil)
+        #expect(model.cached(.profileOverview(username: "mara")) == nil)
+    }
+
     // MARK: - Rows 2 and 3: a member who is gone
 
     @Test func a404MarksTheMemberGoneAndDropsEverythingKept() async throws {
@@ -117,6 +138,24 @@ struct ProfileStateGapsTests {
 
     /// The stats route 404s for a year still to come as well: that year's
     /// own failure, never the member gone.
+    /// Your own handle answering 404 (renamed on the web a moment ago) is
+    /// each part's failure, not the 404 page over your Library.
+    @Test func yourOwnHandlesFirst404IsAFailureNotAMemberGone() async throws {
+        let h = Harness()
+        try await h.signIn()
+        try await h.answerMe()
+        let model = h.model()
+        await model.refresh()
+        let username = try #require(model.me?.username)
+        await h.server.answerAPI { _ in (404, [:], Data(#"{"error":"NotFound"}"#.utf8)) }
+
+        await model.ownerProfile.loadOverview(model: model)
+
+        #expect(model.ownerProfile.username == username.lowercased())
+        #expect(!model.ownerProfile.memberGone)
+        #expect(model.ownerProfile.overviewError == .api(.notFound))
+    }
+
     @Test func aFutureYearsStats404IsThatYearsOwnFailure() async throws {
         let h = Harness()
         try await h.signIn()

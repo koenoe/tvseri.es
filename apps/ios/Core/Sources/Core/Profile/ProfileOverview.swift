@@ -499,7 +499,8 @@ public struct ProfileOverview: Sendable, Equatable {
     /// nil: the list didn't decode; a stack that doesn't is skipped.
     public var recentlyWatched: [RecentStack]?
     public var visitor: Visitor?
-    /// nil by design (no year yet) or when it didn't decode: either hides.
+    /// nil: its read failed or didn’t decode (its failed block shows); a
+    /// year with no episodes yet still comes, with `hasEpisodes` false.
     public var yearSoFar: YearSoFar?
 }
 

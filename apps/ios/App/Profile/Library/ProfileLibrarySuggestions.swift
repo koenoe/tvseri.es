@@ -32,9 +32,11 @@ struct ProfileLibrarySuggestions: View {
             }
         case .favourites where !empty.suggestions.isEmpty:
             grid(empty.suggestions, action: .favourite)
+                .recordsSnapshotFrame("library-suggestions-favourites")
         case .pickHero:
             if let upNext, upNext.items.isEmpty, !upNext.borrowedPicks.isEmpty {
                 ProfileOwnerUpNextSection(upNext: upNext, showsHead: false)
+                    .recordsSnapshotFrame("library-suggestions-pick")
             }
         default:
             EmptyView()

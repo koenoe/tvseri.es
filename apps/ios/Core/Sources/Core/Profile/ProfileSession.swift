@@ -381,6 +381,13 @@ public final class ProfileSession {
     /// member who is gone. True when it was that.
     func noteGone(_ error: LoadError) -> Bool {
         guard error == .api(.notFound) else { return false }
+        // Your own handle isn't a member who's gone: `/me` settles a rename
+        // or a deleted account (`AccountGone`); until then each part says
+        // it didn't load, never a page that pulses for good.
+        if let me = boundModel?.me?.username,
+           me.trimmingCharacters(in: CharacterSet(charactersIn: "@ ")).lowercased() == username {
+            return false
+        }
         memberGone = true
         overview = nil
         library = nil

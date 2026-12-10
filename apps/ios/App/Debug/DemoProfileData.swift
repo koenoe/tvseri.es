@@ -1117,6 +1117,34 @@ nonisolated enum DemoProfileData {
     }
     """#
 
+    /// Day zero's shelf as the App API answers it (`libraryAnswer.ts`): each
+    /// shelf's own words and first step: Watchlist's popular series,
+    /// Finished's "Seen any of these?", Favourites' finished series (none on
+    /// day zero), Watching's Up next pick.
+    static func libraryEmpty(for url: URL) -> String {
+        let shelf = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+            .queryItems?.first { $0.name == "shelf" }?.value ?? "watching"
+        guard var answer = (try? JSONSerialization.jsonObject(with: Data(libraryEmpty.utf8))) as? [String: Any],
+              var empty = answer["empty"] as? [String: Any]
+        else { return libraryEmpty }
+        let popular = empty["suggestions"] ?? []
+        let (title, body, kind, suggestions): (String, String, Any, Any) = switch shelf {
+        case "watchlist": ("All clear. Everything you saved, you’ve started.", "", "popular", popular)
+        case "finished": ("Nothing finished yet", "Series you watch to the end land here.", "seen", popular)
+        case "favourites": ("No favourites yet", "Your favourite series lead your profile.", "favourites", [Any]())
+        case "stopped": ("Nothing stopped", "When you stop a series, it keeps your place here.", NSNull(), [Any]())
+        case "all": ("Nothing here yet", "Every series you mark, save or favourite lands here once.", NSNull(), [Any]())
+        default: ("Nothing in progress", "Start a series and it opens here.", "pick-hero", [Any]())
+        }
+        empty["title"] = title
+        empty["body"] = body
+        empty["suggestionsKind"] = kind
+        empty["suggestions"] = suggestions
+        answer["empty"] = empty
+        guard let data = try? JSONSerialization.data(withJSONObject: answer) else { return libraryEmpty }
+        return String(decoding: data, as: UTF8.self)
+    }
+
     static let calendarOwner = #"""
     {
       "days": [

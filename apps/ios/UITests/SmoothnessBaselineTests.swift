@@ -261,7 +261,7 @@ final class SmoothnessBaselineTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 30))
         app.buttons["Library"].tap()
-        let stats = app.buttons["Stats"].firstMatch
+        let stats = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Your year'")).firstMatch
         XCTAssertTrue(stats.waitForExistence(timeout: 10))
         stats.tap()
         sleep(4)

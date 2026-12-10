@@ -70,15 +70,6 @@ struct ShellView: View {
                         signInSceneIndex: signInSceneIndex,
                         onKeepBrowsing: {
                             selectTab(.home)
-                        },
-                        onOpenSettings: {
-                            if search.isOpen {
-                                withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
-                                    search.close()
-                                }
-                            }
-                            settingsNavigation = SettingsNavigation()
-                            overlays.open(.settings)
                         }
                     )
                     .ignoresSafeArea(.keyboard)
@@ -110,6 +101,7 @@ struct ShellView: View {
             .environment(\.openSearchWithQuery, { query in
                 openSearch(with: query)
             })
+            .environment(\.openSettings, OpenSettingsAction { openSettings(at: $0) })
         }
         .duoOverlays(overlays, toast: shellToast, trailingBarInset: tabTrailingInset) { overlay in
             switch overlay {
@@ -274,6 +266,19 @@ struct ShellView: View {
         case .library:
             library.push(route)
         }
+    }
+
+    /// Settings from its list, or at `section` (Edit profile's Profile).
+    private func openSettings(at section: SettingsSection?) {
+        if search.isOpen {
+            withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
+                search.close()
+            }
+        }
+        var navigation = SettingsNavigation()
+        if let section { navigation.open(section) }
+        settingsNavigation = navigation
+        overlays.open(.settings)
     }
 
     private func toggleSearch() {

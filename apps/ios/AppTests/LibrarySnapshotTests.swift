@@ -114,6 +114,42 @@ extension WindowSuites {
             try write(SnapshotWindow.draw(window), as: "library-calendar-compact-nodate-wide")
         }
 
+        /// Closed, the longest month name, its ⌄, Today and ‹ › share the
+        /// 336 pt header without truncating (canvas fit check, 10 Dec).
+        @Test func theClosedMonthHeaderFitsSeptember() async throws {
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            let session = ProfileSession(username: "alex", region: "GB")
+            await session.load(.calendar, model: model, force: true)
+            var calendar = try #require(session.calendar)
+            let index = try #require(calendar.months.firstIndex { $0.key == "2026-12" })
+            calendar.months[index].label = "September"
+            let card = ProfileCalendarMonthCard(
+                calendar: calendar,
+                revision: 0,
+                activeMonth: "2026-12",
+                selectedDay: "2026-12-08",
+                onSelectMonth: { _ in },
+                onJumpToday: {},
+                onSelectDay: { _, _ in },
+                onOpenNextMonth: { _ in },
+                weekOf: "2026-12-08",
+                onTapTitle: {},
+                showsToday: true
+            )
+            // The card's width on the closed page (beside the system's bar).
+            .frame(width: 317)
+            .padding(.leading, 32)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Color.black)
+            .environment(\.pose, .closed)
+
+            let window = try SnapshotWindow.show(card, in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .milliseconds(800))
+            try write(SnapshotWindow.draw(window), as: "library-calendar-september-closed")
+        }
+
         private func write(_ image: UIImage, as name: String) throws {
             let png = try #require(image.pngData())
             if let folder = Self.snapshotDir.map({ URL(filePath: $0) }) {

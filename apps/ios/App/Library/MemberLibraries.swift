@@ -69,7 +69,7 @@ private struct MemberLibrariesHost: ViewModifier {
             // doesn't reach, so VoiceOver still read your Library under a
             // member's (10 Dec, UI test), and a hidden stack draws nothing.
             content
-                .opacity(settled ? 0 : 1)
+                .opacity(covered && settled ? 0 : 1)
                 .allowsHitTesting(!covered)
                 .accessibilityHidden(covered)
                 .environment(\.memberLibraryCovers, covered)

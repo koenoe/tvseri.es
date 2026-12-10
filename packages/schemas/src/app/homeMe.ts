@@ -42,12 +42,19 @@ export const AppHomeMeSchema = v.strictObject({
     }),
   ),
   connectedBy: v.nullable(AppConnectedBySchema),
+  /** null: nothing to continue, or Get started has the slot */
   continueWatching: v.nullable(
     v.strictObject({
       count: v.number(),
       items: v.array(AppContinueItemSchema),
     }),
   ),
+  /**
+   * Continue watching's read failed: the web's failed row in its place
+   * (`Slots`), not an absent row. Never with Get started, which then has
+   * the slot
+   */
+  continueWatchingFailed: v.boolean(),
   day: v.string(),
   getStarted: v.nullable(
     v.strictObject({
@@ -100,7 +107,10 @@ export const AppHomeMeSchema = v.strictObject({
   spotlightLines: v.record(v.string(), v.string()),
   /** Series ids whose "Seen it before?" prompt is done (watched, in progress, stopped, skipped, or answered; excludes watchlist-only) */
   startedIds: v.array(v.number()),
+  /** [] when nothing airs this week */
   thisWeek: v.array(AppThisWeekItemSchema),
+  /** This week's read failed: its failed row, not an empty week */
+  thisWeekFailed: v.boolean(),
   versusLine: v.nullable(v.string()),
   watchedIds: v.array(v.number()),
   watchlistIds: v.array(v.number()),

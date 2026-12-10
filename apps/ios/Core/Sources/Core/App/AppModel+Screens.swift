@@ -139,41 +139,49 @@ extension AppModel {
     }
 
     /// Applies a Library multi-select batch action (`POST /api/app/me/library/bulk`).
+    /// `addedAt`: each series' date on its list, by id, for a re-add (Undo).
     public func applyBulkLibrary(
         action: ProfileLibrary.BulkActionKind,
-        seriesIds: [Int]
+        seriesIds: [Int],
+        addedAt: [Int: Int] = [:]
     ) async throws(LoadError) -> ProfileBulkResult {
         struct Payload: Encodable {
             let action: ProfileLibrary.BulkActionKind
+            /// Keyed by id as a string, as the route reads it; left out when empty.
+            let addedAt: [String: Int]?
             let seriesIds: [Int]
         }
+        let dates = addedAt.filter { seriesIds.contains($0.key) }
+        let payload = Payload(
+            action: action,
+            addedAt: dates.isEmpty ? nil : Dictionary(uniqueKeysWithValues: dates.map { (String($0.key), $0.value) }),
+            seriesIds: seriesIds
+        )
         let result = try await sendProfileRequest(ProfileBulkResult.self) {
-            try await services.client.post(
-                "/api/app/me/library/bulk",
-                json: Payload(action: action, seriesIds: seriesIds)
-            )
+            try await services.client.post("/api/app/me/library/bulk", json: payload)
         }
-        settleBulk(action, seriesIds: seriesIds, complete: result.updatedCount == seriesIds.count)
+        settleBulk(action, seriesIds: seriesIds, saved: result.done(of: seriesIds) ?? [])
         return result
     }
 
     /// What a bulk write (the Library's bar, Overview's Stop all) changed,
     /// for every other screen: each series in the store, then Home, which
-    /// reads its lanes again (the answer places no series). The answer
-    /// doesn't say which series a partial write skipped, so then their kept
-    /// answers are dropped and read again where they show.
-    private func settleBulk(_ action: ProfileLibrary.BulkActionKind, seriesIds: [Int], complete: Bool) {
+    /// reads its lanes again (the answer places no series). `saved` are the
+    /// series the answer says it changed; every series' kept answer is
+    /// dropped and read again where it shows.
+    private func settleBulk(_ action: ProfileLibrary.BulkActionKind, seriesIds: [Int], saved: [Int]) {
         let command: SeriesMarkCommand? = switch action {
         case .favouritesAdd: .setInList(list: .favorites, value: true)
         case .favouritesRemove: .setInList(list: .favorites, value: false)
+        case .watchlistAdd: .setInList(list: .watchlist, value: true)
         case .watchlistRemove: .setInList(list: .watchlist, value: false)
         case .stop: .prefs(.init(paused: .some("stop")))
         case .resume: .prefs(.init(paused: .some("keep")))
         case .unstop: .prefs(.init(paused: .null))
         case .unknown: nil
         }
-        if complete, let command {
-            seriesStore.bulkSaved(command, seriesIds: seriesIds)
+        if let command, !saved.isEmpty {
+            seriesStore.bulkSaved(command, seriesIds: saved)
         }
         for id in seriesIds {
             // The kept answer predates the write.

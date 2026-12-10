@@ -50,21 +50,23 @@ public struct ProfileLibrary: Sendable, Equatable {
         case stop
         /// Undo of a stop: the pref as before. Only the app sends it.
         case unstop
+        /// Undo of a Watchlist removal, at each series' own date. Only the app sends it.
+        case watchlistAdd = "watchlist-add"
         case watchlistRemove = "watchlist-remove"
         case unknown
 
-        /// The write that puts this one back (the web's `bulk.ts` `INVERSE`),
-        /// or nil where the app's route can't put the series back as they
-        /// were: it re-adds with today's date (it takes ids, not the web's
-        /// `addedAt`), so a removal's Undo would move each series to the top
-        /// of its shelf.
+        /// The write that puts this one back (the web's `bulk.ts` `INVERSE`);
+        /// a re-add takes each series' original date (`BulkWrite.addedAt`).
         public var undo: Self? {
             switch self {
             case .favouritesAdd: .favouritesRemove
+            case .favouritesRemove: .favouritesAdd
             case .stop: .unstop
             // Undo of Watching again stops it again, at the same place.
             case .resume, .unstop: .stop
-            case .favouritesRemove, .watchlistRemove, .unknown: nil
+            case .watchlistAdd: .watchlistRemove
+            case .watchlistRemove: .watchlistAdd
+            case .unknown: nil
             }
         }
     }
@@ -271,5 +273,17 @@ extension ProfileLibrary: Decodable {
 /// `POST /api/app/me/library/bulk` response payload.
 public struct ProfileBulkResult: Decodable, Sendable, Equatable {
     public var counts: ProfileLibrary.Counts
+    /// The series whose write failed. An older server leaves it out, and
+    /// then which ones is unknown (`updatedCount` says how many).
+    public var failed: [Int]?
     public var updatedCount: Int
+
+    /// The series the write changed, when the answer says which.
+    public func done(of seriesIds: [Int]) -> [Int]? {
+        guard let failed, updatedCount + failed.count == seriesIds.count else {
+            return updatedCount == seriesIds.count ? seriesIds : nil
+        }
+        let skipped = Set(failed)
+        return seriesIds.filter { !skipped.contains($0) }
+    }
 }

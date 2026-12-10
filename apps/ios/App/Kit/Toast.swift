@@ -39,6 +39,10 @@ struct ToastItem: Identifiable, Equatable {
 @Observable
 final class ToastCenter {
     private(set) var current: ToastItem?
+    /// The top of a bar pinned at the page's foot (a shelf's bulk bar,
+    /// `libraryBulkBar`), in the window: the toast rises above it rather than
+    /// over it. nil when there's none.
+    var pinnedBarTop: CGFloat?
     @ObservationIgnored private var dismissTask: Task<Void, Never>?
 
     func show(
@@ -103,7 +107,6 @@ extension EnvironmentValues {
 /// fold, and Held Tall tab bar. Swiping down dismisses immediately.
 struct ToastOverlay: View {
     let center: ToastCenter
-    var bottomClearance: CGFloat = 0
 
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
@@ -112,6 +115,14 @@ struct ToastOverlay: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var dragY: CGFloat = 0
+    /// The foot of this overlay in the window, to clear a pinned bar from.
+    @State private var hostBottom: CGFloat = 0
+
+    /// How far a pinned bar reaches up from this overlay's foot.
+    private var barClearance: CGFloat {
+        guard let top = center.pinnedBarTop else { return 0 }
+        return max(0, hostBottom - top)
+    }
 
     var body: some View {
         VStack {
@@ -123,6 +134,7 @@ struct ToastOverlay: View {
                     .padding(.horizontal, Spacing.s16)
                     .padding(.vertical, Spacing.s12), shape: shape)
                     .shadow(color: .black.opacity(0.32), radius: 16, y: 8)
+                    .recordsSnapshotFrame("toast")
                     .offset(y: max(0, dragY))
                     .gesture(
                         DragGesture(minimumDistance: 8, coordinateSpace: .global)
@@ -147,7 +159,7 @@ struct ToastOverlay: View {
                     .padding(.leading, kitWide ? (leadingPane ?? 0) + Spacing.foldGap : 0)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.horizontal, Spacing.page)
-                    .padding(.bottom, (pose == .tall ? Spacing.s24 : Spacing.s16) + bottomClearance)
+                    .padding(.bottom, (pose == .tall ? Spacing.s24 : Spacing.s16) + barClearance)
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                     .accessibilityElement(children: .contain)
                     .accessibilityAction(named: Text("Dismiss")) {
@@ -169,6 +181,7 @@ struct ToastOverlay: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { hostBottom = $0 }
         .allowsHitTesting(center.current != nil)
         .sensoryFeedback(.error, trigger: center.current?.id) { _, _ in
             center.current?.isError == true

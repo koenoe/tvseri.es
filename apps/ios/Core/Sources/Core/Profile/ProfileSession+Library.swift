@@ -166,6 +166,7 @@ extension ProfileSession {
     public func applyBulk(
         action: ProfileLibrary.BulkActionKind,
         seriesIds: [Int],
+        addedAt: [Int: Int] = [:],
         model: AppModel
     ) async -> ProfileBulkResult? {
         boundModel = model
@@ -176,7 +177,7 @@ extension ProfileSession {
         do {
             // The shell reloads whichever page shows (Library or Overview) on
             // its bump (`ProfileStore.bulkGeneration`).
-            return try await model.applyBulkLibrary(action: action, seriesIds: seriesIds)
+            return try await model.applyBulkLibrary(action: action, seriesIds: seriesIds, addedAt: addedAt)
         } catch {
             return nil
         }
@@ -206,31 +207,43 @@ extension ProfileSession {
     }
 }
 
-/// A bulk write's Undo: the reverse write, for the series the write covered.
-public struct BulkUndo: Equatable, Sendable {
+/// One bulk write: an Undo (the reverse write) or a Try again (the series
+/// that failed), with each series' date on its list for a re-add.
+public struct BulkWrite: Equatable, Sendable {
     public let action: ProfileLibrary.BulkActionKind
     public let seriesIds: [Int]
+    /// Each series' date on its list (ms), by id: a re-add puts it back there.
+    public var addedAt: [Int: Int] = [:]
+
+    public init(action: ProfileLibrary.BulkActionKind, seriesIds: [Int], addedAt: [Int: Int] = [:]) {
+        self.action = action
+        self.seriesIds = seriesIds
+        self.addedAt = addedAt.filter { seriesIds.contains($0.key) }
+    }
 }
 
-/// What a bulk write did, for its toast (the web's `bulk.ts`).
+/// What a bulk write did, for its toast (the web's `bulk.ts`): done, with
+/// Undo; partly failed, with Try again for the series that failed; or failed.
 public struct BulkOutcome: Equatable, Sendable {
     public let message: String
     public let isError: Bool
-    /// nil after a failed or partial write (the answer doesn't say which
-    /// series it skipped), or where the app's route can't put the series
-    /// back as they were (`BulkActionKind.undo`).
-    public let undo: BulkUndo?
+    /// The reverse write, after a write that changed every series.
+    public let undo: BulkWrite?
+    /// The series a partial write couldn't change, when the answer says which.
+    public var retry: BulkWrite? = nil
 }
 
 extension ProfileSession {
     /// A shelf's bulk action, as the web's `bulk.ts`: one write, then what it
-    /// did in the web's words, with its Undo. An add leaves out `alreadyOn`,
-    /// the series already on its list, so it never restamps their dates and
-    /// its Undo never takes them off. nil when nothing was sent and there's
+    /// did in the web's words. An add leaves out `alreadyOn`, the series
+    /// already on its list, so it never restamps their dates and its Undo
+    /// never takes them off. `addedAt` carries each series' date on its list
+    /// into the Undo and a Try again. nil when nothing was sent and there's
     /// nothing to say (another write is running, or too many series).
     public func runBulk(
         _ action: ProfileLibrary.BulkActionKind,
         seriesIds: [Int],
+        addedAt: [Int: Int] = [:],
         alreadyOn: Set<Int> = [],
         model: AppModel
     ) async -> BulkOutcome? {
@@ -239,23 +252,36 @@ extension ProfileSession {
             return MarkingCopy.bulkAlready(action).map { BulkOutcome(message: $0, isError: false, undo: nil) }
         }
         guard ids.count <= LibrarySelection.max, !isApplyingBulk else { return nil }
-        guard let result = await applyBulk(action: action, seriesIds: ids, model: model) else {
+        let write = BulkWrite(action: action, seriesIds: ids, addedAt: addedAt)
+        guard let result = await applyBulk(action: action, seriesIds: ids, addedAt: write.addedAt, model: model) else {
             return BulkOutcome(message: MarkingCopy.errorMessage, isError: true, undo: nil)
         }
         if result.updatedCount < ids.count {
-            let failed = MarkingCopy.bulkFailed(action, count: ids.count - result.updatedCount)
-            return BulkOutcome(message: failed, isError: true, undo: nil)
+            let done = Set(result.done(of: ids) ?? ids)
+            let failed = ids.filter { !done.contains($0) }
+            return BulkOutcome(
+                message: MarkingCopy.bulkFailed(action, count: ids.count - result.updatedCount),
+                isError: true,
+                undo: nil,
+                // The web's toast: Try again for what failed, no Undo.
+                retry: failed.isEmpty ? nil : BulkWrite(action: action, seriesIds: failed, addedAt: write.addedAt)
+            )
         }
         return BulkOutcome(
             message: MarkingCopy.bulkDone(action, count: ids.count),
             isError: false,
-            undo: action.undo.map { BulkUndo(action: $0, seriesIds: ids) }
+            undo: action.undo.map { BulkWrite(action: $0, seriesIds: ids, addedAt: write.addedAt) }
         )
     }
 
+    /// A Try again: the same write again.
+    public func runBulk(_ write: BulkWrite, model: AppModel) async -> BulkOutcome? {
+        await runBulk(write.action, seriesIds: write.seriesIds, addedAt: write.addedAt, model: model)
+    }
+
     /// Puts a bulk write back; whether every series came back.
-    public func undoBulk(_ undo: BulkUndo, model: AppModel) async -> Bool {
-        let result = await applyBulk(action: undo.action, seriesIds: undo.seriesIds, model: model)
+    public func undoBulk(_ undo: BulkWrite, model: AppModel) async -> Bool {
+        let result = await applyBulk(action: undo.action, seriesIds: undo.seriesIds, addedAt: undo.addedAt, model: model)
         return result?.updatedCount == undo.seriesIds.count
     }
 }

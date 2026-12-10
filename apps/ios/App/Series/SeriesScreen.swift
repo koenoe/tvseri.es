@@ -139,7 +139,7 @@ private struct SeriesContent: View {
             .environment(\.toastCenter, toast)
             // A cast row or a face's "Open person": the overlay closes, then
             // the person is pushed on this page's stack.
-            .opensPeople(closed: presentation.activeTarget == nil && !presentation.isDismissing) { presentation.close() }
+            .opensPeople(closed: presentation.activeTarget == nil) { presentation.close() }
             .onChange(of: presentation.activeTarget == nil) { _, closed in
                 if closed {
                     upToInitialTarget = nil

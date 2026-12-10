@@ -1,17 +1,25 @@
 import SwiftUI
 import UIKit
 
+/// Our own drag, not SwiftUI's `reorderable()` (10 Dec): the system's lift
+/// never moved a row in Settings' card (UI test against 30bf7a69f), it has
+/// no handle, and the old grip, a `Menu`, opened on touch so it could never
+/// drag. Don't swap back without the reorder UI tests passing in every form.
+///
 /// The press that drags one of the member's services: from the grip at
 /// once (`hold` 0, as iOS's own reorder control), from anywhere on the row
 /// after a touch and hold (the system's lift). A UIKit long press, so a
 /// swipe that moves first still scrolls the page or closes the card, and
-/// one that held first wins over both. Reports how far the row has come
-/// down its list, the page's scrolling included, and scrolls the page while
-/// the finger rests near its top or bottom edge.
+/// one that held first wins over both; while it drags, the page's own pan is
+/// off. Reports how far the row has come down its list, measured in the
+/// page's content so scrolling counts once, and scrolls the page while the
+/// finger rests near its top or bottom edge.
 ///
 /// SwiftUI hangs every such recognizer on the hosting view, so each sees
-/// touches anywhere on the page: it begins only for a touch inside `size`,
-/// the view it is attached to.
+/// touches anywhere on the page: it takes only a touch that starts inside
+/// `size`, the view it is attached to (checked where the finger lands, not
+/// where it is when the hold ends, or a row dragged over another would
+/// lift that one too), and only one drags at a time.
 struct ServiceDragGesture: UIGestureRecognizerRepresentable {
     let hold: TimeInterval
     let size: CGSize
@@ -66,23 +74,32 @@ struct ServiceDragGesture: UIGestureRecognizerRepresentable {
         private weak var recognizer: UIGestureRecognizer?
         private weak var scroll: UIScrollView?
         private var startY: CGFloat = 0
-        private var startOffset: CGFloat = 0
         private var link: CADisplayLink?
 
         init(converter: CoordinateSpaceConverter) {
             self.converter = converter
         }
 
+        /// The one press dragging a row, so a grip's press never also
+        /// lifts its row when the hold comes due.
+        private static weak var dragging: UIGestureRecognizer?
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            let landed = converter.convert(globalPoint: touch.location(in: nil), to: .local)
+            return CGRect(origin: .zero, size: size).contains(landed)
+        }
+
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-            CGRect(origin: .zero, size: size).contains(converter.localLocation)
+            Self.dragging == nil
         }
 
         func begin(_ recognizer: UIGestureRecognizer) {
             self.recognizer = recognizer
-            let window = recognizer.view?.window
-            startY = recognizer.location(in: window).y
-            scroll = Self.scrollView(under: recognizer, in: window)
-            startOffset = scroll?.contentOffset.y ?? 0
+            Self.dragging = recognizer
+            scroll = Self.scrollView(under: recognizer, in: recognizer.view?.window)
+            // The page stops following the finger: the row does.
+            scroll?.panGestureRecognizer.isEnabled = false
+            startY = fingerY(recognizer)
             let link = CADisplayLink(target: self, selector: #selector(tick))
             link.add(to: .main, forMode: .common)
             self.link = link
@@ -91,16 +108,20 @@ struct ServiceDragGesture: UIGestureRecognizerRepresentable {
         func end() {
             link?.invalidate()
             link = nil
+            scroll?.panGestureRecognizer.isEnabled = true
+            if Self.dragging === recognizer { Self.dragging = nil }
             recognizer = nil
         }
 
-        /// The finger's travel in the window plus the page's own since the
-        /// lift: where the row is in its list.
+        /// The finger's travel in the page's content since the lift: where
+        /// the row is in its list, the page's scrolling included once.
         func report() {
             guard let recognizer else { return }
-            let y = recognizer.location(in: recognizer.view?.window).y
-            let scrolled = (scroll?.contentOffset.y ?? 0) - startOffset
-            onMove(y - startY + scrolled)
+            onMove(fingerY(recognizer) - startY)
+        }
+
+        private func fingerY(_ recognizer: UIGestureRecognizer) -> CGFloat {
+            recognizer.location(in: scroll ?? recognizer.view?.window).y
         }
 
         /// Near an edge of the page's visible part, scroll towards it: up

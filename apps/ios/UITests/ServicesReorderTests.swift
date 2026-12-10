@@ -62,7 +62,36 @@ final class ServicesReorderTests: XCTestCase {
                 .press(forDuration: 1.0, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 0.4)
         }
         expectOrder(["BBC iPlayer", "Netflix", "Apple TV"], in: app, "after the drag from the \(start.rawValue)")
+        // A reorder saves without a toast, as the web's.
+        XCTAssertFalse(app.buttons["Undo"].waitForExistence(timeout: 1), "a reorder showed a toast")
         try save(app, as: "services-reorder-\(start.rawValue)-\(wide ? "wide" : "closed")")
+    }
+
+    /// A slow drag from the grip lands one place up, without the row's own
+    /// hold joining in; the place opens the Move menu; × still removes.
+    @MainActor
+    func testOnePlaceTheMoveMenuAndRemove() throws {
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["-TVSDemo", "signedIn"]
+        app.launch()
+        openServices(app)
+        clear(row(3, "BBC iPlayer", in: app), in: app)
+
+        let second = row(2, "Apple TV", in: app).coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.3))
+        grip(of: row(3, "BBC iPlayer", in: app))
+            .press(forDuration: 0.1, thenDragTo: second, withVelocity: .slow, thenHoldForDuration: 0.8)
+        expectOrder(["Netflix", "BBC iPlayer", "Apple TV"], in: app, "after a one-place drag")
+
+        app.buttons["Move Netflix"].tap()
+        let bottom = app.buttons["Move to bottom"]
+        XCTAssertTrue(bottom.waitForExistence(timeout: 5), "the place opened no Move menu")
+        bottom.tap()
+        expectOrder(["BBC iPlayer", "Apple TV", "Netflix"], in: app, "after Move to bottom")
+
+        app.buttons["Remove Apple TV"].tap()
+        expectOrder(["BBC iPlayer", "Netflix"], in: app, "after removing Apple TV")
+        XCTAssertFalse(row(3, "Apple TV", in: app).exists, "Apple TV stayed")
     }
 
     /// A swipe that moves at once over the rows scrolls the page, and
@@ -164,10 +193,14 @@ final class ServicesReorderTests: XCTestCase {
     /// Every row in its place, numbered from 1, and drawn top to bottom.
     @MainActor
     private func expectOrder(_ names: [String], in app: XCUIApplication, _ moment: String, file: StaticString = #filePath, line: UInt = #line) {
+        // The rows as they read, for a failure's message.
+        let shown = { app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label MATCHES %@", "^[0-9]+\\. .+"))
+            .allElementsBoundByIndex.map(\.label) }
         var lastY = -CGFloat.infinity
         for (index, name) in names.enumerated() {
             let element = row(index + 1, name, in: app)
-            XCTAssertTrue(element.waitForExistence(timeout: 5), "\(moment): no row “\(index + 1). \(name)”", file: file, line: line)
+            XCTAssertTrue(element.waitForExistence(timeout: 5), "\(moment): no row “\(index + 1). \(name)” in \(shown())", file: file, line: line)
             XCTAssertGreaterThan(element.frame.midY, lastY, "\(moment): “\(name)” isn't below the row before it", file: file, line: line)
             lastY = element.frame.midY
         }

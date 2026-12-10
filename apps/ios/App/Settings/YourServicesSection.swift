@@ -67,7 +67,6 @@ struct YourServicesSection: View {
         )
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rowHeight = $0 }
         .scaleEffect(lifted ? 1.03 : 1)
-        .shadow(color: .black.opacity(lifted ? 0.32 : 0), radius: 16, y: 8)
         .offset(y: offset(at: index, lifted: lifted))
         .zIndex(lifted ? 1 : 0)
     }
@@ -147,3 +146,4 @@ private struct ServiceDrag {
     var to: Int
     var translation: CGFloat
 }
+

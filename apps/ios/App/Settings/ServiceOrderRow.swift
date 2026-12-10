@@ -49,7 +49,13 @@ struct ServiceOrderRow: View {
         .padding(.leading, 2)
         .padding(.trailing, 6)
         .frame(minHeight: 56)
-        .background(.white.opacity(lifted ? 0.08 : 0.04), in: .rect(cornerRadius: 12))
+        .background {
+            // The lift's fill and shadow on a layer below, as the web's:
+            // a shadow on the row itself redraws its text offscreen.
+            RoundedRectangle(cornerRadius: 12)
+                .fill(.white.opacity(lifted ? 0.08 : 0.04))
+                .shadow(color: .black.opacity(lifted ? 0.32 : 0), radius: 16, y: 8)
+        }
         .contentShape(.rect)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .gesture(drag.gesture(hold: ServiceDragHandlers.lift, size: size))

@@ -82,7 +82,8 @@ extension PersonPage {
             image: "",
             knownFor: KnownFor(items: knownFor, state: .ok),
             lifeYears: nil,
-            links: Links(imdb: "", socials: []),
+            // Most people have an IMDb page: the pill holds its room.
+            links: Links(imdb: "https://www.imdb.com", socials: []),
             name: name.isEmpty ? "Person name" : name,
             nameFit: nil,
             path: "",

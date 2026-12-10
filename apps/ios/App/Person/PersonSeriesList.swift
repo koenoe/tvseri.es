@@ -36,6 +36,18 @@ struct PersonSeriesList: View {
                         filter = next
                     }
                 }
+                // What's still to come, above the list, open wide only (the
+                // web's desktop group; Career shows it on phones).
+                if pose == .wide, !list.upcoming.isEmpty {
+                    VStack(alignment: .leading, spacing: Spacing.s6) {
+                        Text(.personUpcoming)
+                            .kitFont(.overline)
+                            .textCase(.uppercase)
+                            .foregroundStyle(.white.opacity(0.8))
+                            .accessibilityAddTraits(.isHeader)
+                        PersonShowRows(rows: list.upcoming, me: me, source: "person-series")
+                    }
+                }
                 PersonShowRows(rows: shown, me: me, source: "person-series")
                 if folds, let chosen {
                     ShowAllButton(title: chosen.showAll) {
@@ -128,7 +140,7 @@ private struct PersonShowRow: View {
         .seriesContextMenu(for: row.id, in: .rect(cornerRadius: 8))
     }
 
-    /// The part gives way first (the web's shrinking role), never the mark.
+    /// The part and the job share what's left, never the episodes or the mark.
     private var meta: some View {
         HStack(spacing: Spacing.s12) {
             if !row.crewOnly, !row.role.isEmpty {
@@ -137,7 +149,6 @@ private struct PersonShowRow: View {
             }
             if !row.crew.isEmpty {
                 MetaItem(text: row.crew, glyph: .film13)
-                    .layoutPriority(row.crewOnly ? 0 : 1)
             }
             if let when = row.when {
                 MetaItem(text: when, glyph: .clock13, color: .pinkLight)

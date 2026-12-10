@@ -73,7 +73,7 @@ struct PersonScreen: View {
             PersonOverlays(page: shown, onClose: close).panels(panel)
         }
         // A family name opens their page on this stack.
-        .opensPeople(closed: presentation.activeTarget == nil, close: close)
+        .opensPeople(closed: presentation.activeTarget == nil && !presentation.isDismissing, close: close)
         .task(id: model.phase) { await load() }
     }
 

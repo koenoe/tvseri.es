@@ -235,6 +235,7 @@ private struct PersonRow: View {
                 row.contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("cast-person-\(person.id)")
         } else {
             row
         }

@@ -113,10 +113,9 @@ private struct PersonKnownFor: View {
     let part: PersonPage.KnownFor
     let retry: () -> Void
 
-    @Environment(\.pose) private var pose
-
     var body: some View {
-        let width = pose == .wide ? pose.posterWidth : 128
+        // The web's Known for posters: 128 × 192 in every width.
+        let width: CGFloat = 128
         VStack(alignment: .leading, spacing: Spacing.s16) {
             SectionHeader(title: .personKnownFor)
                 .padding(.horizontal, Spacing.page)
@@ -138,21 +137,10 @@ private struct KnownForTile: View {
     let item: PersonPage.KnownFor.Item
     let width: CGFloat
 
-    @Environment(\.pose) private var pose
-
     var body: some View {
         let film = item.kind == .film
         VStack(alignment: .leading, spacing: Spacing.s8) {
-            if film {
-                Picture(item.poster, .poster, radius: pose.posterRadius, title: item.title)
-                    .frame(width: width)
-                    // The web's `saturate(.75) brightness(.85)`: a film reads
-                    // as not this app's.
-                    .saturation(0.75)
-                    .colorMultiply(Color(white: 0.85))
-            } else {
-                PosterTile(id: item.id, poster: item.poster, title: item.title, source: "person-known-for", width: width)
-            }
+            PosterTile(id: item.id, poster: item.poster, title: item.title, source: "person-known-for", width: width, film: film)
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: item.title)
                     .kitFont(.tileTitle)

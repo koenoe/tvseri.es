@@ -9,7 +9,10 @@ enum PageScroll {
     /// The page's vertical scroll view, a screen at a time from the top to
     /// the foot, each drawn once its pictures have faded in.
     static func screens(of window: UIWindow) async throws -> [(offset: CGFloat, image: UIImage)] {
-        let scroll = try #require(pageScrollView(in: window), "no vertical scroll view on the page")
+        // A page shorter than the screen (a sparse person) is one screen.
+        guard let scroll = pageScrollView(in: window) else {
+            return [(0, SnapshotWindow.draw(window))]
+        }
         let top = -scroll.adjustedContentInset.top
         let bottom = max(top, scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height)
         var offsets: [CGFloat] = []

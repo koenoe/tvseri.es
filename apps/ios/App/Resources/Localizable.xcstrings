@@ -2256,6 +2256,18 @@
           }
         }
       }
+    },
+    "personUpcoming": {
+      "comment": "A person’s Series open wide: the group of series still to come, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upcoming"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -1725,6 +1725,22 @@ nonisolated enum DemoProfileData {
     }
     """#
 
+    /// The year's Stats: the current year's answer as `year`'s, so a year
+    /// switch lands under the year asked for (the server's year, never 2026
+    /// for every year).
+    static func stats(year: Int?) -> String {
+        guard let year, year != 2026,
+              let data = statsCurrent.data(using: .utf8),
+              var answer = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        else { return statsCurrent }
+        answer["year"] = year
+        answer["isCurrentYear"] = false
+        answer["hasShareCard"] = false
+        answer["shareCardPath"] = NSNull()
+        guard let patched = try? JSONSerialization.data(withJSONObject: answer) else { return statsCurrent }
+        return String(decoding: patched, as: UTF8.self)
+    }
+
     static let statsCurrent = #"""
     {
       "biggestNight": {

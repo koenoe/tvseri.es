@@ -134,6 +134,7 @@ struct ProfileStatsView: View {
                     isCurrentYear: stats.isCurrentYear,
                     currentWeekIndex: stats.glance?.currentWeekIndex
                 )
+                .recordsSnapshotFrame("stats-shows")
             }
         } else {
             failed("The year in series")
@@ -142,6 +143,7 @@ struct ProfileStatsView: View {
         if let firstAndLast = stats.firstAndLast {
             if firstAndLast.first != nil || firstAndLast.last != nil {
                 ProfileStatsFirstAndLastSection(firstAndLast: firstAndLast)
+                    .recordsSnapshotFrame("stats-first-last")
             }
         } else {
             failed("First and last")
@@ -150,6 +152,7 @@ struct ProfileStatsView: View {
         if let finished = stats.finished {
             if !finished.items.isEmpty {
                 ProfileStatsFinishedSection(finished: finished, year: stats.year)
+                    .recordsSnapshotFrame("stats-finished")
             }
         } else {
             failed("Finished in \(String(stats.year))")
@@ -158,6 +161,7 @@ struct ProfileStatsView: View {
         if let everyDay = stats.everyDay {
             if !everyDay.days.isEmpty {
                 ProfileStatsEveryDaySection(everyDay: everyDay, year: stats.year)
+                    .recordsSnapshotFrame("stats-every-day")
             }
         } else {
             failed("Every day")
@@ -171,8 +175,10 @@ struct ProfileStatsView: View {
                 HStack(alignment: .top, spacing: Spacing.s20) {
                     ProfileStatsNewOrBackSection(data: newOrBack)
                         .frame(maxWidth: .infinity)
+                        .recordsSnapshotFrame("stats-new")
                     ProfileStatsGenresSection(genres: genres)
                         .frame(maxWidth: .infinity)
+                        .recordsSnapshotFrame("stats-genres")
                 }
             } else if let newOrBack = stats.newOrBack {
                 ProfileStatsNewOrBackSection(data: newOrBack)
@@ -184,10 +190,12 @@ struct ProfileStatsView: View {
 
             if let biggestNight = stats.biggestNight {
                 ProfileStatsBiggestNightSection(night: biggestNight)
+                    .recordsSnapshotFrame("stats-night")
             }
 
             if !genres.isEmpty {
                 ProfileStatsGenresSection(genres: genres)
+                    .recordsSnapshotFrame("stats-genres")
             }
         }
         if stats.genres == nil {
@@ -197,6 +205,7 @@ struct ProfileStatsView: View {
         if let services = stats.services {
             if !services.used.isEmpty || !services.unused.isEmpty {
                 ProfileStatsServicesSection(services: services)
+                    .recordsSnapshotFrame("stats-services")
             }
         } else {
             failed("Services")
@@ -206,6 +215,7 @@ struct ProfileStatsView: View {
             if let countries = stats.countries {
                 if !countries.items.isEmpty {
                     ProfileStatsCountriesSection(countries: countries)
+                        .recordsSnapshotFrame("stats-map")
                 }
             } else {
                 failed("Where the series are from")
@@ -218,6 +228,7 @@ struct ProfileStatsView: View {
                     items: popularUnwatched,
                     toast: toast
                 )
+                .recordsSnapshotFrame("stats-popular")
             }
         } else {
             failed("Popular unwatched")
@@ -228,6 +239,7 @@ struct ProfileStatsView: View {
     private func whenWatches(_ stats: ProfileStats) -> some View {
         if let when = stats.when {
             ProfileStatsWhenWatchesSection(when: when, username: stats.identity.username)
+                .recordsSnapshotFrame("stats-when")
         } else {
             failed("When \(stats.identity.username) watches")
         }
@@ -241,6 +253,7 @@ struct ProfileStatsView: View {
                     .frame(maxWidth: .infinity)
                 ProfileStatsBiggestNightSection(night: biggestNight)
                     .frame(maxWidth: .infinity)
+                    .recordsSnapshotFrame("stats-night")
             }
         } else {
             whenWatches(stats)

@@ -24,13 +24,21 @@ enum DemoServices {
     ///   answer that lands after the splash's ceiling).
     /// - Parameter hanging: paths whose answers never arrive (a page's
     ///   skeleton while the rest has loaded).
+    /// - Parameter gates: paths whose answers wait until their gate opens
+    ///   (a page's skeleton, then the moment its answer lands).
     @MainActor
-    static func model(_ mode: Mode, latency: Duration = .zero, hanging: Set<String> = []) -> AppModel {
-        AppModel(services: services(mode, latency: latency, hanging: hanging))
+    static func model(_ mode: Mode, latency: Duration = .zero, hanging: Set<String> = [], gates: [DemoGate] = []) -> AppModel {
+        AppModel(services: services(mode, latency: latency, hanging: hanging, gates: gates))
     }
 
     /// - Parameter log: records every request the app sends (AppTests).
-    static func services(_ mode: Mode, log: RequestLog? = nil, latency: Duration = .zero, hanging: Set<String> = []) -> AppServices {
+    static func services(
+        _ mode: Mode,
+        log: RequestLog? = nil,
+        latency: Duration = .zero,
+        hanging: Set<String> = [],
+        gates: [DemoGate] = []
+    ) -> AppServices {
         let tokens = InMemoryTokenStore(
             mode == .signedOut || mode == .loading ? nil : Tokens(accessToken: "demo", refreshToken: "demo", expiresAt: .distantFuture)
         )
@@ -45,8 +53,31 @@ enum DemoServices {
             tokens: tokens,
             snapshots: FileSnapshotStore(directory: URL.temporaryDirectory.appending(path: "demo-snapshots-\(UUID().uuidString)")),
             traces: SessionTraces(urlCache: URLCache(memoryCapacity: 0, diskCapacity: 0), notifications: NoNotifications(), consoleLog: nil),
-            transport: DemoTransport(update: mode == .update, hangs: mode == .loading, latency: latency, log: log, hanging: hanging)
+            transport: DemoTransport(update: mode == .update, hangs: mode == .loading, latency: latency, log: log, hanging: hanging, gates: gates)
         )
+    }
+}
+
+/// Holds the answers to `paths` until `open()`: a test draws the page
+/// while they load, then lets them land.
+actor DemoGate {
+    let paths: Set<String>
+    private var isOpen = false
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+
+    init(_ paths: Set<String>) {
+        self.paths = paths
+    }
+
+    func pass() async {
+        guard !isOpen else { return }
+        await withCheckedContinuation { waiting.append($0) }
+    }
+
+    func open() {
+        isOpen = true
+        waiting.forEach { $0.resume() }
+        waiting = []
     }
 }
 
@@ -62,12 +93,16 @@ private struct DemoTransport: HTTPTransport {
     var latency: Duration = .zero
     var log: RequestLog?
     var hanging: Set<String> = []
+    var gates: [DemoGate] = []
 
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         guard let url = request.url else { throw URLError(.badURL) }
         log?.record(url.path())
         if hangs || hanging.contains(url.path()) {
             try await Task.sleep(for: .seconds(3600))
+        }
+        for gate in gates where gate.paths.contains(url.path()) {
+            await gate.pass()
         }
         if latency > .zero {
             try await Task.sleep(for: latency)
@@ -216,7 +251,7 @@ private struct DemoTransport: HTTPTransport {
             let kind = parts.dropFirst(5).first ?? "following"
             return kind == "followers" ? DemoProfileData.socialFollowers : DemoProfileData.socialFollowing
         case "stats":
-            return DemoProfileData.statsCurrent
+            return DemoProfileData.stats(year: parts.dropFirst(5).first.flatMap { Int($0) })
         default:
             return "{}"
         }

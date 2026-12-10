@@ -38,6 +38,7 @@ struct ProgressLine: View {
             } label: {
                 ProgressLineLayout {
                     MemberProgressTrack(progress: signedIn)
+                        .recordsSnapshotFrame("progress-track")
                     MemberProgressPercent(percent: signedIn.percent)
                     MemberProgressCaption(progress: signedIn, includePercent: false, showChevron: true)
                 }
@@ -58,6 +59,7 @@ struct ProgressLine: View {
             } label: {
                 ProgressLineLayout {
                     ProgressTrack(aired: progress.aired, airing: progress.airing)
+                        .recordsSnapshotFrame("progress-track")
                     HStack(spacing: Spacing.s4) {
                         Text(progress.facts.joined(separator: " · "))
                             .kitFont(.caption, weight: .medium)
@@ -77,6 +79,27 @@ struct ProgressLine: View {
             .disabled(model.isSigningIn)
             .accessibilityLabel(progress.label)
         }
+    }
+}
+
+/// The member's line while their progress loads (the web's
+/// `ProgressSkeleton`): the track, percentage and facts each in the real
+/// line's box, in its layout, so the line lands without moving anything:
+/// the bar on the percentage's 20 pt row, the facts' 20 pt line under it
+/// closed, beside it from 448 pt. The caller pulses it.
+struct ProgressLineGhost: View {
+    var body: some View {
+        ProgressLineLayout {
+            Ghost(shape: RoundedRectangle(cornerRadius: 2))
+                .frame(height: ProgressTrack.height)
+                // `MemberProgressTrack`'s box: the airing tick's reach.
+                .frame(height: ProgressTrack.height + ProgressTrack.tickReach * 2)
+                .recordsSnapshotFrame("progress-track")
+            GhostLine(.caption, weight: .medium, width: .points(32))
+            GhostLine(.caption, weight: .medium, width: .points(128))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityHidden(true)
     }
 }
 

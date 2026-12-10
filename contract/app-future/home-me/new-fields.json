@@ -50,6 +50,18 @@
     "136315": "Like Succession, which you favourited"
   },
   "startedIds": [136315],
+  "syncNote": {
+    "history": { "from": "bbc-sync" },
+    "href": "/u/alex/history?from=bbc-sync",
+    "parts": [
+      { "at": null, "kind": "text", "text": "Last night" },
+      { "at": null, "kind": "sep", "text": " · " },
+      { "at": null, "kind": "strong", "text": "1 episode" },
+      { "at": null, "kind": "text", "text": " from BBC iPlayer" },
+      { "at": null, "kind": "badge", "text": "New" }
+    ],
+    "tone": "calm"
+  },
   "thisWeek": [],
   "versusLine": "Both new to you. Which first?",
   "watchedIds": [136315],

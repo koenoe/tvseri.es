@@ -7,10 +7,7 @@ import LaneRow from '@/components/lane-row/LaneRow';
 import RowRemote from '@/components/remote/RowRemote';
 import { bingeGlyph, clockGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
-import {
-  lastWatchedSyncLabel,
-  RECENT_SYNC_TILE_MS,
-} from '@/components/up-next/upNextCopy';
+import { recentSyncLabel } from '@/components/up-next/upNextCopy';
 import cn from '@/lib/cn';
 import { bingeRowFact, upNextWait } from '@/lib/profile/upNextWait';
 import showPath from '@/lib/routing/showPath';
@@ -62,12 +59,7 @@ function InProgressRow({
   ) : (
     <span className={LANE_POSTER_EMPTY} />
   );
-  const recentSync =
-    now !== undefined &&
-    item.lastWatchedAt !== null &&
-    now - item.lastWatchedAt < RECENT_SYNC_TILE_MS
-      ? lastWatchedSyncLabel(item, now)
-      : null;
+  const recentSync = now === undefined ? null : recentSyncLabel(item, now);
   // An airing weekly season says its drip ("7 of 10 out · all out Dec 18")
   const drip = bingeRowFact(item);
   const facts = recentSync ? (

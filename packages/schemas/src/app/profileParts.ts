@@ -77,6 +77,12 @@ export const AppContinueItemSchema = v.strictObject({
   lastWatchedAt: v.nullable(v.number()),
   /** "S02E01" of the most recent watched episode; null if none */
   lastWatchedCode: v.nullable(v.string()),
+  /**
+   * The card's pill, worded by the web's `lastWatchedLabel`: "S02E03 · BBC
+   * iPlayer, last night" for a synced watch, "Last watched S02E03 yesterday"
+   * otherwise; null if none
+   */
+  lastWatchedLabel: v.nullable(v.string()),
   logo: v.string(),
   logoRatio: v.nullable(v.number()),
   /** `YYYY-MM-DD` of next airing episode if known, '' otherwise */
@@ -84,6 +90,11 @@ export const AppContinueItemSchema = v.strictObject({
   nextSeasonTba: v.boolean(),
   nextToAir: v.nullable(AppContinueNextToAirSchema),
   poster: v.string(),
+  /**
+   * An In progress row's line (`recentSyncLabel`): a synced watch of the
+   * last week, "S02E06 · BBC iPlayer, Mon"; null otherwise
+   */
+  recentSyncLabel: v.nullable(v.string()),
   runtime: v.number(),
   season: v.number(),
   /** Done in the season (watched or skipped) */

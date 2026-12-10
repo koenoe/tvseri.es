@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-
+import { WatchSourceSchema } from '../watch-source';
 import {
   AppConnectedBySchema,
   AppHomeSectionSchema,
@@ -23,6 +23,37 @@ const AppIfYouLikedItemSchema = v.strictObject({
   reasonKind: v.nullable(v.picklist(['genre', 'network', 'theme'])),
   title: v.string(),
   year: v.string(),
+});
+
+/**
+ * One piece of the sync note's line, as the web words it (`syncNoteParts`):
+ * plain words, the bold ones, the quiet " · " between them, or the time a
+ * quiet sync ran (`clock`: `at`, written on the reader's own clock)
+ */
+const AppSyncNotePartSchema = v.strictObject({
+  /** Epoch ms for `clock`; null otherwise */
+  at: v.nullable(v.number()),
+  kind: v.picklist(['clock', 'sep', 'strong', 'text']),
+  /** '' for `clock` */
+  text: v.string(),
+});
+
+/**
+ * Continue watching's line about the viewer's streaming syncs: last night's
+ * episodes, what is left to review, or a service that needs them
+ * (`planSyncNote`); in the title row, or alone with nothing in progress
+ */
+const AppSyncNoteSchema = v.strictObject({
+  /**
+   * Leads to the viewer's own History instead, filtered by `from` (null for
+   * everything); null when it leads to the web
+   */
+  history: v.nullable(v.strictObject({ from: v.nullable(WatchSourceSchema) })),
+  /** The web page it leads to ("/settings/connected-apps?app=bbc") */
+  href: v.string(),
+  parts: v.array(AppSyncNotePartSchema),
+  /** `need`: a service needs the viewer (white, a warning glyph) */
+  tone: v.picklist(['calm', 'need']),
 });
 
 /**
@@ -100,6 +131,8 @@ export const AppHomeMeSchema = v.strictObject({
   spotlightLines: v.record(v.string(), v.string()),
   /** Series ids whose "Seen it before?" prompt is done (watched, in progress, stopped, skipped, or answered; excludes watchlist-only) */
   startedIds: v.array(v.number()),
+  /** Null under Get started, with nothing linked, or nothing to say */
+  syncNote: v.nullable(AppSyncNoteSchema),
   thisWeek: v.array(AppThisWeekItemSchema),
   versusLine: v.nullable(v.string()),
   watchedIds: v.array(v.number()),

@@ -219,6 +219,86 @@ describe('GET /api/app/home/me', () => {
     ]);
   });
 
+  it('words the sync note and each card’s last watched line as the web’s Continue watching does', async () => {
+    const now = Date.now();
+    const dayAgo = now - 86_400_000;
+    const stub = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const url = new URL(String(input));
+      if (url.pathname === '/me/connections') {
+        // last night's BBC iPlayer sync brought one episode in
+        const at = now - 4 * 3_600_000;
+        return Response.json({
+          connections: [
+            {
+              lastSyncedAt: at,
+              profileName: null,
+              service: 'bbc',
+              status: 'ok',
+              sync: {
+                error: null,
+                films: 0,
+                finishedAt: at,
+                nightly: true,
+                notThisShow: 0,
+                requestedAt: at - 1000,
+                skipped: 0,
+                stalled: false,
+                state: 'ok',
+                unresolved: 0,
+                unresolvedOverflow: 0,
+                written: 1,
+              },
+              unresolvedCount: 0,
+            },
+          ],
+        });
+      }
+      const answer = await (stub?.(input, init) ??
+        Promise.reject(new Error('unexpected unmocked fetch')));
+      if (url.pathname !== '/me/overview') {
+        return answer;
+      }
+      // the card synced from BBC iPlayer last night, the first row from
+      // Netflix three days ago, the second marked here
+      const overview = await answer.json();
+      const sources = ['bbc-sync', 'netflix-sync', 'here'];
+      const ages = [dayAgo, now - 3 * 86_400_000, dayAgo];
+      overview.upNext = overview.upNext.map(
+        (item: Record<string, unknown>, index: number) =>
+          index < sources.length
+            ? {
+                ...item,
+                lastWatchedAt: ages[index],
+                lastWatchedCode: 'S01E01',
+                lastWatchedSource: sources[index],
+              }
+            : item,
+      );
+      return Response.json(overview);
+    });
+    const body = await (await GET(appRequest('/home/me'), undefined)).json();
+
+    expect(body.syncNote).toEqual({
+      history: { from: 'bbc-sync' },
+      href: '/u/alex/history?from=bbc-sync',
+      parts: [
+        { at: null, kind: 'text', text: 'Last night' },
+        { at: null, kind: 'sep', text: ' · ' },
+        { at: null, kind: 'strong', text: '1 episode' },
+        { at: null, kind: 'text', text: ' from BBC iPlayer' },
+      ],
+      tone: 'calm',
+    });
+    const [card, synced, marked] = body.continueWatching.items;
+    expect(card.lastWatchedLabel).toBe('S01E01 · BBC iPlayer, last night');
+    expect(synced.recentSyncLabel).toBe('S01E01 · Netflix, Sun');
+    // marked here: the pill says when, the row says nothing
+    expect(marked.lastWatchedLabel).toBe('Last watched S01E01 yesterday');
+    expect(marked.recentSyncLabel).toBeNull();
+    await expectContract('home-me', 'member-synced', body);
+  });
+
   it('includes library.started and excludes watchlist-only series from startedIds', async () => {
     const stub = vi.mocked(fetch).getMockImplementation();
     vi.mocked(fetch).mockImplementation(async (input, init) => {

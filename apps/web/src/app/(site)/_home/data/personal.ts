@@ -3,8 +3,6 @@ import 'server-only';
 import {
   type BecauseYouWatched,
   type ComingUpItem,
-  type ConnectionSummary,
-  ConnectionSummaryListSchema,
   type GetStartedStatus,
   GetStartedStatusSchema,
   type MoreGenre,
@@ -143,25 +141,6 @@ export async function getContinueWatching(
     loadUpNextArt(items[1]?.seriesId),
   ]);
   return { count: upNext.length, first, items, second };
-}
-
-/**
- * The viewer's connected streaming services (`GET /me/connections`), for
- * Home's Continue watching title row. Returns null on failure so Continue
- * watching never fails on a secondary connections read.
- */
-export async function getHomeConnections(
-  accessToken: string,
-): Promise<ReadonlyArray<ConnectionSummary> | null> {
-  try {
-    const result = await apiFetch('/me/connections', {
-      accessToken,
-      schema: ConnectionSummaryListSchema,
-    });
-    return result.connections;
-  } catch {
-    return null;
-  }
 }
 
 /**

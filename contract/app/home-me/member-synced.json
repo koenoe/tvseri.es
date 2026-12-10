@@ -490,6 +490,7 @@
       }
     ]
   },
+  "continueWatchingFailed": false,
   "day": "2026-11-11",
   "getStarted": null,
   "hiddenIds": [
@@ -2303,6 +2304,8 @@
       "waiting": false
     }
   ],
+  "thisWeekFailed": false,
+  "upToDateIds": [],
   "versusLine": "Similar, and you haven’t seen either. Which first?",
   "watchedIds": [
     34307,

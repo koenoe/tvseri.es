@@ -2,6 +2,7 @@
   "becauseYouWatched": null,
   "connectedBy": null,
   "continueWatching": null,
+  "continueWatchingFailed": false,
   "day": "2026-12-07",
   "extraFutureField": true,
   "getStarted": null,
@@ -63,6 +64,8 @@
     "tone": "calm"
   },
   "thisWeek": [],
+  "thisWeekFailed": false,
+  "upToDateIds": [],
   "versusLine": "Both new to you. Which first?",
   "watchedIds": [136315],
   "watchlistIds": [76331]

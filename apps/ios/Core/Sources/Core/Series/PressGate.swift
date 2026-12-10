@@ -41,8 +41,12 @@ public final class PressGate {
 
     /// Which control a press belongs to.
     public enum Key: Hashable, Sendable {
-        /// A control that follows the series' Next up (the wall's pill).
+        /// A control that follows the series' Next up (the wall's pill, a
+        /// lane row's eye, Catching up's chips).
         case next(series: Int)
+        /// A Paused row's Snooze and Stop watching: the row folds out and
+        /// the next one's buttons slide up under the finger.
+        case paused(series: Int)
         case episode(series: Int, Episode.Ref)
         /// A season's eye, or the whole series' (`season` nil).
         case scope(series: Int, season: Int?)

@@ -221,11 +221,15 @@ struct ProfilePausedLane: View {
 
     private func applyPausedAction(item: ProfileOverview.PausedItem, stop: Bool) {
         guard !busyIDs.contains(item.seriesId) else { return }
-        busyIDs.insert(item.seriesId)
         let plan = MarkPlan(commands: [.prefs(.init(paused: .some(stop ? "stop" : "snooze")))])
-        Task {
-            defer { busyIDs.remove(item.seriesId) }
-            await model.marks(item.seriesId).press(plan, toast: toast)
+        // The row folds out and the next one's buttons slide up under the
+        // finger: one press, one answer (the web's `PausedRow`).
+        PressGate.shared.press(.paused(series: item.seriesId), TouchSpot.info) {
+            busyIDs.insert(item.seriesId)
+            return Task {
+                defer { busyIDs.remove(item.seriesId) }
+                await model.marks(item.seriesId).press(plan, toast: toast)
+            }
         }
     }
 

@@ -127,7 +127,11 @@ struct ProfileAlmostDoneLane: View {
     private func toggleEpisodeWatched(_ item: ProfileOverview.AlmostDoneItem, currentlyWatched: Bool) {
         let plan = MarkPlan.toggle(EpisodeState(ref: item.ref, mark: currentlyWatched ? .watched : .open))
         let marks = model.marks(item.seriesId)
-        Task { await marks.press(plan, toast: toast) }
+        // The row moves on to the next episode in the same spot: one press,
+        // one write (the web's `ToggleEye`).
+        PressGate.shared.press(.next(series: item.seriesId), TouchSpot.info) {
+            Task { await marks.press(plan, toast: toast) }
+        }
     }
 }
 

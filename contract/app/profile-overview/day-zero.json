@@ -5,6 +5,7 @@
     "totalCount": 0
   },
   "identity": {
+    "countsFailed": false,
     "createdAt": "2026-11-12T11:00:00.000Z",
     "episodesCount": 0,
     "finishedCount": 0,

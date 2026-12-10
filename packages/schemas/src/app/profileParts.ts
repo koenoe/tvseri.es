@@ -8,10 +8,20 @@ export const AppProfileProviderIconSchema = v.strictObject({
 });
 
 export const AppProfileIdentitySchema = v.strictObject({
+  /**
+   * The four counts didn't load: they are 0, and the identity says "Counts
+   * unavailable right now" instead of "No episodes yet" (`IdentityMeta`)
+   */
+  countsFailed: v.boolean(),
   createdAt: v.string(),
   episodesCount: v.number(),
   finishedCount: v.number(),
   followersCount: v.number(),
+  /**
+   * Whether the viewer follows them. null on your own profile, and on
+   * someone else's when the follow state didn't load: Follow is then off,
+   * "Follow, unavailable right now" (`ProfileAction`), never a guess
+   */
   following: v.nullable(v.boolean()),
   followingCount: v.number(),
   followsYou: v.boolean(),

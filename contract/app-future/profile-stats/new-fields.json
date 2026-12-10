@@ -2124,6 +2124,7 @@
   },
   "hasShareCard": true,
   "identity": {
+    "countsFailed": false,
     "createdAt": "2024-11-08T10:00:00.000Z",
     "episodesCount": 5341,
     "finishedCount": 218,

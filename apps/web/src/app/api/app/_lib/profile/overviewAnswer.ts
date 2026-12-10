@@ -92,6 +92,10 @@ import {
 type ListPage = Readonly<{ items: ReadonlyArray<ListItemWithFacts> }>;
 type WatchedPage = Readonly<{ items: ReadonlyArray<WatchedItem> }>;
 
+type OwnerOverview = NonNullable<AppProfileOverview['owner']>;
+/** One of the owner's lanes as drawn (null is its failed block) */
+type OwnerLane<K extends keyof OwnerOverview> = NonNullable<OwnerOverview[K]>;
+
 async function buildYearSoFarBlock(
   userId: string,
   username: string,
@@ -220,7 +224,8 @@ export async function answerProfileOverview(
   const favSeriesList = await Promise.all(
     favItems.map((item) => optionalProfileRead(loadSeriesOrNull(item.id))),
   );
-  const favEmptyNeedSuggestions = isOwner && favItems.length === 0;
+  const favEmptyNeedSuggestions =
+    isOwner && favouritesRaw !== null && favItems.length === 0;
   const finishedSuggestionsRaw = favEmptyNeedSuggestions
     ? await optionalProfileRead(
         apiFetch<ListPage>('/user/:id/list/:list', {
@@ -235,7 +240,8 @@ export async function answerProfileOverview(
     suggItems.map((item) => optionalProfileRead(loadSeriesOrNull(item.id))),
   );
 
-  const favourites: AppProfileOverview['favourites'] = {
+  // a list that didn't load is its failed block, never "no favourites"
+  const favourites: AppProfileOverview['favourites'] = favouritesRaw && {
     items: favItems.map((item, idx) => {
       const series = favSeriesList[idx];
       const facts = item.facts
@@ -283,10 +289,10 @@ export async function answerProfileOverview(
         : favItems.length,
   };
 
-  // Recently watched stacks
-  const stacks = stackWatched(recentRaw?.items ?? [], 5, !isOwner);
-  const recentlyWatched: AppProfileOverview['recentlyWatched'] = stacks.map(
-    (stack) => ({
+  // Recently watched stacks: null when the history didn't load
+  const recentlyWatched: AppProfileOverview['recentlyWatched'] =
+    recentRaw &&
+    stackWatched(recentRaw.items, 5, !isOwner).map((stack) => ({
       backdropColor: '',
       codeRange: stack.range,
       episodes: stack.episodes.map((ep) => ({
@@ -308,8 +314,7 @@ export async function answerProfileOverview(
       seriesId: stack.seriesId,
       slug: stack.slug,
       title: stack.title,
-    }),
-  );
+    }));
 
   let ownerBlock: AppProfileOverview['owner'] = null;
   let visitorBlock: AppProfileOverview['visitor'] = null;
@@ -350,7 +355,7 @@ async function buildOwnerOverview(
   overview: Overview | null,
   now: number,
   today: string,
-): Promise<NonNullable<AppProfileOverview['owner']>> {
+): Promise<OwnerOverview> {
   const token = viewer.accessToken;
   const checkGetStarted = isNewAccount(createdAt, now);
 
@@ -383,13 +388,10 @@ async function buildOwnerOverview(
     readTrendingOrNull(),
   ]);
 
-  // Up next (or borrowed picks when empty)
+  // Up next (or borrowed picks when empty); nothing when the overview failed
   const rawUpNext = overview?.upNext ?? [];
-  let upNextItems: NonNullable<AppProfileOverview['owner']>['upNext']['items'] =
-    [];
-  let borrowedPicks: NonNullable<
-    AppProfileOverview['owner']
-  >['upNext']['borrowedPicks'] = [];
+  let upNextItems: OwnerLane<'upNext'>['items'] = [];
+  let borrowedPicks: OwnerLane<'upNext'>['borrowedPicks'] = [];
   const borrowedIds = new Set<number>();
 
   if (rawUpNext.length > 0) {
@@ -408,7 +410,8 @@ async function buildOwnerOverview(
         idx === 0 ? knownColorOrEmpty(firstSeries?.backdropColor) : '',
       ),
     );
-  } else {
+  } else if (overview !== null) {
+    // borrowed picks fill an empty Up next, never a failed one
     const circleCandidates = (circleRaw?.picks ?? [])
       .slice(0, 3)
       .map((pick) => ({
@@ -649,7 +652,7 @@ async function buildOwnerOverview(
   const watchlistWithPoster = (watchlistRaw?.items ?? []).filter(
     (i) => i.posterImage,
   );
-  let pickOne: NonNullable<AppProfileOverview['owner']>['pickOne'];
+  let pickOne: OwnerOverview['pickOne'];
   if (watchlistWithPoster.length >= 3) {
     const series = await Promise.all(
       watchlistWithPoster.map((item, idx) =>
@@ -756,7 +759,7 @@ async function buildOwnerOverview(
   }
 
   // Get started (new account < 30d & < 3 steps done)
-  let getStarted: NonNullable<AppProfileOverview['owner']>['getStarted'] = null;
+  let getStarted: OwnerOverview['getStarted'] = null;
   if (getStartedRaw && !isGetStartedDone(getStartedRaw)) {
     const meUser = await viewer.user();
     const myProviderIds = new Set(
@@ -803,32 +806,31 @@ async function buildOwnerOverview(
     };
   }
 
+  // a lane whose read failed is null: its failed block, never an empty lane
   return {
-    almostDone: {
+    almostDone: overview && {
       closestText: almostDoneClosestText,
       items: almostDoneItems,
     },
-    catchingUp: {
+    catchingUp: overview && {
       items: catchingUpItems,
     },
-    circle: {
-      followingCount: circleRaw?.followingCount ?? 0,
+    circle: circleRaw && {
+      followingCount: circleRaw.followingCount,
       picks: circlePicks,
     },
-    comingUp: {
+    comingUp: overview && {
       later,
-      nothingAhead: overview
-        ? nothingAhead(overview, waitingFor, heldLater)
-        : true,
-      tickets: (overview?.comingUp ?? []).map(thisWeekItemOf),
+      nothingAhead: nothingAhead(overview, waitingFor, heldLater),
+      tickets: overview.comingUp.map(thisWeekItemOf),
     },
     getStarted,
-    outNow: {
+    outNow: overview && {
       items: outNowItems,
       nextComingUpText,
     },
-    paused: {
-      items: (overview?.paused ?? []).map((item) => ({
+    paused: overview && {
+      items: overview.paused.map((item) => ({
         backdropColor: '',
         code: item.lastWatchedCode,
         lastWatchedAt: item.lastWatchedAt,
@@ -839,7 +841,7 @@ async function buildOwnerOverview(
       })),
     },
     pickOne,
-    seasonLedger: {
+    seasonLedger: ledgerRaw && {
       active: activeLedger,
       shows: ledgerShows.map((s) => ({
         openCount: s.missingCount,
@@ -849,7 +851,7 @@ async function buildOwnerOverview(
         title: s.title,
       })),
     },
-    upNext: {
+    upNext: overview && {
       borrowedPicks,
       items: upNextItems,
     },

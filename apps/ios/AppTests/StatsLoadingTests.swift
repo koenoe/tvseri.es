@@ -284,6 +284,30 @@ extension WindowSuites {
             #expect(AccessibilityTree.element(labelled: "See 2025", in: window) != nil)
         }
 
+        // MARK: - Share
+
+        /// The year's Share is a toolbar action beside Back, as Library's
+        /// Share (owner, 10 Dec: native toolbar buttons only), never a
+        /// button inline by the year's numeral: closed and open wide.
+        @Test func theYearsShareIsOnTheToolbarOnly() async throws {
+            for pose in [SnapshotWindow.closed, SnapshotWindow.wide] {
+                let model = DemoServices.model(.signedIn)
+                await model.refresh()
+                let session = ProfileSession(username: "alex")
+                let page = LibrarySplitView(navigation: LibraryNavigation(selection: .year), presenter: ProfilePresenter(session: session))
+                    .environment(model)
+                SnapshotFrames.frames = [:]
+                AccessibilityTree.enable()
+                let window = try SnapshotWindow.show(page, in: pose)
+                defer { window.isHidden = true }
+
+                let share = { BarItems.shown(in: window).first { $0.label.hasPrefix("Share your 2") } }
+                #expect(await SnapshotWindow.frames(until: { share() != nil }, limit: 300), "\(pose.name): no Share on the toolbar: \(BarItems.shown(in: window).map(\.label))")
+                #expect(SnapshotFrames.frames["stats-glance"] != nil, "\(pose.name): the year never drew")
+                #expect(AccessibilityTree.element(labelled: "Share", in: window) == nil, "\(pose.name): a Share inline on the page")
+            }
+        }
+
         // MARK: - Snapshots
 
         /// Each pose loading, loaded, switching year and switched, and a
@@ -387,17 +411,12 @@ extension WindowSuites {
             return frames
         }
 
-        /// The contract's answer for the current year, with Share as the
-        /// server gives it today (the placeholder's rule).
+        /// The contract's answer for the current year.
         private static func contractAnswer() throws -> String {
             let file = URL(filePath: #filePath)
                 .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
                 .appending(path: "contract/app/profile-stats/current.json")
-            var answer = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
-            let share = ProfileStatsView.placeholder(year: year, currentYear: year).hasShareCard
-            answer["hasShareCard"] = share
-            answer["shareCardPath"] = share ? "/u/alex/stats/\(year)" : NSNull()
-            return String(decoding: try JSONSerialization.data(withJSONObject: answer), as: UTF8.self)
+            return try String(contentsOf: file, encoding: .utf8)
         }
 
         /// `host`'s page hung from the window's top in a viewport taller than
@@ -461,8 +480,7 @@ extension WindowSuites {
     }
 }
 
-/// What the year's place draws, from the session's state, and the ghost
-/// answer's Share (the web's `hasShareCard`).
+/// What the year's place draws, from the session's state.
 @MainActor
 struct StatsYearSlotTests {
     @Test func aYearStillToComeIsItsGhostsNeverItsFailedState() {
@@ -478,24 +496,6 @@ struct StatsYearSlotTests {
         #expect(ProfileStatsView.slot(hasYear: false, hasAnyYear: true, failed: true) == .yearFailed)
         // A drawn year stays drawn whatever its refresh does.
         #expect(ProfileStatsView.slot(hasYear: true, hasAnyYear: true, failed: true) == .loaded)
-    }
-
-    @Test func theGhostHasShareWhereTheYearHasItsCard() throws {
-        let utc = TimeZone.gmt
-        func day(_ year: Int, _ month: Int, _ dayOfMonth: Int) throws -> Date {
-            var calendar = Calendar(identifier: .gregorian)
-            calendar.timeZone = utc
-            return try #require(calendar.date(from: DateComponents(year: year, month: month, day: dayOfMonth)))
-        }
-        let november = try day(2026, 11, 30)
-        let december = try day(2026, 12, 1)
-        #expect(ProfileStatsView.placeholder(year: 2025, currentYear: 2026, now: november).hasShareCard)
-        #expect(!ProfileStatsView.placeholder(year: 2026, currentYear: 2026, now: november).hasShareCard)
-        #expect(ProfileStatsView.placeholder(year: 2026, currentYear: 2026, now: december).hasShareCard)
-        let ghost = ProfileStatsView.placeholder(year: 2025, currentYear: 2026, now: december)
-        #expect(ghost.year == 2025)
-        #expect(!ghost.isCurrentYear)
-        #expect(ghost.shareCardPath != nil)
     }
 }
 

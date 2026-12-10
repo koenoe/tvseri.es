@@ -77,6 +77,10 @@ final class ServicesReorderTests: XCTestCase {
         app.launch()
         openServices(app)
         clear(row(3, "BBC iPlayer", in: app), in: app)
+        // The drop lands well inside the page: a finger resting within 64
+        // points of its top edge scrolls the page (`ServiceDragGesture`),
+        // and the 0.8 s hold there carried the row a place further.
+        clearOfTheTop(row(2, "Apple TV", in: app), in: app)
 
         let second = row(2, "Apple TV", in: app).coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.3))
         grip(of: row(3, "BBC iPlayer", in: app))
@@ -181,6 +185,28 @@ final class ServicesReorderTests: XCTestCase {
             element.settle()
         }
         XCTAssertLessThanOrEqual(element.frame.maxY, limit, "\(element.label) stayed low: \(element.placement(in: app))")
+    }
+
+    /// Scrolls the page back until `element` sits clear of the drag's
+    /// autoscroll band (64 points inside the top of the page's scroll view)
+    /// with room to spare, dragging the margin beside the rows.
+    @MainActor
+    private func clearOfTheTop(_ element: XCUIElement, in app: XCUIApplication) {
+        let center = CGPoint(x: element.frame.midX, y: element.frame.midY)
+        let page = app.scrollViews.allElementsBoundByIndex
+            .filter { $0.frame.contains(center) }
+            .min { $0.frame.height < $1.frame.height }
+        let top = max(page?.frame.minY ?? 0, 0) + 64 + 32
+        for _ in 0..<4 where element.frame.minY < top {
+            let distance = top - element.frame.minY + 16
+            let x = element.frame.minX - 12
+            let y = element.frame.midY
+            let origin = app.coordinate(withNormalizedOffset: .zero)
+            origin.withOffset(CGVector(dx: x, dy: y))
+                .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: x, dy: y + distance)), withVelocity: .default, thenHoldForDuration: 0.3)
+            element.settle()
+        }
+        XCTAssertGreaterThanOrEqual(element.frame.minY, top, "\(element.label) stayed high: \(element.placement(in: app))")
     }
 
     /// The grip: the row's leading 30 points (hidden from VoiceOver, whose

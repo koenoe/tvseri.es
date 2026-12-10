@@ -9,6 +9,8 @@ struct ProfileStatsView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
+    @Environment(\.legibilityWeight) private var legibility
+    @Environment(\.libraryIsOwner) private var isOwner
 
     /// The web's `md` (768 px window): the wide form only in a column that
     /// has its room. Beside the Library's sidebar open wide (about 480 pt)
@@ -23,6 +25,33 @@ struct ProfileStatsView: View {
     }
 
     var body: some View {
+        page
+            // The year's Share is a toolbar action, beside Back (owner,
+            // 10 Dec: native toolbar buttons only, no inline copies).
+            .toolbar { yearShare }
+    }
+
+    /// Share for the picked year where it has its card (the web's
+    /// `hasShareCard`): the same link the year's card shares. On the
+    /// placeholder answer until the year's lands, disabled, so the bar
+    /// never gains an item late.
+    @ToolbarContentBuilder
+    private var yearShare: some ToolbarContent {
+        let shown = session.stats ?? Self.placeholder(year: session.selectedStatsYear, currentYear: session.currentYear)
+        if let url = Self.shareURL(shown, model: model) {
+            let year = String(shown.year)
+            ToolbarItem(placement: .topBarTrailing) {
+                ShareLink(item: url) {
+                    Label(.share, glyph: .share22, bold: legibility == .bold)
+                }
+                .disabled(session.stats == nil)
+                .accessibilityLabel(isOwner ? "Share your \(year)" : "Share @\(session.username)’s \(year)")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var page: some View {
         // The numbers are only ever the picked year's (`session.stats`); the
         // year is picked from the page's Years button or the sidebar's
         // panel (owner, 10 Dec: no pills). Until they land the same sections
@@ -113,10 +142,7 @@ struct ProfileStatsView: View {
     @ViewBuilder
     private func yearBody(_ stats: ProfileStats, loading: Bool) -> some View {
         if let glance = stats.glance {
-            ProfileStatsGlanceSection(
-                year: stats.year,
-                glance: glance
-            )
+            ProfileStatsGlanceSection(year: stats.year, glance: glance)
             .statsBlock("stats-glance", loading: loading)
         } else {
             failed("\(String(stats.year)) at a glance")

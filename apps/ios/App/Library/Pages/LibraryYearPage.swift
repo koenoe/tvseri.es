@@ -13,7 +13,6 @@ struct LibraryYearPage: View {
     @Environment(\.librarySidebarHostsPanel) private var sidebarHostsPanel
     @Environment(\.kitWide) private var windowWide
     @Environment(\.libraryIsOwner) private var isOwner
-    @Environment(AppModel.self) private var model
     @Environment(\.legibilityWeight) private var legibility
     /// The detail column's width: narrow beside the sidebar open wide.
     @State private var column: CGFloat?
@@ -55,28 +54,17 @@ struct LibraryYearPage: View {
         .toolbar { actions }
     }
 
-    /// Mounted from the first frame (the placeholder year says whether its
-    /// card exists) and live once the year lands, so nothing pops in late.
+    /// Years, mounted from the first frame and live once a year has landed;
+    /// the year's Share is `ProfileStatsView`'s, beside it.
     @ToolbarContentBuilder private var actions: some ToolbarContent {
-        let bold = legibility == .bold
         if !sidebarHostsPanel {
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     presenter.open(.statsYears)
                 } label: {
-                    Label("Years", glyph: .calendar22, bold: bold)
+                    Label("Years", glyph: .calendar22, bold: legibility == .bold)
                 }
                 .disabled(session.anyStats?.years.isEmpty ?? true)
-            }
-        }
-        let shown = session.stats ?? ProfileStatsView.placeholder(year: session.selectedStatsYear, currentYear: session.currentYear)
-        if let url = ProfileStatsView.shareURL(shown, model: model) {
-            ToolbarItem(placement: .primaryAction) {
-                ShareLink(item: url) {
-                    Label(.share, glyph: .share22, bold: bold)
-                }
-                .disabled(session.stats == nil)
-                .accessibilityLabel("Share \(String(shown.year))")
             }
         }
     }

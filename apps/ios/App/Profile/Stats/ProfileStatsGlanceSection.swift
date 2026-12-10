@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Web `YearGlance` (`YearHeader` + `WeekChart` + hairline `Tiles`): no boxed
 /// container around KPIs! Large year numeral (`48` `< md` / `64` `>= md`; its
-/// Share is the page's toolbar item, owner 10 Dec), editorial summary sentence, 53-week thin-stem chart (`h: 88` / `150`),
+/// Share is a toolbar action, `ProfileStatsView`), editorial summary sentence, 53-week thin-stem chart (`h: 88` / `150`),
 /// month axis + streak bracket, and 6 hairline-divided KPI cells (`2-col` / `3-col`).
 struct ProfileStatsGlanceSection: View {
     let year: Int

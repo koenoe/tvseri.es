@@ -181,7 +181,7 @@ extension WindowSuites {
             let session = ProfileSession(username: "mara")
             // In a scroll view as on its page: the header at its own height.
             let header = ScrollView {
-                ProfileSessionHeader(session: session, toast: ToastCenter(), compact: compact, pageInset: !compact)
+                ProfileSessionHeader(session: session, compact: compact, pageInset: !compact)
                     .recordsSnapshotFrame("test-header")
             }
             .environment(model)
@@ -486,7 +486,10 @@ extension WindowSuites {
             let window = try SnapshotWindow.show(view, in: SnapshotWindow.tall)
             defer { window.isHidden = true }
 
-            #expect(await Self.settle { session.identity != nil && Self.drawn("follow-unavailable") })
+            // The toolbar's Follow (`LibraryProfileActions`), disabled.
+            let unavailable = { BarItems.shown(in: window).first { $0.label == "Follow, unavailable right now" } }
+            #expect(await Self.settle { session.identity != nil && unavailable() != nil }, "\(BarItems.shown(in: window).map(\.label))")
+            #expect(unavailable()?.enabled == false)
             #expect(session.identity?.following == nil)
         }
 

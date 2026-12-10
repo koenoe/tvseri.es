@@ -1,0 +1,187 @@
+import Core
+import Foundation
+import SwiftUI
+import Testing
+import UIKit
+@testable import tvseries
+
+/// The Library's structure (LIBRARY-STRUCTURE-10DEC): the rows in the web's
+/// tab order, and the rule for where your identity goes.
+@MainActor
+struct LibraryStructureTests {
+    @Test func theRowsFollowTheWebsTabs() {
+        #expect(LibraryDestination.menu == [
+            .overview, .calendar, .watching, .watchlist, .finished, .favourites, .stopped,
+            .history, .circle, .year,
+        ])
+        #expect(LibraryDestination.menu.map(\.title) == [
+            "Overview", "Calendar", "Watching", "Watchlist", "Finished", "Favourites", "Stopped",
+            "History", "Circle", "Your year",
+        ])
+        #expect(LibraryDestination.overview.glyph == .overview18)
+    }
+
+    /// Overview draws the full identity only where the menu, with the
+    /// compact one, isn't beside it.
+    @Test func overviewDrawsTheIdentityWhereTheMenuIsntBesideIt() {
+        #expect(!LibraryNavigation.overviewShowsIdentity(layout: .sideBySide, panelHidden: false))
+        #expect(LibraryNavigation.overviewShowsIdentity(layout: .sideBySide, panelHidden: true))
+        #expect(LibraryNavigation.overviewShowsIdentity(layout: .slideOver, panelHidden: false))
+        #expect(LibraryNavigation.overviewShowsIdentity(layout: .collapsed, panelHidden: false))
+    }
+}
+
+extension WindowSuites {
+    /// The Library's Overview in every pose, loaded and as its ghost, and
+    /// your identity drawn once in each state of the doc's table.
+    @MainActor
+    struct LibraryOverviewTests {
+        private nonisolated static let snapshotDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
+        private static let lanes = ["almostDone", "seasonLedger", "paused", "outNow", "catchingUp", "comingUp", "circle"]
+        /// Overview's blocks, top to bottom, in the web's order.
+        private static let blocks = ["overview-main", "overview-favourites", "overview-recent", "overview-tail"]
+
+        /// The doc's table, each state with where the identity shows: the
+        /// compact one in the menu or root list, the full one on Overview.
+        /// (Open wide with the panel hidden joins with the panel button.)
+        enum State: String, CaseIterable {
+            case wideMenu, widePagePanel, wideMember, tallMenu, tallPagePanel, closedRoot, closedOverview
+
+            @MainActor var pose: SnapshotWindow.Pose {
+                switch self {
+                case .wideMenu, .widePagePanel, .wideMember: SnapshotWindow.wide
+                case .tallMenu, .tallPagePanel: SnapshotWindow.tall
+                case .closedRoot, .closedOverview: SnapshotWindow.closed
+                }
+            }
+
+            var selection: LibraryDestination? {
+                switch self {
+                case .widePagePanel, .tallPagePanel: .history
+                case .closedRoot: nil
+                default: .overview
+                }
+            }
+
+            var menuIdentity: Bool { [.wideMenu, .wideMember, .tallMenu, .closedRoot].contains(self) }
+            var overviewIdentity: Bool { [.tallMenu, .closedOverview].contains(self) }
+            var memberIdentity: Bool { self == .wideMember }
+        }
+
+        @Test(arguments: State.allCases)
+        func yourIdentityShowsOnce(_ state: State) async throws {
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            let navigation = LibraryNavigation(selection: state.selection)
+            SnapshotFrames.frames = [:]
+            SnapshotFrames.mounted = [:]
+            let window = try SnapshotWindow.show(LibraryRoot(navigation: navigation).environment(model), in: state.pose)
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .milliseconds(1500))
+            switch state {
+            case .wideMember:
+                navigation.push(MemberRoute(username: "mara"))
+                try await Task.sleep(for: .milliseconds(1500))
+            case .tallMenu, .tallPagePanel:
+                navigation.columnVisibility = .all
+                try await Task.sleep(for: .milliseconds(1000))
+            default:
+                break
+            }
+            try save(window, name: "library-identity-\(state.rawValue)")
+
+            let bounds = window.bounds
+            #expect(SnapshotFrames.isShown("library-identity", in: bounds) == state.menuIdentity, "menu")
+            // Collapsed at the root list, the split view keeps the page
+            // mounted under it, out of sight: only the root list counts.
+            if state != .closedRoot {
+                #expect(SnapshotFrames.isShown("overview-identity", in: bounds) == state.overviewIdentity, "Overview")
+            }
+            #expect(SnapshotFrames.isShown("member-identity", in: bounds) == state.memberIdentity, "member")
+        }
+
+        /// Overview in every pose: every section in the web's order and every
+        /// lane drawn (10 Dec: Out now, Coming up and the rest were drawn
+        /// nowhere in the Library).
+        @Test func overviewDrawsEverySectionInEveryPose() async throws {
+            for pose in SnapshotWindow.all {
+                let model = DemoServices.model(.signedIn)
+                await model.refresh()
+                try await walk(model: model, pose: pose, prefix: "", name: "library-overview-\(pose.name)")
+            }
+        }
+
+        /// Its ghost while the overview reads: the same sections and lanes,
+        /// in the same order, on the placeholder answer.
+        @Test func overviewsGhostMirrorsItInEveryPose() async throws {
+            for pose in SnapshotWindow.all {
+                let model = DemoServices.model(.signedIn, hanging: ["/api/app/u/alex/overview"])
+                await model.refresh()
+                try await walk(model: model, pose: pose, prefix: "placeholder-", name: "library-overview-ghost-\(pose.name)")
+            }
+        }
+
+        /// Shows Overview in `pose`, scrolls through it saving a PNG per
+        /// screen, and checks its blocks' order and that every lane drew.
+        private func walk(model: AppModel, pose: SnapshotWindow.Pose, prefix: String, name: String) async throws {
+            SnapshotFrames.frames = [:]
+            SnapshotFrames.mounted = [:]
+            let navigation = LibraryNavigation(selection: .overview)
+            let window = try SnapshotWindow.show(LibraryRoot(navigation: navigation).environment(model), in: pose)
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .milliseconds(1500))
+
+            // Where each block first shows while scrolling down: the screen
+            // (slice) and its top on it. A lazy stack re-lays blocks out of
+            // sight, so only what's on screen together is compared.
+            var tops: [String: CGFloat] = [:]
+            var offset: CGFloat = 0
+            var slice = 0
+            let bounds = window.bounds
+            func collect() {
+                for key in Self.blocks + Self.lanes.map({ "owner-lane-\($0)" }) where tops[key] == nil {
+                    if SnapshotFrames.isShown(prefix + key, in: bounds), let frame = SnapshotFrames.frames[prefix + key] {
+                        tops[key] = CGFloat(slice) * 100_000 + frame.minY
+                    }
+                }
+            }
+            collect()
+            try save(window, name: "\(name)-s0")
+            if let scroll = SnapshotWindow.primaryScroll(in: window) {
+                let maxY = max(0, scroll.contentSize.height - scroll.bounds.height)
+                while offset < maxY {
+                    offset = min(maxY, offset + pose.size.height * 0.8)
+                    scroll.setContentOffset(CGPoint(x: 0, y: offset), animated: false)
+                    await SnapshotWindow.frames(20)
+                    slice += 1
+                    collect()
+                    try save(window, name: "\(name)-s\(slice)")
+                }
+            }
+
+            for lane in Self.lanes {
+                #expect(tops["owner-lane-\(lane)"] != nil, "\(pose.name): \(lane) isn't drawn")
+            }
+            let order = Self.blocks.compactMap { tops[$0] }
+            #expect(order.count == Self.blocks.count, "\(pose.name): drew \(tops.keys.sorted())")
+            #expect(order == order.sorted(), "\(pose.name): blocks out of order")
+            // Up next's section, then the lanes, then From your circle.
+            if let main = tops["overview-main"], let almostDone = tops["owner-lane-almostDone"],
+               let paused = tops["owner-lane-paused"], let outNow = tops["owner-lane-outNow"],
+               let circle = tops["owner-lane-circle"], let favourites = tops["overview-favourites"] {
+                #expect(main < almostDone)
+                #expect(almostDone < circle && outNow < circle)
+                #expect(circle < favourites)
+                // Stacked, the web's order: the left column, then the right.
+                if pose.name != "wide" { #expect(paused < outNow) }
+            }
+        }
+
+        private func save(_ window: UIWindow, name: String) throws {
+            guard let folder = Self.snapshotDir.map({ URL(filePath: $0) }) else { return }
+            let png = try #require(SnapshotWindow.draw(window).pngData())
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try png.write(to: folder.appending(path: "\(name).png"))
+        }
+    }
+}

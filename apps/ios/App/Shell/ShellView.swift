@@ -193,7 +193,7 @@ struct ShellView: View {
             bottomSafeInset: tabBottomInset,
             onOpenYou: {
                 withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
-                    openLibrary(.profile)
+                    openLibrary(.overview)
                 }
             },
             onOpenMember: { username in

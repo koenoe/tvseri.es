@@ -14,9 +14,6 @@ struct ProfileOverviewView: View {
     var onOpenRemote: (Int, String, String, String, String, CGRect) -> Void = { _, _, _, _, _, _ in }
     var onOpenRemoteFromMenu: ((Int, String, String, String, String) -> Void)? = nil
     var onOpenHistory: (Int, String, String, String, String) -> Void = { _, _, _, _, _ in }
-    /// The Library's Your profile is the public page: the owner's lanes live
-    /// on the Library hub, so only the shared parts show here.
-    var showsOwnerLanes = true
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
@@ -53,17 +50,15 @@ struct ProfileOverviewView: View {
         return LazyVStack(alignment: .leading, spacing: sectionGap) {
             // One block in the lazy stack (its parts `sectionGap` apart, as
             // the stack would set them), so it pulses and measures as one.
-            if overview.owner == nil || showsOwnerLanes {
-                VStack(alignment: .leading, spacing: sectionGap) {
-                    if let owner = overview.owner {
-                        ownerMain(owner: owner, isDayZero: isDayZero, sectionGap: sectionGap)
-                    } else if let visitor = overview.visitor {
-                        visitorMain(visitor: visitor, identity: overview.identity)
-                    }
+            VStack(alignment: .leading, spacing: sectionGap) {
+                if let owner = overview.owner {
+                    ownerMain(owner: owner, isDayZero: isDayZero, sectionGap: sectionGap)
+                } else if let visitor = overview.visitor {
+                    visitorMain(visitor: visitor, identity: overview.identity)
                 }
-                .ghostPulse(loading)
-                .recordsSnapshotFrame("overview-main")
             }
+            .ghostPulse(loading)
+            .recordsSnapshotFrame("overview-main")
 
             Group {
                 if let favourites = overview.favourites {
@@ -128,12 +123,15 @@ struct ProfileOverviewView: View {
             }
 
             if let upNext = owner.upNext {
-                ProfileOwnerUpNextSection(
-                    upNext: upNext,
-                    onOpenRemote: onOpenRemote,
-                    onOpenRemoteFromMenu: onOpenRemoteFromMenu,
-                    onOpenHistory: onOpenHistory
-                )
+                VStack(alignment: .leading, spacing: kitWide ? Spacing.s24 : Spacing.s20) {
+                    ProfileOwnerUpNextSection(
+                        upNext: upNext,
+                        onOpenRemote: onOpenRemote,
+                        onOpenRemoteFromMenu: onOpenRemoteFromMenu,
+                        onOpenHistory: onOpenHistory
+                    )
+                    inProgress(upNext.items)
+                }
             } else {
                 failed("Up next")
             }
@@ -151,6 +149,33 @@ struct ProfileOverviewView: View {
             onOpenHistory: onOpenHistory,
             onRetry: { Task { await session.loadOverview(model: model, force: true) } }
         )
+    }
+
+    /// The series in progress after the one Up next holds, as Home's
+    /// Continue watching lists them.
+    @ViewBuilder
+    private func inProgress(_ items: [HomeMe.ContinueItem]) -> some View {
+        if items.count > 1 {
+            InProgressLane(
+                count: items.count,
+                rows: Array(items.dropFirst()),
+                onOpenRemote: { item, frame in
+                    onOpenRemote(item.seriesId, item.title, item.poster, item.backdrop, item.backdropColor, frame)
+                },
+                onOpenRemoteFromMenu: { item in
+                    if let onOpenRemoteFromMenu {
+                        onOpenRemoteFromMenu(item.seriesId, item.title, item.poster, item.backdrop, item.backdropColor)
+                    } else {
+                        onOpenRemote(item.seriesId, item.title, item.poster, item.backdrop, item.backdropColor, .zero)
+                    }
+                },
+                onOpenHistory: { item in
+                    onOpenHistory(item.seriesId, item.title, item.poster, item.backdrop, item.backdropColor)
+                },
+                onAll: { onOpenLibrary(.watching, nil) }
+            )
+            .recordsSnapshotFrame("overview-in-progress")
+        }
     }
 
     @ViewBuilder

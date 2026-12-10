@@ -1,21 +1,22 @@
 import Core
 import SwiftUI
 
-/// The Library open wide: the sidebar's menu (`X-hub-root`'s frosted panel)
-/// beside the page it shows. Rows with glyphs and counts, the shown page
-/// marked, Your profile at the foot.
+/// The Library open wide (and sliding over the page held tall): the
+/// sidebar's menu (`X-hub-root`'s frosted panel) beside the page it shows.
+/// Your compact identity heads it in the place of the "Library" title
+/// (LIBRARY-STRUCTURE-10DEC), then the rows in the web's tab order, with
+/// glyphs and counts, the shown page marked.
 struct LibraryMenu: View {
+    @Bindable var session: ProfileSession
     let facts: LibraryMenuFacts
 
     @Environment(LibraryNavigation.self) private var navigation
+    @Environment(ProfilePresenter.self) private var presenter
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s12) {
-            Text(.tabLibrary)
-                .kitFont(.display, size: 40, lineHeight: 48)
-                .foregroundStyle(.white)
+            LibraryIdentity(session: session, toast: presenter.toast)
                 .padding(.horizontal, Spacing.s12)
-                .accessibilityAddTraits(.isHeader)
 
             ScrollView {
                 VStack(spacing: MenuRow.spacing) {
@@ -26,8 +27,6 @@ struct LibraryMenu: View {
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
-
-            row(.profile)
         }
         .padding(EdgeInsets(top: Spacing.s24, leading: Spacing.s12, bottom: Spacing.s12, trailing: Spacing.s12))
     }
@@ -36,7 +35,8 @@ struct LibraryMenu: View {
         LibraryMenuRow(
             destination: destination,
             style: .sidebar(selected: navigation.shown == destination),
-            subtitle: destination == .upNext || destination == .profile ? facts.subtitles[destination] : nil,
+            // Overview names the next episode in place of a count.
+            subtitle: destination == .overview ? facts.subtitles[destination] : nil,
             count: facts.counts[destination]
         ) {
             navigation.select(destination)

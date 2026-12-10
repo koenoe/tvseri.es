@@ -24,9 +24,12 @@ struct ProfileLanePair<Leading: View, Trailing: View>: View {
             stackSpacing: stackSpacing,
             minimumPaneWidth: ProfileLane.minimumWidth
         ) {
+            // Each pane takes the width it's given: stacked, both are the column.
             VStack(alignment: .leading, spacing: 0) { leading }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .recordsSnapshotFrame("overview-\(name)-leading")
             VStack(alignment: .leading, spacing: 0) { trailing }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .recordsSnapshotFrame("overview-\(name)-trailing")
         }
     }

@@ -6,7 +6,7 @@ import SwiftUI
 /// split view, its menu and the list screens) and the pages in
 /// `App/Library/Pages/`; `LibraryDestinationView` maps each case to its view.
 enum LibraryDestination: Hashable {
-    case upNext
+    case overview
     case watching
     case watchlist
     case finished
@@ -16,18 +16,19 @@ enum LibraryDestination: Hashable {
     case history
     case circle
     case year
-    case profile
     case member(String)
 
-    /// The menu's rows, in order (`X-hub-root`); Your profile sits apart at the bottom.
+    /// The menu's rows, in the web's tab order (`tabs.ts`: Overview,
+    /// Calendar, Library, History, Circle, Stats), the shelves standing in
+    /// for Library (LIBRARY-STRUCTURE-10DEC).
     static let menu: [LibraryDestination] = [
-        .upNext, .watching, .watchlist, .finished, .favourites, .stopped,
-        .calendar, .history, .circle, .year,
+        .overview, .calendar, .watching, .watchlist, .finished, .favourites, .stopped,
+        .history, .circle, .year,
     ]
 
     var title: String {
         switch self {
-        case .upNext: "Up next"
+        case .overview: "Overview"
         case .watching: "Watching"
         case .watchlist: "Watchlist"
         case .finished: "Finished"
@@ -37,7 +38,6 @@ enum LibraryDestination: Hashable {
         case .history: "History"
         case .circle: "Circle"
         case .year: "Your year"
-        case .profile: "Your profile"
         case let .member(username): "@\(username)"
         }
     }
@@ -45,7 +45,7 @@ enum LibraryDestination: Hashable {
     /// The menu row's glyph: the app's own set, as the prototype draws it.
     var glyph: Glyph {
         switch self {
-        case .upNext: .tv16
+        case .overview: .overview18
         case .watching: .play16
         case .watchlist: .bookmark13
         case .finished: .complete16
@@ -55,7 +55,7 @@ enum LibraryDestination: Hashable {
         case .history: .history18
         case .circle: .users16
         case .year: .stats18
-        case .profile, .member: .userRound22
+        case .member: .userRound22
         }
     }
 

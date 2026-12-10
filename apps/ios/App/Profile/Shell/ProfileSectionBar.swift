@@ -73,6 +73,7 @@ struct ProfileSectionBar: View {
                 .layoutPriority(active ? 1 : 0)
                 .accessibilityLabel(item.title)
                 .accessibilityAddTraits(active ? .isSelected : [])
+                .accessibilityIdentifier("profile-section-\(item.title)")
             }
         }
         .glidingPillFill(
@@ -112,6 +113,7 @@ struct ProfileSectionBar: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(active ? .isSelected : [])
+                .accessibilityIdentifier("profile-section-\(item.title)")
             }
             Spacer(minLength: 0)
         }

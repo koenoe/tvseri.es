@@ -16,6 +16,7 @@ struct ProfileHeadLink: View {
             }
             .buttonStyle(.plain)
             .padding(.vertical, -Spacing.s12)
+            .accessibilityIdentifier("profile-head-link")
         } else {
             label
         }

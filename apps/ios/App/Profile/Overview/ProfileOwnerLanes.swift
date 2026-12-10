@@ -5,8 +5,8 @@ import SwiftUI
 /// Season ledger and Paused beside Out now, Catching up and Coming up (one
 /// `ProfileLanePair`: side by side where the page has the room, stacked
 /// otherwise), then From your circle. Each lane that didn't decode is its
-/// own failed block. Drawn by the Library's Up next page, the owner's hub,
-/// and by the profile shell's Overview.
+/// own failed block. Drawn by `ProfileOverviewView` for the owner: the
+/// Library's Overview and the profile shell's.
 struct ProfileOwnerLanes: View {
     @Bindable var session: ProfileSession
     let owner: ProfileOverview.Owner
@@ -112,7 +112,10 @@ struct ProfileOwnerLanes: View {
 
     /// One lane, its frame named for the tests (`owner-lane-{name}`).
     private func lane(_ name: String, @ViewBuilder content: () -> some View) -> some View {
-        content().recordsSnapshotFrame("owner-lane-\(name)")
+        // Every lane fills its column, so a stack has one right edge.
+        content()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .recordsSnapshotFrame("owner-lane-\(name)")
     }
 
     /// A lane this build couldn't read: the web's failed block in its place.

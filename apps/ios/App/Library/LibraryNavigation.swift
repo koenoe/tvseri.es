@@ -38,8 +38,21 @@ final class LibraryNavigation {
     }
 
     /// The page the detail column shows: held tall and open wide always
-    /// have one, so until the viewer picks, it's Up next.
-    var shown: LibraryDestination { selection ?? .upNext }
+    /// have one, so until the viewer picks, it's Overview.
+    var shown: LibraryDestination { selection ?? .overview }
+
+    /// Whether Overview draws your full identity at its top: wherever the
+    /// menu, which carries the compact one, isn't beside it
+    /// (LIBRARY-STRUCTURE-10DEC): closed, held tall (the menu slides over
+    /// it or is away), open wide with the panel put away. So the identity
+    /// shows once.
+    static func overviewShowsIdentity(layout: Layout, panelHidden: Bool) -> Bool {
+        layout != .sideBySide || panelHidden
+    }
+
+    func overviewShowsIdentity(in layout: Layout) -> Bool {
+        Self.overviewShowsIdentity(layout: layout, panelHidden: false)
+    }
 
     /// Open wide and held tall, the sidebar holds the shown page's own panel
     /// (Calendar's month grid, History's months) in place of the menu, until

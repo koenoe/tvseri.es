@@ -1,23 +1,15 @@
 import Core
 import SwiftUI
 
-/// The owner's Up next, from the overview's answer, with the existing
-/// pieces: Get started, the Up next card (or a borrowed pick, or empty),
-/// In progress and Paused. The collapsed root list leads with it (no In
-/// progress; Paused only when there's no card, as the prototype's root);
-/// the Up next page shows all of it.
+/// The closed root list's head, from the overview's answer: Get started,
+/// the Up next card (or a borrowed pick, or empty), and Paused while there's
+/// no card, as the prototype's root. Overview, a row below, draws them all
+/// with In progress and the lanes.
 struct LibraryHubSections: View {
-    enum Placement {
-        case root
-        case page
-    }
-
     @Bindable var session: ProfileSession
-    let placement: Placement
 
     @Environment(AppModel.self) private var model
     @Environment(ProfilePresenter.self) private var presenter
-    @Environment(LibraryNavigation.self) private var navigation
     @Environment(\.kitWide) private var kitWide
 
     var body: some View {
@@ -68,23 +60,7 @@ struct LibraryHubSections: View {
                 )
             }
 
-            if placement == .page, items.count > 1 {
-                InProgressLane(
-                    count: items.count,
-                    rows: Array(items.dropFirst()),
-                    onOpenRemote: { item, frame in openRemote(item, frame: frame) },
-                    onOpenRemoteFromMenu: { item in openRemote(item) },
-                    onOpenHistory: { item in
-                        presenter.openHistory(
-                            seriesID: item.seriesId, title: item.title, poster: item.poster,
-                            backdrop: item.backdrop, color: item.backdropColor, model: model
-                        )
-                    },
-                    onAll: { navigation.select(.watching) }
-                )
-            }
-
-            if let paused = owner?.paused, placement == .page || items.isEmpty {
+            if let paused = owner?.paused, items.isEmpty {
                 ProfilePausedLane(
                     session: session,
                     items: paused.items,
@@ -93,17 +69,5 @@ struct LibraryHubSections: View {
                 )
             }
         }
-    }
-
-    private func openRemote(_ item: HomeMe.ContinueItem, frame: CGRect = .zero) {
-        presenter.openRemote(
-            seriesID: item.seriesId,
-            title: item.title,
-            poster: item.poster,
-            backdrop: item.backdrop,
-            color: item.backdropColor,
-            frame: frame,
-            model: model
-        )
     }
 }

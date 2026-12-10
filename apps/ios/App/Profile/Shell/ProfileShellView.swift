@@ -43,6 +43,7 @@ struct ProfileShellView: View {
                         onSelectCircle: { section = .circle },
                         onSelectOverview: { section = .overview }
                     )
+                    .recordsSnapshotFrame("member-identity")
 
                     VStack(alignment: .leading, spacing: mainGap) {
                         ProfileSectionBar(selection: $section)

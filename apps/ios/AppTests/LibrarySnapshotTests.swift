@@ -15,7 +15,7 @@ extension WindowSuites {
 
         @Test(arguments: [
             ("library-hub", LibraryDestination?.none),
-            ("library-upnext", LibraryDestination?.some(.upNext)),
+            ("library-overview", LibraryDestination?.some(.overview)),
             ("library-watching", LibraryDestination?.some(.watching)),
             ("library-finished", LibraryDestination?.some(.finished)),
         ])
@@ -70,7 +70,7 @@ extension WindowSuites {
         @Test func unfoldingToHeldTallKeepsTheMenuPutAway() async throws {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
-            let navigation = LibraryNavigation(selection: .upNext)
+            let navigation = LibraryNavigation(selection: .overview)
             let window = try SnapshotWindow.show(LibraryRoot(navigation: navigation).environment(model), in: SnapshotWindow.closed)
             defer { window.isHidden = true }
             #expect(await SnapshotWindow.frames { navigation.layout == .collapsed })

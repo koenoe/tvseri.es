@@ -27,7 +27,7 @@ struct LibraryMenuRow: View {
                 selected: selected,
                 accessibilityValue: accessibilityValue
             ) {
-                // The sidebar's Up next names the series it holds instead of a count.
+                // The sidebar's Overview names the next episode instead of a count.
                 if !isRoot, let subtitle, !subtitle.isEmpty {
                     Text(subtitle)
                         .kitFont(.meta)

@@ -37,6 +37,13 @@ private struct SnapshotFrameRecorder: ViewModifier {
             guard !name.isEmpty else { return }
             SnapshotFrames.frames[$0.key] = $0.frame
         }
+        .onAppear { SnapshotFrames.mounted[prefix + name, default: 0] += 1 }
+        .onDisappear { SnapshotFrames.mounted[prefix + name, default: 0] -= 1 }
+        // A placeholder that becomes the loaded view in place moves its count.
+        .onChange(of: prefix) { old, new in
+            SnapshotFrames.mounted[old + name, default: 0] -= 1
+            SnapshotFrames.mounted[new + name, default: 0] += 1
+        }
     }
 
     private nonisolated struct Keyed: Equatable, Sendable {
@@ -49,8 +56,17 @@ extension EnvironmentValues {
     @Entry var snapshotFramePrefix = ""
 }
 
-/// The frames `recordsSnapshotFrame` saw last.
+/// The frames `recordsSnapshotFrame` saw last, and how many of each are
+/// on screen now (a frame stays recorded after its view went away).
 enum SnapshotFrames {
     static var frames: [String: CGRect] = [:]
+    static var mounted: [String: Int] = [:]
+
+    /// Whether `name` is drawn now, inside `bounds` (a hidden column slides
+    /// off the window without leaving it).
+    static func isShown(_ name: String, in bounds: CGRect) -> Bool {
+        guard (mounted[name] ?? 0) > 0, let frame = frames[name] else { return false }
+        return frame.width > 1 && frame.intersects(bounds.insetBy(dx: 1, dy: 1))
+    }
 }
 #endif

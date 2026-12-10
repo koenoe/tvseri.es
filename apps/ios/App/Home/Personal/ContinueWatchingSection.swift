@@ -70,9 +70,9 @@ struct ContinueWatchingSection: View {
                         // started card. The app has no streaming services or
                         // connected apps settings, so Services opens that card
                         // too (it holds the services picker; it leads the
-                        // Library's Up next), and History opens History.
+                        // Library's Overview), and History opens History.
                         switch step.kind {
-                        case .services, .alreadySeen, .unknown: onOpenLibrary(.upNext)
+                        case .services, .alreadySeen, .unknown: onOpenLibrary(.overview)
                         case .history: onOpenLibrary(.history)
                         }
                     } label: {
@@ -158,7 +158,7 @@ struct ContinueWatchingSection: View {
 
     private func profileLink(count: Int? = nil) -> some View {
         Button {
-            onOpenLibrary(.profile)
+            onOpenLibrary(.overview)
         } label: {
             ContinueWatchingProfileLabel(count: count)
         }

@@ -69,7 +69,7 @@ extension WindowSuites {
         // MARK: - Snapshots
 
         private enum Page: String, CaseIterable {
-            case calendar, calendarPanel, history, historyPanel, circle, profile, member, year
+            case calendar, calendarPanel, history, historyPanel, circle, overview, member, year
         }
 
         @ViewBuilder
@@ -80,8 +80,8 @@ extension WindowSuites {
             case .history: LibraryHistoryPage(session: session)
             case .historyPanel: LibraryHistoryPage(session: session, panelOpen: true)
             case .circle: LibraryCirclePage(session: session)
-            case .profile: LibraryProfilePage(session: session)
-            case .member: LibraryMemberPage(username: "mara")
+            case .overview: LibraryOverviewPage(session: session)
+            case .member: MemberProfileScreen(username: "mara")
             case .year: LibraryYearPage(session: session)
             }
         }
@@ -100,8 +100,8 @@ extension WindowSuites {
                     List {
                         Text("Library")
                     }
-                    // The hub's sidebar width (`LibrarySplitView`).
-                    .navigationSplitViewColumnWidth(431)
+                    // The hub's sidebar width (`LibrarySplitView`; the system keeps 320).
+                    .navigationSplitViewColumnWidth(LibrarySidebarSurface.wideColumn)
                 } detail: {
                     detail
                 }
@@ -127,6 +127,7 @@ extension WindowSuites {
                     // The Library's one presenter sits above its split view.
                     let library = root(page, session: session, pose: pose)
                         .profilePresenter(ProfilePresenter(session: session))
+                        .environment(LibraryNavigation(selection: .overview))
                         .environment(model)
                     let window = try SnapshotWindow.show(library, in: pose)
                     defer { window.isHidden = true }

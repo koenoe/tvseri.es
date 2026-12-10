@@ -208,9 +208,10 @@ struct WatchHistorySheet: View {
         if let history {
             editorBody(history, ground: ground)
         } else if failed {
-            RetryLine(message: .episodeUnavailable) {
+            RetryLine(message: .episodeUnavailable, look: .row) {
                 Task { await loadHistory() }
             }
+            .padding(.horizontal, Spacing.s20)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             loadingBody

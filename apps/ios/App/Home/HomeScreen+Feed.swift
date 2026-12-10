@@ -133,15 +133,9 @@ extension HomeScreen {
         placeholder: Bool
     ) -> some View {
         if section.failed || section.items.isEmpty {
-            ZStack {
-                Ghost(shape: RoundedRectangle(cornerRadius: 16), look: .failed)
-                    .frame(height: pose == .closed ? 470 : 520)
-                RetryLine(message: .homeSectionUnavailable(section.title)) {
-                    Task { await load() }
-                }
-                .padding(.horizontal, Spacing.s16)
+            HomeFailedSlot(title: section.title, height: pose == .closed ? 470 : 520) {
+                Task { await load() }
             }
-            .padding(.horizontal, Spacing.page)
             .padding(.top, Spacing.s64 + Spacing.s24)
         } else {
             SpotlightCarousel(
@@ -157,15 +151,10 @@ extension HomeScreen {
         if signedIn {
             let hasTopHeroCard = me?.getStarted != nil || me?.continueWatching != nil
             if model.homeViewer.personalFailed && me == nil && !personalLoading {
-                ZStack {
-                    Ghost(shape: RoundedRectangle(cornerRadius: 16), look: .failed)
-                        .frame(height: 120)
-                    RetryLine(message: .homeSectionUnavailable("Personal rows")) {
-                        Task { await model.homeViewer.load(model: model) }
-                    }
-                    .padding(.horizontal, Spacing.s16)
+                // 120 holds the slot; a stacked card (164 with its room) grows it.
+                HomeFailedSlot(title: "Personal rows", height: 120) {
+                    Task { await model.homeViewer.load(model: model) }
                 }
-                .padding(.horizontal, Spacing.page)
                 .padding(.top, pose.spotlightToSection)
                 .zIndex(1)
             }

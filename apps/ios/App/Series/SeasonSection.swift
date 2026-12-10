@@ -60,7 +60,7 @@ struct SeasonSection: View {
                 } else if page.failedSeasons.contains(selected) {
                     ZStack {
                         WallSkeleton(look: .failed)
-                        RetryLine(message: .seasonUnavailable) {
+                        RetryLine(message: .seasonUnavailable, look: .row) {
                             Task { await page.select(season: selected) }
                         }
                         .padding(.horizontal, Spacing.s16)

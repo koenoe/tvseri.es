@@ -161,9 +161,10 @@ struct EpisodeSheet: View {
 
         ZStack {
             if failed && resolved.episode == nil {
-                RetryLine(message: .episodeUnavailable) {
+                RetryLine(message: .episodeUnavailable, look: .row) {
                     Task { await load(current) }
                 }
+                .padding(.horizontal, Spacing.s20)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .transition(.opacity)
             } else if let shown = resolved.episode {

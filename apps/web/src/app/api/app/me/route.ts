@@ -32,13 +32,17 @@ const toAppMe = (user: User, headers: Headers): AppMe => ({
  * the API doesn't find is no proof the account is gone (as on the web,
  * `checkUser`), so it is a failed read, not a sign-out.
  */
-export const GET = appRoute(async (viewer, req): Promise<AppMe> => {
-  const user = await fetchMe(viewer.accessToken);
-  if (!user) {
-    throw new ApiError(404, 'UserNotFound');
-  }
-  return toAppMe(user, req.headers);
-});
+export const GET = appRoute(
+  async (viewer, req): Promise<AppMe> => {
+    const user = await fetchMe(viewer.accessToken);
+    if (!user) {
+      throw new ApiError(404, 'UserNotFound');
+    }
+    return toAppMe(user, req.headers);
+  },
+  // Sign-in's own read: a member is never kept from it by App Attest
+  { integrity: 'exempt' },
+);
 
 /** The typed username from the body; anything else is no username */
 const typedUsername = async (req: Request): Promise<string> => {
@@ -76,6 +80,8 @@ export const DELETE = appRoute(
         return appError('Failed', 502);
     }
   },
+  // Deleting an account must always work, attested or not
+  { integrity: 'exempt' },
 );
 
 /**

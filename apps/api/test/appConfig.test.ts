@@ -21,9 +21,10 @@ const store = createAppConfigStore({
  * build gate): its code defaults until the record is edited via IAM
  */
 
-/** A record as read back: a builds-only one gets the default settings */
+/** A record as read back: a builds-only one gets the default settings and integrity mode */
 const read = (builds: unknown) => ({
   builds,
+  integrity: APP_CONFIG_DEFAULTS.integrity,
   settings: APP_CONFIG_DEFAULTS.settings,
 });
 
@@ -65,7 +66,21 @@ describe('GET /config', () => {
     };
     saved(edited);
 
-    expect(await (await request('/config')).json()).toEqual(edited);
+    expect(await (await request('/config')).json()).toEqual({
+      ...edited,
+      integrity: APP_CONFIG_DEFAULTS.integrity,
+    });
+  });
+
+  it('answers the integrity mode the owner switched to', async () => {
+    saved({
+      builds: { ios: { minimum: 3, recommended: 5 } },
+      integrity: { mode: 'enforce' },
+    });
+
+    expect((await (await request('/config')).json()).integrity).toEqual({
+      mode: 'enforce',
+    });
   });
 
   it('keeps fields a newer writer saved out of the answer, and still reads it', async () => {

@@ -77,14 +77,30 @@ const SETTINGS_DEFAULTS: v.InferOutput<typeof SettingsSchema> = {
 };
 
 /**
+ * What the `/api/app/*` door does with the app token App Attest earns
+ * (`x-app-token`): `off` ignores it, `report` logs a request without a good
+ * one and serves it, `enforce` refuses it (401 `IntegrityRequired`). The
+ * attest routes and `/me` are never gated.
+ */
+const AppIntegrityModeSchema = v.picklist(['off', 'report', 'enforce']);
+
+const IntegritySchema = v.object({ mode: AppIntegrityModeSchema });
+
+/** Report until the owner has seen genuine installs carry a token */
+const INTEGRITY_DEFAULTS: v.InferOutput<typeof IntegritySchema> = {
+  mode: 'report',
+};
+
+/**
  * The config record the server reads for the native apps. Not strict: it is
  * stored, so a field a newer writer saves must not break an older server
- * reading it. `settings` is optional with its defaults because a record
+ * reading it. `settings` and `integrity` are optional with their defaults because a record
  * that fails the schema is read as the code defaults: a required field
  * would reset a stored build gate saved before it existed.
  */
 export const AppConfigSchema = v.object({
   builds: v.object({ ios: BuildRangeSchema }),
+  integrity: v.optional(IntegritySchema, INTEGRITY_DEFAULTS),
   settings: v.optional(SettingsSchema, SETTINGS_DEFAULTS),
 });
 
@@ -93,6 +109,7 @@ export type AppConfig = v.InferOutput<typeof AppConfigSchema>;
 /** What `GET /config` answers until the record is edited, or when it fails the schema */
 export const APP_CONFIG_DEFAULTS: AppConfig = {
   builds: { ios: { minimum: 1, recommended: 1 } },
+  integrity: INTEGRITY_DEFAULTS,
   settings: SETTINGS_DEFAULTS,
 };
 

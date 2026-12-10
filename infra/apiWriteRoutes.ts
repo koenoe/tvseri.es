@@ -40,10 +40,11 @@ export const API_WRITE_ROUTES = {
     '^\\/(me(\\/library-ids|\\/series\\/\\d+\\/(status|prefs)|\\/connections(\\/[a-z]+(\\/unresolved|\\/not-this-show)?)?)?|user\\/[\\w-]+\\/(watched(\\/[\\w/-]*)?|list\\/\\w+\\/(count|\\d+)))$',
   /**
    * Any other method (POST, PUT, PATCH, DELETE) under these is a write of the
-   * viewer's own state. Writes elsewhere (web-vitals beacons, admin) stay on
-   * the catalogue function.
+   * viewer's own state, or (`app-attest`) the iOS app's App Attest records,
+   * which a slow TMDB must not keep the app from. Writes elsewhere
+   * (web-vitals beacons, admin) stay on the catalogue function.
    */
-  writePathSource: '^\\/(me|user|webhook|scrobble)(\\/|$)',
+  writePathSource: '^\\/(me|user|webhook|scrobble|app-attest)(\\/|$)',
 } as const;
 
 /**

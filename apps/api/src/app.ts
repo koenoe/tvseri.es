@@ -13,6 +13,7 @@ import { retryDeadline } from './middleware/deadline';
 import { toHttpException } from './middleware/domainErrors';
 import { metrics as metricsMiddleware, redactPath } from './middleware/metrics';
 import admin from './routes/admin';
+import appAttest from './routes/appAttest';
 import collection from './routes/collection';
 import config from './routes/config';
 import connections from './routes/connections';
@@ -56,6 +57,7 @@ app.use(timeout(14_000));
 app.use(retryDeadline);
 
 app.route('/admin', admin);
+app.route('/app-attest', appAttest);
 app.route('/collection', collection);
 app.route('/config', config);
 app.route('/connections', connections);

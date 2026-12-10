@@ -1,3 +1,4 @@
+export * from './app/attest';
 export * from './app/config';
 export * from './app/discover';
 export * from './app/episode';

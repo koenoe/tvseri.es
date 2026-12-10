@@ -54,7 +54,7 @@ extension AppModel {
         // and a failed first load carry no watchlist, and an empty set would
         // overrule an item that knows the series is on it.
         if list == .watchlist, viewer.answer != nil {
-            return ListState(isOn: viewer.watchlistIds.contains(seriesID), isBusy: busy)
+            return ListState(isOn: viewer.isOnWatchlist(seriesID), isBusy: busy)
         }
         if let fallback {
             return ListState(isOn: fallback, isBusy: busy)
@@ -62,7 +62,7 @@ extension AppModel {
         // Nothing to go on: a ghost until the library loads, then its set
         // (empty after a failed load: the button works, as "off").
         let known = list == .watchlist && viewer.hasLibraryHint && viewer.loadedOnce
-        return ListState(isOn: known ? viewer.watchlistIds.contains(seriesID) : nil, isBusy: busy)
+        return ListState(isOn: known ? viewer.isOnWatchlist(seriesID) : nil, isBusy: busy)
     }
 
     /// The one press for a series' watchlist or favourites control: the

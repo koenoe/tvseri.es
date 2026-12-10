@@ -45,7 +45,11 @@ private struct Treemap: View {
     let items: [Landing.LandscapeItem]
     @Binding var selected: Int
 
+    @Environment(AppModel.self) private var model: AppModel?
+
     var body: some View {
+        // Read once here, not per tile (`PosterRow`).
+        let watched = model?.homeViewer.watchedIds ?? []
         GeometryReader { proxy in
             let size = proxy.size
             ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
@@ -56,7 +60,7 @@ private struct Treemap: View {
                     width: size.width * cell.width / 100,
                     height: size.height * cell.height / 100
                 )
-                TreemapTile(item: item, votesLine: item.cell.votesLine, selected: index == selected) {
+                TreemapTile(item: item, votesLine: item.cell.votesLine, selected: index == selected, watched: watched.contains(item.id)) {
                     selected = index
                 }
                 .padding(4)
@@ -75,12 +79,10 @@ private struct TreemapTile: View {
     let item: Landing.LandscapeItem
     let votesLine: Bool
     let selected: Bool
+    let watched: Bool
     let select: () -> Void
 
-    @Environment(AppModel.self) private var model: AppModel?
-
     var body: some View {
-        let watched = model?.homeViewer.watchedIds.contains(item.id) ?? false
         let scrim = Color(.sRGB, red: 10 / 255, green: 11 / 255, blue: 14 / 255)
         Button(action: select) {
             ZStack(alignment: .bottomLeading) {

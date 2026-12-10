@@ -44,6 +44,16 @@ extension HomeViewer {
     public var startedIds: Set<Int> { drawn(baseStarted) { $0.started } }
     public var hiddenIds: Set<Int> { drawn(baseHidden) { $0.tracked } }
 
+    /// Whether `id` is on the watchlist as `watchlistIds` draws it, without
+    /// copying the set: one control's question (`AppModel.listState`). It
+    /// reads `placed` as the set does, so a placing still redraws it.
+    public func isOnWatchlist(_ id: Int) -> Bool {
+        guard let store, let library = store.library(of: id), let on = library.watchlist else {
+            return baseWatchlist.contains(id)
+        }
+        return on
+    }
+
     /// `ids` with each series the store placed since the answer in or out,
     /// by the shelf `shelf` reads (nil: unknown, the answer's stands).
     private func drawn(_ ids: Set<Int>, _ shelf: (LibraryPatch) -> Bool?) -> Set<Int> {

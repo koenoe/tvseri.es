@@ -111,7 +111,9 @@ private struct WhereDoor: View {
         ZStack {
             Color.white.opacity(0.06)
             if !tile.image.isEmpty {
-                Picture(tile.image, .tile, radius: 8, slot: .still, focus: tile.focus.alignment)
+                // `.hero` fills the square; `.tile` fits 16:9 inside it and
+                // its own 12 pt corners round the short picture into a pill.
+                Picture(tile.image, .hero, slot: .still, focus: tile.focus.alignment)
                     .saturation(0.8)
             }
         }

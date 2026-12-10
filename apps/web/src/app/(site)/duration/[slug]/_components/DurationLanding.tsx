@@ -10,10 +10,7 @@ import MetaRow from '@/components/ui/meta/MetaRow';
 import GuardedSection from '@/components/ui/row/GuardedSection';
 import RowError from '@/components/ui/row/RowError';
 import { isUnavailable } from '@/lib/cache/unavailable';
-import {
-  getDurationPage,
-  getDurationTiles,
-} from '@/lib/discover/data/duration';
+import { getDurationTiles } from '@/lib/discover/data/duration';
 import {
   DURATION_LIST_TITLE,
   durationCount,
@@ -21,6 +18,7 @@ import {
   durationEntryOf,
   durationRange,
 } from '@/lib/discover/duration/durationCopy';
+import { durationGridPage } from '@/lib/discover/duration/durationPage';
 import { LANDING_CRUMB } from '@/lib/discover/landingCopy';
 import {
   END_LINE,
@@ -37,8 +35,6 @@ import {
   PlainHeadingSkeleton,
   PlainHeroFrame,
 } from '../../../_discover/landing';
-import { durationCursor } from './durationCursor';
-import { toGridShow } from './gridShow';
 import { loadMoreDuration } from './loadMoreDuration';
 
 const TITLE_ID = 'duration-title';
@@ -103,7 +99,7 @@ async function DurationCount({ bucket }: Readonly<{ bucket: DurationBucket }>) {
  * Under `MIN_POSTERS` the list steps aside, like a poster row does.
  */
 async function DurationShows({ bucket }: Readonly<{ bucket: DurationBucket }>) {
-  const page = await getDurationPage(bucket);
+  const page = await durationGridPage(bucket);
   if (isUnavailable(page)) {
     return <RowError id={LIST_ID} state="unavailable" title={LIST_TITLE} />;
   }
@@ -111,13 +107,12 @@ async function DurationShows({ bucket }: Readonly<{ bucket: DurationBucket }>) {
     return null;
   }
   const readPage = loadMoreDuration.bind(null, bucket);
-  const nextCursor = durationCursor(page.nextPage);
   return (
     <LandingShowGrid
       id={LIST_ID}
-      nextCursor={nextCursor}
+      nextCursor={page.nextCursor}
       readPage={readPage}
-      shows={page.items.map(toGridShow)}
+      shows={page.items}
       title={LIST_TITLE}
     />
   );

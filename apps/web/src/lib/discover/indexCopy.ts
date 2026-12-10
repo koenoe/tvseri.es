@@ -8,6 +8,9 @@ import { formatGrouped } from '@tvseri.es/utils';
 
 export type IndexKind = 'country' | 'decade' | 'language' | 'network';
 
+/** Every index's ground, a shade darker than the site's */
+export const INDEX_GROUND = '#121718';
+
 type IndexCopy = Readonly<{
   description: string;
   /** the end card's title */

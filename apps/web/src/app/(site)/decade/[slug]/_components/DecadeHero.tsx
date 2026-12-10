@@ -4,7 +4,7 @@ import { type ReactNode, Suspense } from 'react';
 import { calendarGlyph, userGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
-import { decadeYears } from '@/lib/discover/decade/decadeCopy';
+import { DECADE_COPY, decadeYears } from '@/lib/discover/decade/decadeCopy';
 import { decadeOf } from '@/lib/discover/decade/loaders';
 import { LANDING_CRUMB } from '@/lib/discover/landingCopy';
 import {
@@ -63,10 +63,8 @@ export async function DecadeHeading({
           />
         </Suspense>
         <MetaItem icon={userGlyph}>
-          <span className="md:hidden">By votes</span>
-          <span className="max-md:hidden">
-            Sized by how many people rated them
-          </span>
+          <span className="md:hidden">{DECADE_COPY.sizedBy.phone}</span>
+          <span className="max-md:hidden">{DECADE_COPY.sizedBy.wide}</span>
         </MetaItem>
       </MetaRow>
     </>

@@ -4,9 +4,9 @@ import CaptionGhost from '@/components/ui/tile/caption/CaptionGhost';
 import { GRID_CELL } from '@/components/ui/tile/grid/tileGrid';
 import { POSTER_TILE } from '@/components/ui/tile/PosterTile';
 import cn from '@/lib/cn';
-
+import type { GridShow } from '@/lib/discover/landing/types';
 import ShowGridList from './ShowGridList';
-import { type GridShow, SHOW_GRID } from './showGrid';
+import { SHOW_GRID } from './showGrid';
 
 type Props = Readonly<{
   /** unique on the page; the same id as the skeleton's */

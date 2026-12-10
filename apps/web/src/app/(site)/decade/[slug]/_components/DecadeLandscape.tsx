@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useState } from 'react';
+import { DECADE_COPY } from '@/lib/discover/decade/decadeCopy';
 import type { LandscapeShow } from '@/lib/discover/decade/landscape';
 import whenIdle from '@/lib/lazy/whenIdle';
 import type { ControlStatesRead } from '@/lib/marking/controlState';
@@ -59,7 +60,7 @@ export default function DecadeLandscape({
   return (
     <>
       <div
-        aria-label="The decade by attention"
+        aria-label={DECADE_COPY.landscape}
         className="relative mt-10 h-140 max-md:hidden"
         role="group"
       >
@@ -78,7 +79,7 @@ export default function DecadeLandscape({
       </div>
       <DecadeCard show={show} states={states} />
       <ol
-        aria-label="The decade by attention"
+        aria-label={DECADE_COPY.landscape}
         className="-mx-2 mt-12 flex flex-col gap-0.5 md:hidden"
       >
         {shows.map((row, index) => {

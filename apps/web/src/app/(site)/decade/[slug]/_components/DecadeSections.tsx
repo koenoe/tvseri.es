@@ -38,7 +38,7 @@ type Props = Readonly<{ params: Promise<{ slug: string }> }>;
 /** The subtitle's eye (the outline drawing of the toggle glyph) */
 const EYE: Glyph = { outline: eyeGlyph.outline };
 
-const LANDSCAPE = 'The decade by attention';
+const LANDSCAPE = DECADE_COPY.landscape;
 
 /**
  * A typical decade's votes, biggest first (the eleven most rated fall off

@@ -10,6 +10,9 @@ struct ProfileOwnerUpNextSection: View {
     var onOpenRemote: (Int, String, String, String, String, CGRect) -> Void = { _, _, _, _, _, _ in }
     var onOpenRemoteFromMenu: ((Int, String, String, String, String) -> Void)? = nil
     var onOpenHistory: (Int, String, String, String, String) -> Void = { _, _, _, _, _ in }
+    /// An empty Watching shelf shows the pick alone, under its own card (the
+    /// web's `UpNextPick`).
+    var showsHead = true
 
     @Environment(\.kitWide) private var kitWide
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -25,11 +28,13 @@ struct ProfileOwnerUpNextSection: View {
         let heroHeight: CGFloat = kitWide ? 420 : 360
 
         VStack(alignment: .leading, spacing: Spacing.s24) {
-            ProfileSectionHead(
-                title: "Up next",
-                dotColor: .cyan,
-                dotHollow: isEmpty
-            )
+            if showsHead {
+                ProfileSectionHead(
+                    title: "Up next",
+                    dotColor: .cyan,
+                    dotHollow: isEmpty
+                )
+            }
 
             if let item = activeItem {
                 UpNextCardView(

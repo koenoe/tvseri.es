@@ -29,7 +29,14 @@ public final class AppModel {
 
     public private(set) var phase: Phase
     /// The signed-in member, painted from the last answer first.
-    public internal(set) var me: Me?
+    public internal(set) var me: Me? {
+        didSet { adoptOwnerProfile() }
+    }
+    /// The signed-in member's own Library, theirs alone: a new session for
+    /// every member, unnamed while signed out and until their `/me` lands,
+    /// so nothing a previous member loaded ever shows (sign-out, then
+    /// another account without a relaunch).
+    public private(set) var ownerProfile = ProfileSession(username: "")
     public private(set) var notice: Notice?
     public private(set) var isSigningIn = false
     public private(set) var signInError: SignInError?
@@ -65,6 +72,7 @@ public final class AppModel {
         me = services.screens.stored(.me)
         scenes = services.screens.stored(.scenes) ?? .bundledFallback
         config = services.screens.stored(.config) ?? .bundled
+        adoptOwnerProfile()
         seriesStore.attach(self)
         seriesStore.onMe = { [weak self] id, me in
             guard let self, self.phase == .signedIn else { return }
@@ -230,5 +238,13 @@ public final class AppModel {
         if phase != .updateRequired {
             phase = .signedOut
         }
+    }
+
+    /// The owner's Library follows the member: the same session while they
+    /// stay, an unnamed one as their session ends, a new one for the next.
+    private func adoptOwnerProfile() {
+        let username = me?.username.trimmingCharacters(in: CharacterSet(charactersIn: "@ ")).lowercased() ?? ""
+        guard ownerProfile.username != username else { return }
+        ownerProfile = ProfileSession(username: username)
     }
 }

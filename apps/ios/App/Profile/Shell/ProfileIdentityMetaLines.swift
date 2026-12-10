@@ -28,7 +28,11 @@ struct ProfileIdentityMetaLines: View {
 
             HStack(spacing: 10) {
                 GlyphIcon(glyph: .eye13, size: 15, textStyle: .subheadline)
-                if identity.episodesCount == 0 {
+                if identity.countsFailed {
+                    // The counts' read failed: they're 0, not no episodes.
+                    Text("Counts unavailable right now")
+                        .recordsSnapshotFrame("counts-unavailable")
+                } else if identity.episodesCount == 0 {
                     Text("No episodes yet")
                 } else {
                     Text("\(identity.episodesCount.formatted()) \(episodesWord), \(identity.finishedCount.formatted()) finished")
@@ -40,8 +44,12 @@ struct ProfileIdentityMetaLines: View {
                 FlowLayout(spacing: 10, lineSpacing: Spacing.s8) {
                     HStack(spacing: 10) {
                         GlyphIcon(glyph: .users15, size: 15, textStyle: .subheadline)
-                        Text("\(followersCount) \(followersWord) · \(followingCount) following")
-                            .monospacedDigit()
+                        if identity.countsFailed {
+                            Text("Followers and following")
+                        } else {
+                            Text("\(followersCount) \(followersWord) · \(followingCount) following")
+                                .monospacedDigit()
+                        }
                     }
                     if identity.followsYou && !identity.isOwner {
                         BadgePill(text: "Follows you", variant: .relation)
@@ -52,7 +60,11 @@ struct ProfileIdentityMetaLines: View {
                 .padding(.vertical, -10)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(identity.followersCount) \(followersWord), \(identity.followingCount) following")
+            .accessibilityLabel(
+                identity.countsFailed
+                    ? "Followers and following"
+                    : "\(identity.followersCount) \(followersWord), \(identity.followingCount) following"
+            )
         }
         // `text-[14px] leading-[normal]` (`IdentityLines`): bodySm on Inter's own line.
         .kitFont(.bodySm, lineHeight: 17)

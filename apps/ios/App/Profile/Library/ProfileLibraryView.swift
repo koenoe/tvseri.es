@@ -45,6 +45,7 @@ struct ProfileLibraryView: View {
             RetryLine(message: "Library didn’t load.") {
                 Task { await session.loadLibrary(model: model) }
             }
+            .recordsSnapshotFrame("library-failed")
             .padding(.horizontal, Spacing.page)
         } else {
             // One tree: the real rail and tiles on a placeholder
@@ -76,7 +77,9 @@ struct ProfileLibraryView: View {
                 let hasFilter = !library.q.isEmpty || library.filter != nil || library.withFilter != nil || library.fromLetter != nil
                 ProfileLibraryEmptyView(
                     empty: library.empty,
-                    hasActiveFilter: hasFilter
+                    hasActiveFilter: hasFilter,
+                    upNext: session.overview?.owner?.upNext,
+                    toast: toast
                 ) {
                     session.libraryQuery = ""
                     session.libraryFilter = nil

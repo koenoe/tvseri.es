@@ -54,6 +54,17 @@ public final class ProfileSession {
     public internal(set) var circleError: LoadError?
     public internal(set) var loadingStats = false
     var statsErrors: [Int: LoadError] = [:]
+    /// The member isn't there (a 404 on their profile: an unknown handle, or
+    /// an account deleted since it was last read): nothing kept for them
+    /// shows, the Library is the not-found page, as the web's 404.
+    public internal(set) var memberGone = false
+    /// A Came from or Jump pick is reading: the diary shown is the last
+    /// pick's, fading until the new one lands (the web's `useDiaryJump`).
+    public internal(set) var historyPickPending = false
+    /// Load older failed; its Try again reads the same page.
+    public internal(set) var historyMoreFailed = false
+    /// The Circle list whose next page failed.
+    public internal(set) var socialMoreFailed: ProfileSocialKind?
     /// The selected year's failure, if its read failed and nothing is loaded for it.
     public var statsError: LoadError? { statsErrors[selectedStatsYear] }
 
@@ -73,9 +84,12 @@ public final class ProfileSession {
     /// scroll to its No date yet section.
     public var calendarNoDateJumps = 0
 
-    // History query state
+    // History query state: what was asked (the web's URL), and what the
+    // diary shown answered, which may differ while a pick reads or after it
+    // failed.
     public var historyFrom: ProfileWatchSource?
     public var historyMonth: String?
+    var historyShown: HistoryQuery?
 
     // Stats active year
     public internal(set) var currentYear: Int
@@ -100,12 +114,20 @@ public final class ProfileSession {
     public init(
         username: String,
         region: String = Locale.appRegion,
-        currentYear: Int = Calendar(identifier: .gregorian).component(.year, from: .now)
+        currentYear: Int = ProfileSession.utcYear()
     ) {
         self.username = username.trimmingCharacters(in: CharacterSet(charactersIn: "@ ")).lowercased()
         self.region = Locale.regionCode(region)
         self.currentYear = currentYear
         self.selectedStatsYear = currentYear
+    }
+
+    /// The year as the web picks it: UTC's, whatever the phone's zone, so
+    /// around New Year the app never asks for a year the server hasn't begun.
+    public nonisolated static func utcYear(at date: Date = .now) -> Int {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        return calendar.component(.year, from: date)
     }
 
     // MARK: - Synchronous Frame-0 Hydration
@@ -121,6 +143,7 @@ public final class ProfileSession {
     }
 
     public func hydrateSection(_ section: ProfileSection, model: AppModel) {
+        guard !memberGone else { return }
         if overview == nil, let cached = model.stored(.profileOverview(username: username, region: region)) {
             overview = cached
             if activeLedger == nil {
@@ -136,12 +159,13 @@ public final class ProfileSession {
                 syncLibraryQuery(from: cached)
             }
         case .calendar:
-            if calendar == nil, let cached = model.stored(.profileCalendar(username: username)) {
+            if calendar == nil, let cached = model.stored(.profileCalendar(username: username, region: region)) {
                 applyCalendar(cached)
             }
         case .history:
             if history == nil, let cached = model.stored(.profileHistory(username: username)) {
                 history = cached
+                historyShown = HistoryQuery(from: nil, month: nil)
             }
         case .circle:
             if circle == nil, let cached = model.stored(.profileCircle(username: username)) {
@@ -212,7 +236,7 @@ public final class ProfileSession {
 
     /// `joining: false` after a write: a read already in flight may predate it.
     public func loadOverview(model: AppModel, force: Bool = false, joining: Bool = true) async {
-        guard !isUnnamed else { return }
+        guard !isUnnamed, !memberGone else { return }
         boundModel = model
         if overview == nil, let cached = model.stored(.profileOverview(username: username, region: region)) {
             overview = cached
@@ -240,6 +264,7 @@ public final class ProfileSession {
             seenGeneration[.overview] = generation
         } catch {
             if error.isCancellation { return }
+            if noteGone(error) { return }
             if overview == nil {
                 overviewError = error
             }
@@ -347,6 +372,32 @@ public final class ProfileSession {
         } catch {
             return false
         }
+    }
+
+    // MARK: - A member who is gone
+
+    /// A page's read said the member isn't there (404): everything kept for
+    /// them goes (the loader drops its copies too), so no page shows a
+    /// member who is gone. True when it was that.
+    func noteGone(_ error: LoadError) -> Bool {
+        guard error == .api(.notFound) else { return false }
+        memberGone = true
+        overview = nil
+        library = nil
+        calendar = nil
+        history = nil
+        historyShown = nil
+        circle = nil
+        statsByYear = [:]
+        statsErrors = [:]
+        activeLedger = nil
+        socialPages = [:]
+        overviewError = nil
+        libraryError = nil
+        calendarError = nil
+        historyError = nil
+        circleError = nil
+        return true
     }
 
     // MARK: - Private Helpers

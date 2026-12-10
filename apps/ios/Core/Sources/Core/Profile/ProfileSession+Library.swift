@@ -16,7 +16,7 @@ extension ProfileSession {
         clearWithFilter: Bool = false,
         joining: Bool = true
     ) async {
-        guard !isUnnamed else { return }
+        guard !isUnnamed, !memberGone else { return }
         boundModel = model
         if let shelf { libraryShelf = shelf }
         if clearFilter {
@@ -73,7 +73,10 @@ extension ProfileSession {
         } catch {
             if error.isCancellation { return }
             guard requestID == libraryRequestID else { return }
-            if library == nil {
+            if noteGone(error) { return }
+            // Nothing shown, or another shelf's tiles: this shelf's grid
+            // says it didn't load (the web's grid fails, the page stays).
+            if library == nil || library?.shelf != libraryShelf {
                 libraryError = error
             }
         }
@@ -114,7 +117,18 @@ extension ProfileSession {
         defer {
             if requestID == libraryRequestID { loadingMoreLibrary = false }
         }
-        let screen = currentLibraryScreen(cursor: nextCursor, before: nil)
+        // The next page of the shelf shown, with its own query: never one
+        // asked for whose read is out or failed.
+        let screen = Screen<ProfileLibrary>.profileLibrary(
+            username: username,
+            shelf: current.shelf,
+            filter: current.filter,
+            sort: current.sort,
+            q: current.q.isEmpty ? nil : current.q,
+            fromLetter: current.fromLetter,
+            withFilter: current.withFilter,
+            cursor: nextCursor
+        )
         do throws(LoadError) {
             let page = try await model.load(screen)
             // Another shelf, filter or query loaded meanwhile: this page is its predecessor's.

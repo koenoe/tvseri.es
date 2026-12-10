@@ -74,6 +74,9 @@ struct PersonScreen: View {
         }
         // A family name opens their page on this stack.
         .opensPeople(closed: presentation.activeTarget == nil, close: close)
+        // The viewer's part is one member's: it never outlives their
+        // session, even if the next member's read fails.
+        .onChange(of: model.phase) { _, _ in me = nil }
         .task(id: model.phase) { await load() }
     }
 

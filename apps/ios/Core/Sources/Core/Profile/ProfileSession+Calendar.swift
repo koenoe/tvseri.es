@@ -4,9 +4,9 @@ extension ProfileSession {
     // MARK: - Calendar
 
     public func loadCalendar(model: AppModel, force: Bool = false, joining: Bool = true) async {
-        guard !isUnnamed else { return }
+        guard !isUnnamed, !memberGone else { return }
         boundModel = model
-        if calendar == nil, let cached = model.stored(.profileCalendar(username: username)) {
+        if calendar == nil, let cached = model.stored(.profileCalendar(username: username, region: region)) {
             applyCalendar(cached)
         }
         if !force, calendar != nil, !isStale(.calendar, model: model) {
@@ -17,11 +17,12 @@ extension ProfileSession {
         calendarError = nil
         defer { loadingCalendar = false }
         do throws(LoadError) {
-            let fresh = try await model.load(.profileCalendar(username: username), joining: joining)
+            let fresh = try await model.load(.profileCalendar(username: username, region: region), joining: joining)
             applyCalendar(fresh)
             seenGeneration[.calendar] = generation
         } catch {
             if error.isCancellation { return }
+            if noteGone(error) { return }
             if calendar == nil {
                 calendarError = error
             }

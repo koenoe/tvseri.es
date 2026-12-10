@@ -121,5 +121,6 @@ struct ProfileOwnerLanes: View {
     /// A lane this build couldn't read: the web's failed block in its place.
     private func failed(_ title: String) -> some View {
         RetryLine(message: "\(title) didn’t load.", minHeight: 120, retry: onRetry)
+            .recordsSnapshotFrame("failed-\(title)")
     }
 }

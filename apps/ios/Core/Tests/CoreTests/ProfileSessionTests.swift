@@ -377,7 +377,7 @@ struct ProfileSessionTests {
             let json = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
             let overview = try decoder.decode(ProfileOverview.self, from: Data(contentsOf: file))
             let name = file.lastPathComponent
-            #expect(overview.favourites != nil, "\(name): favourites")
+            #expect(present(json, "favourites") == (overview.favourites != nil), "\(name): favourites")
             #expect(overview.recentlyWatched?.count == (json["recentlyWatched"] as? [Any])?.count, "\(name): recentlyWatched")
             #expect(present(json, "yearSoFar") == (overview.yearSoFar != nil), "\(name): yearSoFar")
             if let owner = json["owner"] as? [String: Any], let decoded = overview.owner {

@@ -11,15 +11,17 @@ struct LibraryRoot: View {
     var onKeepBrowsing: () -> Void = {}
 
     @Environment(AppModel.self) private var model
-    /// Unnamed until the member is known: the Library draws its own tree on
-    /// placeholder answers from the first frame, never an empty ground.
-    @State private var presenter = ProfilePresenter(session: ProfileSession(username: ""))
+    /// The presentation host of the member's own Library session
+    /// (`AppModel.ownerProfile`): unnamed until the member is known, so the
+    /// Library draws its tree on placeholder answers from the first frame,
+    /// and a new one with each member, so nothing of the last one shows.
+    @State private var presenters = OwnerPresenter()
 
     var body: some View {
         @Bindable var navigation = navigation
         Group {
             if model.phase == .signedIn {
-                LibrarySplitView(navigation: navigation, presenter: presenter)
+                LibrarySplitView(navigation: navigation, presenter: presenters.presenter(for: model.ownerProfile))
             } else {
                 // The shell pushes Search's results onto `navigation.path`:
                 // without it and the destinations, a result closed Search and
@@ -35,8 +37,6 @@ struct LibraryRoot: View {
             }
         }
         .ignoresSafeArea(.keyboard)
-        .onAppear { ensurePresenter() }
-        .onChange(of: model.me?.username) { _, _ in ensurePresenter() }
     }
 
     private var signedOut: some View {
@@ -48,12 +48,18 @@ struct LibraryRoot: View {
             : signIn.scenes[((signInSceneIndex % count) + count) % count]
         return SignedOutScreen(signIn: signIn, scene: scene, onKeepBrowsing: onKeepBrowsing)
     }
+}
 
-    /// One session (and host) per member: a new member starts afresh.
-    private func ensurePresenter() {
-        guard let username = model.me?.username, !username.isEmpty else { return }
-        if presenter.session.username != username.lowercased() {
-            presenter = ProfilePresenter(session: ProfileSession(username: username))
-        }
+/// One presentation host per owner session, made in the frame the session
+/// changes: an `onChange` swap would draw one frame of the last member's.
+@MainActor
+final class OwnerPresenter {
+    private var current: ProfilePresenter?
+
+    func presenter(for session: ProfileSession) -> ProfilePresenter {
+        if let current, current.session === session { return current }
+        let presenter = ProfilePresenter(session: session)
+        current = presenter
+        return presenter
     }
 }

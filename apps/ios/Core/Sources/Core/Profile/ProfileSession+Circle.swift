@@ -4,7 +4,7 @@ extension ProfileSession {
     // MARK: - Circle & Social
 
     public func loadCircle(model: AppModel, force: Bool = false, joining: Bool = true) async {
-        guard !isUnnamed else { return }
+        guard !isUnnamed, !memberGone else { return }
         boundModel = model
         if circle == nil, let cached = model.stored(.profileCircle(username: username)) {
             circle = cached
@@ -31,6 +31,7 @@ extension ProfileSession {
             }
         } catch {
             if error.isCancellation { return }
+            if noteGone(error) { return }
             if circle == nil {
                 circleError = error
             }
@@ -43,15 +44,17 @@ extension ProfileSession {
         boundModel = model
         guard var current = socialPages[kind], let cursor = current.nextCursor else { return }
         loadingSocialKind = kind
+        socialMoreFailed = nil
         defer { loadingSocialKind = nil }
-        do {
+        do throws(LoadError) {
             let page = try await model.loadSocialPage(username: username, kind: kind, cursor: cursor)
             let seen = Set(current.items.map(\.id))
             current.items.append(contentsOf: page.items.filter { !seen.contains($0.id) })
             current.nextCursor = page.nextCursor
             socialPages[kind] = current
         } catch {
-            // Leave the list as it is on a transient failure.
+            // The list stays; the page says the next part didn't load.
+            if !error.isCancellation { socialMoreFailed = kind }
         }
     }
 }

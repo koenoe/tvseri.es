@@ -167,6 +167,9 @@ struct SeasonGhost: View {
 struct SeriesFailure: View {
     let failure: SeriesPage.Failure
     let retry: () -> Void
+    /// Where Go back goes when the page isn't one `dismiss` closes (a
+    /// member's Library over its tab); nil: `dismiss`.
+    var onGoBack: (() -> Void)?
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
@@ -270,12 +273,12 @@ struct SeriesFailure: View {
                     }
                     .buttonStyle(.primaryCapsule(.md, leadingIcon: true, fullWidth: false))
 
-                    Button { dismiss() } label: {
+                    Button { goBack() } label: {
                         CapsuleLabel(verbatim: "Go back", glyph: .chevronLeft16, size: .md)
                     }
                     .buttonStyle(.borderedCapsule(.md))
                 } else {
-                    Button { dismiss() } label: {
+                    Button { goBack() } label: {
                         CapsuleLabel(verbatim: "Go back", glyph: .chevronLeft16, size: .md)
                     }
                     .buttonStyle(.primaryCapsule(.md, leadingIcon: true, fullWidth: false))
@@ -286,6 +289,10 @@ struct SeriesFailure: View {
                 creditBlock(s)
             }
         }
+    }
+
+    private func goBack() {
+        if let onGoBack { onGoBack() } else { dismiss() }
     }
 
     private func creditBlock(_ s: ErrorSpec) -> some View {

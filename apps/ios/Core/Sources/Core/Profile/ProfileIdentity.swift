@@ -36,6 +36,9 @@ public struct ProfileRelationBadge: Decodable, Sendable, Equatable {
 /// Public + viewer-relative profile header summary shared across Profile Overview,
 /// Library, Calendar, History, Circle, and Stats.
 public struct ProfileIdentity: Decodable, Sendable, Equatable {
+    /// The counts' read failed: they're 0, and the page says they're
+    /// unavailable rather than "No episodes yet".
+    public var countsFailed: Bool
     public var createdAt: String
     public var episodesCount: Int
     public var finishedCount: Int
@@ -51,6 +54,7 @@ public struct ProfileIdentity: Decodable, Sendable, Equatable {
     public var watchesOnExtra: Int
 
     public init(
+        countsFailed: Bool = false,
         createdAt: String,
         episodesCount: Int,
         finishedCount: Int,
@@ -65,6 +69,7 @@ public struct ProfileIdentity: Decodable, Sendable, Equatable {
         watchesOn: [ProfileProviderIcon],
         watchesOnExtra: Int
     ) {
+        self.countsFailed = countsFailed
         self.createdAt = createdAt
         self.episodesCount = episodesCount
         self.finishedCount = finishedCount
@@ -78,5 +83,29 @@ public struct ProfileIdentity: Decodable, Sendable, Equatable {
         self.username = username
         self.watchesOn = watchesOn
         self.watchesOnExtra = watchesOnExtra
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case countsFailed, createdAt, episodesCount, finishedCount, followersCount, following, followingCount
+        case followsYou, id, isDayZero, isOwner, username, watchesOn, watchesOnExtra
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        // Absent from an API before the flag: counted.
+        countsFailed = try c.decodeIfPresent(Bool.self, forKey: .countsFailed) ?? false
+        createdAt = try c.decode(String.self, forKey: .createdAt)
+        episodesCount = try c.decode(Int.self, forKey: .episodesCount)
+        finishedCount = try c.decode(Int.self, forKey: .finishedCount)
+        followersCount = try c.decode(Int.self, forKey: .followersCount)
+        following = try c.decodeIfPresent(Bool.self, forKey: .following)
+        followingCount = try c.decode(Int.self, forKey: .followingCount)
+        followsYou = try c.decode(Bool.self, forKey: .followsYou)
+        id = try c.decode(String.self, forKey: .id)
+        isDayZero = try c.decode(Bool.self, forKey: .isDayZero)
+        isOwner = try c.decode(Bool.self, forKey: .isOwner)
+        username = try c.decode(String.self, forKey: .username)
+        watchesOn = try c.decode([ProfileProviderIcon].self, forKey: .watchesOn)
+        watchesOnExtra = try c.decode(Int.self, forKey: .watchesOnExtra)
     }
 }

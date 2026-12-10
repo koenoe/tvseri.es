@@ -167,11 +167,15 @@ struct ProfileCircleView: View {
                     }
 
                     if page.nextCursor != nil {
-                        DashedFoldPill(
-                            title: "Load more",
-                            isLoading: session.loadingSocialKind == visitorKind
-                        ) {
-                            Task { await session.loadMoreSocial(kind: visitorKind, model: model) }
+                        if session.socialMoreFailed == visitorKind {
+                            PageFailedNotice { Task { await session.loadMoreSocial(kind: visitorKind, model: model) } }
+                        } else {
+                            DashedFoldPill(
+                                title: "Load more",
+                                isLoading: session.loadingSocialKind == visitorKind
+                            ) {
+                                Task { await session.loadMoreSocial(kind: visitorKind, model: model) }
+                            }
                         }
                     }
                 }

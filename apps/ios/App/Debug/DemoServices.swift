@@ -28,15 +28,17 @@ enum DemoServices {
     ///   (a page's skeleton, then the moment its answer lands).
     /// - Parameter answers: bodies that replace the demo's for these paths
     ///   (a contract fixture as the answer).
+    /// - Parameter outages: the profile's failure states (`DemoOutages`).
     @MainActor
     static func model(
         _ mode: Mode,
         latency: Duration = .zero,
         hanging: Set<String> = [],
         gates: [DemoGate] = [],
-        answers: [String: String] = [:]
+        answers: [String: String] = [:],
+        outages: DemoOutages = DemoOutages()
     ) -> AppModel {
-        AppModel(services: services(mode, latency: latency, hanging: hanging, gates: gates, answers: answers))
+        AppModel(services: services(mode, latency: latency, hanging: hanging, gates: gates, answers: answers, outages: outages))
     }
 
     /// - Parameter log: records every request the app sends (AppTests).
@@ -46,7 +48,8 @@ enum DemoServices {
         latency: Duration = .zero,
         hanging: Set<String> = [],
         gates: [DemoGate] = [],
-        answers: [String: String] = [:]
+        answers: [String: String] = [:],
+        outages: DemoOutages = DemoOutages()
     ) -> AppServices {
         let tokens = InMemoryTokenStore(
             mode == .signedOut || mode == .loading ? nil : Tokens(accessToken: "demo", refreshToken: "demo", expiresAt: .distantFuture)
@@ -62,7 +65,16 @@ enum DemoServices {
             tokens: tokens,
             snapshots: FileSnapshotStore(directory: URL.temporaryDirectory.appending(path: "demo-snapshots-\(UUID().uuidString)")),
             traces: SessionTraces(urlCache: URLCache(memoryCapacity: 0, diskCapacity: 0), notifications: NoNotifications(), consoleLog: nil),
-            transport: DemoTransport(update: mode == .update, hangs: mode == .loading, latency: latency, log: log, hanging: hanging, gates: gates, answers: answers)
+            transport: DemoTransport(
+                update: mode == .update,
+                hangs: mode == .loading,
+                latency: latency,
+                log: log,
+                hanging: hanging,
+                gates: gates,
+                answers: answers,
+                outages: outages
+            )
         )
     }
 }
@@ -104,6 +116,7 @@ private struct DemoTransport: HTTPTransport {
     var hanging: Set<String> = []
     var gates: [DemoGate] = []
     var answers: [String: String] = [:]
+    var outages = DemoOutages()
 
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         guard let url = request.url else { throw URLError(.badURL) }
@@ -122,6 +135,9 @@ private struct DemoTransport: HTTPTransport {
         }
         if let answer = answers[url.path()] {
             return (Data(answer.utf8), Self.response(url, 200))
+        }
+        if let outage = outages.answer(request) {
+            return (Data(outage.body.utf8), Self.response(url, outage.status))
         }
         switch (request.httpMethod ?? "GET", url.path()) {
         case ("GET", "/api/app/content/scenes"):
@@ -167,7 +183,7 @@ private struct DemoTransport: HTTPTransport {
         case let ("GET", path) where path.hasPrefix("/api/app/series/"):
             return (Data(Self.series(path).utf8), Self.response(url, 200))
         case let ("GET", path) where path.hasPrefix("/api/app/u/"):
-            return (Data(Self.profile(path, url: url).utf8), Self.response(url, 200))
+            return (Data(outages.patch(Self.profile(path, url: url), for: request).utf8), Self.response(url, 200))
         case let ("GET", path) where path.hasPrefix("/api/app/person/"):
             return (Data(Self.person(path).utf8), Self.response(url, 200))
         case let ("GET", path) where path.hasPrefix("/api/app/me/ledger/"):

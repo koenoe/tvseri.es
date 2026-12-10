@@ -65,13 +65,19 @@ extension Screen where Value == ProfileLibrary {
 }
 
 extension Screen where Value == ProfileCalendar {
-    /// Member calendar screen (`GET /api/app/u/[username]/calendar`).
-    public static func profileCalendar(username: String) -> Screen<ProfileCalendar> {
+    /// Member calendar screen (`GET /api/app/u/[username]/calendar`), its
+    /// dates where the viewer is when they saved no country (the web's).
+    public static func profileCalendar(
+        username: String,
+        region: String = Locale.appRegion
+    ) -> Screen<ProfileCalendar> {
         let handle = normalizedHandle(username)
+        let code = Locale.regionCode(region)
         return Screen(
-            key: "profile-calendar-\(handle)",
+            key: "profile-calendar-\(handle)-\(code)",
             path: "/api/app/u/\(handle)/calendar",
-            access: .member
+            access: .member,
+            query: ["region": code]
         )
     }
 }

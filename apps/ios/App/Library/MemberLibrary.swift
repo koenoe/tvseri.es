@@ -16,13 +16,22 @@ struct MemberLibrary: View {
 
     var body: some View {
         let signedIn = model.phase == .signedIn
-        LibrarySplitView(
-            navigation: navigation,
-            presenter: presenter,
-            // Your own handle from a member's list ("It's you") is still yours.
-            isOwner: presenter.session.isOwnProfile(model: model),
-            onBack: onBack
-        )
+        Group {
+            if presenter.session.memberGone {
+                // No such member (an unknown handle, or an account deleted
+                // since): the web's 404 page, with Back to where it opened.
+                SeriesFailure(failure: .notFound, retry: {}, onGoBack: onBack)
+                    .recordsSnapshotFrame("member-library-not-found")
+            } else {
+                LibrarySplitView(
+                    navigation: navigation,
+                    presenter: presenter,
+                    // Your own handle from a member's list ("It's you") is still yours.
+                    isOwner: presenter.session.isOwnProfile(model: model),
+                    onBack: onBack
+                )
+            }
+        }
         .onChange(of: signedIn, initial: true) { _, signedIn in
             if !signedIn { navigation.select(LibraryDestination.first(signedIn: false)) }
         }

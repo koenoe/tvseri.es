@@ -17,33 +17,41 @@ struct LibraryHistoryPage: View {
 
     var body: some View {
         LibraryPageHost(session: session, section: .history) {
-            VStack(alignment: .leading, spacing: Spacing.s24) {
-                LibraryPageTitle(title: "History", summary: session.history.map(Self.summary))
+            ScrollViewReader { proxy in
+                VStack(alignment: .leading, spacing: Spacing.s24) {
+                    LibraryPageTitle(title: "History", summary: session.history.map(Self.summary))
+                        .id(Self.top)
 
-                ProfileHistoryView(
-                    session: session,
-                    toast: presenter.toast,
-                    onOpenRemote: { row, frame in
-                        presenter.openRemote(
-                            seriesID: row.seriesId,
-                            title: row.title,
-                            poster: row.poster,
-                            color: row.backdropColor,
-                            frame: frame,
-                            model: model
-                        )
-                    },
-                    onOpenHistory: { row in
-                        presenter.openHistory(
-                            seriesID: row.seriesId,
-                            title: row.title,
-                            poster: row.poster,
-                            backdrop: "",
-                            color: row.backdropColor,
-                            model: model
-                        )
-                    }
-                )
+                    ProfileHistoryView(
+                        session: session,
+                        toast: presenter.toast,
+                        onOpenRemote: { row, frame in
+                            presenter.openRemote(
+                                seriesID: row.seriesId,
+                                title: row.title,
+                                poster: row.poster,
+                                color: row.backdropColor,
+                                frame: frame,
+                                model: model
+                            )
+                        },
+                        onOpenHistory: { row in
+                            presenter.openHistory(
+                                seriesID: row.seriesId,
+                                title: row.title,
+                                poster: row.poster,
+                                backdrop: "",
+                                color: row.backdropColor,
+                                model: model
+                            )
+                        }
+                    )
+                }
+                // A pick's diary opens at its top once it lands, as the
+                // web's jump scrolls to the diary's top.
+                .onChange(of: session.historyPickPending) { wasPending, pending in
+                    if wasPending && !pending { proxy.scrollTo(Self.top, anchor: .top) }
+                }
             }
         }
         .libraryNavigationTitle("History")
@@ -62,6 +70,8 @@ struct LibraryHistoryPage: View {
             Task { await session.load(.history, model: model, force: true) }
         }
     }
+
+    private static let top = "library-history-top"
 
     /// "Netflix sync · 39 episodes" while Came from filters, else the total.
     static func summary(_ history: ProfileHistory) -> String {

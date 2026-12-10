@@ -106,7 +106,12 @@ struct ProfileOverviewView: View {
     /// A part of the answer this build couldn't read: the web's failed block
     /// in its place (`ProfileOverview`'s sections decode one by one).
     private func failed(_ title: String) -> some View {
-        RetryLine(message: "\(title) didn’t load.", minHeight: 120) {
+        failed(message: "\(title) didn’t load.", minHeight: 120)
+            .recordsSnapshotFrame("failed-\(title)")
+    }
+
+    private func failed(message: LocalizedStringResource, minHeight: CGFloat) -> some View {
+        RetryLine(message: message, minHeight: minHeight) {
             Task { await session.loadOverview(model: model, force: true) }
         }
     }
@@ -191,6 +196,10 @@ struct ProfileOverviewView: View {
                 toast: toast,
                 onOpenProofSeries: { proofRoute = $0 }
             )
+        } else {
+            // The match's read failed (the API sends null only then).
+            failed("Your match")
+                .recordsSnapshotFrame("overview-match-failed")
         }
 
         ProfileVisitorWatchingNowSection(
@@ -264,6 +273,11 @@ struct ProfileOverviewView: View {
                     isOwner: isOwner,
                     onOpenStats: { onSelectSection(.year) }
                 )
+            } else {
+                // An outage (the API's null): the numbers aren't there, which
+                // isn't a year with no episodes. The web's words and height.
+                failed(message: "\(String(session.currentYear)) so far isn’t available.", minHeight: 160)
+                    .recordsSnapshotFrame("overview-year-failed")
             }
         }
     }

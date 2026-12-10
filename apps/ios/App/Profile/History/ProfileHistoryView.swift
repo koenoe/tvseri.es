@@ -28,10 +28,13 @@ struct ProfileHistoryView: View {
     private var desktopRows: Bool { (width ?? (kitWide ? 768 : 0)) >= 768 }
 
     var body: some View {
-        if session.history == nil, session.historyError != nil, !session.loadingHistory {
+        // Nothing to show, or a pick whose read failed (the diary shown is
+        // another pick's): the web's error boundary in the diary's place.
+        if session.historyError != nil, !session.loadingHistory {
             RetryLine(message: "History didn’t load.") {
                 Task { await session.loadHistory(model: model) }
             }
+            .recordsSnapshotFrame("history-failed")
             .padding(.horizontal, Spacing.page)
         } else {
             // One tree: the real months and rows on a placeholder answer
@@ -56,24 +59,35 @@ struct ProfileHistoryView: View {
 
             if isEmpty {
                 dayZeroView(isOwner: history.isOwner, username: history.username)
-            } else if let filterZero = history.filterZero {
-                filterZeroCard(filterZero)
             } else {
-                LazyVStack(alignment: .leading, spacing: Spacing.s20) {
-                    ForEach(Array(history.months.enumerated()), id: \.element.id) { index, month in
-                        monthSection(month, isOwner: history.isOwner)
-                            .ghostPulse(loading)
-                            .recordsSnapshotFrame("history-month-\(index)")
+                // Nothing from the source in the month jumped to, then the
+                // older months it has (the web's `Diary`).
+                if let filterZero = history.filterZero {
+                    filterZeroCard(filterZero)
+                        .recordsSnapshotFrame("history-filter-zero")
+                }
+                // The card alone keeps its page as it was.
+                if history.filterZero == nil || !history.months.isEmpty {
+                    LazyVStack(alignment: .leading, spacing: Spacing.s20) {
+                        ForEach(Array(history.months.enumerated()), id: \.element.id) { index, month in
+                            monthSection(month, isOwner: history.isOwner)
+                                .ghostPulse(loading)
+                                .recordsSnapshotFrame("history-month-\(index)")
+                        }
                     }
                 }
             }
 
             if history.nextCursor != nil {
-                DashedFoldPill(
-                    title: "Load older history",
-                    isLoading: session.loadingMoreHistory
-                ) {
-                    Task { await session.loadMoreHistory(model: model) }
+                if session.historyMoreFailed {
+                    PageFailedNotice { Task { await session.loadMoreHistory(model: model) } }
+                } else {
+                    DashedFoldPill(
+                        title: "Load older history",
+                        isLoading: session.loadingMoreHistory
+                    ) {
+                        Task { await session.loadMoreHistory(model: model) }
+                    }
                 }
             }
 
@@ -84,6 +98,9 @@ struct ProfileHistoryView: View {
             }
         }
         .padding(.horizontal, Spacing.page)
+        // A pick reading: the diary shown fades until the new one lands
+        // (the web's `useDiaryJump`, 120 ms).
+        .animation(.easeOut(duration: 0.12)) { $0.opacity(session.historyPickPending ? 0 : 1) }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 

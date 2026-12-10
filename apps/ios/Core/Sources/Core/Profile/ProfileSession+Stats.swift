@@ -4,7 +4,7 @@ extension ProfileSession {
     // MARK: - Stats
 
     public func loadStats(year: Int? = nil, model: AppModel, force: Bool = false, joining: Bool = true) async {
-        guard !isUnnamed else { return }
+        guard !isUnnamed, !memberGone else { return }
         boundModel = model
         let targetYear = year ?? selectedStatsYear
         selectedStatsYear = targetYear
@@ -32,6 +32,9 @@ extension ProfileSession {
             seenStatsGeneration[targetYear] = generation
         } catch {
             if error.isCancellation { return }
+            // The route 404s for a year still to come too: only a year that
+            // has begun says the member is gone.
+            if targetYear <= currentYear, noteGone(error) { return }
             if statsByYear[targetYear] == nil {
                 statsErrors[targetYear] = error
             }

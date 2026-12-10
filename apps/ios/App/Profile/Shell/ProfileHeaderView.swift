@@ -109,8 +109,9 @@ private struct CompactProfileHeader: View {
         HStack(spacing: Spacing.s8) {
             GlyphIcon(glyph: .eye13, size: 13, textStyle: .footnote)
                 .foregroundStyle(.white.opacity(0.6))
-            if identity.episodesCount == 0 {
-                Text("No episodes yet")
+            if identity.countsFailed || identity.episodesCount == 0 {
+                Text(identity.countsFailed ? "Counts unavailable right now" : "No episodes yet")
+                    .recordsSnapshotFrame(identity.countsFailed ? "counts-unavailable-compact" : "")
                     .kitFont(.meta)
                     .foregroundStyle(.white.opacity(0.6))
                     .lineLimit(1)
@@ -178,6 +179,7 @@ private struct ProfileActionControl: View {
             .buttonStyle(.borderedCapsule(capsuleSize, leadingIcon: true, fullWidth: !compact))
             .disabled(true)
             .accessibilityLabel("Follow, unavailable right now")
+            .recordsSnapshotFrame("follow-unavailable")
         }
     }
 

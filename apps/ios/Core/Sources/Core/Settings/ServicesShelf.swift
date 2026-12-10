@@ -81,8 +81,30 @@ public enum ServicesShelf {
         case .down: index + 1
         case .bottom: list.count - 1
         }
+        return moved(list, from: index, to: to)
+    }
+
+    public static func moved(_ list: [StreamingService], from index: Int, to: Int) -> [StreamingService] {
         var next = list
         next.insert(next.remove(at: index), at: to)
         return next
+    }
+
+    // MARK: Dragging
+
+    /// Where a row lifted from `from` lands, `translation` points down a list
+    /// of `count` rows `pitch` apart: the place its middle is over.
+    public static func dropIndex(from: Int, translation: Double, pitch: Double, count: Int) -> Int {
+        guard pitch > 0, count > 0 else { return from }
+        let steps = Int((translation / pitch).rounded())
+        return min(max(from + steps, 0), count - 1)
+    }
+
+    /// How far the row at `index` steps aside while the one lifted from
+    /// `from` is over `to`: a place up or down for each row it has passed.
+    public static func shift(at index: Int, from: Int, to: Int, pitch: Double) -> Double {
+        if from < index, index <= to { return -pitch }
+        if to <= index, index < from { return pitch }
+        return 0
     }
 }

@@ -134,6 +134,37 @@ struct SettingsSectionsTests {
         #expect(ServicesShelf.moved(list, from: 0, .bottom).map(\.id) == [2, 3, 4, 1])
     }
 
+    // MARK: Dragging
+
+    /// A dragged row lands where its middle is: past half a row on, it
+    /// takes the next place; never off either end.
+    @Test(arguments: [
+        (2, -129.0, 0), (2, -95.0, 1), (2, -31.0, 2), (2, -33.0, 1),
+        (0, 33.0, 1), (0, 500.0, 3), (3, -900.0, 0), (1, 0.0, 1),
+    ])
+    func aDraggedRowLandsWhereItsMiddleIs(_ from: Int, _ translation: Double, _ expected: Int) {
+        #expect(ServicesShelf.dropIndex(from: from, translation: translation, pitch: 64, count: 4) == expected)
+    }
+
+    /// The rows it passes step aside by one place: up when it goes down
+    /// past them, down when it goes up; the rest stay.
+    @Test func theRowsItPassesStepAside() {
+        let up = (0..<4).map { ServicesShelf.shift(at: $0, from: 3, to: 1, pitch: 64) }
+        #expect(up == [0, 64, 64, 0])
+        let down = (0..<4).map { ServicesShelf.shift(at: $0, from: 0, to: 2, pitch: 64) }
+        #expect(down == [0, -64, -64, 0])
+        let still = (0..<4).map { ServicesShelf.shift(at: $0, from: 2, to: 2, pitch: 64) }
+        #expect(still == [0, 0, 0, 0])
+    }
+
+    @Test func aDropPutsTheServiceInItsPlace() {
+        let list = [service(1, "A"), service(2, "B"), service(3, "C")]
+
+        #expect(ServicesShelf.moved(list, from: 2, to: 0).map(\.id) == [3, 1, 2])
+        #expect(ServicesShelf.moved(list, from: 0, to: 2).map(\.id) == [2, 3, 1])
+        #expect(ServicesShelf.moved(list, from: 1, to: 1).map(\.id) == [1, 2, 3])
+    }
+
     // MARK: The profile form
 
     @Test func theFormIsSavedUntilAFieldDiffers() {

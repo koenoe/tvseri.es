@@ -38,6 +38,12 @@ struct LibrarySidebarSurface: ViewModifier {
 
     /// Held tall, the menu sliding over the page: about 60% of it, as Mail's.
     static let slideOverColumn: CGFloat = 400
+    /// The navigation bar a split view's column keeps above its content held
+    /// tall and open wide on the Duo (iOS 27; measured 10 Dec): what a
+    /// member's Library, a pushed page without one, keeps clear to start
+    /// where yours does. `theirLibraryLinesUpWithYours` fails if the system's
+    /// bar changes.
+    static let columnBarHeight: CGFloat = 58
 
     static let panel = Color(.sRGB, red: 30 / 255, green: 30 / 255, blue: 32 / 255, opacity: 0.72)
 }

@@ -93,15 +93,14 @@ extension WindowSuites {
             }
         }
 
-        /// Their Library lines up with yours: held tall their identity, open
-        /// wide their menu, at your Library's leading edge, from any stack.
-        /// Not its height: a pushed page's bar items, Back with them, go to
-        /// the Duo's bar, not a top bar, so it starts at the top as every
-        /// pushed page does, where your split view keeps a top bar for its
-        /// sidebar's.
+        /// Their Library starts where yours does, in every pose (one
+        /// Library, one look; owner, 10 Dec): closed and held tall their
+        /// identity, open wide their menu, at your Library's top and edge,
+        /// from any stack.
         @Test(arguments: Origin.allCases)
         func theirLibraryLinesUpWithYours(_ origin: Origin) async throws {
-            for (pose, key) in [(SnapshotWindow.tall, "overview-identity"), (SnapshotWindow.wide, "library-sidebar")] {
+            let poses = [(SnapshotWindow.closed, "overview-identity"), (SnapshotWindow.tall, "overview-identity"), (SnapshotWindow.wide, "library-sidebar")]
+            for (pose, key) in poses {
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
                 let own = LibraryNavigation(selection: .overview)
@@ -123,10 +122,49 @@ extension WindowSuites {
                 defer { window.isHidden = true }
                 try await Task.sleep(for: .milliseconds(1200))
                 SnapshotFrames.frames = [:]
-                members.open("mara", signedIn: true, on: path)
+                members.open("mara", at: .overview, signedIn: true, on: path)
                 try await Task.sleep(for: .milliseconds(1800))
                 let theirs = try #require(SnapshotFrames.frames[key], "\(pose.name): no \(key) of mara's")
+                #expect(abs(theirs.minY - yours.minY) < 1, "\(pose.name): mara's \(key) at \(theirs.minY), yours at \(yours.minY)")
                 #expect(abs(theirs.minX - yours.minX) < 1, "\(pose.name): mara's \(key) at x \(theirs.minX), yours at \(yours.minX)")
+            }
+        }
+
+        /// Their page settles: once pushed it lays out a bounded number of
+        /// times and then not at all, and a turn the same (a layout loop
+        /// froze the Duo, 10 Dec).
+        @Test func theirLibrarySettlesAfterAPushAndATurn() async throws {
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            let members = MemberLibraries()
+            let paths = Paths()
+            let path = Binding { paths.home } set: { paths.home = $0 }
+            let window = try SnapshotWindow.show(
+                Host(origin: .home, members: members, yours: LibraryNavigation(), homePath: path).environment(model),
+                in: SnapshotWindow.tall
+            )
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .milliseconds(1200))
+
+            LayoutProbe.counts = [:]
+            members.open("mara", at: .overview, signedIn: true, on: path)
+            try await Task.sleep(for: .milliseconds(1800))
+            let pushed = LayoutProbe.counts[.memberBody] ?? 0
+            #expect(pushed <= 16, "the push ran their page's body \(pushed) times")
+            LayoutProbe.counts = [:]
+            try await Task.sleep(for: .milliseconds(1000))
+            #expect((LayoutProbe.counts[.memberBody] ?? 0) == 0, "their page kept laying out at rest")
+
+            for pose in [SnapshotWindow.wide, SnapshotWindow.tall] {
+                LayoutProbe.counts = [:]
+                window.frame = CGRect(origin: .zero, size: pose.size)
+                window.layoutIfNeeded()
+                try await Task.sleep(for: .milliseconds(1200))
+                let turned = LayoutProbe.counts[.memberBody] ?? 0
+                #expect(turned <= 16, "\(pose.name): the turn ran their page's body \(turned) times")
+                LayoutProbe.counts = [:]
+                try await Task.sleep(for: .milliseconds(1000))
+                #expect((LayoutProbe.counts[.memberBody] ?? 0) == 0, "\(pose.name): their page kept laying out at rest")
             }
         }
 

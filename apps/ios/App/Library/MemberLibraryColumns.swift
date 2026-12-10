@@ -33,6 +33,12 @@ struct MemberLibraryColumns: View {
                 .environment(\.librarySidebarHostsPanel, navigation.sidebarShowsPanel(in: layout))
                 .frame(maxWidth: .infinity)
         }
+        // A pushed page's bar items go to the Duo's bar, so no top bar holds
+        // it down, where each of your split view's columns keeps one: their
+        // Library keeps that bar's height clear, so it starts where yours
+        // does (one Library, one look; owner, 10 Dec). A constant, never
+        // measured in layout (a probe here looped the layout, 10 Dec).
+        .safeAreaPadding(.top, LibrarySidebarSurface.columnBarHeight)
         // The menu over the page is the one thing in reach (as the split
         // view's overlay): VoiceOver stays in it, and escape closes it.
         .accessibilityHidden(over)
@@ -48,6 +54,7 @@ struct MemberLibraryColumns: View {
         .overlay(alignment: .leading) {
             if over {
                 sidebar
+                    .safeAreaPadding(.top, LibrarySidebarSurface.columnBarHeight)
                     .frame(width: LibrarySidebarSurface.slideOverColumn)
                     .frame(maxHeight: .infinity)
                     .shadow(color: .black.opacity(0.45), radius: 24, x: 8)

@@ -23,6 +23,9 @@ struct MemberLibraryScreen: View {
     @Environment(\.legibilityWeight) private var legibility
 
     var body: some View {
+        #if DEBUG
+        let _ = LayoutProbe.hit(.memberBody)
+        #endif
         let entry = route.entry
         let navigation = entry.navigation
         let session = entry.presenter.session

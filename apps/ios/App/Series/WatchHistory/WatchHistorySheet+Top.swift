@@ -15,12 +15,8 @@ extension WatchHistorySheet {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         } else {
-            VStack(alignment: .leading, spacing: Spacing.s8) {
-                Ghost(shape: Capsule()).frame(height: 4)
-                Ghost(shape: Capsule()).frame(width: 170, height: 14)
-            }
-            .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
-            .ghostPulse()
+            ProgressLineGhost()
+                .ghostPulse()
         }
     }
 

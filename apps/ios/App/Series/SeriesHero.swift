@@ -167,7 +167,9 @@ private struct HeroBlock: View {
         VStack(alignment: .leading, spacing: 0) {
             Group {
                 TitleTreatment(series: series)
+                    .recordsSnapshotFrame("hero-title")
                 HeroMetaRow(series: series, provider: signedIn ? (me?.provider ?? series.provider) : series.provider)
+                    .recordsSnapshotFrame("hero-meta")
                     .padding(.top, metaTop)
             }
             .frame(maxWidth: blockWidth, alignment: .leading)
@@ -189,18 +191,15 @@ private struct HeroBlock: View {
                 ProgressLine(signedOut: series.progress, signedIn: progress) {
                     onOpenHistory?()
                 }
+                .recordsSnapshotFrame("hero-progress")
                 .padding(.top, progressTop)
                 .frame(maxWidth: promptWidth, alignment: .leading)
             } else if signedIn, me == nil {
                 // Never flash the signed-out progress line while a signed-in
                 // member's `/series/:id/me` is in flight (`ProgressFallback.tsx`).
-                ProgressLineLayout {
-                    Ghost(shape: Capsule()).frame(height: 4)
-                    Ghost(shape: Capsule()).frame(width: 170, height: 14)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .ghostPulse(!loading)
-                .accessibilityHidden(true)
+                ProgressLineGhost()
+                    .ghostPulse(!loading)
+                    .recordsSnapshotFrame("hero-progress")
                 .padding(.top, progressTop)
                 .frame(maxWidth: promptWidth, alignment: .leading)
             } else if let progress = series.progress, !progress.facts.isEmpty {
@@ -209,6 +208,7 @@ private struct HeroBlock: View {
                         onOpenHistory?()
                     }
                 }
+                .recordsSnapshotFrame("hero-progress")
                 .padding(.top, progressTop)
                 .frame(maxWidth: promptWidth, alignment: .leading)
             }
@@ -261,10 +261,12 @@ private struct HeroBlock: View {
 
             if !series.description.isEmpty {
                 HeroDescription(text: series.description, onReadMore: onReadMore)
+                    .recordsSnapshotFrame("hero-description")
                     .padding(.top, blockTop)
                     .frame(maxWidth: descriptionWidth, alignment: .leading)
             }
             ratingAndCircles
+                .recordsSnapshotFrame("hero-actions")
                 .padding(.top, blockTop)
                 .frame(maxWidth: blockWidth, alignment: .leading)
         }

@@ -11,9 +11,10 @@ import SwiftUI
 /// colour is the API's page colour. One proportional recipe for every pose
 /// (`HeroShadeRecipe`): unfolding rescales it, nothing swaps.
 ///
-/// The art dissolves without a mask (an offscreen pass every frame): it is
-/// drawn bare and the ambient is laid over it again through a baked alpha
-/// (`HeroVeil`), which composes to the same picture.
+/// The pictures and the dissolve are `HeroVeil`'s: the art drawn bare and
+/// the ambient laid over it again through a baked alpha, which composes to
+/// the masked picture without a mask's offscreen pass every frame, and the
+/// art never shows before that alpha is made.
 struct HeroShade: View {
     nonisolated enum Kind {
         case show, spotlight
@@ -49,33 +50,10 @@ struct HeroShade: View {
     private func layers(_ recipe: HeroShadeRecipe) -> some View {
         let frameHeight = includeReachInFrame ? recipe.box : height
         return ZStack(alignment: .top) {
-            ambient(recipe, frameHeight: frameHeight)
-            Picture(backdrop, .hero)
-                .frame(height: height)
-                .frame(maxWidth: .infinity)
-                .clipped()
-            if !backdrop.isEmpty {
-                HeroVeil(ambient: Self.ambientSource(backdrop), recipe: recipe, ink: ink)
-            }
+            HeroVeil(backdrop: backdrop, recipe: recipe, ink: ink, frameHeight: frameHeight)
             tints(recipe, frameHeight: frameHeight)
         }
         .frame(height: frameHeight, alignment: .top)
-    }
-
-    /// The ambient bitmap is pre-blurred, saturated (1.4x) and dimmed (0.62x)
-    /// once inside `DecodeSlot.ambient`'s processor, so this layer renders as a
-    /// plain cached `UIImage` with zero live `CAFilter` blur hitch on pop.
-    private func ambient(_ recipe: HeroShadeRecipe, frameHeight: CGFloat) -> some View {
-        let fade = recipe.fade
-        return Picture(Self.ambientSource(backdrop), .ambient)
-            .modifier(AmbientPlacement(box: recipe.box))
-            .overlay {
-                HeroInkLayer(ink: ink) { ink in
-                    Self.gradient(fade) { ink.color.opacity($0) }
-                }
-            }
-            .clipped()
-            .frame(height: frameHeight, alignment: .top)
     }
 
     /// The header's tint (the colour at half brightness, so the bars read on

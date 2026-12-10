@@ -1,40 +1,89 @@
 import Artwork
 import SwiftUI
 
-/// What lets `HeroShade`'s sharp art dissolve into the ambient with no mask:
-/// the ambient again, over the bare art, through an alpha baked into a copy
-/// of its small bitmap (`HeroShadeRecipe.veilAlpha`), then the ink at
-/// `veilInk`. A `mask` would draw the art offscreen on every frame (each
-/// scroll, each Spotlight drag); this is two plain layers.
+/// The hero's pictures and what dissolves the sharp art into the ambient
+/// with no mask: the ambient (the same backdrop blurred, under its ink
+/// fade), the bare art over it, then the ambient again through an alpha
+/// baked into a copy of its small bitmap (`HeroShadeRecipe.veilAlpha`) and
+/// the ink at `veilInk`. A `mask` would draw the art offscreen on every
+/// frame (each scroll, each Spotlight drag); these are plain layers.
+///
+/// The art never shows without its dissolve: until the copy is made, the
+/// ground's own ink covers the art and the glow, and fades away once it is
+/// (the pictures' 600 ms fade; none under Reduce Motion), as one picture.
+/// The ambient is drawn only with its copy, so the glow never shows beside
+/// an art that fades into the ink alone. An ambient that can't load leaves
+/// the art fading into the ink alone (`bareVeil`), which is what the page
+/// shows behind the hero.
 ///
 /// The copy is 300 px wide like the ambient's decode, kept in the pictures'
 /// memory cache (`GlassBake`) per picture, kind and box. When the ambient is
 /// in memory and the copy isn't, it's made on the spot, a fraction of a
-/// millisecond, because a frame without it would show the art fading into
-/// the flat ink. Until the ambient has loaded, the art fades into the ink
-/// alone (`bareVeil`), which is what the page shows behind the hero.
+/// millisecond, so a page whose pictures are in memory draws on its first
+/// frame; the Spotlight makes its slides' copies ahead (`prebake`).
 struct HeroVeil: View {
-    /// The ambient's source (`HeroShade.ambientSource`).
-    let ambient: String
+    let backdrop: String
     let recipe: HeroShadeRecipe
     let ink: HeroInk
+    /// The shade's layout height (the box when it lays out the glow's reach).
+    let frameHeight: CGFloat
 
     @Environment(\.pose) private var pose
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The last copy shown, so a picture the cache lets go of stays veiled.
-    @State private var held: CGImage?
+    @State private var held: Held?
+    /// The ambient that couldn't load, if one couldn't.
+    @State private var missing: URL?
 
     var body: some View {
         GeometryReader { proxy in
-            let address = Picture.address(ambient, slot: .ambient, pose: pose, displayScale: 1)
-            let key = address.map { Self.key($0, recipe: recipe, width: proxy.size.width) }
-            let veil = key.flatMap { Self.veil($0, address: address, recipe: recipe, width: proxy.size.width) } ?? held
-            layers(veil)
-                .task(id: key) { await load(key, address: address, width: proxy.size.width) }
+            let width = proxy.size.width
+            let address = Picture.address(HeroShade.ambientSource(backdrop), slot: .ambient, pose: pose, displayScale: 1)
+            let key = address.map { Self.key($0, recipe: recipe, width: width) }
+            let veil = key.flatMap { Self.veil($0, address: address, recipe: recipe, width: width) } ?? Self.kept(held, for: address)
+            let covered = veil == nil && (address == nil ? false : missing != address)
+            ZStack(alignment: .top) {
+                ambient(drawn: veil != nil)
+                Picture(backdrop, .hero)
+                    .frame(height: recipe.height)
+                    .frame(maxWidth: .infinity)
+                    .clipped()
+                // No picture (a cold placeholder): nothing to dissolve.
+                if !backdrop.isEmpty {
+                    layers(veil)
+                        .frame(height: recipe.height, alignment: .top)
+                        .clipped()
+                }
+                cover(covered)
+            }
+            .frame(width: width, height: frameHeight, alignment: .top)
+            .task(id: key) { await load(key, address: address, width: width) }
         }
-        .frame(height: recipe.height)
-        .clipped()
+        .frame(height: frameHeight)
         .allowsHitTesting(false)
+    }
+
+    /// The ambient bitmap is pre-blurred, saturated (1.4x) and dimmed (0.62x)
+    /// once inside `DecodeSlot.ambient`'s processor, so this layer renders as a
+    /// plain cached `UIImage` with zero live `CAFilter` blur hitch on pop.
+    /// Drawn with its copy, from memory, so it never fades in on its own.
+    private func ambient(drawn: Bool) -> some View {
+        let fade = recipe.fade
+        return Group {
+            if drawn {
+                Picture(HeroShade.ambientSource(backdrop), .ambient)
+            } else {
+                Color.clear
+            }
+        }
+        .modifier(AmbientPlacement(box: recipe.box))
+        .overlay {
+            HeroInkLayer(ink: ink) { ink in
+                HeroShade.gradient(fade) { ink.color.opacity($0) }
+            }
+        }
+        .clipped()
+        .frame(height: frameHeight, alignment: .top)
     }
 
     @ViewBuilder private func layers(_ veil: CGImage?) -> some View {
@@ -43,8 +92,8 @@ struct HeroVeil: View {
         let bare = recipe.bareVeil
         if let veil {
             ZStack(alignment: .top) {
-                // Placed exactly as `HeroShade` places the ambient
-                // (`RemoteImage`'s fill, then `AmbientPlacement`).
+                // Placed exactly as the ambient (`RemoteImage`'s fill, then
+                // `AmbientPlacement`).
                 Color.clear
                     .overlay {
                         Image(decorative: veil, scale: 1)
@@ -58,7 +107,6 @@ struct HeroVeil: View {
                 }
                 .frame(height: recipe.height)
             }
-            .frame(height: recipe.height, alignment: .top)
         } else {
             HeroInkLayer(ink: ink) { ink in
                 HeroShade.gradient(bare) { ink.color.opacity($0) }
@@ -66,21 +114,68 @@ struct HeroVeil: View {
         }
     }
 
+    /// The ground's ink over the art and the glow while the copy is made: a
+    /// flat layer, removed once it has faded, so nothing draws offscreen.
+    private func cover(_ shown: Bool) -> some View {
+        ZStack {
+            if shown {
+                HeroInkLayer(ink: ink) { $0.color }
+                    .frame(height: recipe.box)
+                    // On at once (a hero whose picture changes in place
+                    // never dips to the ink), off with the pictures' fade.
+                    .transition(.asymmetric(insertion: .identity, removal: .opacity))
+            }
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+        .animation(reduceMotion ? nil : Self.fade, value: shown)
+    }
+
     /// Holds the copy for this box, or waits for the ambient to load and
-    /// then fades the copy in with it (`RemoteImage`'s fade).
+    /// makes it then; the cover's fade shows it.
     private func load(_ key: GlassBake.Key?, address: URL?, width: CGFloat) async {
-        guard let key, let address else { return }
+        guard let key, let address, width > 0 else { return }
         if let ready = Self.veil(key, address: address, recipe: recipe, width: width) {
-            if held !== ready { held = ready }
+            if held?.image !== ready { held = Held(address: address, image: ready) }
             return
         }
-        let recipe = recipe
-        let made = await GlassBake.bake(key) {
+        let made = await Self.make(key, address: address, recipe: recipe, width: width)
+        guard !Task.isCancelled else { return }
+        if let made {
+            held = Held(address: address, image: made)
+        } else {
+            missing = address
+        }
+    }
+
+    /// A copy and the ambient it was made from.
+    struct Held {
+        let address: URL
+        let image: CGImage
+    }
+
+    /// The held copy, if it is `address`'s: never the last picture's veil
+    /// over new art (the series hero keeps its shade from the tile's
+    /// placeholder to the series, whose picture may differ).
+    static func kept(_ held: Held?, for address: URL?) -> CGImage? {
+        guard let held, held.address == address else { return nil }
+        return held.image
+    }
+
+    /// Makes the copy for `backdrop` in a hero `width` wide ahead of its
+    /// shade, so a Spotlight slide drawn later has it on its first frame.
+    static func prebake(_ backdrop: String, recipe: HeroShadeRecipe, width: CGFloat, pose: Pose) async {
+        guard width > 0,
+              let address = Picture.address(HeroShade.ambientSource(backdrop), slot: .ambient, pose: pose, displayScale: 1)
+        else { return }
+        _ = await make(key(address, recipe: recipe, width: width), address: address, recipe: recipe, width: width)
+    }
+
+    /// The copy for `key`, made off the main thread once the ambient is in.
+    private static func make(_ key: GlassBake.Key, address: URL, recipe: HeroShadeRecipe, width: CGFloat) async -> CGImage? {
+        await GlassBake.bake(key) {
             guard let ambient = await ArtworkCache.decoded(address, slot: .ambient, displayScale: 1) else { return nil }
             return Self.bake(ambient, recipe: recipe, width: width)
         }
-        guard let made, !Task.isCancelled else { return }
-        withAnimation(reduceMotion ? nil : Self.fade) { held = made }
     }
 
     /// The copy for `key`: cached, or made now from the ambient in memory.

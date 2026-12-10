@@ -100,6 +100,11 @@ struct SpotlightCarousel: View {
         }
         .frame(height: stageHeight + reach)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        // Every slide's veil once the deck has painted, so a swipe never
+        // meets a slide whose art waits for one (`HeroVeil`).
+        .task(id: VeilDeck(backdrops: items.map(\.backdrop), size: CGSize(width: width, height: stageHeight))) {
+            await prebakeVeils(stageHeight: stageHeight)
+        }
         // Edge to edge: the art runs under the vertical bar, whose glass
         // floats over it; the words and dots keep the inset (`insets`).
         .ignoresSafeArea(.container, edges: .horizontal)
@@ -150,6 +155,28 @@ struct SpotlightCarousel: View {
         let start = Spacing.page + insets.leading
         let dots = Self.wideDotsInset + insets.trailing + pagesSize.width
         return max(0, width - start - dots - Spacing.s24)
+    }
+
+    /// What the slides' veils are made for: a new deck or box makes them again.
+    private struct VeilDeck: Equatable {
+        let backdrops: [String]
+        let size: CGSize
+    }
+
+    /// The slides beside the shown one first, then the rest of the deck.
+    private func prebakeVeils(stageHeight: CGFloat) async {
+        guard width > 0 else { return }
+        let recipe = HeroShadeRecipe(.spotlight, height: stageHeight, window: window)
+        let (shown, width, pose) = (page ?? 0, width, pose)
+        let near = items.indices.filter { abs($0 - shown) <= 1 }
+        let far = items.indices.filter { abs($0 - shown) > 1 }
+        for batch in [near, far] {
+            await withTaskGroup(of: Void.self) { group in
+                for backdrop in batch.map({ items[$0].backdrop }) where !backdrop.isEmpty {
+                    group.addTask { await HeroVeil.prebake(backdrop, recipe: recipe, width: width, pose: pose) }
+                }
+            }
+        }
     }
 
     private var paused: Bool {

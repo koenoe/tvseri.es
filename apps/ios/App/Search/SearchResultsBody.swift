@@ -372,7 +372,7 @@ struct SearchResultsBody: View {
 
     private func errorLine(query: String) -> some View {
         HStack(alignment: .top, spacing: Spacing.s12 - Spacing.s2) {
-            GlyphIcon(systemName: "exclamationmark.circle", size: 15, textStyle: .subheadline)
+            GlyphIcon(glyph: .warning20, size: 15, textStyle: .subheadline)
                 .foregroundStyle(Color.rkW64)
                 .padding(.top, Spacing.s4)
                 .accessibilityHidden(true)

@@ -51,8 +51,18 @@ final class SearchOverlayTests: XCTestCase {
     @MainActor
     private func closeIfOpen(_ field: XCUIElement, in app: XCUIApplication) {
         guard field.exists else { return }
-        app.buttons.matching(identifier: "Close search").allElementsBoundByIndex.first { $0.frame.width < 80 }?.tap()
-        _ = field.waitForNonExistence(timeout: 3)
+        // The circle, once it can take the tap: while the card still rides
+        // the keyboard up, its hit point is off screen ({-1, -1}).
+        let deadline = Date.now.addingTimeInterval(5)
+        var circle: XCUIElement?
+        while Date.now < deadline {
+            circle = app.buttons.matching(identifier: "Close search").allElementsBoundByIndex.first { $0.frame.width < 80 && $0.isHittable }
+            if circle != nil { break }
+            usleep(100_000)
+        }
+        guard let circle else { return XCTFail("the Close circle never became tappable") }
+        circle.tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5), "the Close circle didn't close Search")
     }
 
     @MainActor
@@ -89,8 +99,7 @@ final class SearchOverlayTests: XCTestCase {
             let field = openSearch(in: app)
             XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
             sleep(2)
-            app.buttons.matching(identifier: "Close search").allElementsBoundByIndex.first { $0.frame.width < 80 }?.tap()
-            XCTAssertTrue(field.waitForNonExistence(timeout: 5))
+            closeIfOpen(field, in: app)
             sleep(2)
             app.terminate()
         }

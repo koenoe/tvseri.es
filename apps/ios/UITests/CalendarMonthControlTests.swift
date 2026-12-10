@@ -8,7 +8,8 @@ final class CalendarMonthControlTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// Closed, the week strip's month name opens the months.
+    /// Closed, the week strip's month name is the grid's one trigger, and
+    /// Today ‹ › show once.
     @MainActor
     func testClosedTheMonthNameOpensTheMonths() {
         let app = openCalendar()
@@ -17,6 +18,9 @@ final class CalendarMonthControlTests: XCTestCase {
 
         let name = app.buttons["December 2026"]
         XCTAssertTrue(name.waitForExistence(timeout: 10), "the week strip has no month name to open the months")
+        // One trigger for the grid, and Today ‹ › once, in the month's header.
+        XCTAssertFalse(app.buttons["Months"].exists, "a second trigger for the grid in the bar")
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == 'Previous month'")).count, 1)
         name.tap()
 
         XCTAssertTrue(months.waitForExistence(timeout: 3), "the month name's ⌄ opened nothing")

@@ -74,11 +74,10 @@ struct LibraryCalendarBody: View {
         }
     }
 
-    /// The strip's month header says nothing, so its month's summary goes
-    /// under the title; a page with the month's header takes the web's own
-    /// header count ("5 series this month · 6 no date yet").
+    /// One summary line: the strip's month header has none, so its month's
+    /// goes under the title; the other forms say it under the month's name.
     private func titleSummary(_ calendar: ProfileCalendar, month: ProfileCalendar.Month?) -> String {
-        form == .strip ? (month?.summary ?? calendar.summary) : calendar.summary
+        form == .strip ? (month?.summary ?? calendar.summary) : ""
     }
 
     private func pickDayIfNeeded() {
@@ -144,14 +143,16 @@ struct LibraryCalendarBody: View {
             onJumpToday: { session.showCalendarToday() },
             onSelectDay: { date, _ in session.selectCalendarDay(date) },
             onOpenNextMonth: { session.showCalendarMonth($0) },
-            fullHeader: true
+            showsSummary: true,
+            showsToday: true
         )
         .environment(\.pose, .closed)
         .environment(\.kitWide, false)
         .recordsSnapshotFrame("calendar-month")
     }
 
-    /// The picked day's week; its month's name opens the grid panel.
+    /// The picked day's week under the month's header with Today ‹ › (in
+    /// every form, as the web's); its month's name opens the grid panel.
     private func weekStrip(_ calendar: ProfileCalendar, activeMonth: String) -> some View {
         ProfileCalendarMonthCard(
             calendar: calendar,
@@ -162,9 +163,9 @@ struct LibraryCalendarBody: View {
             onJumpToday: { session.showCalendarToday() },
             onSelectDay: { date, _ in session.selectCalendarDay(date) },
             onOpenNextMonth: { session.showCalendarMonth($0) },
-            showsNavigation: false,
             weekOf: session.selectedCalendarDay ?? "\(activeMonth)-01",
-            onTapTitle: onOpenMonths
+            onTapTitle: onOpenMonths,
+            showsToday: true
         )
         .recordsSnapshotFrame("calendar-week")
     }

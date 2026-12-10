@@ -19,17 +19,19 @@ struct ProfileCalendarMonthCard: View {
     var showsNavigation = true
     /// The closed Library Calendar's week strip: only this day's week row.
     var weekOf: String? = nil
-    /// The Library Calendar's week strip title opens the month panel. No ⌄
-    /// beside it (owner, 10 Dec): the web's month name has none, and the
-    /// bar's Months button (closed) or sidebar button (held tall) shows the way.
+    /// The Library Calendar's week strip title opens the month panel, its ⌄
+    /// the grid's one trigger (owner, 10 Dec: no Months button in the bar).
     var onTapTitle: (() -> Void)? = nil
     /// The Library Calendar's month panel: Today under the month's name in
     /// every pose, and the grid alone, no legend.
     var inPanel = false
-    /// The Library Calendar's compact month open wide (the closed display's
-    /// cells in a pane): the month's summary under its name and Today beside
-    /// ‹ ›, as the web's month header, which open wide always has.
-    var fullHeader = false
+    /// The month's summary under its name (open wide it always is): the
+    /// Library Calendar's compact month, the closed display's cells in a pane.
+    var showsSummary = false
+    /// Today beside ‹ › in the header (open wide and in the panel it always
+    /// is): the Library Calendar's every form (owner, 10 Dec). Where the name
+    /// leaves no room it goes, as the web's phone header has ‹ › alone.
+    var showsToday = false
 
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
@@ -175,15 +177,34 @@ struct ProfileCalendarMonthCard: View {
         onSelectMonth(targetKey)
     }
 
+    @ViewBuilder
     private func monthHeader(
         _ month: ProfileCalendar.Month,
         prevMonth: ProfileCalendar.Month?,
         nextMonth: ProfileCalendar.Month?,
         slideTransition: AnyTransition
     ) -> some View {
+        let today = kitWide || inPanel || showsToday
+        if showsNavigation && today && !kitWide && !inPanel {
+            ViewThatFits(in: .horizontal) {
+                headerRow(month, prevMonth: prevMonth, nextMonth: nextMonth, slideTransition: slideTransition, today: true)
+                headerRow(month, prevMonth: prevMonth, nextMonth: nextMonth, slideTransition: slideTransition, today: false)
+            }
+        } else {
+            headerRow(month, prevMonth: prevMonth, nextMonth: nextMonth, slideTransition: slideTransition, today: today)
+        }
+    }
+
+    private func headerRow(
+        _ month: ProfileCalendar.Month,
+        prevMonth: ProfileCalendar.Month?,
+        nextMonth: ProfileCalendar.Month?,
+        slideTransition: AnyTransition,
+        today: Bool
+    ) -> some View {
         // Drawn under the name open wide (the web's desktop month header);
         // elsewhere only VoiceOver hears it, as the web's phone grid says it.
-        let showsSummary = (kitWide || fullHeader) && !month.summary.isEmpty
+        let summaryShown = (kitWide || showsSummary) && !month.summary.isEmpty
         let name = "\(month.label) \(String(month.year))"
         // The panel's narrow card: Today and ‹ › go under the month's name.
         let layout = inPanel
@@ -207,10 +228,16 @@ struct ProfileCalendarMonthCard: View {
                             )
                             .monospacedDigit()
                             .foregroundStyle(.white.opacity(0.6))
+
+                        if onTapTitle != nil {
+                            GlyphIcon(glyph: .chevronDown16, size: 14)
+                                .foregroundStyle(.white.opacity(0.6))
+                                .accessibilityHidden(true)
+                        }
                     }
                     .lineLimit(1)
 
-                    if showsSummary {
+                    if summaryShown {
                         Text(month.summary)
                             .kitFont(.meta)
                             .monospacedDigit()
@@ -238,15 +265,15 @@ struct ProfileCalendarMonthCard: View {
             }
 
             if showsNavigation {
-                navigation(prevMonth: prevMonth, nextMonth: nextMonth)
+                navigation(prevMonth: prevMonth, nextMonth: nextMonth, today: today)
             }
         }
         .padding(.horizontal, kitWide ? 10 : Spacing.s4)
     }
 
-    private func navigation(prevMonth: ProfileCalendar.Month?, nextMonth: ProfileCalendar.Month?) -> some View {
+    private func navigation(prevMonth: ProfileCalendar.Month?, nextMonth: ProfileCalendar.Month?, today: Bool) -> some View {
         HStack(spacing: kitWide ? Spacing.s4 : Spacing.s8) {
-            if kitWide || inPanel || fullHeader {
+            if today {
                 Button("Today") {
                     let todayMonth = String(calendar.today.prefix(7))
                     let targetMonth = calendar.months.contains(where: { $0.key == todayMonth })

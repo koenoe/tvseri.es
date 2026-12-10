@@ -50,6 +50,8 @@ struct LibraryPanelHeading: View {
             }
         }
         .kitFont(.overline)
+        // The overline token is uppercase (DESIGN.md, the web's `uppercase`).
+        .textCase(.uppercase)
         .foregroundStyle(.white.opacity(0.6))
         .padding(.horizontal, Spacing.s12)
         .padding(.top, Spacing.s12)

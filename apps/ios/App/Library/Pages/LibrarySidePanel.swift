@@ -9,15 +9,18 @@ extension View {
     func librarySidePanel<Panel: View>(
         _ title: String,
         isOpen: Binding<Bool>,
+        toolbarButton: Bool = true,
         @ViewBuilder panel: @escaping () -> Panel
     ) -> some View {
-        modifier(LibrarySidePanel(title: title, isOpen: isOpen, panel: panel))
+        modifier(LibrarySidePanel(title: title, isOpen: isOpen, toolbarButton: toolbarButton, panel: panel))
     }
 }
 
 private struct LibrarySidePanel<Panel: View>: ViewModifier {
     let title: String
     @Binding var isOpen: Bool
+    /// The leading bar button; off where the page has its own trigger.
+    let toolbarButton: Bool
     @ViewBuilder let panel: () -> Panel
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -60,19 +63,21 @@ private struct LibrarySidePanel<Panel: View>: ViewModifier {
             }
             .animation(reduceMotion ? .easeOut(duration: 0.2) : .snappy(duration: 0.28), value: isOpen)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        isOpen.toggle()
-                    } label: {
-                        // The app's glyph set has no sidebar mark: the
-                        // month grid's glyph says what slides in.
-                        Label {
-                            Text(title)
-                        } icon: {
-                            Glyph.calendarDays18.systemImage(bold: legibility == .bold)
+                if toolbarButton {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button {
+                            isOpen.toggle()
+                        } label: {
+                            // The app's glyph set has no sidebar mark: the
+                            // month grid's glyph says what slides in.
+                            Label {
+                                Text(title)
+                            } icon: {
+                                Glyph.calendarDays18.systemImage(bold: legibility == .bold)
+                            }
                         }
+                        .accessibilityAddTraits(isOpen ? .isSelected : [])
                     }
-                    .accessibilityAddTraits(isOpen ? .isSelected : [])
                 }
             }
             .sensoryFeedback(.selection, trigger: isOpen)

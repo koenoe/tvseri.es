@@ -15,8 +15,8 @@ nonisolated enum LibraryCalendarForm: Equatable, Sendable {
     /// Today and ‹ ›, and the picked day under it.
     case compact
     /// Closed and held tall: title and the month's summary, the picked day's
-    /// week strip (its month's name opens the grid panel) and the day, ‹ ›
-    /// and Today in the bar.
+    /// week strip under the month's header with Today ‹ › (its name opens
+    /// the grid panel) and the day.
     case strip
 
     /// The web's `md` (768): from it the month grid takes desktop cells.
@@ -44,7 +44,6 @@ struct LibraryCalendarPage: View {
     /// The empty Calendar's way to the library.
     var onOpenLibrary: (() -> Void)?
 
-    @Environment(\.legibilityWeight) private var legibility
     @Environment(\.pose) private var pose
     @Environment(\.librarySidebarHostsPanel) private var sidebarHostsPanel
     /// The strip's month name opens the sidebar's panel through it; absent
@@ -77,46 +76,16 @@ struct LibraryCalendarPage: View {
                 onOpenLibrary: onOpenLibrary
             )
         }
-        .librarySidePanel("Months", isOpen: $panelOpen) {
+        // The strip's month name is the grid's one trigger: no bar button.
+        .librarySidePanel("Months", isOpen: $panelOpen, toolbarButton: false) {
             LibraryCalendarPanel(session: session) { panelOpen = false }
         }
         // A page with its own grid needs no slide-in grid: the slide-in
         // reads this as "hosted elsewhere" and draws nothing.
         .environment(\.librarySidebarHostsPanel, sidebarHostsPanel || form != .strip)
+        // Today ‹ › live in the month's header in every form, as the web's
+        // (owner, 10 Dec): nothing for the bar, and the header's own tick.
         .libraryNavigationTitle("Calendar")
-        .toolbar {
-            // The month and compact forms carry Today ‹ › in their month's
-            // header: one place to change the month.
-            if form == .strip {
-                monthButtons
-            }
-        }
-        .sensoryFeedback(.selection, trigger: session.selectedCalendarMonth)
-    }
-
-    @ToolbarContentBuilder private var monthButtons: some ToolbarContent {
-        ToolbarItemGroup(placement: .primaryAction) {
-            Button {
-                session.stepCalendarMonth(by: -1)
-            } label: {
-                Label("Previous month", glyph: .chevronLeft16, bold: legibility == .bold)
-            }
-            .disabled(!session.canStepCalendarMonth(by: -1))
-
-            Button {
-                session.stepCalendarMonth(by: 1)
-            } label: {
-                Label("Next month", glyph: .chevronRight16, bold: legibility == .bold)
-            }
-            .disabled(!session.canStepCalendarMonth(by: 1))
-
-            Button {
-                session.showCalendarToday()
-            } label: {
-                Label("Today", glyph: .calendar22, bold: legibility == .bold)
-            }
-            .disabled(session.calendar == nil)
-        }
     }
 
     /// The strip's month name: the grid panel wherever it is. The page's own
@@ -126,6 +95,12 @@ struct LibraryCalendarPage: View {
             panelOpen = true
             return
         }
+        Self.showGridPanel(in: navigation)
+    }
+
+    /// The sidebar's grid back in place of the menu (after "Library"), slid
+    /// over the page held tall.
+    static func showGridPanel(in navigation: LibraryNavigation) {
         navigation.select(.calendar)
         navigation.columnVisibility = .all
     }

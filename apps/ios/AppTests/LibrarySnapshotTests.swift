@@ -80,6 +80,40 @@ extension WindowSuites {
             try write(SnapshotWindow.draw(window), as: "library-calendar-full-day-wide")
         }
 
+        /// Open wide beside the sidebar, the compact month steps with its
+        /// header and the panel's No date yet takes the page to that section.
+        @Test func calendarBesideTheSidebarStepsAndJumpsToNoDateYet() async throws {
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            let session = ProfileSession(username: "alex", region: "GB")
+            // The detail column beside the hub's 431 pt sidebar.
+            let page = HStack(spacing: 0) {
+                Color.clear.frame(width: 431)
+                NavigationStack {
+                    LibraryCalendarPage(session: session)
+                        .seriesNavigation()
+                }
+            }
+            .environment(\.librarySidebarHostsPanel, true)
+            .environment(LibraryNavigation(selection: .calendar))
+            .profilePresenter(ProfilePresenter(session: session))
+            .environment(model)
+
+            let window = try SnapshotWindow.show(page, in: SnapshotWindow.wide)
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .milliseconds(1500))
+            #expect(session.selectedCalendarDay == "2026-12-08")
+
+            session.stepCalendarMonth(by: 1)
+            try await Task.sleep(for: .milliseconds(800))
+            #expect(session.selectedCalendarMonth == "2027-01")
+            try write(SnapshotWindow.draw(window), as: "library-calendar-compact-next-wide")
+
+            session.calendarNoDateJumps += 1
+            try await Task.sleep(for: .milliseconds(800))
+            try write(SnapshotWindow.draw(window), as: "library-calendar-compact-nodate-wide")
+        }
+
         private func write(_ image: UIImage, as name: String) throws {
             let png = try #require(image.pngData())
             if let folder = Self.snapshotDir.map({ URL(filePath: $0) }) {

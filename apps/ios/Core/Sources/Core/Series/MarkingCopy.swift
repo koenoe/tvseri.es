@@ -33,4 +33,38 @@ public enum MarkingCopy {
         }
         return "Everything aired is skipped"
     }
+
+    // MARK: - The Library's bulk actions (`copy.ts` `BULK_DONE`, `BULK_ALREADY`, `BULK_FAILED`)
+
+    /// What a bulk action did: "Removed 4 series from your watchlist".
+    public static func bulkDone(_ action: ProfileLibrary.BulkActionKind, count: Int) -> String {
+        let series = "\(count) series"
+        return switch action {
+        case .favouritesAdd: "Added \(series) to your favourites"
+        case .favouritesRemove: "Removed \(series) from your favourites"
+        case .resume: "Watching \(series) again"
+        case .stop: "Stopped \(series)"
+        case .unstop: "\(series) no longer stopped"
+        case .watchlistRemove: "Removed \(series) from your watchlist"
+        case .unknown: "Updated \(series)"
+        }
+    }
+
+    /// An add whose series were all on the list already.
+    public static func bulkAlready(_ action: ProfileLibrary.BulkActionKind) -> String? {
+        action == .favouritesAdd ? "Already in your favourites" : nil
+    }
+
+    /// "2 couldn’t be removed": the part of a bulk action that failed.
+    public static func bulkFailed(_ action: ProfileLibrary.BulkActionKind, count: Int) -> String {
+        let verb = switch action {
+        case .favouritesAdd: "added"
+        case .favouritesRemove, .watchlistRemove: "removed"
+        case .resume: "set to watching again"
+        case .stop: "stopped"
+        case .unstop: "put back"
+        case .unknown: "updated"
+        }
+        return "\(count) couldn’t be \(verb)"
+    }
 }

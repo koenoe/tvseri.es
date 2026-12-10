@@ -31,6 +31,7 @@ import {
   LandingSections,
   type PlaceholderLook,
 } from '../../../_discover/landing';
+import { DECADE_CARD_BOX } from './DecadeCard';
 import DecadeLandscape from './DecadeLandscape';
 
 type Props = Readonly<{ params: Promise<{ slug: string }> }>;
@@ -61,7 +62,8 @@ function DecadeLandscapeSkeleton({
   const shape = loading ? GHOST_FILL : GHOST_LOOK.failed;
   const cellClass = cn('relative block size-full rounded-12', shape);
   const cardClass = cn(
-    'mt-4 grid h-47 grid-cols-[minmax(0,1fr)_auto] items-center gap-8 rounded-16 px-8 py-6 max-md:hidden lg:h-41',
+    'mt-4 grid h-47 grid-cols-[minmax(0,1fr)_auto] items-center gap-8 max-md:hidden lg:h-41',
+    DECADE_CARD_BOX,
     shape,
   );
   const rankBarClass = cn('mt-2 block h-1 w-full rounded-2', shape);

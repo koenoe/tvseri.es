@@ -2,7 +2,11 @@ import Link from 'next/link';
 
 import MarkControl from '@/components/marking/MarkControl';
 import CrossFade from '@/components/motion/CrossFade';
-import { CARD_PAD, CARD_SURFACE } from '@/components/ui/card/cardStyles';
+import {
+  CARD_PAD,
+  CARD_RADIUS,
+  CARD_SURFACE,
+} from '@/components/ui/card/cardStyles';
 import {
   calendarGlyph,
   seasonGlyph,
@@ -70,10 +74,13 @@ export function DecadeCardActions({ show, states }: Actions) {
   );
 }
 
+/** The card's corners and padding, which its ghost (`DecadeSections`) takes too */
+export const DECADE_CARD_BOX = cn(CARD_RADIUS, CARD_PAD);
+
 const CARD = cn(
   'mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-8 max-md:hidden',
   CARD_SURFACE,
-  CARD_PAD,
+  DECADE_CARD_BOX,
 );
 
 /**

@@ -20,13 +20,14 @@ import {
 } from '@/lib/discover/language/language';
 import { useIsWatched } from '@/lib/marking/useWatched';
 import showPath from '@/lib/routing/showPath';
+import { WALL_CARD_BOX } from './wallCard';
 
 const OTHER_LINE = 'mt-1 block truncate text-meta text-white/60 md:mt-2';
 
-/** Its radius is the card's 16 on a phone too */
 const WALL_CARD = cn(
-  'relative flex h-full min-h-33 flex-col overflow-hidden px-4 pt-5 pb-3.5 transition-colors duration-200 hover:bg-white/8 md:min-h-48 md:px-6 md:pt-7 md:pb-5',
+  'relative flex h-full min-h-33 flex-col overflow-hidden transition-colors duration-200 hover:bg-white/8 md:min-h-48',
   CARD_SURFACE,
+  WALL_CARD_BOX,
 );
 /** The Watched label's corner (it arrives after the first paint: fades in) */
 const LABEL_CORNER = cn('absolute top-4 right-4', LATE_FADE);

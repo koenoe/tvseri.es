@@ -80,9 +80,11 @@ private struct PersonShowRows: View {
     let source: String
 
     @Environment(\.leadingPane) private var leadingPane
-    /// The list's own width: the split is the window's fold, but a page in
-    /// the Library's detail column is narrower than the window.
-    @State private var width: CGFloat?
+    /// Whether the list's own width leaves the second column a phone's
+    /// width: the split is the window's fold, but a page in the Library's
+    /// detail column is narrower than the window. Nil before the first
+    /// measure. Only the answer is kept: one body per flip, not per point.
+    @State private var fitsTwo: Bool?
 
     var body: some View {
         Group {
@@ -96,7 +98,10 @@ private struct PersonShowRows: View {
                 column(rows)
             }
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onGeometryChange(for: Bool.self) { [leadingPane, minimum = ProfileLane.minimumWidth] geometry in
+            guard let leadingPane else { return true }
+            return geometry.size.width - leadingPane - Spacing.foldGap >= minimum
+        } action: { fitsTwo = $0 }
     }
 
     /// The window's split where the second column keeps a phone's width
@@ -104,8 +109,7 @@ private struct PersonShowRows: View {
     /// (beside the Library's sidebar it would be ~180 wide).
     private var split: CGFloat? {
         guard let leadingPane else { return nil }
-        guard let width else { return leadingPane }
-        return width - leadingPane - Spacing.foldGap >= ProfileLane.minimumWidth ? leadingPane : nil
+        return fitsTwo == false ? nil : leadingPane
     }
 
     private func column(_ rows: [PersonPage.ShowRow]) -> some View {

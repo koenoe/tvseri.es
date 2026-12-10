@@ -84,7 +84,8 @@ struct ProfileHistoryView: View {
             }
         }
         .padding(.horizontal, Spacing.page)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        // Only its 768 step is read: one body per flip, not per point.
+        .onGeometryChange(for: CGFloat.self) { $0.size.width >= 768 ? 768 : 0 } action: { width = $0 }
     }
 
     private func monthSection(_ month: ProfileHistory.Month, isOwner: Bool) -> some View {

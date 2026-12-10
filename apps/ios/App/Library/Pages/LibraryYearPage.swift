@@ -28,7 +28,8 @@ struct LibraryYearPage: View {
                         .frame(height: Spacing.s16)
                         .id(Self.top)
                         .recordsSnapshotFrame("library-year-top")
-                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { column = $0 }
+                        // Only its wide step is read: one body per flip, not per point.
+                        .onGeometryChange(for: CGFloat.self) { $0.size.width >= ProfileStatsView.wideColumn ? ProfileStatsView.wideColumn : 0 } action: { column = $0 }
                     // Drawn once the column is known, so its first frame is
                     // already in its form (the window's wide form, then the
                     // phone's, jumped beside the sidebar).

@@ -70,15 +70,15 @@ extension WindowSuites {
 
                 await SnapshotWindow.frames(6)
                 #expect(session.library == nil, "\(pose.name): the answer came too soon to see the first frames")
-                #expect(Self.barItem("Filter", in: window) == false, "\(pose.name): Filter while loading; bar: \(Self.describe(window))")
-                #expect(Self.barItem("Select", in: window) == false, "\(pose.name): Select while loading")
-                #expect(Self.barItem("More", in: window) == nil, "\(pose.name): no ⋯")
+                #expect(ToolbarItems.enabled("Filter", in: window) == false, "\(pose.name): Filter while loading; bar: \(ToolbarItems.describe(window))")
+                #expect(ToolbarItems.enabled("Select", in: window) == false, "\(pose.name): Select while loading")
+                #expect(ToolbarItems.enabled("More", in: window) == nil, "\(pose.name): no ⋯")
 
                 #expect(await SnapshotWindow.frames(until: { session.library != nil }, limit: 1200))
                 await SnapshotWindow.frames(4)
-                #expect(Self.barItem("Filter", in: window) == true, "\(pose.name): Filter loaded; bar: \(Self.describe(window))")
-                #expect(Self.barItem("Select", in: window) == true, "\(pose.name): Select loaded")
-                #expect(Self.barItem("Done", in: window) == nil, "\(pose.name): Done before select mode")
+                #expect(ToolbarItems.enabled("Filter", in: window) == true, "\(pose.name): Filter loaded; bar: \(ToolbarItems.describe(window))")
+                #expect(ToolbarItems.enabled("Select", in: window) == true, "\(pose.name): Select loaded")
+                #expect(ToolbarItems.enabled("Done", in: window) == nil, "\(pose.name): Done before select mode")
             }
         }
 
@@ -109,8 +109,8 @@ extension WindowSuites {
                 let height = pose.size.height
                 #expect(bar.maxY <= height, "\(pose.name): the bar runs off the page (\(bar))")
                 #expect(bar.maxY >= height - 96, "\(pose.name): the bar isn't at the page's foot (\(bar))")
-                #expect(Self.barItem("Done", in: window) != nil, "\(pose.name): Done in select mode; bar: \(Self.describe(window))")
-                #expect(Self.barItem("Select", in: window) == nil, "\(pose.name): Select gives way to Done")
+                #expect(ToolbarItems.enabled("Done", in: window) != nil, "\(pose.name): Done in select mode; bar: \(ToolbarItems.describe(window))")
+                #expect(ToolbarItems.enabled("Select", in: window) == nil, "\(pose.name): Select gives way to Done")
 
                 if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"].map({ URL(filePath: $0) }) {
                     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -226,22 +226,6 @@ extension WindowSuites {
             guard let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"].map({ URL(filePath: $0) }) else { return }
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try #require(SnapshotWindow.draw(window).pngData()).write(to: folder.appending(path: "\(name).png"))
-        }
-
-        /// Whether the shown toolbar item titled `label` is enabled, nil if
-        /// there's none: SwiftUI's toolbar becomes the navigation items' bar
-        /// button items, read from every view controller in the window.
-        private static func barItem(_ label: String, in window: UIWindow) -> Bool? {
-            barItems(in: window).first { $0.label == label }?.enabled
-        }
-
-        /// The shown bar items as "label(enabled)", for a failure's message.
-        private static func describe(_ window: UIWindow) -> String {
-            barItems(in: window).map { "\($0.label)(\($0.enabled))" }.joined(separator: " ")
-        }
-
-        private static func barItems(in window: UIWindow) -> [(label: String, enabled: Bool)] {
-            BarItems.shown(in: window)
         }
     }
 }

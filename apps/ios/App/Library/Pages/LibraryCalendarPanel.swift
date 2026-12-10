@@ -3,8 +3,10 @@ import SwiftUI
 
 /// Calendar's side panel. Beside a page that draws the month grid (open
 /// wide) it's the web's "Months with dates" (`MonthsNav`); beside the week
-/// strip (held tall, closed) it's the month grid with its small header and
-/// Today. A pick shows it on the page and closes the panel where it slid in.
+/// strip (held tall, closed) it's the month grid with its small header,
+/// Today and ‹ ›: the grid is a picker of its own over the page (closed it's
+/// modal), so it pages itself. A pick shows it on the page and closes the
+/// panel where it slid in.
 struct LibraryCalendarPanel: View {
     @Bindable var session: ProfileSession
     var onPicked: () -> Void
@@ -47,6 +49,7 @@ struct LibraryCalendarPanel: View {
                 session.calendarNoDateJumps += 1
                 onPicked()
             },
+            monthStep: session.calendarMonthStep,
             inPanel: true
         )
         // The panel's narrow grid: the closed dots at any pose.

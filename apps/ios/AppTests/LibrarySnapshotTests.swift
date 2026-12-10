@@ -196,8 +196,8 @@ extension WindowSuites {
             try write(SnapshotWindow.draw(window), as: "library-calendar-compact-nodate-wide")
         }
 
-        /// Closed, the longest month name, its ⌄, Today and ‹ › share the
-        /// closed card's header without truncating (canvas fit check, 10 Dec).
+        /// Closed, the longest month name and its ⌄ stand alone on the card's
+        /// row, untruncated: Today ‹ › are the bar's (owner, 10 Dec).
         @Test func theClosedMonthHeaderFitsSeptember() async throws {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
@@ -215,9 +215,9 @@ extension WindowSuites {
                 onJumpToday: {},
                 onSelectDay: { _, _ in },
                 onOpenNextMonth: { _ in },
+                showsNavigation: false,
                 weekOf: "2026-12-08",
-                onTapTitle: {},
-                showsToday: true
+                onTapTitle: {}
             )
             // The card's width on the closed page (beside the system's bar).
             .frame(width: 317)

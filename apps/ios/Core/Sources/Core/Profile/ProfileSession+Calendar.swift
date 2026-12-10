@@ -78,13 +78,23 @@ extension ProfileSession {
 
     /// Today, or the window's first month when today falls before it.
     public func showCalendarToday() {
-        guard let calendar else { return }
+        guard let calendar, let month = Self.todayMonth(in: calendar) else { return }
+        showCalendarMonth(month)
+    }
+
+    /// Whether the toolbar's Today would change what shows: off on today's
+    /// month, and, where a day shows under it (`pickedDayShows`: the week
+    /// strip, the compact month), with today's day picked. Off before an
+    /// answer.
+    public func canShowCalendarToday(pickedDayShows: Bool) -> Bool {
+        guard let calendar, let month = Self.todayMonth(in: calendar) else { return false }
+        guard selectedCalendarMonth == month else { return true }
+        return pickedDayShows && selectedCalendarDay != Self.openingDay(of: month, in: calendar)
+    }
+
+    private static func todayMonth(in calendar: ProfileCalendar) -> String? {
         let todayMonth = String(calendar.today.prefix(7))
-        if calendar.months.contains(where: { $0.key == todayMonth }) {
-            showCalendarMonth(todayMonth)
-        } else if let first = calendar.months.first?.key {
-            showCalendarMonth(first)
-        }
+        return calendar.months.contains(where: { $0.key == todayMonth }) ? todayMonth : calendar.months.first?.key
     }
 
     /// The Library's Calendar always shows a day under its grid: the month's

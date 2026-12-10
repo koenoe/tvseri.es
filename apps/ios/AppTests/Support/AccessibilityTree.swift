@@ -12,20 +12,51 @@ enum AccessibilityTree {
 
     /// The first accessibility element whose label matches.
     static func first(in window: UIWindow, where matches: (String) -> Bool) -> NSObject? {
-        var stack: [NSObject] = [window]
+        var found: NSObject?
+        walk(window) { element, label in
+            guard matches(label) else { return false }
+            found = element
+            return true
+        }
+        return found
+    }
+
+    /// Every accessibility element whose label matches.
+    static func elements(in window: UIWindow, where matches: (String) -> Bool) -> [NSObject] {
+        var found: [NSObject] = []
+        walk(window) { element, label in
+            if matches(label) { found.append(element) }
+            return false
+        }
+        return found
+    }
+
+    /// An element's frame in the window's coordinates (SwiftUI's `.global`).
+    static func frame(of element: NSObject, in window: UIWindow) -> CGRect {
+        window.convert(element.accessibilityFrame, from: window.screen.coordinateSpace)
+    }
+
+    /// Every accessibility element under `root` with its label, until
+    /// `visit` returns true.
+    private static func walk(_ root: NSObject, visit: (NSObject, String) -> Bool) {
+        var stack: [NSObject] = [root]
         while let next = stack.popLast() {
-            if next !== window, next.isAccessibilityElement, let label = next.accessibilityLabel, matches(label) { return next }
-            if let view = next as? UIView { stack.append(contentsOf: view.subviews) }
-            if let elements = next.accessibilityElements as? [NSObject] {
-                stack.append(contentsOf: elements)
-            } else {
-                let count = next.accessibilityElementCount()
-                if count != NSNotFound, count > 0 {
-                    stack.append(contentsOf: (0..<count).compactMap { next.accessibilityElement(at: $0) as? NSObject })
-                }
+            if next !== root, next.isAccessibilityElement, let label = next.accessibilityLabel, visit(next, label) { return }
+            stack.append(contentsOf: children(of: next))
+        }
+    }
+
+    private static func children(of node: NSObject) -> [NSObject] {
+        var children: [NSObject] = (node as? UIView)?.subviews ?? []
+        if let elements = node.accessibilityElements as? [NSObject] {
+            children += elements
+        } else {
+            let count = node.accessibilityElementCount()
+            if count != NSNotFound, count > 0 {
+                children += (0..<count).compactMap { node.accessibilityElement(at: $0) as? NSObject }
             }
         }
-        return nil
+        return children
     }
 
     /// SwiftUI builds its accessibility elements only while an assistive

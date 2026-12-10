@@ -59,38 +59,61 @@ export function mixHex(base: string, colour: string, amount: number): string {
 const strengthText = (value: number) =>
   String(Number(value.toFixed(2))).replace(/^0\./, '.');
 
+/** An ellipse `width` × `height` px, centred `x` percent across the top */
+type WashEllipse = Readonly<{ height: number; width: number; x: number }>;
+
+/**
+ * The wash behind a network's hero: one radial gradient in `colour`,
+ * `strength` opaque at its centre on the page's top edge and gone `fade`
+ * percent of the way out; desktop's ellipse and a phone's smaller one
+ */
+export type NetworkWash = Readonly<{
+  colour: string;
+  desktop: WashEllipse;
+  fade: number;
+  phone: WashEllipse;
+  strength: number;
+}>;
+
 /** `radial-gradient(1200px 820px at 8% 0%,rgba(255,255,255,.08),rgba(255,255,255,0) 72%)` */
-function radialWash(
-  colour: string,
-  strength: number,
-  size: string,
-  at: string,
-): string {
-  const rgb = hexChannels(colour).join(',');
-  return `radial-gradient(${size} at ${at},rgba(${rgb},${strengthText(strength)}),rgba(${rgb},0) 72%)`;
+function radialWash(wash: NetworkWash, ellipse: WashEllipse): string {
+  const rgb = hexChannels(wash.colour).join(',');
+  return `radial-gradient(${ellipse.width}px ${ellipse.height}px at ${ellipse.x}% 0%,rgba(${rgb},${strengthText(wash.strength)}),rgba(${rgb},0) ${wash.fade}%)`;
 }
 
 /**
- * The look of `/network/{slug}`. Desktop's wash is 1200 × 820 (a colour's
+ * The wash of `/network/{slug}`. Desktop's is 1200 × 820 (a colour's
  * 1300 × 900) from 8% across the top; the phone's 420 × 360 from 10%.
  */
+export function networkWash(slug: string): NetworkWash {
+  const brand = BRANDS[slug] ?? {};
+  return {
+    colour: brand.colour ?? WHITE,
+    desktop: brand.colour
+      ? { height: 900, width: 1300, x: 8 }
+      : { height: 820, width: 1200, x: 8 },
+    fade: 72,
+    phone: { height: 360, width: 420, x: 10 },
+    strength:
+      brand.strength ?? (brand.colour ? COLOUR_STRENGTH : WHITE_STRENGTH),
+  };
+}
+
+/** The look of `/network/{slug}` */
 export function networkLook(slug: string): NetworkLook {
   const brand = BRANDS[slug] ?? {};
-  const colour = brand.colour ?? WHITE;
-  const strength =
-    brand.strength ?? (brand.colour ? COLOUR_STRENGTH : WHITE_STRENGTH);
   const ground =
     brand.ground ??
     (brand.colour
       ? mixHex(DEFAULT_GROUND, brand.colour, GROUND_TINT)
       : DEFAULT_GROUND);
-  const desktopSize = brand.colour ? '1300px 900px' : '1200px 820px';
+  const wash = networkWash(slug);
   return {
     ground,
     keepLogo: Boolean(brand.colour),
     wash: {
-      desktop: radialWash(colour, strength, desktopSize, '8% 0%'),
-      phone: radialWash(colour, strength, '420px 360px', '10% 0%'),
+      desktop: radialWash(wash, wash.desktop),
+      phone: radialWash(wash, wash.phone),
     },
   };
 }

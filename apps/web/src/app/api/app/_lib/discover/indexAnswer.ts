@@ -6,6 +6,7 @@ import { isUnavailable } from '@/lib/cache/unavailable';
 import { INDEX_END_LINE } from '@/lib/discover/endLines';
 import {
   INDEX_COPY,
+  INDEX_GROUND,
   type IndexKind,
   indexMeta,
 } from '@/lib/discover/indexCopy';
@@ -49,6 +50,7 @@ export async function indexAnswer(kind: string): Promise<AppLandingIndex> {
           })),
       end: { line: INDEX_END_LINE, title: copy.end },
       failed,
+      ground: INDEX_GROUND,
       kind,
       meta: failed
         ? null

@@ -62,6 +62,8 @@ describe('GET /api/app/discover/:kind', () => {
         title: 'That’s every decade',
       },
       failed: false,
+      // every index's ground, a shade darker than the site's
+      ground: '#121718',
       kind: 'decade',
       title: 'Decades',
     });

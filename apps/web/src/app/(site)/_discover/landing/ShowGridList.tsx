@@ -14,9 +14,10 @@ import {
 } from '@/components/ui/tile/grid/tileGrid';
 import TileLink from '@/components/ui/tile/TileLink';
 import WatchedOverlay from '@/components/ui/tile/WatchedOverlay';
+import type { GridShow } from '@/lib/discover/landing/types';
 import usePaginated from '@/lib/pagination/usePaginated';
 import showPath from '@/lib/routing/showPath';
-import { type GridShow, SHOW_GRID, SHOW_GRID_SIZES } from './showGrid';
+import { SHOW_GRID, SHOW_GRID_SIZES } from './showGrid';
 
 type Props = Readonly<{
   /** the page after `shows`, null when the list ends there */

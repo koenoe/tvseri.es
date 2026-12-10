@@ -22,15 +22,36 @@ export type LandingLook = Readonly<{
   ground: string;
   /** a CSS background for `LandingHero`'s glow, when the landing draws one */
   glow?: string;
+  /** the glow's colour, six-digit hex (the app draws it from `GLOW`) */
+  glowColour?: string;
 }>;
 
-/** The hero's glow in one colour (`r g b`) */
-const glowOf = (rgb: string) =>
-  `radial-gradient(ellipse 70% 90% at 15% 0%, rgb(${rgb} / 0.16), rgb(${rgb} / 0) 60%)`;
+/**
+ * The glow's one radial gradient: an ellipse `width` × `height` percent of
+ * its box, centred `x`/`y` percent from the box's top left, `strength`
+ * opaque there and gone `fade` percent of the way out
+ */
+export const GLOW = {
+  fade: 60,
+  height: 90,
+  strength: 0.16,
+  width: 70,
+  x: 15,
+  y: 0,
+} as const;
 
-/** The genre's warm dark and its one warm glow */
+/** The hero's glow in one colour */
+const glowOf = (colour: string): Pick<LandingLook, 'glow' | 'glowColour'> => {
+  const rgb = hexChannels(colour).join(' ');
+  return {
+    glow: `radial-gradient(ellipse ${GLOW.width}% ${GLOW.height}% at ${GLOW.x}% ${GLOW.y}%, rgb(${rgb} / ${GLOW.strength}), rgb(${rgb} / 0) ${GLOW.fade}%)`,
+    glowColour: colour,
+  };
+};
+
+/** The genre's warm dark and its one warm glow (`rgb(196 120 64)`) */
 export const GENRE_FALLBACK: LandingLook = {
-  glow: glowOf('196 120 64'),
+  ...glowOf('#c47840'),
   ground: '#1c1916',
 };
 
@@ -119,13 +140,11 @@ export function landingLook(
       Math.min(lightness, GROUND_LIGHTNESS),
     ]),
   );
-  if (!fallback.glow) {
+  if (!fallback.glowColour) {
     return { ground };
   }
-  const rgb = toRgb([
-    hue,
-    Math.min(saturation, GLOW_MAX_SATURATION),
-    GLOW_LIGHTNESS,
-  ]).join(' ');
-  return { glow: glowOf(rgb), ground };
+  const glow = channelsToHex(
+    toRgb([hue, Math.min(saturation, GLOW_MAX_SATURATION), GLOW_LIGHTNESS]),
+  );
+  return { ...glowOf(glow), ground };
 }

@@ -23,3 +23,13 @@ export const toRowShow = ({ id, poster, slug, title }: RowShow): RowShow => ({
   slug,
   title,
 });
+
+/** A series in a landing's grid of posters (`ShowGridList`): poster, title, runtime */
+export type GridShow = Readonly<{
+  id: number;
+  poster: string | null;
+  /** "4h 48m"; null when there is none */
+  runtime: string | null;
+  slug: string;
+  title: string;
+}>;

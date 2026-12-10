@@ -25,11 +25,14 @@ import { AppNotFound } from '../../appRoute';
 import {
   keptStartSection,
   landingHero,
+  landingMeta,
   landingSpotlight,
   metaItems,
+  perWidth,
   rowSection,
   switchSection,
   themeChips,
+  wideOnly,
 } from '../landingParts';
 import { settled } from '../parts';
 import type { LandingParts } from './types';
@@ -55,6 +58,7 @@ async function themeSpotlight(slug: string) {
       ['tag', spot.genre],
     ),
     reason: spot.reason,
+    seasons,
     title: spot.show.title,
   });
 }
@@ -103,16 +107,16 @@ export async function themeLanding(slug: string): Promise<LandingParts> {
   const chips = themeChips(known?.oftenTaggedWith ?? []);
   return {
     degraded: known === null || tile.degraded,
-    end: titles.end,
+    end: perWidth(titles.end),
     ground: look.ground,
     hero: landingHero('theme', {
       chips,
       // the heading goes with its chips (`LandingChips`)
       chipsHeading: chips.length > 0 ? THEME_COPY.chipsHeading : '',
-      meta: metaItems(
+      meta: landingMeta(
         ['tag', THEME_COPY.kind],
         ['season', known ? formatShows(known.count) : null],
-        ['variantFilmStrip', known ? mostlyLine(known) : null],
+        ['variantFilmStrip', wideOnly(known ? mostlyLine(known) : null)],
       ),
       spotlight: tile.spotlight,
       title: theme.name,

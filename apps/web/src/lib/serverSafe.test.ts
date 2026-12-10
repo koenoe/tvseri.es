@@ -15,10 +15,18 @@ const MODULES = {
   'lib/account/usernameHint': () => import('@/lib/account/usernameHint'),
   'lib/connections/syncState': () => import('@/lib/connections/syncState'),
   'lib/countries': () => import('@/lib/countries'),
+  'lib/discover/country/dotMap/grid': () =>
+    import('@/lib/discover/country/dotMap/grid'),
   'lib/discover/country/madeFor': () =>
     import('@/lib/discover/country/madeFor'),
   'lib/discover/countryNames': () => import('@/lib/discover/countryNames'),
+  'lib/discover/decade/decadeCopy': () =>
+    import('@/lib/discover/decade/decadeCopy'),
   'lib/discover/decade/reason': () => import('@/lib/discover/decade/reason'),
+  'lib/discover/duration/durationCursor': () =>
+    import('@/lib/discover/duration/durationCursor'),
+  'lib/discover/duration/gridShow': () =>
+    import('@/lib/discover/duration/gridShow'),
   'lib/discover/endLines': () => import('@/lib/discover/endLines'),
   'lib/discover/format': () => import('@/lib/discover/format'),
   'lib/discover/genre/bestTitle': () =>
@@ -34,6 +42,8 @@ const MODULES = {
   'lib/discover/landingLook': () => import('@/lib/discover/landingLook'),
   'lib/discover/language/language': () =>
     import('@/lib/discover/language/language'),
+  'lib/discover/language/languageCopy': () =>
+    import('@/lib/discover/language/languageCopy'),
   'lib/discover/languageName': () => import('@/lib/discover/languageName'),
   'lib/discover/network/bestOf': () => import('@/lib/discover/network/bestOf'),
   'lib/discover/network/kicker': () => import('@/lib/discover/network/kicker'),

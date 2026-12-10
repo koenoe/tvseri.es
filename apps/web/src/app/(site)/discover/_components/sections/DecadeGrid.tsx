@@ -4,6 +4,12 @@ import { calendarGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
 
+import {
+  DECADE_AXIS,
+  DECADE_ERAS,
+  DECADE_NEWEST,
+  DECADE_NOW,
+} from '@/lib/discover/hub/hubLayout';
 import { DECADE_TILES } from '@/lib/discover/hubTiles';
 import TileGhost from '../tile/TileGhost';
 import type { HubTileSize } from '../tile/tileStyles';
@@ -14,50 +20,43 @@ import { SNAP_ROW, SNAP_ROW_LEFT } from './snapRow';
 const OLDEST_FIRST = [...DECADE_TILES].reverse().map((entry) => entry.name);
 
 type Place = Readonly<{
-  /** the phone's ruler, where the decade starts */
-  from: string;
   /** a phone row opens at now: the newest is drawn first from the right (`order` in a reversed row) */
   order: string;
   /** desktop: the grid cell (two columns of two, 2020s the tall third) */
   cell: string;
-  /** the phone's door: 2020s wider */
+  /** the phone's door: 2020s wider (`decadeWidth`, which the app reads) */
   width: string;
 }>;
 
-const PLACES: Readonly<Record<string, Place>> = {
+export const DECADE_PLACES: Readonly<Record<string, Place>> = {
   '1990s': {
     cell: 'md:col-start-1 md:row-start-2',
-    from: '1990',
     order: 'order-4',
     width: 'w-37.5',
   },
   '2000s': {
     cell: 'md:col-start-2 md:row-start-1',
-    from: '2000',
     order: 'order-3',
     width: 'w-37.5',
   },
   '2010s': {
     cell: 'md:col-start-2 md:row-start-2',
-    from: '2010',
     order: 'order-2',
     width: 'w-37.5',
   },
   '2020s': {
     cell: 'md:col-start-3 md:row-span-2 md:row-start-1',
-    from: '2020',
     order: 'order-1',
     width: 'w-55',
   },
   'Before 1990': {
     cell: 'md:col-start-1 md:row-start-1',
-    from: '1989 and older',
     order: 'order-5',
     width: 'w-37.5',
   },
 };
 
-const NEWEST = '2020s';
+const NEWEST = DECADE_NEWEST;
 
 const NOW_LABEL = cn(RULER_LABEL, 'right-0');
 
@@ -67,13 +66,12 @@ export const decadeTileSize = (name: string): HubTileSize =>
 export const DECADE_TILE_HEIGHT = 'h-37.5 md:h-full';
 
 function YearAxis() {
-  const spans = ['Before 2000', '2000 to 2019', '2020 to now'];
   return (
     <div
       aria-hidden
       className="mb-3.5 grid grid-cols-[1fr_1fr_2fr] gap-4 max-md:hidden"
     >
-      {spans.map((label) => (
+      {DECADE_AXIS.map((label) => (
         <span className="flex flex-col gap-2" key={label}>
           <span className="flex items-center gap-1.5 text-meta font-medium text-white/80">
             <Icon glyph={calendarGlyph} size={13} />
@@ -107,7 +105,7 @@ export default function DecadeGrid({
       <YearAxis />
       <ul className={rowClass}>
         {OLDEST_FIRST.map((name) => {
-          const place = PLACES[name];
+          const place = DECADE_PLACES[name];
           if (!place) {
             return null;
           }
@@ -118,12 +116,14 @@ export default function DecadeGrid({
             place.width,
             place.cell,
           );
-          const now = newest ? <span className={NOW_LABEL}>now</span> : null;
+          const now = newest ? (
+            <span className={NOW_LABEL}>{DECADE_NOW}</span>
+          ) : null;
           return (
             <li className={cellClass} key={name}>
               <span className="md:hidden">
                 <Ruler end={now} join={!newest}>
-                  {place.from}
+                  {DECADE_ERAS[name]}
                 </Ruler>
               </span>
               {byName.get(name)}

@@ -2,8 +2,8 @@ import { landingFilter } from '@tvseri.es/constants';
 import { describe, expect, it } from 'vitest';
 
 import { DOT_MAP_DATASET } from './dataset';
-import { dotMapPaths } from './dotMap';
-import { WINDOWS, ZOOM } from './grid';
+import { dotMapPaths, dotMapWindow } from './dotMap';
+import { CELL, decodeRuns, dotPaths, WINDOWS, ZOOM } from './grid';
 
 const dots = (path: string) => path.split('h0').length - 1;
 
@@ -75,5 +75,36 @@ describe('dotMapPaths', () => {
   it('has no map for a code without a shape', () => {
     expect(dotMapPaths('zz', 'desktop')).toBeUndefined();
     expect(dotMapPaths('constructor', 'desktop')).toBeUndefined();
+  });
+});
+
+describe('dotMapWindow (the app’s copy of the map)', () => {
+  it.each([
+    ['gb', 'desktop'],
+    ['gb', 'phone'],
+    // a zoomed window, stored compressed: decoded, never passed through
+    ['mt', 'desktop'],
+  ] as const)(
+    'decodes back to the web’s own dots (%s, %s)',
+    (code, variant) => {
+      const window = dotMapWindow(code, variant);
+      expect(window).toMatchObject({
+        cols: WINDOWS[variant].cols,
+        pitch: WINDOWS[variant].pitch,
+        rows: WINDOWS[variant].rows,
+      });
+      const cells = decodeRuns(
+        new Uint8Array(Buffer.from(window?.cells ?? '', 'base64')),
+        WINDOWS[variant].cols * WINDOWS[variant].rows,
+      );
+      expect(cells).toContain(CELL.own);
+      expect(dotPaths(cells, WINDOWS[variant])).toEqual(
+        dotMapPaths(code, variant),
+      );
+    },
+  );
+
+  it('has no window for a code without a shape', () => {
+    expect(dotMapWindow('zz', 'phone')).toBeUndefined();
   });
 });

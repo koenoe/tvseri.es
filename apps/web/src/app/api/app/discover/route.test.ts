@@ -1,3 +1,4 @@
+import type { AppDiscover } from '@tvseri.es/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -17,8 +18,8 @@ vi.mock('next/cache', () => ({
 
 const { GET } = await import('./route');
 
-const discover = (viewer?: string | null) =>
-  GET(appRequest('/discover', { viewer }), undefined);
+const discover = (viewer?: string | null, region = 'GB') =>
+  GET(appRequest(`/discover?region=${region}`, { viewer }), undefined);
 
 /** The stub answers 503 for every API path `failing` matches */
 function failing(pattern: RegExp) {
@@ -35,59 +36,124 @@ beforeEach(async () => {
   authClient.verify.mockImplementation(verifyStubToken);
 });
 
-type Named = Readonly<{ id: string; title: string }>;
+type Section = AppDiscover['sections'][number];
+
+/** The answer's section of `kind` (the test fails without it) */
+function sectionOf(body: AppDiscover, kind: Section['kind']): Section {
+  const found = body.sections.find((section) => section.kind === kind);
+  if (!found) {
+    throw new Error(`no ${kind} section`);
+  }
+  return found;
+}
+
+/** The hub's answer, as the app reads it */
+const hub = async (region?: string): Promise<AppDiscover> =>
+  (await discover(null, region)).json();
 
 const OUTAGE = 'public, s-maxage=30, stale-while-revalidate=86400';
 const SHORT = 'public, s-maxage=86400, stale-while-revalidate=21600';
 
 describe('GET /api/app/discover', () => {
-  it('answers the hub’s lenses and sections in the web’s order, with its words', async () => {
+  it('answers the web’s sections in the web’s order, with its words', async () => {
     const res = await discover(null);
     expect(res.status).toBe(200);
     // Go deeper and the favourites are the web's `short` reads
     expect(res.headers.get('cache-control')).toBe(SHORT);
-    const body = await res.json();
+    const body: AppDiscover = await res.json();
     expect(body.title).toBe('Discover');
     expect(body.subtitle).toBe(
       'Six ways into every series, and our all-time favourites. Every tile opens its own page.',
     );
-    expect(body.lenses.map(({ id, title }: Named) => [id, title])).toEqual([
-      ['duration', 'Duration'],
-      ['decade', 'Decade'],
-      ['country', 'Country'],
-      ['language', 'Language'],
-      ['network', 'Network'],
-      ['theme', 'Theme'],
-    ]);
-    // the phone's line where the web words it twice; the pair's for both halves
-    expect(body.lenses[0].description).toBe(
-      'Shortest first; a wider tile is a longer watch.',
-    );
-    expect(body.lenses[2].description).toBe(
-      'Where a series was made, and the language it was made in.',
-    );
-    expect(body.lenses[3].description).toBe(body.lenses[2].description);
+    expect(body.region).toBe('Streaming in the United Kingdom');
+    expect(body.updated).toMatch(/^Updated [A-Z][a-z]{2} \d{1,2}$/);
     expect(
-      body.sections.map(({ kind, title }: Named & { kind: string }) => [
-        kind,
-        title,
-      ]),
+      body.sections.map(({ kind, title }: Section) => [kind, title]),
     ).toEqual([
-      ['essentials', 'Essentials'],
+      ['duration', 'Duration'],
       ['favourites', 'All-time favourites'],
       ['go-deeper', 'Go deeper'],
+      ['decade', 'Decade'],
+      ['where', 'Country and language'],
+      ['network', 'Network'],
+      ['theme', 'Theme'],
       ['genre', 'Genre'],
     ]);
-    expect(
-      body.lenses.every(({ failed }: { failed: boolean }) => !failed),
-    ).toBe(true);
+    expect(body.sections.every(({ failed }: Section) => !failed)).toBe(true);
+    // the web words Duration per width
+    expect(sectionOf(body, 'duration').description).toEqual({
+      phone: 'Shortest first; a wider tile is a longer watch.',
+      wide: 'Four lengths on one ruler, shortest first; a wider tile is a longer watch. Ended series sit apart.',
+    });
+    expect(sectionOf(body, 'favourites')).toMatchObject({
+      description: {
+        phone: 'Our curated list, in order',
+        wide: 'Our curated list, in order',
+      },
+      descriptionIcon: 'rule',
+    });
     await expectContract('discover', 'signed-out', body);
   });
 
-  it('answers each tile as its landing, its art and its line', async () => {
-    const { lenses } = await (await discover(null)).json();
-    const decade = lenses.find(({ id }: Named) => id === 'decade');
-    expect(decade.tiles[0]).toMatchObject({
+  it('names the region the app asks for', async () => {
+    const body = await hub('nl');
+    expect(body.region).toBe('Streaming in the Netherlands');
+  });
+
+  it('lays Duration on its ruler: the lengths by width, the ended series apart', async () => {
+    const body = await hub();
+    const cells = sectionOf(body, 'duration').duration ?? [];
+    expect(cells.map(({ range }) => range)).toEqual([
+      'Under 6 h',
+      '6–10 h',
+      'One season',
+      '5+ seasons',
+      'Ended, any length',
+    ]);
+    expect(cells.map(({ width }) => width)).toEqual([140, 160, 184, 224, 156]);
+    expect(cells.map(({ apart }) => apart)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      true,
+    ]);
+    expect(cells.at(-1)?.grow).toBeNull();
+    expect(cells[3]?.tile.target).toEqual({
+      kind: 'duration',
+      slug: 'long-haul',
+    });
+    // One weekend keeps its clock
+    expect(cells[1]?.tile.lineIcon).toBe('clock');
+  });
+
+  it('answers Decade oldest first with its eras, Before 1990 opening the index', async () => {
+    const body = await hub();
+    const decade = sectionOf(body, 'decade').decade;
+    expect(decade).not.toBeNull();
+    const { axis = [], cells = [], now = '' } = decade ?? {};
+    expect(axis).toEqual(['Before 2000', '2000 to 2019', '2020 to now']);
+    expect(now).toBe('now');
+    expect(cells.map(({ era }) => era)).toEqual([
+      '1989 and older',
+      '1990',
+      '2000',
+      '2010',
+      '2020',
+    ]);
+    expect(cells.map(({ big }) => big)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      true,
+    ]);
+    expect(cells.at(-1)?.width).toBe(220);
+    expect(cells[0]?.tile).toMatchObject({
+      name: 'Before 1990',
+      target: { kind: 'decade', slug: null },
+    });
+    expect(cells.at(-1)?.tile).toMatchObject({
       focus: { x: 0.5, y: 0.25 },
       image: expect.stringMatching(/^https:\/\/image\.tmdb\.org\/.+\.jpg$/),
       line: 'This decade',
@@ -97,28 +163,55 @@ describe('GET /api/app/discover', () => {
       target: { kind: 'decade', slug: '2020s' },
       wordmark: null,
     });
-    // Before 1990 opens every decade: the index
-    expect(decade.tiles.at(-1)).toMatchObject({
-      name: 'Before 1990',
-      target: { kind: 'decade', slug: null },
+  });
+
+  it('pairs Country and Language, each with its index apart from its doors', async () => {
+    const body = await hub();
+    const halves = sectionOf(body, 'where').where ?? [];
+    expect(halves.map(({ icon, title }) => [title, icon])).toEqual([
+      ['Country', 'globe'],
+      ['Language', 'language'],
+    ]);
+    expect(halves[0]?.all).toEqual({
+      label: 'All countries',
+      target: { kind: 'country', slug: null },
     });
-    const country = lenses.find(({ id }: Named) => id === 'country');
-    expect(country.tiles.at(-1).target).toEqual({
-      kind: 'country',
-      slug: null,
+    expect(halves[1]?.all).toEqual({
+      label: 'All languages',
+      target: { kind: 'language', slug: null },
     });
-    const duration = lenses.find(({ id }: Named) => id === 'duration');
+    expect(halves[0]?.tiles).toHaveLength(4);
     expect(
-      duration.tiles.map(({ target }: { target: unknown }) => target),
-    ).toContainEqual({ kind: 'duration', slug: 'long-haul' });
-    // One weekend keeps its clock
-    expect(
-      duration.tiles.find(
-        ({ name }: { name: string }) => name === 'One weekend',
-      )?.lineIcon,
-    ).toBe('clock');
-    const network = lenses.find(({ id }: Named) => id === 'network');
-    expect(network.tiles[0]).toMatchObject({
+      halves.flatMap(({ tiles }) => tiles).every(({ target }) => target.slug),
+    ).toBe(true);
+  });
+
+  it('opens Network on today’s Essentials, then the networks and All networks', async () => {
+    const body = await hub();
+    const network = sectionOf(body, 'network').network;
+    expect(network).not.toBeNull();
+    const {
+      all,
+      essentials,
+      essentialsFailed,
+      more,
+      tiles = [],
+    } = network ?? {};
+    expect(all).toEqual({
+      label: 'All',
+      target: { kind: 'network', slug: null },
+    });
+    expect(essentialsFailed).toBe(false);
+    expect(essentials).toMatchObject({
+      all: 'All 244 Apple TV series',
+      kicker: 'Today’s network, a different one each day',
+      name: 'Apple TV',
+      pill: 'All 244 series',
+      target: { kind: 'network', slug: 'apple-tv' },
+      title: 'Essentials',
+    });
+    expect(essentials?.shows.length).toBeGreaterThanOrEqual(3);
+    expect(tiles[0]).toMatchObject({
       name: 'Apple TV',
       target: { kind: 'network', slug: 'apple-tv' },
       wordmark: {
@@ -127,23 +220,24 @@ describe('GET /api/app/discover', () => {
         src: expect.stringMatching(/^https:\/\//),
       },
     });
+    expect(more).toMatchObject({
+      name: 'All networks',
+      target: { kind: 'network', slug: null },
+    });
   });
 
-  it('words the sections under the lenses as the web’s cards do', async () => {
-    const { sections } = await (await discover(null)).json();
-    const [essentials, favourites, goDeeper, genre] = sections;
-    expect(essentials.essentials).toMatchObject({
-      all: 'All 244 series',
-      name: 'Apple TV',
-      target: { kind: 'network', slug: 'apple-tv' },
-    });
-    expect(essentials.shows.length).toBeGreaterThanOrEqual(3);
-    expect(favourites.subtitle).toBe('Our curated list, in order');
-    expect(favourites.shows.length).toBeGreaterThanOrEqual(3);
-    expect(goDeeper.subtitle).toBe(
-      'Keep exploring: rabbit holes from this week’s trending series.',
+  it('words the favourites, Go deeper, Theme and Genre as the web does', async () => {
+    const body = await hub();
+    expect(sectionOf(body, 'favourites').shows?.length).toBeGreaterThanOrEqual(
+      3,
     );
-    expect(goDeeper.cards[0]).toMatchObject({
+    const goDeeper = sectionOf(body, 'go-deeper');
+    expect(goDeeper.description).toEqual({
+      phone: 'Keep exploring: rabbit holes from this week’s trending series.',
+      wide: 'Keep exploring: rabbit holes from this week’s trending series.',
+    });
+    const cards = goDeeper.cards ?? [];
+    expect(cards[0]).toMatchObject({
       from: 'Pluribus',
       kicker: 'No. 1 this week',
       kindLabel: 'Theme',
@@ -151,43 +245,69 @@ describe('GET /api/app/discover', () => {
       target: { kind: 'theme', slug: 'dystopia' },
       to: 'Dystopia',
     });
-    expect(goDeeper.cards[0].shows).toHaveLength(3);
+    expect(cards[0]?.shows).toHaveLength(3);
     // a creator's card opens a person page: the app has none
     expect(
-      goDeeper.cards.find(
-        ({ kindLabel }: { kindLabel: string }) => kindLabel === 'Creator',
-      )?.target,
+      cards.find(({ kindLabel }) => kindLabel === 'Creator')?.target,
     ).toBeNull();
-    expect(genre.subtitle).toBe('The wider the tile, the more series.');
-    expect(genre.tiles[0]).toMatchObject({
+    expect(sectionOf(body, 'theme').tiles).toHaveLength(5);
+    const genre = sectionOf(body, 'genre');
+    expect(genre.description).toEqual({
+      phone: 'The wider the tile, the more series.',
+      wide: '',
+    });
+    expect(genre.genre).not.toBeNull();
+    const {
+      note = '',
+      rows = { phone: [], wide: [] },
+      tiles = [],
+    } = genre.genre ?? {};
+    expect(note).toBe(
+      'Width follows the number of series (√), one scale for all fifteen',
+    );
+    expect(tiles[0]).toMatchObject({
       look: 'calm',
       name: 'Drama',
       target: { kind: 'genre', slug: 'drama' },
     });
+    // the web's packings: seven rows on a phone, three from 768, every genre once
+    expect(rows.phone).toHaveLength(7);
+    expect(rows.wide).toHaveLength(3);
+    for (const packing of [rows.phone, rows.wide]) {
+      expect(
+        packing
+          .flat()
+          .map(({ slug }) => slug)
+          .sort(),
+      ).toEqual(tiles.map(({ target }) => target.slug).sort());
+    }
   });
 
-  it('answers a failed lens and a failed Go deeper in their place, kept only the outage life', async () => {
+  it('answers a failed Duration and Go deeper in their place, kept only the outage life', async () => {
     failing(/^\/(duration|discover\/go-deeper)$/);
     const res = await discover(null);
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toBe(OUTAGE);
-    const body = await res.json();
-    expect(body.lenses[0]).toMatchObject({
-      failed: true,
-      id: 'duration',
-      tiles: [],
-    });
+    const body: AppDiscover = await res.json();
     expect(
-      body.sections.map(
-        ({ failed, kind }: { failed: boolean; kind: string }) => [kind, failed],
-      ),
+      body.sections.map(({ failed, kind }: Section) => [kind, failed]),
     ).toEqual([
-      ['essentials', true],
+      ['duration', true],
       ['favourites', false],
       ['go-deeper', true],
+      ['decade', false],
+      ['where', false],
+      ['network', false],
+      ['theme', false],
       ['genre', false],
     ]);
-    expect(body.sections[0]).toMatchObject({ essentials: null, shows: [] });
+    expect(sectionOf(body, 'duration').duration).toEqual([]);
+    // today's Essentials fails on its own: the network tiles stay
+    expect(sectionOf(body, 'network').network).toMatchObject({
+      essentials: null,
+      essentialsFailed: true,
+    });
+    expect(body.updated).toBe('');
     await expectContract('discover', 'failed', body);
   });
 
@@ -195,9 +315,9 @@ describe('GET /api/app/discover', () => {
     failing(/\/counts$/);
     const res = await discover(null);
     expect(res.headers.get('cache-control')).toBe(OUTAGE);
-    const body = await res.json();
-    const theme = body.lenses.find(({ id }: Named) => id === 'theme');
+    const body: AppDiscover = await res.json();
+    const theme = sectionOf(body, 'theme');
     expect(theme.failed).toBe(false);
-    expect(theme.tiles[0].line).toBe('');
+    expect(theme.tiles?.[0]?.line).toBe('');
   });
 });

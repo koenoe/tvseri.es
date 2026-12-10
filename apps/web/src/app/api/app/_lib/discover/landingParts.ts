@@ -17,6 +17,7 @@ import { formatShows, keywordLabel } from '@/lib/discover/format';
 import { INDEX_COPY } from '@/lib/discover/indexCopy';
 import {
   type PlannedRow,
+  plannedShows,
   visibleShows,
 } from '@/lib/discover/landing/neverRepeat';
 import {
@@ -25,7 +26,11 @@ import {
   type RowLoader,
 } from '@/lib/discover/landing/planRow';
 import { keptSlots } from '@/lib/discover/landing/startSlots';
-import type { RankedShow, RowShow } from '@/lib/discover/landing/types';
+import type {
+  GridShow,
+  RankedShow,
+  RowShow,
+} from '@/lib/discover/landing/types';
 import {
   LANDING_CRUMB,
   START_TITLE,
@@ -38,43 +43,57 @@ import { loadSeries } from '@/lib/series/loaders';
 
 import { appShow, settled } from './parts';
 import type {
-  AppDiscoverShow,
   AppLandingChip,
   AppLandingHero,
+  AppLandingMetaItem,
   AppLandingSection,
+  AppLandingShow,
   AppLandingSpotlight,
   AppMetaItem,
+  AppPerWidth,
   AppRankedItem,
   AppStartPick,
 } from './types';
 
 type Kind = AppLandingSection['kind'];
 
-/** A section's heading: its id, title and the subtitle under it */
+/** A section's heading: its id, title and the subtitle beside it */
 export type Heading = Readonly<{
   id: string;
   title: string;
+  /** the title on a phone, where the web words it its own way ("New from the UK") */
+  titlePhone?: string;
   subtitle?: string;
   icon?: AppIcon;
 }>;
 
+/** The same words at every width, or a phone's of their own */
+export const perWidth = (wide: string, phone = wide): AppPerWidth => ({
+  phone,
+  wide,
+});
+
 /** A section with the parts its kind doesn't draw empty */
-const landingSection = (
+export const landingSection = (
   kind: Kind,
-  { icon, id, subtitle, title }: Heading,
+  { icon, id, subtitle, title, titlePhone }: Heading,
   parts: Partial<AppLandingSection> = {},
 ): AppLandingSection => ({
+  cards: [],
   failed: false,
   icon: icon ?? null,
   id,
   kind,
+  landscape: [],
+  neverRepeat: null,
+  nextCursor: null,
   picks: [],
   ranked: [],
   shows: [],
   subtitle: subtitle ?? '',
   switchLabel: '',
   tabs: [],
-  title,
+  title: perWidth(title, titlePhone),
   ...parts,
 });
 
@@ -82,17 +101,41 @@ const landingSection = (
 export const failedSection = (kind: Kind, heading: Heading) =>
   landingSection(kind, heading, { failed: true });
 
-/** The meta line's items that have words, each with its icon by name */
+/** Words drawn from 768 only (the web's `max-md:hidden`) */
+export const wideOnly = (
+  text: string | null | undefined,
+): AppPerWidth | null => (text ? { phone: '', wide: text } : null);
+
+type MetaText = AppPerWidth | string | number | null | undefined;
+
+/**
+ * A landing's meta line: the items that have words at some width, each
+ * with its icon by name, the same words at every width unless given per
+ * width (`wideOnly`, or a phone's own)
+ */
+export const landingMeta = (
+  ...items: ReadonlyArray<readonly [AppIcon, MetaText]>
+): AppLandingMetaItem[] =>
+  items.flatMap(([icon, text]) => {
+    const words =
+      typeof text === 'object' && text !== null
+        ? text
+        : perWidth(text == null ? '' : String(text));
+    return words.phone === '' && words.wide === ''
+      ? []
+      : [{ icon, text: words }];
+  });
+
+/**
+ * A meta line drawn the same at every width (a Spotlight's, a landscape
+ * card's): the items that have words, each with its icon by name
+ */
 export const metaItems = (
   ...items: ReadonlyArray<
     readonly [AppIcon, string | number | null | undefined]
   >
 ): AppMetaItem[] =>
-  items.flatMap(([icon, text]) =>
-    text === null || text === undefined || text === ''
-      ? []
-      : [{ icon, text: String(text) }],
-  );
+  landingMeta(...items).map(({ icon, text }) => ({ icon, text: text.wide }));
 
 type Planned = Awaited<ReturnType<typeof planRow>>;
 
@@ -102,12 +145,15 @@ const planOf = (
   index: number,
 ): Promise<Planned | Unavailable> => settled(planRow(loaders, index));
 
+/** A series in a landing's row or grid; only a grid writes its runtime */
+const landingShow = (
+  show: Parameters<typeof appShow>[0],
+  runtime?: string | null,
+): AppLandingShow => ({ ...appShow(show), runtime: runtime ?? '' });
+
 /**
  * A planned row's shows (or one tab's) as the web's first paint draws them
- * (`LandingShowRow`): every switch above on its first tab. The web
- * re-filters a row below when another tab is pressed; the contract carries
- * one list, so a later tab the app presses may show a series a row below
- * also shows.
+ * (`LandingShowRow`): every switch above on its first tab
  */
 const firstPaint = (plan: PlannedRow<RowShow>, tab?: string) =>
   visibleShows(
@@ -115,11 +161,36 @@ const firstPaint = (plan: PlannedRow<RowShow>, tab?: string) =>
     plan.drops,
     {},
     plan.limit,
-  ).map(appShow);
+  ).map((show) => landingShow(show));
+
+/**
+ * What a pressed tab above changes in a row (`LandingShowRow`): its shows
+ * before the switches' drops, and the drops per switch and tab, in their
+ * tabs' order. Null for a row with no switch above.
+ */
+const neverRepeatOf = (plan: PlannedRow<RowShow>) => {
+  const drops = Object.entries(plan.drops).flatMap(([switchId, byTab]) =>
+    Object.entries(byTab).map(([tab, ids]) => ({
+      ids: [...ids],
+      switch: switchId,
+      tab,
+    })),
+  );
+  return plan.kind === 'shows' && drops.length > 0
+    ? {
+        candidates: plan.shows.map((show) => landingShow(show)),
+        drops,
+        limit: plan.limit,
+      }
+    : null;
+};
 
 /**
  * A poster row (`LandingRow`) as the web plans it (`planRow`): left out
- * under three posters after the rows above, failed when its read failed
+ * under three posters after the rows above, failed when its read failed.
+ * Below a switch it's kept while a tab could fill it, as the web keeps
+ * it: its first paint (`shows`) may be too few, and the app steps it
+ * aside until another tab is pressed (`neverRepeat`).
  */
 export async function rowSection(
   loaders: ReadonlyArray<RowLoader>,
@@ -130,9 +201,11 @@ export async function rowSection(
   if (isUnavailable(plan)) {
     return failedSection('row', heading);
   }
-  const shows = firstPaint(plan);
-  return hasEnoughPosters(shows.length)
-    ? landingSection('row', heading, { shows })
+  return hasEnoughPosters(plannedShows(plan))
+    ? landingSection('row', heading, {
+        neverRepeat: neverRepeatOf(plan),
+        shows: firstPaint(plan),
+      })
     : null;
 }
 
@@ -141,7 +214,8 @@ export type SwitchTab = Readonly<{ key: string; label: string }>;
 /**
  * A row with a switch: only the tabs the web keeps (`neverRepeat` leaves
  * out one under three posters), in the switch's order; none left, none
- * sent. `tabs` `Unavailable`: the read that names them failed.
+ * sent. `tabs` `Unavailable`: the read that names them failed. No landing
+ * has a switch below another, so a tab's shows are its first paint.
  */
 export async function switchSection(
   loaders: ReadonlyArray<RowLoader>,
@@ -179,18 +253,23 @@ const startPick = (
   pick: StartPick,
   kickers: StartKickers | undefined,
   second: StartSecond,
-): AppStartPick => ({
-  kicker: startKicker(pick.kind, kickers),
-  // every fact the web's card draws at any width (`StartCard`)
-  meta: metaItems(
-    ['calendar', pick.year],
-    second === 'network'
-      ? ['variantTv', pick.network]
-      : ['season', startEpisodes(pick.episodes)],
-    ['clock', formatRuntime(pick.totalMinutes)],
-  ),
-  show: appShow(pick),
-});
+): AppStartPick => {
+  const runtime = formatRuntime(pick.totalMinutes);
+  return {
+    kicker: startKicker(pick.kind, kickers),
+    // the web's card (`StartCard`): a phone leaves out the episodes, and a
+    // country's runtime beside its network
+    meta: landingMeta(
+      ['calendar', pick.year],
+      second === 'network'
+        ? ['variantTv', pick.network]
+        : ['season', wideOnly(startEpisodes(pick.episodes))],
+      ['clock', second === 'network' ? wideOnly(runtime) : runtime],
+    ),
+    show: appShow(pick),
+    why: pick.why,
+  };
+};
 
 const START_HEADING: Heading = { id: 'start', title: START_TITLE };
 
@@ -264,18 +343,31 @@ export function rankedSection(
     : null;
 }
 
-/** A grid of posters (a length's landing): none under three */
+/** A grid's series with their runtimes (`ShowGridList`) */
+export const gridShows = (shows: ReadonlyArray<GridShow>): AppLandingShow[] =>
+  shows.map((show) => landingShow(show, show.runtime));
+
+/** A grid of posters (a length's landing), read on from its cursor: none under three */
 export function gridSection(
-  shows: ReadonlyArray<AppDiscoverShow> | Unavailable,
+  page:
+    | Readonly<{ items: ReadonlyArray<GridShow>; nextCursor: string | null }>
+    | Unavailable,
   heading: Heading,
 ): AppLandingSection | null {
-  if (isUnavailable(shows)) {
+  if (isUnavailable(page)) {
     return failedSection('grid', heading);
   }
-  return hasEnoughPosters(shows.length)
-    ? landingSection('grid', heading, { shows: [...shows] })
+  return hasEnoughPosters(page.items.length)
+    ? landingSection('grid', heading, {
+        nextCursor: page.nextCursor,
+        shows: gridShows(page.items),
+      })
     : null;
 }
+
+/** The hub section a crumb opens (`/discover#duration`); '' for none */
+const hubSectionOf = (href: string | undefined) =>
+  href?.startsWith('/discover#') ? href.slice('/discover#'.length) : '';
 
 /** A hero with the parts its kind doesn't draw empty, and the kind's crumb */
 export const landingHero = (
@@ -285,14 +377,18 @@ export const landingHero = (
   chips: [],
   chipsHeading: '',
   crumb: LANDING_CRUMB[kind].label,
-  // the crumb opens the kind's index; a genre's and a theme's is plain
-  // text, a length's goes back to the hub (the app's own tab)
+  // a length's crumb opens a section of the hub (the app's own tab)
+  crumbHub: hubSectionOf(LANDING_CRUMB[kind].href),
+  // the crumb opens the kind's index; a genre's and a theme's is plain text
   crumbTarget: Object.hasOwn(INDEX_COPY, kind) ? { kind, slug: null } : null,
   facts: [],
-  line: '',
+  line: perWidth(''),
   logo: null,
   meta: [],
+  nativeName: null,
+  scripts: null,
   spotlight: null,
+  titleLang: '',
   ...parts,
 });
 
@@ -303,6 +399,8 @@ type SpotlightOf = Readonly<{
   logo: string | null;
   meta: ReadonlyArray<AppMetaItem>;
   reason: string;
+  /** "4 seasons": the Watchlist / Seen it control's Finished */
+  seasons: string | null;
   title: string;
 }>;
 
@@ -337,6 +435,7 @@ export async function landingSpotlight(
       logoRatio: known ? logoRatioOf(known) : null,
       meta: [...spot.meta],
       reason: spot.reason,
+      seasons: spot.seasons ?? '',
       title: spot.title,
     },
   };

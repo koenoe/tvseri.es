@@ -2,8 +2,11 @@ import type { CSSProperties } from 'react';
 
 import cn from '@/lib/cn';
 
-import { dotMapPaths } from '../_data/dotMap/dotMap';
-import { type DotMapVariant, WINDOWS } from '../_data/dotMap/grid';
+import { dotMapPaths } from '@/lib/discover/country/dotMap/dotMap';
+import {
+  type DotMapVariant,
+  WINDOWS,
+} from '@/lib/discover/country/dotMap/grid';
 
 /** The map's box (its exact size, so it never shifts layout) and its fade */
 const box = (variant: DotMapVariant, gradient: string): CSSProperties => ({

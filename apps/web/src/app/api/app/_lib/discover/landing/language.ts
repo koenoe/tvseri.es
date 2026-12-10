@@ -1,32 +1,94 @@
 import 'server-only';
 
-import { isUnavailable } from '@/lib/cache/unavailable';
+import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
 import { getLandingCount } from '@/lib/discover/data/landingCount';
+import {
+  cardTitles,
+  htmlLang,
+  scriptTabs,
+  type TitleCard,
+} from '@/lib/discover/language/language';
 import {
   LANGUAGE_COPY,
   languageTitles,
 } from '@/lib/discover/language/languageCopy';
-import { languageRows } from '@/lib/discover/language/loaders';
+import { getTitleWall, languageRows } from '@/lib/discover/language/loaders';
 import { languageLook } from '@/lib/discover/language/look';
-import { languageName } from '@/lib/discover/languageName';
+import { type LanguageName, languageName } from '@/lib/discover/languageName';
 
 import { AppNotFound } from '../../appRoute';
-import { countText, landingHero, metaItems, rowSection } from '../landingParts';
+import {
+  countText,
+  failedSection,
+  type Heading,
+  landingHero,
+  landingMeta,
+  landingSection,
+  perWidth,
+  rowSection,
+  wideOnly,
+} from '../landingParts';
 import { settled } from '../parts';
+import type { AppTitleCard } from '../types';
 import type { LandingParts } from './types';
+
+/** The script switch under the hero (`ScriptSwitch`); null with one script */
+function scripts(language: LanguageName) {
+  const tabs = scriptTabs(language);
+  return tabs.length > 0
+    ? {
+        label: LANGUAGE_COPY.scripts,
+        tabs: tabs.map(({ key, label, lang }) => ({
+          key,
+          label,
+          lang: lang ?? '',
+        })),
+      }
+    : null;
+}
+
+/** A wall card (`TitleCard`): its lines in every script, each with its language */
+const titleCard = (card: TitleCard, code: string): AppTitleCard => ({
+  colour: card.color,
+  id: card.id,
+  meta: landingMeta(
+    ['calendar', card.year],
+    ['variantFilmStrip', wideOnly(card.kind)],
+  ),
+  titles: {
+    english: cardTitles(card, 'english', code),
+    native: cardTitles(card, 'native', code),
+    romanized: cardTitles(card, 'romanized', code),
+  },
+});
+
+/** The title wall (`Wall`): failed while it can't be read, left out when empty */
+function wallSection(
+  cards: ReadonlyArray<TitleCard> | Unavailable,
+  heading: Heading,
+  code: string,
+) {
+  if (isUnavailable(cards)) {
+    return failedSection('wall', heading);
+  }
+  return cards.length > 0
+    ? landingSection('wall', heading, {
+        cards: cards.map((card) => titleCard(card, code)),
+      })
+    : null;
+}
 
 /**
  * `/language/{slug}` (`LanguageHero`, `LanguageSections`): the name in its
- * own script, the count and Start here. The title wall and the script
- * switch are the web's own drawing and are left out, with the hero's
- * "Titles as they were written" that describes them.
+ * own script, the count, the script switch, Start here and the title wall
  */
 export async function languageLanding(slug: string): Promise<LandingParts> {
   const language = languageName(slug);
   if (!language) {
     throw new AppNotFound();
   }
-  const [count, look, start] = await Promise.all([
+  const titles = languageTitles(language);
+  const [count, look, start, wall] = await Promise.all([
     settled(getLandingCount('language', slug)),
     languageLook(slug),
     rowSection(languageRows(slug), 0, {
@@ -35,18 +97,25 @@ export async function languageLanding(slug: string): Promise<LandingParts> {
       subtitle: LANGUAGE_COPY.startSubtitle,
       title: LANGUAGE_COPY.start,
     }),
+    settled(getTitleWall(slug)),
   ]);
   return {
     degraded: isUnavailable(count),
-    end: languageTitles(language).end,
+    end: perWidth(titles.end),
     ground: look.ground,
     hero: landingHero('language', {
-      meta: metaItems(
+      meta: landingMeta(
         ['language', language.english],
         ['season', countText(count)],
+        ['variantT', wideOnly(LANGUAGE_COPY.written)],
       ),
+      scripts: scripts(language),
       title: language.native,
+      titleLang: htmlLang(slug),
     }),
-    sections: [start],
+    sections: [
+      start,
+      wallSection(wall, { id: 'wall', title: titles.wall }, slug),
+    ],
   };
 }

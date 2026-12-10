@@ -503,6 +503,7 @@
     "title": "That’s every network"
   },
   "failed": false,
+  "ground": "#121718",
   "kind": "network",
   "meta": {
     "icon": "variantTv",

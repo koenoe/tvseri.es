@@ -22,6 +22,7 @@ import {
   SectionPlaceholder,
 } from '../../../_discover/landing';
 import TitleWall from './TitleWall';
+import { WALL_CARD_BOX } from './wallCard';
 
 type Props = Readonly<{ params: Promise<{ slug: string }> }>;
 
@@ -46,7 +47,8 @@ function TitleWallSkeleton({
   title,
 }: Readonly<{ look?: PlaceholderLook; title?: string }>) {
   const card = cn(
-    'flex h-[139px] flex-col rounded-14 px-4 pt-5 pb-3.5 md:h-48 md:rounded-16 md:px-6 md:pt-7 md:pb-5',
+    'flex h-[139px] flex-col md:h-48',
+    WALL_CARD_BOX,
     GHOST_LOOK[look],
   );
   return (

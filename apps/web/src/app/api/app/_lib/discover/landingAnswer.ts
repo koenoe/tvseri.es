@@ -49,12 +49,15 @@ export async function landingAnswer(
   const sections = parts.sections.filter((section) => section !== null);
   return degradedIf(
     {
+      dotMap: parts.dotMap ?? null,
       end: { line: END_LINE[parsed.output], title: parts.end },
+      glow: parts.glow ?? null,
       ground: parts.ground,
       hero: parts.hero,
       kind: parsed.output,
       sections,
       slug,
+      wash: parts.wash ?? null,
     },
     parts.degraded || sections.some((section) => section.failed),
   );

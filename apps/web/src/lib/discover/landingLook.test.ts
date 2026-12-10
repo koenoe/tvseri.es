@@ -1,3 +1,4 @@
+import { hexChannels } from '@tvseri.es/utils';
 import { describe, expect, it } from 'vitest';
 
 import { GENRE_FALLBACK, landingLook, pickLeadColour } from './landingLook';
@@ -67,6 +68,16 @@ describe('landingLook (each landing its own ground)', () => {
     expect(landingLook(null, GENRE_FALLBACK)).toEqual(GENRE_FALLBACK);
     expect(landingLook('#000000', GENRE_FALLBACK)).toEqual(GENRE_FALLBACK);
     expect(landingLook('red', GENRE_FALLBACK)).toEqual(GENRE_FALLBACK);
+  });
+
+  it('draws the glow from its colour and `GLOW`, which the app gets too', () => {
+    expect(GENRE_FALLBACK.glow).toBe(
+      'radial-gradient(ellipse 70% 90% at 15% 0%, rgb(196 120 64 / 0.16), rgb(196 120 64 / 0) 60%)',
+    );
+    const look = landingLook('#8a5a2b', GENRE_FALLBACK);
+    const [, rgb] = /rgb\((\d+ \d+ \d+) /.exec(look.glow ?? '') ?? [];
+    expect(look.glowColour).toMatch(/^#[0-9a-f]{6}$/);
+    expect(hexChannels(look.glowColour ?? '').join(' ')).toBe(rgb);
   });
 
   it('has no glow where the fallback has none (a theme: the tile carries the colour)', () => {

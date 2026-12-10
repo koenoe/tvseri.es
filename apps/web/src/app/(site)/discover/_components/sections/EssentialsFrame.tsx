@@ -11,6 +11,7 @@ import { calendarGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { TILE_SHADOW_DEEP } from '@/components/ui/tile/tileShadow';
 import cn from '@/lib/cn';
+import { ESSENTIALS_KICKER } from '@/lib/discover/hubCopy';
 
 /** The card's frame: the surface, padding and header gap Go deeper shares */
 const FRAME = cn(
@@ -61,7 +62,7 @@ export default function EssentialsFrame({
         <div className="flex min-w-0 flex-col gap-2">
           <span className={KICKER}>
             <Icon glyph={calendarGlyph} size={12} />
-            Today’s network, a different one each day
+            {ESSENTIALS_KICKER}
           </span>
           <h3 className={CARD_TITLE}>{title}</h3>
         </div>

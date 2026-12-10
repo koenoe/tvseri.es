@@ -6,7 +6,9 @@ vi.mock('@/lib/discover/data/duration', () => ({
 }));
 
 const { loadMoreDuration } = await import('./loadMoreDuration');
-const { durationCursor } = await import('./durationCursor');
+const { durationCursor } = await import(
+  '@/lib/discover/duration/durationCursor'
+);
 
 beforeEach(() => {
   getDurationPage.mockReset();

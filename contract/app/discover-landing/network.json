@@ -1,38 +1,59 @@
 {
+  "dotMap": null,
   "end": {
     "line": "Try another network next.",
-    "title": "That’s HBO"
+    "title": {
+      "phone": "That’s HBO",
+      "wide": "That’s HBO"
+    }
   },
+  "glow": null,
   "ground": "#0e0e10",
   "hero": {
     "chips": [],
     "chipsHeading": "",
     "crumb": "Networks",
+    "crumbHub": "",
     "crumbTarget": {
       "kind": "network",
       "slug": null
     },
     "facts": [],
-    "line": "Prestige drama since The Sopranos.",
+    "line": {
+      "phone": "Prestige drama since The Sopranos.",
+      "wide": "Prestige drama since The Sopranos. Most of its series are finished stories you can start from the beginning."
+    },
     "logo": {
       "ratio": 4,
       "silhouette": true,
-      "src": "https://stub.test/img/logo/HBO.svg"
+      "src": "https://stub.test/img/logo/HBO.svg",
+      "keepColours": false
     },
     "meta": [
       {
         "icon": "globe",
-        "text": "United States"
+        "text": {
+          "phone": "United States",
+          "wide": "United States"
+        }
       },
       {
         "icon": "season",
-        "text": "381 series"
+        "text": {
+          "phone": "381 series",
+          "wide": "381 series"
+        }
       },
       {
         "icon": "calendar",
-        "text": "Since 1972"
+        "text": {
+          "phone": "",
+          "wide": "Since 1972"
+        }
       }
     ],
+    "nativeName": null,
+    "scripts": null,
     "spotlight": {
       "backdrop": "https://stub.test/img/backdrop/The%20Last%20of%20Us.svg",
       "id": 100107,
@@ -54,17 +75,23 @@
         }
       ],
       "reason": "The Last of Us: a stub description of the show.",
+      "seasons": "2 seasons",
       "title": "The Last of Us"
     },
+    "titleLang": "",
     "title": "HBO"
   },
   "kind": "network",
   "sections": [
     {
+      "cards": [],
       "failed": false,
       "icon": null,
       "id": "network-best",
       "kind": "switch",
+      "landscape": [],
+      "neverRepeat": null,
+      "nextCursor": null,
       "picks": [],
       "ranked": [],
       "shows": [],
@@ -79,31 +106,36 @@
               "id": 100002,
               "poster": "https://stub.test/img/poster/The%20Sopranos.svg",
               "title": "The Sopranos",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100003,
               "poster": "https://stub.test/img/poster/The%20Wire.svg",
               "title": "The Wire",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100034,
               "poster": "https://stub.test/img/poster/Six%20Feet%20Under.svg",
               "title": "Six Feet Under",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100032,
               "poster": "https://stub.test/img/poster/Deadwood.svg",
               "title": "Deadwood",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100109,
               "poster": "https://stub.test/img/poster/True%20Blood.svg",
               "title": "True Blood",
-              "year": ""
+              "year": "",
+              "runtime": ""
             }
           ]
         },
@@ -115,49 +147,57 @@
               "id": 100031,
               "poster": "https://stub.test/img/poster/Chernobyl.svg",
               "title": "Chernobyl",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100033,
               "poster": "https://stub.test/img/poster/Game%20of%20Thrones.svg",
               "title": "Game of Thrones",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100035,
               "poster": "https://stub.test/img/poster/Succession.svg",
               "title": "Succession",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100058,
               "poster": "https://stub.test/img/poster/True%20Detective.svg",
               "title": "True Detective",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100014,
               "poster": "https://stub.test/img/poster/Barry.svg",
               "title": "Barry",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100108,
               "poster": "https://stub.test/img/poster/The%20Deuce.svg",
               "title": "The Deuce",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100111,
               "poster": "https://stub.test/img/poster/Treme.svg",
               "title": "Treme",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100110,
               "poster": "https://stub.test/img/poster/Enlightened.svg",
               "title": "Enlightened",
-              "year": ""
+              "year": "",
+              "runtime": ""
             }
           ]
         },
@@ -169,42 +209,117 @@
               "id": 100112,
               "poster": "https://stub.test/img/poster/The%20Pitt.svg",
               "title": "The Pitt",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100019,
               "poster": "https://stub.test/img/poster/The%20Penguin.svg",
               "title": "The Penguin",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100030,
               "poster": "https://stub.test/img/poster/Mare%20of%20Easttown.svg",
               "title": "Mare of Easttown",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100011,
               "poster": "https://stub.test/img/poster/Task.svg",
               "title": "Task",
-              "year": ""
+              "year": "",
+              "runtime": ""
             },
             {
               "id": 100036,
               "poster": "https://stub.test/img/poster/The%20White%20Lotus.svg",
               "title": "The White Lotus",
-              "year": ""
+              "year": "",
+              "runtime": ""
             }
           ]
         }
       ],
-      "title": "The best of HBO"
+      "title": {
+        "phone": "The best of HBO",
+        "wide": "The best of HBO"
+      }
     },
     {
+      "cards": [],
       "failed": false,
       "icon": null,
       "id": "network-running",
       "kind": "row",
+      "landscape": [],
+      "neverRepeat": {
+        "candidates": [
+          {
+            "id": 100019,
+            "poster": "https://stub.test/img/poster/The%20Penguin.svg",
+            "title": "The Penguin",
+            "year": "",
+            "runtime": ""
+          },
+          {
+            "id": 100112,
+            "poster": "https://stub.test/img/poster/The%20Pitt.svg",
+            "title": "The Pitt",
+            "year": "",
+            "runtime": ""
+          },
+          {
+            "id": 100011,
+            "poster": "https://stub.test/img/poster/Task.svg",
+            "title": "Task",
+            "year": "",
+            "runtime": ""
+          }
+        ],
+        "drops": [
+          {
+            "ids": [
+              100002,
+              100003,
+              100034,
+              100032,
+              100109
+            ],
+            "switch": "network-best",
+            "tab": "before-2010"
+          },
+          {
+            "ids": [
+              100031,
+              100033,
+              100035,
+              100058,
+              100014,
+              100108,
+              100111,
+              100110
+            ],
+            "switch": "network-best",
+            "tab": "2010s"
+          },
+          {
+            "ids": [
+              100112,
+              100019,
+              100030,
+              100011,
+              100036
+            ],
+            "switch": "network-best",
+            "tab": "2020s"
+          }
+        ],
+        "limit": 20
+      },
+      "nextCursor": null,
       "picks": [],
       "ranked": [],
       "shows": [
@@ -212,31 +327,201 @@
           "id": 100019,
           "poster": "https://stub.test/img/poster/The%20Penguin.svg",
           "title": "The Penguin",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100112,
           "poster": "https://stub.test/img/poster/The%20Pitt.svg",
           "title": "The Pitt",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100011,
           "poster": "https://stub.test/img/poster/Task.svg",
           "title": "Task",
-          "year": ""
+          "year": "",
+          "runtime": ""
         }
       ],
       "subtitle": "",
       "switchLabel": "",
       "tabs": [],
-      "title": "Still running"
+      "title": {
+        "phone": "Still running",
+        "wide": "Still running"
+      }
     },
     {
+      "cards": [],
       "failed": false,
       "icon": "variantFilmStrip",
       "id": "network-originals",
       "kind": "row",
+      "landscape": [],
+      "neverRepeat": {
+        "candidates": [
+          {
+            "id": 100002,
+            "poster": "https://stub.test/img/poster/The%20Sopranos.svg",
+            "title": "The Sopranos",
+            "year": "",
+            "runtime": ""
+          },
+          {
+            "id": 100003,
+            "poster": "https://stub.test/img/poster/The%20Wire.svg",
+            "title": "The Wire",
+            "year": "",
+            "runtime": ""
+          },
+          {
+            "id": 100034,
+            "poster": "https://stub.test/img/poster/Six%20Feet%20Under.svg",
+            "title": "Six Feet Under",
+            "year": "",
+            "runtime": ""
+          },
+          {
+            "id": 100032,
+            "poster": "https://stub.test/img/poster/Deadwood.svg",
+            "title": "Deadwood",
+            "year": "",
+            "runtime": ""
+          },
+          {
+            "id": 100035,
+            "poster": "https://stub.test/img/poster/Succession.svg",
+            "title": "Succession",
+            "year": "",
+            "runtime": ""
+          },
+          {
+            "id": 100014,
+            "poster": "https://stub.test/img/poster/Barry.svg",
+            "title": "Barry",
+            "year": "",
+            "runtime": ""
+          },
+          {
+            "id": 100031,
+            "poster": "https://stub.test/img/poster/Chernobyl.svg",
+            "title": "Chernobyl",
+            "year": "",
+            "runtime": ""
+          },
+          {
+            "id": 100030,
+            "poster": "https://stub.test/img/poster/Mare%20of%20Easttown.svg",
+            "title": "Mare of Easttown",
+            "year": "",
+            "runtime": ""
+          },
+          {
+            "id": 100036,
+            "poster": "https://stub.test/img/poster/The%20White%20Lotus.svg",
+            "title": "The White Lotus",
+            "year": "",
+            "runtime": ""
+          },
+          {
+            "id": 100109,
+            "poster": "https://stub.test/img/poster/True%20Blood.svg",
+            "title": "True Blood",
+            "year": "",
+            "runtime": ""
+          },
+          {
+            "id": 100108,
+            "poster": "https://stub.test/img/poster/The%20Deuce.svg",
+            "title": "The Deuce",
+            "year": "",
+            "runtime": ""
+          },
+          {
+            "id": 100111,
+            "poster": "https://stub.test/img/poster/Treme.svg",
+            "title": "Treme",
+            "year": "",
+            "runtime": ""
+          },
+          {
+            "id": 100110,
+            "poster": "https://stub.test/img/poster/Enlightened.svg",
+            "title": "Enlightened",
+            "year": "",
+            "runtime": ""
+          },
+          {
+            "id": 100011,
+            "poster": "https://stub.test/img/poster/Task.svg",
+            "title": "Task",
+            "year": "",
+            "runtime": ""
+          },
+          {
+            "id": 100058,
+            "poster": "https://stub.test/img/poster/True%20Detective.svg",
+            "title": "True Detective",
+            "year": "",
+            "runtime": ""
+          },
+          {
+            "id": 100019,
+            "poster": "https://stub.test/img/poster/The%20Penguin.svg",
+            "title": "The Penguin",
+            "year": "",
+            "runtime": ""
+          }
+        ],
+        "drops": [
+          {
+            "ids": [
+              100002,
+              100003,
+              100034,
+              100032,
+              100109,
+              100019,
+              100112,
+              100011
+            ],
+            "switch": "network-best",
+            "tab": "before-2010"
+          },
+          {
+            "ids": [
+              100031,
+              100033,
+              100035,
+              100058,
+              100014,
+              100108,
+              100111,
+              100110,
+              100019,
+              100112,
+              100011
+            ],
+            "switch": "network-best",
+            "tab": "2010s"
+          },
+          {
+            "ids": [
+              100112,
+              100019,
+              100030,
+              100011,
+              100036
+            ],
+            "switch": "network-best",
+            "tab": "2020s"
+          }
+        ],
+        "limit": 20
+      },
+      "nextCursor": null,
       "picks": [],
       "ranked": [],
       "shows": [
@@ -244,62 +529,89 @@
           "id": 100035,
           "poster": "https://stub.test/img/poster/Succession.svg",
           "title": "Succession",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100014,
           "poster": "https://stub.test/img/poster/Barry.svg",
           "title": "Barry",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100031,
           "poster": "https://stub.test/img/poster/Chernobyl.svg",
           "title": "Chernobyl",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100030,
           "poster": "https://stub.test/img/poster/Mare%20of%20Easttown.svg",
           "title": "Mare of Easttown",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100036,
           "poster": "https://stub.test/img/poster/The%20White%20Lotus.svg",
           "title": "The White Lotus",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100108,
           "poster": "https://stub.test/img/poster/The%20Deuce.svg",
           "title": "The Deuce",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100111,
           "poster": "https://stub.test/img/poster/Treme.svg",
           "title": "Treme",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100110,
           "poster": "https://stub.test/img/poster/Enlightened.svg",
           "title": "Enlightened",
-          "year": ""
+          "year": "",
+          "runtime": ""
         },
         {
           "id": 100058,
           "poster": "https://stub.test/img/poster/True%20Detective.svg",
           "title": "True Detective",
-          "year": ""
+          "year": "",
+          "runtime": ""
         }
       ],
       "subtitle": "First aired on HBO: about 340 of its 381 series",
       "switchLabel": "",
       "tabs": [],
-      "title": "HBO originals"
+      "title": {
+        "phone": "HBO originals",
+        "wide": "HBO originals"
+      }
     }
   ],
-  "slug": "hbo"
+  "slug": "hbo",
+  "wash": {
+    "colour": "#ffffff",
+    "fade": 72,
+    "phone": {
+      "height": 360,
+      "width": 420,
+      "x": 10
+    },
+    "strength": 0.08,
+    "wide": {
+      "height": 820,
+      "width": 1200,
+      "x": 8
+    }
+  }
 }

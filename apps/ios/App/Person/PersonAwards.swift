@@ -7,7 +7,7 @@ import SwiftUI
 /// middle one on the fold). One family alone takes the whole lane.
 struct PersonAwardsSection: View {
     let awards: PersonPage.Awards
-    let retry: () -> Void
+    let retry: () async -> Void
     let onAll: () -> Void
 
     @Environment(\.pose) private var pose
@@ -97,7 +97,7 @@ struct PersonAwardsBody: View {
                     list(answer)
                 } else if failed {
                     RetryLine(message: .personAwardsUnavailable, detail: nil, look: .row) {
-                        Task { await load() }
+                        await load()
                     }
                 } else {
                     ghost
@@ -168,6 +168,6 @@ struct PersonAwardsBody: View {
 
     private func load() async {
         failed = false
-        failed = await model.loadPage(.personAwards(personID), showing: answer) { answer = $0 }
+        failed = await model.loadPage(.personAwards(personID), showing: answer) { answer = $0 } != nil
     }
 }

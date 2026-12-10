@@ -6,6 +6,14 @@ import Testing
 /// ground, the words per width, the kind's own sections, and how a pressed
 /// tab redraws the rows below it.
 struct LandingContractTests {
+    /// A theme whose Spotlight read failed says so (`spotlightFailed`):
+    /// the failed card in the tile's place, never a title-led hero.
+    @Test func aFailedSpotlightSaysSo() throws {
+        let failed = try JSONDecoder().decode(Landing.self, from: Contract.data("app/discover-landing/theme-spotlight-failed.json"))
+        #expect(failed.hero.spotlight == nil && failed.hero.spotlightFailed)
+        #expect(try !Self.landing(.theme).hero.spotlightFailed)
+    }
+
     @Test func aGenreGlowsAndNothingElseDecoratesIt() throws {
         let genre = try Self.landing(.genre)
         let glow = try #require(genre.glow)

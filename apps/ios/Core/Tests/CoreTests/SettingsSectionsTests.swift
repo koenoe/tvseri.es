@@ -193,6 +193,29 @@ struct SettingsSectionsTests {
         #expect(draft.canSave(hint: nil))
     }
 
+    /// The web's `usernameHint`: the saved username is where the profile
+    /// is, the moment a rename saves (never "…is available" beside Saved).
+    @Test func theSavedUsernameSaysWhereTheProfileIs() {
+        var draft = ProfileDraft(name: "Alex Example", username: "alex")
+        #expect(draft.localHint(taken: []) == UsernameCheck(canSave: true, message: "Your profile is at tvseri.es/u/alex", tone: .neutral))
+
+        draft.username = "avery"
+        #expect(draft.localHint(taken: []) == nil)
+
+        draft.saved(name: "Alex Example", username: "avery")
+        #expect(draft.localHint(taken: [])?.message == "Your profile is at tvseri.es/u/avery")
+    }
+
+    /// The web's `markTaken`: a 409 on Save says taken even when the
+    /// recheck after it fails.
+    @Test func aUsernameASaveFoundTakenSaysSo() {
+        var draft = ProfileDraft(name: "Alex Example", username: "alex")
+        draft.username = "gone"
+        let hint = draft.localHint(taken: ["gone"])
+        #expect(hint == UsernameCheck(canSave: false, message: "tvseri.es/u/gone is taken", tone: .bad))
+        #expect(!draft.canSave(hint: hint))
+    }
+
     // MARK: Writes
 
     @Test func savingTheProfileSendsBothFieldsAndHoldsTheSavedMember() async throws {

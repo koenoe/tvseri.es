@@ -52,8 +52,13 @@ struct ProfilePreviewCard: View {
             if let since = RelativeDate.memberSince(from: identity.createdAt, now: .now) {
                 fact("Member since \(since)")
             }
-            fact(String(localized: .previewEpisodes(Self.count(identity.episodesCount, "episode"), identity.finishedCount.formatted())))
-            fact(String(localized: .previewPeople(Self.count(identity.followersCount, "follower"), identity.followingCount.formatted())))
+            if identity.countsShown {
+                fact(String(localized: .previewEpisodes(Self.count(identity.episodesCount, "episode"), identity.finishedCount.formatted())))
+                fact(String(localized: .previewPeople(Self.count(identity.followersCount, "follower"), identity.followingCount.formatted())))
+            } else {
+                // Unread, not zero: one line in place of both (`IdentityMeta`).
+                fact(identity.episodesFact)
+            }
         }
     }
 

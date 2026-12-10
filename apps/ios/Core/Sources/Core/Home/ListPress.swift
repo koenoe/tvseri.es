@@ -73,7 +73,8 @@ extension AppModel {
         _ list: SeriesMarkCommand.ListKind,
         seriesID: Int,
         fallback: Bool? = nil,
-        onError: @escaping @MainActor () -> Void
+        onError: @escaping @MainActor () -> Void,
+        onSignedOut: @escaping @MainActor () -> Void = {}
     ) -> ListPressOutcome {
         guard phase == .signedIn else { return .signIn }
         let state = listState(list, seriesID: seriesID, fallback: fallback)
@@ -97,7 +98,11 @@ extension AppModel {
             // Drawn before this returns: the control shows its new value at once.
             let press = seriesStore.start(seriesID, markPlan)
             Task {
-                if case .failed = await press.value.outcome { onError() }
+                switch await press.value.outcome {
+                case .failed: onError()
+                case .signedOut: onSignedOut()
+                case .saved, .savedUnread, .refused: break
+                }
             }
             return .started
         }

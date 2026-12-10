@@ -180,6 +180,8 @@ enum Glyph: CaseIterable {
     case inbox16
     /// `on-air.svg` at 13 pt
     case onAir13
+    /// `on-air.svg` at 16 pt: a landing's "Up to date" (the web's `MarkSingle`)
+    case onAir16
     /// `pause-circle.svg` at 16 pt
     case pauseCircle16
     /// `play.svg` at 16 pt
@@ -399,6 +401,7 @@ enum Glyph: CaseIterable {
         case .history13: "glyph.history.13"
         case .inbox16: "glyph.inbox.16"
         case .onAir13: "glyph.on-air.13"
+        case .onAir16: "glyph.on-air.16"
         case .pauseCircle16: "glyph.pause-circle.16"
         case .play16: "glyph.play.16"
         case .progress13: "glyph.progress.13"

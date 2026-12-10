@@ -25,6 +25,11 @@ public struct AppConfig: Decodable, Sendable, Equatable {
 
     public var settings: Settings
 
+    /// The "On tvseri.es" link of a kind, as Settings lists it.
+    public func webLink(_ kind: SettingsWebLink.Kind) -> SettingsWebLink? {
+        settings.webLinks.first { $0.kind == kind }
+    }
+
     public init(settings: Settings) {
         self.settings = settings
     }

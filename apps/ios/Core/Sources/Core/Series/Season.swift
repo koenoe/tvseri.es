@@ -190,7 +190,9 @@ public struct Season: Decodable, Sendable, Equatable {
             next: nextRef,
             position: "Episode \(tile.episodeNumber) of \(total)",
             previous: prevRef,
-            rating: Episode.Rating(rated: false, text: ""),
+            // The season knows no rating: the web's unrated words until the
+            // episode's own read brings one.
+            rating: Episode.Rating(rated: false, text: "No rating"),
             record: tile.record,
             runtime: tile.runtime,
             season: name,

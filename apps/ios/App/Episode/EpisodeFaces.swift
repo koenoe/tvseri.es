@@ -55,3 +55,25 @@ struct EpisodeFaces: View {
         .fixedSize()
     }
 }
+
+/// The faces' place when the episode's read failed (the web's failed
+/// `FacesSkeleton`): "The credits didn't load." over six dashed slots of
+/// the faces' size, so the column keeps its shape.
+struct CreditsUnavailable: View {
+    private static let slots = 6
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s8) {
+            Text(.creditsUnavailable)
+                .kitFont(.meta)
+                .foregroundStyle(.white.opacity(0.8))
+            HStack(spacing: Spacing.s4) {
+                ForEach(0 ..< Self.slots, id: \.self) { _ in
+                    Ghost(shape: Circle(), look: .failed)
+                        .frame(width: 44, height: 44)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}

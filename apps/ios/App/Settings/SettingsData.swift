@@ -12,6 +12,9 @@ final class SettingsData {
     private(set) var servicesFailed = false
     private(set) var counts: SettingsCounts?
     private(set) var countsFailed = false
+    /// The member (`/me`) didn't load and none is kept: the profile says so
+    /// with Try again (the web's `ProfilePage`), not a ghost for good.
+    private(set) var meFailed = false
 
     /// The answers kept in memory, for the first frame.
     func paint(_ model: AppModel) {
@@ -23,7 +26,16 @@ final class SettingsData {
         guard model.phase == .signedIn else { return }
         async let services: Void = loadServices(model)
         async let counts: Void = loadCounts(model)
-        _ = await (services, counts)
+        async let me: Void = loadMe(model)
+        _ = await (services, counts, me)
+    }
+
+    /// Reads the member when none is held (the app read it at launch).
+    func loadMe(_ model: AppModel) async {
+        meFailed = false
+        guard model.me == nil else { return }
+        await model.refresh()
+        meFailed = model.phase == .signedIn && model.me == nil
     }
 
     func loadServices(_ model: AppModel) async {

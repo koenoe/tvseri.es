@@ -120,14 +120,16 @@ public final class SeriesStore {
             }
             var answers: [(input: SeriesMarkInput, result: SeriesMarkResult)] = []
             var failed = false
+            var signedOut = false
             var unread = false
             for (input, task) in zip(plan.inputs, sent) {
                 switch await task.value {
                 case let .answered(result):
                     answers.append((input, result))
                         onAnswer?(id, result)
-                case .failed:
+                case let .failed(error):
                     failed = true
+                    signedOut = signedOut || error.endedSession
                 case .savedUnread:
                     unread = true
                 case .abandoned:
@@ -136,6 +138,9 @@ public final class SeriesStore {
             }
             // Each answer's Undo puts back its own write: the newest goes first.
             let undo = undoing ? [] : answers.reversed().flatMap { $0.result.undo ?? [] }
+            if signedOut {
+                return PressResult(outcome: .signedOut)
+            }
             if failed {
                 return PressResult(outcome: .failed(savedSome: !answers.isEmpty || unread), undo: undo)
             }
@@ -226,6 +231,9 @@ extension SeriesStore {
             case failed(savedSome: Bool)
             /// It saved, but the server couldn't read it back: read again, no toast.
             case savedUnread
+            /// The session ended under it (the web's `unauthenticated`):
+            /// nothing of it stays; ask to sign in, not "Couldn't save".
+            case signedOut
         }
 
         public var outcome: Outcome

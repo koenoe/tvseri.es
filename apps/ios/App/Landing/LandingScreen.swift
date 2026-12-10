@@ -13,14 +13,21 @@ struct LandingScreen: View {
 
     @Environment(AppModel.self) private var model
     @State private var landing: Landing?
-    @State private var failed = false
+    @State private var failure: PageFailure?
+    /// The viewer's states of the landing's marked series (signed in); nil
+    /// until read, or when the read failed: the marks draw what the device
+    /// knows.
+    @State private var states: SeriesStates?
 
     var body: some View {
         let screen = Screen<Landing>.landing(kind, slug: slug)
         let answer = landing ?? model.cached(screen)
         let loading = answer == nil
         Group {
-            if loading && failed {
+            if failure == .notFound {
+                // The web's `notFound()` for an unknown slug or kind.
+                PageFailureView(failure: .notFound) {}
+            } else if loading && failure != nil {
                 FullScreenMessage {
                     Text(.landingUnavailable)
                         .kitFont(.title1)
@@ -31,21 +38,38 @@ struct LandingScreen: View {
                 }
             } else {
                 LandingPage(landing: answer ?? .placeholder(kind), loading: loading) {
-                    Task { await load() }
+                    await load()
                 }
                 .placeholderPage(loading)
                 .snapshotFramePrefix(loading ? "placeholder-" : "")
+                .environment(\.seriesStates, states)
             }
         }
         .navigationTitle(Text(verbatim: answer?.hero.title ?? ""))
         .toolbarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
         .task { await load() }
+        .task(id: model.phase) { await loadStates() }
     }
 
     private func load() async {
-        failed = false
-        failed = await model.loadPage(.landing(kind, slug: slug), showing: landing) { landing = $0 }
+        failure = nil
+        failure = await model.loadPage(.landing(kind, slug: slug), showing: landing) { landing = $0 }
+        if failure == .notFound { landing = nil }
+        await loadStates()
+    }
+
+    /// One read for the whole landing: its Spotlight and a decade's cards.
+    private func loadStates() async {
+        guard model.phase == .signedIn else {
+            states = nil
+            return
+        }
+        let screen = Screen<Landing>.landing(kind, slug: slug)
+        guard let ids = (landing ?? model.cached(screen))?.markedSeriesIds, !ids.isEmpty else { return }
+        if let read = try? await model.load(.seriesStates(ids)) {
+            states = read
+        }
     }
 }
 
@@ -54,7 +78,7 @@ struct LandingScreen: View {
 struct LandingPage: View {
     let landing: Landing
     let loading: Bool
-    let retry: () -> Void
+    let retry: () async -> Void
 
     @Environment(\.pose) private var pose
     @State private var pressed: [String: String] = [:]
@@ -66,7 +90,7 @@ struct LandingPage: View {
         let firstTabs = landing.firstTabs
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                LandingHeroView(landing: landing, script: $script)
+                LandingHeroView(landing: landing, script: $script, retry: retry)
                     .recordsSnapshotFrame("lead-hero")
                     .padding(.horizontal, Spacing.page)
                     .padding(.top, heroTop(wide: wide))

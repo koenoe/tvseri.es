@@ -24,6 +24,7 @@
     "label": "All cast and crew, 25 people",
     "more": "+20"
   },
+  "castFailed": false,
   "contentRating": {
     "label": "Rated TV-MA",
     "value": "TV-MA"
@@ -34,6 +35,7 @@
       "name": "Christopher Storer"
     }
   ],
+  "degraded": false,
   "description": "A made-up kitchen drama about a family sandwich shop.",
   "facts": ["2022", "5 seasons", "Drama, Comedy"],
   "genres": [
@@ -180,6 +182,7 @@
       "title": "Shameless"
     }
   ],
+  "recommendationsFailed": false,
   "seasons": [
     {
       "label": "Season 1, 8 episodes",

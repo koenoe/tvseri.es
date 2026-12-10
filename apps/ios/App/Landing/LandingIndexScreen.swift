@@ -11,13 +11,16 @@ struct LandingIndexScreen: View {
     @Environment(DiscoverNavigator.self) private var navigator: DiscoverNavigator?
     @Environment(\.pose) private var pose
     @State private var index: LandingIndex?
-    @State private var failed = false
+    @State private var failure: PageFailure?
 
     var body: some View {
         let answer = index ?? model.cached(.landingIndex(kind))
         let loading = answer == nil
         Group {
-            if loading && failed {
+            if failure == .notFound {
+                // The web's `notFound()` for an unknown slug or kind.
+                PageFailureView(failure: .notFound) {}
+            } else if loading && failure != nil {
                 FullScreenMessage {
                     Text(.landingUnavailable)
                         .kitFont(.title1)
@@ -64,7 +67,7 @@ struct LandingIndexScreen: View {
                 Group {
                     if index.failed {
                         SectionFailedSlot(title: index.title, height: 160, cornerRadius: 14, inset: false) {
-                            Task { await load() }
+                            await load()
                         }
                     } else {
                         KeywordChips(chips: chips(index), label: .landingRelated)
@@ -101,7 +104,8 @@ struct LandingIndexScreen: View {
     }
 
     private func load() async {
-        failed = false
-        failed = await model.loadPage(.landingIndex(kind), showing: index) { index = $0 }
+        failure = nil
+        failure = await model.loadPage(.landingIndex(kind), showing: index) { index = $0 }
+        if failure == .notFound { index = nil }
     }
 }

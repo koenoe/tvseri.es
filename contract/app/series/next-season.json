@@ -41,6 +41,7 @@
     "label": "All cast and crew, 8 people",
     "more": "+3"
   },
+  "castFailed": false,
   "contentRating": {
     "label": "Rated TV-MA",
     "value": "TV-MA"
@@ -51,6 +52,7 @@
       "name": "Priya Natarajan"
     }
   ],
+  "degraded": false,
   "description": "A made-up returning series for the Next season checks.",
   "facts": [
     "2021",
@@ -265,6 +267,7 @@
       "title": "After Life"
     }
   ],
+  "recommendationsFailed": false,
   "seasons": [
     {
       "label": "Season 1, 6 episodes",

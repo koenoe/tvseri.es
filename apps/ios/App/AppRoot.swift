@@ -20,7 +20,15 @@ struct AppRoot: View {
             }
         }
         .windowLayout()
+        .modifier(DayClockTicker())
         .tint(.white)
+        // The press gate's touches (`TouchSpot`).
+        .background {
+            TouchSpotRecorder()
+                .frame(width: 0, height: 0)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
         .task(id: scenePhase) {
             if scenePhase == .active { await model.refresh() }
         }

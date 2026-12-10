@@ -153,6 +153,9 @@ struct SeriesMutationsTests {
         let seeded = season.seededEpisode(for: focus.ref)
         #expect(seeded?.code == focus.code)
         #expect(seeded?.title == focus.title)
+        // No rating known from the season: the web's unrated words, never a
+        // bare grey star (kept when the episode's own read fails).
+        #expect(seeded?.rating == Episode.Rating(rated: false, text: "No rating"))
     }
 
     @Test func optimisticMarkClampsToAiredCountAndPreservesSkippedInScope() throws {

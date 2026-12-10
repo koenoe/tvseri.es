@@ -381,7 +381,11 @@ public final class HomeViewer {
         update(\.baseHidden, to: me.hiddenSet)
         update(\.spotlightLines, to: me.spotlightLines)
 
-        let topSlot: HomeSlotHint.TopSlot = if me.getStarted != nil {
+        // A row whose read failed keeps the shape the device last saw: its
+        // failed card holds that space, and the next launch's ghost too.
+        let topSlot: HomeSlotHint.TopSlot = if me.continueWatchingFailed {
+            slotHint.topSlot
+        } else if me.getStarted != nil {
             .getStarted
         } else if me.continueWatching != nil {
             .continueWatching
@@ -392,10 +396,10 @@ public final class HomeViewer {
         let suppressed = baseWatched.union(baseInProgress).union(baseStarted).union(promptAnsweredIds).sorted()
         let nextHint = HomeSlotHint(
             topSlot: topSlot,
-            continueCount: min(me.continueWatching?.items.count ?? 0, 4),
+            continueCount: me.continueWatchingFailed ? slotHint.continueCount : min(me.continueWatching?.items.count ?? 0, 4),
             // 4 stands for "4 and more" (the web's `data-home-week="4+"`): a
             // phone's ghost then holds the "N more" pill's place.
-            thisWeekCount: min(me.thisWeek.count, 4),
+            thisWeekCount: me.thisWeekFailed ? slotHint.thisWeekCount : min(me.thisWeek.count, 4),
             hasBecauseYouWatched: me.becauseYouWatched != nil,
             hasMoreGenre: me.moreGenre != nil,
             hasIfYouLiked: me.ifYouLiked != nil,

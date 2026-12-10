@@ -32,6 +32,9 @@ public final class AppModel {
     public internal(set) var me: Me?
     public private(set) var notice: Notice?
     public private(set) var isSigningIn = false
+    /// The sign-in that made the account hasn't been welcomed yet (the
+    /// web's Welcome toast); `takeWelcome()` reads it once.
+    public private(set) var welcomePending = false
     public private(set) var signInError: SignInError?
     /// The viewer's series: every screen draws them from here, and every
     /// mark goes through it (`SeriesStore.press`).
@@ -117,6 +120,7 @@ public final class AppModel {
         defer { isSigningIn = false }
 
         let request = SignInRequest(server: services.authServer, callbackHost: services.callbackHost)
+        let startedAt = services.now()
         let callback: URL?
         do {
             callback = try await open(request.url)
@@ -134,9 +138,16 @@ public final class AppModel {
             }
             phase = .signedIn
             await refresh()
+            welcomePending = Me.isFirstSignIn(createdAt: me?.createdAt, startedAt: startedAt)
         } catch {
             signInError = error
         }
+    }
+
+    /// True once after the sign-in that made the account.
+    public func takeWelcome() -> Bool {
+        defer { welcomePending = false }
+        return welcomePending
     }
 
     /// Signs out on this device at once, then revokes the refresh token on

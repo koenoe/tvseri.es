@@ -12,7 +12,7 @@ struct PersonSeriesList: View {
     let me: PersonMe?
     @Binding var filter: PersonPage.Filter.ID
     @Binding var unfolded: Bool
-    let retry: () -> Void
+    let retry: () async -> Void
 
     @Environment(\.pose) private var pose
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -261,7 +261,7 @@ private struct SelfCreditsFold: View {
             PersonShowRows(rows: answer.rows, me: me, source: "person-self")
         } else if failed {
             RetryLine(message: .personSelfUnavailable, look: .row) {
-                Task { await load() }
+                await load()
             }
         } else {
             VStack(alignment: .leading, spacing: Spacing.s12) {
@@ -275,6 +275,6 @@ private struct SelfCreditsFold: View {
 
     private func load() async {
         failed = false
-        failed = await model.loadPage(.personSelfCredits(personID), showing: answer) { answer = $0 }
+        failed = await model.loadPage(.personSelfCredits(personID), showing: answer) { answer = $0 } != nil
     }
 }

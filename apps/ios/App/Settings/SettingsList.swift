@@ -27,7 +27,8 @@ struct SettingsList: View {
                     identity: identity,
                     identityFailed: identityFailed,
                     series: data.counts?.series,
-                    seriesPending: data.counts == nil && !data.countsFailed
+                    seriesPending: data.counts == nil && !data.countsFailed,
+                    handleFailed: data.meFailed
                 )
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .recordsSnapshotFrame("settings-hero")

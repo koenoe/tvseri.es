@@ -3,7 +3,8 @@
 /// is a failure, never "watched nothing".
 public struct PersonMe: Decodable, Sendable, Equatable {
     public var credits: [Credit]
-    /// nil when the viewer watched none of it: no line, and no gap kept.
+    /// nil when the viewer watched none of it: no line (the page keeps its
+    /// space, as the web's `WatchedHole`, so nothing moves when it lands).
     public var watched: Watched?
 
     private enum CodingKeys: String, CodingKey { case credits, watched }
@@ -30,6 +31,14 @@ public struct PersonMe: Decodable, Sendable, Equatable {
         public var episodes: String
         /// "3 of 67 series".
         public var series: String
+
+        public init(episodes: String, series: String) {
+            self.episodes = episodes
+            self.series = series
+        }
+
+        /// The line's stand-in, drawn hidden to hold its space.
+        public static let placeholder = Watched(episodes: "74 episodes", series: "3 of 67 series")
     }
 
     public struct Credit: Decodable, Sendable, Equatable {

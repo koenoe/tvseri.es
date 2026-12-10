@@ -12,7 +12,7 @@ struct WatchedGroup: View {
     let episodes: Namespace.ID
     var locked: Bool = false
     let onEpisode: (Episode.Ref) -> Void
-    var onMarkEpisode: ((EpisodeTile) -> Void)? = nil
+    var onMarkEpisode: MarkEpisode? = nil
 
     @Environment(\.pose) private var pose
     @Environment(\.leadingPane) private var leadingPane
@@ -78,9 +78,11 @@ struct CompactRow: View {
     let episodes: Namespace.ID
     var locked: Bool = false
     let onOpen: () -> Void
-    var onMark: ((EpisodeTile) -> Void)? = nil
+    var onMark: MarkEpisode? = nil
 
     @Environment(\.pose) private var pose
+    /// The app's day (`DayClock`), so the words move on at UTC midnight.
+    @Environment(\.today) private var today
 
     var body: some View {
         let skipped = episode.mark == .skipped
@@ -104,7 +106,7 @@ struct CompactRow: View {
                         EpisodeTitle(code: episode.shortCode, title: episode.title)
                             .lineLimit(1)
                         if let record = episode.record {
-                            Text(record.text(now: .now))
+                            Text(record.text(now: today))
                                 .kitFont(.meta)
                                 .foregroundStyle(.white.opacity(0.6))
                                 .lineLimit(1)

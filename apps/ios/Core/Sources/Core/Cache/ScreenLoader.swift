@@ -415,6 +415,15 @@ public final class ScreenLoader: Sendable {
         }
         let wrote = inFlight.writeIfCurrent(ticket) {
             guard screen.persists else { return }
+            // An outage's answer: never over a good kept copy, and never
+            // reused, so Try again asks the server again.
+            if (decoded as? any PartialAnswer)?.degraded == true {
+                memory.remove(screen.key)
+                if store.read(screen.key) == nil {
+                    store.write(Snapshot(body: response.body, etag: nil), for: screen.key)
+                }
+                return
+            }
             let kept: any Sendable = screen.access == .public ? Memory.Answered(value: decoded, at: now()) : decoded
             memory.set(kept, for: screen.key)
             store.write(Snapshot(body: response.body, etag: response.etag), for: screen.key)
@@ -428,4 +437,10 @@ public final class ScreenLoader: Sendable {
     private func decode<Value: Decodable>(_ type: Value.Type, _ data: Data) throws -> Value {
         try JSONDecoder().decode(type, from: data)
     }
+}
+
+/// An answer the server can send in part during an outage (`degraded`):
+/// the screen loader keeps the device's good copy rather than this one.
+public protocol PartialAnswer {
+    var degraded: Bool { get }
 }

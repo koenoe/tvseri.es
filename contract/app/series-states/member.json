@@ -1,0 +1,64 @@
+{
+  "states": [
+    {
+      "face": {
+        "fact": "3 of 7",
+        "label": "Continue S01E04"
+      },
+      "kind": "watching",
+      "next": {
+        "episode": 4,
+        "season": 1
+      },
+      "onWatchlist": false,
+      "seriesId": 250307
+    },
+    {
+      "face": {
+        "fact": null,
+        "label": "Continue"
+      },
+      "kind": "watching",
+      "next": null,
+      "onWatchlist": false,
+      "seriesId": 111803
+    },
+    {
+      "face": {
+        "fact": "Thu Nov 19",
+        "label": "Up to date"
+      },
+      "kind": "up-to-date",
+      "next": null,
+      "onWatchlist": false,
+      "seriesId": 250308
+    },
+    {
+      "face": {
+        "fact": null,
+        "label": "Finished"
+      },
+      "kind": "finished",
+      "next": null,
+      "onWatchlist": false,
+      "seriesId": 247718
+    },
+    {
+      "face": {
+        "fact": null,
+        "label": "On watchlist"
+      },
+      "kind": "watchlist",
+      "next": null,
+      "onWatchlist": true,
+      "seriesId": 233660
+    },
+    {
+      "face": null,
+      "kind": "new",
+      "next": null,
+      "onWatchlist": false,
+      "seriesId": 225171
+    }
+  ]
+}

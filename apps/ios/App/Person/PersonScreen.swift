@@ -12,7 +12,8 @@ struct PersonScreen: View {
     @Environment(\.legibilityWeight) private var legibility
     @State private var page: PersonPage?
     @State private var me: PersonMe?
-    @State private var failed = false
+    /// Why the page has nothing to draw; a 404 wins over a kept copy.
+    @State private var failure: PageFailure?
     @State private var presentation = OverlayPresenter<PersonSheet>()
 
     var body: some View {
@@ -20,22 +21,17 @@ struct PersonScreen: View {
         let loading = answer == nil
         let shown = answer ?? .placeholder(id: route.id, name: route.name)
         Group {
-            if loading && failed {
-                FullScreenMessage {
-                    Text(.personUnavailable)
-                        .kitFont(.title1)
-                        .foregroundStyle(.white)
-                } action: {
-                    Button { Task { await load() } } label: { Text(.tryAgain) }
-                        .buttonStyle(.primaryCapsule)
-                }
+            // The web's `PersonRoute`: its not-found view for an unknown
+            // id, the data-down page while nothing came.
+            if let failure, failure == .notFound || loading {
+                PageFailureView(failure: failure) { Task { await load() } }
             } else {
                 PersonPageView(
                     page: shown,
                     me: viewerPart,
                     loading: loading,
                     open: { presentation.open($0) },
-                    retry: { Task { await load(fresh: true) } }
+                    retry: { await load(fresh: true) }
                 )
                 .placeholderPage(loading)
                 .snapshotFramePrefix(loading ? "placeholder-" : "")
@@ -90,10 +86,11 @@ struct PersonScreen: View {
     }
 
     private func load(fresh: Bool = false) async {
-        failed = false
+        failure = nil
         async let viewer: Void = loadViewerPart()
         let id = route.id
-        failed = await model.loadPage(.person(id), showing: fresh ? nil : page) { page = $0 }
+        failure = await model.loadPage(.person(id), showing: fresh ? nil : page) { page = $0 }
+        if failure == .notFound { page = nil }
         await viewer
     }
 

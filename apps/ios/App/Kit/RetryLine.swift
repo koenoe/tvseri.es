@@ -9,6 +9,9 @@ import SwiftUI
 ///   `FailedBlock`): the warning, centred, Try again 32 pt with a caption
 ///   label (`PROFILE_TRY_AGAIN`). `minHeight` holds the space the part takes
 ///   when it loads, as the web's card lies over the part's own placeholder.
+/// Try again given an async retry is busy while it runs (the web's
+/// `TryAgain`): a spinner in the icon slot, "Loading…", dimmed and deaf to
+/// taps, the button as wide as its wider label, so the card doesn't move.
 /// - `.row` (a row or a section over its ghost, a sheet; `ROW_FAILED`): left
 ///   aligned, the title in title-3 and the line in body-sm white/80, Try
 ///   again 36 pt with a 16 pt glyph (`ROW_TRY_AGAIN`). Where the card has
@@ -24,7 +27,42 @@ struct RetryLine: View {
     var detail: LocalizedStringResource? = "The rest of the page is fine."
     var minHeight: CGFloat = 0
     var look: Look = .block
-    let retry: () -> Void
+    private let retry: Retry
+    @State private var busy = false
+
+    private enum Retry {
+        case now(() -> Void)
+        case running(() async -> Void)
+    }
+
+    init(
+        message: LocalizedStringResource,
+        detail: LocalizedStringResource? = "The rest of the page is fine.",
+        minHeight: CGFloat = 0,
+        look: Look = .block,
+        retry: @escaping () -> Void
+    ) {
+        self.message = message
+        self.detail = detail
+        self.minHeight = minHeight
+        self.look = look
+        self.retry = .now(retry)
+    }
+
+    /// Busy until `retry` returns.
+    init(
+        message: LocalizedStringResource,
+        detail: LocalizedStringResource? = "The rest of the page is fine.",
+        minHeight: CGFloat = 0,
+        look: Look = .block,
+        retry: @escaping () async -> Void
+    ) {
+        self.message = message
+        self.detail = detail
+        self.minHeight = minHeight
+        self.look = look
+        self.retry = .running(retry)
+    }
 
     var body: some View {
         Group {
@@ -109,10 +147,42 @@ struct RetryLine: View {
     }
 
     private func tryAgain(_ size: CapsuleSize) -> some View {
-        Button(action: retry) {
-            CapsuleLabel(title: .tryAgain, glyph: .refresh18, size: size)
+        Button(action: press) {
+            // Both labels laid out, one shown: the width holds while busy.
+            ZStack {
+                CapsuleLabel(title: .tryAgain, glyph: .refresh18, size: size)
+                    .opacity(busy ? 0 : 1)
+                    .accessibilityHidden(busy)
+                HStack(spacing: size.iconGap) {
+                    ProgressView()
+                        .controlSize(.mini)
+                        .tint(.white)
+                        .frame(width: size.iconSize, height: size.iconSize)
+                    Text(.loading)
+                }
+                .lineLimit(1)
+                .opacity(busy ? 1 : 0)
+                .accessibilityHidden(!busy)
+            }
         }
         .buttonStyle(.borderedCapsule(size))
+        .opacity(busy ? 0.5 : 1)
+        .allowsHitTesting(!busy)
+        .accessibilityAddTraits(busy ? .updatesFrequently : [])
+    }
+
+    private func press() {
+        switch retry {
+        case let .now(retry):
+            retry()
+        case let .running(retry):
+            guard !busy else { return }
+            busy = true
+            Task {
+                await retry()
+                busy = false
+            }
+        }
     }
 
     /// The room from which a row's card lies in a line (`@min-[560px]`).

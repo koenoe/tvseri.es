@@ -61,10 +61,11 @@ struct EpisodeTileView: View {
 /// calendar icon (the web's `UpcomingTile`).
 private struct Countdown: View {
     let airDate: String
+    @Environment(\.today) private var today
 
     var body: some View {
         MetaItem(
-            text: RelativeDate.countdown(airDate: airDate, now: .now),
+            text: RelativeDate.countdown(airDate: airDate, now: today),
             glyph: .calendar13,
             color: .pinkLight,
             weight: .semibold,

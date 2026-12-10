@@ -51,6 +51,31 @@ struct SeriesContractTests {
         try decodeAll(SeriesHistory.self, "series-history", generation)
     }
 
+    /// `/series/:id` in an outage (`sections-outage`): the cast's and the
+    /// recommendations' reads failed, each named, the answer `degraded`.
+    @Test func anOutageNamesTheSectionsThatFailed() throws {
+        let series = try JSONDecoder().decode(Series.self, from: Contract.data("app/series/sections-outage.json"))
+        #expect(series.castFailed && series.recommendationsFailed && series.degraded)
+        let bear = try JSONDecoder().decode(Series.self, from: Contract.data("app/series/the-bear.json"))
+        #expect(!bear.castFailed && !bear.recommendationsFailed && !bear.degraded)
+    }
+
+    /// A degraded answer never replaces a good kept copy's sections: the
+    /// kept cast and recommendations stay, no longer failed.
+    @Test func aDegradedAnswerKeepsTheKeptSections() throws {
+        let kept = try JSONDecoder().decode(Series.self, from: Contract.data("app/series/the-bear.json"))
+        var fresh = try JSONDecoder().decode(Series.self, from: Contract.data("app/series/sections-outage.json"))
+        fresh.id = kept.id
+
+        let shown = fresh.merging(kept: kept)
+
+        #expect(shown.cast == kept.cast && !shown.castFailed)
+        #expect(shown.recommendations == kept.recommendations && !shown.recommendationsFailed)
+        #expect(shown.title == fresh.title)
+        // Nothing kept: the failures stand.
+        #expect(fresh.merging(kept: nil).castFailed)
+    }
+
     @Test func theBearReadsAsItsKnownValues() throws {
         let series = try JSONDecoder().decode(Series.self, from: Contract.data("app/series/the-bear.json"))
 

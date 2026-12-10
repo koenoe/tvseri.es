@@ -162,7 +162,7 @@ struct EpisodeSheet: View {
         ZStack {
             if failed && resolved.episode == nil {
                 RetryLine(message: .episodeUnavailable, look: .row) {
-                    Task { await load(current) }
+                    await load(current)
                 }
                 .padding(.horizontal, Spacing.s20)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -173,6 +173,8 @@ struct EpisodeSheet: View {
                     episode: shown,
                     startWithDatePicker: startWithDatePicker && shown.ref == start && !stepped,
                     loadingExtras: resolved.loadingExtras && !failed,
+                    // The season's facts drawn, the episode's own read failed.
+                    extrasFailed: failed,
                     busy: savingMark,
                     onToggleWatch: { toggleWatch(shown) },
                     onSetDate: { setDate(shown, pick: $0) },
@@ -229,13 +231,17 @@ struct EpisodeSheet: View {
     }
 
 
+    /// The record row's eye, through the press gate: a double-tap marks
+    /// once, however fast the first write lands.
     private func toggleWatch(_ currentEpisode: Episode) {
         guard let page else { return }
-        pressEpisode(MarkPlan.toggle(
-            currentEpisode.state(),
-            openBefore: page.seasons[currentEpisode.seasonNumber]?.openEpisodes(before: currentEpisode.episodeNumber) ?? [],
-            neverAskBefore: page.me?.neverAskBefore == true
-        ))
+        PressGate.shared.press(.episode(series: series.id, currentEpisode.ref), TouchSpot.info) {
+            pressEpisode(MarkPlan.toggle(
+                currentEpisode.state(),
+                openBefore: page.seasons[currentEpisode.seasonNumber]?.openEpisodes(before: currentEpisode.episodeNumber) ?? [],
+                neverAskBefore: page.me?.neverAskBefore == true
+            ))
+        }
     }
 
     private func setDate(_ currentEpisode: Episode, pick: DatePick) {
@@ -248,10 +254,11 @@ struct EpisodeSheet: View {
 
     /// The store draws the press on the open episode at once, and its Undo
     /// or failure the same way.
-    private func pressEpisode(_ plan: MarkPlan) {
-        guard let page, !savingMark else { return }
+    @discardableResult
+    private func pressEpisode(_ plan: MarkPlan) -> Task<Void, Never>? {
+        guard let page, !savingMark else { return nil }
         savingMark = true
-        Task {
+        return Task {
             defer { savingMark = false }
             await page.press(plan, toast: toast)
         }

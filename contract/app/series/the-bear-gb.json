@@ -41,6 +41,7 @@
     "label": "All cast and crew, 25 people",
     "more": "+20"
   },
+  "castFailed": false,
   "contentRating": {
     "label": "Rated 15",
     "value": "15"
@@ -51,6 +52,7 @@
       "name": "Christopher Storer"
     }
   ],
+  "degraded": false,
   "description": "A made-up kitchen drama about a family sandwich shop.",
   "facts": [
     "2022",
@@ -341,6 +343,7 @@
       "title": "Eric"
     }
   ],
+  "recommendationsFailed": false,
   "seasons": [
     {
       "label": "Season 1, 8 episodes",

@@ -14,7 +14,7 @@ struct SectionFailedSlot: View {
     var cornerRadius: CGFloat = 16
     var fills = false
     var inset = true
-    let retry: () -> Void
+    let retry: () async -> Void
 
     var body: some View {
         RetryLine(message: .sectionUnavailable(title), look: .row, retry: retry)

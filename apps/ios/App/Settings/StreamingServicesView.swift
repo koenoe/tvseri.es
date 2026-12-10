@@ -14,6 +14,12 @@ struct StreamingServicesView: View {
     @State private var picking = false
     /// The newest services write: an older one's answer never lands over it.
     @State private var writes = 0
+    /// Region picks in flight (the web's `useRegion`): the card shows a pick
+    /// at once, and quick picks settle on the latest one the server took.
+    @State private var regions: SaveLedger<String>?
+    /// The page for the region the server holds: what a failed pick goes
+    /// back to.
+    @State private var heldPage: SettingsServices?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s24) {
@@ -22,7 +28,7 @@ struct StreamingServicesView: View {
                 content(page)
             } else if data.servicesFailed {
                 RetryLine(message: "\(String(localized: .streamingServices)) didn’t load.") {
-                    Task { await data.loadServices(model) }
+                    await data.loadServices(model)
                 }
             } else {
                 content(.placeholder)
@@ -77,7 +83,7 @@ struct StreamingServicesView: View {
             } catch {
                 guard ticket == writes else { return }
                 withAnimation(.snappy(duration: 0.24)) { data.services?.selected = before }
-                toast?.show(String(localized: .saveFailed), isError: true)
+                failed(error)
             }
         }
     }
@@ -86,19 +92,56 @@ struct StreamingServicesView: View {
 
     private func pick(_ code: String) {
         withAnimation(.snappy(duration: 0.24)) { picking = false }
-        guard let previous = data.services?.region.code, previous != code else { return }
-        Task { await changeRegion(to: code, undo: previous) }
+        choose(code, announce: true)
     }
 
-    private func changeRegion(to code: String, undo previous: String?) async {
-        do {
-            let page = try await model.changeRegion(code)
-            withAnimation(.snappy(duration: 0.24)) { data.services = page }
-            guard let previous else { return }
-            toast?.show(String(localized: .regionChosen(page.region.name)), undoLabel: String(localized: .undo), undo: {
-                await changeRegion(to: previous, undo: nil)
+    /// Shows the pick at once, toasts it with Undo and saves it; the new
+    /// region's services arrive with the answer. A failed save goes back to
+    /// the region the server holds and says so.
+    private func choose(_ code: String, announce: Bool) {
+        guard let page = data.services else { return }
+        var ledger = regions ?? SaveLedger(page.region.code)
+        let previous = ledger.wanted
+        guard code != previous else { return }
+        if regions == nil { heldPage = page }
+        let sent = ledger.want { _ in code }
+        regions = ledger
+        let name = page.countries.first { $0.code == code }?.name ?? code
+        withAnimation(.snappy(duration: 0.24)) {
+            data.services?.region.code = code
+            data.services?.region.name = name
+        }
+        if announce {
+            toast?.show(String(localized: .regionChosen(name)), undoLabel: String(localized: .undo), undo: {
+                choose(previous, announce: false)
             })
-        } catch {
+        }
+        Task {
+            var answer: SettingsServices?
+            do {
+                answer = try await model.changeRegion(code)
+            } catch {
+                failed(error)
+            }
+            guard var ledger = regions else { return }
+            let held = ledger.settle(sent.seq, ok: answer != nil, kept: answer?.region.code)
+            regions = ledger
+            if let answer, held == answer.region.code { heldPage = answer }
+            // Every pick answered: the page for the region the server holds.
+            guard ledger.wanted == held, let page = heldPage else { return }
+            withAnimation(.snappy(duration: 0.24)) { data.services = page }
+            // Settled: the next pick starts from the page as it is then
+            // (a reorder since included).
+            regions = nil
+            heldPage = nil
+        }
+    }
+
+    /// A write that failed: "Couldn't save", or the ended session's sign in.
+    private func failed(_ error: any Error) {
+        if (error as? LoadError)?.endedSession == true {
+            toast?.showSignIn()
+        } else {
             toast?.show(String(localized: .saveFailed), isError: true)
         }
     }

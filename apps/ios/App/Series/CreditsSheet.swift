@@ -87,7 +87,7 @@ struct CreditsPanelBody: View {
                             .padding(.leading, leadingInset)
                             .padding(.trailing, trailingInset)
                         RetryLine(message: .castUnavailable, look: .row) {
-                            Task { await load() }
+                            await load()
                         }
                         .padding(.horizontal, Spacing.s16)
                     }

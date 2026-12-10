@@ -18,7 +18,7 @@ struct EpisodeWall: View {
     let episodes: Namespace.ID
     var locked: Bool = false
     let onEpisode: (Episode.Ref) -> Void
-    var onMarkEpisode: ((EpisodeTile) -> Void)? = nil
+    var onMarkEpisode: MarkEpisode? = nil
 
     @Environment(\.pose) private var pose
     @Environment(\.leadingPane) private var leadingPane
@@ -101,7 +101,7 @@ private struct WallTile<Content: View>: View {
     let episodes: Namespace.ID
     var locked: Bool = false
     let onEpisode: (Episode.Ref) -> Void
-    var onMarkEpisode: ((EpisodeTile) -> Void)? = nil
+    var onMarkEpisode: MarkEpisode? = nil
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -141,11 +141,13 @@ struct EyePill: View {
     let variant: Variant
     let episode: EpisodeTile
     var locked: Bool = false
-    var onMark: ((EpisodeTile) -> Void)? = nil
+    var onMark: MarkEpisode? = nil
 
     @Environment(AppModel.self) private var model
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @Environment(\.pose) private var pose
+    /// The app's day (`DayClock`), so the words move on at UTC midnight.
+    @Environment(\.today) private var today
     @State private var markedTick = 0
 
     var body: some View {
@@ -162,7 +164,7 @@ struct EyePill: View {
                 Button {
                     if signedIn {
                         markedTick += 1
-                        onMark?(episode)
+                        onMark?(episode, TouchSpot.info)
                     } else {
                         Task { await model.signIn(with: webAuthenticationSession) }
                     }
@@ -181,7 +183,7 @@ struct EyePill: View {
                 Button {
                     if signedIn {
                         markedTick += 1
-                        onMark?(episode)
+                        onMark?(episode, TouchSpot.info)
                     } else {
                         Task { await model.signIn(with: webAuthenticationSession) }
                     }
@@ -218,7 +220,7 @@ struct EyePill: View {
     private func label(isPrimary: Bool, isWatched: Bool, isSkipped: Bool) -> String {
         if isWatched {
             if let at = episode.record?.at {
-                return RelativeDate.when(Date(timeIntervalSince1970: at / 1000), now: .now, capital: true)
+                return RelativeDate.when(Date(timeIntervalSince1970: at / 1000), now: today, capital: true)
             }
             return "Watched"
         }

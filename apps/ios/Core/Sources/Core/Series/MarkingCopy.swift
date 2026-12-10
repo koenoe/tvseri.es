@@ -10,6 +10,12 @@ public enum MarkingCopy {
     public static let errorMessage = "Couldn’t save that. It’s back as it was."
     public static let partialMessage = "Saved part of it. The rest is back as it was."
     public static let unavailableMessage = "Your progress for this series didn’t load, so nothing was changed."
+    /// A write that met an ended session (the web's `SIGN_IN_MESSAGE`), with
+    /// `signInLabel` as its action.
+    public static let signInMessage = "Please sign in to use this feature"
+    public static let signInLabel = "Sign in"
+    /// A failed write's toast action (the web's `core.ts`): the same press again.
+    public static let tryAgainLabel = "Try again"
 
     /// "S02E03–E05" inside one season, "S01E04–S02E03" across seasons, or one code.
     public static func episodeRun(_ refs: [Episode.Ref]) -> String {

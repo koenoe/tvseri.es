@@ -18,8 +18,21 @@ nonisolated enum DemoHomeData {
         return recorded.replacingCharacters(in: range, with: "," + premieres(now: .now) + toy)
     }
 
+    /// Home with no Spotlight (the web's stub `homeEmptySpotlight`): the
+    /// member's own block still draws (`-TVSDemoEmptySpotlight`).
+    static var homeWithoutSpotlight: String {
+        guard let data = home.data(using: .utf8),
+              var object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let sections = object["sections"] as? [[String: Any]]
+        else { return home }
+        object["sections"] = sections.filter { $0["kind"] as? String != "spotlight" }
+        guard let out = try? JSONSerialization.data(withJSONObject: object) else { return home }
+        return String(decoding: out, as: UTF8.self)
+    }
+
     /// The board's tickets: Clandestine Mission (no logo in production, so
-    /// its title is written), 诸神黄昏 (no logo, written), The Rookie.
+    /// its title is written), 诸神黄昏 (no logo, written), The Rookie; and
+    /// one that aired two days ago, which the page drops.
     static func premieres(now: Date) -> String {
         let air = formatter("yyyy-MM-dd")
         let words = formatter("EEE MMM d")
@@ -29,8 +42,12 @@ nonisolated enum DemoHomeData {
         }
         let (tonight, tonightWords) = day(0)
         let (later, laterWords) = day(35)
+        // Aired two days ago, as a day-old cached answer can hold: the page
+        // leaves it out (`Home.onDay`), never "Tonight".
+        let (aired, airedWords) = day(-2)
         return #"""
         {"failed":false,"items":[\#
+        {"airDate":"\#(aired)","backdrop":"","color":"","facts":["\#(airedWords)"],"id":900094,"meta":[{"icon":"calendar","kind":"date","text":"\#(airedWords)"}],"label":"New series","line":"","logo":"","poster":"","title":"Aired already"},\#
         {"airDate":"\#(tonight)","backdrop":"https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/jEzsxAfQqk2DeiRVIQX6YGReDuw.jpg","color":"","facts":["\#(tonightWords)"],"id":300451,"meta":[{"icon":"calendar","kind":"date","text":"\#(tonightWords)"}],"label":"New series","line":"","logo":"","poster":"https://image.tmdb.org/t/p/w300_and_h450_bestv2/a0ABnUtcrpT0KGFQWCj3lFotNvl.jpg","title":"Clandestine Mission"},\#
         {"airDate":"\#(tonight)","backdrop":"https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/tuOqSt50IfwkeisP3CKFlV1gwGh.jpg","color":"","facts":["\#(tonightWords)","Full season"],"id":344425,"meta":[{"icon":"calendar","kind":"date","text":"\#(tonightWords)"},{"icon":"season","kind":"seasons","text":"Full season"}],"label":"New series","line":"","logo":"","poster":"https://image.tmdb.org/t/p/w300_and_h450_bestv2/4ebaGtdqNE1zQRbsvmLno213NfM.jpg","title":"诸神黄昏"},\#
         {"airDate":"\#(later)","backdrop":"https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/2m1Mu0xPj4SikiqkaolTRUcNtWH.jpg","color":"","facts":["\#(laterWords)"],"id":79744,"meta":[{"icon":"calendar","kind":"date","text":"\#(laterWords)"}],"label":"Season 9 premiere","line":"","logo":"https://image.tmdb.org/t/p/w500/uXuEj4EgaE2mdeRODJoqw0k712I.png","poster":"https://image.tmdb.org/t/p/w300_and_h450_bestv2/70kTz0OmjjZe7zHvIDrq2iKW7PJ.jpg","title":"The Rookie"}\#

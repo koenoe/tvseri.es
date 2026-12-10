@@ -23,6 +23,7 @@ struct ContinueWatchingSection: View {
     var onOpenRemote: (HomeMe.ContinueItem, CGRect) -> Void = { _, _ in }
     var onOpenRemoteFromMenu: ((HomeMe.ContinueItem) -> Void)? = nil
     var onOpenHistory: (HomeMe.ContinueItem) -> Void = { _ in }
+    var onOpenConnectedApps: () -> Void = {}
 
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
@@ -61,14 +62,14 @@ struct ContinueWatchingSection: View {
                 ForEach(data.steps) { step in
                     Button {
                         // The web's `GetStarted.tsx` routes: Services to the
-                        // streaming services settings and Seen to the Get
-                        // started card. The app has no streaming services or
-                        // connected apps settings, so Services opens that card
-                        // too (it holds the services picker; it leads the
-                        // Library's Overview), and History opens History.
+                        // streaming services settings, Seen to the Get started
+                        // card, History to Connected apps. Services opens that
+                        // card too (it holds the services picker; it leads the
+                        // Library's Overview); History opens the web's
+                        // Connected apps, as Settings' "On tvseri.es" link.
                         switch step.kind {
                         case .services, .alreadySeen, .unknown: onOpenLibrary(.overview)
-                        case .history: onOpenLibrary(.history)
+                        case .history: onOpenConnectedApps()
                         }
                     } label: {
                         VStack(alignment: .leading, spacing: Spacing.s12) {

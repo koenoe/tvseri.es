@@ -264,6 +264,8 @@ describe('GET /api/app/discover/:kind/:slug', () => {
         logoRatio: null,
         title: 'Black Mirror',
       });
+      // the tile is there: not its failed card
+      expect(body.hero.spotlightFailed).toBe(false);
     });
 
     it('keeps the hero title-led and only the outage life when the tile can’t be read', async () => {
@@ -273,7 +275,10 @@ describe('GET /api/app/discover/:kind/:slug', () => {
       expect(res.headers.get('cache-control')).toBe(OUTAGE);
       const body = await res.json();
       expect(body.hero.spotlight).toBeNull();
+      // its failed card, not a theme without a tile
+      expect(body.hero.spotlightFailed).toBe(true);
       expect(body.hero.title).toBe('Dystopia');
+      await expectContract('discover-landing', 'theme-spotlight-failed', body);
     });
   });
 
@@ -322,6 +327,7 @@ describe('GET /api/app/discover/:kind/:slug', () => {
         seasons: '2 seasons',
         title: expect.any(String),
       });
+      expect(body.hero.spotlightFailed).toBe(false);
       expect(headings(body.sections)).toEqual([
         ['switch', 'The best of HBO'],
         ['row', 'Still running'],
@@ -351,6 +357,16 @@ describe('GET /api/app/discover/:kind/:slug', () => {
         title: both('That’s HBO'),
       });
       await expectContract('discover-landing', 'network', body);
+    });
+
+    it('answers the tile failed when it can’t be read, never as no tile', async () => {
+      failing(/^\/discover$/);
+      const res = await landing('network', 'hbo');
+      expect(res.status).toBe(200);
+      expect(res.headers.get('cache-control')).toBe(OUTAGE);
+      const body = await res.json();
+      expect(body.hero.spotlight).toBeNull();
+      expect(body.hero.spotlightFailed).toBe(true);
     });
 
     it('keeps a coloured logo’s colours and washes the page in it (Netflix)', async () => {

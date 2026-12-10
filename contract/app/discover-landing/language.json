@@ -69,6 +69,7 @@
       ]
     },
     "spotlight": null,
+    "spotlightFailed": false,
     "titleLang": "ja",
     "title": "日本語"
   },

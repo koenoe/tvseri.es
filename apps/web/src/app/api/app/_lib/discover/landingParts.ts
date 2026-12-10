@@ -388,6 +388,7 @@ export const landingHero = (
   nativeName: null,
   scripts: null,
   spotlight: null,
+  spotlightFailed: false,
   titleLang: '',
   ...parts,
 });
@@ -404,10 +405,14 @@ type SpotlightOf = Readonly<{
   title: string;
 }>;
 
-/** A hero's tile and whether an outage left a part of it out */
+/**
+ * A hero's tile and whether an outage left a part of it out (`degraded`) or
+ * the whole tile (`spotlightFailed`: its failed card, not "no tile")
+ */
 export type BuiltSpotlight = Readonly<{
   degraded: boolean;
   spotlight: AppLandingSpotlight | null;
+  spotlightFailed: boolean;
 }>;
 
 /**
@@ -421,10 +426,12 @@ export async function landingSpotlight(
   spot: SpotlightOf | null | Unavailable,
 ): Promise<BuiltSpotlight> {
   if (isUnavailable(spot) || !spot) {
-    return { degraded: isUnavailable(spot), spotlight: null };
+    const failed = isUnavailable(spot);
+    return { degraded: failed, spotlight: null, spotlightFailed: failed };
   }
   const series = await settled(loadSeries(spot.id));
   const known = isUnavailable(series) ? null : series;
+  // the logo's read failing leaves the tile, without its ratio
   return {
     degraded: isUnavailable(series),
     spotlight: {
@@ -438,6 +445,7 @@ export async function landingSpotlight(
       seasons: spot.seasons ?? '',
       title: spot.title,
     },
+    spotlightFailed: false,
   };
 }
 

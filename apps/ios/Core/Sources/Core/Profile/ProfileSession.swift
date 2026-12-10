@@ -107,6 +107,8 @@ public final class ProfileSession {
     /// a write landed elsewhere. Stats keeps one per year.
     @ObservationIgnored var seenGeneration: [ProfileSection: Int] = [:]
     @ObservationIgnored var seenStatsGeneration: [Int: Int] = [:]
+    /// When each page's answer landed (`isStale`: another UTC day).
+    @ObservationIgnored var readAt: [ProfileSection: Date] = [:]
     @ObservationIgnored var libraryRequestID = 0
     @ObservationIgnored var historyRequestID = 0
     @ObservationIgnored var statsRequestID = 0
@@ -211,8 +213,20 @@ public final class ProfileSession {
     }
 
     /// Whether this page's answer predates the latest write.
+    /// A page reads again on its next appearance after a write landed
+    /// elsewhere, or once the UTC day has turned since its answer (its
+    /// Today, its day words: the web reads a profile on every visit).
     public func isStale(_ section: ProfileSection, model: AppModel) -> Bool {
-        seenGeneration[section] != model.profileStore.mutationGeneration
+        guard seenGeneration[section] == model.profileStore.mutationGeneration,
+              let readAt = readAt[section]
+        else { return true }
+        return !RelativeDate.sameUTCDay(readAt, model.services.now())
+    }
+
+    /// The page's answer landed, having seen this write generation.
+    func noteSeen(_ section: ProfileSection, generation: Int, model: AppModel) {
+        seenGeneration[section] = generation
+        readAt[section] = model.services.now()
     }
 
     @ObservationIgnored weak var boundModel: AppModel?
@@ -265,7 +279,7 @@ public final class ProfileSession {
             } else if fresh.owner?.seasonLedger?.shows.isEmpty == true {
                 activeLedger = nil
             }
-            seenGeneration[.overview] = generation
+            noteSeen(.overview, generation: generation, model: model)
         } catch {
             if error.isCancellation { return }
             if noteGone(error) { return }

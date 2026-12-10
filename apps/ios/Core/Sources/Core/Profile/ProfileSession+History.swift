@@ -54,7 +54,7 @@ extension ProfileSession {
             history = fresh
             historyShown = asked
             historyError = nil
-            seenGeneration[.history] = generation
+            noteSeen(.history, generation: generation, model: model)
         } catch {
             if error.isCancellation { return }
             guard requestID == historyRequestID else { return }

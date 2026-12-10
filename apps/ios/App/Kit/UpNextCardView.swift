@@ -13,6 +13,8 @@ struct UpNextCardView: View {
     var onOpenHistory: (HomeMe.ContinueItem) -> Void = { _ in }
 
     @Environment(\.kitWide) private var kitWide
+    /// The app's UTC day: "All 8 out today", "last watched yesterday".
+    @Environment(\.today) private var today
 
     private static let cardGlassSpace = "tvseries.upNext.cardGlass"
     private static let barGlassSpace = "tvseries.upNext.barGlass"
@@ -118,7 +120,7 @@ struct UpNextCardView: View {
 
     @ViewBuilder
     private func topLeftPill(art: CardArt, cardSize: CGSize) -> some View {
-        if let allOut = item.allOutOn, RelativeDate.daysTo(airDate: allOut, now: .now) == 0 {
+        if let allOut = item.allOutOn, RelativeDate.daysTo(airDate: allOut, now: today) == 0 {
             HStack(spacing: Spacing.s6) {
                 GlyphIcon(glyph: .binge13, size: 12)
                     .foregroundStyle(Color.cyan)
@@ -135,7 +137,7 @@ struct UpNextCardView: View {
                     .fill(Color.cyan.opacity(0.16))
                     .overlay { Capsule().strokeBorder(Color.cyan.opacity(0.32), lineWidth: 0.75) }
             }
-        } else if let line = item.lastWatchedLine(now: .now) {
+        } else if let line = item.lastWatchedLine(now: today) {
             // The server's words, as the web's card: "S02E03 · BBC iPlayer,
             // last night", "Last watched S02E03 yesterday".
             HStack(spacing: Spacing.s6) {

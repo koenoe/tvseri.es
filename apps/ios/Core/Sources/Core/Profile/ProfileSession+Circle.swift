@@ -23,7 +23,7 @@ extension ProfileSession {
             if fresh.isOwner {
                 model.recordFollowing(count: fresh.followingCount)
             }
-            seenGeneration[.circle] = generation
+            noteSeen(.circle, generation: generation, model: model)
             if let followers = fresh.visitorFollowers {
                 socialPages[.followers] = followers
             }

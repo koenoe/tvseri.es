@@ -12,6 +12,7 @@ struct ProfilePausedLane: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
+    @Environment(\.today) private var today
 
     @State private var expanded = false
     /// A bulk Stop all in flight: its rows leave at once (the store takes
@@ -99,7 +100,7 @@ struct ProfilePausedLane: View {
     private func pausedRow(_ item: ProfileOverview.PausedItem) -> some View {
         let route = SeriesRoute(id: item.seriesId, source: "profile-paused", color: item.backdropColor)
         let lastWhen = item.lastWatchedAt.map { ms in
-            RelativeDate.when(Date(timeIntervalSince1970: ms / 1000), now: .now, capital: false)
+            RelativeDate.when(Date(timeIntervalSince1970: ms / 1000), now: today, capital: false)
         }
         let metaLine = lastWhen.map { "Last watched \($0)" } ?? "Over 3 months ago"
         let wideRow = pose == .tall

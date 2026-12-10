@@ -8,6 +8,8 @@ struct ProfileIdentityMetaLines: View {
     let identity: ProfileIdentity
     let onSelectCircle: () -> Void
 
+    @Environment(\.today) private var today
+
     var body: some View {
         let followersCount = Text(identity.followersCount, format: .number)
             .fontWeight(.semibold)
@@ -19,7 +21,7 @@ struct ProfileIdentityMetaLines: View {
         let episodesWord = identity.episodesCount == 1 ? "episode" : "episodes"
 
         VStack(alignment: .leading, spacing: Spacing.s12) {
-            if let since = RelativeDate.memberSince(from: identity.createdAt, now: .now) {
+            if let since = RelativeDate.memberSince(from: identity.createdAt, now: today) {
                 HStack(spacing: 10) {
                     GlyphIcon(glyph: .calendar13, size: 15, textStyle: .subheadline)
                     Text("Member since \(since)")

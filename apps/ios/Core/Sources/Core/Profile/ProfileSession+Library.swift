@@ -70,7 +70,7 @@ extension ProfileSession {
             library = page
             libraryError = nil
             syncLibraryQuery(from: page)
-            seenGeneration[.library] = generation
+            noteSeen(.library, generation: generation, model: model)
         } catch {
             if error.isCancellation { return }
             guard requestID == libraryRequestID else { return }

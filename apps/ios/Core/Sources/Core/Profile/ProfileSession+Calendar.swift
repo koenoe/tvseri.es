@@ -19,7 +19,7 @@ extension ProfileSession {
         do throws(LoadError) {
             let fresh = try await model.load(.profileCalendar(username: username, region: region), joining: joining)
             applyCalendar(fresh)
-            seenGeneration[.calendar] = generation
+            noteSeen(.calendar, generation: generation, model: model)
         } catch {
             if error.isCancellation { return }
             if noteGone(error) { return }

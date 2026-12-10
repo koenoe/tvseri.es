@@ -184,6 +184,45 @@ extension WindowSuites {
             try await draw(owner, loading: true, name: "owner-lanes-ghost")
         }
 
+        /// Each right-hand lane alone at the closed column's 318 pt, and a
+        /// Coming up ticket at the card's 282 inside it: none may ask for
+        /// more (10 Dec: the stack came out 10 pt wider, 24 as its ghost).
+        @Test(arguments: [false, true])
+        func eachTrailingLaneFitsTheClosedColumn(_ loading: Bool) async throws {
+            let answer: ProfileOverview = loading
+                ? ProfileOverview.placeholder(owner: true)
+                : ProfilePlaceholders.decode(DemoProfileData.overviewOwner)
+            let owner = try #require(answer.owner)
+            let outNow = try #require(owner.outNow)
+            let catchingUp = try #require(owner.catchingUp)
+            let comingUp = try #require(owner.comingUp)
+            let ticket = try #require(comingUp.tickets.first)
+            let model = DemoServices.model(.signedIn)
+            let session = ProfileSession(username: "alex")
+            let column: CGFloat = 318
+            let probes = VStack(alignment: .leading, spacing: Spacing.s20) {
+                ProfileOutNowLane(session: session, outNow: outNow, toast: ToastCenter())
+                    .recordsSnapshotFrame("probe-outNow").frame(width: column)
+                ProfileCatchingUpLane(session: session, catchingUp: catchingUp, isDayZero: false, toast: ToastCenter())
+                    .recordsSnapshotFrame("probe-catchingUp").frame(width: column)
+                ProfileComingUpLane(comingUp: comingUp)
+                    .recordsSnapshotFrame("probe-comingUp").frame(width: column)
+                ScheduleTicketView(item: ticket, source: "probe")
+                    .recordsSnapshotFrame("probe-ticket").frame(width: column - 36)
+            }
+            .ghostPulse(loading)
+            .placeholderPage(loading)
+            let root = NavigationStack { ScrollView { probes }.background(Color(.ground)) }.environment(model)
+            SnapshotFrames.frames = [:]
+            let window = try SnapshotWindow.show(root, in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+            await SnapshotWindow.frames(60)
+            for (name, width) in [("outNow", column), ("catchingUp", column), ("comingUp", column), ("ticket", column - 36)] {
+                let frame = try #require(SnapshotFrames.frames["probe-\(name)"])
+                #expect(frame.width <= width + 0.5, "\(loading ? "ghost " : "")\(name) asks \(frame.width) pt of \(width)")
+            }
+        }
+
         private func draw(_ owner: ProfileOverview.Owner, loading: Bool, name: String) async throws {
             for pose in SnapshotWindow.all {
                 let model = DemoServices.model(.signedIn)
@@ -242,11 +281,7 @@ extension WindowSuites {
                 } else {
                     let lanes = SnapshotFrames.frames.filter { $0.key.hasPrefix("owner-lane-") }
                         .map { "\($0.key)=\($0.value.width)" }.sorted().joined(separator: " ")
-                    // Closed, the right stack comes out 10 pt (ghost 24) wider
-                    // than the column: a trailing lane won't shrink to it.
-                    withKnownIssue("a trailing lane overflows the closed column", isIntermittent: true) {
-                        #expect(abs(leading.width - trailing.width) < 1, "\(pose.name): left \(leading.width), right \(trailing.width); \(lanes)")
-                    }
+                    #expect(abs(leading.width - trailing.width) < 1, "\(pose.name): left \(leading.width), right \(trailing.width); \(lanes)")
                 }
                 for lane in Self.lanes {
                     let frame = drawn[lane]

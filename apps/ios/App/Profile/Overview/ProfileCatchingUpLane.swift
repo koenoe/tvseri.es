@@ -106,8 +106,22 @@ struct ProfileCatchingUpLane: View {
         .padding(.bottom, Spacing.s2)
     }
 
+    /// The episode chips, as many as the row holds: in a narrow lane (the
+    /// closed display's, 282 pt inside its card) three chips and "+N" ran
+    /// 18 pt past the edge, so the last chips go to "+N" first.
     private func chipStrip(_ item: ProfileOverview.CatchingUpItem, route: SeriesRoute) -> some View {
         let visibleCap = pose == .tall ? 4 : 3
+        return ViewThatFits(in: .horizontal) {
+            chipRow(item, route: route, cap: visibleCap)
+            if visibleCap > 3 {
+                chipRow(item, route: route, cap: 3)
+            }
+            chipRow(item, route: route, cap: 2)
+            chipRow(item, route: route, cap: 1)
+        }
+    }
+
+    private func chipRow(_ item: ProfileOverview.CatchingUpItem, route: SeriesRoute, cap visibleCap: Int) -> some View {
         let chips = Array(item.chips.prefix(visibleCap))
         let hiddenOverflow = max(item.overflowCount, item.chips.count - chips.count)
         let refs = chips.map { item.ref(of: $0) }
@@ -127,7 +141,7 @@ struct ProfileCatchingUpLane: View {
                             .foregroundStyle(active ? Color.ink : .white.opacity(0.8))
                             .padding(.horizontal, 10)
                             .frame(minWidth: 46)
-                            .frame(height: 30)
+                        .frame(height: 30)
                             .background(active ? Color.white : .white.opacity(0.06), in: .rect(cornerRadius: 8))
                             .frame(minHeight: 44)
                             .contentShape(.rect)
@@ -147,7 +161,7 @@ struct ProfileCatchingUpLane: View {
                         .foregroundStyle(.white.opacity(0.8))
                         .padding(.horizontal, 10)
                         .frame(minWidth: 46)
-                            .frame(height: 30)
+                        .frame(height: 30)
                         .background(.white.opacity(0.06), in: .rect(cornerRadius: 8))
                 }
                 .buttonStyle(.plain)
@@ -165,7 +179,7 @@ struct ProfileCatchingUpLane: View {
                         .foregroundStyle(isOut ? Color.cyan : Color.pinkLight)
                         .padding(.horizontal, 10)
                         .frame(minWidth: 46)
-                            .frame(height: 30)
+                        .frame(height: 30)
                         .background(
                             (isOut ? Color.cyan : Color.pink).opacity(isOut ? 0.10 : 0.18),
                             in: .rect(cornerRadius: 8)

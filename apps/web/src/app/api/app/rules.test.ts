@@ -2,6 +2,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { isFirstSignIn } from '@/auth/firstSignIn';
 import { countdownOf } from '@/lib/format/countdown';
 import { formatWhen } from '@/lib/format/when';
 import { memberSince } from '@/lib/profile/memberSince';
@@ -30,10 +31,11 @@ async function expectRule(
   rule: string,
   description: string,
   cases: ReadonlyArray<Readonly<Record<string, unknown>>>,
+  folder = 'relative-date',
 ): Promise<void> {
   const file = { cases, description, rule };
   await expect(`${JSON.stringify(file, null, 2)}\n`).toMatchFileSnapshot(
-    path.join(CONTRACT_DIR, 'rules', 'relative-date', `${rule}.json`),
+    path.join(CONTRACT_DIR, 'rules', folder, `${rule}.json`),
   );
 }
 
@@ -116,6 +118,36 @@ describe('contract/rules/relative-date', () => {
         expected: memberSince(createdAt, now),
         now,
       })),
+    );
+  });
+});
+
+/**
+ * `contract/rules/first-sign-in/`: when the app shows the one-time welcome
+ * (`WelcomeToast`): the sign-in made the account, as the web's callback
+ * decides it from `/me`'s `createdAt` and when the sign-in started
+ */
+describe('contract/rules/first-sign-in', () => {
+  it('isFirstSignIn: the account was made after the sign-in started, a minute of clock skew allowed', async () => {
+    const STARTED = at('2026-11-12T12:00:00Z');
+    const table: ReadonlyArray<readonly [string, number | null]> = [
+      ['2026-11-12T12:00:20.000Z', STARTED],
+      ['2026-11-12T11:59:30.000Z', STARTED],
+      ['2026-11-12T11:59:00.000Z', STARTED],
+      ['2026-11-12T11:58:59.000Z', STARTED],
+      ['2024-11-03T10:00:00.000Z', STARTED],
+      ['2026-11-12T12:00:20.000Z', null],
+      ['not-a-date', STARTED],
+    ];
+    await expectRule(
+      'isFirstSignIn',
+      'Whether this sign-in made the account: createdAt (ISO string, `/me`) no earlier than a minute before startedAt (epoch ms, when the app started the sign-in); false without a start or for an unreadable date.',
+      table.map(([createdAt, startedAt]) => ({
+        createdAt,
+        expected: isFirstSignIn(createdAt, startedAt),
+        startedAt,
+      })),
+      'first-sign-in',
     );
   });
 });

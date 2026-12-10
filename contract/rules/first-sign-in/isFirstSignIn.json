@@ -1,0 +1,41 @@
+{
+  "cases": [
+    {
+      "createdAt": "2026-11-12T12:00:20.000Z",
+      "expected": true,
+      "startedAt": 1794484800000
+    },
+    {
+      "createdAt": "2026-11-12T11:59:30.000Z",
+      "expected": true,
+      "startedAt": 1794484800000
+    },
+    {
+      "createdAt": "2026-11-12T11:59:00.000Z",
+      "expected": true,
+      "startedAt": 1794484800000
+    },
+    {
+      "createdAt": "2026-11-12T11:58:59.000Z",
+      "expected": false,
+      "startedAt": 1794484800000
+    },
+    {
+      "createdAt": "2024-11-03T10:00:00.000Z",
+      "expected": false,
+      "startedAt": 1794484800000
+    },
+    {
+      "createdAt": "2026-11-12T12:00:20.000Z",
+      "expected": false,
+      "startedAt": null
+    },
+    {
+      "createdAt": "not-a-date",
+      "expected": false,
+      "startedAt": 1794484800000
+    }
+  ],
+  "description": "Whether this sign-in made the account: createdAt (ISO string, `/me`) no earlier than a minute before startedAt (epoch ms, when the app started the sign-in); false without a start or for an unreadable date.",
+  "rule": "isFirstSignIn"
+}

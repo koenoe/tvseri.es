@@ -18,6 +18,7 @@ import { appError, appRoute } from '../_lib/appRoute';
 
 /** Field by field, never spread: the contract only ever grows by choice */
 const toAppMe = (user: User, headers: Headers): AppMe => ({
+  createdAt: user.createdAt,
   email: user.email ?? null,
   id: user.id,
   name: user.name ?? null,

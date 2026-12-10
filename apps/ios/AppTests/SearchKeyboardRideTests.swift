@@ -84,14 +84,16 @@ extension WindowSuites {
             let expectedGap = Spacing.s8 + (64 - restField.height) / 2
             #expect(abs(restGap - expectedGap) <= 1, "\(label): at rest the field sits \(restGap) pt above the keyboard, not \(expectedGap)")
 
-            // Every frame with the keyboard above the bezel's own clearance.
+            // The rise was probed, not missed to a stalled main thread.
             let rising = drawn.filter { pose.size.height - ($0.keyboardTop ?? pose.size.height) > 60 }
             #expect(rising.count >= 8, "\(label): only \(rising.count) frames of the rise")
-            let covered = rising.filter { $0.field!.maxY > $0.keyboardTop! + 0.5 }
+            // Every frame the field is drawn on: the card's foot is 8 pt above
+            // the keyboard down or up, so the gap holds from the first.
+            let covered = drawn.filter { $0.field!.maxY > $0.keyboardTop! + 0.5 }
             #expect(covered.isEmpty, "\(label): the keyboard covered the field on \(covered.count) frames, first at \(covered.first.map(\.time) ?? 0) s")
             let highest = drawn.map { $0.field!.maxY }.min() ?? restField.maxY
             #expect(highest >= restField.maxY - 0.5, "\(label): the field overshot its rest by \(restField.maxY - highest) pt")
-            let drift = rising.map { abs(($0.keyboardTop! - $0.field!.maxY) - restGap) }.max() ?? 0
+            let drift = drawn.map { abs(($0.keyboardTop! - $0.field!.maxY) - restGap) }.max() ?? 0
             #expect(drift <= 3, "\(label): the field's gap to the keyboard strayed \(drift) pt from its \(restGap) pt rest")
         }
 

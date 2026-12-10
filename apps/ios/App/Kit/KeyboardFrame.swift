@@ -36,7 +36,10 @@ nonisolated enum KeyboardFrame {
 
 extension View {
     /// Follows the keyboard's end frame in the key window as it shows, moves
-    /// and hides (`.zero` once hidden), inside the keyboard's own animation.
+    /// and hides (`.zero` once hidden), on an ease-out of the keyboard's
+    /// duration: about three frames behind the keyboard, on another curve.
+    /// A view that must ride the keyboard keeps the keyboard's safe area
+    /// instead, as Search's card does (10 Dec).
     func onKeyboardFrameChange(_ action: @escaping (CGRect) -> Void) -> some View {
         modifier(KeyboardFrameObserver(action: action))
     }

@@ -93,16 +93,6 @@ struct LandingIndexScreen: View {
 
     private func load() async {
         failed = false
-        if index == nil {
-            index = await model.restore(.landingIndex(kind))
-        }
-        do {
-            let fresh = try await model.load(.landingIndex(kind))
-            if fresh != index {
-                index = fresh
-            }
-        } catch {
-            failed = index == nil
-        }
+        failed = await model.loadPage(.landingIndex(kind), showing: index) { index = $0 }
     }
 }

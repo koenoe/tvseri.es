@@ -81,16 +81,6 @@ struct DiscoverScreen: View {
 
     private func load() async {
         failed = false
-        if discover == nil {
-            discover = await model.restore(.discover)
-        }
-        do {
-            let fresh = try await model.load(.discover)
-            if fresh != discover {
-                discover = fresh
-            }
-        } catch {
-            failed = discover == nil
-        }
+        failed = await model.loadPage(.discover, showing: discover) { discover = $0 }
     }
 }

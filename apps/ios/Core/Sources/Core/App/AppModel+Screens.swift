@@ -31,6 +31,32 @@ extension AppModel {
         }
     }
 
+    /// A page drawn from one answer: the device's copy while nothing is
+    /// drawn, then the server's, each handed to `show` only when it differs
+    /// from what's drawn. True when the page has nothing to draw and the
+    /// read failed; a read called off (the page left: a tab switch, a push)
+    /// is no failure, the page asks again when it's back.
+    public func loadPage<Value: Equatable>(
+        _ screen: Screen<Value>,
+        showing drawn: Value?,
+        show: (Value) -> Void
+    ) async -> Bool {
+        var drawn = drawn
+        if drawn == nil, let kept = await restore(screen) {
+            drawn = kept
+            show(kept)
+        }
+        do throws(LoadError) {
+            let fresh = try await load(screen)
+            if fresh != drawn {
+                show(fresh)
+            }
+            return false
+        } catch {
+            return drawn == nil && !error.isCancellation
+        }
+    }
+
     /// Refreshes the shared Sign-In & error scenes from `/api/app/content/scenes`
     /// using conditional ETag/304 caching, keeping the cached or bundled fallback on error.
     public func refreshScenes() async {

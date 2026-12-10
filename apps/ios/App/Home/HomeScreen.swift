@@ -139,18 +139,8 @@ struct HomeScreen: View {
 
     func load() async {
         failed = false
-        if home == nil {
-            home = await model.restore(.home)
-        }
         async let viewerTask: Void = model.homeViewer.load(model: model)
-        do throws(LoadError) {
-            let fresh = try await model.load(.home)
-            if fresh != home {
-                home = fresh
-            }
-        } catch {
-            failed = home == nil && !error.isCancellation
-        }
+        failed = await model.loadPage(.home, showing: home) { home = $0 }
         await viewerTask
     }
 }

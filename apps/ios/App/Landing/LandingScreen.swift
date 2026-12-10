@@ -43,19 +43,8 @@ struct LandingScreen: View {
     }
 
     private func load() async {
-        let screen = Screen<Landing>.landing(kind, slug: slug)
         failed = false
-        if landing == nil {
-            landing = await model.restore(screen)
-        }
-        do {
-            let fresh = try await model.load(screen)
-            if fresh != landing {
-                landing = fresh
-            }
-        } catch {
-            failed = landing == nil
-        }
+        failed = await model.loadPage(.landing(kind, slug: slug), showing: landing) { landing = $0 }
     }
 }
 

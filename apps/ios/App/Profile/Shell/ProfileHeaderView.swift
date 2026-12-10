@@ -73,11 +73,11 @@ private struct CompactProfileHeader: View {
     let isTogglingFollow: Bool
     let onToggleFollow: () -> Void
 
-    var body: some View {
-        let episodesWord = identity.episodesCount == 1 ? "episode" : "episodes"
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    var body: some View {
         HStack(alignment: .center, spacing: Spacing.s12) {
-            compactIdentityColumn(episodesWord: episodesWord)
+            compactIdentityColumn()
 
             // A member's Follow never truncates (LIBRARY-STRUCTURE-10DEC);
             // the identity column gives way instead.
@@ -92,20 +92,19 @@ private struct CompactProfileHeader: View {
         .padding(.top, Spacing.s8)
     }
 
-    private func compactIdentityColumn(episodesWord: String) -> some View {
+    private func compactIdentityColumn() -> some View {
         VStack(alignment: .leading, spacing: Spacing.s8) {
             ProfileHandleText(username: identity.username, style: .compact)
             // One line, as the web's compact counts: Edit and Share left the
             // identity for the toolbar (owner, 10 Dec), so the counts have
-            // the room, and where they still don't fit the finished count
-            // gives way, never a number cut. One line whatever the answer,
-            // so the ghost and the member's counts hold the same height.
-            compactCounts(episodesWord: episodesWord)
+            // the room. One line whatever the answer, so the ghost and the
+            // member's counts hold the same height.
+            compactCounts()
         }
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
     }
 
-    private func compactCounts(episodesWord: String) -> some View {
+    private func compactCounts() -> some View {
         HStack(spacing: Spacing.s8) {
             GlyphIcon(glyph: .eye13, size: 13, textStyle: .footnote)
                 .foregroundStyle(.white.opacity(0.6))
@@ -115,11 +114,13 @@ private struct CompactProfileHeader: View {
                     .foregroundStyle(.white.opacity(0.6))
                     .lineLimit(1)
             } else {
-                let episodes = "\(identity.episodesCount.formatted()) \(episodesWord)"
-                ViewThatFits(in: .horizontal) {
-                    countsLine("\(episodes) · \(identity.finishedCount.formatted()) finished")
-                    countsLine(episodes)
-                }
+                // Drawn whole, as the web's (`CompactIdentityMeta`): the line
+                // once its read is in, its ghost until then. Which parts show
+                // never follows the width, which a push's frames change (the
+                // owner's Duo, 10 Dec: "· 134 finished" popped in mid-push);
+                // only the largest type sizes leave the finished count out.
+                countsLine(identity.compactCounts(wholeLine: !dynamicTypeSize.isAccessibilitySize))
+                    .truncationMode(.tail)
             }
         }
     }
@@ -186,5 +187,15 @@ private struct ProfileActionControl: View {
             GlyphIcon(glyph: following ? .userCheck15 : .userPlus15, size: 16, textStyle: .subheadline)
             Text(following ? "Following" : "Follow")
         }
+    }
+}
+
+extension ProfileIdentity {
+    /// The compact identity's counts: "9,151 episodes · 134 finished", or
+    /// the episodes alone where the line can't be whole (`wholeLine` false).
+    func compactCounts(wholeLine: Bool) -> String {
+        let word = episodesCount == 1 ? "episode" : "episodes"
+        let episodes = "\(episodesCount.formatted()) \(word)"
+        return wholeLine ? "\(episodes) · \(finishedCount.formatted()) finished" : episodes
     }
 }

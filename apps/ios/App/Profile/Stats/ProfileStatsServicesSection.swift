@@ -51,6 +51,7 @@ struct ProfileStatsServicesSection: View {
                             Capsule()
                                 .fill(.white.opacity(service.statusKind == .notListed ? 0.25 : 0.55))
                                 .frame(width: max(4, proxy.size.width * min(1, max(0, service.fraction))))
+                                .recordsSnapshotFrame("chart-services-\(service.id)")
                         }
                     }
                 }

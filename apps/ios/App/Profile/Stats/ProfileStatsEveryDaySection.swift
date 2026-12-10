@@ -91,6 +91,7 @@ struct ProfileStatsEveryDaySection: View {
                         .foregroundStyle(.white.opacity(0.6))
 
                     miniMonthCanvas(monthData: monthData)
+                        .recordsSnapshotFrame("chart-every-day-\(monthData.monthIndex)")
                         .frame(height: pose == .closed ? 74 : 88)
                 }
             }
@@ -183,6 +184,7 @@ struct ProfileStatsEveryDaySection: View {
                     }
                 }
                 .frame(height: 7 * 11 + 6 * 3)
+                .recordsSnapshotFrame("chart-every-day-year")
             }
         }
     }

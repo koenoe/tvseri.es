@@ -75,37 +75,41 @@ struct ProfileStatsGlanceSection: View {
         let ghost = redaction.drawsStatsGhost
 
         return VStack(alignment: .leading, spacing: Spacing.s6) {
-            HStack(alignment: .bottom, spacing: kitWide ? 10 : 4) {
-                ForEach(Array(counts.enumerated()), id: \.offset) { index, value in
-                    let inFuture = glance.currentWeekIndex.map { index > $0 } ?? false
-                    // Loading: every week a flat ghost at a third of the
-                    // chart (the web's `WEEK_GHOST`), no peak or this week lit.
-                    let color: Color = if ghost {
-                        StatsGhost.fill
-                    } else if index == glance.peakWeekIndex && value > 0 {
-                        .white
-                    } else if index == glance.currentWeekIndex {
-                        .cyan
-                    } else if value > 0 && !inFuture {
-                        .white.opacity(0.22)
-                    } else {
-                        .white.opacity(0.08)
-                    }
-                    let barHeight: CGFloat = if ghost {
-                        chartHeight * StatsGhost.barShare
-                    } else if inFuture || value == 0 {
-                        inFuture ? 3 : 2
-                    } else {
-                        max(4, CGFloat(value) / CGFloat(peak) * chartHeight)
-                    }
+            GeometryReader { proxy in
+                HStack(alignment: .bottom, spacing: Self.barGap(width: proxy.size.width, nominal: kitWide ? 10 : 4)) {
+                    ForEach(Array(counts.enumerated()), id: \.offset) { index, value in
+                        let inFuture = glance.currentWeekIndex.map { index > $0 } ?? false
+                        // Loading: every week a flat ghost at a third of the
+                        // chart (the web's `WEEK_GHOST`), no peak or this week lit.
+                        let color: Color = if ghost {
+                            StatsGhost.fill
+                        } else if index == glance.peakWeekIndex && value > 0 {
+                            .white
+                        } else if index == glance.currentWeekIndex {
+                            .cyan
+                        } else if value > 0 && !inFuture {
+                            .white.opacity(0.22)
+                        } else {
+                            .white.opacity(0.08)
+                        }
+                        let barHeight: CGFloat = if ghost {
+                            chartHeight * StatsGhost.barShare
+                        } else if inFuture || value == 0 {
+                            inFuture ? 3 : 2
+                        } else {
+                            max(4, CGFloat(value) / CGFloat(peak) * chartHeight)
+                        }
 
-                    Capsule()
-                        .fill(color)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: barHeight)
+                        Capsule()
+                            .fill(color)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: barHeight)
+                            .recordsSnapshotFrame("chart-week-\(index)")
+                    }
                 }
+                .frame(width: proxy.size.width, height: proxy.size.height, alignment: .bottom)
             }
-            .frame(height: chartHeight, alignment: .bottom)
+            .frame(height: chartHeight)
 
             monthAxis
 
@@ -113,6 +117,12 @@ struct ProfileStatsGlanceSection: View {
             // without a streak, or its ghost, puts the tiles where they land.
             streakBracketRow(ghost ? nil : glance.streakBracket)
         }
+    }
+
+    /// The bars' gap: the form's, or less where 53 bars of `minBar` (the
+    /// web's line) wouldn't fit beside it, so a bar never loses its width.
+    nonisolated static func barGap(width: CGFloat, nominal: CGFloat, minBar: CGFloat = 2) -> CGFloat {
+        max(0, min(nominal, (width - 53 * minBar) / 52))
     }
 
     private func streakBracketRow(_ bracket: ProfileStats.StreakBracket?) -> some View {
@@ -208,6 +218,7 @@ struct ProfileStatsGlanceSection: View {
                 Text(tile.label)
                     .kitFont(.meta)
                     .lineLimit(1)
+                    .recordsSnapshotFrame("stats-tile-label-\(index)")
             }
             .foregroundStyle(.white.opacity(0.6))
 

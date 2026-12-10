@@ -218,6 +218,7 @@ struct ProfileStatsShowsGanttSection: View {
                 ghost: redaction.drawsStatsGhost
             )
             .equatable()
+            .recordsSnapshotFrame("chart-gantt-phone")
         }
         .scrollIndicators(.hidden)
         .scrollPosition($scrollPosition)
@@ -427,6 +428,7 @@ struct ProfileStatsShowsGanttSection: View {
                 .equatable()
                 .frame(maxWidth: .infinity)
                 .frame(height: 12)
+                .recordsSnapshotFrame("chart-gantt-\(row.id)")
 
                 Text(row.runtimeText)
                     .kitFont(.caption)

@@ -17,7 +17,7 @@ extension WindowSuites {
     struct StatsLoadingTests {
         enum Host: String, CaseIterable, Sendable {
             /// The Library's Your year: the years in the sidebar's panel open
-            /// wide, the pills held tall and closed.
+            /// wide and held tall (slid in), the pills closed.
             case library
             /// A profile's Stats tab: the year pills on the page.
             case shell
@@ -77,6 +77,107 @@ extension WindowSuites {
             #expect(misses.isEmpty, "\(host): \(misses.joined(separator: "; "))")
         }
 
+        // MARK: - The loaded marks
+
+        /// How the year's answer reaches the page.
+        enum Path: String, CaseIterable {
+            /// The ghosts first, the answer after.
+            case cold
+            /// The answer as the page mounts.
+            case sameFrame
+            /// The answer already held when the page mounts.
+            case cachedAtMount
+            /// Another year picked, read for the first time.
+            case switchedAway
+            /// Back to the year already read.
+            case switchedBack
+            /// The page left and opened again on the same session.
+            case reentered
+        }
+
+        /// The charts every loaded page draws, by their marks' key; the wide
+        /// form adds the map and the service and new-or-back shares.
+        private static let charts = ["week", "hours", "every-day", "genres", "gantt"]
+        private static let wideCharts = ["map", "services", "new"]
+
+        /// Loaded, every chart draws its marks with a size (the week bars,
+        /// the hours and weekdays, every day, the map, the genre, service
+        /// and new-or-back shares, the Gantt and its minimap), and every tile
+        /// names itself whole, on every way the answer can arrive, in every
+        /// pose and both hosts (owner on the Duo, 10 Dec: beside the sidebar
+        /// the week bars had no width, "Added to favourites" was cut short,
+        /// and "graphs don't always render"). The web's tiles never truncate:
+        /// they're `whitespace-nowrap` in a column that has the room.
+        @Test(arguments: Host.allCases)
+        func everyChartDrawsItsMarksOnEveryPath(_ host: Host) async throws {
+            let fixture = try Self.contractAnswer()
+            let labels = try Self.tileLabels()
+            var misses: [String] = []
+            for pose in Self.poses {
+                var drawn: [Path: [String: CGRect]] = [:]
+
+                let gate = DemoGate([Self.path2026])
+                let coldModel = DemoServices.model(.signedIn, gates: [gate], answers: [Self.path2026: fixture])
+                await coldModel.refresh()
+                let coldSession = ProfileSession(username: "alex", currentYear: Self.year)
+                let cold = try Self.showTall(host, session: coldSession, model: coldModel, in: pose)
+                _ = try await Self.settled(prefix: "placeholder-")
+                await gate.open()
+                drawn[.cold] = try await Self.marks { coldSession.stats != nil }
+                cold.isHidden = true
+
+                let model = DemoServices.model(.signedIn, answers: [Self.path2026: fixture])
+                await model.refresh()
+                let session = ProfileSession(username: "alex", currentYear: Self.year)
+                let window = try Self.showTall(host, session: session, model: model, in: pose)
+                drawn[.sameFrame] = try await Self.marks { session.stats != nil }
+                SnapshotFrames.frames = [:]
+                Self.switchYear(session, to: 2025, model: model)
+                drawn[.switchedAway] = try await Self.marks { session.stats?.year == 2025 }
+                Self.switchYear(session, to: Self.year, model: model)
+                drawn[.switchedBack] = try await Self.marks { session.stats?.year == Self.year }
+                window.isHidden = true
+                let again = try Self.showTall(host, session: session, model: model, in: pose)
+                drawn[.reentered] = try await Self.marks { session.stats?.year == Self.year }
+                again.isHidden = true
+
+                let heldModel = DemoServices.model(.signedIn, answers: [Self.path2026: fixture])
+                await heldModel.refresh()
+                let held = ProfileSession(username: "alex", currentYear: Self.year)
+                await held.loadStats(year: Self.year, model: heldModel)
+                let heldWindow = try Self.showTall(host, session: held, model: heldModel, in: pose)
+                drawn[.cachedAtMount] = try await Self.marks { held.stats != nil }
+                heldWindow.isHidden = true
+
+                // Beside the Library's sidebar the page is the phone's form.
+                let wideForm = host == .shell && pose.name == SnapshotWindow.wide.name
+                let required = Self.charts + (wideForm ? Self.wideCharts : [])
+                for path in Path.allCases {
+                    let marks = drawn[path] ?? [:]
+                    let name = "\(pose.name) \(path.rawValue)"
+                    for chart in required where !marks.keys.contains(where: { $0.hasPrefix("chart-\(chart)") }) {
+                        misses.append("\(name) \(chart): no marks")
+                    }
+                    for (key, frame) in marks where key.hasPrefix("chart-") && (frame.width < 1 || frame.height < 1) {
+                        misses.append("\(name) \(key) \(frame.size)")
+                    }
+                    let weekTallest = marks.filter { $0.key.hasPrefix("chart-week-") }.map(\.value.height).max() ?? 0
+                    if weekTallest < 40 { misses.append("\(name) week peak \(weekTallest) pt tall") }
+                    for (index, label) in labels.enumerated() where path != .switchedAway {
+                        guard let frame = marks["stats-tile-label-\(index)"] else {
+                            misses.append("\(name) no label \(index)")
+                            continue
+                        }
+                        let ideal = Self.idealWidth(label)
+                        if frame.width < ideal - 0.5 {
+                            misses.append("\(name) \"\(label)\" \(Int(frame.width)) of \(Int(ideal)) pt")
+                        }
+                    }
+                }
+            }
+            #expect(misses.isEmpty, "\(host): \(misses.joined(separator: "; "))")
+        }
+
         // MARK: - The header holds still
 
         /// In one window: the page's head (the page's top or the profile
@@ -89,8 +190,11 @@ extension WindowSuites {
         func theHeaderNeverMoves(_ host: Host) async throws {
             var misses: [String] = []
             for pose in Self.poses {
+                // The Library's years are in the sidebar wherever there is one:
+                // beside the page open wide, slid away held tall (no pills).
                 let panel = host == .library && pose.name == SnapshotWindow.wide.name
-                let head = [host.anchor, panel ? "years-panel" : "stats-years", "stats-glance"]
+                let pills = host == .shell || pose.name == SnapshotWindow.closed.name
+                let head = [host.anchor, "stats-glance"] + (panel ? ["years-panel"] : []) + (pills ? ["stats-years"] : [])
                 let gate26 = DemoGate([Self.path2026])
                 let gate25 = DemoGate([Self.path2025])
                 let model = DemoServices.model(.signedIn, gates: [gate26, gate25])
@@ -270,6 +374,35 @@ extension WindowSuites {
             return String(decoding: try JSONSerialization.data(withJSONObject: answer), as: UTF8.self)
         }
 
+        /// `host`'s page hung from the window's top in a viewport taller than
+        /// the page, so every lazy block lays out.
+        private static func showTall(_ host: Host, session: ProfileSession, model: AppModel, in pose: SnapshotWindow.Pose) throws -> UIWindow {
+            SnapshotFrames.frames = [:]
+            let view = page(host, session: session, model: model)
+            return try SnapshotWindow.show(Color.clear.overlay(alignment: .top) { view.frame(height: 12000, alignment: .top) }, in: pose)
+        }
+
+        /// The loaded page's frames once `done` holds and they settle. A
+        /// recorder reports when its frame or key changes, so frames are
+        /// cleared only where everything records again: a new window, and a
+        /// switch to a year still to read (its ghosts, then its marks).
+        private static func marks(until done: () -> Bool) async throws -> [String: CGRect] {
+            try await settled(prefix: nil, until: done)
+        }
+
+        private static func tileLabels() throws -> [String] {
+            let answer = try #require(try JSONSerialization.jsonObject(with: Data(contractAnswer().utf8)) as? [String: Any])
+            let glance = try #require(answer["glance"] as? [String: Any])
+            let tiles = try #require(glance["tiles"] as? [[String: Any]])
+            return tiles.compactMap { $0["label"] as? String }
+        }
+
+        /// A tile label's width on one line, as the tile draws it.
+        private static func idealWidth(_ label: String) -> CGFloat {
+            let host = UIHostingController(rootView: Text(label).kitFont(.meta).fixedSize())
+            return host.sizeThatFits(in: CGSize(width: CGFloat.infinity, height: .infinity)).width
+        }
+
         private static func dump(_ frames: [String: CGRect]) -> String {
             frames.filter { $0.key.hasPrefix("stats-") }
                 .sorted { $0.value.minY < $1.value.minY }
@@ -356,5 +489,26 @@ struct StatsYearsFoldTests {
         let picked = ProfileStatsYearsList.folded(ten, selected: 2017)
         #expect(picked.hidden)
         #expect(picked.years == [2026, 2025, 2024, 2023, 2022, 2017], "the picked year stays in view")
+    }
+}
+
+/// The page's form follows its column (the web's `md`), and the week bars
+/// keep a width at any column.
+struct StatsColumnFormTests {
+    @Test func theWideFormNeedsAWideWindowAndAColumnWithItsRoom() {
+        #expect(ProfileStatsView.wideForm(windowWide: true, column: 885), "the profile's Stats tab open wide")
+        #expect(!ProfileStatsView.wideForm(windowWide: true, column: 480), "beside the Library's sidebar")
+        #expect(!ProfileStatsView.wideForm(windowWide: false, column: 885))
+    }
+
+    @Test func barsNeverLoseTheirWidth() {
+        for width in stride(from: CGFloat(200), through: 1000, by: 10) {
+            for nominal: CGFloat in [4, 10] {
+                let gap = ProfileStatsGlanceSection.barGap(width: width, nominal: nominal)
+                #expect(gap <= nominal)
+                #expect((width - 52 * gap) / 53 >= 2 - 0.001, "\(width) pt: bars \((width - 52 * gap) / 53) pt")
+            }
+        }
+        #expect(ProfileStatsGlanceSection.barGap(width: 885, nominal: 10) == 10, "a column with room keeps the form's gap")
     }
 }

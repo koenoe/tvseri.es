@@ -30,6 +30,7 @@ struct ProfileStatsGenresSection: View {
                                     Capsule()
                                         .fill(index == 0 ? Color.white : .white.opacity(0.4))
                                         .frame(width: max(4, proxy.size.width * min(1, max(0, row.fraction))))
+                                        .recordsSnapshotFrame("chart-genres-\(index)")
                                 }
                             }
                         }

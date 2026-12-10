@@ -17,15 +17,21 @@ struct LibraryRoot: View {
     @State private var presenter = ProfilePresenter(session: ProfileSession(username: ""))
 
     var body: some View {
+        @Bindable var navigation = navigation
         Group {
             if model.phase == .signedIn {
                 LibrarySplitView(navigation: navigation, presenter: presenter, onOpenSettings: onOpenSettings)
             } else {
-                NavigationStack {
+                // The shell pushes Search's results onto `navigation.path`:
+                // without it and the destinations, a result closed Search and
+                // opened nothing (9 Dec, on the Duo).
+                NavigationStack(path: $navigation.path) {
                     signedOut
                         .navigationTitle(Text(.tabLibrary))
                         .toolbarTitleDisplayMode(.inline)
                         .toolbar(removing: .title)
+                        .seriesNavigation()
+                        .memberNavigation(path: $navigation.path)
                 }
             }
         }

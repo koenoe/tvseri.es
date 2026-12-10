@@ -14,10 +14,10 @@ extension WindowSuites {
     /// only content fills in. The hero hangs from its foot, so a block that
     /// grows pushes every block above it up.
     ///
-    /// Pinned so only the progress line's own path is measured: no
-    /// Seen-before prompt (`promptHint: .hide`, no prompt asked), no circle
-    /// row (both have their own reservations: `PromptGhost`, `CircleRowHint`)
-    /// and a synopsis clamped as the placeholder's is.
+    /// Pinned so only the progress line's and the synopsis's paths are
+    /// measured: no Seen-before prompt (`promptHint: .hide`, no prompt
+    /// asked) and no circle row (both have their own reservations:
+    /// `PromptGhost`, `CircleRowHint`).
     @MainActor
     @Suite struct SeriesHeroStagesTests {
         private nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
@@ -64,6 +64,61 @@ extension WindowSuites {
             }
         }
 
+        /// A synopsis that fits its clamp, one of a single line and one
+        /// that runs over it hold the placeholder's room: the clamp's lines
+        /// and Read more's row, which the placeholder can't know about.
+        @Test(arguments: ["closed", "tall", "wide"], ["fits", "one-line", "runs-over"])
+        func theSynopsisHoldsItsRoomWhateverItsLength(_ poseName: String, _ synopsis: String) async throws {
+            let pose = try #require(Self.poses.first { $0.name == poseName })
+            await SnapshotArtwork.tulsaKing()
+            let model = DemoServices.model(.signedOut)
+            var series = try Self.series()
+            let plain = try JSONDecoder().decode(Series.self, from: Data(DemoTulsaKingData.series.utf8)).description
+            series.description = switch synopsis {
+            case "fits": plain
+            case "one-line": "A mobster starts again in Tulsa."
+            default: "\(plain) \(plain)"
+            }
+            for fromTile in [true, false] {
+                let placeholder = fromTile
+                    ? Series.placeholder(ground: series.art.backdropColor, backdrop: series.art.backdrop, id: series.id)
+                    : Series.placeholder(ground: "", id: series.id)
+                let stages = [
+                    Stage(name: "placeholder", series: placeholder, me: nil, loading: true),
+                    Stage(name: "series", series: series, me: nil, loading: false),
+                ]
+                try await Self.expectStill(stages, path: "\(synopsis) \(fromTile ? "tile" : "cold")", pose: pose, model: model)
+            }
+        }
+
+        /// A member whose `/me` failed sees "Your progress didn’t load" in
+        /// the progress line's own box, before and after the series lands,
+        /// and the line takes it back when the retry answers.
+        @Test(arguments: ["closed", "tall", "wide"])
+        func aFailedProgressHoldsTheLinesRoom(_ poseName: String) async throws {
+            let pose = try #require(Self.poses.first { $0.name == poseName })
+            await SnapshotArtwork.tulsaKing()
+            let model = DemoServices.model(.signedIn)
+            let series = try Self.series()
+            let me = try Self.me("partway")
+            let placeholder = Series.placeholder(ground: series.art.backdropColor, backdrop: series.art.backdrop, id: series.id)
+            let start = Stage(name: "placeholder", series: placeholder, me: nil, loading: true)
+            let seriesFirst = [
+                start,
+                Stage(name: "series", series: series, me: nil, loading: false),
+                Stage(name: "failed", series: series, me: nil, loading: false, meFailed: true),
+                Stage(name: "me", series: series, me: me, loading: false),
+            ]
+            try await Self.expectStill(seriesFirst, path: "failed", pose: pose, model: model)
+            let failedFirst = [
+                start,
+                Stage(name: "failed", series: placeholder, me: nil, loading: true, meFailed: true),
+                Stage(name: "series", series: series, me: nil, loading: false, meFailed: true),
+                Stage(name: "me", series: series, me: me, loading: false),
+            ]
+            try await Self.expectStill(failedFirst, path: "failed first", pose: pose, model: model)
+        }
+
         /// The ghost is the member's line's height at the hero's widths
         /// (closed, held tall, open wide's 730) and the history sheet's,
         /// whatever the facts: the hero and the sheet draw the one ghost.
@@ -94,6 +149,7 @@ extension WindowSuites {
             let series: Series
             let me: SeriesMe?
             let loading: Bool
+            var meFailed = false
         }
 
         @Observable final class Live {
@@ -142,8 +198,9 @@ extension WindowSuites {
             }
             let (firstName, first) = drawn[0]
             #expect(first["progress-track"] != nil, "\(pose.name) \(path): \(firstName) has no progress bar")
-            for (name, frames) in drawn.dropFirst() {
-                for key in blocks {
+            for ((name, frames), stage) in zip(drawn, stages).dropFirst() {
+                // The failed row has no bar: its box is the line's.
+                for key in blocks where !(stage.meFailed && key == "progress-track") {
                     guard let was = first[key], let now = frames[key] else {
                         if first[key] != nil || frames[key] != nil {
                             Issue.record("\(pose.name) \(path): \(key) drawn in \(first[key] == nil ? name : firstName) only")
@@ -187,6 +244,7 @@ extension WindowSuites {
                     SeriesHero(
                         series: stage.series,
                         me: stage.me,
+                        meFailed: stage.meFailed,
                         firstScreen: firstScreen,
                         synopsisColumn: $synopsis,
                         loading: stage.loading,
@@ -202,9 +260,8 @@ extension WindowSuites {
         // MARK: Answers
 
         /// Tulsa King as production answers it, without its Seen-before
-        /// prompt, its synopsis long enough for Read more in every pose as
-        /// the placeholder's is (a synopsis that fits takes Read more's row
-        /// away, and the blocks above it drop by it: measured apart).
+        /// prompt, its synopsis long enough for Read more in every pose
+        /// (the other lengths: `theSynopsisHoldsItsRoomWhateverItsLength`).
         private static func series() throws -> Series {
             var series = try JSONDecoder().decode(Series.self, from: Data(DemoTulsaKingData.series.utf8))
             series.prompt = nil

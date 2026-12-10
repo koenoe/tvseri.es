@@ -1426,6 +1426,76 @@ nonisolated enum DemoProfileData {
         {
           "days": [
             {
+              "day": 9,
+              "key": "2026-12-09",
+              "rows": [
+                {
+                  "runtimeMinutes": 59,
+                  "backdropColor": "#1c2223",
+                  "bulk": false,
+                  "countText": null,
+                  "episodes": [
+                    { "runtimeMinutes": 59, "code": "S02E03", "episode": 3, "key": "2:3:1", "runtimeText": "59m", "season": 2, "source": { "id": "bbc-sync", "label": "BBC iPlayer sync", "logo": null, "name": "BBC iPlayer" }, "title": "Episode 3" }
+                  ],
+                  "episodeTitle": "Episode 3",
+                  "isNewToYou": false,
+                  "key": "2026-12-09:132400",
+                  "onWatchlist": false,
+                  "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/sHFlbKS3WLqMnp9t2ghADIJFnuQ.jpg",
+                  "range": "S02E03",
+                  "runtimeText": "59m",
+                  "season": 2,
+                  "seriesId": 132400,
+                  "slug": "the-responder",
+                  "source": { "id": "bbc-sync", "label": "BBC iPlayer sync", "logo": null, "name": "BBC iPlayer" },
+                  "title": "The Responder"
+                },
+                {
+                  "runtimeMinutes": 58,
+                  "backdropColor": "#282818",
+                  "bulk": false,
+                  "countText": null,
+                  "episodes": [
+                    { "runtimeMinutes": 58, "code": "S01E04", "episode": 4, "key": "1:4:1", "runtimeText": "58m", "season": 1, "source": { "id": "bbc-sync", "label": "BBC iPlayer sync", "logo": null, "name": "BBC iPlayer" }, "title": "The Ferry Across the Mersey" }
+                  ],
+                  "episodeTitle": "The Ferry Across the Mersey",
+                  "isNewToYou": false,
+                  "key": "2026-12-09:250307",
+                  "onWatchlist": false,
+                  "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/lFf6LLrQjYldcZItzOkGmMMigP7.jpg",
+                  "range": "S01E04",
+                  "runtimeText": "58m",
+                  "season": 1,
+                  "seriesId": 250307,
+                  "slug": "this-city-is-ours",
+                  "source": { "id": "bbc-sync", "label": "BBC iPlayer sync", "logo": null, "name": "BBC iPlayer" },
+                  "title": "This City Is Ours"
+                },
+                {
+                  "runtimeMinutes": 62,
+                  "backdropColor": "#1c2223",
+                  "bulk": false,
+                  "countText": null,
+                  "episodes": [
+                    { "runtimeMinutes": 62, "code": "S01E07", "episode": 7, "key": "1:7:1", "runtimeText": "1h 2m", "season": 1, "source": { "id": "bbc-sync", "label": "BBC iPlayer sync", "logo": null, "name": "BBC iPlayer" }, "title": "Episode 7" }
+                  ],
+                  "episodeTitle": "Episode 7",
+                  "isNewToYou": false,
+                  "key": "2026-12-09:222766",
+                  "onWatchlist": false,
+                  "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/sHFlbKS3WLqMnp9t2ghADIJFnuQ.jpg",
+                  "range": "S01E07",
+                  "runtimeText": "1h 2m",
+                  "season": 1,
+                  "seriesId": 222766,
+                  "slug": "the-day-of-the-jackal",
+                  "source": { "id": "bbc-sync", "label": "BBC iPlayer sync", "logo": null, "name": "BBC iPlayer" },
+                  "title": "The Day of the Jackal"
+                }
+              ],
+              "weekday": "Wed"
+            },
+            {
               "day": 8,
               "key": "2026-12-08",
               "rows": [

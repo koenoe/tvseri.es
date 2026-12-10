@@ -351,8 +351,9 @@ extension WatchHistorySheet {
                 }
             }
             HStack(spacing: Spacing.s12) {
+                // `DetailLine`: the line is `text-meta`.
                 Text(episode.statusLine())
-                    .kitFont(.caption)
+                    .kitFont(.meta)
                     .foregroundStyle(.white.opacity(0.6))
                     .lineLimit(1)
                 Spacer(minLength: Spacing.s8)

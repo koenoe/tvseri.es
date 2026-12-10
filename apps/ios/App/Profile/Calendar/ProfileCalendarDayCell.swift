@@ -144,10 +144,7 @@ struct ProfileCalendarDayCell: View, Equatable {
 
         return ZStack(alignment: .top) {
             Text("\(model.dayNumber)")
-                .font(
-                    Font.custom(KitFont.Face.inter.name, size: 13, relativeTo: .footnote)
-                        .weight(model.isToday ? .bold : .semibold)
-                )
+                .kitFont(.meta, weight: model.isToday ? .bold : .semibold)
                 .monospacedDigit()
                 .foregroundStyle(numberColor)
                 .frame(width: 24, height: 24)
@@ -177,10 +174,7 @@ struct ProfileCalendarDayCell: View, Equatable {
 
                     if overflowCount > 0 {
                         Text("+\(overflowCount)")
-                            .font(
-                                Font.custom(KitFont.Face.inter.name, size: 10, relativeTo: .caption2)
-                                    .weight(.semibold)
-                            )
+                            .kitFont(.caption, weight: .semibold, size: 10, lineHeight: 10)
                             .monospacedDigit()
                             .foregroundStyle(.white.opacity(faded ? 0.60 : 0.70))
                             .lineLimit(1)
@@ -335,7 +329,7 @@ struct ProfileCalendarDayCell: View, Equatable {
                 if model.episodeCount > 1 {
                     let badgeBg = Color(.sRGB, red: 14 / 255, green: 17 / 255, blue: 18 / 255)
                     Text("×\(model.episodeCount)")
-                        .font(Font.custom(KitFont.Face.inter.name, size: 11, relativeTo: .caption2).weight(.semibold))
+                        .kitFont(.overline, tracking: 0)
                         .monospacedDigit()
                         .foregroundStyle(.white.opacity(model.isPast || !model.inMonth ? 0.6 : 1))
                         .padding(.horizontal, 5)

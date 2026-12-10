@@ -17,7 +17,7 @@ struct ProfileWatchesOnRow: View {
             let extra = watchesOnExtra + max(0, watchesOn.count - cap)
             HStack(spacing: Spacing.s12) {
                 Text("Watches on")
-                    .font(Font.custom(KitFont.Face.inter.name, size: 13, relativeTo: .footnote))
+                    .kitFont(.meta)
                     .foregroundStyle(.white.opacity(0.6))
                     .lineLimit(1)
 
@@ -45,7 +45,7 @@ struct ProfileWatchesOnRow: View {
         } else if isOwner {
             HStack(spacing: Spacing.s12) {
                 Text("Watches on")
-                    .font(Font.custom(KitFont.Face.inter.name, size: 13, relativeTo: .footnote))
+                    .kitFont(.meta)
                     .foregroundStyle(.white.opacity(0.6))
                     .lineLimit(1)
 

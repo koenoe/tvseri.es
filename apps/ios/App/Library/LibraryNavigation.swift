@@ -42,7 +42,7 @@ final class LibraryNavigation {
     var shown: LibraryDestination { selection ?? .upNext }
 
     /// Open wide and held tall, the sidebar holds the shown page's own panel
-    /// (Calendar's month grid, History's months) in place of the menu, until
+    /// (Calendar's month grid, History's Came from and Jump to) in place of the menu, until
     /// "Library" goes back to it: held tall it slides in with it from the one
     /// leading button (owner, 9 Dec), never a second slider on the page.
     /// Like the visibility, a function of the pose the body reads, so the

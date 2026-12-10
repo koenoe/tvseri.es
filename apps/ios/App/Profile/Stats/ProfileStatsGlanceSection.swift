@@ -29,10 +29,7 @@ struct ProfileStatsGlanceSection: View {
         VStack(alignment: .leading, spacing: Spacing.s12) {
             HStack(alignment: .center, spacing: Spacing.s16) {
                 Text(String(year))
-                    .font(
-                        Font.custom(KitFont.Face.inter.name, size: kitWide ? 64 : 48, relativeTo: .largeTitle)
-                            .weight(.bold)
-                    )
+                    .kitFont(.numeralXL, tracking: 0)
                     .monospacedDigit()
                     .foregroundStyle(.white)
 
@@ -196,10 +193,7 @@ struct ProfileStatsGlanceSection: View {
             .foregroundStyle(.white.opacity(0.6))
 
             Text(tile.value)
-                .font(
-                    Font.custom(KitFont.Face.inter.name, size: kitWide ? 32 : 24, relativeTo: .title)
-                        .weight(.bold)
-                )
+                .kitFont(.numeral)
                 .monospacedDigit()
                 .foregroundStyle(.white)
                 .lineLimit(1)

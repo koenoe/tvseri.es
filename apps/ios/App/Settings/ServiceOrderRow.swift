@@ -33,8 +33,9 @@ struct ServiceOrderRow: View {
             }
             .disabled(moves.isEmpty)
             .accessibilityLabel(Text(.moveService(service.name)))
+            // `ServiceRow`'s place: `text-meta font-semibold text-white/60`.
             Text(verbatim: "\(place)")
-                .kitFont(.meta)
+                .kitFont(.meta, weight: .semibold)
                 .monospacedDigit()
                 .foregroundStyle(.white.opacity(0.6))
                 .frame(width: 18, alignment: .trailing)

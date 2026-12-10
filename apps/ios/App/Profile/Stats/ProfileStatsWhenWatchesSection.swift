@@ -21,8 +21,9 @@ struct ProfileStatsWhenWatchesSection: View {
         ProfileLaneCard(title: "When \(username) watches", dotColor: .white) {
             VStack(alignment: .leading, spacing: Spacing.s12) {
                 if let headline = when.headline, !headline.isEmpty {
+                    // `WhenWatches`' peak: `text-title-2`.
                     Text(headline)
-                        .kitFont(.title3)
+                        .kitFont(.title2)
                         .foregroundStyle(.white)
                 }
 

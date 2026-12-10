@@ -4,27 +4,33 @@ import SwiftUI
 
 /// Web `DiaryRow` + `DiaryEpisodes`: `#20272a` backdrop-tinted card (`r-12`/`r-14`,
 /// hairline `white/10` rim) with saturated poster glow + horizontal dark veil,
-/// responsive header (`40×60` `< md`, `56×84` `>= md`), compact vs bordered source tag,
 /// tabular runtime, action circle (`⋯` / `+`), and always-open multi-episode runs
 /// (first 3 lines shown immediately, compact `DashedFoldPill` when > 3).
+///
+/// Its grid is the web's at the pane's width (`paneWidth`), not the
+/// window's: from 768 the desktop row (56×84 poster, the title over the code
+/// line, the bordered source tag and a 22 pt runtime in their own columns);
+/// below it the phone's two lines (the title with the source's logo and a
+/// 15 pt runtime at its end, the code line under them at the full width).
+/// Open wide the Library's page is ~520 pt beside its sidebar, where the
+/// desktop row's columns left the title three letters (10 Dec).
 struct ProfileHistoryRowCard: View {
     let row: ProfileHistory.Row
     let isOwner: Bool
     let onWatchlist: Bool
     let isWatchlistBusy: Bool
+    /// The web's md row (`ProfileHistoryView.desktopRows`).
+    let desktop: Bool
     var onToggleWatchlist: () -> Void
     var onOpenRemote: (CGRect) -> Void
 
-    @Environment(\.pose) private var pose
-    @Environment(\.kitWide) private var kitWide
     @State private var expandedRun = false
 
     private static let surfaceColor = Color(.sRGB, red: 32 / 255, green: 39 / 255, blue: 42 / 255)
     private static let veilGround = Color(.sRGB, red: 28 / 255, green: 34 / 255, blue: 35 / 255)
 
     var body: some View {
-        let radius: CGFloat = kitWide ? 14 : 12
-        let shape = RoundedRectangle(cornerRadius: radius)
+        let shape = RoundedRectangle(cornerRadius: desktop ? 14 : 12)
 
         VStack(alignment: .leading, spacing: 0) {
             headerView
@@ -69,10 +75,9 @@ struct ProfileHistoryRowCard: View {
         }
     }
 
-    @ViewBuilder
-    private var headerView: some View {
+    private var route: SeriesRoute {
         let singleEpisode = row.episodes.count == 1 ? row.episodes.first : nil
-        let route = SeriesRoute(
+        return SeriesRoute(
             id: row.seriesId,
             source: "profile-history",
             color: row.backdropColor,
@@ -80,155 +85,79 @@ struct ProfileHistoryRowCard: View {
             episode: singleEpisode?.episode,
             hasAired: true
         )
-        let posterW: CGFloat = kitWide ? 56 : 40
-        let posterH: CGFloat = kitWide ? 84 : 60
-        let posterRadius: CGFloat = kitWide ? 10 : 8
-
-        Group {
-            if pose == .closed {
-                closedHeaderView(
-                    route: route,
-                    posterW: posterW,
-                    posterH: posterH,
-                    posterRadius: posterRadius
-                )
-            } else {
-                standardHeaderView(
-                    route: route,
-                    posterW: posterW,
-                    posterH: posterH,
-                    posterRadius: posterRadius
-                )
-            }
-        }
-        .padding(.leading, kitWide ? 14 : Spacing.s12)
-        .padding(.trailing, kitWide ? Spacing.s16 : Spacing.s12)
-        .padding(.vertical, kitWide ? 14 : Spacing.s12)
     }
 
-    private func closedHeaderView(
-        route: SeriesRoute,
-        posterW: CGFloat,
-        posterH: CGFloat,
-        posterRadius: CGFloat
-    ) -> some View {
-        HStack(alignment: .top, spacing: Spacing.s12) {
+    @ViewBuilder
+    private var headerView: some View {
+        if desktop {
+            desktopHeader
+                .padding(.leading, 14)
+                .padding(.trailing, Spacing.s16)
+                .padding(.vertical, 14)
+        } else {
+            phoneHeader
+                .padding(Spacing.s12)
+                .frame(minHeight: 84)
+        }
+    }
+
+    /// The web's phone row (`max-md:` in `diaryStyles.ts`): the 40×60
+    /// poster beside the show and the code line. Deviation: the web puts the
+    /// source's logo and the runtime on the show's line; at the Duo's closed
+    /// card (~190 pt beside the poster) that leaves the show ~80 pt, so they
+    /// sit at the code line's end instead and the show shares its line only
+    /// with the action, wrapping to a second rather than truncate (the
+    /// episode name gives way first).
+    private var phoneHeader: some View {
+        HStack(alignment: .center, spacing: Spacing.s12) {
             NavigationLink(value: route) {
-                posterArt(radius: posterRadius, width: posterW, height: posterH)
+                posterArt(radius: 8, width: 40, height: 60)
             }
             .buttonStyle(TileButton())
             .seriesZoomSource(route)
 
-            VStack(alignment: .leading, spacing: Spacing.s6) {
-                HStack(alignment: .top, spacing: Spacing.s8) {
+            VStack(alignment: .leading, spacing: Spacing.s8) {
+                HStack(alignment: .top, spacing: Spacing.s12) {
                     NavigationLink(value: route) {
-                        HStack(spacing: Spacing.s8) {
-                            Text(row.title)
-                                .font(
-                                    Font.custom(KitFont.Face.inter.name, size: 16, relativeTo: .headline)
-                                        .weight(.semibold)
-                                )
-                                .foregroundStyle(.white)
-                                .lineLimit(2)
-                                .multilineTextAlignment(.leading)
-
-                            if !isOwner && row.isNewToYou {
-                                NewToYouTag(variant: .inline, compact: true)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(.rect)
+                        titleLine(desktop: false)
                     }
                     .buttonStyle(TileButton())
 
                     actionControl
                 }
 
-                HStack(spacing: Spacing.s6) {
-                    BadgePill(text: row.range, variant: .code(minWidth: 54, height: 22))
-                        .fixedSize(horizontal: true, vertical: false)
-
-                    if let epTitle = row.episodeTitle, !epTitle.isEmpty {
-                        Text(epTitle)
-                            .kitFont(.meta)
-                            .foregroundStyle(.white.opacity(0.85))
-                            .lineLimit(1)
-                    } else if let countText = row.countText, !countText.isEmpty {
-                        Text(countText.replacingOccurrences(of: " episodes", with: " ep."))
-                            .kitFont(.meta)
-                            .monospacedDigit()
-                            .foregroundStyle(.white.opacity(0.85))
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
+                HStack(spacing: Spacing.s12) {
+                    NavigationLink(value: route) {
+                        codeLine(desktop: false)
                     }
+                    .buttonStyle(TileButton())
+                    .layoutPriority(-1)
 
-                    Spacer(minLength: Spacing.s4)
-
-                    if let source = row.source {
-                        sourceView(source)
+                    HStack(spacing: Spacing.s8) {
+                        if let source = row.source {
+                            sourceMark(source)
+                        }
+                        runtime(desktop: false)
                     }
-
-                    Text(row.runtimeText)
-                        .font(
-                            Font.custom(KitFont.Face.inter.name, size: 14, relativeTo: .headline)
-                                .weight(.semibold)
-                        )
-                        .monospacedDigit()
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
+                    .fixedSize()
                 }
+                .frame(minHeight: 24)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
-    private func standardHeaderView(
-        route: SeriesRoute,
-        posterW: CGFloat,
-        posterH: CGFloat,
-        posterRadius: CGFloat
-    ) -> some View {
-        HStack(alignment: .center, spacing: kitWide ? Spacing.s20 : Spacing.s12) {
+    /// The web's md row: the poster, the title over the code line, the
+    /// source's tag and the runtime 20 apart, then the action.
+    private var desktopHeader: some View {
+        HStack(alignment: .center, spacing: Spacing.s20) {
             NavigationLink(value: route) {
-                HStack(alignment: .center, spacing: kitWide ? Spacing.s20 : Spacing.s12) {
-                    posterArt(radius: posterRadius, width: posterW, height: posterH)
+                HStack(alignment: .center, spacing: Spacing.s20) {
+                    posterArt(radius: 10, width: 56, height: 84)
 
-                    VStack(alignment: .leading, spacing: kitWide ? Spacing.s8 : Spacing.s4) {
-                        HStack(spacing: 10) {
-                            Text(row.title)
-                                .font(
-                                    Font.custom(KitFont.Face.inter.name, size: kitWide ? 20 : 16, relativeTo: .headline)
-                                        .weight(.semibold)
-                                )
-                                .foregroundStyle(.white)
-                                .lineLimit(1)
-
-                            if !isOwner && row.isNewToYou {
-                                NewToYouTag(variant: .inline, compact: false)
-                            }
-                        }
-
-                        HStack(spacing: Spacing.s8) {
-                            BadgePill(text: row.range, variant: .code(minWidth: 54, height: 22))
-
-                            if let epTitle = row.episodeTitle, !epTitle.isEmpty {
-                                Text(epTitle)
-                                    .kitFont(kitWide ? .bodySm : .meta)
-                                    .foregroundStyle(.white.opacity(0.85))
-                                    .lineLimit(1)
-                            } else if let countText = row.countText, !countText.isEmpty {
-                                Text(countText)
-                                    .kitFont(kitWide ? .bodySm : .meta)
-                                    .monospacedDigit()
-                                    .foregroundStyle(.white.opacity(0.85))
-                                    .lineLimit(1)
-                            }
-
-                            if kitWide && row.bulk {
-                                bulkBadge
-                            }
-                        }
+                    VStack(alignment: .leading, spacing: Spacing.s8) {
+                        titleLine(desktop: true)
+                        codeLine(desktop: true)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -237,24 +166,79 @@ struct ProfileHistoryRowCard: View {
             .buttonStyle(TileButton())
             .seriesZoomSource(route)
 
-            HStack(spacing: kitWide ? Spacing.s20 : Spacing.s12) {
+            HStack(spacing: Spacing.s20) {
                 if let source = row.source {
-                    sourceView(source)
+                    sourceTag(source)
                 }
-
-                Text(row.runtimeText)
-                    .font(
-                        Font.custom(KitFont.Face.inter.name, size: kitWide ? 22 : 15, relativeTo: .headline)
-                            .weight(.semibold)
-                    )
-                    .monospacedDigit()
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
+                runtime(desktop: true)
             }
 
             actionControl
         }
+    }
+
+    /// The show: `text-[20px] leading-7 tracking-[-0.005em]` semibold from
+    /// md, `text-[16px] leading-6` on a phone.
+    private func titleLine(desktop: Bool) -> some View {
+        HStack(spacing: desktop ? 10 : Spacing.s8) {
+            Text(row.title)
+                .kitFont(
+                    .title3,
+                    size: desktop ? 20 : 16,
+                    lineHeight: desktop ? 28 : 24,
+                    tracking: desktop ? -0.005 : 0
+                )
+                .foregroundStyle(.white)
+                .lineLimit(desktop ? 1 : 2)
+                .multilineTextAlignment(.leading)
+
+            if !isOwner && row.isNewToYou {
+                NewToYouTag(variant: .inline, compact: !desktop)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(.rect)
+    }
+
+    /// The code and the episode's title (a run: its count): `text-[14px]
+    /// leading-5` white/85 from md, `text-[13px] leading-[18px]` on a phone;
+    /// "Marked in one go" from md only, as the web keeps the phone's line
+    /// for the range and count.
+    private func codeLine(desktop: Bool) -> some View {
+        HStack(spacing: Spacing.s8) {
+            BadgePill(text: row.range, variant: .code(minWidth: 54, height: 22))
+                .fixedSize(horizontal: true, vertical: false)
+
+            Group {
+                if let epTitle = row.episodeTitle, !epTitle.isEmpty {
+                    Text(epTitle)
+                } else if let countText = row.countText, !countText.isEmpty {
+                    Text(countText)
+                        .monospacedDigit()
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+            }
+            .kitFont(desktop ? .bodySm : .meta, lineHeight: desktop ? 20 : 18)
+            .foregroundStyle(.white.opacity(0.85))
+            .lineLimit(1)
+
+            if desktop && row.bulk {
+                bulkBadge
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(.rect)
+    }
+
+    /// `text-[22px] leading-7` from md, `text-[15px] leading-6` on a phone;
+    /// semibold, tabular.
+    private func runtime(desktop: Bool) -> some View {
+        Text(row.runtimeText)
+            .kitFont(.title3, size: desktop ? 22 : 15, lineHeight: desktop ? 28 : 24)
+            .monospacedDigit()
+            .foregroundStyle(.white)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
     }
 
     private func posterArt(radius: CGFloat, width: CGFloat, height: CGFloat) -> some View {
@@ -285,12 +269,13 @@ struct ProfileHistoryRowCard: View {
         }
     }
 
+    /// The web's `BulkBadge`: 11 pt semibold white/80 on white/8, md only.
     private var bulkBadge: some View {
         HStack(spacing: 5) {
-            GlyphIcon(glyph: .info14, size: 12)
+            GlyphIcon(glyph: .info14, size: 13)
                 .accessibilityHidden(true)
-            Text("Marked together")
-                .font(Font.custom(KitFont.Face.inter.name, size: 11, relativeTo: .caption2).weight(.semibold))
+            Text("Marked in one go")
+                .kitFont(.overline, tracking: 0)
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
         }
@@ -300,34 +285,39 @@ struct ProfileHistoryRowCard: View {
         .background(.white.opacity(0.08), in: .rect(cornerRadius: 6))
     }
 
-    @ViewBuilder
-    private func sourceView(_ source: WatchRecord.Source) -> some View {
-        if kitWide {
-            HStack(spacing: Spacing.s6) {
-                if let logo = source.logo, !logo.isEmpty {
-                    LogoMark(url: logo, slot: .icon) {
-                        Color.white.opacity(0.1)
-                    }
-                    .frame(width: 14, height: 14)
-                    .clipShape(.circle)
-                } else {
-                    GlyphIcon(glyph: .eye13, size: 12)
-                        .foregroundStyle(.white.opacity(0.6))
+    /// The web's `SourceTag`: the 14 pt logo and the label, caption white/60
+    /// in a 24 pt outline.
+    private func sourceTag(_ source: WatchRecord.Source) -> some View {
+        HStack(spacing: Spacing.s6) {
+            if let logo = source.logo, !logo.isEmpty {
+                LogoMark(url: logo, slot: .icon) {
+                    Color.white.opacity(0.1)
                 }
+                .frame(width: 14, height: 14)
+                .clipShape(.circle)
+            } else {
+                GlyphIcon(glyph: .eye13, size: 12)
+                    .foregroundStyle(.white.opacity(0.7))
+            }
 
-                Text(source.label)
-                    .kitFont(.caption)
-                    .foregroundStyle(.white.opacity(0.6))
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
-            }
-            .padding(.leading, Spacing.s6)
-            .padding(.trailing, 10)
-            .frame(height: 24)
-            .overlay {
-                Capsule().strokeBorder(.white.opacity(0.2), lineWidth: 1)
-            }
-        } else if let logo = source.logo, !logo.isEmpty {
+            Text(source.label)
+                .kitFont(.caption)
+                .foregroundStyle(.white.opacity(0.6))
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+        }
+        .padding(.leading, Spacing.s6)
+        .padding(.trailing, 10)
+        .frame(height: 24)
+        .overlay {
+            Capsule().strokeBorder(.white.opacity(0.2), lineWidth: 1)
+        }
+    }
+
+    /// The web's `SourceMark`: the 16 pt logo alone, never pressable.
+    @ViewBuilder
+    private func sourceMark(_ source: WatchRecord.Source) -> some View {
+        if let logo = source.logo, !logo.isEmpty {
             LogoMark(url: logo, slot: .icon) {
                 Color.white.opacity(0.1)
             }
@@ -335,16 +325,17 @@ struct ProfileHistoryRowCard: View {
             .clipShape(.circle)
             .accessibilityLabel(source.label)
         } else {
-            GlyphIcon(glyph: .eye13, size: 13)
-                .foregroundStyle(.white.opacity(0.65))
+            GlyphIcon(glyph: .eye13, size: 14)
+                .foregroundStyle(.white)
+                .frame(width: 16, height: 16)
                 .accessibilityLabel(source.label)
         }
     }
 
     private var episodesRunView: some View {
         let shown = expandedRun ? row.episodes : Array(row.episodes.prefix(3))
-        let indentLeading: CGFloat = kitWide ? 90 : 64
-        let trailingPad: CGFloat = kitWide ? Spacing.s16 : Spacing.s12
+        let indentLeading: CGFloat = desktop ? 90 : 64
+        let trailingPad: CGFloat = desktop ? Spacing.s16 : Spacing.s12
 
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(shown) { episode in
@@ -362,7 +353,7 @@ struct ProfileHistoryRowCard: View {
 
                         if let title = episode.title, !title.isEmpty {
                             Text(title)
-                                .kitFont(kitWide ? .bodySm : .meta)
+                                .kitFont(desktop ? .bodySm : .meta, lineHeight: desktop ? 20 : 18)
                                 .foregroundStyle(.white.opacity(0.85))
                                 .lineLimit(1)
                         }
@@ -379,7 +370,7 @@ struct ProfileHistoryRowCard: View {
                         }
 
                         Text(episode.runtimeText)
-                            .kitFont(.meta)
+                            .kitFont(.meta, lineHeight: 18)
                             .monospacedDigit()
                             .foregroundStyle(.white.opacity(0.6))
                             .fixedSize(horizontal: true, vertical: false)
@@ -403,11 +394,11 @@ struct ProfileHistoryRowCard: View {
                     compact: true
                 )
                 .padding(.top, 10)
-                .padding(.bottom, kitWide ? Spacing.s4 : Spacing.s6)
+                .padding(.bottom, desktop ? Spacing.s4 : Spacing.s6)
             }
         }
         .padding(.leading, indentLeading)
         .padding(.trailing, trailingPad)
-        .padding(.bottom, kitWide ? Spacing.s8 : Spacing.s6)
+        .padding(.bottom, desktop ? Spacing.s8 : Spacing.s6)
     }
 }

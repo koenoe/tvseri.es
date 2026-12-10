@@ -28,7 +28,7 @@ struct LibraryCalendarPage: View {
                 onOpenLibrary: onOpenLibrary
             )
         }
-        .librarySidePanel("Months", isOpen: $panelOpen) {
+        .librarySidePanel("Months", glyph: .calendarDays18, isOpen: $panelOpen) {
             LibraryCalendarPanel(session: session) { panelOpen = false }
         }
         .libraryNavigationTitle("Calendar")

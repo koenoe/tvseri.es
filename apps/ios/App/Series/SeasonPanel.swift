@@ -246,8 +246,9 @@ private struct SeasonOptionRow: View {
                             .foregroundStyle(.white)
                             .lineLimit(1)
                         if !option.sub.isEmpty {
+                            // `SeasonRow`: `text-meta text-white/60`.
                             Text(option.sub)
-                                .kitFont(.caption)
+                                .kitFont(.meta)
                                 .foregroundStyle(.white.opacity(0.6))
                                 .lineLimit(1)
                         }
@@ -264,7 +265,7 @@ private struct SeasonOptionRow: View {
                             .foregroundStyle(.white)
                         } else if !displayState.isEmpty {
                             Text(displayState)
-                                .kitFont(.caption, weight: isPink ? .semibold : .medium)
+                                .kitFont(.meta, weight: isPink ? .semibold : .medium)
                                 .monospacedDigit()
                                 .foregroundStyle(isPink ? Color.pinkLight : .white.opacity(0.75))
                                 .lineLimit(1)

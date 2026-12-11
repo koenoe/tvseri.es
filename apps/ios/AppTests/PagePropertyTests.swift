@@ -38,6 +38,23 @@ struct PagePropertyTests {
         }
     }
 
+    /// c3986d2c8: the Binge calculator's label had no hourglass. Every kind
+    /// of Today's feature the server sends draws its own glyph beside its
+    /// label, one no other kind shares, whose picture is in the app.
+    @Test func everyFeatureKindDrawsItsOwnGlyph() throws {
+        let kinds: [Home.Feature.Kind] = [.archive, .binge, .countdown, .didYouKnow, .stills]
+        var seen: [String: Home.Feature.Kind] = [:]
+        for kind in kinds {
+            let glyph = try #require(kind.labelGlyph, "\(kind) has no glyph")
+            for bold in [false, true] {
+                #expect(UIImage(named: glyph.assetName(bold: bold)) != nil, "\(kind)'s glyph \(glyph) has no picture (bold \(bold))")
+            }
+            let name = glyph.assetName(bold: false)
+            #expect(seen[name] == nil, "\(kind) shares \(name) with \(String(describing: seen[name]))")
+            seen[name] = kind
+        }
+    }
+
     /// fa4d406c3: at accessibility text sizes Your data's delete button ran
     /// out of its card. At every Dynamic Type size and every column from
     /// the narrowest iPhone's to open wide's pane, the card is no wider

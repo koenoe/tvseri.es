@@ -101,8 +101,9 @@ struct SeriesHero: View {
 
 /// The hero's words, in the web's order with web's vertical rhythm
 /// (`heroLayout.ts` + `frames.ts`): title art, meta row (16/24 below),
-/// progress line (16/20 below), optional Circle row & Seen-before prompt
-/// (20/24), description (20/24), and IMDb rating beside the circles (20/24).
+/// progress line (16/20 below), then one 20 pt step before
+/// each of the optional Circle row & Seen-before prompt, the description,
+/// and the IMDb rating beside the circles.
 /// Open wide the title, meta line and actions keep the left page; the progress
 /// line and Seen-before card span up to 730 pt (so the progress facts sit
 /// beside the bar and the prompt sits on one row, matching web production) and
@@ -173,7 +174,12 @@ private struct HeroBlock: View {
         let compact = pose == .closed
         let metaTop = compact ? Spacing.s16 : Spacing.s24
         let progressTop = compact ? Spacing.s16 : Spacing.s20
-        let blockTop = compact ? Spacing.s20 : Spacing.s24
+        // One step in every pose (owner, 11 Dec: 24 held tall and open wide
+        // left loose bands round the circle row and above the rating). Held
+        // tall and open wide it is the meta line → progress line step; closed
+        // keeps the web phone hero's 20 after the progress line, a notch over
+        // its 16 above it (`heroLayout.ts`).
+        let blockTop = Spacing.s20
 
         VStack(alignment: .leading, spacing: 0) {
             Group {

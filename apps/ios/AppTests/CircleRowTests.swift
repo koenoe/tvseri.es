@@ -41,7 +41,8 @@ struct CircleRowTests {
                 .environment(\.kitWide, false)
         )
         let lineManySize = lineManyVC.sizeThatFits(in: CGSize(width: 390, height: 200))
-        #expect(lineManySize.height <= 34)
+        // The "+N" pill reaches into the hero's gaps: the row is its text line.
+        #expect(lineManySize.height <= 24)
     }
 
     /// The reserved line (`CircleRowHint`) is the row's exact box: one

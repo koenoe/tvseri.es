@@ -53,6 +53,10 @@ struct CreditsPanelBody: View {
     var body: some View {
         let activeCredits = credits ?? model.stored(.credits(of: series.id))
         let ghostCount = estimatedGhostCount
+        // Held tall the sheet is 669 wide, nearer the web's 768 step than a
+        // phone (owner, 11 Dec: "avatars and text can surely be bigger"):
+        // its faces and type are open wide's. Closed keeps the phone's.
+        let wideFaces = inInspector || pose == .tall
 
         ScrollView {
             Group {
@@ -64,7 +68,7 @@ struct CreditsPanelBody: View {
                             cap: 20,
                             isFirst: true,
                             scrolled: scrolled,
-                            wideFaces: inInspector,
+                            wideFaces: wideFaces,
                             leadingInset: leadingInset,
                             trailingInset: trailingInset
                         )
@@ -75,7 +79,7 @@ struct CreditsPanelBody: View {
                                 cap: 6,
                                 isFirst: false,
                                 scrolled: scrolled,
-                                wideFaces: inInspector,
+                                wideFaces: wideFaces,
                                 leadingInset: leadingInset,
                                 trailingInset: trailingInset
                             )
@@ -83,7 +87,7 @@ struct CreditsPanelBody: View {
                     }
                 } else if failed {
                     ZStack {
-                        CreditsGhost(count: ghostCount, wideFaces: inInspector, look: .failed)
+                        CreditsGhost(count: ghostCount, wideFaces: wideFaces, look: .failed)
                             .padding(.leading, leadingInset)
                             .padding(.trailing, trailingInset)
                         RetryLine(message: .castUnavailable, look: .row) {
@@ -92,7 +96,7 @@ struct CreditsPanelBody: View {
                         .padding(.horizontal, Spacing.s16)
                     }
                 } else {
-                    CreditsGhost(count: ghostCount, wideFaces: inInspector)
+                    CreditsGhost(count: ghostCount, wideFaces: wideFaces)
                         .padding(.leading, leadingInset)
                         .padding(.trailing, trailingInset)
                 }
@@ -214,9 +218,10 @@ private struct PeopleSection: View {
     }
 }
 
-/// A person row: 44 pt face closed/tall, 56 pt open wide, subtle 1 pt white/10
-/// rim, the web's `SHEET_FACE` type: a white 14/20 name (15/22 open wide) and
-/// a white/60 12/16 role (13/18 open wide).
+/// A person row: 44 pt face closed, 56 pt held tall and open wide, subtle
+/// 1 pt white/10 rim, the web's `SHEET_FACE` type: a white 14/20 name (15/22
+/// held tall and open wide, the web's from 768) and a white/60 12/16 role
+/// (13/18).
 private struct PersonRow: View {
     let person: Person
     let wide: Bool

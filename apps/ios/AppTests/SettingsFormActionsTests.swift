@@ -29,5 +29,21 @@ extension WindowSuites {
             #expect(AccessibilityTree.element(labelled: "Saved", in: window) == nil, "the form's own Save is still there")
             #expect(AccessibilityTree.element(labelled: "Cancel", in: window) == nil, "Cancel with nothing changed")
         }
+
+        /// With changes, Cancel takes the leading circle's place and Save
+        /// is on.
+        @Test func withChangesCancelLeadsAndSaveIsOn() async throws {
+            AccessibilityTree.enable()
+            let actions = SettingsFormActions()
+            actions.show(save: .init(enabled: true) {}, cancel: {})
+            let header = SettingsHeader(title: "Profile", leading: .back, onClose: {}, onBack: {})
+                .environment(\.settingsFormActions, actions)
+            let window = try SnapshotWindow.show(header, in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+            #expect(await SnapshotWindow.frames(until: { AccessibilityTree.element(labelled: "Cancel", in: window) != nil }, limit: 60), "no Cancel")
+            #expect(AccessibilityTree.element(labelled: "Back", in: window) == nil, "Back beside Cancel")
+            let save = try #require(AccessibilityTree.element(labelled: "Save changes", in: window))
+            #expect(!save.accessibilityTraits.contains(.notEnabled), "Save off with changes")
+        }
     }
 }

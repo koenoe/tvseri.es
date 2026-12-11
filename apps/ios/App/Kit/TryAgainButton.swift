@@ -4,8 +4,9 @@ import SwiftUI
 /// as `RetryLine` draws it, wherever something failed to load (a page, a
 /// section, a grid's next page, the hero's progress, Search). Two looks:
 /// - `.capsule(size)`: the bordered capsule, its size the place's.
-/// - `.word`: the glyph and the word, 44 tall, in the caller's font and
-///   colour (a one-line failed card; Search's white surface).
+/// - `.word`: the glyph and the word, 44 tall at the least, in the caller's
+///   font and colour (Search's white surface); `.wordFilling` takes its
+///   place's whole height to the finger (a one-line failed card).
 ///
 /// Busy while a retry runs (the web's `TryAgain`): a spinner in the icon
 /// slot, "Loading…", dimmed and deaf to taps, as wide as its wider label so
@@ -15,6 +16,7 @@ struct TryAgainButton: View {
     enum Look: Equatable {
         case capsule(CapsuleSize)
         case word
+        case wordFilling
     }
 
     var look: Look = .capsule(.compact)
@@ -59,7 +61,7 @@ struct TryAgainButton: View {
             }
             .buttonStyle(.borderedCapsule(size))
             .modifier(BusyPress(busy: busy))
-        case .word:
+        case .word, .wordFilling:
             Button(action: press) {
                 label(iconSize: 12, gap: Spacing.s4) {
                     HStack(spacing: Spacing.s4) {
@@ -67,8 +69,8 @@ struct TryAgainButton: View {
                         Text(.tryAgain)
                     }
                 }
-                // The place's height to the finger (44 at the least).
-                .frame(maxHeight: .infinity)
+                // 44 at the least; filling, the place's height to the finger.
+                .frame(maxHeight: look == .wordFilling ? .infinity : nil)
                 .frame(minHeight: 44)
                 .contentShape(.rect)
             }
@@ -88,7 +90,7 @@ struct TryAgainButton: View {
                 // the spinner's own "In progress" before them.
                 ProgressView()
                     .controlSize(.mini)
-                    .tint(look == .word ? nil : Color.white)
+                    .tint(look == .word || look == .wordFilling ? nil : Color.white)
                     .frame(width: iconSize, height: iconSize)
                     .accessibilityHidden(true)
                 Text(.loading)

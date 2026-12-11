@@ -11,6 +11,8 @@ struct ShareToolbarItem: ToolbarContent {
     var subject = ""
     /// What VoiceOver says, where "Share" alone would be vague (a year's).
     var accessibilityLabel: String?
+    /// Off the bar where the page has nothing to share (it failed).
+    var isHidden = false
 
     @Environment(\.legibilityWeight) private var legibility
 
@@ -26,6 +28,7 @@ struct ShareToolbarItem: ToolbarContent {
             .accessibilityLabel(accessibilityLabel.map { Text(verbatim: $0) } ?? Text(.share))
         }
         .visibilityPriority(.high)
+        .hidden(isHidden)
     }
 
     /// Stands in, disabled, until the page's link is known.

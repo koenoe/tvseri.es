@@ -45,14 +45,16 @@ struct PersonScreen: View {
         .toolbar(removing: .title)
         .toolbar {
             // Both on the bar from the first frame, disabled until the page
-            // lands; Filter hidden for a list with nothing to choose.
+            // lands; Filter hidden for a list with nothing to choose, both
+            // hidden over the failure page (nothing to filter or share).
+            let failed = failure != nil && (failure == .notFound || loading)
             ToolbarItem(placement: .topBarTrailing) {
                 LibraryFilterButton { presentation.open(.seriesFilter) }
                     .disabled(loading)
             }
             .visibilityPriority(.high)
-            .hidden(!loading && shown.series.filters.count < 2)
-            ShareToolbarItem(url: shareURL(answer), subject: answer?.name ?? "")
+            .hidden(failed || (!loading && shown.series.filters.count < 2))
+            ShareToolbarItem(url: shareURL(answer), subject: answer?.name ?? "", isHidden: failed)
         }
         // Scrolling inside an overlay never pops the page.
         .background {

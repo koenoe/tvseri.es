@@ -50,6 +50,13 @@ struct LandingScreen: View {
         .navigationTitle(Text(verbatim: answer?.hero.title ?? ""))
         .toolbarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
+        // Scrolling inside an overlay never pops the page.
+        .background {
+            NavigationPopLock(locked: presentation.inPageTarget != nil)
+                .frame(width: 0, height: 0)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
         .duoOverlays(presentation) { sheet in
             switch sheet {
             case let .decade(item): DecadeSheet(item: item, onClose: close)

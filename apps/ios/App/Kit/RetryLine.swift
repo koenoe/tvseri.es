@@ -155,7 +155,7 @@ struct RetryLine: View {
                 .foregroundStyle(.white.opacity(0.8))
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            tryAgain(.word)
+            tryAgain(.wordFilling)
                 .kitFont(.caption, weight: .medium)
                 .foregroundStyle(.white)
         }

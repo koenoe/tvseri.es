@@ -27,7 +27,7 @@ struct HeroDescription: View {
     @State private var fullHeight: CGFloat = 0
 
     /// The cut words fade over this much before "… more".
-    private static let fade: CGFloat = Spacing.s24
+    private static let fade: CGFloat = Spacing.s32
 
     var body: some View {
         let lines = typeSize.isAccessibilitySize ? 5 : 3

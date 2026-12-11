@@ -33,6 +33,7 @@ struct LibrarySplitView: View {
     @Environment(\.pose) private var pose
     @Environment(\.legibilityWeight) private var legibility
     @Environment(\.libraryClosedMenuInShell) private var closedMenuInShell
+    @Environment(\.tabOnShow) private var tabOnShow
 
     var body: some View {
         #if DEBUG
@@ -135,6 +136,10 @@ struct LibrarySplitView: View {
                 .memberNavigation()
                 .landingNavigation(path: $navigation.path)
         }
+        // The menu over the page is modal (owner, 11 Dec): the page's
+        // actions leave the bar while it shows, as on a tab not on show,
+        // so the Duo's vertical bar offers nothing under it.
+        .environment(\.tabOnShow, tabOnShow && !navigation.isClosedMenuOverPage)
         .libraryMenuScrim(isOpen: $navigation.isClosedMenuOverPage)
         .libraryClosedMenu(navigation, onShow: !closedMenuInShell)
         .environment(\.horizontalSizeClass, .compact)

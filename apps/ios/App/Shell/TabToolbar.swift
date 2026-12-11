@@ -1,8 +1,10 @@
 import SwiftUI
 
 extension EnvironmentValues {
-    /// Whether the tab this view sits in is the one on show (`ShellView`
-    /// sets it per tab; true outside the shell).
+    /// Whether this page's toolbar items are live: its tab is the one on
+    /// show (`ShellView` sets it per tab; true outside the shell) and no
+    /// modal menu covers the page (closed, the Library's sliding menu:
+    /// `LibrarySplitView`).
     @Entry var tabOnShow = true
 }
 

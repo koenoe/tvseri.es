@@ -292,6 +292,13 @@ extension WindowSuites {
                 // The identity holds a long counts line whole.
                 #expect(identity.width >= line, "\(pose.name): the identity is \(identity.width) wide, \"5,361 episodes · 190 finished\" needs \(line)")
 
+                // Closed, the menu over the page is modal: none of the page's
+                // actions is in the bar (the Duo's vertical bar) under it.
+                if pose.name == SnapshotWindow.closed.name {
+                    let pageItems = ToolbarItems.shown(in: window).filter { !["Hide menu", "Settings"].contains($0.label) }
+                    #expect(pageItems.isEmpty, "closed: the page's actions in the bar with the menu open: \(pageItems)")
+                }
+
                 // The identity sits right under the bar.
                 let barBottom = max(button.maxY, gear.maxY)
                 let gap = identity.minY - barBottom

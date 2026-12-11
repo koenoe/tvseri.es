@@ -66,11 +66,6 @@ struct HeroDescription: View {
                         moreButton
                     }
                 }
-                .accessibilityActions {
-                    if truncated {
-                        Button(action: onReadMore) { Text(.readMore) }
-                    }
-                }
         }
     }
 
@@ -108,8 +103,8 @@ struct HeroDescription: View {
     }
 
     /// A 44 pt target round the label at every text size, reaching into the
-    /// lines above, the gap below and the page margin; VoiceOver uses the
-    /// synopsis's action instead.
+    /// lines above, the gap below and the page margin. VoiceOver and Voice
+    /// Control reach it as "Read more", which holds the visible "more".
     private var moreButton: some View {
         Button(action: onReadMore) {
             moreLabel
@@ -119,6 +114,6 @@ struct HeroDescription: View {
         }
         .buttonStyle(.plain)
         .recordsSnapshotFrame("hero-more")
-        .accessibilityHidden(true)
+        .accessibilityLabel(Text(.readMore))
     }
 }

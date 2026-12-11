@@ -301,11 +301,21 @@ struct ProfileSessionTests {
         var owner = try #require(overview["owner"] as? [String: Any])
         owner["almostDone"] = ["items": "not a list"]
         overview["owner"] = owner
+        var recent = try #require(overview["recentlyWatched"] as? [[String: Any]])
+        var episodes = try #require(recent[0]["episodes"] as? [[String: Any]])
+        episodes[0]["runtime"] = 44.5
+        recent[0]["episodes"] = episodes
+        recent[1] = ["seriesId": "broken"]
+        overview["recentlyWatched"] = recent
+        overview["favourites"] = 7
 
         let decoded = try JSONDecoder().decode(ProfileOverview.self, from: Self.data(overview))
         #expect(decoded.owner?.almostDone == nil)
         #expect(decoded.owner?.catchingUp != nil)
         #expect(decoded.owner?.upNext != nil)
+        #expect(decoded.favourites == nil)
+        #expect(decoded.recentlyWatched?.count == recent.count - 1)
+        #expect(decoded.recentlyWatched?.first?.episodes.first?.runtime == 44.5)
         #expect(decoded.identity.isOwner)
     }
 
@@ -367,11 +377,15 @@ struct ProfileSessionTests {
             let json = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
             let overview = try decoder.decode(ProfileOverview.self, from: Data(contentsOf: file))
             let name = file.lastPathComponent
+            #expect(present(json, "favourites") == (overview.favourites != nil), "\(name): favourites")
+            #expect(overview.recentlyWatched?.count == (json["recentlyWatched"] as? [Any])?.count, "\(name): recentlyWatched")
+            #expect(present(json, "yearSoFar") == (overview.yearSoFar != nil), "\(name): yearSoFar")
             if let owner = json["owner"] as? [String: Any], let decoded = overview.owner {
                 let parts: [(String, Bool)] = [
                     ("almostDone", decoded.almostDone != nil), ("catchingUp", decoded.catchingUp != nil),
-                    ("circle", decoded.circle != nil), ("getStarted", decoded.getStarted != nil),
-                    ("outNow", decoded.outNow != nil), ("paused", decoded.paused != nil),
+                    ("circle", decoded.circle != nil), ("comingUp", decoded.comingUp != nil),
+                    ("getStarted", decoded.getStarted != nil), ("outNow", decoded.outNow != nil),
+                    ("paused", decoded.paused != nil), ("pickOne", decoded.pickOne != nil),
                     ("seasonLedger", decoded.seasonLedger != nil), ("upNext", decoded.upNext != nil),
                 ]
                 for (key, decodedPart) in parts {

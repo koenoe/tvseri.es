@@ -6,6 +6,48 @@ import Foundation
 nonisolated enum DemoProfileData {
     static let overviewOwner = #"""
     {
+      "favourites": {
+        "items": [
+          {
+            "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/eCNkqS4OWVKmPTjFmL2CWYhlVOL.jpg",
+            "backdropColor": "#1c2223",
+            "facts": ["2 seasons", "Returning", "15h 50m"],
+            "inFavourites": true,
+            "logo": "",
+            "logoRatio": null,
+            "relation": null,
+            "seriesId": 95396,
+            "slug": "severance",
+            "title": "Severance"
+          },
+          {
+            "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/sGbaYFECaPLnwSsYijbek9UsTGY.jpg",
+            "backdropColor": "#282818",
+            "facts": ["3 seasons", "Returning", "16h 10m"],
+            "inFavourites": true,
+            "logo": "",
+            "logoRatio": null,
+            "relation": null,
+            "seriesId": 136315,
+            "slug": "the-bear",
+            "title": "The Bear"
+          },
+          {
+            "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/eCNkqS4OWVKmPTjFmL2CWYhlVOL.jpg",
+            "backdropColor": "#182428",
+            "facts": ["3 seasons", "Ended", "23h 40m"],
+            "inFavourites": true,
+            "logo": "",
+            "logoRatio": null,
+            "relation": null,
+            "seriesId": 70523,
+            "slug": "dark",
+            "title": "Dark"
+          }
+        ],
+        "suggestions": [],
+        "totalCount": 12
+      },
       "identity": {
         "createdAt": "2024-03-14T10:00:00.000Z",
         "episodesCount": 412,
@@ -94,6 +136,47 @@ nonisolated enum DemoProfileData {
             }
           ]
         },
+        "comingUp": {
+          "later": [
+            {
+              "backdropColor": "#282818",
+              "date": "2027-02-01",
+              "daysToGo": 55,
+              "kind": "returning",
+              "label": "In 8 weeks",
+              "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/70kTz0OmjjZe7zHvIDrq2iKW7PJ.jpg",
+              "progressFraction": 0.65,
+              "seriesId": 79744,
+              "slug": "the-rookie",
+              "title": "The Rookie"
+            }
+          ],
+          "nothingAhead": false,
+          "tickets": [
+            {
+              "airDate": "2026-12-10",
+              "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/eCNkqS4OWVKmPTjFmL2CWYhlVOL.jpg",
+              "code": "S04E02",
+              "color": "#603b20",
+              "episode": 2,
+              "facts": ["Thu Dec 10"],
+              "isFinale": false,
+              "kind": "episode",
+              "label": "Episode 2",
+              "logo": "",
+              "logoRatio": null,
+              "meta": [],
+              "note": "Weekly",
+              "onWatchlist": false,
+              "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/6M74FnsJEB2cl6w5tUMKgxvmUSm.jpg",
+              "provider": null,
+              "season": 4,
+              "seriesId": 130853,
+              "title": "Bad Monkey",
+              "waiting": false
+            }
+          ]
+        },
         "getStarted": null,
         "outNow": {
           "items": [
@@ -128,6 +211,68 @@ nonisolated enum DemoProfileData {
               "title": "The Lowdown"
             }
           ]
+        },
+        "pickOne": {
+          "badge": "From your watchlist",
+          "cards": [
+            {
+              "backdropColor": "#1c2223",
+              "metaLine": "3 seasons · Ended",
+              "networkLogo": null,
+              "networkName": null,
+              "onWatchlist": true,
+              "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/wiiyc3m6HKaQhFBYeuM7ySCNQsG.jpg",
+              "seriesId": 70523,
+              "slug": "dark",
+              "title": "Dark"
+            },
+            {
+              "backdropColor": "#282818",
+              "metaLine": "1 season · Ended",
+              "networkLogo": null,
+              "networkName": null,
+              "onWatchlist": true,
+              "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/hlLXt2tOPT6RRnjiUmoxyG1LTFi.jpg",
+              "seriesId": 87108,
+              "slug": "chernobyl",
+              "title": "Chernobyl"
+            },
+            {
+              "backdropColor": "#180818",
+              "metaLine": "2 seasons · Returning",
+              "networkLogo": null,
+              "networkName": "Apple TV",
+              "onWatchlist": true,
+              "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/lFf6LLrQjYldcZItzOkGmMMigP7.jpg",
+              "seriesId": 95396,
+              "slug": "severance",
+              "title": "Severance"
+            },
+            {
+              "backdropColor": "#282818",
+              "metaLine": "3 seasons · Returning",
+              "networkLogo": null,
+              "networkName": null,
+              "onWatchlist": true,
+              "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/sHFlbKS3WLqMnp9t2ghADIJFnuQ.jpg",
+              "seriesId": 136315,
+              "slug": "the-bear",
+              "title": "The Bear"
+            },
+            {
+              "backdropColor": "#084868",
+              "metaLine": "7 seasons · Returning",
+              "networkLogo": null,
+              "networkName": null,
+              "onWatchlist": true,
+              "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/70kTz0OmjjZe7zHvIDrq2iKW7PJ.jpg",
+              "seriesId": 79744,
+              "slug": "the-rookie",
+              "title": "The Rookie"
+            }
+          ],
+          "source": "watchlist",
+          "watchlistCount": 14
         },
         "seasonLedger": {
           "active": {
@@ -212,12 +357,63 @@ nonisolated enum DemoProfileData {
           ]
         }
       },
-      "visitor": null
+      "recentlyWatched": [
+        {
+          "backdropColor": "#282818",
+          "codeRange": "S03E02–04",
+          "episodes": [
+            { "code": "S03E04", "episode": 4, "runtime": 35, "season": 3, "watchedAt": 1794400000000 },
+            { "code": "S03E03", "episode": 3, "runtime": 34, "season": 3, "watchedAt": 1794390000000 },
+            { "code": "S03E02", "episode": 2, "runtime": 31, "season": 3, "watchedAt": 1794380000000 }
+          ],
+          "isNewToYou": false,
+          "latestWatchedAt": 1794400000000,
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/sHFlbKS3WLqMnp9t2ghADIJFnuQ.jpg",
+          "seriesId": 136315,
+          "slug": "the-bear",
+          "title": "The Bear"
+        },
+        {
+          "backdropColor": "#180818",
+          "codeRange": "S02E04",
+          "episodes": [
+            { "code": "S02E04", "episode": 4, "runtime": 51, "season": 2, "watchedAt": 1794300000000 }
+          ],
+          "isNewToYou": false,
+          "latestWatchedAt": 1794300000000,
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/lFf6LLrQjYldcZItzOkGmMMigP7.jpg",
+          "seriesId": 95396,
+          "slug": "severance",
+          "title": "Severance"
+        },
+        {
+          "backdropColor": "#1c2223",
+          "codeRange": "S01E05",
+          "episodes": [
+            { "code": "S01E05", "episode": 5, "runtime": 62, "season": 1, "watchedAt": 1794200000000 }
+          ],
+          "isNewToYou": false,
+          "latestWatchedAt": 1794200000000,
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/hlLXt2tOPT6RRnjiUmoxyG1LTFi.jpg",
+          "seriesId": 87108,
+          "slug": "chernobyl",
+          "title": "Chernobyl"
+        }
+      ],
+      "visitor": null,
+      "yearSoFar": {
+        "currentWeekIndex": 48,
+        "hasEpisodes": true,
+        "sentence": "410 episodes, 14d 8h of TV. Mostly Drama and Crime, mostly on Netflix.",
+        "weeks": [2, 4, 1, 0, 3, 5, 2, 4, 3, 1, 2, 6, 4, 2, 3, 1],
+        "year": 2026
+      }
     }
     """#
 
     static let overviewDayZero = #"""
     {
+      "favourites": { "items": [], "suggestions": [], "totalCount": 0 },
       "identity": {
         "createdAt": "2026-12-08T10:00:00.000Z",
         "episodesCount": 0,
@@ -237,6 +433,7 @@ nonisolated enum DemoProfileData {
         "almostDone": { "closestText": null, "items": [] },
         "catchingUp": { "items": [] },
         "circle": { "followingCount": 0, "picks": [] },
+        "comingUp": { "later": [], "nothingAhead": true, "tickets": [] },
         "getStarted": {
           "doneCount": 0,
           "regionServices": [
@@ -324,15 +521,59 @@ nonisolated enum DemoProfileData {
         },
         "outNow": { "items": [], "nextComingUpText": null },
         "paused": { "items": [] },
+        "pickOne": {
+          "badge": "Popular this week",
+          "cards": [
+            {
+              "backdropColor": "#252728",
+              "metaLine": "2 seasons · Returning",
+              "networkLogo": null,
+              "networkName": null,
+              "onWatchlist": false,
+              "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/lFf6LLrQjYldcZItzOkGmMMigP7.jpg",
+              "seriesId": 95396,
+              "slug": "severance",
+              "title": "Severance"
+            }
+          ],
+          "source": "trending",
+          "watchlistCount": 0
+        },
         "seasonLedger": { "active": null, "shows": [] },
         "upNext": { "borrowedPicks": [], "items": [] }
       },
-      "visitor": null
+      "recentlyWatched": [],
+      "visitor": null,
+      "yearSoFar": {
+        "currentWeekIndex": null,
+        "hasEpisodes": false,
+        "sentence": null,
+        "weeks": [],
+        "year": 2026
+      }
     }
     """#
 
     static let overviewVisitor = #"""
     {
+      "favourites": {
+        "items": [
+          {
+            "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/eCNkqS4OWVKmPTjFmL2CWYhlVOL.jpg",
+            "backdropColor": "#1c2223",
+            "facts": ["2 seasons", "Returning", "15h 50m"],
+            "inFavourites": true,
+            "logo": "",
+            "logoRatio": null,
+            "relation": { "kind": "both-love", "label": "You both like this" },
+            "seriesId": 95396,
+            "slug": "severance",
+            "title": "Severance"
+          }
+        ],
+        "suggestions": [],
+        "totalCount": 6
+      },
       "identity": {
         "createdAt": "2025-02-01T12:00:00.000Z",
         "episodesCount": 284,
@@ -351,6 +592,21 @@ nonisolated enum DemoProfileData {
         "watchesOnExtra": 0
       },
       "owner": null,
+      "recentlyWatched": [
+        {
+          "backdropColor": "#1c2223",
+          "codeRange": "S02E03",
+          "episodes": [
+            { "code": "S02E03", "episode": 3, "runtime": 51, "season": 2, "watchedAt": 1794300000000 }
+          ],
+          "isNewToYou": true,
+          "latestWatchedAt": 1794300000000,
+          "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/sHFlbKS3WLqMnp9t2ghADIJFnuQ.jpg",
+          "seriesId": 136315,
+          "slug": "the-bear",
+          "title": "The Bear"
+        }
+      ],
       "visitor": {
         "alsoWatching": {
           "items": [
@@ -501,6 +757,13 @@ nonisolated enum DemoProfileData {
             }
           ]
         }
+      },
+      "yearSoFar": {
+        "currentWeekIndex": 48,
+        "hasEpisodes": true,
+        "sentence": "64 episodes, 2d 3h of TV. Mostly Comedy and Drama, mostly on Apple TV.",
+        "weeks": [1, 2, 0, 4, 3, 2],
+        "year": 2026
       }
     }
     """#

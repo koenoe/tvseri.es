@@ -54,10 +54,13 @@ extension WindowSuites {
     @MainActor
     struct LibraryOverviewTests {
         private nonisolated static let snapshotDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
-        private static let lanes = ["almostDone", "seasonLedger", "paused", "outNow", "catchingUp", "circle"]
+        private static let lanes = ["almostDone", "seasonLedger", "paused", "outNow", "catchingUp", "comingUp", "circle"]
         /// Overview's blocks, top to bottom, in the web's order.
-        /// Your landing is one block: what no other page holds (owner, 11 Dec).
-        private static let blocks = ["overview-main"]
+        /// The web's overview, Home's series and all (owner, 11 Dec).
+        private static let blocks = ["overview-main", "overview-favourites", "overview-recent", "overview-tail"]
+        /// Drawn inside the main block: Up next's hero; never In progress
+        /// (the web's overview has none: the Watching shelf holds it).
+        private static let inMain = ["overview-up-next", "overview-in-progress"]
 
         /// The doc's table, each state with where the identity shows: the
         /// compact one in the menu, the full one on Overview.
@@ -161,7 +164,7 @@ extension WindowSuites {
             var slice = 0
             let bounds = window.bounds
             func collect() {
-                for key in Self.blocks + Self.lanes.map({ "owner-lane-\($0)" }) where tops[key] == nil {
+                for key in Self.blocks + Self.inMain + Self.lanes.map({ "owner-lane-\($0)" }) where tops[key] == nil {
                     if SnapshotFrames.isShown(prefix + key, in: bounds), let frame = SnapshotFrames.frames[prefix + key] {
                         tops[key] = CGFloat(slice) * 100_000 + frame.minY
                     }
@@ -187,17 +190,21 @@ extension WindowSuites {
             let order = Self.blocks.compactMap { tops[$0] }
             #expect(order.count == Self.blocks.count, "\(pose.name): drew \(tops.keys.sorted())")
             #expect(order == order.sorted(), "\(pose.name): blocks out of order")
-            // The lanes, then From your circle; no duplicates of other pages.
-            for gone in ["overview-favourites", "overview-recent", "overview-tail", "overview-in-progress", "owner-lane-comingUp"] {
-                #expect(tops[gone] == nil, "\(pose.name): \(gone) is drawn on the landing")
-            }
-            if let main = tops["overview-main"], let almostDone = tops["owner-lane-almostDone"],
+            // Up next's hero, then the lanes, then From your circle, then
+            // Favourites; In progress is the Watching shelf's.
+            #expect(tops["overview-in-progress"] == nil, "\(pose.name): In progress is drawn on the landing")
+            if let upNext = tops["overview-up-next"], let almostDone = tops["owner-lane-almostDone"],
                let paused = tops["owner-lane-paused"], let outNow = tops["owner-lane-outNow"],
-               let circle = tops["owner-lane-circle"] {
-                #expect(main <= almostDone)
-                #expect(almostDone < circle && outNow < circle)
+               let comingUp = tops["owner-lane-comingUp"], let circle = tops["owner-lane-circle"],
+               let favourites = tops["overview-favourites"] {
+                #expect(upNext < almostDone)
+                #expect(almostDone < circle && outNow < circle && comingUp < circle)
+                #expect(outNow < comingUp)
+                #expect(circle < favourites)
                 // Stacked, the web's order: the left column, then the right.
                 if pose.name != "wide" { #expect(paused < outNow) }
+            } else {
+                Issue.record("\(pose.name): Up next, a lane or Favourites isn't drawn: \(tops.keys.sorted())")
             }
         }
 

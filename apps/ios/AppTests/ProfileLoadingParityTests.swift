@@ -14,7 +14,8 @@ extension WindowSuites {
     /// (`library-page-top`). Excluded, with the reason:
     /// - `overview-main` height (and y below it): the lanes' rows and the
     ///   circle's picks are the member's series, as many as the answer has;
-    ///   `overview-tail` height (a member's): their watchlist's tiles.
+    ///   `overview-favourites` and `overview-tail` heights: one tile per
+    ///   favourite, the year's sentence and the picks as long as they are.
     /// - `library-tiles` height: one tile per series on the shelf.
     /// - `calendar-month` height: the placeholder draws today's month, the
     ///   demo answer a fixed month whose weeks can differ (a server answer
@@ -33,6 +34,9 @@ extension WindowSuites {
             let unsizedHeight: Set<String>
             /// The window alone when every anchor is on the first screen.
             var tallViewport = true
+            /// Blocks that must draw in every pose, loaded and loading, so
+            /// a page taller than the viewport can't pass by drawing less.
+            var required: Set<String> = []
         }
 
         enum Whose: String, CaseIterable, Sendable {
@@ -42,9 +46,10 @@ extension WindowSuites {
         private nonisolated static let tabs: [String: Tab] = [
             "overview": Tab(
                 destination: .overview,
-                keys: ["overview-identity", "overview-main", "overview-tail"],
+                keys: ["overview-identity", "overview-main", "overview-favourites", "overview-recent", "overview-tail"],
                 y: ["overview-identity", "overview-main"],
-                unsizedHeight: ["overview-main", "overview-tail"]
+                unsizedHeight: ["overview-main", "overview-favourites", "overview-tail"],
+                required: ["overview-main", "overview-favourites", "overview-recent", "overview-tail"]
             ),
             "library": Tab(
                 destination: .favourites,
@@ -95,6 +100,9 @@ extension WindowSuites {
                 // the year pills beside the sidebar) is in neither.
                 let keys = tab.keys.filter { loaded[$0] != nil || loading[$0] != nil }
                 if keys.isEmpty { misses.append("\(pose.name): none of \(tab.keys) drew") }
+                for key in tab.required.sorted() where loaded[key] == nil || loading[key] == nil {
+                    misses.append("\(pose.name): \(key) didn't draw (loaded \(loaded[key] != nil), loading \(loading[key] != nil))")
+                }
                 let found = FrameParity.misses(
                     loading: loading,
                     loaded: loaded,

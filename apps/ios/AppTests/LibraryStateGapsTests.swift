@@ -194,9 +194,7 @@ extension WindowSuites {
 
         // MARK: Row 37
 
-        /// (Their year left the landing on 11 Dec: Stats holds it, so only
-        /// the match's failure is said here.)
-        @Test func aMembersMatchThatFailsSaysSo() async throws {
+        @Test func aMembersMatchAndYearThatFailSaySo() async throws {
             SnapshotFrames.clearMounted()
             SnapshotFrames.frames = [:]
             let model = DemoServices.model(.signedIn, outages: DemoOutages([.visitorBlocks]))
@@ -206,7 +204,13 @@ extension WindowSuites {
             defer { window.isHidden = true }
 
             #expect(await SnapshotWindow.frames(until: { session.overview != nil && Self.drawn("overview-match-failed") }, limit: 300))
-            #expect(!Self.drawn("overview-year-failed"))
+            // The year so far closes the page: scroll on down (the page
+            // grows as its lazy rows draw) until it's there.
+            let scroll = try #require(SnapshotWindow.primaryScroll(in: window))
+            #expect(await SnapshotWindow.frames(until: {
+                scroll.setContentOffset(CGPoint(x: 0, y: max(0, scroll.contentSize.height - scroll.bounds.height)), animated: false)
+                return Self.drawn("overview-year-failed")
+            }, limit: 300))
         }
 
         // MARK: Row 8
@@ -520,9 +524,10 @@ extension WindowSuites {
             #expect(await SnapshotWindow.frames(until: { session.overview?.owner != nil && Self.drawn("owner-lane-almostDone") }, limit: 300))
             let owner = try #require(session.overview?.owner)
             #expect(owner.upNext == nil && owner.almostDone == nil && owner.circle == nil)
+            #expect(session.overview?.favourites == nil)
             #expect(session.overviewError == nil)
             // Each lane's own failed block, in the lane's place.
-            for title in ["Almost done", "Season ledger", "Paused", "Out now", "Catching up"] {
+            for title in ["Up next", "Almost done", "Season ledger", "Paused", "Out now", "Catching up", "Coming up", "Favourites", "Recently watched"] {
                 #expect(await SnapshotWindow.frames(until: { Self.drawn("failed-\(title)") }, limit: 300), "\(title): no failed block")
             }
         }

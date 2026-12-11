@@ -71,10 +71,7 @@ struct ProfileStatsNewOrBackSection: View {
                 ForEach(Array(items.prefix(4).enumerated()), id: \.element.id) { index, item in
                     Picture(item.poster, .poster, radius: 6, title: item.title)
                         .frame(width: 44, height: 66)
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 6)
-                                .strokeBorder(.white.opacity(0.14), lineWidth: 1)
-                        }
+                        .posterRim(cornerRadius: 6, opacity: 0.14)
                         .posterDropShadow(cornerRadius: 6, opacity: 0.55, radius: 8, x: -6, y: 0)
                         .zIndex(Double(4 - index))
                 }

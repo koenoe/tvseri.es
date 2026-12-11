@@ -129,15 +129,7 @@ struct ProfilePausedLane: View {
                 } else {
                     HStack(alignment: .top, spacing: Spacing.s16) {
                         NavigationLink(value: route) {
-                            Picture(item.poster, .poster, radius: 6, title: item.title)
-                                .frame(width: 40, height: 60)
-                                .saturation(0.4)
-                                .overlay {
-                                    RoundedRectangle(cornerRadius: 6)
-                                        .fill(.black.opacity(0.08))
-                                        .allowsHitTesting(false)
-                                }
-                                .posterDropShadow(cornerRadius: 6, opacity: 0.6, radius: 8, y: 4)
+                            PausedPoster(item: item)
                         }
                         .buttonStyle(TileButton())
                         .seriesZoomSource(route)
@@ -179,15 +171,7 @@ struct ProfilePausedLane: View {
     private func rowLink(item: ProfileOverview.PausedItem, metaLine: String, route: SeriesRoute) -> some View {
         NavigationLink(value: route) {
             HStack(alignment: .center, spacing: Spacing.s16) {
-                Picture(item.poster, .poster, radius: 6, title: item.title)
-                    .frame(width: 40, height: 60)
-                    .saturation(0.4)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 6)
-                            .fill(.black.opacity(0.08))
-                            .allowsHitTesting(false)
-                    }
-                    .posterDropShadow(cornerRadius: 6, opacity: 0.6, radius: 8, y: 4)
+                PausedPoster(item: item)
 
                 VStack(alignment: .leading, spacing: Spacing.s8) {
                     Text(item.title)

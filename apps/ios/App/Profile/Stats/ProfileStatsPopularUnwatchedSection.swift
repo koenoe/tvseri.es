@@ -34,10 +34,7 @@ struct ProfileStatsPopularUnwatchedSection: View {
                             NavigationLink(value: route) {
                                 Picture(item.poster, .poster, radius: 10, title: item.title)
                                     .aspectRatio(2 / 3, contentMode: .fit)
-                                    .overlay {
-                                        RoundedRectangle(cornerRadius: 10)
-                                            .strokeBorder(.white.opacity(0.1), lineWidth: 1)
-                                    }
+                                    .posterRim(cornerRadius: 10)
                             }
                             .buttonStyle(TileButton())
                             .seriesZoomSource(route)

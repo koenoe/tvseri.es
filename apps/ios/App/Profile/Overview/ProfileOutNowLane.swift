@@ -76,10 +76,7 @@ struct ProfileOutNowLane: View {
                 HStack(alignment: .center, spacing: Spacing.s12) {
                     Picture(item.poster, .poster, radius: 5, title: item.title)
                         .frame(width: 34, height: 51)
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 5)
-                                .strokeBorder(.white.opacity(0.1), lineWidth: 1)
-                        }
+                        .posterRim(cornerRadius: 5)
 
                     VStack(alignment: .leading, spacing: 7) {
                         Text(item.title)

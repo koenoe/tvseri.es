@@ -298,11 +298,13 @@ struct ProfileCalendarDayCell: View, Equatable {
                     .frame(width: posterSize.width, height: posterSize.height)
                     .modifier(DesaturateModifier(active: model.allHeld))
                     .opacity(leadOpacity)
-                    .background {
-                        posterShape
-                            .fill(.black.opacity(leadOpacity))
-                            .shadow(color: .black.opacity(0.85 * contentOpacity), radius: 8, y: 4)
-                    }
+                    .posterDropShadow(
+                        cornerRadius: posterRadius,
+                        opacity: 0.85 * contentOpacity,
+                        radius: 8,
+                        y: 4,
+                        backing: leadOpacity
+                    )
             }
             .overlay(alignment: .topLeading) {
                 if model.hasPremiere || model.hasFinale {

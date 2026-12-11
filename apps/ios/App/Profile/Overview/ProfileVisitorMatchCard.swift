@@ -113,14 +113,18 @@ struct ProfileVisitorMatchCard: View {
                 .unredacted()
                 .hidden()
                 .accessibilityHidden(true)
-            if redaction.isGhost {
-                // Two plain lines, as every ghost's text: a redacted proof
-                // drew each name's pill and its link underline.
-                VStack(alignment: .leading, spacing: 0) {
-                    GhostLine(.bodySm)
-                    GhostLine(.bodySm, width: .fraction(0.45))
+                // Two plain bars, as every ghost's text (a redacted proof
+                // drew each name's pill and its link underline), drawn in
+                // the two lines' box so they never set its height.
+                .overlay {
+                    if redaction.isGhost {
+                        VStack(alignment: .leading, spacing: 0) {
+                            GhostLine(.bodySm)
+                            GhostLine(.bodySm, width: .fraction(0.45))
+                        }
+                    }
                 }
-            } else {
+            if !redaction.isGhost {
                 Text(attributedProof(theme: theme))
                     .lineLimit(2)
             }

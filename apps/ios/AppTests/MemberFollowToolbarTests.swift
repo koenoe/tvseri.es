@@ -30,13 +30,13 @@ extension WindowSuites {
             }
         }
 
-        @Test(arguments: [true, false])
-        func theIdentityBlockHasNoFollow(compact: Bool) async throws {
+        @Test func theIdentityBlockHasNoFollow() async throws {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
             let session = ProfileSession(username: "mara")
             let header = ScrollView {
-                ProfileSessionHeader(session: session, compact: compact, pageInset: !compact)
+                ProfileSessionHeader(session: session)
+                LibraryIdentityDetails(session: session)
             }
             .environment(model)
             .task { await session.loadOverview(model: model) }

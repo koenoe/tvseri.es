@@ -7,7 +7,8 @@ import SwiftUI
 /// heads it and is the way to the landing, the profile's own page (the
 /// web's `/u/{name}`), a plain link never marked (owner, 11 Dec); then the
 /// pages in the web's tab order, with glyphs and counts, the shown one
-/// marked and kept in view. Your Settings is the sidebar's own bar item
+/// marked and kept in view; then, after a rule, the identity's details
+/// (`LibraryIdentityDetails`). Your Settings is the sidebar's own bar item
 /// (`LibrarySettingsItem`), never in the menu or with a page's actions.
 struct LibraryMenu: View {
     @Bindable var session: ProfileSession
@@ -36,6 +37,13 @@ struct LibraryMenu: View {
                                 navigation.select(destination)
                             }
                         }
+                    }
+                    // In the rows' scroll: the card keeps the window's height
+                    // and the details scroll in under the pages (owner's
+                    // board, 11 Dec). Signed out a member is their year alone.
+                    if signedIn {
+                        LibraryIdentityDetails(session: session)
+                            .padding(.top, Spacing.s16)
                     }
                 }
                 .scrollIndicators(.hidden)

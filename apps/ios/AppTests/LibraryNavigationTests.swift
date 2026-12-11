@@ -308,10 +308,10 @@ struct LibraryNavigationTests {
         #expect(!navigation.menuShown, "a fold puts the overlay away")
         navigation.adopt(.sideBySide)
         #expect(navigation.columnVisibility == .detailOnly, "open wide keeps the viewer's choice")
-        #expect(navigation.overviewShowsIdentity(in: .sideBySide))
+        #expect(navigation.identityInBar(in: .sideBySide))
         navigation.toggleMenu()
         #expect(navigation.columnVisibility == .all)
-        #expect(!navigation.overviewShowsIdentity(in: .sideBySide))
+        #expect(!navigation.identityInBar(in: .sideBySide))
     }
 
     /// Only the button moves it open wide: the split view's own writes (a

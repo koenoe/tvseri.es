@@ -147,27 +147,24 @@ extension WindowSuites {
         // MARK: Row 30
 
         /// The failed card lies over the header's placeholder: the same
-        /// height in every pose, full and compact (the menu's), so nothing
+        /// height in every pose (the menu's compact identity), so nothing
         /// jumps when it replaces the ghost.
         @Test func aProfileThatFailsToLoadSaysSoInTheIdentitysPlace() async throws {
             for pose in SnapshotWindow.all {
-                for compact in [false, true] {
-                    let ghost = try await Self.headerHeight(compact: compact, pose: pose) {
-                        DemoServices.model(.signedIn, hanging: ["/api/app/u/mara/overview"])
-                    } until: { _ in Self.drawn("placeholder-profile-header") }
-                    let failed = try await Self.headerHeight(compact: compact, pose: pose) {
-                        DemoServices.model(.signedIn, outages: DemoOutages([.overview]))
-                    } until: { session in session.overviewError != nil && Self.drawn("profile-header-failed") }
-                    let name = "\(pose.name) \(compact ? "compact" : "full")"
-                    #expect(ghost > 20, "\(name): no placeholder header")
-                    #expect(abs(failed - ghost) < 0.5, "\(name): failed \(failed) for the ghost's \(ghost)")
-                }
+                let ghost = try await Self.headerHeight(pose: pose) {
+                    DemoServices.model(.signedIn, hanging: ["/api/app/u/mara/overview"])
+                } until: { _ in Self.drawn("placeholder-profile-header") }
+                let failed = try await Self.headerHeight(pose: pose) {
+                    DemoServices.model(.signedIn, outages: DemoOutages([.overview]))
+                } until: { session in session.overviewError != nil && Self.drawn("profile-header-failed") }
+                let name = pose.name
+                #expect(ghost > 20, "\(name): no placeholder header")
+                #expect(abs(failed - ghost) < 0.5, "\(name): failed \(failed) for the ghost's \(ghost)")
             }
         }
 
         /// A member's header alone in the pose's window, its height once `done`.
         private static func headerHeight(
-            compact: Bool,
             pose: SnapshotWindow.Pose,
             model make: () -> AppModel,
             until done: @escaping (ProfileSession) -> Bool
@@ -179,7 +176,7 @@ extension WindowSuites {
             let session = ProfileSession(username: "mara")
             // In a scroll view as on its page: the header at its own height.
             let header = ScrollView {
-                ProfileSessionHeader(session: session, compact: compact, pageInset: !compact)
+                ProfileSessionHeader(session: session)
                     .recordsSnapshotFrame("test-header")
             }
             .environment(model)
@@ -188,7 +185,7 @@ extension WindowSuites {
             defer { window.isHidden = true }
             #expect(await SnapshotWindow.frames(until: { done(session) }, limit: 300), "\(pose.name): never settled")
             await SnapshotWindow.frames(3)
-            try save(window, "header-\(pose.name)-\(compact ? "compact" : "full")-\(session.overviewError == nil ? "ghost" : "failed")")
+            try save(window, "header-\(pose.name)-compact-\(session.overviewError == nil ? "ghost" : "failed")")
             return SnapshotFrames.frames["test-header"]?.height ?? 0
         }
 

@@ -8,8 +8,6 @@ import SwiftUI
 struct LibraryPageHost<Content: View>: View {
     let session: ProfileSession
     let section: ProfileSection
-    /// Pages with the profile header also read the identity it shows.
-    var withIdentity = false
     @ViewBuilder let content: () -> Content
 
     @Environment(AppModel.self) private var model
@@ -46,11 +44,9 @@ struct LibraryPageHost<Content: View>: View {
         }
     }
 
+    /// Every page reads the identity beside its own answer: the menu's
+    /// details and the bar's pill show it on every page.
     private func load(force: Bool) async {
-        if withIdentity {
-            await session.loadWithIdentity(section, model: model, force: force)
-        } else {
-            await session.load(section, model: model, force: force)
-        }
+        await session.loadWithIdentity(section, model: model, force: force)
     }
 }

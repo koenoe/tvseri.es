@@ -252,16 +252,12 @@ struct HistoricalBugPropertyTests {
         let widths: [CGFloat] = [160, 240, 336, 420, 605, 821]
 
         for username in usernames {
-            for style in [ProfileHandleText.Style.full, .compact] {
-                let minBound: CGFloat = style == .full ? 20 : 16
-                let maxBound: CGFloat = style == .full ? 48 : 32
-                var previous: CGFloat = 0
-                for width in widths {
-                    let size = ProfileHandleText.fittedFontSize(username: username, width: width, style: style)
-                    #expect(size >= minBound && size <= maxBound)
-                    #expect(size >= previous, "Font size shrunk as width grew for \(username) at \(width)")
-                    previous = size
-                }
+            var previous: CGFloat = 0
+            for width in widths {
+                let size = ProfileHandleText.fittedFontSize(username: username, width: width)
+                #expect(size >= 16 && size <= 32)
+                #expect(size >= previous, "Font size shrunk as width grew for \(username) at \(width)")
+                previous = size
             }
         }
     }

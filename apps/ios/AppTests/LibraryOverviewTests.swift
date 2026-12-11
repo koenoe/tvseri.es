@@ -36,15 +36,18 @@ struct LibraryStructureTests {
         #expect(LibraryDestination.first(signedIn: true) == .overview)
     }
 
-    /// Overview draws the full identity only where the menu, with the
-    /// compact one, isn't beside it.
-    @Test func overviewDrawsTheIdentityWhereTheMenuIsntBesideIt() {
+    /// The bar's identity pill follows the menu, not the pose (owner,
+    /// 11 Dec): there whenever the menu, headed by the identity, isn't.
+    @Test func theBarsIdentityShowsWhereTheMenuIsnt() {
         let navigation = LibraryNavigation(selection: .overview)
-        #expect(!navigation.overviewShowsIdentity(in: .sideBySide))
-        #expect(navigation.overviewShowsIdentity(in: .slideOver))
-        #expect(navigation.overviewShowsIdentity(in: .collapsed))
+        #expect(!navigation.identityInBar(in: .sideBySide))
+        #expect(navigation.identityInBar(in: .slideOver))
+        #expect(navigation.identityInBar(in: .collapsed))
         navigation.toggleMenu()
-        #expect(navigation.overviewShowsIdentity(in: .sideBySide))
+        #expect(navigation.identityInBar(in: .sideBySide), "open wide, the sidebar closed")
+        navigation.adopt(.collapsed)
+        navigation.setClosedMenu(true)
+        #expect(!navigation.identityInBar(in: .collapsed), "closed, the menu card open")
     }
 }
 
@@ -84,9 +87,9 @@ extension WindowSuites {
 
             // The sidebar is the same menu on every page (owner, 10 Dec).
             var menuIdentity: Bool { [.wideMenu, .wideOtherPage, .wideMember, .tallMenu, .tallOtherPage, .closedMenu].contains(self) }
-            // The menu slides over the page held tall and closed: the page's
-            // identity stays under it.
-            var overviewIdentity: Bool { [.widePanelHidden, .tallMenu, .closedMenu, .closedOverview].contains(self) }
+            // The bar's pill wherever the menu isn't on screen (owner,
+            // 11 Dec); the landing itself never draws a header.
+            var pill: Bool { [.widePanelHidden, .closedOverview].contains(self) }
         }
 
         @Test(arguments: State.allCases)
@@ -122,7 +125,9 @@ extension WindowSuites {
 
             let bounds = window.bounds
             #expect(SnapshotFrames.isShown("library-identity", in: bounds) == state.menuIdentity, "menu")
-            #expect(SnapshotFrames.isShown("overview-identity", in: bounds) == state.overviewIdentity, "Overview")
+            #expect(!SnapshotFrames.isShown("overview-identity", in: bounds), "a header on the landing")
+            let pill = ToolbarItems.shown(in: window).contains { $0.label.hasPrefix("@") }
+            #expect(pill == state.pill, "the bar's identity pill: \(ToolbarItems.describe(window))")
         }
 
         /// Overview in every pose: every section in the web's order and every

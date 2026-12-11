@@ -461,6 +461,78 @@ extension WindowSuites {
                 #expect(await SnapshotWindow.frames(until: { navigation.path.count == 1 }, limit: 120), "\(pose.name): the ticket pushed nothing")
             }
         }
+
+        /// One split view in every pose (`LibrarySplitView`), its form told
+        /// per pose: open wide its sidebar tiles beside the page at rest and
+        /// after every in-place step (a menu pick, the sidebar hidden and
+        /// shown, a push and Back), never sliding over the page on the way;
+        /// held tall the menu overlays the page; closed no edge swipe brings
+        /// the column (the menu is the shell's card).
+        @Test func theSplitViewKeepsEachPosesForm() async throws {
+            func split(in window: UIWindow) -> UISplitViewController? {
+                func walk(_ controller: UIViewController) -> UISplitViewController? {
+                    if let split = controller as? UISplitViewController { return split }
+                    for child in controller.children { if let found = walk(child) { return found } }
+                    return nil
+                }
+                return window.rootViewController.flatMap(walk)
+            }
+            for pose in SnapshotWindow.all {
+                let model = DemoServices.model(.signedIn)
+                await model.refresh()
+                SnapshotFrames.frames = [:]
+                SnapshotFrames.clearMounted()
+                let navigation = LibraryNavigation(selection: .watchlist)
+                let window = try SnapshotWindow.show(ShellView(initialTab: .library, library: navigation).environment(model), in: pose)
+                defer { window.isHidden = true }
+                #expect(await SnapshotWindow.frames(until: { SnapshotFrames.isShown("library-page-top", in: window.bounds) }, limit: 600), "\(pose.name): no page")
+                try await Task.sleep(for: .seconds(1))
+                let controller = try #require(split(in: window), "\(pose.name): no split view")
+                let name = pose.name
+                switch name {
+                case SnapshotWindow.wide.name:
+                    func beside(_ step: String) {
+                        #expect(controller.splitBehavior == .tile, "\(step): \(controller.splitBehavior.rawValue)")
+                        #expect(controller.displayMode == .oneBesideSecondary, "\(step): display \(controller.displayMode.rawValue)")
+                        #expect(abs((SnapshotFrames.frames["library-page-top"]?.minX ?? -1) - LibrarySidebarSurface.systemSidebarWidth) < 1, "\(step): page at \(String(describing: SnapshotFrames.frames["library-page-top"]))")
+                    }
+                    beside("rest")
+                    navigation.select(.history)
+                    try await Task.sleep(for: .seconds(1.5))
+                    beside("a pick")
+                    var overlaid = 0
+                    for _ in 0..<2 {
+                        withAnimation(.default) { navigation.toggleMenu() }
+                        for _ in 0..<45 {
+                            await SnapshotWindow.frames(1)
+                            if controller.splitBehavior != .tile { overlaid += 1 }
+                        }
+                    }
+                    #expect(overlaid == 0, "the sidebar overlaid the page for \(overlaid) frames on the way")
+                    try await Task.sleep(for: .seconds(1))
+                    beside("hidden and shown")
+                    navigation.path.append(SeriesRoute(id: 136_315, zoom: false))
+                    try await Task.sleep(for: .seconds(2))
+                    navigation.path.removeLast()
+                    try await Task.sleep(for: .seconds(2))
+                    beside("a push and Back")
+                case SnapshotWindow.tall.name:
+                    navigation.toggleMenu()
+                    try await Task.sleep(for: .seconds(1.5))
+                    #expect(controller.splitBehavior == .overlay, "tall: \(controller.splitBehavior.rawValue)")
+                    #expect(controller.displayMode == .oneOverSecondary, "tall: display \(controller.displayMode.rawValue)")
+                    #expect(abs(SnapshotFrames.frames["library-page-top"]?.minX ?? -1) < 1, "tall: the page moved with the menu over it")
+                default:
+                    #expect(!controller.presentsWithGesture, "closed: an edge swipe brings the split view's column")
+                    navigation.toggleMenu()
+                    try await Task.sleep(for: .seconds(1))
+                    navigation.toggleMenu()
+                    try await Task.sleep(for: .seconds(1))
+                    #expect(!controller.presentsWithGesture, "closed: the menu card brought back the edge swipe")
+                    #expect(controller.displayMode == .secondaryOnly, "closed: display \(controller.displayMode.rawValue)")
+                }
+            }
+        }
     }
 }
 
@@ -481,6 +553,7 @@ private extension UIImage {
             red = CGFloat(data[0]) / 255; green = CGFloat(data[1]) / 255; blue = CGFloat(data[2]) / 255; alpha = CGFloat(data[3]) / 255
         }
         return UIColor(red: red, green: green, blue: blue, alpha: alpha)
+
     }
 }
 

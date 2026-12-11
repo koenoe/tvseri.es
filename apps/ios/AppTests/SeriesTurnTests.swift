@@ -12,12 +12,15 @@ extension WindowSuites.SceneTurnTests {
         /// The owner's turn, held tall (669 × 951) to open wide (951 × 669),
         /// as a window framed by hand.
         case tallToWide
+        /// Closed (466 × 678) unfolded held tall (669 × 951), as a window
+        /// framed by hand.
+        case closedToTall
     }
 
     /// 11 Dec, the owner's Duo held tall on a series scrolled down to its
     /// season's episodes, turned on its side: the page went black and came
     /// back at its hero. A turn keeps what you were reading in place.
-    @Test(arguments: TurnWay.allCases, [200, 600] as [CGFloat])
+    @Test(arguments: [TurnWay.scene, .tallToWide], [200, 600] as [CGFloat])
     func aTurnKeepsTheSeasonsEpisodesOnScreen(_ way: TurnWay, at rowTop: CGFloat) async throws {
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         try #require(try await SceneOrientation.turn(scene, to: .portrait), "the scene isn't upright to start")
@@ -87,25 +90,15 @@ extension WindowSuites.SceneTurnTests {
     }
 
 
-    /// The Library's stack through a turn, both ways (closed to its side
-    /// crosses the stack-or-split switch, held tall to open wide the split
-    /// view's form): two series pushed stay pushed, the top one's page is
-    /// the same page at the same place.
+    /// The Library's stack through every pose change (11 Dec, the owner:
+    /// a turn rebuilt the page and lost the place): closed to its side,
+    /// held tall to open wide and closed unfolded held tall. Two series
+    /// pushed stay pushed, the top one's page is the same page at the same
+    /// place: `LibrarySplitView` is one container in every pose.
     @Test(arguments: TurnWay.allCases)
     func aTurnKeepsTheLibrarysStack(_ way: TurnWay) async throws {
-        await withKnownIssue(way == .scene ? Self.closedToSide : Self.tallToWide) {
-            try await libraryKeepsItsStack(way)
-        }
+        try await libraryKeepsItsStack(way)
     }
-
-    /// `LibrarySplitView` is still a container per pose (11 Dec). Closed
-    /// (a stack) to its side (the split view): the path empties, the pages go.
-    private static let closedToSide: Comment = "Closed to its side swaps the Library's stack for its split view, and the path empties"
-    /// Held tall to open wide: `LibrarySplitStyle` branches between two
-    /// split view styles, so the split view, its stack and the page on it
-    /// are built again, back at their top. A style that branches inside
-    /// `makeBody` builds them again too.
-    private static let tallToWide: Comment = "Held tall to open wide swaps the split view's style type: the Library's stack and page are built again"
 
     private func libraryKeepsItsStack(_ way: TurnWay) async throws {
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
@@ -115,8 +108,10 @@ extension WindowSuites.SceneTurnTests {
         let navigation = LibraryNavigation(selection: .watching)
         let root = ShellView(initialTab: .library, library: navigation).environment(model)
         let window = Self.sceneWindow(root, in: scene)
-        if way == .tallToWide {
-            window.frame = CGRect(x: 0, y: 0, width: 669, height: 951)
+        switch way {
+        case .scene: break
+        case .tallToWide: window.frame = CGRect(x: 0, y: 0, width: 669, height: 951)
+        case .closedToTall: window.frame = CGRect(x: 0, y: 0, width: 466, height: 678)
         }
         defer { window.isHidden = true }
         let label = "library \(way.rawValue)"
@@ -131,11 +126,12 @@ extension WindowSuites.SceneTurnTests {
         let stack = Self.deepestStack(in: window)
         let depth = Self.stackDepth(in: window)
 
-        if way == .scene {
+        switch way {
+        case .scene:
             let landed = try await SceneOrientation.turn(scene, to: .landscapeRight)
             #expect(landed, "\(label): the scene never turned")
-        } else {
-            window.frame = CGRect(x: 0, y: 0, width: 951, height: 669)
+        case .tallToWide: window.frame = CGRect(x: 0, y: 0, width: 951, height: 669)
+        case .closedToTall: window.frame = CGRect(x: 0, y: 0, width: 669, height: 951)
         }
         try await Task.sleep(for: .seconds(1.5))
         let turned = Self.pageScrollView(in: window)
@@ -164,9 +160,7 @@ extension WindowSuites.SceneTurnTests {
     /// you are: the second series stays on top and Back goes to the first.
     @Test(arguments: StackTab.allCases)
     func aTurnKeepsTheStackSearchPushed(_ start: StackTab) async throws {
-        try await withKnownIssue(Self.closedToSide) {
-            try await searchStackHolds(start)
-        } when: { start == .library }
+        try await searchStackHolds(start)
     }
 
     private func searchStackHolds(_ start: StackTab) async throws {

@@ -45,3 +45,28 @@ extension LibraryPanelButton {
             .tabHidden(isHidden)
     }
 }
+
+/// Open wide, the page's bar while the sidebar beside it holds the menu
+/// button: an empty horizontal bar collapsed, so the page sat 58 pt higher
+/// with the sidebar open and jumped as it closed and the button and the
+/// pill came in. This holds the bar's height with nothing drawn, out of
+/// reach and unread, so the page holds still as the sidebar comes and goes.
+private struct LibraryBarHold: View {
+    var body: some View {
+        Color.clear
+            .frame(width: 1, height: 1)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+extension LibraryPanelButton {
+    /// The bar's hold (`LibraryBarHold`), shown while the menu button is
+    /// away: mounted in every pose and switched, never inserted.
+    static func barHold(isHidden: Bool) -> some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) { LibraryBarHold() }
+            .sharedBackgroundVisibility(.hidden)
+            .axisBehavior(.horizontalOnly)
+            .tabHidden(isHidden)
+    }
+}

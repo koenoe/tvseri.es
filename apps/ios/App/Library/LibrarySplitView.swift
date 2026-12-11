@@ -5,11 +5,16 @@ import SwiftUI
 /// (`LibraryNavigation.Layout`): open wide, the menu beside the chosen page
 /// until the menu button puts it away for the page's full width; held tall,
 /// the page fills the screen and the menu slides over it from the leading
-/// edge, as Mail's on the Duo, never a split at the fold. Closed it is a
-/// stack, not a collapsed split view (whose root list would repeat the
-/// landing): the page fills the screen, the landing first, and the menu
-/// slides in over it. In every pose the app's own menu button
+/// edge, as Mail's on the Duo, never a split at the fold. Closed the page
+/// fills the screen, the landing first, and the menu card slides in over it
+/// (`LibraryClosedMenu`). In every pose the app's own menu button
 /// (`LibraryPanelButton`) moves the menu, never the system's toggle.
+///
+/// One container in every pose (owner, 11 Dec): the same split view, held
+/// regular so it never collapses (a collapsed one's root list repeats the
+/// landing), with the same stack and path in its detail. A turn or a fold
+/// only changes values on it, so the pages pushed and their scroll stay
+/// (`SceneTurnTests`); a container per pose built them again.
 ///
 /// Yours alone: a member's Library is pushed on the stack it was opened
 /// from, and a split view can't be pushed (`MemberLibraryScreen` lays the
@@ -41,7 +46,6 @@ struct LibrarySplitView: View {
         #endif
         let session = presenter.session
         let layout = Self.layout(for: pose)
-        let collapsed = layout == .collapsed
         let facts = LibraryMenuFacts(counts: session.library?.counts)
         // Open wide whatever is pushed (a series, a person, a landing, a
         // member's Library) takes the full width, as from Home (owner,
@@ -49,13 +53,7 @@ struct LibrarySplitView: View {
         // it back, the page under it as it was.
         let visibility = $navigation[visibilityIn: layout, covered: !navigation.path.isEmpty]
 
-        Group {
-            if collapsed {
-                closedStack(session: session)
-            } else {
-                split(session: session, facts: facts, layout: layout, visibility: visibility)
-            }
-        }
+        split(session: session, facts: facts, layout: layout, visibility: visibility)
         .libraryScope(
             navigation: navigation,
             presenter: presenter,
@@ -68,8 +66,8 @@ struct LibrarySplitView: View {
         .onChange(of: navigation.path.count) { _, _ in navigator.attach($navigation.path) }
     }
 
-    /// Held tall and open wide: the split view, the menu in the sidebar on
-    /// every page. The sidebar is navigation only: a page's options are a
+    /// The split view in every pose: held tall and open wide the menu in
+    /// its sidebar on every page; closed the page alone. The sidebar is navigation only: a page's options are a
     /// sheet from its toolbar.
     private func split(
         session: ProfileSession,
@@ -77,7 +75,8 @@ struct LibrarySplitView: View {
         layout: LibraryNavigation.Layout,
         visibility: Binding<NavigationSplitViewVisibility>
     ) -> some View {
-        NavigationSplitView(columnVisibility: visibility) {
+        let sidebarBeside = layout == .sideBySide && !navigation.panelHiddenWide
+        return NavigationSplitView(columnVisibility: visibility) {
             LibraryMenu(session: session, facts: facts)
             .librarySidebar()
             .navigationTitle(Text(.tabLibrary))
@@ -98,63 +97,64 @@ struct LibrarySplitView: View {
             // under it the split view never sees the width and slid a 320
             // column over the page held tall.
             .navigationSplitViewColumnWidth(LibrarySidebarSurface.column(slideOver: layout == .slideOver))
+            // Closed the column stays out of sight behind the page (the menu
+            // is the shell's card): its bar's items and rows are out of
+            // reach and unread there, as on a tab not on show.
+            .environment(\.tabOnShow, tabOnShow && layout != .collapsed)
+            .accessibilityHidden(layout == .collapsed)
         } detail: {
             NavigationStack(path: $navigation.path) {
                 LibraryDestinationView(destination: navigation.shown, session: session)
                     .id(navigation.shown)
                     // The detail column too: its own host, under the keyboard.
                     .ignoresSafeArea(.keyboard)
-                    .environment(\.librarySidebarBeside, layout == .sideBySide && !navigation.panelHiddenWide)
+                    .environment(\.librarySidebarBeside, sidebarBeside)
                     // A page's bar holds only the page's own actions: Settings
                     // tops the menu's own column, Follow is the landing's.
+                    .tabToolbar { profileActions }
+                    // Closed, the menu over the page is modal (owner, 11 Dec):
+                    // the page's actions leave the bar while it shows, as on a
+                    // tab not on show, so the Duo's vertical bar offers nothing
+                    // under it. The menu only opens over the root page
+                    // (`isClosedMenuOverPage`), and only closed.
+                    .environment(\.tabOnShow, tabOnShow && !navigation.isClosedMenuOverPage)
+                    // Outside that switch: the menu button alone holds the
+                    // bar's height, and with every item away the bar collapsed
+                    // and the page jumped up the moment the closed menu began
+                    // to open. It stays under the scrim and the card's own
+                    // button, out of reach.
                     .tabToolbar {
                         // Open wide the sidebar's bar holds it while the
                         // sidebar shows.
-                        LibraryPanelButton.item(isHidden: layout == .sideBySide && !navigation.panelHiddenWide)
+                        LibraryPanelButton.item(isHidden: sidebarBeside)
+                        // ...and the bar keeps its height without it, so the
+                        // page holds still as the sidebar comes and goes.
+                        LibraryPanelButton.barHold(isHidden: !sidebarBeside)
+                        // Leaves with the page's actions while the menu is
+                        // open (`identityInBar`), beside the button that stays.
                         LibraryIdentityPill.item(session: session, isHidden: !navigation.identityInBar(in: layout))
-                        profileActions
                     }
                     .seriesNavigation()
                     .memberNavigation()
                     .landingNavigation(path: $navigation.path)
             }
+            // The pose's size class for the pages, on the stack so a page
+            // pushed closed is compact too; the split view itself stays
+            // regular in every pose (`split`).
+            .environment(\.horizontalSizeClass, layout == .collapsed ? .compact : .regular)
+            // Closed, the page dims under the menu sliding over it; the menu
+            // itself is the shell's layer over the tab view
+            // (`LibraryClosedMenu`), clear of the tab bar's inset. Inert
+            // held tall and open wide.
+            .libraryMenuScrim(isOpen: $navigation.isClosedMenuOverPage)
+            .libraryClosedMenu(navigation, onShow: !closedMenuInShell)
+            // In the detail column, where the split view is its controller's.
+            .background { LibrarySplitForm(layout: layout, state: visibility.wrappedValue) }
         }
-        .modifier(LibrarySplitStyle(slideOver: layout == .slideOver))
+        .navigationSplitViewStyle(.prominentDetail)
+        // Regular in every pose, closed too: a compact split view collapses
+        // to a stack of its own, and the switch rebuilt the pages.
         .environment(\.horizontalSizeClass, .regular)
-    }
-
-    /// Closed: the shown page (the landing first) in a stack, the menu sliding
-    /// in over it from the leading Library button, as held tall. The page
-    /// dims here; the menu itself is the shell's layer over the tab view
-    /// (`LibraryClosedMenu`), clear of the tab bar's inset.
-    private func closedStack(session: ProfileSession) -> some View {
-        NavigationStack(path: $navigation.path) {
-            LibraryDestinationView(destination: navigation.shown, session: session)
-                .id(navigation.shown)
-                .ignoresSafeArea(.keyboard)
-                .tabToolbar { profileActions }
-                // The menu over the page is modal (owner, 11 Dec): the page's
-                // actions leave the bar while it shows, as on a tab not on
-                // show, so the Duo's vertical bar offers nothing under it.
-                // The menu only opens over the root page (`isClosedMenuOverPage`).
-                .environment(\.tabOnShow, tabOnShow && !navigation.isClosedMenuOverPage)
-                // Outside that switch: the menu button alone holds the bar's
-                // height, and with every item away the bar collapsed and the
-                // page jumped up the moment the menu began to open. It stays
-                // under the scrim and the card's own button, out of reach.
-                .tabToolbar {
-                    LibraryPanelButton.item()
-                    // Leaves with the page's actions while the menu is open
-                    // (`identityInBar`), beside the button that stays.
-                    LibraryIdentityPill.item(session: session, isHidden: !navigation.identityInBar(in: .collapsed))
-                }
-                .seriesNavigation()
-                .memberNavigation()
-                .landingNavigation(path: $navigation.path)
-        }
-        .libraryMenuScrim(isOpen: $navigation.isClosedMenuOverPage)
-        .libraryClosedMenu(navigation, onShow: !closedMenuInShell)
-        .environment(\.horizontalSizeClass, .compact)
     }
 
     private var profileActions: LibraryProfileActions {
@@ -176,17 +176,58 @@ struct LibrarySplitView: View {
     }
 }
 
-/// Held tall the menu overlays the page (`prominentDetail`); open wide it
-/// shares the screen (`balanced`). The styles are separate types, so the
-/// choice is a branch.
-private struct LibrarySplitStyle: ViewModifier {
-    let slideOver: Bool
+/// The split view's form per pose without a second container: held tall
+/// (and closed) the menu overlays the page, open wide it sits beside it.
+/// SwiftUI's styles are separate types, so a style per pose was a branch
+/// that built the split view, its stack and the pages on it again at every
+/// turn (`SceneTurnTests`). The style stays `prominentDetail` in every pose
+/// and open wide the split view underneath is told to tile instead.
+/// SwiftUI writes its style's behaviour back on its own updates, so this
+/// writes it again after every one that moves the columns (`state`).
+/// Closed the split view's edge swipe is off: the menu there is the shell's
+/// card from the menu button, never the column.
+private struct LibrarySplitForm: UIViewRepresentable {
+    let layout: LibraryNavigation.Layout
+    /// What the split view's columns follow; a change re-applies the form.
+    let state: NavigationSplitViewVisibility
 
-    func body(content: Content) -> some View {
-        if slideOver {
-            content.navigationSplitViewStyle(.prominentDetail)
-        } else {
-            content.navigationSplitViewStyle(.balanced)
+    func makeUIView(context: Context) -> Anchor { Anchor() }
+
+    func updateUIView(_ anchor: Anchor, context: Context) {
+        anchor.layout = layout
+        anchor.apply()
+        // After the split view's own update in the same pass.
+        DispatchQueue.main.async { anchor.apply() }
+    }
+
+    final class Anchor: UIView {
+        var layout = LibraryNavigation.Layout.sideBySide
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            apply()
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            apply()
+        }
+
+        func apply() {
+            guard let split = splitViewController else { return }
+            let behavior: UISplitViewController.SplitBehavior = layout == .sideBySide ? .tile : .overlay
+            if split.preferredSplitBehavior != behavior { split.preferredSplitBehavior = behavior }
+            let gesture = layout != .collapsed
+            if split.presentsWithGesture != gesture { split.presentsWithGesture = gesture }
+        }
+
+        private var splitViewController: UISplitViewController? {
+            var responder: UIResponder? = self
+            while let next = responder?.next {
+                if let controller = next as? UIViewController { return controller.splitViewController }
+                responder = next
+            }
+            return nil
         }
     }
 }

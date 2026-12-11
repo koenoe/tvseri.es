@@ -59,13 +59,22 @@ extension WindowSuites {
         ///     the device logged before its hang.
         static func turn(_ root: some View, label: String, scrolledDown: Bool = false, flick: Bool = false) async throws {
             let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-            scene.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait))
-            try await Task.sleep(for: .milliseconds(600))
+            try #require(try await SceneOrientation.turn(scene, to: .portrait), "\(label): the scene isn't upright to start")
             let window = sceneWindow(root, in: scene)
-            defer {
+            do {
+                try await turn(window, in: scene, label: label, scrolledDown: scrolledDown, flick: flick)
+            } catch {
                 window.isHidden = true
-                scene.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait))
+                try await SceneOrientation.turn(scene, to: .portrait)
+                throw error
             }
+            window.isHidden = true
+            // Upright and still before the next suite: a turn still landing
+            // took the next suite's keyboard with it.
+            #expect(try await SceneOrientation.turn(scene, to: .portrait), "\(label): the scene didn't come back upright")
+        }
+
+        private static func turn(_ window: UIWindow, in scene: UIWindowScene, label: String, scrolledDown: Bool, flick: Bool) async throws {
             try await Task.sleep(for: .milliseconds(1500))
             if scrolledDown {
                 let page = try #require(pageScrollView(in: window), "\(label): no page to scroll")
@@ -77,19 +86,23 @@ extension WindowSuites {
                 scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
                 try await Task.sleep(for: .milliseconds(60))
                 scene.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait))
-                try await Task.sleep(for: .seconds(2))
+                _ = try await SceneOrientation.settle(scene, in: .portrait)
+                try await Task.sleep(for: .seconds(1))
                 print("FOLD \(label) flick: longest stall \(watch.stop().ms) ms")
             }
 
             for orientation in [UIInterfaceOrientationMask.landscapeRight, .portrait] {
                 let before = window.bounds.size
                 let watch = MainThreadWatch("\(label) turned \(orientation == .portrait ? "upright" : "on its side")")
-                scene.requestGeometryUpdate(.iOS(interfaceOrientations: orientation))
-                try await Task.sleep(for: .seconds(2))
+                // Each turn waits until it has landed: on a busy simulator
+                // one takes longer than the 2 s this waited, and the next
+                // turn or suite started on a scene still turning.
+                let landed = try await SceneOrientation.turn(scene, to: orientation)
+                try await Task.sleep(for: .seconds(1))
                 let stall = watch.stop()
                 let name = "\(label) turn \(before)→\(window.bounds.size)"
                 print("FOLD \(name): longest stall \(stall.ms) ms")
-                #expect(before != window.bounds.size, "\(name): the scene never turned")
+                #expect(landed && before != window.bounds.size, "\(name): the scene never turned")
             }
         }
 

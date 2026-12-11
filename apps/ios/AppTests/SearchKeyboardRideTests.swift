@@ -78,6 +78,8 @@ extension WindowSuites {
             scenario: Scenario
         ) async throws -> (SearchState, UIWindow, () -> Void) {
             let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+            // The closed pose's keyboard: the scene upright and still.
+            try #require(try await SceneOrientation.settle(scene, in: .portrait), "the scene isn't upright")
             let model = DemoServices.model(.signedOut)
             await model.refresh()
             let search = SearchState(defaults: try #require(UserDefaults(suiteName: "ride-\(UUID().uuidString)")))

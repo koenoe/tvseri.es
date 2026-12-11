@@ -38,6 +38,9 @@ struct SeriesBody: View {
     @Environment(\.windowSize) private var windowSize
     /// The first screen's height: the hero hangs from its foot.
     @State private var firstScreen: CGFloat = 0
+    /// The page's offset, set only to keep the row read through a turn.
+    @State private var position = ScrollPosition()
+    @State private var reading = ReadingPlace()
 
     var body: some View {
         let ink = Color(ink: series.art.backdropColor)
@@ -124,7 +127,10 @@ struct SeriesBody: View {
                 }
                 .placeholderPage(loading)
             }
+            .coordinateSpace(.named(ReadingPlace.space))
+            .environment(\.readingPlace, reading)
         }
+        .scrollPosition($position)
         // The art runs to the top edge, under the status bar and Back.
         .ignoresSafeArea(.container, edges: .top)
         .ignoresSafeArea(.keyboard)
@@ -135,6 +141,27 @@ struct SeriesBody: View {
             geometry.containerSize.height + (pose == .tall ? -geometry.contentInsets.bottom : geometry.contentInsets.bottom)
         } action: { _, height in
             firstScreen = max(0, height)
+        }
+        .onScrollGeometryChange(for: ReadingPlace.Viewport.self) { geometry in
+            ReadingPlace.Viewport(
+                visible: geometry.visibleRect,
+                contentWidth: geometry.contentSize.width,
+                contentHeight: geometry.contentSize.height,
+                insets: geometry.contentInsets
+            )
+        } action: { old, new in
+            reading.scrolled(from: old, to: new)
+        }
+        .onScrollPhaseChange { _, phase in
+            if phase == .tracking || phase == .interacting { reading.viewerScrolls() }
+        }
+        .onAppear {
+            reading.scrollTo = { [position = $position] y in
+                // No animation: the row stays where the eye is.
+                var instant = Transaction()
+                instant.disablesAnimations = true
+                withTransaction(instant) { position.wrappedValue.scrollTo(y: y) }
+            }
         }
         .scrollIndicators(.hidden)
         .scrollDisabled(scrollDisabled)

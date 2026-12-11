@@ -48,6 +48,7 @@ struct WatchedGroup: View {
                             }
                             .frame(maxWidth: pose == .wide ? 620 : .infinity, alignment: .leading)
                             .frame(maxWidth: .infinity, alignment: .leading)
+                            .readingRow(stack.episodes.first?.ref ?? Episode.Ref(seasonNumber: -1, episodeNumber: key))
                             .gridSpan(.row)
                         }
                     }
@@ -65,6 +66,7 @@ struct WatchedGroup: View {
             onOpen: { onEpisode(episode.ref) },
             onMark: onMarkEpisode
         )
+        .readingRow(episode.ref)
     }
 }
 

@@ -52,7 +52,7 @@ struct ProfileHistoryView: View {
 
         VStack(alignment: .leading, spacing: Spacing.s20) {
             if let newer = history.newerMonth {
-                DashedFoldPill(title: "Back to \(newer.title)", compact: true) {
+                FoldPill(title: "Back to \(newer.title)", compact: true) {
                     Task { await session.loadHistory(model: model, month: newer.key) }
                 }
             }
@@ -82,7 +82,7 @@ struct ProfileHistoryView: View {
                 if session.historyMoreFailed {
                     PageFailedNotice { await session.loadMoreHistory(model: model) }
                 } else {
-                    DashedFoldPill(
+                    FoldPill(
                         title: "Load older history",
                         isLoading: session.loadingMoreHistory
                     ) {

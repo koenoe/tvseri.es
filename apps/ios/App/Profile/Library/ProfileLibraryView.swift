@@ -65,7 +65,7 @@ struct ProfileLibraryView: View {
     private func content(_ library: ProfileLibrary, loading: Bool) -> some View {
         VStack(alignment: .leading, spacing: kitWide ? 28 : Spacing.s20) {
             if library.before > 0, let earlier = library.earlierLabel {
-                DashedFoldPill(
+                FoldPill(
                     title: earlier,
                     isLoading: session.loadingMoreLibrary
                 ) {
@@ -100,7 +100,7 @@ struct ProfileLibraryView: View {
             }
 
             if library.nextCursor != nil {
-                DashedFoldPill(
+                FoldPill(
                     title: "Show more",
                     isLoading: session.loadingMoreLibrary
                 ) {

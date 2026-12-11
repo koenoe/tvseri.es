@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Web `LibraryTile` (`TileBody.tsx` + `TileOverlays.tsx` + `PosterCaption`):
 /// `2:3` poster with bottom 40% scrim + `ProgressTrack`, owner heart / `MoreCircleButton`,
-/// visitor `RelationPill(.tile)` + `CircleActionButton(.plus16)`, select-mode check ring,
+/// visitor `RelationPill(.tile)` + `CircleActionButton(.bookmark20)`, select-mode check ring,
 /// truncated title, `BadgePill(.code)`, and left-aligned single fact or trailing fact beside `BadgePill`.
 struct ProfileLibraryTile: View {
     let tile: ProfileLibrary.Tile
@@ -93,8 +93,8 @@ struct ProfileLibraryTile: View {
                 } else if let relation = tile.visitorRelation {
                     if relation.canAddWatchlist {
                         CircleActionButton(
-                            glyph: .plus16,
-                            activeGlyph: .check16,
+                            glyph: .bookmark20,
+                            activeGlyph: .bookmarkFilled24,
                             isActive: relation.onWatchlist,
                             size: 32,
                             accessibilityLabel: relation.onWatchlist

@@ -34,7 +34,7 @@ struct ProfileSeasonLedgerLane: View {
             headerTrailing: {
                 if let nextShow {
                     let linkTitle = nextShow.title.count > 16 ? "Next series" : "Next: \(nextShow.title)"
-                    ProfileHeadLink(title: linkTitle) {
+                    HeadLink(title: linkTitle) {
                         Task {
                             await session.selectLedger(seriesID: nextShow.seriesId, model: model)
                         }

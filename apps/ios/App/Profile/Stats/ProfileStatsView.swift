@@ -9,7 +9,6 @@ struct ProfileStatsView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
-    @Environment(\.legibilityWeight) private var legibility
     @Environment(\.libraryIsOwner) private var isOwner
 
     /// The web's `md` (768 px window): the wide form only in a column that
@@ -32,29 +31,25 @@ struct ProfileStatsView: View {
     }
 
     /// Share for the picked year where it has its card (the web's
-    /// `hasShareCard`): the same link the year's card shares. On the
-    /// placeholder answer until the year's lands, disabled, so the bar
-    /// never gains an item late.
-    @ToolbarContentBuilder
+    /// `hasShareCard`): the same link the year's card shares, through the
+    /// one `ShareToolbarItem` Series and Person use. Disabled until the
+    /// year lands and hidden for a year with no card, never created late.
     private var yearShare: some ToolbarContent {
         let shown = session.stats ?? Self.placeholder(year: session.selectedStatsYear, currentYear: session.currentYear)
-        if let url = Self.shareURL(shown, model: model) {
-            let year = String(shown.year)
-            ToolbarItem(placement: .topBarTrailing) {
-                ShareLink(item: url) {
-                    Label(.share, glyph: .share22, bold: legibility == .bold)
-                }
-                .disabled(session.stats == nil)
-                .accessibilityLabel(isOwner ? "Share your \(year)" : "Share @\(session.username)’s \(year)")
-            }
-        }
+        let url = Self.shareURL(shown, model: model)
+        let year = String(shown.year)
+        return ShareToolbarItem(
+            url: session.stats == nil ? nil : url,
+            accessibilityLabel: isOwner ? "Share your \(year)" : "Share @\(session.username)’s \(year)",
+            isHidden: url == nil
+        )
     }
 
     @ViewBuilder
     private var page: some View {
         // The numbers are only ever the picked year's (`session.stats`); the
-        // year is picked from the page's Years button or the sidebar's
-        // panel (owner, 10 Dec: no pills). Until they land the same sections
+        // year is picked from the page's Filter sheet (owner, 10 Dec: no
+        // pills). Until they land the same sections
         // draw on a placeholder answer, in the same branch (one tree, so
         // nothing is rebuilt or moves when the answer lands), each block its
         // own pulse. A year switch shows the picked year's ghosts, as the
@@ -164,7 +159,7 @@ struct ProfileStatsView: View {
                 .kitFont(.body)
                 .foregroundStyle(.white.opacity(0.8))
             if let latest = stats.latestNonEmptyYear {
-                ProfileHeadLink(title: "See \(String(latest))") {
+                HeadLink(title: "See \(String(latest))") {
                     session.pickStatsYear(latest, model: model)
                 }
             }

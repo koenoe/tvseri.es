@@ -12,13 +12,8 @@ struct PersonSeriesFilterSheet: View {
     let onClose: () -> Void
 
     var body: some View {
-        let first = filters.first?.id ?? .all
-        LibraryFilterSheet(
-            asSheet: asSheet,
-            canReset: filter != first,
-            onReset: { filter = first },
-            onClose: onClose
-        ) {
+        // A pick-one list: no Reset (All is its first row).
+        LibraryFilterSheet(asSheet: asSheet, reset: nil, onClose: onClose) {
             LibraryFilterSection(title: "Show") {
                 ForEach(filters) { choice in
                     LibraryFilterRow(title: choice.label, count: choice.count, selected: choice.id == filter) {

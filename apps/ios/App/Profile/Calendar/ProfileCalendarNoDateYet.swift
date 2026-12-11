@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Web `NoDateYet` (`calendar/_components/NoDateYet.tsx`): `black/22` `r-20`
 /// panel grouping `Next season listed` and `Renewed, nothing listed yet` in a
-/// 1-col (`< md`) / 3-col (`>= md`) grid with `DashedFoldPill` unfolding +10.
+/// 1-col (`< md`) / 3-col (`>= md`) grid with `FoldPill` unfolding +10.
 struct ProfileCalendarNoDateYet: View {
     let noDateYet: ProfileCalendar.NoDateYet
 
@@ -37,7 +37,7 @@ struct ProfileCalendarNoDateYet: View {
 
             if remaining > 0 {
                 let batch = min(10, remaining)
-                DashedFoldPill(title: "Show \(batch) more") {
+                FoldPill(title: "Show \(batch) more") {
                     withAnimation(.snappy(duration: 0.24)) {
                         extraRevealed += batch
                     }

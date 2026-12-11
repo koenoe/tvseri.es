@@ -172,8 +172,8 @@ struct ProfileVisitorMatchCard: View {
                         .seriesZoomSource(route)
 
                         CircleActionButton(
-                            glyph: .plus16,
-                            activeGlyph: .check16,
+                            glyph: .bookmark20,
+                            activeGlyph: .bookmarkFilled24,
                             isActive: onWatchlist,
                             size: 32,
                             isDisabled: watchlist.isBusy,

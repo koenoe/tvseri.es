@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Web `CircleButton` (`ToggleEye`, `WatchlistAdd`, PickOne): uses our shared
+/// Web `CircleButton` (`ToggleEye`, `WatchlistAdd` as the bookmark, KT8): uses our shared
 /// `.glassCircle(size, roomy:)` Liquid Glass button when resting, and a solid
 /// white active circle (`.ink` glyph) inside a `44 pt` hit target when latched.
 struct CircleActionButton: View {

@@ -44,7 +44,7 @@ struct ProfileOutNowLane: View {
                             rowView(item)
                         }
                         if items.count > 2 {
-                            DashedFoldPill(totalCount: items.count, expanded: $expanded)
+                            FoldPill(totalCount: items.count, expanded: $expanded)
                         }
                     }
                     .padding(.horizontal, Spacing.s4)

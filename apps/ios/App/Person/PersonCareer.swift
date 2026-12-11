@@ -35,7 +35,7 @@ struct PersonCareer: View {
     @ViewBuilder private var header: some View {
         if let all = career.all {
             SectionHeader(verbatim: String(localized: .personCareer), style: .section) {
-                ProfileHeadLink(title: all, action: onAll)
+                HeadLink(title: all, action: onAll)
             }
         } else {
             SectionHeader(title: .personCareer)

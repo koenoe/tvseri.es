@@ -8,9 +8,6 @@ import SwiftUI
 /// - A toggle ("Show all 12" or the place's own words, then "Show fewer"),
 ///   with the 15 pt chevron turning once open.
 /// - An action ("Show 10 more", "Back to 2025"), busy while it loads.
-///
-/// `DashedFoldPill` (Profile) is its twin, with the same two initialisers,
-/// left for the Library pass to swap for this one.
 struct FoldPill: View {
     private enum Mode {
         case toggle(label: String, expanded: Binding<Bool>)

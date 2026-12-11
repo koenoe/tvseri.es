@@ -42,7 +42,7 @@ struct ProfileCatchingUpLane: View {
                             rowView(item)
                         }
                         if items.count > 1 {
-                            DashedFoldPill(totalCount: items.count, expanded: $expanded)
+                            FoldPill(totalCount: items.count, expanded: $expanded)
                         }
                     }
                 }

@@ -26,7 +26,7 @@ struct ProfileBothWatchLane: View {
             count: bothWatch.sharedCount,
             headerTrailing: {
                 if !items.isEmpty {
-                    ProfileHeadLink(title: "All shared", action: onAllShared)
+                    HeadLink(title: "All shared", action: onAllShared)
                 }
             },
             content: {
@@ -42,7 +42,7 @@ struct ProfileBothWatchLane: View {
                             rowView(item, tierColor: theme.color)
                         }
                         if items.count > 4 {
-                            DashedFoldPill(totalCount: items.count, expanded: $expanded)
+                            FoldPill(totalCount: items.count, expanded: $expanded)
                         }
                     }
                 }

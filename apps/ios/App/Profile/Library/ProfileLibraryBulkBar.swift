@@ -3,26 +3,28 @@ import SwiftUI
 
 /// Web `ActionBar` (`library/_components/ActionBar.tsx`): Liquid Glass floating pill
 /// with selected count and the action capsule: white primary for an add or a
-/// resume; bordered, destructive and confirmed first for a stop or a removal,
-/// as the Remote's Stop watching. No Cancel: the toolbar's Done leaves
-/// select mode (audit 10 Dec, item 5).
+/// resume; bordered, destructive and confirmed first for a stop (Kit's one
+/// Stop watching confirm, KT2) or a removal. No Cancel: the toolbar's Done
+/// leaves select mode (audit 10 Dec, item 5).
 struct ProfileLibraryBulkBar: View {
-    let selectedCount: Int
+    let selectedIDs: [Int]
     let action: ProfileLibrary.BulkAction
     let isApplying: Bool
     var onApply: () -> Void
 
     @Environment(\.kitWide) private var kitWide
-    @State private var confirming = false
+    @State private var confirmingRemove = false
+    @State private var stopRequest: StopWatchingRequest?
 
-    /// The confirm a destructive bulk write asks first; nil for one that
-    /// only adds or brings back.
-    static func confirmTitle(_ kind: ProfileLibrary.BulkActionKind, count: Int) -> String? {
+    private var selectedCount: Int { selectedIDs.count }
+
+    /// A removal's confirm; nil for a write that adds or brings back, and
+    /// for a stop, which asks through `stopWatchingConfirmation`.
+    static func removeConfirmTitle(_ kind: ProfileLibrary.BulkActionKind, count: Int) -> String? {
         switch kind {
-        case .stop: "Stop \(count) series?"
         case .watchlistRemove: "Remove \(count) from your watchlist?"
         case .favouritesRemove: "Remove \(count) from your favourites?"
-        case .favouritesAdd, .resume, .unstop, .watchlistAdd, .unknown: nil
+        case .stop, .favouritesAdd, .resume, .unstop, .watchlistAdd, .unknown: nil
         }
     }
 
@@ -62,18 +64,15 @@ struct ProfileLibraryBulkBar: View {
 
     @ViewBuilder
     private var applyButton: some View {
-        if let title = Self.confirmTitle(action.kind, count: selectedCount) {
-            Button(role: .destructive) {
-                confirming = true
-            } label: {
-                applyLabel(spinnerTint: .white)
-            }
-            .buttonStyle(.borderedCapsule(.sm, leadingIcon: true))
-            .disabled(isApplying)
-            .confirmationDialog(title, isPresented: $confirming, titleVisibility: .visible) {
-                Button(action.label, role: .destructive, action: onApply)
-                Button("Cancel", role: .cancel) {}
-            }
+        if action.kind == .stop {
+            destructiveButton { stopRequest = .several(selectedIDs) }
+                .stopWatchingConfirmation($stopRequest) { _ in onApply() }
+        } else if let title = Self.removeConfirmTitle(action.kind, count: selectedCount) {
+            destructiveButton { confirmingRemove = true }
+                .confirmationDialog(title, isPresented: $confirmingRemove, titleVisibility: .visible) {
+                    Button(action.label, role: .destructive, action: onApply)
+                    Button("Cancel", role: .cancel) {}
+                }
         } else {
             Button(action: onApply) {
                 applyLabel(spinnerTint: Color.ink)
@@ -81,6 +80,15 @@ struct ProfileLibraryBulkBar: View {
             .buttonStyle(.primaryCapsule(.sm, leadingIcon: true, fullWidth: false))
             .disabled(isApplying)
         }
+    }
+
+    /// A stop or a removal: bordered, never the white primary.
+    private func destructiveButton(_ ask: @escaping () -> Void) -> some View {
+        Button(role: .destructive, action: ask) {
+            applyLabel(spinnerTint: .white)
+        }
+        .buttonStyle(.borderedCapsule(.sm, leadingIcon: true))
+        .disabled(isApplying)
     }
 
     private func applyLabel(spinnerTint: Color) -> some View {
@@ -139,7 +147,7 @@ private struct LibraryBulkBarHost: ViewModifier {
             if controls.isSelecting, let library, let bulk = library.bulkAction,
                !controls.selection.isEmpty || kitWide {
                 ProfileLibraryBulkBar(
-                    selectedCount: controls.selection.count,
+                    selectedIDs: Array(controls.selection.ids),
                     action: bulk,
                     isApplying: session.isApplyingBulk
                 ) {

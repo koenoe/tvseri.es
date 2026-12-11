@@ -84,14 +84,15 @@ extension WindowSuites {
 
         // MARK: - The bulk bar
 
-        /// A stop or a removal asks first, in the Remote's way (LB28); an
-        /// add or a resume goes straight through.
+        /// A removal asks first (LB28); a stop asks through Kit's Stop
+        /// watching confirm ("Stop 3 series?", KT2); an add or a resume goes
+        /// straight through.
         @Test func onlyDestructiveBulkWritesAskFirst() {
-            #expect(ProfileLibraryBulkBar.confirmTitle(.stop, count: 3) == "Stop 3 series?")
-            #expect(ProfileLibraryBulkBar.confirmTitle(.watchlistRemove, count: 2) == "Remove 2 from your watchlist?")
-            #expect(ProfileLibraryBulkBar.confirmTitle(.favouritesRemove, count: 1) == "Remove 1 from your favourites?")
-            for kind: ProfileLibrary.BulkActionKind in [.favouritesAdd, .resume, .unstop, .watchlistAdd, .unknown] {
-                #expect(ProfileLibraryBulkBar.confirmTitle(kind, count: 2) == nil)
+            #expect(StopWatchingRequest.several([1, 2, 3]).question == "Stop 3 series?")
+            #expect(ProfileLibraryBulkBar.removeConfirmTitle(.watchlistRemove, count: 2) == "Remove 2 from your watchlist?")
+            #expect(ProfileLibraryBulkBar.removeConfirmTitle(.favouritesRemove, count: 1) == "Remove 1 from your favourites?")
+            for kind: ProfileLibrary.BulkActionKind in [.stop, .favouritesAdd, .resume, .unstop, .watchlistAdd, .unknown] {
+                #expect(ProfileLibraryBulkBar.removeConfirmTitle(kind, count: 2) == nil)
             }
         }
 

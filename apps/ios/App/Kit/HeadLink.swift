@@ -2,8 +2,9 @@ import SwiftUI
 
 /// Web `HeadLink` (`blocks/HeadLink.tsx`): `bodySm` medium label with trailing
 /// `13 pt` chevron in `white/60`, preserving a full `44 pt` tap target while
-/// keeping header height crisp.
-struct ProfileHeadLink: View {
+/// keeping header height crisp. A section head's one link on every screen
+/// (the Library's lanes, a person's Career and Awards: ACTION-AUDIT KT7).
+struct HeadLink: View {
     let title: String
     var action: (() -> Void)? = nil
 

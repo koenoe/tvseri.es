@@ -5,7 +5,7 @@ import SwiftUI
 /// Web `DiaryRow` + `DiaryEpisodes`: `#20272a` backdrop-tinted card (`r-12`/`r-14`,
 /// hairline `white/10` rim) with saturated poster glow + horizontal dark veil,
 /// tabular runtime, action circle (`⋯` / `+`), and always-open multi-episode runs
-/// (first 3 lines shown immediately, compact `DashedFoldPill` when > 3).
+/// (first 3 lines shown immediately, compact `FoldPill` when > 3).
 ///
 /// Its grid is the web's at the pane's width (`paneWidth`), not the
 /// window's: from 768 the desktop row (56×84 poster, the title over the code
@@ -261,8 +261,8 @@ struct ProfileHistoryRowCard: View {
             }
         } else {
             CircleActionButton(
-                glyph: .plus16,
-                activeGlyph: .check16,
+                glyph: .bookmark20,
+                activeGlyph: .bookmarkFilled24,
                 isActive: onWatchlist,
                 size: 32,
                 isDisabled: isWatchlistBusy,
@@ -394,7 +394,7 @@ struct ProfileHistoryRowCard: View {
             }
 
             if row.episodes.count > 3 {
-                DashedFoldPill(
+                FoldPill(
                     totalCount: row.episodes.count,
                     expanded: $expandedRun,
                     compact: true

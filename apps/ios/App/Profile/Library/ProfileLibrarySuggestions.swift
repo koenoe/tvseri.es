@@ -151,8 +151,8 @@ private struct SuggestionTile: View {
         switch action {
         case .watchlist:
             CircleActionButton(
-                glyph: .plus16,
-                activeGlyph: .check16,
+                glyph: .bookmark20,
+                activeGlyph: .bookmarkFilled24,
                 isActive: isOn,
                 accessibilityLabel: isOn ? "Remove \(title) from watchlist" : "Add \(title) to watchlist"
             ) {

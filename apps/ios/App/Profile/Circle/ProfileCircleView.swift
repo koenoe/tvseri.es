@@ -151,7 +151,7 @@ struct ProfileCircleView: View {
                         if session.socialMoreFailed == visitorKind {
                             PageFailedNotice { await session.loadMoreSocial(kind: visitorKind, model: model) }
                         } else {
-                            DashedFoldPill(
+                            FoldPill(
                                 title: "Load more",
                                 isLoading: session.loadingSocialKind == visitorKind
                             ) {

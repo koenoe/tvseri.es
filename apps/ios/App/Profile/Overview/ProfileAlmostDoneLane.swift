@@ -30,7 +30,7 @@ struct ProfileAlmostDoneLane: View {
             count: remaining.count,
             headerTrailing: {
                 if hasUpNext {
-                    ProfileHeadLink(title: "All in progress", action: onAllInProgress)
+                    HeadLink(title: "All in progress", action: onAllInProgress)
                 }
             },
             content: {
@@ -46,7 +46,7 @@ struct ProfileAlmostDoneLane: View {
                             rowView(item)
                         }
                         if items.count > 2 {
-                            DashedFoldPill(totalCount: items.count, expanded: $expanded)
+                            FoldPill(totalCount: items.count, expanded: $expanded)
                         }
                     }
                 }

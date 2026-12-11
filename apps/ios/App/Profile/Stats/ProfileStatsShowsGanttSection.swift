@@ -84,7 +84,7 @@ struct ProfileStatsShowsGanttSection: View {
             .background(.black.opacity(0.22), in: shape)
 
             if resolved.allSorted.count > initialCap {
-                DashedFoldPill(totalCount: resolved.allSorted.count, expanded: $expandedAll)
+                FoldPill(totalCount: resolved.allSorted.count, expanded: $expandedAll)
             }
         }
         .onAppear {

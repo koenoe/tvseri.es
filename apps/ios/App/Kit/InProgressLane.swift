@@ -13,7 +13,7 @@ struct InProgressLane: View {
     var onOpenRemoteFromMenu: ((HomeMe.ContinueItem) -> Void)? = nil
     var onOpenHistory: (HomeMe.ContinueItem) -> Void = { _ in }
     /// TWEAKED (the Library's hub): its lane links to the whole Watching
-    /// shelf with the profile's own head link (`ProfileHeadLink`); Home's
+    /// shelf with the profile's own head link (`HeadLink`); Home's
     /// passes nil and draws as before.
     var onAll: (() -> Void)?
     /// Beside the Up next card (Home open wide): the lane takes the row's
@@ -42,7 +42,7 @@ struct InProgressLane: View {
                 BadgePill(text: "\(count)", variant: .count)
                 Spacer(minLength: 0)
                 if let onAll {
-                    ProfileHeadLink(title: "All in progress", action: onAll)
+                    HeadLink(title: "All in progress", action: onAll)
                 }
             }
             .padding(.horizontal, 2)

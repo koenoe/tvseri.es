@@ -31,7 +31,7 @@ struct ProfileAlsoWatchingLane: View {
             count: items.count,
             headerTrailing: {
                 if hasWatchingNow {
-                    ProfileHeadLink(title: "All in progress", action: onAllInProgress)
+                    HeadLink(title: "All in progress", action: onAllInProgress)
                 }
             },
             content: {
@@ -47,7 +47,7 @@ struct ProfileAlsoWatchingLane: View {
                             rowView(item)
                         }
                         if items.count > 2 {
-                            DashedFoldPill(totalCount: items.count, expanded: $expanded)
+                            FoldPill(totalCount: items.count, expanded: $expanded)
                         }
                     }
                 }
@@ -130,8 +130,8 @@ struct ProfileAlsoWatchingLane: View {
 
                 if item.canAddWatchlist {
                     CircleActionButton(
-                        glyph: .plus16,
-                        activeGlyph: .check16,
+                        glyph: .bookmark20,
+                        activeGlyph: .bookmarkFilled24,
                         isActive: onWatchlist,
                         size: 32,
                         isDisabled: watchlist.isBusy,

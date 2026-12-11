@@ -43,8 +43,8 @@ struct ProfileStatsPopularUnwatchedSection: View {
                             .seriesZoomSource(route)
 
                             CircleActionButton(
-                                glyph: .plus16,
-                                activeGlyph: .check16,
+                                glyph: .bookmark20,
+                                activeGlyph: .bookmarkFilled24,
                                 isActive: onWatchlist,
                                 size: 32,
                                 isDisabled: model.isSigningIn || state.isBusy,

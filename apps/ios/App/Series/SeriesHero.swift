@@ -3,8 +3,9 @@ import Core
 import SwiftUI
 
 /// The art owns the first screen and the hero block hangs from its foot:
-/// 32 pt above it closed and open wide, 24 pt above the tab bar held tall
-/// (Show boards, "One rule on every pose"). Open wide the title, meta row and
+/// 32 pt above it closed and open wide, 24 pt above the tab bar where it
+/// floats at the foot (held tall, other iPhones upright; Show boards, "One
+/// rule on every pose"). Open wide the title, meta row and
 /// rating keep the left page's width, clear of the fold, while the progress
 /// line and Seen-before card (up to 730 pt) and the three-line synopsis (up
 /// to 973 pt) match web production across the hero.
@@ -32,6 +33,7 @@ struct SeriesHero: View {
     var onMarkWholeUndated: (() -> Void)? = nil
 
     @Environment(\.pose) private var pose
+    @Environment(\.windowSafeTop) private var windowSafeTop
     @State private var artFrame = CGRect.zero
 
     var body: some View {
@@ -62,7 +64,7 @@ struct SeriesHero: View {
             .placeholderState(loading)
         }
         .padding(.horizontal, Spacing.page)
-        .padding(.bottom, pose == .tall ? Spacing.s24 : Spacing.s32)
+        .padding(.bottom, pose.tabBarAtFoot(windowSafeTop: windowSafeTop) ? Spacing.s24 : Spacing.s32)
         .frame(maxWidth: .infinity, minHeight: firstScreen, alignment: .bottomLeading)
         .background(alignment: .top) {
             HeroArt(backdrop: series.art.backdrop, color: series.art.backdropColor, height: artHeight)

@@ -18,6 +18,20 @@ struct PoseTests {
         #expect(Pose(size) == pose)
     }
 
+    /// The tab bar floats at the window's foot held tall and on an upright
+    /// iPhone other than the Duo (a top inset); the Duo closed and open wide
+    /// keep it in the vertical bar, so the series hero still hangs from the
+    /// screen's foot there.
+    @Test(arguments: [
+        (Pose.closed, 0.0, false),
+        (.wide, 0.0, false),
+        (.tall, 32.0, true),
+        (.closed, 62.0, true),
+    ])
+    func theTabBarIsAtTheFootOnlyWhereItFloatsThere(_ pose: Pose, _ safeTop: Double, _ atFoot: Bool) {
+        #expect(pose.tabBarAtFoot(windowSafeTop: safeTop) == atFoot)
+    }
+
     /// A 16:9 row card (More {genre}) is the web's backdrop tile at the
     /// Duo's widths (`row-tiles-backdrop`): 1 + 0.25 peek closed, 2 + 0.25
     /// held tall, 2 + 0.27 open wide.

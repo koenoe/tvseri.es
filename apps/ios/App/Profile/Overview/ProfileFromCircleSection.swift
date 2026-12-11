@@ -11,6 +11,7 @@ struct ProfileFromCircleSection: View {
     var onOpenRemote: (Int, String, String, String, String, CGRect) -> Void = { _, _, _, _, _, _ in }
 
     @Environment(\.pose) private var pose
+    @Environment(\.windowSafeTop) private var windowSafeTop
     @Environment(\.redactionReasons) private var redaction
     @Environment(\.kitWide) private var kitWide
     @Environment(\.windowSize) private var windowSize
@@ -73,7 +74,8 @@ struct ProfileFromCircleSection: View {
         if kitWide, let leadingPane {
             return max(260, leadingPane - 80)
         }
-        let barInset: CGFloat = pose == .tall ? 0 : 66
+        // The Duo's vertical bar, closed and open wide.
+        let barInset: CGFloat = pose.tabBarAtFoot(windowSafeTop: windowSafeTop) ? 0 : 66
         let contentWidth = max(280, windowSize.width - barInset - Spacing.page * 2)
         return max(260, contentWidth - 8)
     }

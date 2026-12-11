@@ -8,6 +8,7 @@ import SwiftUI
 struct ShellView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
+    @Environment(\.windowSafeTop) private var windowSafeTop
     @Environment(\.kitWide) private var kitWide
     @Environment(\.legibilityWeight) private var legibility
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -120,10 +121,12 @@ struct ShellView: View {
             .tabBarMinimizeBehavior(.onScrollDown)
             .ignoresSafeArea(.keyboard, edges: .bottom)
             .modifier(ShellScrollLock(overlays: overlays, searchOpen: search.isOpen))
-            // Your Library's menu closed, over the tab view, so the tab
-            // bar's inset stays out of its stack (`LibraryClosedMenu`).
-            .libraryClosedMenu(library, onShow: tab == .library)
-            .environment(\.libraryClosedMenuInShell, true)
+            // Your Library's menu closed, over the tab view, so the Duo's
+            // vertical bar inset stays out of its stack (`LibraryClosedMenu`).
+            // Where the tab bar floats at the foot (an upright iPhone other
+            // than the Duo) the tab draws it, so it ends above the bar.
+            .libraryClosedMenu(library, onShow: tab == .library && !tabBarAtFoot)
+            .environment(\.libraryClosedMenuInShell, !tabBarAtFoot)
             .environment(\.searchOverlayOpen, search.isOpen)
             .environment(\.openSearchWithQuery, { query in
                 openSearch(with: query)
@@ -381,15 +384,24 @@ struct ShellView: View {
         }
     }
 
+    private var tabBarAtFoot: Bool { pose.tabBarAtFoot(windowSafeTop: windowSafeTop) }
+
     private func updateTabInsets(_ insets: EdgeInsets) {
-        if (pose == .closed || pose == .wide) && insets.leading == 0 && insets.trailing == 0 && (tabLeadingInset > 0 || tabTrailingInset > 0) {
+        // The side insets are the Duo's vertical bar. Where the tab bar
+        // floats at the foot there's no bar to clear, so a side inset kept
+        // from another pose (an iPhone turned upright) mustn't narrow the
+        // closed cards (owner, 11 Dec: Settings on a 16 Pro Max).
+        let barAtFoot = tabBarAtFoot
+        let leading = barAtFoot ? 0 : insets.leading
+        let trailing = barAtFoot ? 0 : insets.trailing
+        if !barAtFoot && leading == 0 && trailing == 0 && (tabLeadingInset > 0 || tabTrailingInset > 0) {
             return
         }
-        if tabLeadingInset != insets.leading {
-            tabLeadingInset = insets.leading
+        if tabLeadingInset != leading {
+            tabLeadingInset = leading
         }
-        if tabTrailingInset != insets.trailing {
-            tabTrailingInset = insets.trailing
+        if tabTrailingInset != trailing {
+            tabTrailingInset = trailing
         }
         if insets.top > 0 && tabTopInset != insets.top {
             tabTopInset = insets.top

@@ -12,6 +12,7 @@ struct ProfileRecentlyWatchedSection: View {
     var onOpenHistory: () -> Void = {}
 
     @Environment(\.pose) private var pose
+    @Environment(\.windowSafeTop) private var windowSafeTop
     @Environment(\.kitWide) private var kitWide
     @Environment(\.windowSize) private var windowSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -53,7 +54,8 @@ struct ProfileRecentlyWatchedSection: View {
     }
 
     private var resolvedSlotWidth: CGFloat {
-        let barInset: CGFloat = pose == .tall ? 0 : 66
+        // The Duo's vertical bar, closed and open wide.
+        let barInset: CGFloat = pose.tabBarAtFoot(windowSafeTop: windowSafeTop) ? 0 : 66
         let contentWidth = max(280, windowSize.width - barInset - Spacing.page * 2)
         if kitWide {
             return max(120, (contentWidth - Spacing.s64) / 5)

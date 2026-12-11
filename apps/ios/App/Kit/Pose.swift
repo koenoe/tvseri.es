@@ -27,6 +27,14 @@ nonisolated enum Pose: Equatable {
     /// many times that open wide, where the one-line name leaves the
     /// identity room for a larger photo (owner, 11 Dec: slightly bigger).
     var personPortraitScale: CGFloat { self == .wide ? 1.2 : 1 }
+
+    /// Whether the tab bar floats along the window's foot rather than in the
+    /// Duo's vertical bar: held tall, and upright on an iPhone other than the
+    /// Duo, a phone-width window with a top inset (closed, the Duo shows its
+    /// status in the vertical bar, so its top inset is 0: `FloatingWordmark`).
+    func tabBarAtFoot(windowSafeTop: CGFloat) -> Bool {
+        self == .tall || (self == .closed && windowSafeTop > 0)
+    }
 }
 
 extension EnvironmentValues {

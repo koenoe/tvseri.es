@@ -118,6 +118,47 @@ final class PersonJourneyTests: XCTestCase {
         XCTAssertTrue(app.buttons["More actions for Tulsa King"].waitForExistence(timeout: 5), "the second Back didn't return to Tulsa King")
     }
 
+    /// Holds a moment past the push (the bounce came within 100 ms of it),
+    /// then checks the pushed page is still the one up.
+    @MainActor
+    private func stayed(_ shown: XCUIElement, over covered: XCUIElement, _ message: String) {
+        sleep(2)
+        XCTAssertTrue(shown.exists, message)
+        XCTAssertFalse(covered.exists, message)
+    }
+
+    @MainActor
+    private func back(_ app: XCUIApplication) {
+        let button = app.buttons["BackButton"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 5), "no Back")
+        button.tap()
+    }
+
+    /// Back as the edge swipe: the vertical bar's Back has no stable label.
+    @MainActor
+    private func swipeBack(_ app: XCUIApplication) {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
+    }
+
+    @MainActor
+    private func openPersonFromCast() -> (XCUIApplication, XCUIElement) {
+        let app = XCUIApplication()
+        app.launchArguments = ["-TVSDemo", "signedIn", "-TVSOpenSeries", "153312", "-TVSOpenSheet", "credits"]
+        app.launch()
+
+        // Sylvester Stallone's row in the sheet, not his face on the page.
+        let row = app.buttons["cast-person-16483"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 20), "the cast sheet never showed Sylvester Stallone")
+        row.tap()
+
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5), "the cast sheet stayed up over the person")
+        let name = app.staticTexts["Bryan Cranston"].firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 10), "the person page didn't open")
+        XCTAssertTrue(app.buttons["BackButton"].firstMatch.waitForExistence(timeout: 5), "no Back on the person page")
+        return (app, name)
+    }
+
     /// From your Library the same: a series from Watching, a person from
     /// its Cast & crew card (the overlay the bounce came from), a Known for
     /// series over the person stays up, and Back
@@ -161,46 +202,5 @@ final class PersonJourneyTests: XCTestCase {
         back(app)
         let title = app.staticTexts.matching(identifier: "library-page-title").matching(NSPredicate(format: "label == 'Watching'")).firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 5), "the third Back didn't return to Watching")
-    }
-
-    /// Holds a moment past the push (the bounce came within 100 ms of it),
-    /// then checks the pushed page is still the one up.
-    @MainActor
-    private func stayed(_ shown: XCUIElement, over covered: XCUIElement, _ message: String) {
-        sleep(2)
-        XCTAssertTrue(shown.exists, message)
-        XCTAssertFalse(covered.exists, message)
-    }
-
-    @MainActor
-    private func back(_ app: XCUIApplication) {
-        let button = app.buttons["BackButton"].firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 5), "no Back")
-        button.tap()
-    }
-
-    /// Back as the edge swipe: the vertical bar's Back has no stable label.
-    @MainActor
-    private func swipeBack(_ app: XCUIApplication) {
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.5))
-            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
-    }
-
-    @MainActor
-    private func openPersonFromCast() -> (XCUIApplication, XCUIElement) {
-        let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", "signedIn", "-TVSOpenSeries", "153312", "-TVSOpenSheet", "credits"]
-        app.launch()
-
-        // Sylvester Stallone's row in the sheet, not his face on the page.
-        let row = app.buttons["cast-person-16483"].firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 20), "the cast sheet never showed Sylvester Stallone")
-        row.tap()
-
-        XCTAssertTrue(row.waitForNonExistence(timeout: 5), "the cast sheet stayed up over the person")
-        let name = app.staticTexts["Bryan Cranston"].firstMatch
-        XCTAssertTrue(name.waitForExistence(timeout: 10), "the person page didn't open")
-        XCTAssertTrue(app.buttons["BackButton"].firstMatch.waitForExistence(timeout: 5), "no Back on the person page")
-        return (app, name)
     }
 }

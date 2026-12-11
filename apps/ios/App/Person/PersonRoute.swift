@@ -45,7 +45,7 @@ private struct OpensPeople: ViewModifier {
         content
             .environment(\.openPerson) { route in
                 if closed {
-                    navigator?.open(route)
+                    push(route)
                 } else {
                     // The next screen comes once the overlay has gone, never
                     // after a fixed wait (DESIGN.md, Sheets).
@@ -56,7 +56,17 @@ private struct OpensPeople: ViewModifier {
             .onChange(of: closed) { _, isClosed in
                 guard isClosed, let route = waiting else { return }
                 waiting = nil
-                navigator?.open(route)
+                push(route)
             }
+    }
+
+    /// Checked at the tap, not in `body`: window tests host a page with no
+    /// stack, and a tap with nowhere to push must never pass unnoticed.
+    private func push(_ route: PersonRoute) {
+        guard let navigator else {
+            assertionFailure("opensPeople: no DiscoverNavigator here, so person \(route.id) can't be pushed. The stack's root needs seriesNavigation() inside landingNavigation(path:).")
+            return
+        }
+        navigator.open(route)
     }
 }

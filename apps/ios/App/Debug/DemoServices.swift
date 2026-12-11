@@ -291,7 +291,9 @@ private struct DemoTransport: HTTPTransport {
 
     /// The person page's answers (`DemoPersonData`): James Degus for
     /// 1721838, the sparse person; Bryan Cranston with Wikidata down for
-    /// `wikidataDownID`; Bryan Cranston for every other id.
+    /// `wikidataDownID`; Bryan Cranston as the contract has him for his own
+    /// id (the snapshots draw it); for every other id Bryan Cranston with
+    /// his wife linked (`cranstonFamilyLinked`).
     private static func person(_ path: String) -> String {
         let parts = path.split(separator: "/").map(String.init) // api app person :id …
         let id = parts.count > 3 ? Int(parts[3]) : nil
@@ -302,9 +304,31 @@ private struct DemoTransport: HTTPTransport {
         case "self-credits": return DemoPersonData.selfCredits
         default:
             if degus { return DemoPersonData.degus }
-            return id == DemoPersonData.wikidataDownID ? DemoPersonData.wikidataDown : DemoPersonData.cranston
+            if id == DemoPersonData.wikidataDownID { return DemoPersonData.wikidataDown }
+            return id == cranstonID ? DemoPersonData.cranston : cranstonFamilyLinked
         }
     }
+
+    /// The contract's Bryan Cranston.
+    private static let cranstonID = 17_419
+
+    /// No contract fixture has a family member TMDB knows, so the cast's
+    /// people link Robin Dearden here, to James Degus's page: every other
+    /// demo person is Bryan Cranston, so the push is told apart
+    /// (`PersonJourneyTests`, a family name).
+    private static let cranstonFamilyLinked: String = {
+        guard var page = try? JSONSerialization.jsonObject(with: Data(DemoPersonData.cranston.utf8)) as? [String: Any],
+              var family = page["family"] as? [String: Any],
+              var spouse = family["spouse"] as? [String: Any],
+              var person = spouse["person"] as? [String: Any]
+        else { return DemoPersonData.cranston }
+        person["id"] = DemoPersonData.degusID
+        spouse["person"] = person
+        family["spouse"] = spouse
+        page["family"] = family
+        guard let data = try? JSONSerialization.data(withJSONObject: page) else { return DemoPersonData.cranston }
+        return String(decoding: data, as: UTF8.self)
+    }()
 
     private static func profile(_ path: String, url: URL) -> String {
         let parts = path.split(separator: "/").map(String.init) // api app u :username :endpoint ...

@@ -44,6 +44,13 @@ private struct LandingNavigation: ViewModifier {
             // The root too: Discover's page scrolls to the section a crumb asks for.
             .environment(navigator)
             .onAppear { navigator.attach(path) }
-            .onChange(of: path.wrappedValue.count) { _, count in navigator.stackChanged(to: count) }
+            .onChange(of: path.wrappedValue.count) { _, count in
+                // A stored binding can answer with the path as it was when
+                // it was made: a family link's tap read an empty path and
+                // its push replaced the stack, so Back fell to the root
+                // (11 Dec). Each change hands the navigator this render's.
+                navigator.attach(path)
+                navigator.stackChanged(to: count)
+            }
     }
 }

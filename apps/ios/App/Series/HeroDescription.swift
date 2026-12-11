@@ -3,130 +3,122 @@ import SwiftUI
 /// The description (the web's `ReadMoreText` in the hero): three lines in
 /// every pose, five at the accessibility text sizes (`synopsis`, 14/22 at
 /// white/85 on phones and 16/28 at white/80 open wide, the web's
-/// `HERO_DESCRIPTION_TEXT`), with Read more under them when the words
-/// don't fit. Truncation is measured synchronously inside `HeroDescriptionLayout`
-/// so "Read more" never pops in a frame late and shifts the hero.
+/// `HERO_DESCRIPTION_TEXT`). When the words don't fit, its last line fades
+/// out under "… more" (the App Store's pattern), which opens the whole
+/// synopsis; VoiceOver gets it as the synopsis's Read more action. The web
+/// puts Read more on a row of its own under the clamp; here that row left a
+/// loose band above the rating (owner, 11 Dec).
 ///
-/// The block is always the clamp's lines and Read more's row (28: the web's
-/// 8 pt gap and 20 pt line) tall: the loading hero can't know the synopsis's
-/// length, and the hero hangs from its foot, so a shorter block would drop
-/// everything above it as the series lands. A short synopsis leaves that
-/// room empty under it, then the hero's one step to the rating.
+/// The block is always the clamp's lines tall: the loading hero can't know
+/// the synopsis's length, and the hero hangs from its foot, so a shorter
+/// block would drop everything above it as the series lands. A short
+/// synopsis leaves that room empty under it.
 struct HeroDescription: View {
     let text: String
     let onReadMore: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.kitWide) private var wide
+    @Environment(\.redactionReasons) private var redaction
+    /// The clamped text's height and the whole text's at the same width,
+    /// compared only to say whether the clamp cuts the words; never fed
+    /// back into layout.
     @State private var clampedHeight: CGFloat = 0
     @State private var fullHeight: CGFloat = 0
 
-    private var isTruncated: Bool {
-        fullHeight > clampedHeight + 1
-    }
+    /// The cut words fade over this much before "… more".
+    private static let fade: CGFloat = Spacing.s24
 
     var body: some View {
         let lines = typeSize.isAccessibilitySize ? 5 : 3
-        HeroDescriptionLayout {
+        // The loading ghost has no "more": the placeholder's words aren't the synopsis.
+        let truncated = redaction.isEmpty && fullHeight > clampedHeight + 1
+        ZStack(alignment: .topLeading) {
+            // The clamp's room: as many lines as it keeps, whatever the text.
+            Text(Array(repeating: "M", count: lines).joined(separator: "\n"))
+                .kitFont(.synopsis)
+                .hidden()
+                .accessibilityHidden(true)
             Text(text)
                 .kitFont(.synopsis)
                 .foregroundStyle(.white.opacity(wide ? 0.8 : 0.85))
                 .lineLimit(lines)
                 .recordsSnapshotFrame("hero-synopsis")
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { clampedHeight = $0 }
+                .background(alignment: .topLeading) {
+                    Text(text)
+                        .kitFont(.synopsis)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .hidden()
+                        .accessibilityHidden(true)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .mask {
+                    if truncated {
+                        cutout
+                    } else {
+                        Rectangle()
+                    }
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    if truncated {
+                        moreButton
+                    }
+                }
+                .accessibilityActions {
+                    if truncated {
+                        Button(action: onReadMore) { Text(.readMore) }
+                    }
+                }
+        }
+    }
 
-            // Hidden full-height probe measured synchronously at the exact same width.
-            Text(text)
+    /// "… more" on the last line: the ellipsis in the synopsis's colour,
+    /// "more" white and semibold.
+    private var moreLabel: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            Text(verbatim: "… ")
                 .kitFont(.synopsis)
-                .fixedSize(horizontal: false, vertical: true)
-                .hidden()
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }
+                .foregroundStyle(.white.opacity(wide ? 0.8 : 0.85))
+            Text(.readMoreInline)
+                .kitFont(.synopsis, weight: .semibold)
+                .foregroundStyle(.white)
+        }
+        .fixedSize()
+    }
 
-
-            // The web's row: an 8 pt gap and a 20 pt line (`heroDescriptionClass`);
-            // its target takes the gap above and reaches 8 into the step below.
-            // Framed to accept a 0×0 proposal and `.clipped()` so when the text
-            // isn't truncated, "Read more" draws zero pixels (never overlapping
-            // the synopsis text) and takes zero hit area.
-            Button(action: onReadMore) {
-                Text(.readMore)
-                    .kitFont(.bodySm, weight: .medium, lineHeight: 20)
-                    .foregroundStyle(.white.opacity(0.8))
-                    .frame(minHeight: 20)
-                    .padding(.top, Spacing.s8)
-                    .padding(.bottom, Spacing.s8)
-                    .contentShape(.rect)
-                    .padding(.bottom, -Spacing.s8)
+    /// Everything but the last line's end, which fades out under the label.
+    private var cutout: some View {
+        Rectangle()
+            .overlay(alignment: .bottomTrailing) {
+                moreLabel
+                    .hidden()
+                    .padding(.leading, Self.fade)
+                    .background {
+                        HStack(spacing: 0) {
+                            LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+                                .frame(width: Self.fade)
+                            Rectangle()
+                        }
+                    }
+                    .blendMode(.destinationOut)
             }
-            .buttonStyle(.plain)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .clipped()
-            .allowsHitTesting(isTruncated)
-            .accessibilityHidden(!isTruncated)
-
-            // The clamp's room: as many lines as it keeps, whatever the text.
-            Text(Array(repeating: "M", count: lines).joined(separator: "\n"))
-                .kitFont(.synopsis)
-                .fixedSize(horizontal: false, vertical: true)
-                .hidden()
-                .accessibilityHidden(true)
-        }
-    }
-}
-
-/// Synchronously compares clamped text height against unclamped full height in
-/// `sizeThatFits` and places the "Read more" button only when truncated, in
-/// a box that is always the clamp's lines and Read more's row tall.
-private struct HeroDescriptionLayout: Layout {
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        guard subviews.count == 4 else { return .zero }
-        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil }
-        let textProposal = ProposedViewSize(width: width, height: nil)
-        let clamped = subviews[0].sizeThatFits(textProposal)
-        let room = subviews[3].sizeThatFits(textProposal)
-        let button = subviews[2].sizeThatFits(.unspecified)
-        return CGSize(
-            width: width ?? max(clamped.width, button.width),
-            height: max(clamped.height, room.height) + button.height
-        )
+            .compositingGroup()
     }
 
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        guard subviews.count == 4 else { return }
-        let textProposal = ProposedViewSize(width: bounds.width, height: nil)
-        let clamped = subviews[0].sizeThatFits(textProposal)
-        let full = subviews[1].sizeThatFits(textProposal)
-        let truncated = full.height > clamped.height + 1
-
-        subviews[0].place(
-            at: CGPoint(x: bounds.minX, y: bounds.minY),
-            anchor: .topLeading,
-            proposal: ProposedViewSize(width: bounds.width, height: clamped.height)
-        )
-        // Probe stays hidden at real column width so `fullHeight` reports the
-        // true unwrapped height for VoiceOver truncation detection.
-        subviews[1].place(
-            at: CGPoint(x: bounds.minX, y: bounds.minY),
-            anchor: .topLeading,
-            proposal: ProposedViewSize(width: bounds.width, height: full.height)
-        )
-        if truncated {
-            let button = subviews[2].sizeThatFits(.unspecified)
-            subviews[2].place(
-                at: CGPoint(x: bounds.minX, y: bounds.minY + clamped.height),
-                anchor: .topLeading,
-                proposal: ProposedViewSize(width: button.width, height: button.height)
-            )
-        } else {
-            // Collapse & park outside visible frame so it never draws or intercepts taps.
-            subviews[2].place(
-                at: CGPoint(x: bounds.minX, y: bounds.minY),
-                anchor: .topLeading,
-                proposal: ProposedViewSize(width: 0, height: 0)
-            )
+    /// A 44 pt target round the label at every text size, reaching into the
+    /// lines above, the gap below and the page margin; VoiceOver uses the
+    /// synopsis's action instead.
+    private var moreButton: some View {
+        Button(action: onReadMore) {
+            moreLabel
+                .padding(Spacing.s12)
+                .contentShape(.rect)
+                .padding(-Spacing.s12)
         }
-        subviews[3].place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width, height: nil))
+        .buttonStyle(.plain)
+        .recordsSnapshotFrame("hero-more")
+        .accessibilityHidden(true)
     }
 }

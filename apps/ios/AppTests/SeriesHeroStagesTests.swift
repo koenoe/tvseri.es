@@ -66,7 +66,7 @@ extension WindowSuites {
 
         /// A synopsis that fits its clamp, one of a single line and one
         /// that runs over it hold the placeholder's room: the clamp's lines
-        /// and Read more's row, which the placeholder can't know about.
+        /// which the placeholder can't know about.
         @Test(arguments: ["closed", "tall", "wide"], ["fits", "one-line", "runs-over"])
         func theSynopsisHoldsItsRoomWhateverItsLength(_ poseName: String, _ synopsis: String) async throws {
             let pose = try #require(Self.poses.first { $0.name == poseName })
@@ -95,9 +95,8 @@ extension WindowSuites {
         /// row's margins and the band above the rating were too loose): the
         /// circle row, the synopsis and the rating row sit 20 apart, box to
         /// box, in every pose; the circle row's box is its text line (its
-        /// "+N" pill reaches into the gaps). The synopsis keeps Read more's
-        /// row (the stillness above), so when it fits the band under its
-        /// text is that row and the step, no more.
+        /// "+N" pill reaches into the gaps). A synopsis that runs over ends
+        /// in "… more" on its last line, with no row under it.
         @Test(arguments: ["closed", "tall", "wide"], ["fits", "runs-over"])
         func theHeroKeepsOneStep(_ poseName: String, _ synopsis: String) async throws {
             let pose = try #require(Self.poses.first { $0.name == poseName })
@@ -143,16 +142,15 @@ extension WindowSuites {
             for (name, gap) in gaps {
                 #expect(abs(gap - step) <= Self.tolerance, "\(poseName) \(synopsis): \(name) \(gap) vs step \(step)")
             }
-            // Read more's row under three clamped lines: all the band holds
-            // past the step, also when a synopsis that fits leaves it empty.
+            // No row under the clamp: a synopsis that runs over fills the
+            // block and "… more" sits on its last line, at the column's end.
             if synopsis == "runs-over" {
-                let row = description.maxY - text.maxY
-                #expect(abs(row - Self.readMoreRow) <= Self.tolerance, "\(poseName): Read more's row \(row)")
+                #expect(abs(description.maxY - text.maxY) <= Self.tolerance, "\(poseName): room under the clamp \(description.maxY - text.maxY)")
+                let more = try #require(frames["hero-more"], "\(poseName): no more")
+                #expect(abs(more.maxY - text.maxY) <= Self.tolerance, "\(poseName): more's foot \(more.maxY) vs the text's \(text.maxY)")
+                #expect(abs(more.maxX - description.maxX) <= Self.tolerance, "\(poseName): more's end \(more.maxX) vs the column's \(description.maxX)")
             }
         }
-
-        /// Read more's row under the clamp: the web's 8 pt gap and 20 pt line.
-        private static let readMoreRow: CGFloat = 28
 
         /// A member whose `/me` failed sees "Your progress didn’t load" in
         /// the progress line's own box, before and after the series lands,
@@ -325,7 +323,7 @@ extension WindowSuites {
         // MARK: Answers
 
         /// Tulsa King as production answers it, without its Seen-before
-        /// prompt, its synopsis long enough for Read more in every pose
+        /// prompt, its synopsis long enough to be cut in every pose
         /// (the other lengths: `theSynopsisHoldsItsRoomWhateverItsLength`).
         private static func series() throws -> Series {
             var series = try JSONDecoder().decode(Series.self, from: Data(DemoTulsaKingData.series.utf8))

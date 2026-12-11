@@ -1045,6 +1045,18 @@
         }
       }
     },
+    "readMoreInline": {
+      "comment": "Ends the hero synopsis's last line when it runs over; opens the whole description.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "more"
+          }
+        }
+      }
+    },
     "regionChange": {
       "comment": "Streaming services: opens the country list.",
       "extractionState": "manual",

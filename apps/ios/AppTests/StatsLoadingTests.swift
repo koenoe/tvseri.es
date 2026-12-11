@@ -487,9 +487,11 @@ struct StatsYearSlotTests {
 /// keep a width at any column.
 struct StatsColumnFormTests {
     @Test func theWideFormNeedsAWideWindowAndAColumnWithItsRoom() {
-        #expect(ProfileStatsView.wideForm(windowWide: true, column: 885), "the profile's Stats tab open wide")
-        #expect(!ProfileStatsView.wideForm(windowWide: true, column: 480), "beside the Library's sidebar")
-        #expect(!ProfileStatsView.wideForm(windowWide: false, column: 885))
+        #expect(ProfileStatsView.wideForm(windowWide: true, sidebarBeside: false, column: 885), "open wide, the sidebar put away")
+        #expect(!ProfileStatsView.wideForm(windowWide: true, sidebarBeside: true, column: 480), "beside the Library's sidebar")
+        // The split view's pass at the window's width, the sidebar beside.
+        #expect(!ProfileStatsView.wideForm(windowWide: true, sidebarBeside: true, column: 885))
+        #expect(!ProfileStatsView.wideForm(windowWide: false, sidebarBeside: false, column: 885))
     }
 
     @Test func barsNeverLoseTheirWidth() {

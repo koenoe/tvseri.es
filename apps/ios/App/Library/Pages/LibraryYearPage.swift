@@ -12,6 +12,7 @@ struct LibraryYearPage: View {
     @Environment(ProfilePresenter.self) private var presenter
     @Environment(\.kitWide) private var windowWide
     @Environment(\.libraryIsOwner) private var isOwner
+    @Environment(\.librarySidebarBeside) private var sidebarBeside
     /// The detail column's width: narrow beside the sidebar open wide.
     @State private var column: CGFloat?
 
@@ -38,7 +39,7 @@ struct LibraryYearPage: View {
                             session: session,
                             toast: presenter.toast
                         )
-                        .environment(\.kitWide, ProfileStatsView.wideForm(windowWide: windowWide, column: column))
+                        .environment(\.kitWide, ProfileStatsView.wideForm(windowWide: windowWide, sidebarBeside: sidebarBeside, column: column))
                     }
                 }
                 // A picked year opens at its top, as the web's year switch

@@ -5,15 +5,14 @@ import SwiftUI
 /// taste first, or on a member's Library who they follow or who follows
 /// them (the server's words). A row opens their Library; Follow toasts with
 /// its Undo. The bar (ACTION-AUDIT §0): a member's Filter (Following or
-/// Followers), your Find people, which opens Search on "@" (the web's
-/// visitor circle has none). Both are mounted from the first frame and
-/// switched with `.hidden()`, never created by an `if`.
+/// Followers), mounted from the first frame and hidden on yours, never
+/// created by an `if`. Yours has no bar action: Find people's user-plus
+/// read as a Follow button that opened Search (owner, 11 Dec); people are
+/// found in Search.
 struct LibraryCirclePage: View {
     let session: ProfileSession
 
     @Environment(ProfilePresenter.self) private var presenter
-    @Environment(\.openSearchWithQuery) private var openSearchWithQuery
-    @Environment(\.legibilityWeight) private var legibility
     @Environment(\.libraryIsOwner) private var isOwner
 
     var body: some View {
@@ -29,16 +28,6 @@ struct LibraryCirclePage: View {
             LibraryFilterToolbarItem(isEnabled: session.circle?.copy.followers != nil, isHidden: isOwner) {
                 presenter.open(.circleFilter)
             }
-
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    openSearchWithQuery?("@")
-                } label: {
-                    Label("Find people", glyph: .userPlus15, bold: legibility == .bold)
-                }
-            }
-            .visibilityPriority(.high)
-            .tabHidden(!isOwner || openSearchWithQuery == nil)
         }
     }
 }

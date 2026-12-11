@@ -27,7 +27,7 @@ final class MemberNavigationTests: XCTestCase {
         for orientation in orientations {
             guard let (app, before) = openMaraFromYourCircle(orientation) else { continue }
             swipeBack(app)
-            XCTAssertTrue(app.buttons["Find people"].waitForExistence(timeout: 5), "the edge swipe didn't return to your Circle (\(orientation.rawValue))")
+            XCTAssertTrue(yourCircle(in: app).waitForExistence(timeout: 5), "the edge swipe didn't return to your Circle (\(orientation.rawValue))")
             XCTAssertFalse(maraShown(app), "mara's Library stayed (\(orientation.rawValue))")
             XCTAssertEqual(circleRowFrame(in: app), before, "your Circle moved (\(orientation.rawValue))")
             app.terminate()
@@ -44,7 +44,7 @@ final class MemberNavigationTests: XCTestCase {
             edge.press(forDuration: 0.1, thenDragTo: third, withVelocity: .slow, thenHoldForDuration: 0.6)
             sleep(1)
             XCTAssertTrue(maraShown(app), "a third of a swipe left mara's Library (\(orientation.rawValue))")
-            XCTAssertFalse(app.buttons["Find people"].exists, "your Circle came back under a cancelled swipe (\(orientation.rawValue))")
+            XCTAssertFalse(yourCircle(in: app).exists, "your Circle came back under a cancelled swipe (\(orientation.rawValue))")
             app.terminate()
         }
     }
@@ -55,10 +55,7 @@ final class MemberNavigationTests: XCTestCase {
     func testYourPageUnderAMemberIsOutOfVoiceOversReach() {
         for orientation in orientations {
             guard let app = openMara(orientation) else { continue }
-            XCTAssertFalse(app.buttons["Find people"].exists, "your Circle's Find people is reachable under mara's (\(orientation.rawValue))")
-            let yourTitle = app.staticTexts.matching(identifier: "library-page-title")
-                .matching(NSPredicate(format: "label == 'Circle'")).firstMatch
-            XCTAssertFalse(yourTitle.exists, "your Circle's title is reachable under mara's (\(orientation.rawValue))")
+            XCTAssertFalse(yourCircle(in: app).exists, "your Circle's title is reachable under mara's (\(orientation.rawValue))")
             app.terminate()
         }
     }
@@ -70,7 +67,7 @@ final class MemberNavigationTests: XCTestCase {
             let back = app.buttons["BackButton"].firstMatch
             XCTAssertTrue(back.waitForExistence(timeout: 5), "no system Back on mara's Library (\(orientation.rawValue))")
             back.tap()
-            XCTAssertTrue(app.buttons["Find people"].waitForExistence(timeout: 5), "Back didn't return to your Circle (\(orientation.rawValue))")
+            XCTAssertTrue(yourCircle(in: app).waitForExistence(timeout: 5), "Back didn't return to your Circle (\(orientation.rawValue))")
             app.terminate()
         }
     }
@@ -80,7 +77,7 @@ final class MemberNavigationTests: XCTestCase {
         for orientation in orientations {
             guard let app = openMara(orientation) else { continue }
             app.buttons["Library"].firstMatch.tap()
-            XCTAssertTrue(app.buttons["Find people"].waitForExistence(timeout: 5), "the reselected tab kept mara's Library (\(orientation.rawValue))")
+            XCTAssertTrue(yourCircle(in: app).waitForExistence(timeout: 5), "the reselected tab kept mara's Library (\(orientation.rawValue))")
             XCTAssertFalse(maraShown(app))
 
             // Home's stack goes to its root, from under a member from Search.
@@ -155,7 +152,7 @@ final class MemberNavigationTests: XCTestCase {
             _ = XCTWaiter.wait(for: [chosen], timeout: 3)
         }
         app.openLibraryRow("Circle")
-        XCTAssertTrue(app.buttons["Find people"].waitForExistence(timeout: 10), "your Circle didn't open")
+        XCTAssertTrue(yourCircle(in: app).waitForExistence(timeout: 10), "your Circle didn't open")
         let mara = maraRow(in: app)
         XCTAssertTrue(mara.waitForExistence(timeout: 10))
         let row = mara.frame
@@ -212,5 +209,12 @@ final class MemberNavigationTests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.5))
             .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
         sleep(1)
+    }
+
+    /// Your Circle's page title: the page has no bar action of its own to
+    /// find it by (Find people went, owner 11 Dec).
+    private func yourCircle(in app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(identifier: "library-page-title")
+            .matching(NSPredicate(format: "label == 'Circle'")).firstMatch
     }
 }

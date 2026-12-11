@@ -3,14 +3,14 @@ import XCTest
 /// The Calendar's month controls do what they show (owner on the Duo, 10 Dec:
 /// a ⌄ beside the month that did nothing, and month controls in three
 /// places open wide). Since 11 Dec (ACTION-AUDIT LB36 and LB38) the bar holds
-/// them all: Today ‹ ›, then Filter, which opens the months.
+/// ‹ › and Filter, which opens the months with Today first (owner, 11 Dec).
 final class CalendarMonthControlTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
     }
 
-    /// Closed, Filter is the months sheet's one trigger, and Today ‹ › show
-    /// once, in the bar; the month's name is a heading, not a button.
+    /// Closed, Filter is the months sheet's one trigger, and ‹ › show once,
+    /// in the bar; the month's name is a heading, not a button.
     @MainActor
     func testClosedFilterOpensTheMonths() {
         let app = openCalendar()
@@ -20,7 +20,7 @@ final class CalendarMonthControlTests: XCTestCase {
         let filter = app.buttons["Filter"]
         XCTAssertTrue(filter.waitForExistence(timeout: 10), "the Calendar has no Filter")
         XCTAssertFalse(app.buttons["December 2026"].exists, "the month's name is still a trigger")
-        for control in ["Today", "Previous month", "Next month", "Filter"] {
+        for control in ["Previous month", "Next month", "Filter"] {
             // Once: the bar's (the Duo's bar isn't a navigation bar to XCUI;
             // AppTests' LibraryCalendarToolbarTests checks the bar holds it).
             XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == %@", control)).count, 1, "\(control) isn't there once")
@@ -54,7 +54,11 @@ final class CalendarMonthControlTests: XCTestCase {
         let down = NSPredicate { _, _ in heading.frame.minY > window.midY }
         expectation(for: down, evaluatedWith: nil)
         waitForExpectations(timeout: 3)
-        app.buttons["Today"].tap()
+        // Today is the months sheet's first row.
+        app.buttons["Filter"].tap()
+        let today = app.buttons["Today"]
+        XCTAssertTrue(today.waitForExistence(timeout: 3), "the months sheet has no Today")
+        today.tap()
         expectation(for: up, evaluatedWith: nil)
         waitForExpectations(timeout: 3)
     }

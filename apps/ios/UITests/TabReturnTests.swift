@@ -47,10 +47,9 @@ final class TabReturnTests: XCTestCase {
         XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 10))
         let pages: [(row: String, items: [String])] = [
             ("Your year", ["Filter", "Share"]),
-            ("Calendar", ["Today", "Previous month", "Next month", "Filter"]),
+            ("Calendar", ["Previous month", "Next month", "Filter"]),
             ("History", ["Filter"]),
             ("Watching", ["Filter", "Select"]),
-            ("Circle", ["Find people"]),
         ]
         for page in pages {
             app.buttons["Library"].tap()

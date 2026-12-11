@@ -3,7 +3,7 @@ import XCTest
 /// A member's Library is the one Library (owner, 10 Dec): every link on
 /// their Overview opens their page, the menu goes between their pages, Back
 /// returns to where they were opened from, and nothing that is the viewer's alone
-/// (Settings, Edit profile, Select, Find people) is there.
+/// (Settings, Edit profile, Select) is there.
 final class MemberLinksTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = true
@@ -75,7 +75,6 @@ final class MemberLinksTests: XCTestCase {
 
         app.openLibraryRow("Circle")
         XCTAssertTrue(pageShown("mara’s circle", in: app))
-        XCTAssertFalse(app.buttons["Find people"].exists, "Find people on their Circle")
     }
 
     /// Signed in as alex, from your Library's Circle to mara's list.

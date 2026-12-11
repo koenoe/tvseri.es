@@ -16,10 +16,9 @@ extension WindowSuites {
         /// Every Library page with its own actions, and an item each shows.
         nonisolated static let pages: [(LibraryDestination, String)] = [
             (.overview, " menu"),
-            (.calendar, "Today"),
+            (.calendar, "Next month"),
             (.watching, "Filter"),
             (.history, "Filter"),
-            (.circle, "Find people"),
             (.year, "Filter"),
         ]
 

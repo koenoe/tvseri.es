@@ -131,32 +131,47 @@ struct ProfileCirclePersonRow: View {
         }
     }
 
+    private var handle: some View {
+        Text("@\(username)")
+            .kitFont(.title3, size: kitWide ? 17 : 16, lineHeight: 24)
+            .foregroundStyle(.white)
+    }
+
+    private func headLine(showsShared: Bool, showsTags: Bool) -> some View {
+        HStack(spacing: 10) {
+            handle.fixedSize(horizontal: true, vertical: false)
+
+            if showsShared, let sharedLine, !sharedLine.isEmpty {
+                HStack(spacing: 5) {
+                    GlyphIcon(glyph: .show13, size: 13)
+                        .accessibilityHidden(true)
+                    Text(sharedLine)
+                        .kitFont(.caption, weight: .medium, size: 12.5)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                }
+                .foregroundStyle(.white.opacity(0.7))
+                .fixedSize(horizontal: true, vertical: false)
+            }
+
+            if kitWide, showsTags {
+                tagPills
+            }
+
+            Spacer(minLength: 0)
+        }
+    }
+
     private func textStack(showsTags: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 10) {
-                Text("@\(username)")
-                    .kitFont(.title3, size: kitWide ? 17 : 16, lineHeight: 24)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-
-                if let sharedLine, !sharedLine.isEmpty {
-                    HStack(spacing: 5) {
-                        GlyphIcon(glyph: .show13, size: 13)
-                            .accessibilityHidden(true)
-                        Text(sharedLine)
-                            .kitFont(.caption, weight: .medium, size: 12.5)
-                            .monospacedDigit()
-                            .lineLimit(1)
-                    }
-                    .foregroundStyle(.white.opacity(0.7))
-                    .fixedSize(horizontal: true, vertical: false)
-                }
-
-                if kitWide, showsTags {
-                    tagPills
-                }
-
-                Spacer(minLength: 0)
+            // The handle is never cut (owner, 11 Dec): where the line is
+            // short of room the shared count goes first, then the tags; a
+            // handle too long for the line alone truncates as the last resort.
+            ViewThatFits(in: .horizontal) {
+                headLine(showsShared: true, showsTags: showsTags)
+                headLine(showsShared: false, showsTags: showsTags)
+                headLine(showsShared: false, showsTags: false)
+                handle.lineLimit(1)
             }
             .frame(minHeight: 24)
 

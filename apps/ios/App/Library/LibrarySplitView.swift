@@ -205,6 +205,7 @@ private struct LibrarySplitForm: UIViewRepresentable {
 
     func updateUIView(_ anchor: Anchor, context: Context) {
         anchor.layout = layout
+        anchor.state = state
         anchor.apply()
         // After the split view's own update in the same pass.
         DispatchQueue.main.async { anchor.apply() }
@@ -212,6 +213,7 @@ private struct LibrarySplitForm: UIViewRepresentable {
 
     final class Anchor: UIView {
         var layout = LibraryNavigation.Layout.sideBySide
+        var state = NavigationSplitViewVisibility.all
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
@@ -229,6 +231,20 @@ private struct LibrarySplitForm: UIViewRepresentable {
             if split.preferredSplitBehavior != behavior { split.preferredSplitBehavior = behavior }
             let gesture = layout != .collapsed
             if split.presentsWithGesture != gesture { split.presentsWithGesture = gesture }
+            // Open wide the sidebar shows exactly when the binding says so:
+            // the stack covered by anything pushed, it makes way (DESIGN.md,
+            // owner 11 Dec). The style's own mode is overlay's, and told to
+            // tile the split view could put the column back beside a pushed
+            // page on the Duo, the binding still reading `.detailOnly`, so
+            // nothing hid it again: two sidebars beside a member's Library,
+            // yours beside a series. Only a mode out of step is written, on
+            // the system's column animation, so nothing jumps.
+            guard layout == .sideBySide else { return }
+            let mode: UISplitViewController.DisplayMode = state == .detailOnly ? .secondaryOnly : .oneBesideSecondary
+            guard split.preferredDisplayMode != mode else { return }
+            UIView.animate(withDuration: 0.35, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0) {
+                split.preferredDisplayMode = mode
+            }
         }
 
         private var splitViewController: UISplitViewController? {

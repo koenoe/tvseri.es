@@ -97,6 +97,23 @@ struct ProfileStateGapsTests {
         #expect(model.cached(.profileOverview(username: "mara")) == nil)
     }
 
+    /// A shelf's answer knows the counts but not the member's followers,
+    /// Member since or services: until the profile answers there is no
+    /// identity, so nothing draws "0 followers" or a Follow it can't tell
+    /// (the owner's Duo, 11 Dec: the Circle's @beth showed zeros).
+    @Test func aShelfAnsweredBeforeTheProfileMakesNoIdentity() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let model = h.model()
+        let library = try Contract.data("app/profile-library/visitor.json")
+        await h.server.answerAPI { _ in (200, [:], library) }
+        let session = ProfileSession(username: "mara", region: "GB")
+        await session.loadLibrary(model: model, shelf: .watching)
+
+        #expect(session.library != nil && session.overview == nil)
+        #expect(session.identity == nil)
+    }
+
     // MARK: - Rows 2 and 3: a member who is gone
 
     @Test func a404MarksTheMemberGoneAndDropsEverythingKept() async throws {

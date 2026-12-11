@@ -103,10 +103,21 @@ struct ProfileVisitorMatchCard: View {
     }
 
     private func proofLine(theme: TasteLevelTheme) -> some View {
-        Text(attributedProof(theme: theme))
-            .kitFont(.bodySm)
-            .lineLimit(2)
-            .environment(\.openURL, OpenURLAction { url in
+        // Two lines held whatever its length, as the web's (`ProofLine.tsx`,
+        // `min-h-[2lh]`): two hidden lines in the proof's own type give the
+        // box (with its line spacing, which `reservesSpace` leaves out), so
+        // the ghost's two lines and a one-line proof stand as tall.
+        ZStack(alignment: .topLeading) {
+            Text(verbatim: " \n ")
+                // A redacted placeholder lays blank lines out as one.
+                .unredacted()
+                .hidden()
+                .accessibilityHidden(true)
+            Text(attributedProof(theme: theme))
+                .lineLimit(2)
+        }
+        .kitFont(.bodySm)
+        .environment(\.openURL, OpenURLAction { url in
                 guard url.scheme == "tvseries-proof",
                       let idString = url.pathComponents.last,
                       let id = Int(idString) else {

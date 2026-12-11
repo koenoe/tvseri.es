@@ -177,6 +177,7 @@ struct ProfileOverviewView: View {
                 toast: toast,
                 onOpenProofSeries: { navigator?.open($0) }
             )
+            .recordsSnapshotFrame("overview-match")
         } else {
             // The match's read failed (the API sends null only then).
             failed("Your match")
@@ -188,6 +189,7 @@ struct ProfileOverviewView: View {
             watchingNow: visitor.watchingNow,
             toast: toast
         )
+        .recordsSnapshotFrame("overview-watching-now")
 
         ProfileLanePair(stackSpacing: Spacing.s20, name: "lanes") {
             if let bothWatch = visitor.bothWatch {

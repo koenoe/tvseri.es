@@ -30,6 +30,7 @@ struct ProfileHeaderView: View {
                     watchesOnExtra: watchesOnExtra,
                     packed: pose == .wide
                 )
+                .recordsSnapshotFrame("identity-watches-on")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

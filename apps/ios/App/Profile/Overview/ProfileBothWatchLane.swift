@@ -104,7 +104,7 @@ struct ProfileBothWatchLane: View {
 
     private func toneColor(_ tone: ProfileOverview.BothWatchItem.NextTone) -> Color {
         // A ghost's date line carries no tone (owner, 9 Dec).
-        if redaction.contains(.placeholder) { return .white.opacity(0.8) }
+        if redaction.isGhost { return .white.opacity(0.8) }
         return switch tone {
         case .cyan: .cyan
         case .pink: .pinkLight

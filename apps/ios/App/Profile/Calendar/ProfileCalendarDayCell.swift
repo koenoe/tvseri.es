@@ -44,6 +44,7 @@ struct ProfileCalendarDayCell: View, Equatable {
     /// Its frame in the window, read at the tap (open wide, for the day's
     /// popover), never tracked while the calendar scrolls.
     @State private var anchor = WindowFrameReader()
+    @Environment(\.redactionReasons) private var redactionReasons
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.model == rhs.model
@@ -276,6 +277,8 @@ struct ProfileCalendarDayCell: View, Equatable {
             1.0
         }
         let leadOpacity = (model.allHeld ? 0.45 : 1.0) * contentOpacity
+        // A ghost's posters behind the lead are plain ghosts, not shaded.
+        let ghost = redactionReasons.isGhost
 
         if let leadPoster = model.posters.first {
             let extraPosters = Array(model.posters.dropFirst())
@@ -286,23 +289,25 @@ struct ProfileCalendarDayCell: View, Equatable {
                         .frame(width: posterSize.width, height: posterSize.height)
                         .overlay {
                             posterShape
-                                .fill(.black.opacity(0.25 * step))
+                                .fill(.black.opacity(ghost ? 0 : 0.25 * step))
                                 .allowsHitTesting(false)
                         }
                         .offset(x: 8 * step, y: 3 * step)
                         .rotationEffect(.degrees(6 * Double(step)))
-                        .opacity(0.65 * contentOpacity)
+                        .opacity((ghost ? 1 : 0.65) * contentOpacity)
                 }
 
                 Picture(leadPoster.poster, .poster, radius: posterRadius, title: leadPoster.title)
                     .frame(width: posterSize.width, height: posterSize.height)
                     .modifier(DesaturateModifier(active: model.allHeld))
                     .opacity(leadOpacity)
-                    .background {
-                        posterShape
-                            .fill(.black.opacity(leadOpacity))
-                            .shadow(color: .black.opacity(0.85 * contentOpacity), radius: 8, y: 4)
-                    }
+                    .posterDropShadow(
+                        cornerRadius: posterRadius,
+                        opacity: 0.85 * contentOpacity,
+                        radius: 8,
+                        y: 4,
+                        backing: leadOpacity
+                    )
             }
             .overlay(alignment: .topLeading) {
                 if model.hasPremiere || model.hasFinale {

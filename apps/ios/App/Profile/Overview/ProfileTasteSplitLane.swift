@@ -39,7 +39,7 @@ struct ProfileTasteSplitLane: View {
     /// read as one button of its words.
     @ViewBuilder
     private func link(_ item: ProfileOverview.TasteSplitItem) -> some View {
-        if !item.genreSlug.isEmpty, !redaction.contains(.placeholder) {
+        if !item.genreSlug.isEmpty, !redaction.isGhost {
             NavigationLink(value: DiscoverRoute.landing(.genre, slug: item.genreSlug)) {
                 splitRow(item)
             }
@@ -100,7 +100,7 @@ struct ProfileTasteSplitLane: View {
                 ZStack(alignment: .leading) {
                     Capsule().fill(.white.opacity(0.10))
                     // A ghost shows no share: the track alone (owner, 9 Dec).
-                    if count > 0, !redaction.contains(.placeholder) {
+                    if count > 0, !redaction.isGhost {
                         Capsule()
                             .fill(.white.opacity(leads ? 0.80 : 0.35))
                             .frame(width: fillWidth)

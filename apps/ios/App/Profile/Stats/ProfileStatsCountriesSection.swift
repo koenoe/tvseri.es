@@ -65,7 +65,7 @@ struct ProfileStatsCountriesSection: View {
 
     private func worldMapCanvas(alphaByCode: [String: Double]) -> some View {
         // Loading: every dot the ghost fill, no country lit.
-        let ghost = redaction.drawsStatsGhost
+        let ghost = redaction.isGhost
         return Canvas { context, size in
             let scaleX = size.width / WorldDots.width
             let scaleY = size.height / WorldDots.height

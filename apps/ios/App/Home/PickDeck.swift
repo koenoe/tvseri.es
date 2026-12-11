@@ -13,6 +13,10 @@ struct PickDeck: View {
     let seed: Int
     var fanSpread: CGFloat = 1
 
+    /// The web's `PickGhost`: flat ghost cards in the fan, with no shade,
+    /// ring, edge or shadow (a black, shadowed fan read as holes, 11 Dec).
+    @Environment(\.redactionReasons) private var redactionReasons
+
     /// Unscaled height matching web's `DECK_BOX = h-[336px]`.
     static let baseHeight: CGFloat = 336
     /// Unscaled poster width matching web's `DECK_CARD = w-[180px] h-[270px]`.
@@ -42,22 +46,23 @@ struct PickDeck: View {
             ? PickDeckPose.shuffle(card: index, seed: seed)
             : PickDeckPose.rest(pick: pick, card: index, count: items.count, fanSpread: fanSpread)
         let route = SeriesRoute(id: tile.id, source: Self.source, color: tile.color, backdrop: tile.backdrop, hasAired: tile.inferredHasAired())
+        let finish: Double = redactionReasons.isGhost ? 0 : 1
         return NavigationLink(value: route) {
             Picture(tile.poster, .poster, radius: 12, title: tile.title)
                 .frame(width: Self.posterWidth)
                 .overlay {
-                    RoundedRectangle(cornerRadius: 12).fill(.black.opacity(pose.shade))
+                    RoundedRectangle(cornerRadius: 12).fill(.black.opacity(pose.shade * finish))
                 }
                 .overlay {
                     if front {
                         // Drawn strictly inside the poster's bounds so UIKit's
                         // `.matchedTransitionSource` zoom clip stays rounded.
-                        RoundedRectangle(cornerRadius: 12).strokeBorder(.white, lineWidth: 2)
+                        RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(finish), lineWidth: 2)
                     } else {
-                        RoundedRectangle(cornerRadius: 12).strokeBorder(.black.opacity(0.4), lineWidth: 1)
+                        RoundedRectangle(cornerRadius: 12).strokeBorder(.black.opacity(0.4 * finish), lineWidth: 1)
                     }
                 }
-                .shadow(color: .black.opacity(front ? 0.8 : 0.65), radius: front ? 24 : 18, y: front ? 16 : 12)
+                .shadow(color: .black.opacity((front ? 0.8 : 0.65) * finish), radius: front ? 24 : 18, y: front ? 16 : 12)
         }
         .buttonStyle(TileButton())
         .seriesZoomSource(route)

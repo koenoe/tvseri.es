@@ -240,7 +240,7 @@ struct ProfileCirclePersonRow: View {
     /// (the row drawn on a placeholder answer).
     private var followButton: some View {
         followControl
-            .ghostFace(Capsule(), active: redaction.contains(.placeholder))
+            .ghostFace(Capsule(), active: redaction.isGhost)
     }
 
     /// One bordered capsule for both states, Following lit: a list of people

@@ -27,6 +27,7 @@ struct InProgressLane: View {
     var showsRecentSync = false
 
     @Environment(\.kitWide) private var kitWide
+    @Environment(\.redactionReasons) private var redactionReasons
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 12)
@@ -83,7 +84,8 @@ struct InProgressLane: View {
                 HStack(alignment: .center, spacing: Spacing.s16) {
                     Picture(item.poster, .poster, radius: 6, title: item.title)
                         .frame(width: 48, height: 72)
-                        .shadow(color: .black.opacity(0.55), radius: 8, y: 6)
+                        // A ghost poster casts none, as the lanes' (`posterDropShadow`).
+                        .shadow(color: .black.opacity(redactionReasons.isGhost ? 0 : 0.55), radius: 8, y: 6)
 
                     VStack(alignment: .leading, spacing: 6) {
                         // Row 1: Title + "4 to go" right-aligned

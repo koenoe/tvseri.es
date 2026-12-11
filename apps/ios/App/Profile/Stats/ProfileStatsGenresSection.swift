@@ -25,8 +25,8 @@ struct ProfileStatsGenresSection: View {
                         GeometryReader { proxy in
                             // Loading: the track alone, no share (the web's ghost track).
                             ZStack(alignment: .leading) {
-                                Capsule().fill(redaction.drawsStatsGhost ? StatsGhost.fill : .white.opacity(0.06))
-                                if !redaction.drawsStatsGhost {
+                                Capsule().fill(redaction.isGhost ? StatsGhost.fill : .white.opacity(0.06))
+                                if !redaction.isGhost {
                                     Capsule()
                                         .fill(index == 0 ? Color.white : .white.opacity(0.4))
                                         .frame(width: max(4, proxy.size.width * min(1, max(0, row.fraction))))

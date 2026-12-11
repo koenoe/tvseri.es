@@ -18,7 +18,7 @@ struct ProfileStatsWhenWatchesSection: View {
         let peakHour = hourValues.indices.max(by: { hourValues[$0] < hourValues[$1] })
         let peakHourVal = max(1, hourValues.max() ?? 1)
         let barHeight: CGFloat = kitWide ? 88 : 72
-        let ghost = redaction.drawsStatsGhost
+        let ghost = redaction.isGhost
 
         ProfileLaneCard(title: "When \(username) watches", dotColor: .white) {
             VStack(alignment: .leading, spacing: Spacing.s12) {

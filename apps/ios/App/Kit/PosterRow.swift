@@ -118,7 +118,7 @@ struct PosterTile: View {
         let size = TileShadow.posterSize(width: tileWidth)
         // A missing poster draws its placeholder art at once, unless the
         // whole page is a redacted ghost.
-        let showsShadow = artDrawn || (poster.isEmpty && !redactionReasons.contains(.placeholder))
+        let showsShadow = artDrawn || (poster.isEmpty && !redactionReasons.isGhost)
         return Picture(
             poster,
             .poster,

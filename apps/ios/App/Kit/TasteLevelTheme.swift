@@ -15,7 +15,7 @@ struct TasteLevelTheme: Sendable, Equatable {
     /// lit step, keeping its word so the box it sizes stays the same.
     static func resolve(_ level: SeriesMe.TasteLevel?, redaction: RedactionReasons) -> TasteLevelTheme {
         let theme = resolve(level)
-        guard redaction.contains(.placeholder) else { return theme }
+        guard redaction.isGhost else { return theme }
         return TasteLevelTheme(color: .white, glowTint: 0, litSteps: 0, word: theme.word)
     }
 

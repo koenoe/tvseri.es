@@ -22,7 +22,7 @@ struct PrimaryCapsule: ButtonStyle {
             .scaledValue(for: size.height, compatibleWith: traits)
         let reach = max(0, (44 - minHeight) / 2)
         // On a placeholder answer it's a flat ghost (the web's `FLAT`).
-        let ghost = redaction.contains(.placeholder)
+        let ghost = redaction.isGhost
         configuration.label
             .kitFont(size.font, weight: .medium)
             .lineLimit(1)

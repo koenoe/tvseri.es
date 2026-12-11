@@ -46,7 +46,7 @@ struct NewToYouTag: View {
         }
         // A ghost carries no green: on a placeholder answer it's a flat ghost
         // in its own shape (owner, 9 Dec).
-        .ghostFace(Capsule(), active: redaction.contains(.placeholder))
+        .ghostFace(Capsule(), active: redaction.isGhost)
         .accessibilityLabel("New to you")
     }
 

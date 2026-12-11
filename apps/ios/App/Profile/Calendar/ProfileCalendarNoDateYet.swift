@@ -138,10 +138,7 @@ struct ProfileCalendarNoDateYet: View {
             HStack(spacing: 14) {
                 Picture(item.poster, .poster, radius: 6, title: item.title)
                     .frame(width: 40, height: 60)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 6)
-                            .strokeBorder(.white.opacity(0.1), lineWidth: 1)
-                    }
+                    .posterRim(cornerRadius: 6)
 
                 VStack(alignment: .leading, spacing: Spacing.s4) {
                     // `NoDateTile`: body-sm 600 on a 22 line, the lines under it 18.

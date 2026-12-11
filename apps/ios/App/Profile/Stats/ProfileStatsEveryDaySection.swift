@@ -99,7 +99,7 @@ struct ProfileStatsEveryDaySection: View {
     }
 
     private func miniMonthCanvas(monthData: MonthGridData) -> some View {
-        let ghost = redaction.drawsStatsGhost
+        let ghost = redaction.isGhost
         return Canvas { context, size in
             let cols: CGFloat = 7
             let rows: CGFloat = 6
@@ -133,7 +133,7 @@ struct ProfileStatsEveryDaySection: View {
         let weeks = prepared.weeksCount
         let firstOffset = prepared.firstYearOffset
         let yearSteps = prepared.yearSteps
-        let ghost = redaction.drawsStatsGhost
+        let ghost = redaction.isGhost
 
         return HStack(alignment: .top, spacing: 10) {
             VStack(alignment: .trailing, spacing: 0) {

@@ -143,6 +143,19 @@ extension WindowSuites {
             }
         }
 
+        /// The calendar's ghost held tall: every day's posters, the lead and
+        /// the ones fanned behind it, are flat ghosts (11 Dec: shaded and
+        /// dimmed behind the lead, darker than the rest).
+        @Test func theCalendarsGhostDrawsFlatPosters() async throws {
+            let model = DemoServices.model(.signedIn, hanging: ["/api/app/u/alex/calendar"])
+            await model.refresh()
+            let navigation = LibraryNavigation(selection: .calendar)
+            let window = try SnapshotWindow.show(LibraryRoot(navigation: navigation).environment(model), in: SnapshotWindow.tall)
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .milliseconds(1500))
+            try save(window, name: "library-calendar-ghost-tall")
+        }
+
         /// Shows Overview in `pose`, scrolls through it saving a PNG per
         /// screen, and checks its blocks' order and that every lane drew.
         private func walk(model: AppModel, pose: SnapshotWindow.Pose, prefix: String, name: String) async throws {

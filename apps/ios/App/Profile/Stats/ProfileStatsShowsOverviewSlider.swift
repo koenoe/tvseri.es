@@ -33,7 +33,7 @@ struct ProfileStatsShowsOverviewSlider: View {
         ZStack(alignment: .leading) {
             // Loading: one ghost block for the minimap (the web's ghost
             // strip), and no zoom window over it.
-            if redaction.drawsStatsGhost {
+            if redaction.isGhost {
                 RoundedRectangle(cornerRadius: 6)
                     .fill(StatsGhost.fill)
                     .frame(height: trackHeight)
@@ -46,7 +46,7 @@ struct ProfileStatsShowsOverviewSlider: View {
                     .padding(.vertical, Spacing.s6)
             }
 
-            if overviewWidth > 0, windowWidth > 0, !redaction.drawsStatsGhost {
+            if overviewWidth > 0, windowWidth > 0, !redaction.isGhost {
                 OverviewZoomWindow(
                     scroll: scroll,
                     scale: scale,

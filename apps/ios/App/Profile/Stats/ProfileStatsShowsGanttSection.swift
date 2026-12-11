@@ -170,7 +170,7 @@ struct ProfileStatsShowsGanttSection: View {
             }
         }
         .pickerStyle(.segmented)
-        .ghostFace(Capsule(), active: redaction.drawsStatsGhost)
+        .ghostFace(Capsule(), active: redaction.isGhost)
         .onChange(of: selectedQuarter) { _, next in
             // Cleared on every change: a mark two crossings left behind
             // would swallow a later tap on that quarter.
@@ -191,7 +191,7 @@ struct ProfileStatsShowsGanttSection: View {
                 monthTicks: prepared.monthTicks,
                 trackWidth: trackWidth,
                 rowHeight: rowHeight,
-                ghost: redaction.drawsStatsGhost
+                ghost: redaction.isGhost
             )
             .equatable()
             .recordsSnapshotFrame("chart-gantt-phone")
@@ -399,7 +399,7 @@ struct ProfileStatsShowsGanttSection: View {
                     dotSize: 8,
                     tickHeight: 12,
                     insetPerSide: 0.5,
-                    ghost: redaction.drawsStatsGhost
+                    ghost: redaction.isGhost
                 )
                 .equatable()
                 .frame(maxWidth: .infinity)
@@ -465,7 +465,7 @@ struct ProfileStatsShowsGanttSection: View {
 
     /// A legend mark's ink; loading, the ghost fill (no cyan or lit white).
     private func legendInk(_ ink: Color) -> Color {
-        redaction.drawsStatsGhost ? StatsGhost.fill : ink
+        redaction.isGhost ? StatsGhost.fill : ink
     }
 
     private func initializePhoneQuarterIfReady() {

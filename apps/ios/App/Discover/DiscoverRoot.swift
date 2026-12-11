@@ -20,8 +20,8 @@ struct DiscoverRoot: View {
                 .toolbarTitleDisplayMode(.inline)
                 .toolbar(removing: .title)
                 .seriesNavigation()
-                .landingNavigation(path: binding, onDiscover: true)
                 .memberNavigation()
+                .landingNavigation(path: binding, onDiscover: true)
         }
         .ignoresSafeArea(.keyboard)
     }

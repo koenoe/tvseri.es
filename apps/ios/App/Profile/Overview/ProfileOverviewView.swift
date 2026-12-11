@@ -18,7 +18,10 @@ struct ProfileOverviewView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
-    @State private var proofRoute: SeriesRoute?
+    /// The stack's one push (`DiscoverNavigator.open`): a series pushed by
+    /// state sat outside the path, and the next link's append (its cast's
+    /// person) rebuilt the stack with it back on top.
+    @Environment(DiscoverNavigator.self) private var navigator: DiscoverNavigator?
 
     var body: some View {
         let sectionGap: CGFloat = kitWide ? Spacing.s48 : Spacing.s32
@@ -38,9 +41,6 @@ struct ProfileOverviewView: View {
                     .placeholderPage(loading)
                     .snapshotFramePrefix(loading ? "placeholder-" : "")
             }
-        }
-        .navigationDestination(item: $proofRoute) { route in
-            SeriesScreen(id: route.id)
         }
     }
 
@@ -118,7 +118,7 @@ struct ProfileOverviewView: View {
                 match: match,
                 username: identity.username,
                 toast: toast,
-                onOpenProofSeries: { proofRoute = $0 }
+                onOpenProofSeries: { navigator?.open($0) }
             )
         } else {
             // The match's read failed (the API sends null only then).

@@ -31,8 +31,8 @@ struct HomeRoot: View {
                 .toolbarTitleDisplayMode(.inline)
                 .toolbar(removing: .title)
                 .seriesNavigation()
-                .landingNavigation(path: binding)
                 .memberNavigation()
+                .landingNavigation(path: binding)
         }
         .ignoresSafeArea(.keyboard)
         .environment(\.homeStackCovered, !binding.wrappedValue.isEmpty)

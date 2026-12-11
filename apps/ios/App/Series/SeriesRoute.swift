@@ -22,22 +22,7 @@ struct SeriesRoute: Hashable {
     var zoom = true
 }
 
-/// `openSeriesRoute`'s push, a struct as `OpenSettingsAction` (an
-/// environment value can't be a bare closure).
-struct OpenSeriesRouteAction {
-    let open: @MainActor (SeriesRoute) -> Void
-
-    @MainActor func callAsFunction(_ route: SeriesRoute) {
-        open(route)
-    }
-}
-
 extension EnvironmentValues {
-    /// Pushes a series on the stack beneath an overlay: a calendar day's
-    /// popover, card or sheet is drawn outside that stack, where a
-    /// `NavigationLink` has nothing to push on (owner, 10 Dec: its tickets
-    /// did nothing). Set by the Library over its overlays; nil elsewhere.
-    @Entry var openSeriesRoute: OpenSeriesRouteAction?
     /// The namespace series tiles zoom from, set by `seriesNavigation()`.
     @Entry var seriesZoom: Namespace.ID?
     /// The opening tile's API colour: the series page's ground until its

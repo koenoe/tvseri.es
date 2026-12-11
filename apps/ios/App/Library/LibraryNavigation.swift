@@ -28,8 +28,17 @@ final class LibraryNavigation {
     /// the viewer opens it (the menu button, or held tall the split view's
     /// edge swipe); a pose change and a choice put it away.
     private(set) var menuOverPage = false
-    /// Series and landings pushed over the destination.
-    var path = NavigationPath()
+    /// Series and landings pushed over the destination. A push (one append,
+    /// `DiscoverNavigator.open` or a link) puts the menu away: closed it lies
+    /// over the whole stack.
+    var path: NavigationPath {
+        get { stack }
+        set {
+            if newValue.count > stack.count, menuOverPage { menuOverPage = false }
+            stack = newValue
+        }
+    }
+    private var stack = NavigationPath()
     /// Open wide, the viewer closed the sidebar (open by default) for the
     /// page's room. The one remembered choice: it sticks across pages and
     /// folds for the session until the menu button reopens it. Held tall and
@@ -170,13 +179,6 @@ final class LibraryNavigation {
     func showHistory(from source: ProfileWatchSource?) {
         select(.history)
         historyRequest = HistoryRequest(source: source)
-    }
-
-    /// A route pushed over the page (a series, a landing), the menu put
-    /// away: closed it lies over the whole stack.
-    func push(_ route: some Hashable) {
-        path.append(route)
-        if menuOverPage { menuOverPage = false }
     }
 
     /// Signed out: nothing pushed; closed, back to the landing, the tab's

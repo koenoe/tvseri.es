@@ -84,7 +84,11 @@ struct ScheduleTicketView: View {
     }
 
     @Environment(\.pose) private var pose
-    @Environment(\.openSeriesRoute) private var openSeriesRoute
+    /// The stack's one push, on every stack (`landingNavigation`): a
+    /// calendar day's popover, card or sheet is drawn outside the stack,
+    /// where a `NavigationLink` has nothing to push on (owner, 10 Dec: its
+    /// tickets did nothing).
+    @Environment(DiscoverNavigator.self) private var navigator: DiscoverNavigator?
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.today) private var today
 
@@ -183,10 +187,10 @@ struct ScheduleTicketView: View {
         .clipShape(TicketShape(stub: 78))
 
         Group {
-            if let openSeriesRoute {
+            if let navigator {
                 Button {
                     onBeforeNavigate?()
-                    openSeriesRoute(route)
+                    navigator.open(route)
                 } label: {
                     ticket
                 }
@@ -200,6 +204,7 @@ struct ScheduleTicketView: View {
         .buttonStyle(TileButton())
         .seriesZoomSource(route)
         .accessibilityLabel(spokenLabel)
+        .accessibilityIdentifier("schedule-ticket")
         .seriesContextMenu(
             for: route.id,
             context: .thisWeek(nextAired: nextAired),

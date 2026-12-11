@@ -75,11 +75,6 @@ struct MemberNavigator {
     func open(_ username: String, at destination: LibraryDestination? = nil) {
         members.open(username, at: destination, signedIn: signedIn, on: path)
     }
-
-    /// Pushes a series on the stack: what a member's overlays open.
-    func push(_ route: SeriesRoute) {
-        path.wrappedValue.append(route)
-    }
 }
 
 extension EnvironmentValues {
@@ -97,10 +92,23 @@ extension View {
     }
 
     /// Makes a navigation stack push members' Libraries: put it on the
-    /// stack's root, beside `seriesNavigation()`.
+    /// stack's root, beside `seriesNavigation()` and inside
+    /// `landingNavigation(path:)`, whose navigator it hands on.
     func memberNavigation() -> some View {
-        navigationDestination(for: MemberRoute.self) { route in
+        modifier(MemberNavigation())
+    }
+}
+
+/// A pushed page gets the stack's environment, not its root's: the member's
+/// Library is handed the stack's navigator, as `seriesNavigation` hands it
+/// to series and people, so its pages push on the same path.
+private struct MemberNavigation: ViewModifier {
+    @Environment(DiscoverNavigator.self) private var navigator: DiscoverNavigator?
+
+    func body(content: Content) -> some View {
+        content.navigationDestination(for: MemberRoute.self) { route in
             MemberLibraryScreen(route: route)
+                .environment(navigator)
         }
     }
 }

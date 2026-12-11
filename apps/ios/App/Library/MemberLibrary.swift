@@ -19,6 +19,8 @@ struct MemberLibraryScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
     @Environment(\.memberNavigator) private var navigator
+    /// The tab stack's push (`memberNavigation()` hands it on).
+    @Environment(DiscoverNavigator.self) private var stackNavigator: DiscoverNavigator?
     @Environment(\.legibilityWeight) private var legibility
     @Environment(\.dismiss) private var dismiss
 
@@ -65,7 +67,7 @@ struct MemberLibraryScreen: View {
             presenter: entry.presenter,
             isOwner: isOwner,
             layout: layout,
-            openSeries: OpenSeriesRouteAction { navigator?.push($0) }
+            navigator: stackNavigator
         )
         .onChange(of: signedIn, initial: true) { _, signedIn in
             if !signedIn { navigation.select(LibraryDestination.first(signedIn: false)) }

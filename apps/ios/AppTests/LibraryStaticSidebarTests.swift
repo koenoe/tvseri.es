@@ -257,7 +257,8 @@ extension WindowSuites {
                 try save(window, "library-menu-card-\(pose.name)")
             }
             let wide = try #require(fills[SnapshotWindow.wide.name])
-            #expect(!wide.corner.isClose(to: wide.inner), "the card's corner isn't rounded: \(wide.corner) against \(wide.inner)")
+            // The card is a shade off the ground: a few 8-bit levels.
+            #expect(!wide.corner.isClose(to: wide.inner, tolerance: 0.006), "the card's corner isn't rounded: \(wide.corner) against \(wide.inner)")
             for pose in [SnapshotWindow.tall.name, SnapshotWindow.closed.name] {
                 let fill = try #require(fills[pose])
                 #expect(fill.inner.isClose(to: wide.inner), "\(pose): the card's fill \(fill.inner), open wide's \(wide.inner)")
@@ -273,6 +274,25 @@ extension WindowSuites {
         @Test func openWideASeriesFromTheLibraryTakesTheFullWidth() async throws {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
+            let route = SeriesRoute(id: 153312, source: "library", zoom: false)
+
+            // The series as Home's stack shows it open wide: the frame to match.
+            SnapshotFrames.frames = [:]
+            SnapshotFrames.clearMounted()
+            let home = StackPath()
+            let plain = try SnapshotWindow.show(
+                NavigationStack(path: Bindable(home).path) {
+                    Color.clear.seriesNavigation().landingNavigation(path: Bindable(home).path)
+                }
+                .environment(model),
+                in: SnapshotWindow.wide
+            )
+            home.path.append(route)
+            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["hero"] != nil }, limit: 400), "no series from a plain stack")
+            await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames["hero"] })
+            let expected = try #require(SnapshotFrames.frames["hero"])
+            plain.isHidden = true
+
             SnapshotFrames.frames = [:]
             SnapshotFrames.clearMounted()
             let navigation = LibraryNavigation(selection: .watching)
@@ -284,10 +304,10 @@ extension WindowSuites {
             #expect(tiles.minX > 300, "the grid isn't beside the sidebar: \(tiles)")
 
             SnapshotFrames.frames["hero"] = nil
-            navigation.push(SeriesRoute(id: 153312, source: "library", zoom: false))
-            let width = window.bounds.width - SnapshotWindow.wide.bar
-            let full = { SnapshotFrames.frames["hero"].map { $0.minX < 1 && $0.width >= width - 1 } == true }
-            #expect(await SnapshotWindow.frames(until: full, limit: 400), "the series at \(String(describing: SnapshotFrames.frames["hero"])), not the window's \(width)")
+            navigation.path.append(route)
+            // The same frame as from Home's stack: nothing of the Library holds an edge.
+            let full = { SnapshotFrames.frames["hero"].map { abs($0.minX - expected.minX) < 1 && abs($0.width - expected.width) < 1 } == true }
+            #expect(await SnapshotWindow.frames(until: full, limit: 400), "the series at \(String(describing: SnapshotFrames.frames["hero"])), from Home's stack at \(expected)")
             let bar = ToolbarItems.pageBar(in: window).map(\.label)
             #expect(!bar.contains { $0 == "Settings" || $0.hasSuffix(" menu") }, "the Library's buttons on the series' bar: \(bar)")
 
@@ -409,4 +429,10 @@ private extension UIColor {
         other.getRed(&b.r, green: &b.g, blue: &b.b, alpha: &b.al)
         return abs(a.r - b.r) <= tolerance && abs(a.g - b.g) <= tolerance && abs(a.b - b.b) <= tolerance
     }
+}
+
+/// A stack's path for a plain stack (`openWideASeriesFromTheLibraryTakesTheFullWidth`).
+@Observable
+private final class StackPath {
+    var path = NavigationPath()
 }

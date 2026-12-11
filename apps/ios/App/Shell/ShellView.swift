@@ -343,7 +343,7 @@ struct ShellView: View {
         case .discover:
             discoverPath.append(route)
         case .library:
-            library.push(route)
+            library.path.append(route)
         }
     }
 
@@ -423,7 +423,7 @@ struct ShellView: View {
         case .library:
             let prior = library.path.count
             search.recordOpened(id: id, title: title, poster: poster, year: year, from: .library, priorDepth: prior)
-            library.push(route)
+            library.path.append(route)
         }
     }
 

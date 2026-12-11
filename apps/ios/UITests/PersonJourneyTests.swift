@@ -118,6 +118,51 @@ final class PersonJourneyTests: XCTestCase {
         XCTAssertTrue(app.buttons["More actions for Tulsa King"].waitForExistence(timeout: 5), "the second Back didn't return to Tulsa King")
     }
 
+    /// From your Library the same: a series from Watching, a person from
+    /// its Cast & crew card (the overlay the bounce came from), a Known for
+    /// series over the person stays up, and Back
+    /// walks back one page at a time to Watching (11 Dec: every push is one
+    /// append to the stack's path, the Library's too).
+    @MainActor
+    func testFromTheLibraryAKnownForSeriesStaysAndBackWalksBackOneAtATime() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-TVSDemo", "signedIn"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 10))
+        app.buttons["Library"].tap()
+        app.openLibraryRow("Watching")
+        let tile = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'The Bear' AND NOT (label BEGINSWITH 'More')")).firstMatch
+        XCTAssertTrue(tile.waitForExistence(timeout: 10), "no The Bear on Watching")
+        tile.tap()
+        let bear = app.buttons["More actions for The Bear"]
+        XCTAssertTrue(bear.waitForExistence(timeout: 10), "the series didn't open from Watching")
+
+        let cast = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'All cast and crew'")).firstMatch
+        XCTAssertTrue(cast.scrollOnScreen(in: app), "no cast on the series: \(cast.placement(in: app))")
+        cast.tap()
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'cast-person-'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "the cast card showed no one")
+        row.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5), "the cast card stayed up over the person")
+        let name = app.staticTexts["Bryan Cranston"].firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 10), "the person page didn't open")
+
+        let poster = app.buttons["Breaking Bad"].firstMatch
+        XCTAssertTrue(poster.scrollOnScreen(in: app), "Known for's Breaking Bad never came into view: \(poster.placement(in: app))")
+        poster.tap()
+        XCTAssertTrue(bear.waitForExistence(timeout: 5), "the Known for series didn't open")
+        stayed(bear, over: name, "the series page didn't stay: the person came back over it")
+
+        back(app)
+        XCTAssertTrue(name.waitForExistence(timeout: 5), "Back didn't return to the person")
+        back(app)
+        XCTAssertTrue(bear.waitForExistence(timeout: 5), "the second Back didn't return to the series")
+        XCTAssertFalse(name.exists, "the second Back didn't leave the person")
+        back(app)
+        let title = app.staticTexts.matching(identifier: "library-page-title").matching(NSPredicate(format: "label == 'Watching'")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "the third Back didn't return to Watching")
+    }
+
     /// Holds a moment past the push (the bounce came within 100 ms of it),
     /// then checks the pushed page is still the one up.
     @MainActor

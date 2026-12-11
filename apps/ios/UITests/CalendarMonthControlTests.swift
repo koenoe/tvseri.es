@@ -79,6 +79,28 @@ final class CalendarMonthControlTests: XCTestCase {
         app.descendants(matching: .any)["calendar-months"].firstMatch
     }
 
+    /// A day's ticket opens its series (owner on the Duo, 10 Dec: they did
+    /// nothing). The day's card is drawn outside the stack, so the ticket
+    /// pushes through the stack's one push (`DiscoverNavigator.open`), and
+    /// Back returns to the Calendar.
+    @MainActor
+    func testADaysTicketOpensItsSeries() {
+        let app = openCalendar()
+        let day = app.buttons.matching(NSPredicate(format: "label MATCHES %@", "[0-9]{4}-[0-9]{2}-[0-9]{2}, .+")).firstMatch
+        XCTAssertTrue(day.waitForExistence(timeout: 10), "no day with episodes in the month")
+        day.tap()
+        let ticket = app.buttons.matching(identifier: "schedule-ticket").firstMatch
+        XCTAssertTrue(ticket.waitForExistence(timeout: 5), "the day opened no tickets")
+        ticket.tap()
+        let series = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'More actions for'")).firstMatch
+        XCTAssertTrue(series.waitForExistence(timeout: 10), "the ticket opened nothing")
+        let back = app.buttons["BackButton"].firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 5), "no Back on the series")
+        back.tap()
+        let title = app.staticTexts.matching(identifier: "library-page-title").matching(NSPredicate(format: "label == 'Calendar'")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "Back didn't return to the Calendar")
+    }
+
     @MainActor
     @discardableResult
     private func openCalendar(in launched: XCUIApplication? = nil) -> XCUIApplication {

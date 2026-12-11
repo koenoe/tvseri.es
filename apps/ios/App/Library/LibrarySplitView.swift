@@ -17,6 +17,18 @@ import SwiftUI
 struct LibrarySplitView: View {
     @Bindable var navigation: LibraryNavigation
     let presenter: ProfilePresenter
+    /// The stack's push for the overlays the host presents outside the
+    /// stacks (`libraryScope`); inside them `landingNavigation`'s own, on
+    /// the same path.
+    @State private var navigator: DiscoverNavigator
+
+    init(navigation: LibraryNavigation, presenter: ProfilePresenter) {
+        self.navigation = navigation
+        self.presenter = presenter
+        let navigator = DiscoverNavigator()
+        navigator.attach(Bindable(navigation).path)
+        _navigator = State(initialValue: navigator)
+    }
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
     @Environment(\.legibilityWeight) private var legibility
@@ -47,7 +59,7 @@ struct LibrarySplitView: View {
             presenter: presenter,
             isOwner: true,
             layout: layout,
-            openSeries: OpenSeriesRouteAction { navigation.push($0) }
+            navigator: navigator
         )
     }
 
@@ -97,8 +109,8 @@ struct LibrarySplitView: View {
                         profileActions
                     }
                     .seriesNavigation()
-                    .landingNavigation(path: $navigation.path)
                     .memberNavigation()
+                    .landingNavigation(path: $navigation.path)
             }
         }
         .modifier(LibrarySplitStyle(slideOver: layout == .slideOver))
@@ -121,8 +133,8 @@ struct LibrarySplitView: View {
                     profileActions
                 }
                 .seriesNavigation()
-                .landingNavigation(path: $navigation.path)
                 .memberNavigation()
+                .landingNavigation(path: $navigation.path)
         }
         .librarySidePanel(
             isOpen: $navigation.isClosedMenuOverPage,

@@ -6,20 +6,20 @@ extension View {
     /// split view) or a member's (`MemberLibraryScreen`): whose it is, where
     /// it is (`LibraryNavigation`, told the pose's `layout`), its presentation
     /// host, its reads, and the stack its overlays push a series on
-    /// (`openSeries`: yours, or the tab's a member's was pushed on).
+    /// (`navigator`: yours, or the tab's a member's was pushed on).
     func libraryScope(
         navigation: LibraryNavigation,
         presenter: ProfilePresenter,
         isOwner: Bool,
         layout: LibraryNavigation.Layout,
-        openSeries: OpenSeriesRouteAction
+        navigator: DiscoverNavigator?
     ) -> some View {
         modifier(LibraryScope(
             navigation: navigation,
             presenter: presenter,
             isOwner: isOwner,
             layout: layout,
-            openSeries: openSeries
+            navigator: navigator
         ))
     }
 }
@@ -29,7 +29,7 @@ private struct LibraryScope: ViewModifier {
     let presenter: ProfilePresenter
     let isOwner: Bool
     let layout: LibraryNavigation.Layout
-    let openSeries: OpenSeriesRouteAction
+    let navigator: DiscoverNavigator?
 
     @Environment(AppModel.self) private var model
 
@@ -42,8 +42,9 @@ private struct LibraryScope: ViewModifier {
             .environment(navigation)
             .profilePresenter(presenter)
             // Outside the presenter, so its overlays (a calendar day's
-            // popover, card and sheet) push on the page's stack too.
-            .environment(\.openSeriesRoute, openSeries)
+            // popover, card and sheet), drawn outside the stack where a
+            // `NavigationLink` has nothing to push on, push on it too.
+            .environment(navigator)
             .task(id: "\(session.username)/\(signedIn)") {
                 // Signed out a member's Library is their year alone (the web
                 // serves only Stats signed out): nothing else is read.

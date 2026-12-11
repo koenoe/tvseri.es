@@ -45,7 +45,7 @@ struct LibraryNavigationTests {
         let navigation = LibraryNavigation()
         navigation.adopt(.collapsed)
         navigation.setClosedMenu(true)
-        navigation.push(SeriesRoute(id: 1))
+        navigation.path.append(SeriesRoute(id: 1))
         #expect(!navigation.isClosedMenuOverPage)
         navigation.path = NavigationPath()
         navigation.setClosedMenu(true)
@@ -80,7 +80,7 @@ struct LibraryNavigationTests {
     @Test func foldingKeepsTheSelectionAndThePushedRoutes() {
         let navigation = LibraryNavigation()
         navigation.select(.favourites)
-        navigation.push(SeriesRoute(id: 95396, source: "library"))
+        navigation.path.append(SeriesRoute(id: 95396, source: "library"))
         // Folding swaps the split view's form; the model above it is untouched.
         #expect(navigation.selection == .favourites)
         #expect(navigation.path.count == 1)
@@ -89,7 +89,7 @@ struct LibraryNavigationTests {
     @Test func anotherRowStartsItsPageWithNothingPushed() {
         let navigation = LibraryNavigation()
         navigation.select(.watching)
-        navigation.push(SeriesRoute(id: 1, source: "library"))
+        navigation.path.append(SeriesRoute(id: 1, source: "library"))
         navigation.select(.stopped)
         #expect(navigation.path.isEmpty)
         #expect(navigation.shown == .stopped)
@@ -110,7 +110,7 @@ struct LibraryNavigationTests {
 
         theirs.adopt(.sideBySide)
         theirs.select(.history)
-        theirs.push(SeriesRoute(id: 1, source: "library"))
+        theirs.path.append(SeriesRoute(id: 1, source: "library"))
         #expect(yours.selection == .circle)
         #expect(yours.visibility(in: .sideBySide) == .all)
 
@@ -146,7 +146,7 @@ struct LibraryNavigationTests {
 
     @Test func popToRootClearsThePushesAndClosedReturnsToOverview() {
         let wide = LibraryNavigation(selection: .calendar)
-        wide.push(SeriesRoute(id: 1, source: "library"))
+        wide.path.append(SeriesRoute(id: 1, source: "library"))
         wide.popToRoot()
         #expect(wide.path.isEmpty)
         #expect(wide.selection == .calendar)
@@ -154,7 +154,7 @@ struct LibraryNavigationTests {
         let closed = LibraryNavigation(selection: .calendar)
         closed.adopt(.collapsed)
         closed.setClosedMenu(true)
-        closed.push(SeriesRoute(id: 1, source: "library"))
+        closed.path.append(SeriesRoute(id: 1, source: "library"))
         closed.popToRoot()
         #expect(closed.path.isEmpty)
         #expect(closed.shown == .overview)

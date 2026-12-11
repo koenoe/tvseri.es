@@ -94,7 +94,7 @@ extension WindowSuites {
                 case .menu: break
                 case .panelHidden: navigation.toggleMenu()
                 case .menuOverPage: navigation.columnVisibility = .all
-                case .seriesPushed: navigation.push(SeriesRoute(id: DemoRecordedSeries.stickID, source: "test", hasAired: true, zoom: false))
+                case .seriesPushed: navigation.path.append(SeriesRoute(id: DemoRecordedSeries.stickID, source: "test", hasAired: true, zoom: false))
                 }
                 try await Task.sleep(for: .milliseconds(800))
 
@@ -140,7 +140,7 @@ extension WindowSuites {
                     case "months sheet": presenter.open(.calendarMonths)
                     case "sheet closed": presenter.presentation.close()
                     case "menu toggled", "menu toggled back": navigation.toggleMenu()
-                    case "series pushed": navigation.push(SeriesRoute(id: DemoRecordedSeries.stickID, source: "test", hasAired: true, zoom: false))
+                    case "series pushed": navigation.path.append(SeriesRoute(id: DemoRecordedSeries.stickID, source: "test", hasAired: true, zoom: false))
                     default: navigation.select(.overview)
                     }
                     try await Task.sleep(for: .milliseconds(900))

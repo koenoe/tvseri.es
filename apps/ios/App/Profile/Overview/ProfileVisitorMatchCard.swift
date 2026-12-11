@@ -112,7 +112,7 @@ struct ProfileVisitorMatchCard: View {
                       let id = Int(idString) else {
                     return .systemAction
                 }
-                onOpenProofSeries(SeriesRoute(id: id, source: "profile-match-proof"))
+                onOpenProofSeries(SeriesRoute(id: id, source: "profile-match-proof", zoom: false))
                 return .handled
             })
     }

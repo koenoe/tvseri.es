@@ -12,6 +12,8 @@ struct SignedOutScreen: View {
 
     @Environment(\.pose) private var pose
     @Environment(\.leadingPane) private var leadingPane
+    @Environment(\.openSettings) private var openSettings
+    @Environment(\.legibilityWeight) private var legibility
     @State private var visibleHeight: CGFloat = 0
 
     var body: some View {
@@ -51,6 +53,15 @@ struct SignedOutScreen: View {
             }
         }
         .ignoresSafeArea(.keyboard)
+        // Signed out, Settings (Sign in, Privacy, Acknowledgements) is
+        // reached from here: the one item on this screen's bar (audit SH7).
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { openSettings() } label: {
+                    Label(.settings, glyph: .settings22, bold: legibility == .bold)
+                }
+            }
+        }
         // Home's spot, level with the top-right controls.
         .floatingWordmark()
         .overlay(alignment: .bottomTrailing) {

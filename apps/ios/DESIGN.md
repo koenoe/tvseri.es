@@ -185,7 +185,7 @@ New icons come from the app's own glyph set (`Assets.xcassets/Glyphs`, the web's
 | user | `person` | A role |
 | eye · heart · bookmark | `eye` · `heart` · `bookmark` (`.fill` when on) | Hero circles, EyePill, the Remote's keys |
 | history | `clock.arrow.circlepath` | Edit watch history |
-| plus | `plus` | Watchlist |
+| plus | `bookmark` (`.fill` when on) | Watchlist, everywhere: the hero, the Remote, menus, `WatchlistCapsule` and the + circles (one glyph for one action, ACTION-AUDIT KT8) |
 | more | `ellipsis` | ⋯, the Remote |
 | share | `square.and.arrow.up` | Share |
 | home · layout-grid · library | the web's line glyphs (`Glyph`, 22 pt, template) | Tabs: the boards' own icons, the one exception to SF Symbols (owner, 6 Dec); outline in both states, the system's white-on-lighter pill marks the selected tab; icons only in the side bar, icon + label in the floating bar held tall |

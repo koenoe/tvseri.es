@@ -67,6 +67,43 @@ struct LibraryIdentityPill: View {
     }
 }
 
+/// Open wide, the pill's way in and out of the page's bar as the sidebar
+/// comes and goes (owner, 11 Dec: it popped in whole while the sidebar was
+/// still leaving, and vanished in one frame as it came). Out: as the sidebar
+/// starts in, the pill fades, shrinks to 0.96 and softens in 0.15 s, gone
+/// before the sidebar reaches its place, and only then leaves the bar. In:
+/// its item joins the bar with the column change, unseen, and once the
+/// sidebar has nearly cleared its place the pill fades up from 0.96 in
+/// 0.25 s, easing out. Reduce Motion: the fades alone. Held tall and closed
+/// the menu covers it, so it simply follows the menu.
+enum LibraryPillStep {
+    case still, leaving, arriving
+
+    static let leaveDuration: Double = 0.15
+    /// The sidebar's slide (the split view's own, about 0.35 s) all but done.
+    static let arrivalDelay: Double = 0.25
+    static let arrivalDuration: Double = 0.25
+}
+
+private struct LibraryPillStepEffect: ViewModifier {
+    let shown: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        let away = !shown && !reduceMotion
+        content
+            .opacity(shown ? 1 : 0)
+            .scaleEffect(away ? 0.96 : 1)
+            .blur(radius: away ? 2 : 0)
+            .animation(
+                shown
+                    ? .easeOut(duration: LibraryPillStep.arrivalDuration)
+                    : .easeIn(duration: LibraryPillStep.leaveDuration),
+                value: shown
+            )
+    }
+}
+
 extension LibraryIdentityPill {
     /// The pill as its toolbar item, beside the menu button and kept with it
     /// in the horizontal bar (the Duo moves the page's actions into its
@@ -74,8 +111,16 @@ extension LibraryIdentityPill {
     /// `tabHidden`, never created by an `if`: a bar item added late collapsed
     /// the bar and moved the page (11 Dec). Its own glass capsule, apart from
     /// the button's circle.
-    static func item(session: ProfileSession, isHidden: Bool) -> some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) { LibraryIdentityPill(session: session) }
+    /// `shown`: the pill's step in or out (`LibraryPillStep`), apart from
+    /// whether its item is in the bar.
+    static func item(session: ProfileSession, isHidden: Bool, shown: Bool = true) -> some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            LibraryIdentityPill(session: session)
+                .modifier(LibraryPillStepEffect(shown: shown))
+                // Out of reach and unread while it's faded.
+                .allowsHitTesting(shown)
+                .accessibilityHidden(!shown)
+        }
             .sharedBackgroundVisibility(.hidden)
             .axisBehavior(.horizontalOnly)
             .tabHidden(isHidden)

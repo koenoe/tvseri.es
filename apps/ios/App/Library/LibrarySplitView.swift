@@ -138,7 +138,7 @@ struct LibrarySplitView: View {
                         LibraryPanelButton.barHold(isHidden: !sidebarBeside)
                         // Leaves with the page's actions while the menu is
                         // open (`identityInBar`), beside the button that stays.
-                        LibraryIdentityPill.item(session: session, isHidden: !navigation.identityInBar(in: layout))
+                        LibraryIdentityPill.item(session: session, isHidden: navigation.pillItemHidden(in: layout), shown: navigation.pillShown(in: layout))
                     }
                     .seriesNavigation()
                     .memberNavigation()

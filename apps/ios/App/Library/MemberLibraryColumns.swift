@@ -27,7 +27,11 @@ struct MemberLibraryColumns: View {
         content
             .tabToolbar {
                 LibraryPanelButton.item()
-                LibraryIdentityPill.item(session: session, isHidden: !signedIn || !navigation.identityInBar(in: layout))
+                LibraryIdentityPill.item(
+                    session: session,
+                    isHidden: !signedIn || navigation.pillItemHidden(in: layout),
+                    shown: navigation.pillShown(in: layout)
+                )
                 actions
             }
             // The menu button holds the page's horizontal bar, as on yours.

@@ -2,6 +2,7 @@ import Core
 import SwiftUI
 import Testing
 import UIKit
+import QuartzCore
 @testable import tvseries
 
 /// The pill's line: a member's only from their profile, yours from a shelf
@@ -215,6 +216,65 @@ extension WindowSuites {
                 }
                 #expect(abs(settled[2] - settled[0]) < 0.5, "\(pose.name): the page's top came back at \(settled[2]), not \(settled[0])")
             }
+        }
+
+        /// Open wide the pill steps out and in with the sidebar
+        /// (`LibraryPillStep`, owner, 11 Dec): as the sidebar comes, the pill
+        /// fades at once but its item holds the bar until it's gone, then the
+        /// bar gives way; as the sidebar goes, the item joins the bar with the
+        /// column change and the pill shows only once the sidebar has nearly
+        /// cleared its place, never popping in whole as it starts.
+        @Test func openWideThePillStepsWithTheSidebar() async throws {
+            AccessibilityTree.enable()
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            SnapshotFrames.frames = [:]
+            SnapshotFrames.clearMounted()
+            let navigation = LibraryNavigation(selection: .watchlist)
+            let window = try SnapshotWindow.show(ShellView(initialTab: .library, library: navigation).environment(model), in: SnapshotWindow.wide)
+            defer { window.isHidden = true }
+            let top = { SnapshotFrames.frames["library-page-title"]?.minY }
+            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.isShown("library-page-title", in: window.bounds) }, limit: 600))
+            await SnapshotWindow.frames(untilStill: top)
+            let beside = try #require(top())
+            await SnapshotWindow.frames(60)
+
+            /// Each frame's time since the toggle, the page's top, whether
+            /// the pill's item is in the bar and whether the pill shows.
+            typealias Sample = (t: Double, top: CGFloat, item: Bool, shown: Bool)
+            func follow() async -> [Sample] {
+                let start = CACurrentMediaTime()
+                var path: [Sample] = []
+                while CACurrentMediaTime() - start < 1.2 {
+                    await SnapshotWindow.frames(1)
+                    path.append((CACurrentMediaTime() - start, top() ?? .nan, !navigation.pillItemHidden(in: .sideBySide), navigation.pillShown(in: .sideBySide)))
+                }
+                return path
+            }
+            func describe(_ path: [Sample]) -> String {
+                path.map { String(format: "%.2f:%.0f%@%@", $0.t, $0.top, $0.item ? "i" : "", $0.shown ? "+" : "") }.joined(separator: " ")
+            }
+
+            // The sidebar goes: the pill's item joins the bar with the
+            // column; the pill waits for the sidebar to clear its place.
+            withAnimation(.default) { navigation.toggleMenu() }
+            let arriving = await follow()
+            let underBar = try #require(arriving.last?.top)
+            #expect(underBar > beside + 20, "the page never went under the bar: \(describe(arriving))")
+            #expect(arriving.allSatisfy { $0.item }, "the pill's item wasn't in the bar with the column: \(describe(arriving))")
+            #expect(arriving.filter { $0.t < LibraryPillStep.arrivalDelay - 0.03 }.allSatisfy { !$0.shown }, "the pill showed before the sidebar cleared: \(describe(arriving))")
+            #expect(arriving.last?.shown == true, "the pill never came: \(describe(arriving))")
+            await SnapshotWindow.frames(60)
+
+            // The sidebar comes: the pill fades at once, its item leaves the
+            // bar once it has gone, and the page reaches the sidebar's bar.
+            withAnimation(.default) { navigation.toggleMenu() }
+            let leaving = await follow()
+            #expect(leaving.allSatisfy { !$0.shown }, "the pill didn't start to fade with the sidebar: \(describe(leaving))")
+            #expect(leaving.filter { $0.t < LibraryPillStep.leaveDuration - 0.03 }.allSatisfy { $0.item }, "the pill's item left before it faded: \(describe(leaving))")
+            #expect(leaving.last?.item == false, "the pill's item never left the bar: \(describe(leaving))")
+            #expect(abs((leaving.last?.top ?? 0) - beside) < 0.5, "the page didn't return level with the sidebar's bar: \(describe(leaving))")
+            await SnapshotWindow.frames(60)
         }
 
         /// Open wide beside the sidebar, the page's first line is level with

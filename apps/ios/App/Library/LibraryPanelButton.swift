@@ -30,18 +30,14 @@ struct LibraryPanelButton: View {
 
 extension LibraryPanelButton {
     /// The button as its toolbar item, leading in every pose and on every
-    /// page, never with the page's actions. The Duo moves a
-    /// page's items into its vertical bar at the right: on your Library's
-    /// pages the button is kept in the horizontal top bar, apart from them.
-    /// A pushed page (a member's Library, under the system's Back) can have
-    /// no horizontal bar, where a horizontal-only item isn't shown at all
-    /// (`UIBarButtonItem.AxisBehavior`: it vanished from a member's page
-    /// with Filter), so there it goes with Back, leading the vertical
-    /// bar ahead of the page's actions.
-    static var item: some ToolbarContent { item(underBack: false) }
-
-    static func item(underBack: Bool) -> some ToolbarContent {
+    /// page, never with the page's actions. The Duo moves a page's items
+    /// into its vertical bar at the right: the button is kept in the
+    /// horizontal top bar, apart from them, and that bar gives every Library,
+    /// yours or a member's, the same top. A horizontal-only item isn't shown
+    /// where no horizontal bar is (`UIBarButtonItem.AxisBehavior`), so a
+    /// member's page keeps its bar from minimizing (`MemberLibraryColumns`).
+    static var item: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) { LibraryPanelButton() }
-            .axisBehavior(underBack ? .automatic : .horizontalOnly)
+            .axisBehavior(.horizontalOnly)
     }
 }

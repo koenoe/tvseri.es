@@ -48,16 +48,6 @@ extension EnvironmentValues {
     @Entry var seriesBackdropHint = ""
     /// Whether the opening tile's series has aired (`true` when unknown).
     @Entry var seriesHasAiredHint = true
-    /// Told when the tile's button is pressed and lifted, by its style
-    /// (`TileButton`), so its page starts loading on the press.
-    @Entry var seriesPress: SeriesPress?
-}
-
-/// A series tile's press, as its button style sees it: the press the system
-/// already tells apart from a scroll, with no gesture of our own that could
-/// take the tile's tap, its context menu or the row's drag.
-struct SeriesPress {
-    let changed: (_ pressed: Bool) -> Void
 }
 
 extension View {
@@ -88,10 +78,10 @@ extension View {
 
 private struct WarmOnPress: ViewModifier {
     let warm: @MainActor () -> Void
-    @Environment(\.seriesPress) private var outer
+    @Environment(\.tilePress) private var outer
 
     func body(content: Content) -> some View {
-        content.environment(\.seriesPress, SeriesPress { pressed in
+        content.environment(\.tilePress, TilePress { pressed in
             outer?.changed(pressed)
             if pressed { warm() }
         })
@@ -126,7 +116,7 @@ private struct SeriesNavigation: ViewModifier {
 /// Every series tile passes through here, so here its page starts loading
 /// on the press, not the push: the series' read and the device's copies are
 /// on their way while the finger is still down (`SeriesPage.prefetch`).
-/// The press comes from the tile's button style (`SeriesPress`).
+/// The press comes from the tile's button style (`TilePress`).
 private struct SeriesZoomSource: ViewModifier {
     let route: SeriesRoute
     @Environment(\.seriesZoom) private var zoom
@@ -145,7 +135,7 @@ private struct SeriesZoomSource: ViewModifier {
                 content
             }
         }
-        .environment(\.seriesPress, SeriesPress(changed: pressChanged))
+        .environment(\.tilePress, TilePress(changed: pressChanged))
     }
 
     private func pressChanged(_ pressed: Bool) {

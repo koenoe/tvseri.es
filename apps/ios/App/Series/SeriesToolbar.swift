@@ -1,11 +1,12 @@
 import Core
 import SwiftUI
 
-/// The series page's own actions after Back: one glass capsule [Share · ⋯]
-/// (Menu · top-right per screen, A, owner 6 Dec), top right held tall and
-/// under Back in the Duo's vertical bar. Mounted unconditionally on frame 0
-/// (falling back to `/tv/:id` before `series` loads) so `[Share · ⋯]` appears
-/// alongside Back during the push transition instead of popping in after load.
+/// The series page's own actions after Back (ACTION-AUDIT §0): the shared
+/// Share (slot 4), then ⋯ for the Remote (slot 5), both trailing at high
+/// priority, held tall top right and under Back in the Duo's vertical bar.
+/// Mounted unconditionally on frame 0 (falling back to `/:id` before
+/// `series` loads) so they appear alongside Back during the push transition
+/// instead of popping in after load.
 struct SeriesToolbar: ToolbarContent {
     let seriesID: Int
     let series: Series?
@@ -14,18 +15,9 @@ struct SeriesToolbar: ToolbarContent {
     @Environment(AppModel.self) private var model
 
     var body: some ToolbarContent {
-        let path = series?.webPath ?? "/\(seriesID)"
         let title = series?.title ?? ""
-        ToolbarItemGroup(placement: .primaryAction) {
-            if let url = model.webURL(path) {
-                if title.isEmpty {
-                    ShareLink(item: url)
-                        .accessibilityLabel(Text(.share))
-                } else {
-                    ShareLink(item: url, subject: Text(title))
-                        .accessibilityLabel(Text(.share))
-                }
-            }
+        ShareToolbarItem(url: model.webURL(series?.webPath ?? "/\(seriesID)"), subject: title)
+        ToolbarItem(placement: .topBarTrailing) {
             Button(action: openRemote) {
                 Label(
                     title.isEmpty ? "More actions" : String(localized: .moreActions(title)),
@@ -34,5 +26,6 @@ struct SeriesToolbar: ToolbarContent {
             }
             .disabled(series == nil)
         }
+        .visibilityPriority(.high)
     }
 }

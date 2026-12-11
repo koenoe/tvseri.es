@@ -9,7 +9,6 @@ struct PersonScreen: View {
     let route: PersonRoute
 
     @Environment(AppModel.self) private var model
-    @Environment(\.legibilityWeight) private var legibility
     @State private var page: PersonPage?
     @State private var me: PersonMe?
     /// Why the page has nothing to draw; a 404 wins over a kept copy.
@@ -42,13 +41,8 @@ struct PersonScreen: View {
         .toolbarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
         .toolbar {
-            if let answer, !answer.path.isEmpty, let url = model.webURL(answer.path) {
-                ToolbarItem(placement: .topBarTrailing) {
-                    ShareLink(item: url, subject: Text(verbatim: answer.name)) {
-                        Label(.share, glyph: .share22, bold: legibility == .bold)
-                    }
-                }
-            }
+            // On the bar from the first frame, disabled until the page lands.
+            ShareToolbarItem(url: shareURL(answer), subject: answer?.name ?? "")
         }
         // Scrolling inside an overlay never pops the page.
         .background {
@@ -82,6 +76,11 @@ struct PersonScreen: View {
     private var viewerPart: PersonMe? {
         guard model.phase == .signedIn else { return nil }
         return me ?? model.cached(.personMe(route.id))
+    }
+
+    private func shareURL(_ answer: PersonPage?) -> URL? {
+        guard let answer, !answer.path.isEmpty else { return nil }
+        return model.webURL(answer.path)
     }
 
     private func close() {

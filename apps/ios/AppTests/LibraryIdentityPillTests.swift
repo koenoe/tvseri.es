@@ -285,6 +285,7 @@ extension WindowSuites {
         @Test func openWideTheFirstLineIsLevelWithTheSidebarsBar() async throws {
             AccessibilityTree.enable()
             var misses: [String] = []
+            var yours: [LibraryDestination: (line: CGFloat, button: CGFloat)] = [:]
             for insets in [UIEdgeInsets?.none, UIEdgeInsets(top: 32, left: 0, bottom: 0, right: 0)] {
                 var headTop: CGFloat?
                 for destination in [LibraryDestination.overview, .watchlist, .calendar] {
@@ -315,7 +316,40 @@ extension WindowSuites {
                     } else if let headTop, abs(line.minY - headTop) > 1 {
                         misses.append("\(name): the title starts at \(line.minY), the landing's head at \(headTop)")
                     }
+                    if insets == nil {
+                        yours[destination] = (line.minY, button.midY)
+                    }
                 }
+            }
+
+            // A member's Library beside their sidebar, by the same rule
+            // (owner, 11 Dec: @edw1n's Calendar title sat 68 pt under yours):
+            // their menu button where yours is, their page's first line
+            // where yours starts. Their landing opens on the match card, no
+            // head: the card starts where your landing's head does.
+            for destination in [LibraryDestination.overview, .watchlist, .calendar] {
+                let model = DemoServices.model(.signedIn)
+                await model.refresh()
+                SnapshotFrames.frames = [:]
+                SnapshotFrames.clearMounted()
+                let window = try SnapshotWindow.show(
+                    MemberLibrary(session: ProfileSession(username: "mara"), navigation: LibraryNavigation(selection: destination)).environment(model),
+                    in: SnapshotWindow.wide
+                )
+                defer { window.isHidden = true }
+                let key = destination == .overview ? "overview-main" : "library-page-title"
+                let name = "mara's \(destination)"
+                guard await SnapshotWindow.frames(until: { SnapshotFrames.isShown(key, in: window.bounds) && AccessibilityTree.element(labelled: "Hide menu", in: window) != nil }, limit: 600) else {
+                    misses.append("\(name): no \(key) or menu button")
+                    continue
+                }
+                await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames[key] })
+                try save(window, name: "top-wide-member-\(destination)")
+                let line = try #require(SnapshotFrames.frames[key])
+                let button = try #require(AccessibilityTree.element(labelled: "Hide menu", in: window).map { AccessibilityTree.frame(of: $0, in: window) })
+                guard let mine = yours[destination], let head = yours[.overview] else { continue }
+                if abs(button.midY - mine.button) > 1 { misses.append("\(name): the menu button at \(button.midY), yours at \(mine.button)") }
+                if abs(line.minY - head.line) > 1 { misses.append("\(name): the first line starts at \(line.minY), your landing's head at \(head.line)") }
             }
             #expect(misses.isEmpty, "\(misses.joined(separator: "; "))")
         }

@@ -44,7 +44,7 @@ struct MemberLibraryColumns: View {
     private var content: some View {
         switch layout {
         case .collapsed:
-            page
+            page()
                 .environment(\.horizontalSizeClass, .compact)
                 .librarySidePanel(
                     isOpen: $navigation.isClosedMenuOpen,
@@ -59,10 +59,8 @@ struct MemberLibraryColumns: View {
         }
     }
 
-    private var page: some View {
-        LibraryDestinationView(destination: navigation.shown, session: session)
-            .id(navigation.shown)
-            .ignoresSafeArea(.keyboard)
+    private func page(sidebarBeside: Bool = false) -> some View {
+        LibraryShownPage(destination: navigation.shown, session: session, sidebarBeside: sidebarBeside)
     }
 
     /// Open wide: their menu beside the page, until the menu button puts it
@@ -75,8 +73,9 @@ struct MemberLibraryColumns: View {
                     .frame(width: LibrarySidebarSurface.systemSidebarWidth)
                     .transition(reduceMotion ? .opacity : .move(edge: .leading))
             }
-            page
-                .environment(\.librarySidebarBeside, shown)
+            // Their bar always holds the menu button, so it never collapses
+            // as their sidebar comes and goes: no hold needed, as yours has.
+            page(sidebarBeside: shown)
                 .frame(maxWidth: .infinity)
         }
         .environment(\.horizontalSizeClass, .regular)
@@ -88,7 +87,7 @@ struct MemberLibraryColumns: View {
     /// away. The menu over the page is the one thing in reach, as the split
     /// view's overlay: VoiceOver stays in it, and escape closes it.
     private var slideOver: some View {
-        page
+        page()
             .environment(\.horizontalSizeClass, .regular)
             .accessibilityHidden(navigation.isMenuOverPage)
             .librarySidePanel(

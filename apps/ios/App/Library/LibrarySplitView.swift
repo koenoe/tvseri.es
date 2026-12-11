@@ -104,15 +104,7 @@ struct LibrarySplitView: View {
             .accessibilityHidden(layout == .collapsed)
         } detail: {
             NavigationStack(path: $navigation.path) {
-                LibraryDestinationView(destination: navigation.shown, session: session)
-                    .id(navigation.shown)
-                    // The detail column too: its own host, under the keyboard.
-                    .ignoresSafeArea(.keyboard)
-                    .environment(\.librarySidebarBeside, sidebarBeside)
-                    .environment(\.libraryPageLevelWithBar, sidebarBeside)
-                    // Beside the sidebar the page's bar is empty and the
-                    // first line sits in it: no fade there to dim it.
-                    .scrollEdgeEffectHidden(sidebarBeside, for: .top)
+                LibraryShownPage(destination: navigation.shown, session: session, sidebarBeside: sidebarBeside)
                     // A page's bar holds only the page's own actions: Settings
                     // tops the menu's own column, Follow is the landing's.
                     .tabToolbar { profileActions }

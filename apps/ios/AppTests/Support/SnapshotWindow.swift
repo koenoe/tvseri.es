@@ -16,6 +16,12 @@ enum SnapshotWindow {
         let size: CGSize
         /// The vertical bar's room on the trailing side.
         let bar: CGFloat
+        /// The status bar's room (an upright iPhone; the Duo's closed and
+        /// wide windows have none, its status sits in the vertical bar).
+        var top: CGFloat = 0
+        /// The room at the foot: the home indicator and, where it floats
+        /// there, the tab bar.
+        var bottom: CGFloat = 0
     }
 
     static let closed = Pose(name: "closed", size: CGSize(width: 466, height: 678), bar: 66)
@@ -23,6 +29,10 @@ enum SnapshotWindow {
     static let wide = Pose(name: "wide", size: CGSize(width: 951, height: 669), bar: 66)
     /// Wide first: the pose of the P0 freeze, so a hang there shows first.
     static let all = [wide, tall, closed]
+    /// An upright iPhone other than the Duo (the owner's 16 Pro Max): the
+    /// status bar on top, the tab bar floating at the foot (83 with the
+    /// home indicator), no side bar.
+    static let upright = Pose(name: "upright", size: CGSize(width: 440, height: 956), bar: 0, top: 62, bottom: 83)
 
     /// Shows `root` in a key window of the pose, measured as the app does
     /// (`windowLayout()`), and returns the window; hide it when done.
@@ -32,6 +42,8 @@ enum SnapshotWindow {
         let content = root
             .windowLayout()
             .safeAreaPadding(.trailing, pose.bar)
+            .safeAreaPadding(.top, pose.top)
+            .safeAreaPadding(.bottom, pose.bottom)
             .tint(.white)
         let controller = UIHostingController(rootView: content)
         if let systemInsets {

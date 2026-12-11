@@ -28,10 +28,7 @@ struct ShellView: View {
     @State private var homeMembers = MemberLibraries()
     @State private var discoverMembers = MemberLibraries()
     @State private var libraryMembers = MemberLibraries()
-    @State private var tabLeadingInset: CGFloat = 0
-    @State private var tabTrailingInset: CGFloat = 0
-    @State private var tabTopInset: CGFloat = 0
-    @State private var tabBottomInset: CGFloat = 0
+    @State private var tabInsets = ShellTabInsets()
 
     init(
         initialTab: AppTab = .home,
@@ -133,7 +130,7 @@ struct ShellView: View {
             })
             .environment(\.openSettings, OpenSettingsAction { openSettings(at: $0) })
         }
-        .duoOverlays(overlays, toast: shellToast, trailingBarInset: tabTrailingInset) { overlay in
+        .duoOverlays(overlays, toast: shellToast, trailingBarInset: tabInsets.trailing) { overlay in
             switch overlay {
             case .settings: settingsForms.sheet()
             case let .series(series): seriesForms.sheet(series)
@@ -155,7 +152,7 @@ struct ShellView: View {
         } panels: { overlay in
             let series: SeriesOverlay? = if case let .series(series) = overlay { series } else { nil }
             ZStack {
-                seriesForms.panels(series, leadingBarInset: tabLeadingInset, trailingBarInset: tabTrailingInset)
+                seriesForms.panels(series, leadingBarInset: tabInsets.leading, trailingBarInset: tabInsets.trailing)
                 settingsForms.panel(isOpen: overlay == .settings)
             }
         }
@@ -229,10 +226,10 @@ struct ShellView: View {
     private var searchOverlay: some View {
         SearchOverlay(
             search: search,
-            leadingBarInset: tabLeadingInset,
-            trailingBarInset: tabTrailingInset,
-            topSafeInset: tabTopInset,
-            bottomSafeInset: tabBottomInset,
+            leadingBarInset: tabInsets.leading,
+            trailingBarInset: tabInsets.trailing,
+            topSafeInset: tabInsets.top,
+            bottomSafeInset: tabInsets.bottom,
             onOpenYou: {
                 withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
                     openLibrary(.overview)
@@ -260,8 +257,8 @@ struct ShellView: View {
     private var settingsForms: SettingsForms {
         SettingsForms(
             navigation: $settingsNavigation,
-            leadingBarInset: tabLeadingInset,
-            trailingBarInset: tabTrailingInset,
+            leadingBarInset: tabInsets.leading,
+            trailingBarInset: tabInsets.trailing,
             toast: shellToast,
             onClose: { overlays.close() }
         )
@@ -387,27 +384,9 @@ struct ShellView: View {
     private var tabBarAtFoot: Bool { pose.tabBarAtFoot(windowSafeTop: windowSafeTop) }
 
     private func updateTabInsets(_ insets: EdgeInsets) {
-        // The side insets are the Duo's vertical bar. Where the tab bar
-        // floats at the foot there's no bar to clear, so a side inset kept
-        // from another pose (an iPhone turned upright) mustn't narrow the
-        // closed cards (owner, 11 Dec: Settings on a 16 Pro Max).
-        let barAtFoot = tabBarAtFoot
-        let leading = barAtFoot ? 0 : insets.leading
-        let trailing = barAtFoot ? 0 : insets.trailing
-        if !barAtFoot && leading == 0 && trailing == 0 && (tabLeadingInset > 0 || tabTrailingInset > 0) {
-            return
-        }
-        if tabLeadingInset != leading {
-            tabLeadingInset = leading
-        }
-        if tabTrailingInset != trailing {
-            tabTrailingInset = trailing
-        }
-        if insets.top > 0 && tabTopInset != insets.top {
-            tabTopInset = insets.top
-        }
-        if (tabBottomInset == 0 || insets.bottom < 120) && tabBottomInset != insets.bottom {
-            tabBottomInset = insets.bottom
+        let next = tabInsets.updated(with: insets, barAtFoot: tabBarAtFoot)
+        if next != tabInsets {
+            tabInsets = next
         }
     }
 

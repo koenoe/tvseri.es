@@ -24,11 +24,7 @@ struct InspectorOverlay<Item: Equatable, Content: View>: View {
             if item != nil {
                 // Dims the page left of the inspector and blocks it; a tap closes.
                 let scrimOpacity = 0.28 * max(0, 1 - Double(max(0, dragX) / 300))
-                Color.black.opacity(scrimOpacity)
-                    .ignoresSafeArea()
-                    .contentShape(.rect)
-                    .onTapGesture { onClose() }
-                    .accessibilityHidden(true)
+                DismissScrim(opacity: scrimOpacity, onClose: onClose)
                     .transition(.opacity)
                     .zIndex(0)
             }

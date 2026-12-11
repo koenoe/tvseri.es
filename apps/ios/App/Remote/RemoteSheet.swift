@@ -280,12 +280,7 @@ struct RemotePopoverOverlay<Item: Equatable>: View {
 
             ZStack(alignment: .topLeading) {
                 if item != nil {
-                    Color.black.opacity(0.16)
-                        .ignoresSafeArea()
-                        .contentShape(.rect)
-                        .onTapGesture { onClose() }
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityLabel(Text(.close))
+                    DismissScrim(opacity: 0.16, label: .close, onClose: onClose)
                         .transition(.opacity)
                         .zIndex(0)
                 }

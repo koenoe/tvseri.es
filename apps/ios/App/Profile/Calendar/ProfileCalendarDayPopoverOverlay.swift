@@ -32,12 +32,7 @@ struct ProfileCalendarDayPopoverOverlay: View {
 
             ZStack(alignment: .topLeading) {
                 if target != nil {
-                    Color.black.opacity(0.18)
-                        .ignoresSafeArea()
-                        .contentShape(.rect)
-                        .onTapGesture { onClose() }
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityLabel(Text(.close))
+                    DismissScrim(opacity: 0.18, label: .close, onClose: onClose)
                         .transition(.opacity)
                 }
 

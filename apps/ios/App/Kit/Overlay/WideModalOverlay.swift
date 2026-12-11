@@ -20,11 +20,7 @@ struct WideModalOverlay<Item: Equatable, Content: View, Background: View>: View 
 
         ZStack {
             if item != nil {
-                Color.black.opacity(0.36)
-                    .ignoresSafeArea()
-                    .contentShape(.rect)
-                    .onTapGesture { onClose() }
-                    .accessibilityHidden(true)
+                DismissScrim(opacity: 0.36, onClose: onClose)
                     .transition(.opacity)
                     .zIndex(0)
             }

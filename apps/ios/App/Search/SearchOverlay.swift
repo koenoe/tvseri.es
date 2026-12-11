@@ -181,13 +181,7 @@ struct SearchOverlay: View {
         )
 
         return ZStack(alignment: .bottom) {
-            Color(.ground)
-                .opacity(0.7)
-                .contentShape(.rect)
-                .onTapGesture { dismiss() }
-                .accessibilityAddTraits(.isButton)
-                .accessibilityLabel(Text(.searchClose))
-                .ignoresSafeArea()
+            DismissScrim(opacity: 0.7, color: Color(.ground), label: .searchClose, onClose: dismiss)
 
             card
                 .frame(maxWidth: maxCardWidth, maxHeight: layout.maxCardHeight, alignment: .bottom)

@@ -346,11 +346,7 @@ private struct ClosedCardScrim: View {
 
     var body: some View {
         let scrimOpacity = 0.28 * max(0, 1 - Double(max(0, motion.dragOffset) / 260))
-        Color.black.opacity(scrimOpacity)
-            .ignoresSafeArea()
-            .contentShape(.rect)
-            .onTapGesture { onClose() }
-            .accessibilityHidden(true)
+        DismissScrim(opacity: scrimOpacity, onClose: onClose)
     }
 }
 

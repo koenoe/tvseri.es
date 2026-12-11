@@ -223,7 +223,7 @@ struct ProfilePickOneSection: View {
             if isTrending {
                 // The app's one watchlist capsule (the bookmark), white
                 // while off as the web's primary Add to watchlist.
-                WatchlistCapsule(seriesID: front.seriesId, title: front.title, solid: true)
+                WatchlistCapsule(seriesID: front.seriesId, title: front.title, solid: true, fallback: front.onWatchlist)
                     .environment(\.toastCenter, toast)
             } else {
                 Button {

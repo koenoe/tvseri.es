@@ -70,8 +70,11 @@ struct WatchedGroup: View {
 
 /// Web's `CompactTile` (`WallCompact.tsx`): 128 × 72 still with 1 pt `white/10`
 /// rim (grayscale + dimmed when skipped), code + title, watched day, and live
-/// `EyePill`. On Closed Duo, a wide `"Skipped"` pill sits under the text beside
-/// the still (`ROW_ACTION_UNDER`) so titles are never crushed.
+/// `EyePill`. Below the web's 768 (`max-md:`) a skipped row's wide `"Skipped"`
+/// pill sits under the text beside the still (`ROW_ACTION_UNDER`): closed,
+/// held tall and the closed display on its side, whose half-width columns
+/// left the title a letter beside the still and the pill ("S", owner,
+/// 11 Dec). Open wide a column keeps the title beside them.
 struct CompactRow: View {
     let episode: EpisodeTile
     var standIn: String = ""
@@ -80,13 +83,13 @@ struct CompactRow: View {
     let onOpen: () -> Void
     var onMark: MarkEpisode? = nil
 
-    @Environment(\.pose) private var pose
+    @Environment(\.kitWide) private var kitWide
     /// The app's day (`DayClock`), so the words move on at UTC midnight.
     @Environment(\.today) private var today
 
     var body: some View {
         let skipped = episode.mark == .skipped
-        let actionUnder = pose == .closed && skipped
+        let actionUnder = skipped && !kitWide
         let stillURL = episode.still.isEmpty ? standIn : episode.still
 
         HStack(alignment: actionUnder ? .top : .center, spacing: Spacing.s16) {
@@ -116,7 +119,9 @@ struct CompactRow: View {
                                 .padding(.top, Spacing.s4)
                         }
                     }
-                    Spacer(minLength: 0)
+                    // The width the code and title are given.
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .recordsSnapshotFrame(skipped ? "skipped-row-text" : "")
                 }
                 .contentShape(.rect)
             }

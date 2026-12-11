@@ -75,6 +75,7 @@ struct EpisodeWall: View {
                     onMarkEpisode: onMarkEpisode
                 )
                     .padding(.top, Spacing.s4)
+                    .recordsSnapshotFrame("watched-group")
                     .gridSpan(.row)
             }
         }

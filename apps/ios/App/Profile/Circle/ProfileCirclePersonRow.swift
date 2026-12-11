@@ -135,6 +135,7 @@ struct ProfileCirclePersonRow: View {
         Text("@\(username)")
             .kitFont(.title3, size: kitWide ? 17 : 16, lineHeight: 24)
             .foregroundStyle(.white)
+            .recordsSnapshotFrame("circle-row-handle")
     }
 
     private func headLine(showsShared: Bool, showsTags: Bool) -> some View {
@@ -152,6 +153,7 @@ struct ProfileCirclePersonRow: View {
                 }
                 .foregroundStyle(.white.opacity(0.7))
                 .fixedSize(horizontal: true, vertical: false)
+                .recordsSnapshotFrame("circle-row-shared")
             }
 
             if kitWide, showsTags {

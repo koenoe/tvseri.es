@@ -127,7 +127,8 @@ extension WindowSuites {
             #expect(await SnapshotWindow.frames(until: { session.calendar != nil }, limit: 600))
             await SnapshotWindow.frames(10)
             let start = try #require(session.selectedCalendarMonth)
-            #expect(ToolbarItems.enabled("Today", in: window) == false, "Today on today: \(ToolbarItems.describe(window))")
+            // Closed, Today stays on with today picked: it also brings the day's list back into view.
+            #expect(ToolbarItems.enabled("Today", in: window) == true, "Today on today, closed: \(ToolbarItems.describe(window))")
             #expect(ToolbarItems.enabled("Next month", in: window) == true)
 
             session.stepCalendarMonth(by: 1)

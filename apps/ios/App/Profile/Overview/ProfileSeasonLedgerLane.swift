@@ -192,6 +192,9 @@ struct ProfileSeasonLedgerLane: View {
                     }
                     .buttonStyle(.borderedCapsule(.xs, leadingIcon: false, label: .bodySm))
                 }
+                // The answers keep their words: the code's side gives way
+                // (its date drops first), never "W…" / "Sk…" (owner, 11 Dec).
+                .fixedSize(horizontal: true, vertical: false)
             }
         }
         .padding(.horizontal, Spacing.s12)

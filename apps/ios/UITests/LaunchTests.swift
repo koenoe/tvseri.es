@@ -40,7 +40,8 @@ final class LaunchTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["S04E01"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Sign in"].exists)
         XCTAssertTrue(app.buttons["Keep browsing"].exists)
-        XCTAssertFalse(app.buttons["Settings"].exists)
+        // Signed out, Settings is the Library bar's one item: its rows (Sign in, privacy, acknowledgements) need a way in.
+        XCTAssertTrue(app.buttons["Settings"].exists)
         shoot("signed-out-library")
     }
 

@@ -219,8 +219,9 @@ extension WindowSuites {
         /// Duo, 11 Dec: closed, the vertical bar's 84 pt trailing inset
         /// narrowed the menu's column inside the card, so Settings sat at
         /// 60% of it, the counts ended 150 pt short and the identity cut),
-        /// the card, its bar and its rows share one width, and the identity
-        /// sits under the bar.
+        /// the card, its bar and its rows share one width (closed, the shell
+        /// draws the menu over its tab view, clear of that inset), and the
+        /// identity sits under the bar.
         @Test func theMenuIsOneCardInEveryPose() async throws {
             AccessibilityTree.enable()
             var fills: [String: (corner: UIColor, inner: UIColor)] = [:]
@@ -280,30 +281,16 @@ extension WindowSuites {
                 let line = Self.countsLineWidth("5,361 episodes · 190 finished")
                 let inner = card.width - 2 * Spacing.s12
                 print("MENU-FIT \(pose.name): rows \(rows.map(\.width)) in \(inner), trailing margins \(rows.map { card.maxX - $0.maxX }); identity \(identity.width) for a \(line) line")
-                let spansTheCard = {
-                    #expect(trailingInset <= 16, "\(pose.name): Settings ends \(trailingInset) pt short of the card's trailing edge")
-                    #expect(abs(leadingInset - trailingInset) <= 2, "\(pose.name): the menu button \(leadingInset) in, Settings \(trailingInset) in")
-                    // Each row spans the card inside the menu's margin, the
-                    // count as far in from the trailing edge as the glyph
-                    // from the leading one.
-                    for row in rows {
-                        #expect(abs(row.width - inner) <= 2, "\(pose.name): a row \(row.width) wide, the card's inner width \(inner)")
-                        #expect(abs((row.minX - card.minX) - (card.maxX - row.maxX)) <= 2, "\(pose.name): a row at \(row) in the card \(card)")
-                    }
-                    // The identity holds a long counts line whole.
-                    #expect(identity.width >= line, "\(pose.name): the identity is \(identity.width) wide, \"5,361 episodes · 190 finished\" needs \(line)")
+                #expect(abs(leadingInset - trailingInset) <= 2, "\(pose.name): the menu button \(leadingInset) in, Settings \(trailingInset) in")
+                // Each row spans the card inside the menu's margin, the count
+                // as far in from the trailing edge as the glyph from the
+                // leading one.
+                for row in rows {
+                    #expect(abs(row.width - inner) <= 2, "\(pose.name): a row \(row.width) wide, the card's inner width \(inner)")
+                    #expect(abs((row.minX - card.minX) - (card.maxX - row.maxX)) <= 2, "\(pose.name): a row at \(row) in the card \(card)")
                 }
-                if pose.name == SnapshotWindow.closed.name {
-                    // Open: the tab's vertical bar inset (84 pt) reaches the
-                    // closed menu's own stack whole, though its frame is
-                    // clear of the bar: its navigation controller's view has
-                    // no safe area, yet its bar's trailing margin and its
-                    // root's safe area are 84 (UIKit hands its children the
-                    // tab's overlay insets, not the part they overlap).
-                    withKnownIssue("closed: the tab bar's 84 pt inset narrows the menu's stack inside the card") { spansTheCard() }
-                } else {
-                    spansTheCard()
-                }
+                // The identity holds a long counts line whole.
+                #expect(identity.width >= line, "\(pose.name): the identity is \(identity.width) wide, \"5,361 episodes · 190 finished\" needs \(line)")
 
                 // The identity sits right under the bar.
                 let barBottom = max(button.maxY, gear.maxY)

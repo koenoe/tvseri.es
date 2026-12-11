@@ -32,6 +32,7 @@ struct LibrarySplitView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
     @Environment(\.legibilityWeight) private var legibility
+    @Environment(\.libraryClosedMenuInShell) private var closedMenuInShell
 
     var body: some View {
         #if DEBUG
@@ -49,7 +50,7 @@ struct LibrarySplitView: View {
 
         Group {
             if collapsed {
-                closedStack(session: session, facts: facts)
+                closedStack(session: session)
             } else {
                 split(session: session, facts: facts, layout: layout, visibility: visibility)
             }
@@ -118,12 +119,10 @@ struct LibrarySplitView: View {
     }
 
     /// Closed: the shown page (the landing first) in a stack, the menu sliding
-    /// in over it from the leading Library button, as held tall: the same
-    /// card, over the page's bar, with a bar of its own holding the menu
-    /// button and Settings (owner, 11 Dec: one look in every pose). The
-    /// panel is the stack's overlay, not its page's, so its stack is beside
-    /// the page's, never inside it.
-    private func closedStack(session: ProfileSession, facts: LibraryMenuFacts) -> some View {
+    /// in over it from the leading Library button, as held tall. The page
+    /// dims here; the menu itself is the shell's layer over the tab view
+    /// (`LibraryClosedMenu`), clear of the tab bar's inset.
+    private func closedStack(session: ProfileSession) -> some View {
         NavigationStack(path: $navigation.path) {
             LibraryDestinationView(destination: navigation.shown, session: session)
                 .id(navigation.shown)
@@ -136,22 +135,8 @@ struct LibrarySplitView: View {
                 .memberNavigation()
                 .landingNavigation(path: $navigation.path)
         }
-        .librarySidePanel(
-            isOpen: $navigation.isClosedMenuOverPage,
-            width: LibrarySidebarSurface.systemSidebarWidth
-        ) {
-            NavigationStack {
-                LibraryMenu(session: session, facts: facts)
-                    .navigationTitle(Text(.tabLibrary))
-                    .toolbarTitleDisplayMode(.inline)
-                    .toolbar(removing: .title)
-                    .tabToolbar {
-                        LibraryPanelButton.item()
-                        LibrarySettingsItem()
-                    }
-                    .containerBackground(.clear, for: .navigation)
-            }
-        }
+        .libraryMenuScrim(isOpen: $navigation.isClosedMenuOverPage)
+        .libraryClosedMenu(navigation, onShow: !closedMenuInShell)
         .environment(\.horizontalSizeClass, .compact)
     }
 

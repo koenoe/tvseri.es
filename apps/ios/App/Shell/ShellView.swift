@@ -120,6 +120,10 @@ struct ShellView: View {
             .tabBarMinimizeBehavior(.onScrollDown)
             .ignoresSafeArea(.keyboard, edges: .bottom)
             .modifier(ShellScrollLock(overlays: overlays, searchOpen: search.isOpen))
+            // Your Library's menu closed, over the tab view, so the tab
+            // bar's inset stays out of its stack (`LibraryClosedMenu`).
+            .libraryClosedMenu(library, onShow: tab == .library)
+            .environment(\.libraryClosedMenuInShell, true)
             .environment(\.searchOverlayOpen, search.isOpen)
             .environment(\.openSearchWithQuery, { query in
                 openSearch(with: query)

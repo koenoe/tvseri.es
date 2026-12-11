@@ -47,11 +47,12 @@ struct PersonScreen: View {
             // Both on the bar from the first frame, disabled until the page
             // lands; Filter hidden for a list with nothing to choose, both
             // hidden over the failure page (nothing to filter or share).
+            // Share first after Back, as on the series page (owner, 11 Dec).
             let failed = failure != nil && (failure == .notFound || loading)
+            ShareToolbarItem(url: shareURL(answer), subject: answer?.name ?? "", isHidden: failed)
             LibraryFilterToolbarItem(isEnabled: !loading, isHidden: failed || (!loading && shown.series.filters.count < 2)) {
                 presentation.open(.seriesFilter)
             }
-            ShareToolbarItem(url: shareURL(answer), subject: answer?.name ?? "", isHidden: failed)
         }
         // Scrolling inside an overlay never pops the page.
         .background {

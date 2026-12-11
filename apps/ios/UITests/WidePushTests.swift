@@ -38,11 +38,12 @@ final class WidePushTests: XCTestCase {
         app.openLibraryRow("Watching")
         let identity = app.buttons["library-landing"].firstMatch
         XCTAssertTrue(identity.waitForExistence(timeout: 10) && identity.isHittable, "no sidebar beside Watching")
-        let tile = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'The Bear' AND NOT (label BEGINSWITH 'More')")).firstMatch
-        XCTAssertTrue(tile.waitForExistence(timeout: 10), "no The Bear on Watching")
-        tile.tap()
+        let opened = app.openFirstLibraryTile()
+        XCTAssertNotNil(opened, "no series on Watching")
+        // Demo answers every series but Tulsa King with The Bear's page.
+        let page = opened == "Tulsa King" ? "Tulsa King" : "The Bear"
 
-        let more = app.buttons["More actions for The Bear"]
+        let more = app.buttons["More actions for \(page)"]
         XCTAssertTrue(more.waitForExistence(timeout: 5), "the series page didn't open")
         XCTAssertFalse(identity.isHittable, "the sidebar stayed beside the series")
         XCTAssertFalse(app.buttons["library-settings"].firstMatch.isHittable, "the Library's Settings on the series page")

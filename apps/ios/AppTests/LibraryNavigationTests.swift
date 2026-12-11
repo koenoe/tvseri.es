@@ -37,10 +37,10 @@ struct LibraryNavigationTests {
         #expect(navigation.historyRequest?.source == nil)
     }
 
-    /// Closed the menu lies over the whole stack: a push puts it away, and
-    /// it never shows over a page pushed by writing the path (a member's
-    /// Library from a row). Open wide a push makes the sidebar give way, and
-    /// Back brings it back.
+    /// Closed the menu lies over the whole stack: any push puts it away
+    /// (one append, the navigator's, a link's or a member's Library's), so
+    /// Back doesn't bring it back over the page. Open wide a push makes the
+    /// sidebar give way, and Back brings it back.
     @Test func aPushPutsTheMenuAwayAndOpenWideTakesTheFullWidth() {
         let navigation = LibraryNavigation()
         navigation.adopt(.collapsed)
@@ -50,7 +50,8 @@ struct LibraryNavigationTests {
         navigation.path = NavigationPath()
         navigation.setClosedMenu(true)
         navigation.path.append(SeriesRoute(id: 2))
-        #expect(navigation.isClosedMenuOpen && !navigation.isClosedMenuOverPage)
+        navigation.path.removeLast()
+        #expect(!navigation.isClosedMenuOpen)
 
         let wide = LibraryNavigation()
         wide.adopt(.sideBySide)

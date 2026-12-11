@@ -172,11 +172,12 @@ final class PersonJourneyTests: XCTestCase {
         XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 10))
         app.buttons["Library"].tap()
         app.openLibraryRow("Watching")
-        let tile = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'The Bear' AND NOT (label BEGINSWITH 'More')")).firstMatch
-        XCTAssertTrue(tile.waitForExistence(timeout: 10), "no The Bear on Watching")
-        tile.tap()
-        let bear = app.buttons["More actions for The Bear"]
-        XCTAssertTrue(bear.waitForExistence(timeout: 10), "the series didn't open from Watching")
+        let opened = app.openFirstLibraryTile()
+        XCTAssertNotNil(opened, "no series on Watching")
+        // Demo answers every series but Tulsa King with The Bear's page.
+        let page = opened == "Tulsa King" ? "Tulsa King" : "The Bear"
+        let series = app.buttons["More actions for \(page)"]
+        XCTAssertTrue(series.waitForExistence(timeout: 10), "the series didn't open from Watching")
 
         let cast = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'All cast and crew'")).firstMatch
         XCTAssertTrue(cast.scrollOnScreen(in: app), "no cast on the series: \(cast.placement(in: app))")
@@ -191,13 +192,14 @@ final class PersonJourneyTests: XCTestCase {
         let poster = app.buttons["Breaking Bad"].firstMatch
         XCTAssertTrue(poster.scrollOnScreen(in: app), "Known for's Breaking Bad never came into view: \(poster.placement(in: app))")
         poster.tap()
-        XCTAssertTrue(bear.waitForExistence(timeout: 5), "the Known for series didn't open")
-        stayed(bear, over: name, "the series page didn't stay: the person came back over it")
+        let knownFor = app.buttons["More actions for The Bear"]
+        XCTAssertTrue(knownFor.waitForExistence(timeout: 5), "the Known for series didn't open")
+        stayed(knownFor, over: name, "the series page didn't stay: the person came back over it")
 
         back(app)
         XCTAssertTrue(name.waitForExistence(timeout: 5), "Back didn't return to the person")
         back(app)
-        XCTAssertTrue(bear.waitForExistence(timeout: 5), "the second Back didn't return to the series")
+        XCTAssertTrue(series.waitForExistence(timeout: 5), "the second Back didn't return to the series")
         XCTAssertFalse(name.exists, "the second Back didn't leave the person")
         back(app)
         let title = app.staticTexts.matching(identifier: "library-page-title").matching(NSPredicate(format: "label == 'Watching'")).firstMatch

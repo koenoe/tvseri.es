@@ -128,18 +128,21 @@ struct LibrarySplitView: View {
             LibraryDestinationView(destination: navigation.shown, session: session)
                 .id(navigation.shown)
                 .ignoresSafeArea(.keyboard)
-                .tabToolbar {
-                    LibraryPanelButton.item()
-                    profileActions
-                }
+                .tabToolbar { profileActions }
+                // The menu over the page is modal (owner, 11 Dec): the page's
+                // actions leave the bar while it shows, as on a tab not on
+                // show, so the Duo's vertical bar offers nothing under it.
+                // The menu only opens over the root page (`isClosedMenuOverPage`).
+                .environment(\.tabOnShow, tabOnShow && !navigation.isClosedMenuOverPage)
+                // Outside that switch: the menu button alone holds the bar's
+                // height, and with every item away the bar collapsed and the
+                // page jumped up the moment the menu began to open. It stays
+                // under the scrim and the card's own button, out of reach.
+                .tabToolbar { LibraryPanelButton.item() }
                 .seriesNavigation()
                 .memberNavigation()
                 .landingNavigation(path: $navigation.path)
         }
-        // The menu over the page is modal (owner, 11 Dec): the page's
-        // actions leave the bar while it shows, as on a tab not on show,
-        // so the Duo's vertical bar offers nothing under it.
-        .environment(\.tabOnShow, tabOnShow && !navigation.isClosedMenuOverPage)
         .libraryMenuScrim(isOpen: $navigation.isClosedMenuOverPage)
         .libraryClosedMenu(navigation, onShow: !closedMenuInShell)
         .environment(\.horizontalSizeClass, .compact)

@@ -16,8 +16,6 @@ struct UpToSheet: View {
     @Environment(\.pose) private var pose
     @State private var measuredHeight: CGFloat = 0
 
-    static let barHeight: CGFloat = 66
-
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -30,7 +28,7 @@ struct UpToSheet: View {
                     toast: toast,
                     onClose: onClose
                 )
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measuredHeight = $0 }
+                .measuresSheetContent($measuredHeight)
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
@@ -51,7 +49,7 @@ struct UpToSheet: View {
 
     private var detents: Set<PresentationDetent> {
         if measuredHeight > 0 {
-            return [.height(measuredHeight + Self.barHeight), .large]
+            return [FittedSheet.detent(content: measuredHeight), .large]
         }
         return [.medium, .large]
     }

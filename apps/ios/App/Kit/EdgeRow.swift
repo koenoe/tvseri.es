@@ -60,7 +60,7 @@ private extension EdgeInsets {
     /// the scene's update never finished and the watchdog killed the app).
     /// A real change is the sensor housing or the bar: tens of points.
     func movedPastAPoint(to next: EdgeInsets) -> Bool {
-        abs(next.leading - leading) >= 1 || abs(next.trailing - trailing) >= 1
+        leading.movedPastAPoint(to: next.leading) || trailing.movedPastAPoint(to: next.trailing)
     }
 }
 

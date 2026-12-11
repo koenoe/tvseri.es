@@ -360,6 +360,7 @@ From Guide · Chrome.
 - Inspector: open wide, series panels that stay open while the page works (Cast, Synopsis): full height to the display edge, starting right of the fold, the side bar floating over its trailing strip, the `panel` surface; closed: bottom cards; held tall: sheets.
 - One overlay at a time; a confirm over a sheet is the one exception. Edit watch history from the Remote closes the Remote first.
 - Every screen presents through one host (`DuoOverlayHost`, state in `OverlayPresenter`): held tall the `.sheet`, closed the `ClosedBottomCard`, open wide the screen's panels. The next overlay comes only once the one before has gone (the sheet's `onDismiss`, the card's or panel's removal animation completing), never after a fixed wait; a request while one is leaving waits for it, the latest winning. A fold or rotation re-forms the open overlay: a card and a panel swap in one move, a sheet and an in-page form hand over the same way.
+- A held-tall sheet fitted to its content (Synopsis, I'm up to…, Season, a decade's card) measures it with `measuresSheetContent` and takes `FittedSheet.detent(content:)`, its 66 pt bar added (Kit/FittedSheet.swift); a move under a point is ignored, so the detent never feeds the layout back. Each sheet keeps its own rule for `.large` and for before the measure.
 - The bars, status cluster and sheet chrome on the boards are stand-ins: none of their sizes is hard-coded.
 
 ## Safe areas and the fold

@@ -273,17 +273,14 @@ struct DecadeSheet: View {
     var body: some View {
         NavigationStack {
             DecadeOverlayBody(item: item, onClose: onClose)
-                // Only a real change resizes the sheet (no sub-point churn).
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { next in
-                    if abs(next - height) >= 1 { height = next }
-                }
+                .measuresSheetContent($height)
                 .frame(maxHeight: .infinity, alignment: .top)
                 .sheetChrome()
                 .toolbar {
                     SheetClose(action: onClose)
                 }
         }
-        .presentationDetents([.height(height + SynopsisSheet.barHeight)])
+        .presentationDetents([FittedSheet.detent(content: height)])
         .presentationDragIndicator(.visible)
         .duoSheetPlacement()
     }

@@ -58,7 +58,7 @@ struct SynopsisSheet: View {
                     .padding(.trailing, column == nil ? sidePadding : 0)
                     .padding(.top, Self.top)
                     .padding(.bottom, Self.bottom)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measuredHeight = $0 }
+                    .measuresSheetContent($measuredHeight)
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
@@ -77,7 +77,6 @@ struct SynopsisSheet: View {
 
     static let top = Spacing.s16
     static let bottom = Spacing.s24 + Spacing.s4
-    static let barHeight: CGFloat = 66
     /// Above this height a long synopsis overflows and benefits from expanding
     /// to `.large` on scroll; shorter synopses fit completely so they stay
     /// locked to their fitted detent with no empty growth.
@@ -86,9 +85,9 @@ struct SynopsisSheet: View {
     private var detents: Set<PresentationDetent> {
         // A clamped column wraps more than the page measured: its own height counts then.
         let fitted: CGFloat? = if let column, columnWidth == column.width {
-            column.height + Self.top + Self.bottom + Self.barHeight
+            column.height + Self.top + Self.bottom + FittedSheet.barHeight
         } else if measuredHeight > 0 {
-            measuredHeight + Self.barHeight
+            measuredHeight + FittedSheet.barHeight
         } else {
             nil
         }

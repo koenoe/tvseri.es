@@ -36,8 +36,9 @@ struct LibraryOverviewPage: View {
                 }
             )
             // Room under the bar for the first block's head (owner, 11 Dec:
-            // Up next sat tight under the identity pill).
-            .padding(.top, Spacing.s32)
+            // Up next sat tight under the identity pill); open wide beside
+            // the sidebar, the head level with the sidebar's bar.
+            .libraryPageTop(.head)
         }
         // Named by the handle, as the web's `/u/{name}` (VoiceOver, Back).
         .libraryNavigationTitle("@\(session.username)")

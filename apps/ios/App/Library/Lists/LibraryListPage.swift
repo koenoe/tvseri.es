@@ -55,7 +55,7 @@ struct LibraryListPage: View {
                     }
                 )
             }
-            .padding(.top, Spacing.s16)
+            .libraryPageTop(.title)
             .padding(.bottom, Spacing.s64)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(alignment: .top) { Color.clear.frame(height: 0).recordsSnapshotFrame("library-page-top") }
@@ -92,6 +92,7 @@ struct LibraryListPage: View {
                 .foregroundStyle(.white)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("library-page-title")
+                .recordsSnapshotFrame("library-page-title")
 
             if let library {
                 // The web's sub-page count: `text-[14px] leading-5 text-white/60`.

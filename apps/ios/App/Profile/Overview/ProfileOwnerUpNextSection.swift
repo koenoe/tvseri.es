@@ -34,6 +34,7 @@ struct ProfileOwnerUpNextSection: View {
                     dotColor: .cyan,
                     dotHollow: isEmpty
                 )
+                .recordsSnapshotFrame("overview-first-head")
             }
 
             if let item = activeItem {

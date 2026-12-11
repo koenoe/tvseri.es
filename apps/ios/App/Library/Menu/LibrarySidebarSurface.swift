@@ -1,11 +1,10 @@
 import SwiftUI
 
-/// The sidebar's look at the approved glass level (`L-hub-refined` v1,
-/// owner, 9 Dec): the column is the page's ground, never the system's grey
-/// glass (system glass stays on the tab bar and round buttons), and the menu
-/// sits on one dark frosted panel inset from it: rgba(30
-/// 30 32 / 0.72), a white hairline and a top sheen, rounded 24. Rows on it
-/// stay flat (no glass rows).
+/// The sidebar's look at the approved glass level (`L-hub-refined` v1): the
+/// column is the page's ground, never the system's grey glass (system glass
+/// stays on the tab bar and round buttons), and the menu sits on one dark
+/// frosted panel inset from it: rgba(30 30 32 / 0.72), a white hairline and
+/// a top sheen, rounded 24. Rows on it stay flat (no glass rows).
 struct LibrarySidebarSurface: ViewModifier {
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
@@ -31,9 +30,10 @@ struct LibrarySidebarSurface: ViewModifier {
             .background(Color(.ground).ignoresSafeArea())
     }
 
-    /// Open wide, the Library's sidebar: the system's width on iPhone, which
-    /// a split view keeps whatever column width it is asked for (431 was
-    /// asked and ignored; owner 10 Dec). Discover open wide has no panel.
+    /// Open wide, the Library's sidebar, and closed, the menu sliding in: the
+    /// system's width on iPhone, which a split view keeps whatever column
+    /// width it is asked for (431 was asked and ignored). Discover open wide
+    /// has no panel.
     static let systemSidebarWidth: CGFloat = 320
 
     /// Held tall, the menu sliding over the page: about 60% of it, as Mail's.

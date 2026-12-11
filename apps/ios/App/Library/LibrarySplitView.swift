@@ -3,12 +3,13 @@ import SwiftUI
 
 /// The Library as the system's split view, in the pose's form
 /// (`LibraryNavigation.Layout`): open wide, the menu beside the chosen page
-/// until the menu button puts it away for the page's full width; held tall, the page fills the screen and the menu slides
-/// over it from the leading edge with the system's sidebar toggle, as Mail
-/// on the Duo (owner, 9 Dec), never a split at the fold; closed, the same:
-/// the page fills the screen, the landing first, and the menu slides in from
-/// its leading Library button (owner, 10 Dec: no root list repeating
-/// the landing's Up next), so closed is a stack, not a collapsed split view.
+/// until the menu button puts it away for the page's full width; held tall,
+/// the page fills the screen and the menu slides over it from the leading
+/// edge, as Mail's on the Duo, never a split at the fold. Closed it is a
+/// stack, not a collapsed split view (whose root list would repeat the
+/// landing): the page fills the screen, the landing first, and the menu
+/// slides in over it. In every pose the app's own menu button
+/// (`LibraryPanelButton`) moves the menu, never the system's toggle.
 ///
 /// Yours alone: a member's Library is pushed on the stack it was opened
 /// from, and a split view can't be pushed (`MemberLibraryScreen` lays the
@@ -50,8 +51,8 @@ struct LibrarySplitView: View {
     }
 
     /// Held tall and open wide: the split view, the menu in the sidebar on
-    /// every page (owner, 10 Dec: the sidebar is navigation only; a page's
-    /// options are a sheet from its toolbar).
+    /// every page. The sidebar is navigation only: a page's options are a
+    /// sheet from its toolbar.
     private func split(
         session: ProfileSession,
         facts: LibraryMenuFacts,
@@ -67,9 +68,9 @@ struct LibrarySplitView: View {
             // The menu button is the app's own, on the page's bar.
             .toolbar(removing: .sidebarToggle)
             // Held tall, the menu covers about 60% of the page, as Mail's;
-            // open wide it is the system's 320 beside the page (owner,
-            // 10 Dec: kept; `LibrarySidebarWidthTests`). A constant per
-            // pose, never a measurement. Outside the toggle's removal:
+            // open wide it is the system's 320 beside the page
+            // (`LibrarySidebarWidthTests`). A constant per pose, never a
+            // measurement. Outside the toggle's removal:
             // under it the split view never sees the width and slid a 320
             // column over the page held tall.
             .navigationSplitViewColumnWidth(LibrarySidebarSurface.column(slideOver: layout == .slideOver))
@@ -80,9 +81,9 @@ struct LibrarySplitView: View {
                     // The detail column too: its own host, under the keyboard.
                     .ignoresSafeArea(.keyboard)
                     .environment(\.librarySidebarBeside, layout == .sideBySide && !navigation.panelHiddenWide)
-                    // A page's bar holds only the page's own actions (owner,
-                    // 10 Dec): Settings is the gear by the menu's identity,
-                    // Follow the landing's. The menu button leads.
+                    // A page's bar holds only the page's own actions: Settings
+                    // is the gear by the menu's identity, Follow the
+                    // landing's. The menu button leads.
                     .toolbar {
                         LibraryPanelButton.item
                         profileActions

@@ -119,9 +119,9 @@ struct SearchOverlay: View {
     var body: some View {
         // The keyboard's is the only safe area this reader keeps, so SwiftUI
         // resizes it inside the keyboard's own animation, from the frame the
-        // keyboard starts to move. 10 Dec: following the keyboard's
-        // notification instead, the card started three frames late on a
-        // curve of its own, and the keyboard covered the field on the way up.
+        // keyboard starts to move. Following the keyboard's notification
+        // instead, the card started three frames late on a curve of its
+        // own, and the keyboard covered the field on the way up.
         GeometryReader { proxy in
             overlay(keyboardOverlap: max(0, windowSize.height - proxy.size.height))
         }

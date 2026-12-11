@@ -6,8 +6,8 @@ import SwiftUI
 /// The diary (`HistoryPage` + `Diary`): month headers, the `44/72 pt` day
 /// rail, backdrop-tinted cards with always-open runs, pagination, and zero
 /// CSV/import copy. Came from and Jump to are the Library's Filter sheet,
-/// and the page title carries the count and the active filter (owner,
-/// 10 Dec: no doubled sort or filter controls).
+/// and the page title carries the count and the active filter, so the page
+/// has no sort or filter controls of its own.
 struct ProfileHistoryView: View {
     @Bindable var session: ProfileSession
     let toast: ToastCenter

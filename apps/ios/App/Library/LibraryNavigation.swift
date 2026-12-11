@@ -11,11 +11,11 @@ final class LibraryNavigation {
     /// How the split view lays out the menu for the window's pose.
     enum Layout {
         /// Closed: the page fills the screen (the landing first) and the menu
-        /// slides in over it from the leading Library button (owner,
-        /// 10 Dec: no root list repeating the landing).
+        /// slides in over it from the menu button; no root list repeating
+        /// the landing.
         case collapsed
         /// Held tall: the page fills the screen and the menu slides over it
-        /// from the leading edge, as Mail on the Duo (owner, 9 Dec).
+        /// from the leading edge, as Mail's on the Duo.
         case slideOver
         /// Open wide: the menu always beside the page.
         case sideBySide
@@ -25,16 +25,16 @@ final class LibraryNavigation {
     private(set) var selection: LibraryDestination?
     private(set) var layout = Layout.sideBySide
     /// Held tall and closed, whether the menu is slid over the page: only
-    /// the viewer opens it (held tall the system's toggle or its edge swipe,
-    /// closed the Library button); a pose change and a choice put it away.
+    /// the viewer opens it (the menu button, or held tall the split view's
+    /// edge swipe); a pose change and a choice put it away.
     private(set) var menuOverPage = false
     /// Series and landings pushed over the destination.
     var path = NavigationPath()
-    /// Open wide, the viewer closed the sidebar for the page's room (owner,
-    /// 10 Dec: open by default open wide). The one remembered choice: it
-    /// sticks across pages and folds for the session until the menu button
-    /// reopens it. Held tall and closed the menu is an overlay, so it starts
-    /// hidden in every pose change and a pick puts it away (`menuOverPage`).
+    /// Open wide, the viewer closed the sidebar (open by default) for the
+    /// page's room. The one remembered choice: it sticks across pages and
+    /// folds for the session until the menu button reopens it. Held tall and
+    /// closed the menu is an overlay, so it starts hidden in every pose
+    /// change and a pick puts it away (`menuOverPage`).
     private(set) var panelHiddenWide = false
 
     init(selection: LibraryDestination? = nil) {
@@ -46,10 +46,9 @@ final class LibraryNavigation {
     var shown: LibraryDestination { selection ?? .overview }
 
     /// Whether the landing draws the full identity at its top: wherever the
-    /// menu, which carries the compact one, isn't beside it
-    /// (LIBRARY-STRUCTURE-10DEC): closed and held tall (the menu slides over
-    /// it or is away), open wide with the sidebar closed. So the identity
-    /// shows once.
+    /// menu, which carries the compact one, isn't beside it: closed and
+    /// held tall (the menu slides over it or is away), open wide with the
+    /// sidebar closed. So the identity shows once.
     func overviewShowsIdentity(in layout: Layout) -> Bool {
         layout != .sideBySide || panelHiddenWide
     }
@@ -75,7 +74,7 @@ final class LibraryNavigation {
     }
 
     /// The split view's write through its binding: held tall, the viewer's
-    /// toggle or edge swipe opening or closing the menu. Only an explicit
+    /// edge swipe or a tap beside the menu opening or closing it. Only an explicit
     /// column opens it: `.automatic` is the style's own default, the page.
     /// Open wide and collapsed the split view never decides it, so a write
     /// there (a collapse, a fold or a size-class change settling) changes

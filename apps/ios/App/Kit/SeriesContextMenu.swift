@@ -15,6 +15,12 @@ enum SeriesMenuContext {
     case discovery(onOpenHistory: (@MainActor () -> Void)? = nil)
     case premiere
 
+    /// Whether the menu has Stop watching (and so its confirmation).
+    var offersStop: Bool {
+        if case .continueWatching = self { return true }
+        return false
+    }
+
     var allowsSignedOut: Bool {
         switch self {
         case .continueWatching, .thisWeek: false
@@ -66,16 +72,22 @@ private struct SeriesContextMenuModifier: ViewModifier {
         if model.phase != .signedIn && !context.allowsSignedOut {
             content
         } else {
-            content
+            let menu = content
                 .contentShape(.contextMenuPreview, shape)
                 .contextMenu {
                     SeriesMenuKeys(seriesID: seriesID, context: context) { pendingStop = $0 }
                 }
-                .stopWatchingConfirmation($pendingStop, perform: stop)
                 // The menu's facts and Edit watch history's series, kept on
                 // the device, read in on the press (a tile without its own
                 // zoom source's warm: Search's).
                 .warmsOnPress(warm)
+            // Only a menu with Stop watching carries its dialog (a tile's
+            // context never changes, so this never flips).
+            if context.offersStop {
+                menu.stopWatchingConfirmation($pendingStop, perform: stop)
+            } else {
+                menu
+            }
         }
     }
 

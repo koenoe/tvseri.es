@@ -25,28 +25,36 @@ struct WideModalOverlay<Item: Equatable, Content: View, Background: View>: View 
                     .zIndex(0)
             }
 
-            if let item {
-                content(item)
-                    .background { background(item) }
-                    .overlay {
-                        shape.strokeBorder(.white.opacity(0.18), lineWidth: 0.5)
-                            .allowsHitTesting(false)
-                    }
-                    .clipShape(shape)
-                    .shadow(color: .black.opacity(0.42), radius: 28, y: 12)
-                    .padding(.vertical, Spacing.s8)
-                    .padding(.leading, max(Spacing.s8, leadingBarInset + Spacing.s8))
-                    .padding(.trailing, max(Spacing.s8, trailingBarInset + Spacing.s8))
-                    .modifier(HorizontalSafeAreaBypass(enabled: leadingBarInset > 0 || trailingBarInset > 0))
-                    .accessibilityAddTraits(.isModal)
-                    .accessibilityAction(.escape) { onClose() }
-                    .transition(
-                        reduceMotion
-                            ? .opacity
-                            : .scale(scale: 0.96).combined(with: .opacity)
-                    )
-                    .zIndex(1)
+            // The card's room is laid out before the card comes: past the
+            // bars' safe area on an always-mounted layer, not on the card.
+            // On the card, inside its scale entrance, the safe area was
+            // ignored only after the card was first laid out, so Settings
+            // came in a bar's width narrow and then widened (owner, 11 Dec,
+            // open wide; `SettingsEntranceWidthTests`).
+            ZStack {
+                if let item {
+                    content(item)
+                        .background { background(item) }
+                        .overlay {
+                            shape.strokeBorder(.white.opacity(0.18), lineWidth: 0.5)
+                                .allowsHitTesting(false)
+                        }
+                        .clipShape(shape)
+                        .shadow(color: .black.opacity(0.42), radius: 28, y: 12)
+                        .padding(.vertical, Spacing.s8)
+                        .padding(.leading, max(Spacing.s8, leadingBarInset + Spacing.s8))
+                        .padding(.trailing, max(Spacing.s8, trailingBarInset + Spacing.s8))
+                        .accessibilityAddTraits(.isModal)
+                        .accessibilityAction(.escape) { onClose() }
+                        .transition(
+                            reduceMotion
+                                ? .opacity
+                                : .scale(scale: 0.96).combined(with: .opacity)
+                        )
+                }
             }
+            .modifier(HorizontalSafeAreaBypass(enabled: leadingBarInset > 0 || trailingBarInset > 0))
+            .zIndex(1)
         }
         .ignoresSafeArea(.container, edges: .bottom)
         .allowsHitTesting(item != nil)

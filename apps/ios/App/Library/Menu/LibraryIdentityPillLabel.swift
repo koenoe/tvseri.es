@@ -9,9 +9,6 @@ struct LibraryIdentityPillLabel: View {
     /// Nil while it's to come: a ghost line, still once the profile failed.
     let subtitle: String?
     var pulses = true
-    /// The handle alone, where the bar needs the room for the page's
-    /// actions (`LibraryDestination.crowdsTheBar`).
-    var handleOnly = false
 
     /// The pill hugs its text up to this; long handles and lines truncate.
     @ScaledMetric(relativeTo: .caption) private var maxTextWidth: CGFloat = 184
@@ -31,11 +28,11 @@ struct LibraryIdentityPillLabel: View {
                 .kitFont(.tileTitle, lineHeight: 18)
                 .foregroundStyle(.white)
                 .recordsSnapshotFrame("identity-pill-title")
-            if !handleOnly { line }
+            line
         }
         .lineLimit(1)
         .truncationMode(.tail)
-        .frame(minWidth: handleOnly ? nil : minTextWidth, maxWidth: maxTextWidth, alignment: .leading)
+        .frame(minWidth: minTextWidth, maxWidth: maxTextWidth, alignment: .leading)
         .fixedSize(horizontal: true, vertical: false)
         .padding(.leading, Self.leadingPadding)
         .padding(.trailing, Spacing.s24)

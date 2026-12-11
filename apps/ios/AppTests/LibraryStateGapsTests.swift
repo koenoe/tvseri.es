@@ -498,11 +498,15 @@ extension WindowSuites {
                 let window = try SnapshotWindow.show(view, in: pose)
                 defer { window.isHidden = true }
 
-                // The identity's line, or open wide the menu's compact one.
+                // The menu's compact identity open wide; held tall, with the
+                // menu away, the bar's identity pill.
+                AccessibilityTree.enable()
                 #expect(
                     await SnapshotWindow.frames(until: {
                         session.identity?.countsFailed == true
-                            && (Self.drawn("counts-unavailable") || Self.drawn("counts-unavailable-compact"))
+                            && (pose.name == SnapshotWindow.wide.name
+                                ? Self.drawn("counts-unavailable-compact")
+                                : AccessibilityTree.element(labelled: "@mara, Counts unavailable right now", in: window) != nil)
                     }, limit: 300),
                     "\(pose.name): counts not said unavailable"
                 )

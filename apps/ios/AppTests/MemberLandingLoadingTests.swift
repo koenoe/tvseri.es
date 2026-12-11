@@ -17,6 +17,7 @@ extension WindowSuites {
         private static let lines = ["identity-since", "identity-circle", "identity-watches-on", "identity-pill"]
 
         @Test func theIdentitysLinesHoldStillFromTheFirstFrameToTheAnswer() async throws {
+            AccessibilityTree.enable()
             var misses: [String] = []
             for pose in [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide] {
                 SnapshotFrames.clearMounted()
@@ -65,8 +66,10 @@ extension WindowSuites {
                 }
                 // The pill names them and says nothing more until the profile
                 // answers: no counts from the shelf, never "0 followers".
-                if let pill = BarItems.shown(in: window).first(where: { $0.label.hasPrefix("@mara") }), pill.label != "@mara" {
-                    misses.append("\(pose.name): the pill said \(pill.label) before the profile answered")
+                // (Open wide the pill is away; the menu's compact identity,
+                // which may take a shelf's counts, reads "@mara, …" too.)
+                if !wide, let pill = AccessibilityTree.first(in: window, where: { $0.hasPrefix("@mara,") })?.accessibilityLabel {
+                    misses.append("\(pose.name): the pill said \(pill) before the profile answered")
                 }
                 if let follow = BarItems.shown(in: window).first(where: { $0.label.contains("unavailable") }) {
                     misses.append("\(pose.name): \(follow.label) before the profile answered")
@@ -86,8 +89,8 @@ extension WindowSuites {
                 for key in expected where loaded[key] == nil {
                     misses.append("\(pose.name): \(key) didn't draw once loaded")
                 }
-                if !wide, Self.mounted("identity-pill-ghost") {
-                    misses.append("\(pose.name): the pill's line still a ghost once loaded")
+                if !wide, AccessibilityTree.first(in: window, where: { $0.hasPrefix("@mara, Follows you") }) == nil {
+                    misses.append("\(pose.name): the pill's line didn't land: \(BarItems.shown(in: window).map(\.label))")
                 }
                 misses += Self.moved(from: first, to: loaded, at: "\(pose.name) loaded")
             }
@@ -112,7 +115,9 @@ extension WindowSuites {
             for line in lines {
                 // The pill is one view, its line inside it: no prefix.
                 let key = line == "identity-pill" ? line : prefix + line
-                if mounted(key) { frames[line] = SnapshotFrames.frames[key] }
+                // A hidden bar item (open wide, the pill) keeps a frame off
+                // the window's edge: not drawn.
+                if mounted(key), let rect = SnapshotFrames.frames[key], rect.minX >= 0 { frames[line] = rect }
             }
             return frames
         }

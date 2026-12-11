@@ -5,9 +5,11 @@ import SwiftUI
 /// menu isn't on screen (owner, 11 Dec, after Slack's top bar: the circle
 /// button, then a wide glass pill with a bold title over a smaller line):
 /// "@koen" over "5,361 episodes · 190 finished", a member who follows you
-/// "@beth" over "Follows you · 2 followers". A tap opens the menu, as the
-/// menu button does: one menu, two ways in. The landing has no header of its
-/// own; the identity's details are the menu's (`LibraryIdentityDetails`).
+/// "@beth" over "Follows you · 2 followers". A tap grows the pill into the
+/// quick switcher, Slack's channel card (`LibraryIdentityCard`): the pages
+/// and the identity's details in a glass card over the page, the pill's
+/// lines staying where they are. The menu button keeps its own job (the
+/// sliding menu, the sidebar). The landing has no header of its own.
 ///
 /// A toolbar item, not `navigationTitle` + `navigationSubtitle`: the
 /// system's title is centred, isn't a button and carries the page's own
@@ -15,17 +17,16 @@ import SwiftUI
 struct LibraryIdentityPill: View {
     @Bindable var session: ProfileSession
 
-    @Environment(LibraryNavigation.self) private var navigation
     @Environment(AppModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    /// The pill hugs its text up to this, as Slack's; long handles and
-    /// lines truncate at the tail.
-    @ScaledMetric(relativeTo: .caption) private var maxTextWidth: CGFloat = 184
-    /// Never narrower than the line's ghost, so a short handle's pill
-    /// doesn't shrink under it.
-    @ScaledMetric(relativeTo: .caption) private var minTextWidth: CGFloat = 132
+    /// The card over the page, presented without the system's slide: it
+    /// grows out of the pill itself.
+    @State private var cardShown = false
+    /// Where the pill is in the window, for the card to grow from. Written
+    /// only when it moves (a pose change), never per frame.
+    @State private var frame: CGRect = .zero
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let subtitle = Self.subtitle(
@@ -36,29 +37,17 @@ struct LibraryIdentityPill: View {
         )
         let handle = "@\(session.username)"
         Button {
-            withAnimation(reduceMotion ? nil : .default) {
-                navigation.toggleMenu()
-            }
+            var instant = Transaction()
+            instant.disablesAnimations = true
+            withTransaction(instant) { cardShown = true }
         } label: {
-            // Leading, stacked: both lines start at the pill's padding.
-            VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: handle)
-                    .kitFont(.tileTitle, lineHeight: 18)
-                    .foregroundStyle(.white)
-                    .recordsSnapshotFrame("identity-pill-title")
-                line(subtitle)
-            }
-            .lineLimit(1)
-            .truncationMode(.tail)
-            .frame(minWidth: minTextWidth, maxWidth: maxTextWidth, alignment: .leading)
-            .fixedSize(horizontal: true, vertical: false)
-            .padding(.leading, Self.leadingPadding)
-            .padding(.trailing, Spacing.s16)
-            .frame(height: Self.height)
-            .contentShape(.capsule)
+            LibraryIdentityPillLabel(handle: handle, subtitle: subtitle, pulses: session.overviewError == nil)
+                .contentShape(.capsule)
         }
         .buttonStyle(.plain)
         .glassEffect(.regular.interactive(), in: .capsule)
+        // The card is the pill grown: one of them shows at a time.
+        .opacity(cardShown ? 0 : 1)
         // The line lands by easing the pill out to its words, at its
         // trailing end where nothing sits beside it; nothing else moves.
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: subtitle)
@@ -66,30 +55,19 @@ struct LibraryIdentityPill: View {
         // bar, which would move the page under it.
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .accessibilityLabel(subtitle.map { "\(handle), \($0)" } ?? handle)
-        .accessibilityHint("Shows the menu")
+        .accessibilityHint("Shows your pages")
         .accessibilityIdentifier("library-identity-pill")
         .recordsSnapshotFrame("identity-pill")
-    }
-
-    /// The menu button's glass circle: the pill matches it, so showing or
-    /// hiding it never changes the bar.
-    static let height: CGFloat = 44
-    /// Slack's comfortable leading inset (about 16–18).
-    static let leadingPadding: CGFloat = 18
-
-    @ViewBuilder
-    private func line(_ subtitle: String?) -> some View {
-        if let subtitle {
-            Text(subtitle)
-                .kitFont(.caption, lineHeight: 16)
-                .monospacedDigit()
-                .foregroundStyle(.white.opacity(0.6))
-                .recordsSnapshotFrame("identity-pill-line")
-        } else {
-            // Still to come: its ghost, still once the profile failed.
-            GhostLine(.caption, lineHeight: 16, width: .points(132))
-                .ghostPulse(session.overviewError == nil)
-                .recordsSnapshotFrame("identity-pill-ghost")
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { next in
+            // A hidden item keeps a frame off the window: not where it is.
+            if next.width > 0, next.minX >= 0, !next.equalTo(frame) { frame = next }
+        }
+        .fullScreenCover(isPresented: $cardShown) {
+            LibraryIdentityCard(session: session, pill: frame) {
+                var instant = Transaction()
+                instant.disablesAnimations = true
+                withTransaction(instant) { cardShown = false }
+            }
         }
     }
 

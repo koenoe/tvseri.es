@@ -27,23 +27,8 @@ struct LibraryMenu: View {
 
             ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(spacing: MenuRow.spacing) {
-                        ForEach(LibraryDestination.menu(signedIn: signedIn, counts: facts.counts, shown: navigation.shown), id: \.self) { destination in
-                            LibraryMenuRow(
-                                destination: destination,
-                                selected: navigation.shown == destination,
-                                count: facts.counts[destination]
-                            ) {
-                                navigation.select(destination)
-                            }
-                        }
-                    }
-                    // In the rows' scroll: the card keeps the window's height
-                    // and the details scroll in under the pages (owner's
-                    // board, 11 Dec). Signed out a member is their year alone.
-                    if signedIn {
-                        LibraryIdentityDetails(session: session)
-                            .padding(.top, Spacing.s16)
+                    LibraryMenuPages(session: session, facts: facts, signedIn: signedIn) {
+                        navigation.select($0)
                     }
                 }
                 .scrollIndicators(.hidden)

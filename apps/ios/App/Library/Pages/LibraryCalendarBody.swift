@@ -83,13 +83,14 @@ struct LibraryCalendarBody: View {
         }
     }
 
-    /// Closed, the picked day's list sits under the month, below the screen,
-    /// so a day's tap or Today seemed to do nothing (owner on the Duo,
-    /// 11 Dec): the page brings the list up under the bar unless it already
-    /// shows whole, and VoiceOver hears the day. Held tall and open wide
-    /// keep the page where it is.
+    /// In the compact form the picked day's list sits under the month, often
+    /// below the screen, so a day's tap or Today seemed to do nothing (owner
+    /// on the Duo, 11 Dec: closed, then open wide beside the sidebar): the
+    /// page brings the list up under the bar unless it already shows whole,
+    /// in any pose, and VoiceOver hears the day. The month form opens a day
+    /// as its popover instead.
     private func revealDay(_ proxy: ScrollViewProxy, calendar: ProfileCalendar) {
-        guard pose == .closed, form == .compact, let selected = session.selectedCalendarDay else { return }
+        guard form == .compact, let selected = session.selectedCalendarDay else { return }
         if !dayVisibility.isWhole { jump(to: Self.dayID, proxy) }
         AccessibilityNotification.Announcement(LibraryCalendarDay.announcement(for: selected, in: calendar)).post()
     }

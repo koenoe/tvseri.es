@@ -145,7 +145,9 @@ struct UprightIPhonePropertyTests {
             let size = onPhone ? phone.size : duo.size
             let pose = Pose(size)
             let safeTop: CGFloat = onPhone ? phone.safeTop : 0
-            let atFoot = pose.tabBarAtFoot(windowSafeTop: safeTop)
+            // From the spec, not the rule under test: the bar floats at the
+            // foot on every upright iPhone and held tall.
+            let atFoot = onPhone || pose == .tall
             let safeBottom = random.pick([CGFloat(0), 34, 83, 84])
             let keyboard = random.pick([CGFloat(0), 0, 291, 336])
             let resolved = SearchOverlayLayout.resolve(

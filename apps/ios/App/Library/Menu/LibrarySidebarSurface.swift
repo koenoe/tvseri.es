@@ -39,5 +39,10 @@ struct LibrarySidebarSurface: ViewModifier {
     /// Held tall, the menu sliding over the page: about 60% of it, as Mail's.
     static let slideOverColumn: CGFloat = 400
 
+    /// The split view's sidebar column for the pose's form.
+    static func column(slideOver: Bool) -> CGFloat {
+        slideOver ? slideOverColumn : systemSidebarWidth
+    }
+
     static let panel = Color(.sRGB, red: 30 / 255, green: 30 / 255, blue: 32 / 255, opacity: 0.72)
 }

@@ -27,6 +27,10 @@ extension View {
 private struct SnapshotFrameRecorder: ViewModifier {
     let name: String
     @Environment(\.snapshotFramePrefix) private var prefix
+    /// This recorder's own place in `SnapshotFrames.mounted`: a window an
+    /// earlier test hid can disappear late, after the next test cleared the
+    /// counts, and a bare count then took the new window's view off screen.
+    @State private var token = UUID()
 
     func body(content: Content) -> some View {
         // The prefix rides with the frame: a placeholder page that becomes
@@ -37,12 +41,12 @@ private struct SnapshotFrameRecorder: ViewModifier {
             guard !name.isEmpty else { return }
             SnapshotFrames.frames[$0.key] = $0.frame
         }
-        .onAppear { SnapshotFrames.mounted[prefix + name, default: 0] += 1 }
-        .onDisappear { SnapshotFrames.mounted[prefix + name, default: 0] -= 1 }
+        .onAppear { SnapshotFrames.appeared(prefix + name, token) }
+        .onDisappear { SnapshotFrames.disappeared(prefix + name, token) }
         // A placeholder that becomes the loaded view in place moves its count.
         .onChange(of: prefix) { old, new in
-            SnapshotFrames.mounted[old + name, default: 0] -= 1
-            SnapshotFrames.mounted[new + name, default: 0] += 1
+            SnapshotFrames.disappeared(old + name, token)
+            SnapshotFrames.appeared(new + name, token)
         }
     }
 
@@ -60,7 +64,26 @@ extension EnvironmentValues {
 /// on screen now (a frame stays recorded after its view went away).
 enum SnapshotFrames {
     static var frames: [String: CGRect] = [:]
-    static var mounted: [String: Int] = [:]
+    /// The recorders on screen now, by name, each once.
+    private static var onScreen: [String: Set<UUID>] = [:]
+
+    /// How many of each are on screen now.
+    static var mounted: [String: Int] { onScreen.mapValues(\.count) }
+
+    /// A test's clean start: what earlier windows left counts for nothing,
+    /// even when they disappear after it.
+    static func clearMounted() {
+        onScreen = [:]
+    }
+
+    static func appeared(_ name: String, _ token: UUID) {
+        onScreen[name, default: []].insert(token)
+    }
+
+    /// Only takes away what it added: a recorder cleared since is a no-op.
+    static func disappeared(_ name: String, _ token: UUID) {
+        onScreen[name]?.remove(token)
+    }
 
     /// Whether `name` is drawn now, inside `bounds` (a hidden column slides
     /// off the window without leaving it).

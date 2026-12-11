@@ -84,13 +84,15 @@ struct LibrarySplitView: View {
             .navigationTitle(isOwner ? Text(.tabLibrary) : Text(verbatim: "@\(session.username)"))
             .toolbarTitleDisplayMode(.inline)
             .toolbar(removing: .title)
-            // Held tall, the menu covers about 60% of the page, as Mail's.
-            // Open wide the system keeps an iPhone's side-by-side sidebar
-            // at its own 320 whatever is asked (owner, 10 Dec: kept), so
-            // nothing assumes a wide width (`LibrarySidebarWidthTests`).
-            .navigationSplitViewColumnWidth(LibrarySidebarSurface.slideOverColumn)
             // The menu button is the app's own, on the page's bar.
             .toolbar(removing: .sidebarToggle)
+            // Held tall, the menu covers about 60% of the page, as Mail's;
+            // open wide it is the system's 320 beside the page (owner,
+            // 10 Dec: kept; `LibrarySidebarWidthTests`). A constant per
+            // pose, never a measurement. Outside the toggle's removal:
+            // under it the split view never sees the width and slid a 320
+            // column over the page held tall.
+            .navigationSplitViewColumnWidth(LibrarySidebarSurface.column(slideOver: layout == .slideOver))
         } detail: {
             NavigationStack(path: $navigation.path) {
                 LibraryDestinationView(destination: navigation.shown, session: session)

@@ -37,18 +37,6 @@
         }
       }
     },
-    "accountHandle": {
-      "comment": "The member's username: You's page name and Settings' first row. %@ is the username.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "@%@"
-          }
-        }
-      }
-    },
     "acknowledgements": {
       "comment": "Settings row and page: the fonts' and packages' licences.",
       "extractionState": "manual",
@@ -129,18 +117,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cancel"
-          }
-        }
-      }
-    },
-    "castAndCrew": {
-      "comment": "The cast and crew sheet's title.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cast and crew"
           }
         }
       }
@@ -877,18 +853,6 @@
         }
       }
     },
-    "notFoundBody": {
-      "comment": "Under Page not found, as the web.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The link is broken, or the page has gone. Search for it."
-          }
-        }
-      }
-    },
     "onTvseries": {
       "comment": "Settings: the group of rows that open a page on the website.",
       "extractionState": "manual",
@@ -921,18 +885,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Opens on tvseri.es"
-          }
-        }
-      }
-    },
-    "pageNotFound": {
-      "comment": "A series that doesn't exist, as the web's 404.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Page not found"
           }
         }
       }
@@ -1153,18 +1105,6 @@
         }
       }
     },
-    "remoteMarkingLater": {
-      "comment": "The Remote signed in, until the app can mark: the one line in the sheet.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Marking from the app comes with the next update."
-          }
-        }
-      }
-    },
     "remoteTitle": {
       "comment": "The Remote sheet, for VoiceOver. %@ is the series name. The web's menu label.",
       "extractionState": "manual",
@@ -1209,18 +1149,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Save changes"
-          }
-        }
-      }
-    },
-    "savedForm": {
-      "comment": "Profile: the form's button when nothing is changed.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saved"
           }
         }
       }
@@ -1305,18 +1233,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Storyline"
-          }
-        }
-      }
-    },
-    "seriesUnavailable": {
-      "comment": "The series page with nothing to show.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This series didn’t load."
           }
         }
       }
@@ -1473,30 +1389,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sign out of tvseri.es?"
-          }
-        }
-      }
-    },
-    "spotlightPage": {
-      "comment": "The Spotlight's page control, for VoiceOver: the slide showing and how many there are.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spotlight, %lld of %lld"
-          }
-        }
-      }
-    },
-    "stackHide": {
-      "comment": "A folded run of watched episodes: folds it again.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hide"
           }
         }
       }
@@ -1753,18 +1645,6 @@
         }
       }
     },
-    "searchTBA": {
-      "comment": "Fallback air year when a series has no date yet.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TBA"
-          }
-        }
-      }
-    },
     "tabLibrary": {
       "comment": "Tab: the member's own Library (Up next, their shelves, Calendar, History, Circle, Your year and profile), settings behind its gear.",
       "extractionState": "manual",
@@ -1897,18 +1777,6 @@
         }
       }
     },
-    "youProfileLater": {
-      "comment": "You tab, signed in: the one line under the member's name until the profile is built.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your profile comes in a later update."
-          }
-        }
-      }
-    },
     "yourData": {
       "comment": "Settings row and page title, as the web's settings page.",
       "extractionState": "manual",
@@ -1929,18 +1797,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Everything you’ve marked, yours to take or delete."
-          }
-        }
-      }
-    },
-    "discoverLenses": {
-      "comment": "Discover: the lens pills or the open-wide panel's lens list, for VoiceOver (the web's tablist label).",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lenses"
           }
         }
       }
@@ -2301,30 +2157,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Series"
-          }
-        }
-      }
-    },
-    "personSeriesFilters": {
-      "comment": "VoiceOver name of a person’s Series filter pills.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Filter series"
-          }
-        }
-      }
-    },
-    "personUnavailable": {
-      "comment": "A person page with nothing to show.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This page didn’t load."
           }
         }
       }

@@ -202,6 +202,8 @@ struct SearchResultsBody: View {
         .padding(.vertical, Spacing.s6)
         .frame(minHeight: 48)
         .background(.black.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
+        // The whole 48 pt chip takes the touch, not only its drawn parts (SE4).
+        .contentShape(.rect(cornerRadius: 12))
     }
 
     private func seriesSection(_ items: [SearchResults.SeriesResult]) -> some View {

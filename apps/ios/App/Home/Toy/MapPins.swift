@@ -30,21 +30,27 @@ struct MapPins: View {
                     return (index, place, CGPoint(x: point.x * scale, y: point.y * scale))
                 }
                 ForEach(projected, id: \.index) { item in
-                    let minNeighborDistance = projected
-                        .filter { $0.index != item.index }
-                        .map { hypot($0.point.x - item.point.x, $0.point.y - item.point.y) }
-                        .min() ?? 44
-                    let hitDiameter = max(24, min(44, minNeighborDistance))
                     pin(
                         item.place,
                         on: item.index == current,
                         at: item.point,
-                        size: proxy.size,
-                        hitDiameter: hitDiameter
+                        size: proxy.size
                     ) {
                         pick(item.index)
                     }
                 }
+                // One hit layer for every pin (HO15): a touch picks the pin
+                // nearest it within 22 pt, so each pin keeps a 44 pt target
+                // and crowded ones split the room between them. The pins'
+                // buttons stay for VoiceOver.
+                Color.clear
+                    .contentShape(.rect)
+                    .onTapGesture(coordinateSpace: .local) { location in
+                        if let index = Self.nearest(to: location, in: projected.map { ($0.index, $0.point) }) {
+                            pick(index)
+                        }
+                    }
+                    .accessibilityHidden(true)
             }
         }
         .clipped()
@@ -58,7 +64,6 @@ struct MapPins: View {
         on: Bool,
         at point: CGPoint,
         size: CGSize,
-        hitDiameter: CGFloat,
         action: @escaping () -> Void
     ) -> some View {
         let leftward = point.x > size.width * 0.68
@@ -69,10 +74,12 @@ struct MapPins: View {
                     Circle().fill(.white).frame(width: 10, height: 10).scaleEffect(on ? 1.3 : 1)
                     Circle().strokeBorder(.white.opacity(on ? 1 : 0), lineWidth: 2).frame(width: 24, height: 24)
                 }
-                .frame(width: hitDiameter, height: hitDiameter)
+                .frame(width: 44, height: 44)
                 .contentShape(.circle)
             }
             .buttonStyle(.plain)
+            // Touches go to the hit layer, which settles crowded pins.
+            .allowsHitTesting(false)
             .accessibilityLabel(Text(verbatim: "\(place.name): \(place.shows.first?.title ?? "")"))
             .accessibilityAddTraits(on ? .isSelected : [])
             Text(verbatim: place.name)
@@ -89,5 +96,13 @@ struct MapPins: View {
         .animation(.easeOut(duration: 0.2), value: on)
         .position(point)
         .zIndex(on ? 1 : 0)
+    }
+
+    /// The pin nearest a touch, if one is within half a 44 pt target.
+    static func nearest(to location: CGPoint, in pins: [(index: Int, point: CGPoint)]) -> Int? {
+        let reach: CGFloat = 22
+        let closest = pins.min { hypot($0.point.x - location.x, $0.point.y - location.y) < hypot($1.point.x - location.x, $1.point.y - location.y) }
+        guard let closest, hypot(closest.point.x - location.x, closest.point.y - location.y) <= reach else { return nil }
+        return closest.index
     }
 }

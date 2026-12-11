@@ -38,8 +38,7 @@ struct DiscoverScreen: View {
                     .kitFont(.title1)
                     .foregroundStyle(.white)
             } action: {
-                Button { Task { await load() } } label: { Text(.tryAgain) }
-                    .buttonStyle(.primaryCapsule)
+                TryAgainButton(.capsule(.md)) { await load() }
             }
         } else {
             // One tree: the real page on a placeholder answer until the hub

@@ -376,17 +376,7 @@ private struct ProgressUnavailable: View {
                 .kitFont(.meta)
                 .foregroundStyle(.white.opacity(0.6))
             if let retry {
-                Button(action: retry) {
-                    // Both labels laid out, one shown: the width holds.
-                    ZStack {
-                        Text("Try again").opacity(pending ? 0 : 1)
-                        Text(.loading).opacity(pending ? 1 : 0)
-                    }
-                }
-                .buttonStyle(BorderedCapsule(size: .sm))
-                .opacity(pending ? 0.5 : 1)
-                .allowsHitTesting(!pending)
-                .accessibilityLabel(pending ? Text(.loading) : Text("Try again"))
+                TryAgainButton(.capsule(.sm), pending: pending, retry: retry)
             }
         }
         .accessibilityElement(children: .contain)

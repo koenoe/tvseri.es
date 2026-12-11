@@ -111,10 +111,7 @@ struct PageFailureView: View {
 
             HStack(spacing: Spacing.s12) {
                 if failure == .unavailable {
-                    Button(action: retry) {
-                        CapsuleLabel(title: .tryAgain, glyph: .refresh18, size: .md)
-                    }
-                    .buttonStyle(.primaryCapsule(.md, leadingIcon: true, fullWidth: false))
+                    TryAgainButton(.capsule(.md), retry: retry)
 
                     Button { goBack() } label: {
                         CapsuleLabel(verbatim: "Go back", glyph: .chevronLeft16, size: .md)

@@ -33,10 +33,7 @@ struct LandingShowGrid: View {
                             Text(.loadMoreFailed)
                                 .kitFont(.bodySm)
                                 .foregroundStyle(.white.opacity(0.6))
-                            Button { Task { await read(next) } } label: {
-                                CapsuleLabel(title: .tryAgain, glyph: .chevronDown16)
-                            }
-                            .buttonStyle(.borderedCapsule())
+                            TryAgainButton(.capsule(.sm)) { await read(next) }
                         }
                         .accessibilityElement(children: .contain)
                     } else {

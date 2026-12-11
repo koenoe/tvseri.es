@@ -36,13 +36,6 @@ extension WindowSuites {
             }
         }
 
-        private func until(_ condition: () -> Bool) async throws {
-            let deadline = ContinuousClock.now + .seconds(3)
-            while !condition(), ContinuousClock.now < deadline {
-                try await Task.sleep(for: .milliseconds(20))
-            }
-        }
-
         @Test(arguments: [false, true])
         func aCardLeavesThenTheNextComes(reduceMotion: Bool) async throws {
             let presenter = OverlayPresenter<Target>()
@@ -52,11 +45,11 @@ extension WindowSuites {
             presenter.reduceMotion = reduceMotion
 
             presenter.open(.first)
-            try await until { presenter.cardTarget == .first }
+            await SnapshotWindow.frames(until: { presenter.cardTarget == .first }, limit: 360)
             presenter.open(.second)
             #expect(presenter.cardTarget == nil, "the first card leaves before the second comes")
 
-            try await until { presenter.cardTarget == .second }
+            await SnapshotWindow.frames(until: { presenter.cardTarget == .second }, limit: 360)
             #expect(presenter.cardTarget == .second)
             #expect(!presenter.isDismissing)
         }
@@ -71,7 +64,7 @@ extension WindowSuites {
 
             presenter.open(.first)
             presenter.open(.second)
-            try await until { presenter.panelTarget == .second }
+            await SnapshotWindow.frames(until: { presenter.panelTarget == .second }, limit: 360)
             #expect(presenter.panelTarget == .second)
         }
 
@@ -82,14 +75,14 @@ extension WindowSuites {
             try await Task.sleep(for: .milliseconds(300))
 
             presenter.open(.first)
-            try await until { window.rootViewController?.presentedViewController != nil }
+            await SnapshotWindow.frames(until: { window.rootViewController?.presentedViewController != nil }, limit: 360)
             try await Task.sleep(for: .milliseconds(600))
             presenter.open(.second)
             #expect(presenter.sheetTarget == nil)
 
-            try await until { presenter.sheetTarget == .second }
+            await SnapshotWindow.frames(until: { presenter.sheetTarget == .second }, limit: 360)
             #expect(presenter.sheetTarget == .second)
-            try await until { window.rootViewController?.presentedViewController != nil }
+            await SnapshotWindow.frames(until: { window.rootViewController?.presentedViewController != nil }, limit: 360)
             #expect(window.rootViewController?.presentedViewController != nil, "UIKit presents the second sheet")
         }
 
@@ -103,7 +96,7 @@ extension WindowSuites {
             presenter.open(.first)
             presenter.open(.second)
 
-            try await until { presenter.sheetTarget == .second && window.rootViewController?.presentedViewController != nil }
+            await SnapshotWindow.frames(until: { presenter.sheetTarget == .second && window.rootViewController?.presentedViewController != nil }, limit: 360)
             try await Task.sleep(for: .milliseconds(800))
             #expect(presenter.sheetTarget == .second)
             #expect(!presenter.isDismissing)
@@ -122,10 +115,10 @@ extension WindowSuites {
             window.frame = CGRect(origin: .zero, size: SnapshotWindow.closed.size)
             window.layoutIfNeeded()
 
-            try await until { presenter.cardTarget == .first }
+            await SnapshotWindow.frames(until: { presenter.cardTarget == .first }, limit: 360)
             #expect(presenter.cardTarget == .first)
             // A presentation UIKit had already begun is taken down again.
-            try await until { window.rootViewController?.presentedViewController == nil }
+            await SnapshotWindow.frames(until: { window.rootViewController?.presentedViewController == nil }, limit: 360)
             #expect(window.rootViewController?.presentedViewController == nil)
             #expect(!presenter.isDismissing)
         }

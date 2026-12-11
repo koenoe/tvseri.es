@@ -381,13 +381,9 @@ extension WindowSuites {
         /// The frames once they stop changing (and `until` holds), `prefix`
         /// taken off the keys that carry it.
         private static func settled(prefix: String?, until done: () -> Bool = { true }) async throws -> [String: CGRect] {
-            _ = await SnapshotWindow.frames(until: done, limit: 600)
-            var last = SnapshotFrames.frames
-            for _ in 0..<20 {
-                try await Task.sleep(for: .milliseconds(300))
-                if SnapshotFrames.frames == last { break }
-                last = SnapshotFrames.frames
-            }
+            await SnapshotWindow.frames(until: done, limit: 600)
+            await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames })
+            let last = SnapshotFrames.frames
             var frames: [String: CGRect] = [:]
             for (key, rect) in last {
                 if let prefix, key.hasPrefix(prefix) {

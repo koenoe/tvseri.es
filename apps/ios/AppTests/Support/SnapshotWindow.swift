@@ -85,13 +85,35 @@ enum SnapshotWindow {
     }
 
     /// Waits frame by frame until `done`, at most `limit` frames; whether it
-    /// came true.
+    /// came true. The one condition wait every window suite shares.
+    @discardableResult
     static func frames(until done: () -> Bool, limit: Int = 240) async -> Bool {
         for _ in 0..<limit {
             if done() { return true }
             await frames(1)
         }
         return done()
+    }
+
+    /// Waits frame by frame until `read` gives the same value `quiet` frames
+    /// running (a push, a turn or an answer has stopped moving it), at most
+    /// `limit` frames; whether it held still.
+    @discardableResult
+    static func frames<Value: Equatable>(untilStill read: () -> Value, quiet: Int = 30, limit: Int = 900) async -> Bool {
+        var last = read()
+        var still = 0
+        for _ in 0..<limit {
+            await frames(1)
+            let now = read()
+            if now == last {
+                still += 1
+                if still >= quiet { return true }
+            } else {
+                last = now
+                still = 0
+            }
+        }
+        return false
     }
 
     enum SnapshotError: Error {

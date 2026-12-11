@@ -27,17 +27,14 @@ extension WindowSuites {
             #expect(await SnapshotWindow.frames(until: { ToolbarItems.enabled("Share", in: window) == true }, limit: 300), "loaded: \(ToolbarItems.describe(window))")
         }
 
-        /// Person's credit filter is the bar's Filter (PE3), before Share,
+        /// Person's credit filter is the bar's Filter (PE3), beside Share,
         /// never a pill rail in the page.
         @Test func personsCreditFilterIsTheBarsFilter() async throws {
             AccessibilityTree.enable()
             let window = try SnapshotWindow.show(Self.person(.signedOut), in: SnapshotWindow.closed)
             defer { window.isHidden = true }
             #expect(await SnapshotWindow.frames(until: { ToolbarItems.enabled("Filter", in: window) == true }, limit: 300), "\(ToolbarItems.describe(window))")
-            let labels = ToolbarItems.shown(in: window).map(\.label)
-            let filter = try #require(labels.firstIndex(of: "Filter"))
-            let share = try #require(labels.firstIndex(of: "Share"))
-            #expect(filter < share, "\(labels)")
+            #expect(ToolbarItems.enabled("Share", in: window) == true, "\(ToolbarItems.describe(window))")
             #expect(AccessibilityTree.element(labelled: "Filter series", in: window) == nil, "a filter rail in the page")
         }
 

@@ -2,11 +2,14 @@ import Core
 import SwiftUI
 
 /// History's Filter sheet: Came from (Everything and each source, with its
-/// count) and Jump to (`ProfileHistoryJumpList`, as the panel's). A pick reads the diary
-/// at once and the sheet stays; Reset shows everything from the newest.
+/// count) and Jump to (`ProfileHistoryJumpList`), from the toolbar in every
+/// pose (owner, 10 Dec: the sidebar is the menu alone). A pick reads the diary
+/// at once and the sheet stays; Reset (the bar's) shows everything from the
+/// newest.
 struct LibraryHistoryFilterSheet: View {
     @Bindable var session: ProfileSession
     var asSheet = true
+    var reset: LibraryFilterReset?
     let onClose: () -> Void
 
     @Environment(AppModel.self) private var model
@@ -17,12 +20,7 @@ struct LibraryHistoryFilterSheet: View {
             let shown = session.historyIndexMonth
             LibraryFilterSheet(
                 asSheet: asSheet,
-                canReset: session.historyFrom != nil || session.historyMonth != nil,
-                onReset: {
-                    Task {
-                        await session.loadHistory(model: model, clearSource: true, clearMonth: true)
-                    }
-                },
+                reset: reset,
                 onClose: onClose
             ) {
                 if choices.count > 1 {
@@ -41,8 +39,8 @@ struct LibraryHistoryFilterSheet: View {
                 }
 
                 if !history.jump.years.isEmpty {
-                    // The panel's one list (the web's `JumpSheet` draws its
-                    // `JumpList`): This week, the years folding to months.
+                    // The web's `JumpSheet` draws its `JumpList`: This week,
+                    // the years folding to months.
                     LibraryFilterSection(title: "Jump to") {
                         ProfileHistoryJumpList(
                             jump: history.jump,

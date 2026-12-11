@@ -19,16 +19,24 @@ struct ProfileOverlayHost: ViewModifier {
                 switch overlay {
                 case let .series(series): forms.sheet(series)
                 case let .calendarDay(target): calendarDaySheet(target)
-                case .libraryFilter: LibraryListFilterSheet(session: session, asSheet: true) { presentation.close() }
-                case .historyFilter: LibraryHistoryFilterSheet(session: session, asSheet: true) { presentation.close() }
+                case .libraryFilter:
+                    LibraryListFilterSheet(session: session, asSheet: true, reset: session.filterReset(for: overlay, model: model)) { presentation.close() }
+                case .historyFilter:
+                    LibraryHistoryFilterSheet(session: session, asSheet: true, reset: session.filterReset(for: overlay, model: model)) { presentation.close() }
+                case .calendarMonths: LibraryCalendarMonthsSheet(session: session, asSheet: true) { presentation.close() }
                 case .statsYears: statsYearsSheetView(asSheet: true)
+                case .circleFilter: LibraryCircleFilterSheet(session: session, asSheet: true) { presentation.close() }
                 }
             } cardHeader: { overlay in
                 switch overlay {
                 case let .series(series): forms.cardHeader(series)
                 case let .calendarDay(target): calendarDayCardHeader(target)
-                case .libraryFilter, .historyFilter, .statsYears:
-                    OverlayHeader(title: overlay.pickerTitle, onClose: { presentation.close() })
+                case .libraryFilter, .historyFilter, .calendarMonths, .statsYears, .circleFilter:
+                    OverlayHeader(
+                        title: overlay.pickerTitle,
+                        trailing: session.filterReset(for: overlay, model: model),
+                        onClose: { presentation.close() }
+                    )
                 }
             } cardBody: { overlay, maxContentHeight in
                 switch overlay {
@@ -36,13 +44,15 @@ struct ProfileOverlayHost: ViewModifier {
                 case let .calendarDay(target): calendarDayCardBody(target, maxContentHeight: maxContentHeight)
                 case .libraryFilter: LibraryListFilterSheet(session: session, asSheet: false) { presentation.close() }
                 case .historyFilter: LibraryHistoryFilterSheet(session: session, asSheet: false) { presentation.close() }
+                case .calendarMonths: LibraryCalendarMonthsSheet(session: session, asSheet: false) { presentation.close() }
                 case .statsYears: statsYearsSheetView(asSheet: false)
+                case .circleFilter: LibraryCircleFilterSheet(session: session, asSheet: false) { presentation.close() }
                 }
             } cardFill: { overlay, expanded in
                 switch overlay {
                 case let .series(series): forms.cardFill(series, expanded: expanded)
                 case .calendarDay: CardLiquidGlassFill()
-                case .libraryFilter, .historyFilter, .statsYears:
+                case .libraryFilter, .historyFilter, .calendarMonths, .statsYears, .circleFilter:
                     ExpandingCardFill(expanded: expanded, ground: Color(.ground))
                 }
             } panels: { overlay in
@@ -91,6 +101,8 @@ struct ProfileOverlayHost: ViewModifier {
                 selectedYear: session.selectedStatsYear,
                 currentYear: session.currentYear,
                 asSheet: asSheet,
+                byHours: session.statsShowsByHours,
+                onSort: { session.statsShowsByHours = $0 },
                 onPickYear: { year in
                     presentation.close()
                     session.pickStatsYear(year, model: model)

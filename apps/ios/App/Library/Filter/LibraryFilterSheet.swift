@@ -2,10 +2,10 @@ import SwiftUI
 
 /// The one Filter sheet every Library page opens from its toolbar (owner,
 /// 9 Dec): Find on top, then the page's own sections (a shelf's Status and
-/// Sort; History's Came from and Jump to), and Reset once anything is set.
-/// Held tall and open wide it's a sheet at medium and large; closed, the
-/// presentation host draws the same body in its bottom card (`asSheet`
-/// false), under the card's own title and Close.
+/// Sort; History's Came from and Jump to). Reset is the bar's trailing item
+/// (`LibraryFilterReset`). Held tall and open wide it's a sheet at medium and
+/// large; closed, the presentation host draws the same body in its bottom
+/// card (`asSheet` false), under the card's own title, Close and Reset.
 struct LibraryFilterSheet<Sections: View>: View {
     /// The page's Find ("Find in <title>"): its field types straight into
     /// the page's query.
@@ -15,10 +15,11 @@ struct LibraryFilterSheet<Sections: View>: View {
         var onSubmit: (String) -> Void = { _ in }
     }
 
+    /// The sheet's name: Filter, or what its one section picks (Months).
+    var title = "Filter"
     var find: Find?
     var asSheet = true
-    let canReset: Bool
-    let onReset: () -> Void
+    var reset: LibraryFilterReset?
     let onClose: () -> Void
     @ViewBuilder let sections: Sections
 
@@ -33,11 +34,16 @@ struct LibraryFilterSheet<Sections: View>: View {
                 .scrollIndicators(.hidden)
                 .scrollDismissesKeyboard(.interactively)
                 .containerBackground(.clear, for: .navigation)
-                .navigationTitle("Filter")
+                .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)
                 .sheetChrome()
                 .toolbar {
                     SheetClose(action: onClose)
+                    if let reset {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            LibraryFilterResetButton(reset: reset)
+                        }
+                    }
                 }
             }
             .presentationDetents([.medium, .large])
@@ -62,12 +68,6 @@ struct LibraryFilterSheet<Sections: View>: View {
             }
 
             sections
-
-            if canReset {
-                Button("Reset", action: onReset)
-                    .buttonStyle(.borderedCapsule(.sm, leadingIcon: false))
-                    .padding(.horizontal, Spacing.s4)
-            }
         }
         .padding(.horizontal, Spacing.s16)
         .padding(.vertical, Spacing.s12)

@@ -148,7 +148,7 @@ struct ProfileOutNowLane: View {
                     toggleOutNowWatched(item, currentlyWatched: isWatched)
                 }
 
-                MoreCircleButton(diameter: 32, accessibilityLabel: "More actions for \(item.title)") { frame in
+                MoreCircleButton(accessibilityLabel: "More actions for \(item.title)") { frame in
                     onOpenRemote(item.seriesId, item.title, item.poster, "", item.backdropColor, frame)
                 }
             }

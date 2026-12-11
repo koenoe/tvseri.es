@@ -95,14 +95,14 @@ extension WindowSuites {
         // MARK: - Snapshots
 
         private enum Page: String, CaseIterable {
-            case calendar, calendarPanel, history, circle, overview, year
+            /// `calendarMonths`: the Calendar with its months sheet open.
+            case calendar, calendarMonths, history, circle, overview, year
         }
 
         @ViewBuilder
         private func view(_ page: Page, session: ProfileSession) -> some View {
             switch page {
-            case .calendar: LibraryCalendarPage(session: session)
-            case .calendarPanel: LibraryCalendarPage(session: session, panelOpen: true)
+            case .calendar, .calendarMonths: LibraryCalendarPage(session: session)
             case .history: LibraryHistoryPage(session: session)
             case .circle: LibraryCirclePage(session: session)
             case .overview: LibraryOverviewPage(session: session)
@@ -147,13 +147,19 @@ extension WindowSuites {
                     let model = DemoServices.model(.signedIn)
                     let session = ProfileSession(username: "alex", region: "GB")
                     // The Library's one presenter sits above its split view.
+                    let presenter = ProfilePresenter(session: session)
                     let library = root(page, session: session, pose: pose)
-                        .profilePresenter(ProfilePresenter(session: session))
+                        .profilePresenter(presenter)
                         .environment(LibraryNavigation(selection: .overview))
                         .environment(model)
                     let window = try SnapshotWindow.show(library, in: pose)
                     defer { window.isHidden = true }
                     try await Task.sleep(for: .milliseconds(500))
+                    if page == .calendarMonths {
+                        #expect(await SnapshotWindow.frames(until: { session.calendar != nil }, limit: 300))
+                        presenter.open(.calendarMonths)
+                        try await Task.sleep(for: .milliseconds(800))
+                    }
 
                     let image = SnapshotWindow.draw(window)
                     let png = try #require(image.pngData())

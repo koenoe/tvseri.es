@@ -18,9 +18,7 @@ final class ClosePlacementTests: XCTestCase {
             if orientation == .landscapeLeft { try turnWide(app) }
             XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 30))
             app.buttons["Library"].tap()
-            let gear = app.buttons["Settings"]
-            XCTAssertTrue(gear.waitForExistence(timeout: 10))
-            gear.tap()
+            app.openLibrarySettings()
             let close = app.buttons["Close"].firstMatch
             XCTAssertTrue(close.waitForExistence(timeout: 10))
             sleep(1)

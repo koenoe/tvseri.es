@@ -8,6 +8,9 @@ import SwiftUI
 /// is read at the tap (`WindowFrameReader`), never tracked while scrolling.
 struct MoreCircleButton: View {
     static let defaultDiameter: CGFloat = 40
+    /// Poster tiles only: a 40 pt circle would cover too much of the poster.
+    /// Rows and cards take the default 40.
+    static let compactDiameter: CGFloat = 32
 
     var diameter: CGFloat = Self.defaultDiameter
     var accessibilityLabel: String = "More actions"

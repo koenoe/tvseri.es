@@ -10,6 +10,10 @@ struct ProfileIdentityMetaLines: View {
 
     @Environment(\.today) private var today
 
+    /// The link's hit area reaches past its 17 pt line to 44 pt tall
+    /// (LB11), clear and out of the layout, so nothing moves.
+    private static let reach: CGFloat = 14
+
     var body: some View {
         let followersCount = Text(identity.followersCount, format: .number)
             .fontWeight(.semibold)
@@ -57,9 +61,9 @@ struct ProfileIdentityMetaLines: View {
                         BadgePill(text: "Follows you", variant: .relation)
                     }
                 }
-                .padding(.vertical, 10)
+                .padding(.vertical, Self.reach)
                 .contentShape(.rect)
-                .padding(.vertical, -10)
+                .padding(.vertical, -Self.reach)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(

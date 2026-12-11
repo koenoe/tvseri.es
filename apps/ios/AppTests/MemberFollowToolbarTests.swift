@@ -5,7 +5,7 @@ import UIKit
 @testable import tvseries
 
 extension WindowSuites {
-    /// A member's Follow is a toolbar item beside Share (owner, 10 Dec:
+    /// A member's Follow is a toolbar item on their landing (owner, 10 Dec:
     /// Edit, Share, Follow, Sort and Filter as native toolbar buttons only),
     /// never a button in their identity block.
     @MainActor

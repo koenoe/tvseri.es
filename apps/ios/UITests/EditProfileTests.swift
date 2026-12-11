@@ -1,15 +1,16 @@
 import XCTest
 
-/// Edit profile on your own profile opens Settings at Profile, as the web's
-/// link goes to /settings/profile (10 Dec, on the Duo: it did nothing, as the
-/// Library's profile route dropped the action on its way down).
+/// Your profile is edited in Settings (owner, 10 Dec: Edit profile folded
+/// into Settings, whose gear sits beside your identity in the Library's
+/// menu, never on a page's bar): the gear, then Profile, opens its fields,
+/// as the web's /settings/profile.
 final class EditProfileTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
     }
 
     @MainActor
-    func testEditProfileOpensSettingsAtProfile() throws {
+    func testTheMenusGearOpensSettingsWithYourProfile() throws {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = ["-TVSDemo", "signedIn"]
@@ -17,12 +18,12 @@ final class EditProfileTests: XCTestCase {
         XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 30))
         app.buttons["Library"].tap()
 
-        // Edit profile is a toolbar item only (owner, 10 Dec): closed, on the
-        // Library page's bar (`LibraryProfileActions`).
-        let edit = app.toolbars.buttons["Edit profile"].firstMatch
-        XCTAssertTrue(edit.waitForExistence(timeout: 10))
-        edit.tap()
+        XCTAssertFalse(app.buttons["Edit profile"].exists, "an Edit profile button besides Settings")
+        app.openLibrarySettings()
 
-        XCTAssertTrue(app.textFields["Username"].waitForExistence(timeout: 10), "Settings didn't open at Profile")
+        let profile = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Profile'")).firstMatch
+        XCTAssertTrue(profile.waitForExistence(timeout: 10), "Settings has no Profile")
+        profile.tap()
+        XCTAssertTrue(app.textFields["Username"].waitForExistence(timeout: 10), "Profile didn't open its fields")
     }
 }

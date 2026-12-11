@@ -182,20 +182,16 @@ extension WindowSuites {
         // MARK: - The header holds still
 
         /// In one window: the page's head (the page's top or the profile
-        /// header), the Years panel and the year's glance
-        /// stay where they are, within 1 pt, as the answer lands, as another
-        /// year is picked (its ghosts under the kept head) and as that year
-        /// lands. The panel's ghost rows are the web's three, so its height
-        /// comes with the answer; across the switch it holds still whole.
+        /// header) and the year's glance stay where they are, within 1 pt, as
+        /// the answer lands, as another year is picked (its ghosts under the
+        /// kept head) and as that year lands.
         @Test(arguments: Host.allCases)
         func theHeaderNeverMoves(_ host: Host) async throws {
             var misses: [String] = []
             for pose in Self.poses {
-                // The Library's years are in the sidebar wherever there is one:
-                // beside the page open wide, slid away held tall; elsewhere
-                // the toolbar's Years (no pills, owner 10 Dec).
-                let panel = pose.name == SnapshotWindow.wide.name
-                let head = [host.anchor, "stats-glance"] + (panel ? ["years-panel"] : [])
+                // The years are the toolbar's Years sheet in every pose (no
+                // pills, no sidebar panel; owner, 10 Dec).
+                let head = [host.anchor, "stats-glance"]
                 let gate26 = DemoGate([host.path(2026)])
                 let gate25 = DemoGate([host.path(2025)])
                 let model = DemoServices.model(.signedIn, gates: [gate26, gate25])
@@ -219,15 +215,8 @@ extension WindowSuites {
                         loaded: frames,
                         keys: head,
                         y: Set(head),
-                        unsizedHeight: ["years-panel"],
                         tolerance: 1
                     ).map { "\(pose.name) \(name) \($0)" }
-                }
-                if panel {
-                    for (name, frames) in [("switching", switching), ("switched", switched)] {
-                        misses += FrameParity.misses(loading: landed, loaded: frames, keys: ["years-panel"], y: ["years-panel"], tolerance: 1)
-                            .map { "\(pose.name) panel \(name) \($0)" }
-                    }
                 }
             }
             #expect(misses.isEmpty, "\(host): \(misses.joined(separator: "; "))")
@@ -235,16 +224,13 @@ extension WindowSuites {
 
         // MARK: - Where the years are
 
-        /// No year pills in the page whatever holds the years (owner, 10 Dec):
-        /// the sidebar's panel, or else the toolbar's Years.
-        @Test(arguments: [false, true])
-        func thePageHasNoYearPills(_ sidebarHolds: Bool) async throws {
+        /// No year pills in the page (owner, 10 Dec): the toolbar's Years.
+        @Test func thePageHasNoYearPills() async throws {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
             let session = ProfileSession(username: "alex", currentYear: Self.year)
             let page = NavigationStack {
                 LibraryYearPage(session: session)
-                    .environment(\.librarySidebarHostsPanel, sidebarHolds)
             }
             .profilePresenter(ProfilePresenter(session: session))
             .environment(model)
@@ -498,24 +484,6 @@ struct StatsYearSlotTests {
         #expect(ProfileStatsView.slot(hasYear: false, hasAnyYear: true, failed: true) == .yearFailed)
         // A drawn year stays drawn whatever its refresh does.
         #expect(ProfileStatsView.slot(hasYear: true, hasAnyYear: true, failed: true) == .loaded)
-    }
-}
-
-/// The Years panel's fold, the web's `visibleYears` and `shouldFold`.
-struct StatsYearsFoldTests {
-    @Test func theNewestFiveAndThePickedYearFoldOnlyPastThree() {
-        let eight = Array((2019...2026).reversed())
-        let whole = ProfileStatsYearsList.folded(eight, selected: 2026)
-        #expect(!whole.hidden, "three left out never fold")
-        #expect(whole.years == eight)
-        let nine = Array((2018...2026).reversed())
-        let folded = ProfileStatsYearsList.folded(nine, selected: 2026)
-        #expect(folded.hidden)
-        #expect(folded.years == [2026, 2025, 2024, 2023, 2022])
-        let ten = Array((2017...2026).reversed())
-        let picked = ProfileStatsYearsList.folded(ten, selected: 2017)
-        #expect(picked.hidden)
-        #expect(picked.years == [2026, 2025, 2024, 2023, 2022, 2017], "the picked year stays in view")
     }
 }
 

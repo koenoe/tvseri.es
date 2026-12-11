@@ -20,5 +20,7 @@ struct DesignSystemGuardrailTests {
         #expect(SheetClose.diameter == 44)
         #expect(SheetClose.iconPointSize == 16)
         #expect(MoreCircleButton.defaultDiameter == 40)
+        // Poster tiles only; rows and cards take the default (LB17).
+        #expect(MoreCircleButton.compactDiameter == 32)
     }
 }

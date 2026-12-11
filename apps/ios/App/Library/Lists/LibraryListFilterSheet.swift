@@ -2,11 +2,13 @@ import Core
 import SwiftUI
 
 /// A shelf's Filter sheet: Find, a member's Show (New to you, You both:
-/// the web's visitor chips), Status on Watching, and Sort. A choice applies
-/// at once and the sheet stays; Reset puts them all back.
+/// the web's visitor chips), Status on Watching, Sort, and From letter
+/// sorted A–Z. A choice applies
+/// at once and the sheet stays; Reset (the bar's) puts them all back.
 struct LibraryListFilterSheet: View {
     @Bindable var session: ProfileSession
     var asSheet = true
+    var reset: LibraryFilterReset?
     let onClose: () -> Void
 
     @Environment(AppModel.self) private var model
@@ -19,8 +21,7 @@ struct LibraryListFilterSheet: View {
                     Task { await session.loadLibrary(model: model, q: next) }
                 },
                 asSheet: asSheet,
-                canReset: LibraryListSummary.isActive(library, status: status, query: session.libraryQuery),
-                onReset: reset,
+                reset: reset,
                 onClose: onClose
             ) {
                 // A member's shelf only: the server sends no counts for your own.
@@ -91,6 +92,14 @@ struct LibraryListFilterSheet: View {
                         }
                     }
                 }
+
+                if library.sort == "az", !library.letters.isEmpty {
+                    LibraryFilterSection(title: "From letter") {
+                        LibraryFilterLetters(letters: library.letters, active: library.fromLetter) { letter in
+                            Task { await session.loadLibrary(model: model, fromLetter: letter, clearLetter: letter == nil) }
+                        }
+                    }
+                }
             }
         }
     }
@@ -102,9 +111,5 @@ struct LibraryListFilterSheet: View {
 
     private func show(_ with: ProfileLibrary.WithFilter?) {
         Task { await session.loadLibrary(model: model, withFilter: with, clearWithFilter: with == nil) }
-    }
-
-    private func reset() {
-        Task { await session.resetLibraryFilters(model: model) }
     }
 }

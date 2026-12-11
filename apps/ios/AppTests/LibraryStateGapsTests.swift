@@ -196,7 +196,9 @@ extension WindowSuites {
 
         // MARK: Row 37
 
-        @Test func aMembersMatchAndYearThatFailSaySo() async throws {
+        /// (Their year left the landing on 11 Dec: Stats holds it, so only
+        /// the match's failure is said here.)
+        @Test func aMembersMatchThatFailsSaysSo() async throws {
             SnapshotFrames.mounted = [:]
             SnapshotFrames.frames = [:]
             let model = DemoServices.model(.signedIn, outages: DemoOutages([.visitorBlocks]))
@@ -206,13 +208,7 @@ extension WindowSuites {
             defer { window.isHidden = true }
 
             #expect(await Self.settle { session.overview != nil && Self.drawn("overview-match-failed") })
-            // The year so far closes the page: scroll on down (the page
-            // grows as its lazy rows draw) until it's there.
-            let scroll = try #require(SnapshotWindow.primaryScroll(in: window))
-            #expect(await Self.settle {
-                scroll.setContentOffset(CGPoint(x: 0, y: max(0, scroll.contentSize.height - scroll.bounds.height)), animated: false)
-                return Self.drawn("overview-year-failed")
-            })
+            #expect(!Self.drawn("overview-year-failed"))
         }
 
         // MARK: Row 8
@@ -529,7 +525,7 @@ extension WindowSuites {
             #expect(session.overview?.favourites == nil)
             #expect(session.overviewError == nil)
             // Each lane's own failed block, in the lane's place.
-            for title in ["Up next", "Almost done", "Season ledger", "Paused", "Out now", "Catching up", "Coming up"] {
+            for title in ["Almost done", "Season ledger", "Paused", "Out now", "Catching up"] {
                 #expect(await Self.settle { Self.drawn("failed-\(title)") }, "\(title): no failed block")
             }
         }

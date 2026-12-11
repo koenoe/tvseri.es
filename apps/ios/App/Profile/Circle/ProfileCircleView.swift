@@ -8,17 +8,9 @@ struct ProfileCircleView: View {
     let toast: ToastCenter
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var visitorKind = ProfileSocialKind.following
-
-    private var glideAnimation: Animation? {
-        reduceMotion ? nil : .spring(duration: 0.28, bounce: 0)
-    }
-
-    private var colorAnimation: Animation? {
-        reduceMotion ? nil : .easeOut(duration: 0.16)
-    }
+    /// A member's list: Following or Followers, from the page's Filter sheet.
+    private var visitorKind: ProfileSocialKind { session.circleVisitorKind }
 
     var body: some View {
         if session.circle == nil, session.circleError != nil {
@@ -130,24 +122,13 @@ struct ProfileCircleView: View {
                     .foregroundStyle(.white.opacity(0.6))
             }
 
-            HStack(spacing: Spacing.s8) {
-                visitorSwitchPill(circle.copy.following, kind: .following)
-                if let followers = circle.copy.followers {
-                    visitorSwitchPill(followers, kind: .followers)
-                }
-                Spacer(minLength: 0)
-            }
-            .glidingPillFill(
-                selection: visitorKind,
-                shape: Capsule(),
-                fill: .white,
-                animation: glideAnimation
-            )
-            .animation(colorAnimation, value: visitorKind)
-            .sensoryFeedback(.selection, trigger: visitorKind)
-
             if let page = activePage {
                 let list = visitorKind == .following ? circle.copy.following : circle.copy.followers
+                // The list shown, headed as yours are (its switch is the
+                // page's Filter).
+                if let list {
+                    listHead(list)
+                }
                 if page.items.isEmpty {
                     if let empty = list?.empty {
                         ProfileEmptyState(glyph: .users16, title: empty.title, subtitle: empty.line ?? "")
@@ -196,37 +177,6 @@ struct ProfileCircleView: View {
                 }
             }
         )
-    }
-
-    private func visitorSwitchPill(_ list: ProfileCircle.ListCopy, kind: ProfileSocialKind) -> some View {
-        let title = list.title
-        let active = visitorKind == kind
-        return Button {
-            visitorKind = kind
-        } label: {
-            HStack(spacing: Spacing.s6) {
-                Text(title)
-                    .kitFont(.meta, weight: .medium)
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
-                if let count = list.count {
-                    Text(count.formatted())
-                        .kitFont(.meta, weight: .medium)
-                        .monospacedDigit()
-                        .foregroundStyle(active ? Color.ink.opacity(0.6) : .white.opacity(0.6))
-                }
-            }
-            .foregroundStyle(active ? Color.ink : .white.opacity(0.8))
-            .padding(.horizontal, Spacing.s12)
-            .frame(height: 32)
-            .background(.white.opacity(0.06), in: .capsule)
-            .glidingPillTarget(id: kind)
-            .frame(minHeight: 44)
-            .contentShape(.capsule)
-            .padding(.vertical, -Spacing.s6)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(active ? .isSelected : [])
     }
 
     private func toggleFollow(username: String, currentlyFollowing: Bool) async {

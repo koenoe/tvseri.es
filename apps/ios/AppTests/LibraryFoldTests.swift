@@ -73,7 +73,7 @@ extension WindowSuites {
         }
 
         /// Overview in each state the doc's identity table names, folded
-        /// both ways: the panel put away open wide, the menu slid over the
+        /// both ways: the sidebar closed open wide, the menu slid over the
         /// page held tall, and a series pushed over it.
         enum State: String, CaseIterable, CustomTestStringConvertible {
             case menu, panelHidden, menuOverPage, seriesPushed
@@ -92,7 +92,7 @@ extension WindowSuites {
                 try await Task.sleep(for: .milliseconds(1200))
                 switch state {
                 case .menu: break
-                case .panelHidden: navigation.togglePanel()
+                case .panelHidden: navigation.toggleMenu()
                 case .menuOverPage: navigation.columnVisibility = .all
                 case .seriesPushed: navigation.push(SeriesRoute(id: DemoRecordedSeries.stickID, source: "test", hasAired: true, zoom: false))
                 }
@@ -113,6 +113,45 @@ extension WindowSuites {
                     #expect(sync < Self.budget, "\(label): the fold's layout held the main thread \(sync.ms) ms")
                     #expect(stall < Self.budget, "\(label): the main thread stalled \(stall.ms) ms")
                     Self.expectBoundedWork(label)
+                }
+            }
+        }
+
+        /// The static menu, the months sheet and the landing settle (owner,
+        /// 10 Dec, 120 Hz): opening the sheet, toggling the menu, pushing a
+        /// series over a page and going to the landing from the identity
+        /// re-run the split view and the menu a bounded number of times.
+        @Test func theSheetThePushAndTheLandingSettle() async throws {
+            for pose in SnapshotWindow.all {
+                let model = DemoServices.model(.signedIn)
+                await model.refresh()
+                let navigation = LibraryNavigation(selection: .calendar)
+                let presenter = ProfilePresenter(session: model.ownerProfile)
+                let window = try SnapshotWindow.show(LibrarySplitView(navigation: navigation, presenter: presenter).environment(model), in: pose)
+                defer { window.isHidden = true }
+                #expect(await SnapshotWindow.frames(until: { model.ownerProfile.calendar != nil }, limit: 400))
+                try await Task.sleep(for: .milliseconds(600))
+
+                for step in ["months sheet", "sheet closed", "menu toggled", "menu toggled back", "series pushed", "landing"] {
+                    let label = "\(pose.name) \(step)"
+                    LayoutProbe.counts = [:]
+                    let watch = MainThreadWatch(label)
+                    switch step {
+                    case "months sheet": presenter.open(.calendarMonths)
+                    case "sheet closed": presenter.presentation.close()
+                    case "menu toggled", "menu toggled back": navigation.toggleMenu()
+                    case "series pushed": navigation.push(SeriesRoute(id: DemoRecordedSeries.stickID, source: "test", hasAired: true, zoom: false))
+                    default: navigation.select(.overview)
+                    }
+                    try await Task.sleep(for: .milliseconds(900))
+                    let stall = watch.stop()
+                    let counts = LayoutProbe.counts
+                    print("SETTLE \(label): longest stall \(stall.ms) ms, \(Self.counts)")
+                    #expect(stall < Self.budget, "\(label): the main thread stalled \(stall.ms) ms")
+                    #expect((counts[.splitBody] ?? 0) <= 6, "\(label): the split view's body ran \(counts[.splitBody] ?? 0) times")
+                    #expect((counts[.menuBody] ?? 0) <= 4, "\(label): the menu's body ran \(counts[.menuBody] ?? 0) times")
+                    #expect((counts[.overviewBody] ?? 0) <= 8, "\(label): the landing's body ran \(counts[.overviewBody] ?? 0) times")
+                    #expect((counts[.visibilityChange] ?? 0) == 0, "\(label): the split view moved the menu on its own")
                 }
             }
         }

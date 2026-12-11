@@ -24,7 +24,6 @@ extension WindowSuites {
                 activeMonth: month,
                 selectedDay: nil,
                 onSelectMonth: { _ in },
-                onJumpToday: {},
                 onSelectDay: { _, _ in },
                 onOpenNextMonth: { presses.nextMonth = $0 },
                 onOpenNoDateYet: { presses.noDateYet += 1 }

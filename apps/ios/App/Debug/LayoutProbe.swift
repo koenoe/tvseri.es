@@ -5,7 +5,7 @@
 @MainActor
 enum LayoutProbe {
     enum Event: Hashable {
-        case splitBody, overviewBody, adopt, adoptChange, visibilityWrite, visibilityChange
+        case splitBody, overviewBody, menuBody, adopt, adoptChange, visibilityWrite, visibilityChange
     }
 
     static var counts: [Event: Int] = [:]

@@ -7,21 +7,6 @@ import Testing
 /// closed page with its slide-in menu and the open-wide menu beside it.
 @MainActor
 struct LibraryNavigationTests {
-    /// Held tall, Calendar's month name slides its grid over the page, even
-    /// after "Library" put the menu in the sidebar (10 Dec: it did nothing).
-    @Test func heldTallCalendarsMonthNameSlidesTheGridOverThePage() {
-        let navigation = LibraryNavigation(selection: .calendar)
-        navigation.adopt(.slideOver)
-        navigation.showMenu()
-        #expect(!navigation.sidebarShowsPanel(in: .slideOver))
-
-        LibraryCalendarPage.showGridPanel(in: navigation)
-
-        #expect(navigation.isMenuOverPage)
-        #expect(navigation.sidebarShowsPanel(in: .slideOver))
-        #expect(navigation.shown == .calendar)
-    }
-
     @Test func openWideShowsOverviewUntilTheViewerPicks() {
         let navigation = LibraryNavigation()
         #expect(navigation.selection == nil)
@@ -101,7 +86,6 @@ struct LibraryNavigationTests {
 
         theirs.adopt(.sideBySide)
         theirs.select(.history)
-        theirs.togglePanel()
         theirs.push(SeriesRoute(id: 1, source: "library"))
         #expect(yours.selection == .circle)
         #expect(yours.path.isEmpty)
@@ -236,136 +220,77 @@ struct LibraryNavigationTests {
         #expect(navigation.columnVisibility == .detailOnly)
     }
 
-    @Test func openWideAPageWithAPanelHoldsItInTheSidebar() {
-        let navigation = LibraryNavigation()
-        navigation.adopt(.sideBySide)
-        navigation.select(.calendar)
-        #expect(navigation.sidebarShowsPanel)
-        navigation.showMenu()
-        #expect(!navigation.sidebarShowsPanel)
-        #expect(navigation.shown == .calendar)
-        navigation.select(.history)
-        #expect(navigation.sidebarShowsPanel)
-        navigation.select(.watching)
-        #expect(!navigation.sidebarShowsPanel)
-        // Closed, the page keeps its own sliding panel.
-        navigation.select(.calendar)
-        navigation.adopt(.collapsed)
-        #expect(!navigation.sidebarShowsPanel)
-    }
-
-    /// Your year's years live in its panel wherever there is a sidebar:
-    /// beside the page open wide, sliding in held tall (owner, 10 Dec); after
-    /// "Library" and closed, the page draws its pills.
-    @Test func yourYearHoldsItsYearsInThePanelWhereverThereIsASidebar() {
-        let navigation = LibraryNavigation(selection: .year)
-        navigation.adopt(.sideBySide)
-        #expect(navigation.sidebarShowsPanel)
-        navigation.showMenu()
-        #expect(!navigation.sidebarShowsPanel, "back at the menu the page draws its pills")
-        let tall = LibraryNavigation(selection: .year)
+    /// Each pose's default (owner, 10 Dec): open wide the sidebar beside
+    /// the page, held tall and closed the menu hidden; the one menu button
+    /// toggles it in each.
+    @Test func theMenuButtonTogglesEachPosesDefault() {
+        for layout in [LibraryNavigation.Layout.collapsed, .slideOver, .sideBySide] {
+            let navigation = LibraryNavigation(selection: .history)
+            navigation.adopt(layout)
+            #expect(navigation.menuShown == (layout == .sideBySide), "\(layout) default")
+            navigation.toggleMenu()
+            #expect(navigation.menuShown != (layout == .sideBySide), "\(layout) toggled")
+            navigation.toggleMenu()
+            #expect(navigation.menuShown == (layout == .sideBySide), "\(layout) back")
+        }
+        let wide = LibraryNavigation()
+        wide.adopt(.sideBySide)
+        #expect(wide.columnVisibility == .all)
+        wide.toggleMenu()
+        #expect(wide.columnVisibility == .detailOnly)
+        let tall = LibraryNavigation()
         tall.adopt(.slideOver)
-        #expect(tall.sidebarShowsPanel)
-        tall.adopt(.collapsed)
-        #expect(!tall.sidebarShowsPanel)
+        #expect(tall.columnVisibility == .detailOnly)
+        tall.toggleMenu()
+        #expect(tall.columnVisibility == .all)
     }
 
-    /// Held tall, the one leading button slides in the same panel the
-    /// sidebar holds open wide; a pick in it slides it away (owner, 9 Dec).
-    @Test func heldTallTheSlideOverHoldsThePanelAndAPickClosesIt() {
+    /// A menu choice puts the slid-over menu away, held tall and closed.
+    @Test func aChoiceInTheSlidOverMenuPutsItAway() {
+        for layout in [LibraryNavigation.Layout.collapsed, .slideOver] {
+            let navigation = LibraryNavigation()
+            navigation.adopt(layout)
+            navigation.toggleMenu()
+            #expect(navigation.menuShown)
+            navigation.select(.calendar)
+            #expect(!navigation.menuShown)
+            #expect(navigation.shown == .calendar)
+        }
+    }
+
+    // MARK: The remembered choice (owner, 10 Dec)
+
+    /// Closing the sidebar open wide sticks across pages and folds for the
+    /// session until the button reopens it; held tall and closed the menu
+    /// starts hidden after every pose change.
+    @Test func openWidesChoiceSticksAndTheOverlayStartsHidden() {
         let navigation = LibraryNavigation()
+        navigation.adopt(.sideBySide)
+        navigation.toggleMenu()
+        navigation.select(.history)
+        #expect(navigation.columnVisibility == .detailOnly)
         navigation.adopt(.slideOver)
-        navigation.select(.history)
-        #expect(navigation.sidebarShowsPanel)
-        navigation.columnVisibility = .all
-        #expect(navigation.isMenuOverPage)
-        navigation.panelPicked()
-        #expect(navigation.columnVisibility == .detailOnly)
-        #expect(navigation.shown == .history)
-        // Open wide a pick leaves the panel beside the page.
-        navigation.adopt(.sideBySide)
-        navigation.panelPicked()
-        #expect(navigation.columnVisibility == .all)
-    }
-
-    // MARK: Open wide, the panel put away (owner, 10 Dec)
-
-    /// Open wide the Library's panel button puts the panel away for the
-    /// page's full width, and brings it back.
-    @Test func openWideThePanelButtonPutsThePanelAwayAndBack() {
-        let navigation = LibraryNavigation()
-        navigation.adopt(.sideBySide)
-        #expect(navigation.columnVisibility == .all)
-        navigation.togglePanel()
-        #expect(navigation.columnVisibility == .detailOnly)
-        #expect(navigation.visibility(in: .sideBySide) == .detailOnly)
-        navigation.togglePanel()
-        #expect(navigation.columnVisibility == .all)
-    }
-
-    /// The choice sticks: another page, a fold to closed or held tall and
-    /// back open wide keep the panel away until the button brings it back.
-    @Test func thePutAwayPanelSticksAcrossPagesAndFolds() {
-        let navigation = LibraryNavigation()
-        navigation.adopt(.sideBySide)
-        navigation.togglePanel()
-        navigation.select(.history)
-        #expect(navigation.columnVisibility == .detailOnly)
+        #expect(!navigation.menuShown, "held tall starts hidden")
+        navigation.toggleMenu()
+        #expect(navigation.menuShown)
         navigation.adopt(.collapsed)
-        #expect(navigation.columnVisibility == .all)
-        navigation.adopt(.slideOver)
-        #expect(navigation.columnVisibility == .detailOnly)
-        #expect(!navigation.isMenuOverPage)
+        #expect(!navigation.menuShown, "a fold puts the overlay away")
         navigation.adopt(.sideBySide)
-        #expect(navigation.columnVisibility == .detailOnly)
+        #expect(navigation.columnVisibility == .detailOnly, "open wide keeps the viewer's choice")
+        #expect(navigation.overviewShowsIdentity(in: .sideBySide))
+        navigation.toggleMenu()
+        #expect(navigation.columnVisibility == .all)
+        #expect(!navigation.overviewShowsIdentity(in: .sideBySide))
     }
 
-    /// Only the button moves it: the split view's own writes open wide (a
-    /// fold or a size-class change settling) still change nothing.
-    @Test func openWideTheSplitViewsWritesNeverMoveThePanel() {
+    /// Only the button moves it open wide: the split view's own writes (a
+    /// fold or a size-class change settling) change nothing.
+    @Test func openWideTheSplitViewsWritesNeverMoveTheSidebar() {
         let navigation = LibraryNavigation()
         navigation.adopt(.sideBySide)
-        navigation.togglePanel()
+        navigation.toggleMenu()
         navigation.setVisibility(.all, in: .sideBySide)
         navigation.setVisibility(.automatic, in: .sideBySide)
         #expect(navigation.columnVisibility == .detailOnly)
-        navigation.togglePanel()
-        navigation.setVisibility(.detailOnly, in: .sideBySide)
-        #expect(navigation.columnVisibility == .all)
-    }
-
-    /// With the panel away, a page with a panel (Calendar's month grid,
-    /// History's months) draws its own, as closed; with it beside the page,
-    /// the sidebar holds it.
-    @Test func withThePanelAwayPagesDrawTheirOwnPanel() {
-        let navigation = LibraryNavigation()
-        navigation.adopt(.sideBySide)
-        navigation.select(.calendar)
-        #expect(navigation.sidebarShowsPanel(in: .sideBySide))
-        navigation.togglePanel()
-        #expect(!navigation.sidebarShowsPanel(in: .sideBySide))
-        #expect(navigation.sidebarShowsPanel(in: .slideOver))
-        #expect(!navigation.sidebarShowsPanel(in: .collapsed))
-    }
-
-    /// One rule for where a page's controls go: the page draws its own
-    /// whenever the sidebar shows something else: the menu after "Library",
-    /// or a series pushed over the page (the sidebar then holds the menu,
-    /// not History's months beside a series).
-    @Test func thePageHoldsItsControlsWheneverTheSidebarShowsSomethingElse() {
-        let navigation = LibraryNavigation()
-        navigation.adopt(.sideBySide)
-        navigation.select(.history)
-        navigation.showMenu()
-        #expect(!navigation.sidebarShowsPanel)
-        navigation.select(.history)
-        #expect(navigation.sidebarShowsPanel)
-        navigation.push(SeriesRoute(id: 1, source: "library"))
-        #expect(!navigation.sidebarShowsPanel)
-        navigation.path = NavigationPath()
-        #expect(navigation.sidebarShowsPanel)
-        navigation.adopt(.slideOver)
-        navigation.push(SeriesRoute(id: 1, source: "library"))
-        #expect(!navigation.sidebarShowsPanel)
     }
 }

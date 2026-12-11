@@ -1,37 +1,23 @@
 import Core
 import SwiftUI
 
-/// The web's `YearsList` (`stats/_components/sidebar/YearsList.tsx`), one
-/// list for the Library's Years panel and the years sheet: per year its
-/// label ("2026 so far"), its 53 weeks as a 22 pt sparkline and its episode
-/// count, the picked year on white/10 gliding to the next pick. The panel
-/// folds it to the newest five ("Show all N years", the web's `YearsFold`);
-/// the sheet is already the whole list.
+/// The web's `YearsList` (`stats/_components/sidebar/YearsList.tsx`) in the
+/// years sheet, whole: per year its label ("2026 so far"), its 53 weeks as a
+/// 22 pt sparkline and its episode count, the picked year on white/10
+/// gliding to the next pick.
 struct ProfileStatsYearsList: View {
     let years: [ProfileStats.YearSummary]
     let selectedYear: Int
     let currentYear: Int
-    /// The panel's: the newest five (and the picked one), then Show all.
-    var folds = false
     var onPick: (Int) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.redactionReasons) private var redaction
-    @State private var open = false
-
-    /// Rows before "Show all" (the web's `NEWEST`).
-    nonisolated static let newest = 5
 
     var body: some View {
-        let folded = Self.folded(years.map(\.year), selected: selectedYear)
-        let shown = folds && !open && folded.hidden ? years.filter { folded.years.contains($0.year) } : years
-
         VStack(alignment: .leading, spacing: Spacing.s2) {
-            ForEach(shown) { summary in
+            ForEach(years) { summary in
                 row(summary)
-            }
-            if folds, folded.hidden {
-                foldButton
             }
         }
         // Loading: no year lit (the ghost rows), only a flat ghost fill.
@@ -41,15 +27,6 @@ struct ProfileStatsYearsList: View {
             fill: redaction.drawsStatsGhost ? StatsGhost.fill : .white.opacity(0.1),
             animation: reduceMotion ? nil : .spring(duration: 0.28, bounce: 0)
         )
-    }
-
-    /// The web's `visibleYears`: the newest five plus the picked year where
-    /// it falls, folded only when that hides more than three (the app's
-    /// one fold rule, `shouldFold`); a short tail shows whole.
-    nonisolated static func folded(_ years: [Int], selected: Int) -> (years: [Int], hidden: Bool) {
-        let shown = years.enumerated().filter { $0.offset < newest || $0.element == selected }.map(\.element)
-        guard years.count - shown.count > 3 else { return (years, false) }
-        return (shown, true)
     }
 
     private func row(_ summary: ProfileStats.YearSummary) -> some View {
@@ -79,24 +56,6 @@ struct ProfileStatsYearsList: View {
         .buttonStyle(.menuRow)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(picked ? .isSelected : [])
-    }
-
-    private var foldButton: some View {
-        Button {
-            withAnimation(reduceMotion ? nil : .snappy(duration: 0.24)) { open.toggle() }
-        } label: {
-            HStack(spacing: Spacing.s4) {
-                Text(open ? "Show fewer" : "Show all \(years.count.formatted()) years")
-                GlyphIcon(glyph: .chevronDown15, size: 13)
-                    .rotationEffect(.degrees(open ? 180 : 0))
-                    .accessibilityHidden(true)
-            }
-            .kitFont(.bodySm, weight: .medium)
-            .foregroundStyle(.white.opacity(0.6))
-            .frame(maxWidth: .infinity)
-            .menuRowFrame(selected: false)
-        }
-        .buttonStyle(.menuRow)
     }
 }
 

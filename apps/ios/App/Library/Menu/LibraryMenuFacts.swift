@@ -1,22 +1,12 @@
 import Core
 
-/// What the menu's rows say beside their names, from answers the app already
-/// holds: the owner's overview (Overview's next episode, In progress) and any Library shelf
-/// answer (every shelf's count rides on each). A row no answer speaks for
-/// says nothing rather than a guess.
+/// What the menu's rows say beside their names: the shelves' counts, from
+/// any Library shelf answer (every shelf's count rides on each). A row no
+/// answer speaks for says nothing rather than a guess.
 struct LibraryMenuFacts: Equatable {
-    var subtitles: [LibraryDestination: String] = [:]
     var counts: [LibraryDestination: Int] = [:]
 
-    init(upNext: [HomeMe.ContinueItem]?, counts: ProfileLibrary.Counts?) {
-        if let upNext {
-            if let head = upNext.first {
-                subtitles[.overview] = "\(head.title) \(head.code)"
-                subtitles[.watching] = upNext.prefix(3).map(\.title).joined(separator: ", ")
-            } else {
-                subtitles[.overview] = "Nothing in progress"
-            }
-        }
+    init(counts: ProfileLibrary.Counts?) {
         if let counts {
             for destination in LibraryDestination.menu {
                 if let shelf = destination.shelf {

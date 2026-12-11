@@ -7,8 +7,8 @@ import UIKit
 
 extension WindowSuites {
     /// The Library tab in the three poses, from one model each: the hub
-    /// (Overview, the menu beside it open wide), each page, and one shelf's
-    /// screen. `SNAPSHOT_DIR` keeps the PNGs.
+    /// (the landing, the menu beside it open wide) and every page.
+    /// `SNAPSHOT_DIR` keeps the PNGs.
     @MainActor
     struct LibrarySnapshotTests {
         private nonisolated static let snapshotDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
@@ -16,12 +16,15 @@ extension WindowSuites {
         @Test(arguments: [
             ("library-hub", LibraryDestination?.none),
             ("library-overview", LibraryDestination?.some(.overview)),
-            ("library-watching", LibraryDestination?.some(.watching)),
-            ("library-finished", LibraryDestination?.some(.finished)),
             ("library-calendar", LibraryDestination?.some(.calendar)),
-            // The real split view at History: open wide its sidebar holds
-            // Came from and Jump to, the page the diary with long titles.
+            ("library-watching", LibraryDestination?.some(.watching)),
+            ("library-watchlist", LibraryDestination?.some(.watchlist)),
+            ("library-finished", LibraryDestination?.some(.finished)),
+            ("library-favourites", LibraryDestination?.some(.favourites)),
+            ("library-stopped", LibraryDestination?.some(.stopped)),
             ("library-split-history", LibraryDestination?.some(.history)),
+            ("library-circle", LibraryDestination?.some(.circle)),
+            ("library-year", LibraryDestination?.some(.year)),
         ])
         func theLibraryRendersInEveryPose(_ name: String, _ selection: LibraryDestination?) async throws {
             for pose in SnapshotWindow.all {
@@ -52,11 +55,9 @@ extension WindowSuites {
             }
         }
 
-        /// History open wide at the window's full width with no panel in the
-        /// sidebar (`librarySidebarHostsPanel` false: the panel hidden, or
-        /// closed): the page is its own viewport past 768, so its rows are
-        /// the web's desktop rows, the titles whole, and the Filter sheet
-        /// holds Came from and Jump to; beside the panel
+        /// History open wide at the window's full width (the menu put away):
+        /// the page is its own viewport past 768, so its rows are the web's
+        /// desktop rows, the titles whole; beside the menu
         /// (`library-split-history` above) the rows take the phone's two lines.
         @Test func historyAtTheFullWidthDrawsTheDesktopRows() async throws {
             let model = DemoServices.model(.signedIn)
@@ -66,7 +67,6 @@ extension WindowSuites {
                 LibraryHistoryPage(session: session)
                     .seriesNavigation()
             }
-            .environment(\.librarySidebarHostsPanel, false)
             .profilePresenter(ProfilePresenter(session: session))
             .environment(model)
             SnapshotFrames.frames = [:]
@@ -78,8 +78,6 @@ extension WindowSuites {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 try png.write(to: folder.appending(path: "library-history-fullwidth-wide.png"))
             }
-            // No panel in the sidebar: nothing of it in the page either.
-            #expect(SnapshotFrames.frames["history-panel"] == nil)
         }
 
         /// Closed, the diary's long titles and runs stay inside the page: no
@@ -93,7 +91,6 @@ extension WindowSuites {
                 LibraryHistoryPage(session: session)
                     .seriesNavigation()
             }
-            .environment(\.librarySidebarHostsPanel, false)
             .profilePresenter(ProfilePresenter(session: session))
             .environment(model)
             let frames = try await FrameParity.frames(of: page, in: SnapshotWindow.closed, height: 4000)
@@ -102,33 +99,6 @@ extension WindowSuites {
             #expect(rows.count >= 4)
             for (key, rect) in rows {
                 #expect(rect.maxX <= column.maxX + 1, "\(key) ends at \(rect.maxX), past the column's \(column.maxX)")
-            }
-        }
-
-        /// Wherever the sidebar holds History's panel (open wide beside the
-        /// page, held tall slid over it) the panel holds Came from over Jump
-        /// to, as the web's desktop sidebar does; the page drops its Filter
-        /// button, so nothing shows twice.
-        @Test(arguments: ["wide", "tall"])
-        func historysPanelHoldsCameFromAndJumpTo(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
-            let model = DemoServices.model(.signedIn)
-            await model.refresh()
-            let navigation = LibraryNavigation(selection: .history)
-            SnapshotFrames.frames = [:]
-            let window = try SnapshotWindow.show(LibraryRoot(navigation: navigation).environment(model), in: pose)
-            defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(1500))
-            if poseName == "tall" {
-                navigation.columnVisibility = .all
-                try await Task.sleep(for: .milliseconds(1000))
-            }
-            let panel = try #require(SnapshotFrames.frames["history-panel"], "\(poseName): no History panel in the sidebar")
-            let cameFrom = try #require(SnapshotFrames.frames["history-panel-came-from"], "\(poseName): the panel has no Came from")
-            #expect(cameFrom.minY <= panel.minY + 1, "\(poseName): Came from heads the panel")
-            if let folder = Self.snapshotDir.map({ URL(filePath: $0) }), poseName == "tall" {
-                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                try #require(SnapshotWindow.draw(window).pngData()).write(to: folder.appending(path: "library-split-history-tall-panel.png"))
             }
         }
 
@@ -144,8 +114,6 @@ extension WindowSuites {
                 LibraryCalendarPage(session: session)
                     .seriesNavigation()
             }
-            // The sidebar put away: the page hosts its own controls.
-            .environment(\.librarySidebarHostsPanel, false)
             .environment(LibraryNavigation(selection: .calendar))
             .profilePresenter(presenter)
             .environment(model)
@@ -163,7 +131,8 @@ extension WindowSuites {
         }
 
         /// Open wide beside the sidebar, the compact month steps with its
-        /// header and the panel's No date yet takes the page to that section.
+        /// header and the months sheet's No date yet takes the page to that
+        /// section.
         @Test func calendarBesideTheSidebarStepsAndJumpsToNoDateYet() async throws {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
@@ -176,7 +145,6 @@ extension WindowSuites {
                         .seriesNavigation()
                 }
             }
-            .environment(\.librarySidebarHostsPanel, true)
             .environment(LibraryNavigation(selection: .calendar))
             .profilePresenter(ProfilePresenter(session: session))
             .environment(model)
@@ -212,12 +180,8 @@ extension WindowSuites {
                 activeMonth: "2026-12",
                 selectedDay: "2026-12-08",
                 onSelectMonth: { _ in },
-                onJumpToday: {},
                 onSelectDay: { _, _ in },
-                onOpenNextMonth: { _ in },
-                showsNavigation: false,
-                weekOf: "2026-12-08",
-                onTapTitle: {}
+                onOpenNextMonth: { _ in }
             )
             // The card's width on the closed page (beside the system's bar).
             .frame(width: 317)
@@ -272,7 +236,7 @@ extension WindowSuites {
             #expect(!navigation.isMenuOverPage)
         }
 
-        /// Held tall, the system's toggle slides the menu over the page.
+        /// Held tall, the menu button slides the menu over the page.
         @Test func heldTallTheMenuSlidesOverThePage() async throws {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
@@ -281,7 +245,7 @@ extension WindowSuites {
             let window = try SnapshotWindow.show(root, in: SnapshotWindow.tall)
             defer { window.isHidden = true }
             try await Task.sleep(for: .milliseconds(1200))
-            navigation.columnVisibility = .all
+            navigation.toggleMenu()
             try await Task.sleep(for: .milliseconds(800))
             #expect(navigation.isMenuOverPage)
             let png = try #require(SnapshotWindow.draw(window).pngData())

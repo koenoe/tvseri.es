@@ -103,6 +103,12 @@ public final class ProfileSession {
     // Stats active year
     public internal(set) var currentYear: Int
     public var selectedStatsYear: Int
+    /// The year in series by Most hours instead of In order watched: Your
+    /// year's Filter sheet sets it (the page's one place for its choices).
+    public var statsShowsByHours = false
+    /// A member's Circle shows who they follow or who follows them: the
+    /// Circle's Filter sheet picks it.
+    public var circleVisitorKind = ProfileSocialKind.following
 
     // Mutation busy flags
     /// The header's follow write is in flight.

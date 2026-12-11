@@ -4,16 +4,14 @@ import SwiftUI
 /// The Library's Your year: the whole year (the hub's glance opens it),
 /// headed by the year's own glance ("2026"), as the web names it once.
 /// Its actions are toolbar items (owner, 10 Dec: no pills, no Share in the
-/// page): Share where the year has its card, and Years (the years sheet)
-/// wherever the sidebar's Years panel isn't showing.
+/// page): Filter (its sheet holds the years and the series' sort) in every
+/// pose, then Share where the year has its card.
 struct LibraryYearPage: View {
     let session: ProfileSession
 
     @Environment(ProfilePresenter.self) private var presenter
-    @Environment(\.librarySidebarHostsPanel) private var sidebarHostsPanel
     @Environment(\.kitWide) private var windowWide
     @Environment(\.libraryIsOwner) private var isOwner
-    @Environment(\.legibilityWeight) private var legibility
     /// The detail column's width: narrow beside the sidebar open wide.
     @State private var column: CGFloat?
 
@@ -54,18 +52,11 @@ struct LibraryYearPage: View {
         .toolbar { actions }
     }
 
-    /// Years, mounted from the first frame and live once a year has landed;
-    /// the year's Share is `ProfileStatsView`'s, beside it.
+    /// Filter, mounted from the first frame and live once a year has landed;
+    /// the year's Share is `ProfileStatsView`'s, after it (§0's order).
     @ToolbarContentBuilder private var actions: some ToolbarContent {
-        if !sidebarHostsPanel {
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    presenter.open(.statsYears)
-                } label: {
-                    Label("Years", glyph: .calendar22, bold: legibility == .bold)
-                }
-                .disabled(session.anyStats?.years.isEmpty ?? true)
-            }
+        LibraryFilterToolbarItem(isEnabled: !(session.anyStats?.years.isEmpty ?? true)) {
+            presenter.open(.statsYears)
         }
     }
 }

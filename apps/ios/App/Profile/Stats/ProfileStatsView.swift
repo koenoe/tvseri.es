@@ -186,6 +186,7 @@ struct ProfileStatsView: View {
             if !shows.items.isEmpty {
                 ProfileStatsShowsGanttSection(
                     shows: shows,
+                    sortMode: session.statsShowsByHours ? .hours : .order,
                     year: stats.year,
                     isCurrentYear: stats.isCurrentYear,
                     currentWeekIndex: stats.glance?.currentWeekIndex

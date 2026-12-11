@@ -28,9 +28,10 @@ extension WindowSuites {
             Control(label: "Mark S04E01 watched", series: 303_630, key: .next(series: 303_630)),
             // Catching up's first chip.
             Control(label: "Mark up to S02E05 watched", series: 95396, key: .next(series: 95396)),
-            // Paused's Snooze and Stop watching, The Lowdown.
+            // Paused's Snooze, The Lowdown. Stop watching asks first (LB18),
+            // so its press writes nothing; its confirm goes through the same
+            // gated `applyPausedAction` as Snooze.
             Control(label: "Snooze", series: 273_247, key: .paused(series: 273_247)),
-            Control(label: "Stop watching", series: 273_247, key: .paused(series: 273_247)),
         ]
 
         @Test(arguments: controls)

@@ -15,9 +15,19 @@ struct ProfileLibraryTile: View {
     let onToggleSelect: () -> Void
     let onToggleWatchlist: (Bool) -> Void
     let onOpenRemote: (CGRect) -> Void
+    /// The owner's Watching shelf: its long press is In progress's (next
+    /// episode, the Remote), not a discovery tile's.
+    var onWatchingShelf = false
 
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
+
+    private var menuContext: SeriesMenuContext {
+        if onWatchingShelf && isOwner {
+            return .continueWatching(title: tile.title, onOpenRemote: { onOpenRemote(.zero) })
+        }
+        return tile.hasAired ? .discovery() : .premiere
+    }
 
     var body: some View {
         let route = SeriesRoute(
@@ -58,7 +68,7 @@ struct ProfileLibraryTile: View {
                     .seriesZoomSource(route)
                     .seriesContextMenu(
                         for: tile.id,
-                        context: tile.hasAired ? .discovery() : .premiere,
+                        context: menuContext,
                         in: RoundedRectangle(cornerRadius: 10)
                     )
                 }
@@ -76,7 +86,7 @@ struct ProfileLibraryTile: View {
                             .allowsHitTesting(false)
                     }
 
-                    MoreCircleButton(diameter: 32, accessibilityLabel: "More actions for \(tile.title)") { frame in
+                    MoreCircleButton(diameter: MoreCircleButton.compactDiameter, accessibilityLabel: "More actions for \(tile.title)") { frame in
                         onOpenRemote(frame)
                     }
                     .padding(Spacing.s8)

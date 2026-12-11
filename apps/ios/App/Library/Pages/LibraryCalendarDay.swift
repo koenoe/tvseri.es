@@ -1,9 +1,10 @@
 import Core
 import SwiftUI
 
-/// The picked day under the Calendar's grid: its tickets and the steps to
-/// the dated days either side (the day card's own content, in the page), or
-/// a line saying nothing airs and a step to the next dated day.
+/// The picked day under the Calendar's grid: its tickets (the day card's own
+/// content, in the page), or a line saying nothing airs. No pager of its
+/// own: the month above picks days and the bar pages months (ACTION-AUDIT
+/// LB39).
 struct LibraryCalendarDay: View {
     @Bindable var session: ProfileSession
     let calendar: ProfileCalendar
@@ -19,6 +20,7 @@ struct LibraryCalendarDay: View {
                 ProfileCalendarDayContent(
                     calendar: calendar,
                     selectedDate: date,
+                    showsSteps: false,
                     onNavigate: {},
                     onDismiss: {}
                 )
@@ -31,7 +33,6 @@ struct LibraryCalendarDay: View {
 
     private func nothingAirs(_ selected: String) -> some View {
         let isToday = selected == calendar.today
-        let next = calendar.days.first { $0.date > selected }
         let heading = ProfileCalendarDayContent.longHeading(selected)
 
         return VStack(alignment: .leading, spacing: Spacing.s12) {
@@ -46,19 +47,6 @@ struct LibraryCalendarDay: View {
                     .foregroundStyle(.white.opacity(0.6))
             }
             .padding(.horizontal, Spacing.s4)
-
-            if let next {
-                Button {
-                    session.selectCalendarDay(next.date)
-                } label: {
-                    HStack(spacing: Spacing.s6) {
-                        Text("Next: \(WatchDateCalendar.formatAirWeekdayDate(next.date) ?? next.date)")
-                        GlyphIcon(glyph: .chevronRight16, size: 13)
-                            .accessibilityHidden(true)
-                    }
-                }
-                .buttonStyle(.borderedCapsule(.sm, leadingIcon: false))
-            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

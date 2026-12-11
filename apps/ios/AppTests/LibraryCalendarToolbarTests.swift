@@ -21,10 +21,10 @@ extension WindowSuites {
 
         @Test func beforeTheAnswerEveryControlIsThereAndOff() {
             let session = ProfileSession(username: "alex", region: "GB")
-            for form in [LibraryCalendarForm.strip, .compact, .month] {
+            for form in [LibraryCalendarForm.compact, .month] {
                 let bar = LibraryCalendarToolbar(session: session, form: form)
-                #expect(bar.entries.map(\.item) == [.today, .previous, .next])
-                #expect(bar.entries.map(\.isEnabled) == [false, false, false], "\(form)")
+                #expect(bar.entries.map(\.item) == [.today, .previous, .next, .filter])
+                #expect(bar.entries.map(\.isEnabled) == [false, false, false, false], "\(form)")
                 #expect(bar.priority == .high)
             }
         }
@@ -40,7 +40,7 @@ extension WindowSuites {
             let calendar = try #require(session.calendar)
             session.openCalendarDayIfNone()
 
-            let onToday = LibraryCalendarToolbar(session: session, form: .strip)
+            let onToday = LibraryCalendarToolbar(session: session, form: .compact)
             #expect(!onToday.today.isEnabled)
             #expect(onToday.next.isEnabled == session.canStepCalendarMonth(by: 1))
             #expect(onToday.previous.isEnabled == session.canStepCalendarMonth(by: -1))
@@ -48,7 +48,7 @@ extension WindowSuites {
             let month = try #require(session.selectedCalendarMonth)
             let otherDay = try #require(calendar.days.map(\.date).first { $0.hasPrefix(month) && $0 != session.selectedCalendarDay })
             session.selectCalendarDay(otherDay)
-            #expect(LibraryCalendarToolbar(session: session, form: .strip).today.isEnabled)
+            #expect(LibraryCalendarToolbar(session: session, form: .compact).today.isEnabled)
             #expect(LibraryCalendarToolbar(session: session, form: .compact).today.isEnabled)
             #expect(!LibraryCalendarToolbar(session: session, form: .month).today.isEnabled)
 

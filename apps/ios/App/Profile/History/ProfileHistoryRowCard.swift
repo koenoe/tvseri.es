@@ -256,7 +256,7 @@ struct ProfileHistoryRowCard: View {
     @ViewBuilder
     private var actionControl: some View {
         if isOwner {
-            MoreCircleButton(diameter: 32, accessibilityLabel: "More actions for \(row.title)") { frame in
+            MoreCircleButton(accessibilityLabel: "More actions for \(row.title)") { frame in
                 onOpenRemote(frame)
             }
         } else {

@@ -3,7 +3,7 @@ import SwiftUI
 /// The sidebar's look at the approved glass level (`L-hub-refined` v1,
 /// owner, 9 Dec): the column is the page's ground, never the system's grey
 /// glass (system glass stays on the tab bar and round buttons), and the menu
-/// or a page's panel sits on one dark frosted panel inset from it: rgba(30
+/// sits on one dark frosted panel inset from it: rgba(30
 /// 30 32 / 0.72), a white hairline and a top sheen, rounded 24. Rows on it
 /// stay flat (no glass rows).
 struct LibrarySidebarSurface: ViewModifier {

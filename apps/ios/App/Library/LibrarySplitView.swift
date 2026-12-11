@@ -3,17 +3,17 @@ import SwiftUI
 
 /// The Library as the system's split view, in the pose's form
 /// (`LibraryNavigation.Layout`): open wide, the menu beside the chosen page
-/// until the panel button puts it away for the page's full width; held tall, the page fills the screen and the menu slides
+/// until the menu button puts it away for the page's full width; held tall, the page fills the screen and the menu slides
 /// over it from the leading edge with the system's sidebar toggle, as Mail
 /// on the Duo (owner, 9 Dec), never a split at the fold; closed, the same:
-/// the page fills the screen, Overview first, and the menu slides in from
+/// the page fills the screen, the landing first, and the menu slides in from
 /// its leading Library button (owner, 10 Dec: no root list repeating
-/// Overview's Up next), so closed is a stack, not a collapsed split view.
+/// the landing's Up next), so closed is a stack, not a collapsed split view.
 ///
 /// One split view for every Library: yours (the tab's root) and a member's
 /// (`MemberLibrary`, over the viewer's context), the same menu, pages and
-/// rules; `isOwner` takes out what is yours alone (Edit, Settings, the
-/// menu's Up next) and the pages read it as `libraryIsOwner`.
+/// rules; `isOwner` takes out what is yours alone (the Settings gear)
+/// and the pages read it as `libraryIsOwner`.
 struct LibrarySplitView: View {
     @Bindable var navigation: LibraryNavigation
     let presenter: ProfilePresenter
@@ -22,7 +22,6 @@ struct LibrarySplitView: View {
     /// A member's Library: Back to where it was opened from. It sits at the
     /// root of the window, so the system draws none (`MemberLibraries`).
     var onBack: (() -> Void)?
-    @Environment(\.openSettings) private var openSettings
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
@@ -35,11 +34,7 @@ struct LibrarySplitView: View {
         let session = presenter.session
         let layout = Self.layout(for: pose)
         let collapsed = layout == .collapsed
-        // A member's overview has no Up next: their rows carry counts only.
-        let facts = LibraryMenuFacts(
-            upNext: isOwner ? session.overview?.owner?.upNext?.items : nil,
-            counts: session.library?.counts
-        )
+        let facts = LibraryMenuFacts(counts: session.library?.counts)
         let signedIn = model.phase == .signedIn
 
         // The visibility follows the pose this body reads, so the split view
@@ -84,8 +79,9 @@ struct LibrarySplitView: View {
         }
     }
 
-    /// Held tall and open wide: the split view, the menu or a page's panel
-    /// in the sidebar.
+    /// Held tall and open wide: the split view, the menu in the sidebar on
+    /// every page (owner, 10 Dec: the sidebar is navigation only; a page's
+    /// options are a sheet from its toolbar).
     private func split(
         session: ProfileSession,
         facts: LibraryMenuFacts,
@@ -93,13 +89,7 @@ struct LibrarySplitView: View {
         visibility: Binding<NavigationSplitViewVisibility>
     ) -> some View {
         NavigationSplitView(columnVisibility: visibility) {
-            Group {
-                if navigation.sidebarShowsPanel(in: layout) {
-                    LibrarySidebarPanel(session: session, destination: navigation.shown)
-                } else {
-                    LibraryMenu(session: session, facts: facts)
-                }
-            }
+            LibraryMenu(session: session, facts: facts)
             .recordsSnapshotFrame("library-sidebar")
             .modifier(LibrarySidebarSurface())
             // Each column is hosted on its own, so the tab's keyboard rule
@@ -111,41 +101,27 @@ struct LibrarySplitView: View {
             .navigationTitle(isOwner ? Text(.tabLibrary) : Text(verbatim: "@\(session.username)"))
             .toolbarTitleDisplayMode(.inline)
             .toolbar(removing: .title)
-            .toolbar {
-                // Open wide the page's bar holds them (below).
-                if layout != .sideBySide { profileActions }
-            }
-            // Open wide the sidebar's bar holds nothing (the page's bar has
-            // the panel button and the actions), yet kept its height: the
-            // card started ~50 pt below the page's first heading (owner,
-            // 10 Dec). Without it the two tops line up.
-            .toolbar(layout == .sideBySide ? .hidden : .automatic, for: .navigationBar)
             // Held tall, the menu covers about 60% of the page, as Mail's.
             // Open wide the system keeps an iPhone's side-by-side sidebar
             // at its own 320 whatever is asked (owner, 10 Dec: kept), so
             // nothing assumes a wide width (`LibrarySidebarWidthTests`).
             .navigationSplitViewColumnWidth(LibrarySidebarSurface.slideOverColumn)
-            .modifier(LibrarySidebarToggle(shown: layout == .slideOver))
+            // The menu button is the app's own, on the page's bar.
+            .toolbar(removing: .sidebarToggle)
         } detail: {
             NavigationStack(path: $navigation.path) {
                 LibraryDestinationView(destination: navigation.shown, session: session)
                     .id(navigation.shown)
                     // The detail column too: its own host, under the keyboard.
                     .ignoresSafeArea(.keyboard)
-                    .environment(\.librarySidebarHostsPanel, navigation.sidebarShowsPanel(in: layout))
-                    .environment(\.librarySidebarBeside, layout == .sideBySide && navigation.visibility(in: layout) != .detailOnly)
-                    // Open wide the panel button and Settings sit on the
-                    // page's bar whether the sidebar shows or not: the Duo
-                    // moves a page's actions into its vertical bar but keeps
-                    // a sidebar's above the sidebar, so on the sidebar they
-                    // would jump sides when it hides (actions audit, 10 Dec;
-                    // swiftui-pro resizability.md). The panel button leads.
+                    .environment(\.librarySidebarBeside, layout == .sideBySide && !navigation.panelHiddenWide)
+                    // A page's bar holds only the page's own actions (owner,
+                    // 10 Dec): Settings is the gear by the menu's identity,
+                    // Follow the landing's. The menu button leads.
                     .toolbar {
                         backButton
-                        if layout == .sideBySide {
-                            ToolbarItem(placement: .topBarLeading) { LibraryPanelButton() }
-                            profileActions
-                        }
+                        LibraryPanelButton.item
+                        profileActions
                     }
                     .seriesNavigation()
                     .landingNavigation(path: $navigation.path)
@@ -155,7 +131,7 @@ struct LibrarySplitView: View {
         .environment(\.horizontalSizeClass, .regular)
     }
 
-    /// Closed: the shown page (Overview first) in a stack, the menu sliding
+    /// Closed: the shown page (the landing first) in a stack, the menu sliding
     /// in over it from the leading Library button, as held tall.
     private func closedStack(session: ProfileSession, facts: LibraryMenuFacts) -> some View {
         let menuOpen = Binding(
@@ -166,12 +142,12 @@ struct LibrarySplitView: View {
             LibraryDestinationView(destination: navigation.shown, session: session)
                 .id(navigation.shown)
                 .ignoresSafeArea(.keyboard)
-                .environment(\.librarySidebarHostsPanel, false)
-                .librarySidePanel("Library menu", glyph: .panelLeft22, isOpen: menuOpen, scrolls: false) {
+                .librarySidePanel(isOpen: menuOpen) {
                     LibraryMenu(session: session, facts: facts)
                 }
                 .toolbar {
                     backButton
+                    LibraryPanelButton.item
                     profileActions
                 }
                 .seriesNavigation()
@@ -180,25 +156,21 @@ struct LibrarySplitView: View {
         .environment(\.horizontalSizeClass, .compact)
     }
 
-    @ToolbarContentBuilder
+    /// A member's Library's way back (the split view at the window root
+    /// draws none): `.navigation`, so the Duo sorts it as Back, ahead of the
+    /// menu button. Mounted always, hidden on yours (ACTION-AUDIT LB7, LB10).
     private var backButton: some ToolbarContent {
-        if let onBack {
-            ToolbarItem(placement: .topBarLeading) {
-                Button(action: onBack) {
-                    Label("Back", glyph: .chevronLeft16, bold: legibility == .bold)
-                }
-                .accessibilityIdentifier("member-library-back")
+        ToolbarItem(placement: .navigation) {
+            Button { onBack?() } label: {
+                Label("Back", glyph: .chevronLeft16, bold: legibility == .bold)
             }
+            .accessibilityIdentifier("member-library-back")
         }
+        .hidden(onBack == nil)
     }
 
     private var profileActions: LibraryProfileActions {
-        LibraryProfileActions(
-            isOwner: isOwner,
-            follow: memberFollow,
-            bold: legibility == .bold,
-            openSettings: openSettings
-        )
+        LibraryProfileActions(follow: memberFollow, isShown: navigation.shown == .overview, bold: legibility == .bold)
     }
 
     /// A member's Follow, signed in (the profile header's until 10 Dec).
@@ -236,21 +208,6 @@ private struct LibrarySplitStyle: ViewModifier {
             content.navigationSplitViewStyle(.prominentDetail)
         } else {
             content.navigationSplitViewStyle(.balanced)
-        }
-    }
-}
-
-/// Open wide only the app's own panel button moves the sidebar
-/// (`LibraryPanelButton`), so the system's toggle goes; held tall it's how
-/// the menu slides in.
-private struct LibrarySidebarToggle: ViewModifier {
-    let shown: Bool
-
-    func body(content: Content) -> some View {
-        if shown {
-            content
-        } else {
-            content.toolbar(removing: .sidebarToggle)
         }
     }
 }

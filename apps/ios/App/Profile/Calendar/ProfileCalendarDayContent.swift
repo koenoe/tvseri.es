@@ -10,6 +10,10 @@ struct ProfileCalendarDayContent: View {
     var showHeader = true
     var asSheet = false
     var maxScrollHeight: CGFloat? = nil
+    /// The ‹ prev / next › footer. Off in the Calendar page's own day, whose
+    /// month already picks days and whose bar pages months (ACTION-AUDIT
+    /// LB39: one pager per page); on in the day's popover, card and sheet.
+    var showsSteps = true
     var onNavigate: () -> Void
     var onDismiss: () -> Void
 
@@ -46,7 +50,7 @@ struct ProfileCalendarDayContent: View {
                 ? PageSlideTransition.curve
                 : .easeOut(duration: 0.2)
 
-            let hasFooter = prevDay != nil || nextDay != nil
+            let hasFooter = showsSteps && (prevDay != nil || nextDay != nil)
 
             VStack(alignment: .leading, spacing: Spacing.s12) {
                 ZStack(alignment: .topLeading) {
@@ -105,7 +109,9 @@ struct ProfileCalendarDayContent: View {
                 }
                 .clipped()
 
-                dayStepsFooter(prevDay: prevDay, nextDay: nextDay)
+                if showsSteps {
+                    dayStepsFooter(prevDay: prevDay, nextDay: nextDay)
+                }
             }
             .contentShape(.rect)
             .gesture(

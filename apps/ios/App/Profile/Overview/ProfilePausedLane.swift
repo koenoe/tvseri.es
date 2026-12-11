@@ -19,6 +19,10 @@ struct ProfilePausedLane: View {
     /// the write once it saved).
     @State private var dismissedIDs: Set<Int> = []
     @State private var busyIDs: Set<Int> = []
+    /// Stopping is destructive, so it asks first, as the Remote's Stop
+    /// watching does: the row waiting on its answer, or the whole lane.
+    @State private var confirmingStopID: Int?
+    @State private var confirmingStopAll = false
 
     var body: some View {
         let visible = items.filter { !dismissedIDs.contains($0.seriesId) && !setAside($0.seriesId) }
@@ -36,8 +40,19 @@ struct ProfilePausedLane: View {
             count: visible.count,
             headerTrailing: {
                 if !visible.isEmpty {
+                    let count = stopTargets(visible).count
                     ProfileHeadLink(title: "Stop all") {
-                        stopAll(visible)
+                        confirmingStopAll = true
+                    }
+                    .confirmationDialog(
+                        "Stop \(count) series?",
+                        isPresented: $confirmingStopAll,
+                        titleVisibility: .visible
+                    ) {
+                        Button("Stop watching", role: .destructive) {
+                            stopAll(visible)
+                        }
+                        Button("Cancel", role: .cancel) {}
                     }
                 }
             },
@@ -212,12 +227,29 @@ struct ProfilePausedLane: View {
             .buttonStyle(.borderedCapsule(.xs, leadingIcon: false, active: true, label: .bodySm))
             .disabled(disabled)
 
-            Button("Stop watching") {
-                applyPausedAction(item: item, stop: true)
+            Button("Stop watching", role: .destructive) {
+                confirmingStopID = item.seriesId
             }
             .buttonStyle(.borderedCapsule(.xs, leadingIcon: false, label: .bodySm))
             .disabled(disabled)
+            .confirmationDialog(
+                "Stop watching \(item.title)?",
+                isPresented: confirmingStop(item.seriesId),
+                titleVisibility: .visible
+            ) {
+                Button("Stop watching", role: .destructive) {
+                    applyPausedAction(item: item, stop: true)
+                }
+                Button("Cancel", role: .cancel) {}
+            }
         }
+    }
+
+    private func confirmingStop(_ id: Int) -> Binding<Bool> {
+        Binding(
+            get: { confirmingStopID == id },
+            set: { if !$0, confirmingStopID == id { confirmingStopID = nil } }
+        )
     }
 
     private func applyPausedAction(item: ProfileOverview.PausedItem, stop: Bool) {
@@ -247,9 +279,14 @@ struct ProfilePausedLane: View {
     /// `ToastCenter.showBulk`), one Undo (a bulk unstop), and Try again for
     /// the rows a partial write brought back.
     private func stopAll(_ visible: [ProfileOverview.PausedItem]) {
-        let targets = Array(visible.filter { !busyIDs.contains($0.seriesId) }.prefix(LibrarySelection.max))
+        let targets = stopTargets(visible)
         guard !targets.isEmpty, !session.isApplyingBulk else { return }
         Task { await stop(BulkWrite(action: .stop, seriesIds: targets.map(\.seriesId))) }
+    }
+
+    /// The rows one Stop all writes, so its confirm names the same count.
+    private func stopTargets(_ visible: [ProfileOverview.PausedItem]) -> [ProfileOverview.PausedItem] {
+        Array(visible.filter { !busyIDs.contains($0.seriesId) }.prefix(LibrarySelection.max))
     }
 
     private func stop(_ write: BulkWrite) async {

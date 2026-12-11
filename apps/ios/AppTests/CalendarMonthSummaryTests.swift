@@ -33,7 +33,6 @@ struct CalendarMonthSummaryTests {
             activeMonth: month,
             selectedDay: nil,
             onSelectMonth: { _ in },
-            onJumpToday: {},
             onSelectDay: { _, _ in },
             onOpenNextMonth: { _ in }
         )

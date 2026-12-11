@@ -2,8 +2,10 @@ import Core
 import SwiftUI
 
 /// Web `ActionBar` (`library/_components/ActionBar.tsx`): Liquid Glass floating pill
-/// with selected count and the primary white action capsule. No Cancel: the
-/// toolbar's Done leaves select mode (audit 10 Dec, item 5).
+/// with selected count and the action capsule: white primary for an add or a
+/// resume; bordered, destructive and confirmed first for a stop or a removal,
+/// as the Remote's Stop watching. No Cancel: the toolbar's Done leaves
+/// select mode (audit 10 Dec, item 5).
 struct ProfileLibraryBulkBar: View {
     let selectedCount: Int
     let action: ProfileLibrary.BulkAction
@@ -11,6 +13,18 @@ struct ProfileLibraryBulkBar: View {
     var onApply: () -> Void
 
     @Environment(\.kitWide) private var kitWide
+    @State private var confirming = false
+
+    /// The confirm a destructive bulk write asks first; nil for one that
+    /// only adds or brings back.
+    static func confirmTitle(_ kind: ProfileLibrary.BulkActionKind, count: Int) -> String? {
+        switch kind {
+        case .stop: "Stop \(count) series?"
+        case .watchlistRemove: "Remove \(count) from your watchlist?"
+        case .favouritesRemove: "Remove \(count) from your favourites?"
+        case .favouritesAdd, .resume, .unstop, .watchlistAdd, .unknown: nil
+        }
+    }
 
     var body: some View {
         let countText = kitWide
@@ -36,23 +50,7 @@ struct ProfileLibraryBulkBar: View {
 
                 Spacer(minLength: 0)
 
-                Button(action: onApply) {
-                    HStack(spacing: Spacing.s8) {
-                        if isApplying {
-                            ProgressView()
-                                .tint(Color.ink)
-                                .scaleEffect(0.85)
-                        } else {
-                            GlyphIcon(glyph: actionGlyph, size: 16)
-                                .accessibilityHidden(true)
-                        }
-                        Text(kitWide ? action.label : action.shortLabel)
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                    }
-                }
-                .buttonStyle(.primaryCapsule(.sm, leadingIcon: true, fullWidth: false))
-                .disabled(isApplying)
+                applyButton
             }
         }
         .padding(.leading, Spacing.s20)
@@ -60,6 +58,45 @@ struct ProfileLibraryBulkBar: View {
         .frame(height: kitWide ? 56 : 60)
         .glassEffect(.regular, in: .capsule)
         .shadow(color: .black.opacity(0.45), radius: 20, y: 10)
+    }
+
+    @ViewBuilder
+    private var applyButton: some View {
+        if let title = Self.confirmTitle(action.kind, count: selectedCount) {
+            Button(role: .destructive) {
+                confirming = true
+            } label: {
+                applyLabel(spinnerTint: .white)
+            }
+            .buttonStyle(.borderedCapsule(.sm, leadingIcon: true))
+            .disabled(isApplying)
+            .confirmationDialog(title, isPresented: $confirming, titleVisibility: .visible) {
+                Button(action.label, role: .destructive, action: onApply)
+                Button("Cancel", role: .cancel) {}
+            }
+        } else {
+            Button(action: onApply) {
+                applyLabel(spinnerTint: Color.ink)
+            }
+            .buttonStyle(.primaryCapsule(.sm, leadingIcon: true, fullWidth: false))
+            .disabled(isApplying)
+        }
+    }
+
+    private func applyLabel(spinnerTint: Color) -> some View {
+        HStack(spacing: Spacing.s8) {
+            if isApplying {
+                ProgressView()
+                    .tint(spinnerTint)
+                    .scaleEffect(0.85)
+            } else {
+                GlyphIcon(glyph: actionGlyph, size: 16)
+                    .accessibilityHidden(true)
+            }
+            Text(kitWide ? action.label : action.shortLabel)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+        }
     }
 
     private var actionGlyph: Glyph {

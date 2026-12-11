@@ -2,8 +2,8 @@ import Core
 import SwiftUI
 
 /// Web `CalendarView` + Duo Board `Overlays-calendar-day.dc.html`: dark `black/22`
-/// month panel with month title, summary, `Today` + `‹`/`›` navigation (the
-/// slide-in grid's; the Library page's are in the toolbar), 6-week
+/// month panel with month title and summary (Today ‹ › and the months are
+/// the page's toolbar's, `LibraryCalendarToolbar`), 6-week
 /// poster-stack grid (including leading/trailing dates), EmptyMonth banner, and legend.
 struct ProfileCalendarMonthCard: View {
     let calendar: ProfileCalendar
@@ -13,26 +13,14 @@ struct ProfileCalendarMonthCard: View {
     let activeMonth: String
     let selectedDay: String?
     var onSelectMonth: (String) -> Void
-    var onJumpToday: () -> Void
     var onSelectDay: (String, CGRect) -> Void
     var onOpenNextMonth: (String) -> Void
     /// The empty month's No date yet · N: the page's No date yet section.
     var onOpenNoDateYet: (() -> Void)? = nil
-    /// The Library's Calendar page moves ‹ › and Today to the system toolbar
-    /// (`LibraryCalendarToolbar`): the name stands alone on its row.
-    var showsNavigation = true
     /// `ProfileSession.calendarMonthStep`: the way the month last went, so
     /// it rolls that way whatever moved it (the toolbar, a swipe, a pick);
     /// 0 fades.
     var monthStep = 0
-    /// The closed Library Calendar's week strip: only this day's week row.
-    var weekOf: String? = nil
-    /// The Library Calendar's week strip title opens the month panel, its ⌄
-    /// the grid's one trigger (owner, 10 Dec: no Months button in the bar).
-    var onTapTitle: (() -> Void)? = nil
-    /// The Library Calendar's month panel: Today under the month's name in
-    /// every pose, and the grid alone, no legend.
-    var inPanel = false
     /// The month's summary under its name (open wide it always is): the
     /// Library Calendar's compact month, the closed display's cells in a pane.
     var showsSummary = false
@@ -78,17 +66,11 @@ struct ProfileCalendarMonthCard: View {
         case .wide: 8
         }
         let rowCount = cells.count / 7
-        let weekRow = weekOf.flatMap { iso in cells.firstIndex { $0.iso == iso } }.map { $0 / 7 }
-        let rows = weekRow.map { [$0] } ?? Array(0..<rowCount)
+        let rows = Array(0..<rowCount)
 
         VStack(alignment: .leading, spacing: kitWide ? 18 : Spacing.s12) {
             if let currentMonth {
-                monthHeader(
-                    currentMonth,
-                    prevMonth: prevMonth,
-                    nextMonth: nextMonth,
-                    slideTransition: slideTransition
-                )
+                monthHeader(currentMonth, slideTransition: slideTransition)
             }
 
             weekdayHeader
@@ -139,9 +121,7 @@ struct ProfileCalendarMonthCard: View {
                         }
                     }
 
-                    if weekRow == nil && !inPanel {
-                        legendRow(showsPosters: showsPosters, monthHasHeld: monthHasHeld)
-                    }
+                    legendRow(showsPosters: showsPosters, monthHasHeld: monthHasHeld)
                 }
                 .id(activeMonth)
                 .transition(slideTransition)
@@ -182,8 +162,6 @@ struct ProfileCalendarMonthCard: View {
 
     private func monthHeader(
         _ month: ProfileCalendar.Month,
-        prevMonth: ProfileCalendar.Month?,
-        nextMonth: ProfileCalendar.Month?,
         slideTransition: AnyTransition
     ) -> some View {
         // Drawn under the name open wide (the web's desktop month header);
@@ -194,11 +172,7 @@ struct ProfileCalendarMonthCard: View {
         let nameToken: KitFont = narrowHeader ? .title3 : .title2
         let nameSize: CGFloat? = narrowHeader ? nil : kitWide ? 30 : 20
         let nameLine: CGFloat? = narrowHeader ? nil : kitWide ? 36 : 28
-        // The panel's narrow card: Today and ‹ › go under the month's name.
-        let layout = inPanel
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s8))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.s12))
-        return layout {
+        return HStack(alignment: .center, spacing: Spacing.s12) {
             ZStack(alignment: .leading) {
                 VStack(alignment: .leading, spacing: Spacing.s2) {
                     HStack(alignment: .firstTextBaseline, spacing: Spacing.s6) {
@@ -211,12 +185,6 @@ struct ProfileCalendarMonthCard: View {
                             .kitFont(nameToken, weight: .medium, size: nameSize, lineHeight: nameLine, tracking: -0.02)
                             .monospacedDigit()
                             .foregroundStyle(.white.opacity(0.6))
-
-                        if onTapTitle != nil {
-                            GlyphIcon(glyph: .chevronDown16, size: 14)
-                                .foregroundStyle(.white.opacity(0.6))
-                                .accessibilityHidden(true)
-                        }
                     }
                     .lineLimit(1)
 
@@ -236,66 +204,13 @@ struct ProfileCalendarMonthCard: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .clipped()
-            .overlay {
-                if let onTapTitle {
-                    Button(action: onTapTitle) {
-                        Color.clear.contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(name)
-                    .accessibilityHint("Opens the months")
-                }
-            }
-
-            if showsNavigation {
-                navigation(prevMonth: prevMonth, nextMonth: nextMonth)
-            }
         }
         .padding(.horizontal, kitWide ? 10 : Spacing.s4)
     }
 
-    private func navigation(prevMonth: ProfileCalendar.Month?, nextMonth: ProfileCalendar.Month?) -> some View {
-        HStack(spacing: kitWide ? Spacing.s4 : Spacing.s8) {
-            Button("Today", action: onJumpToday)
-                // `TODAY_BUTTON`: meta 500.
-                .buttonStyle(.borderedCapsule(.xs, leadingIcon: false, label: .meta))
-                .padding(.trailing, Spacing.s4)
-
-            navButton(glyph: .chevronLeft16, label: "Previous month", disabled: prevMonth == nil) {
-                if let prevMonth { stepToMonth(prevMonth.key) }
-            }
-
-            navButton(glyph: .chevronRight16, label: "Next month", disabled: nextMonth == nil) {
-                if let nextMonth { stepToMonth(nextMonth.key) }
-            }
-        }
-    }
-
     /// The Library page's header, its controls in the bar: the name at
     /// title3 (closed, held tall, and the compact month open wide).
-    private var narrowHeader: Bool { !showsNavigation && !kitWide }
-
-    private func navButton(
-        glyph: Glyph,
-        label: String,
-        disabled: Bool,
-        action: @escaping () -> Void
-    ) -> some View {
-        let size: CGFloat = kitWide ? 36 : 34
-        return Button(action: action) {
-            GlyphIcon(glyph: glyph, size: 16)
-                .foregroundStyle(.white.opacity(0.85))
-                .frame(width: size, height: size)
-                .background(.white.opacity(0.06), in: .rect(cornerRadius: 10))
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(.rect)
-                .padding(-Spacing.s4)
-        }
-        .buttonStyle(.plain)
-        .opacity(disabled ? 0.35 : 1)
-        .disabled(disabled)
-        .accessibilityLabel(label)
-    }
+    private var narrowHeader: Bool { !kitWide }
 
     /// Over an empty month. Nothing dated from it on (the web's
     /// `EmptyMonth`): why, and No date yet · N to the series still waiting

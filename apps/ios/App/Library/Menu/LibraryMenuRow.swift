@@ -7,7 +7,6 @@ import SwiftUI
 struct LibraryMenuRow: View {
     let destination: LibraryDestination
     let selected: Bool
-    var subtitle: String?
     var count: Int?
     let action: () -> Void
 
@@ -21,17 +20,8 @@ struct LibraryMenuRow: View {
                 title: destination.title(isOwner: isOwner),
                 subtitle: nil,
                 selected: selected,
-                accessibilityValue: accessibilityValue
+                accessibilityValue: count.map { $0.formatted() } ?? ""
             ) {
-                // Overview names the next episode instead of a count.
-                if let subtitle, !subtitle.isEmpty {
-                    Text(subtitle)
-                        .kitFont(.meta)
-                        .foregroundStyle(.white.opacity(0.6))
-                        .lineLimit(1)
-                        .frame(maxWidth: 190, alignment: .trailing)
-                }
-
                 if let count {
                     // The web's shelf rows count at `text-[14px] leading-5`.
                     Text(count.formatted())
@@ -43,13 +33,5 @@ struct LibraryMenuRow: View {
         }
         // The hub's rows have no press fill, as signed off; Settings' do.
         .buttonStyle(.plain)
-    }
-
-    /// The line and the count, as the row shows them.
-    private var accessibilityValue: String {
-        [subtitle, count.map { $0.formatted() }]
-            .compactMap { $0 }
-            .filter { !$0.isEmpty }
-            .joined(separator: ", ")
     }
 }

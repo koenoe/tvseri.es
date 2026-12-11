@@ -1358,25 +1358,25 @@
       }
     },
     "libraryPanelHide": {
-      "comment": "Library open wide: the button that puts the side panel away, for the page's full width.",
+      "comment": "Library, every pose: the leading button that puts the menu away.",
       "extractionState": "manual",
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hide panel"
+            "value": "Hide menu"
           }
         }
       }
     },
     "libraryPanelShow": {
-      "comment": "Library open wide: the button that brings the side panel back beside the page.",
+      "comment": "Library, every pose: the leading button that shows the menu (beside the page open wide, over it held tall and closed).",
       "extractionState": "manual",
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show panel"
+            "value": "Show menu"
           }
         }
       }

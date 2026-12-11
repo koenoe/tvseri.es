@@ -11,13 +11,12 @@ final class MemberLinksTests: XCTestCase {
 
     /// The link's label on mara's demo Overview, the page it opens, and the
     /// read-out under that page's title, where the link carries a lens.
+    /// (Their Favourites, Recently watched and year left the landing on 11
+    /// Dec: their pages hold them.)
     private let links: [(label: String, page: String, summary: String?)] = [
-        ("History", "History", nil),
         ("All shared", "All series", "You both"),
         ("All in progress", "Watching", nil),
-        ("6", "Favourites", "New to you"), // Favourites' count
         ("8", "Watchlist", nil), // Watchlist's count
-        ("Stats", "Stats", nil),
     ]
 
     @MainActor
@@ -25,7 +24,7 @@ final class MemberLinksTests: XCTestCase {
         let app = openMara()
 
         for link in links {
-            app.openLibraryRow("Overview")
+            app.openLibraryLanding()
             let button = app.buttons.matching(identifier: "profile-head-link")
                 .matching(NSPredicate(format: "label == %@", link.label)).firstMatch
             reveal(button, in: app)
@@ -42,7 +41,7 @@ final class MemberLinksTests: XCTestCase {
             }
         }
 
-        app.openLibraryRow("Overview")
+        app.openLibraryLanding()
         let followers = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '12 followers'")).firstMatch
         reveal(followers, in: app, down: false)
         XCTAssertTrue(followers.scrollOnScreen(in: app, steps: 30), "the followers line never showed")

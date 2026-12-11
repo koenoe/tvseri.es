@@ -1,11 +1,11 @@
 import Core
 import SwiftUI
 
-/// Your compact identity at the head of the Library's menu,
-/// in the place of the "Library" title (LIBRARY-STRUCTURE-10DEC): the
-/// handle and "N episodes · N finished" (Edit and Share are toolbar
-/// items, `LibraryProfileActions`). The sidebar is your
-/// profile, as on the web; the title stays for VoiceOver on the column.
+/// The compact identity at the head of the Library's menu, in the place of
+/// the "Library" title (LIBRARY-STRUCTURE-10DEC): the handle and "N
+/// episodes · N finished" (Edit profile and Settings, or Follow, are toolbar
+/// items, `LibraryProfileActions`). The menu makes it the way to the
+/// landing; the title stays for VoiceOver on the column.
 struct LibraryIdentity: View {
     @Bindable var session: ProfileSession
 

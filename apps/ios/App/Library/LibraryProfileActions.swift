@@ -1,18 +1,19 @@
 import Core
 import SwiftUI
 
-/// The profile's own actions as system toolbar items, each once (owner,
-/// 10 Dec: native toolbar buttons only, no inline copies): yours Edit
-/// profile and Settings; a member's Follow (Settings is the viewer's, Edit
-/// yours). No profile is shared: only a year in Stats has Share (owner,
-/// 10 Dec). Open wide on the page's bar, held tall on the menu's, closed on
-/// the page's.
+/// The profile page's own action, on the landing's bar only (owner, 10 Dec:
+/// a page's bar holds only that page's actions): a member's Follow, a native
+/// toolbar item, never in their identity. Yours has none: Settings (with
+/// your profile in it) is the gear by the menu's identity. No profile is
+/// shared: only a year in Stats has Share. Mounted on every page from the
+/// first frame and switched with `.hidden()`, never created by an `if`
+/// (ACTION-AUDIT LB10), so a page switch rebuilds no platform item.
 struct LibraryProfileActions: ToolbarContent {
-    let isOwner: Bool
     /// A member's Follow, signed in; nil for yours or signed out.
     var follow: Follow?
+    /// The landing is shown: the one page whose bar holds Follow.
+    let isShown: Bool
     let bold: Bool
-    let openSettings: OpenSettingsAction
 
     /// Follow as the viewer stands with the member (the web's
     /// `ProfileAction`): disabled while their profile loads, while a press
@@ -32,35 +33,21 @@ struct LibraryProfileActions: ToolbarContent {
     }
 
     var body: some ToolbarContent {
-        if let follow {
-            ToolbarItem(placement: .topBarTrailing) {
-                followButton(follow)
-            }
+        ToolbarItem(placement: .topBarTrailing) {
+            followButton(follow)
         }
-        if isOwner {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { openSettings(.profile) } label: {
-                    Label("Edit profile", glyph: .pencil15, bold: bold)
-                }
-            }
-        }
-        if isOwner {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { openSettings() } label: {
-                    Label(.settings, glyph: .settings22, bold: bold)
-                }
-            }
-        }
+        .visibilityPriority(.high)
+        .hidden(!isShown || follow == nil)
     }
 
     @ViewBuilder
-    private func followButton(_ follow: Follow) -> some View {
-        switch follow.state {
+    private func followButton(_ follow: Follow?) -> some View {
+        switch follow?.state ?? .loading {
         case let .following(following):
-            Button(action: follow.press) {
+            Button { follow?.press() } label: {
                 Label(following ? "Following" : "Follow", glyph: following ? .userCheck15 : .userPlus15, bold: bold)
             }
-            .disabled(follow.busy)
+            .disabled(follow?.busy ?? true)
         case .unavailable:
             Button {} label: {
                 Label("Follow", glyph: .userPlus15, bold: bold)

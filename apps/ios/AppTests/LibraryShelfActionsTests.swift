@@ -84,6 +84,17 @@ extension WindowSuites {
 
         // MARK: - The bulk bar
 
+        /// A stop or a removal asks first, in the Remote's way (LB28); an
+        /// add or a resume goes straight through.
+        @Test func onlyDestructiveBulkWritesAskFirst() {
+            #expect(ProfileLibraryBulkBar.confirmTitle(.stop, count: 3) == "Stop 3 series?")
+            #expect(ProfileLibraryBulkBar.confirmTitle(.watchlistRemove, count: 2) == "Remove 2 from your watchlist?")
+            #expect(ProfileLibraryBulkBar.confirmTitle(.favouritesRemove, count: 1) == "Remove 1 from your favourites?")
+            for kind: ProfileLibrary.BulkActionKind in [.favouritesAdd, .resume, .unstop, .watchlistAdd, .unknown] {
+                #expect(ProfileLibraryBulkBar.confirmTitle(kind, count: 2) == nil)
+            }
+        }
+
         /// In select mode the bar sits at the page's foot whatever the grid's
         /// length, as the web's sticky `ActionBar`; Done is the one way out.
         @Test func theBulkBarIsPinnedToThePagesFoot() async throws {

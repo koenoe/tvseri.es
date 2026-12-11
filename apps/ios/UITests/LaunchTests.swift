@@ -79,12 +79,9 @@ final class LaunchTests: XCTestCase {
         let app = launch("signedIn")
 
         app.buttons["Library"].tap()
-        // Signed in, the Library's menu column carries the gear.
-        let gear = app.buttons["Settings"]
-        XCTAssertTrue(gear.waitForExistence(timeout: 10))
+        // Signed in, the gear sits beside your identity in the menu.
         shoot("library")
-
-        gear.tap()
+        app.openLibrarySettings()
         XCTAssertTrue(app.buttons["Your data"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Sign out"].exists)
         shoot("settings")
@@ -113,9 +110,7 @@ final class LaunchTests: XCTestCase {
     func testSigningOutKeepsLibraryAndShowsItSignedOut() {
         let app = launch("signedIn")
         app.buttons["Library"].tap()
-        let gear = app.buttons["Settings"]
-        XCTAssertTrue(gear.waitForExistence(timeout: 10))
-        gear.tap()
+        app.openLibrarySettings()
 
         app.buttons["Sign out"].firstMatch.tap()
         // Asks first (the Settings board).

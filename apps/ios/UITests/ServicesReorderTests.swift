@@ -151,9 +151,7 @@ final class ServicesReorderTests: XCTestCase {
     private func openServices(_ app: XCUIApplication) {
         XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 30))
         app.buttons["Library"].tap()
-        let gear = app.buttons["Settings"]
-        XCTAssertTrue(gear.waitForExistence(timeout: 10))
-        gear.tap()
+        app.openLibrarySettings()
         let section = app.buttons["Streaming services"].firstMatch
         XCTAssertTrue(section.waitForExistence(timeout: 10), "Settings has no Streaming services")
         section.tap()

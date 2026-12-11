@@ -10,6 +10,10 @@ struct OverlayHeader: View {
     /// The web's `SideSheet` title (`text-title-2`) where the web opens one
     /// (a person's awards); `PanelSheet`'s 17/20 otherwise.
     var sideSheet = false
+    /// The sheet's own action opposite Close (a Filter's Reset): the system
+    /// sheet's trailing toolbar item, drawn here where the closed card has
+    /// no toolbar.
+    var trailing: LibraryFilterReset?
     let onClose: () -> Void
 
     @Environment(\.kitWide) private var kitWide
@@ -36,8 +40,14 @@ struct OverlayHeader: View {
                 HStack {
                     CloseCircleButton(surface: lightSurface ? .lightCard : .glass, action: onClose)
                     Spacer(minLength: 0)
+                    if let trailing {
+                        LibraryFilterResetButton(reset: trailing)
+                            .buttonStyle(.borderedCapsule(.sm, leadingIcon: false))
+                            .frame(minHeight: 44)
+                            .contentShape(.rect)
+                    }
                 }
-                .padding(.leading, Spacing.s16)
+                .padding(.horizontal, Spacing.s16)
             }
             .frame(height: lightSurface ? 56 : 60)
 

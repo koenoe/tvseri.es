@@ -2,10 +2,12 @@ import Core
 import SwiftUI
 
 /// The Library's Circle: the people you follow and who follow you, closest
-/// taste first, or on a member's Library who they follow and who follows
+/// taste first, or on a member's Library who they follow or who follows
 /// them (the server's words). A row opens their Library; Follow toasts with
-/// its Undo; on yours Find people sits in the toolbar and opens Search on
-/// "@" (the web's visitor circle has none).
+/// its Undo. The bar (ACTION-AUDIT §0): a member's Filter (Following or
+/// Followers), your Find people, which opens Search on "@" (the web's
+/// visitor circle has none). Both are mounted from the first frame and
+/// switched with `.hidden()`, never created by an `if`.
 struct LibraryCirclePage: View {
     let session: ProfileSession
 
@@ -23,15 +25,20 @@ struct LibraryCirclePage: View {
         }
         .libraryNavigationTitle("Circle")
         .toolbar {
-            if isOwner, let openSearchWithQuery {
-                ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        openSearchWithQuery("@")
-                    } label: {
-                        Label("Find people", glyph: .userPlus15, bold: legibility == .bold)
-                    }
+            // A member's two lists; yours are both on the page.
+            LibraryFilterToolbarItem(isEnabled: session.circle?.copy.followers != nil, isHidden: isOwner) {
+                presenter.open(.circleFilter)
+            }
+
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    openSearchWithQuery?("@")
+                } label: {
+                    Label("Find people", glyph: .userPlus15, bold: legibility == .bold)
                 }
             }
+            .visibilityPriority(.high)
+            .hidden(!isOwner || openSearchWithQuery == nil)
         }
     }
 }

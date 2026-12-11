@@ -125,8 +125,12 @@ extension WindowSuites {
             _ = try #require(session.history)
             let card = LibraryHistoryFilterSheet(session: session, asSheet: false, onClose: {})
                 .environment(model)
-            let host = UIHostingController(rootView: card)
-            return host.sizeThatFits(in: CGSize(width: SnapshotWindow.closed.size.width, height: 10_000)).height
+            // Closed, the body scrolls in its card, so the list's height is
+            // the scroll view's content, not the card's.
+            let window = try SnapshotWindow.show(card, in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+            await SnapshotWindow.frames(6)
+            return try #require(PageMotionProbe.largestScroll(in: window), "the closed body has no scroll view").contentSize.height
         }
 
         /// The share of the view's own frame still pure red with the view

@@ -23,6 +23,9 @@ struct SettingsModal: View {
     @State private var formActions = SettingsFormActions()
 
     var body: some View {
+        #if DEBUG
+        let _ = LayoutProbe.hit(.settingsBody)
+        #endif
         VStack(spacing: 0) {
             SettingsHeader(
                 title: title,

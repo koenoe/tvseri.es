@@ -4,6 +4,7 @@ import SwiftUI
 /// The feed itself: the Spotlight, the personal rows under it and the
 /// editorial sections, in the web's order and gaps.
 extension HomeScreen {
+    /// The page for `home` as it stands today (`HomeDayMemo`).
     func page(_ home: Home, placeholder: Bool = false) -> some View {
         let viewer = model.homeViewer
         let signedIn = model.phase == .signedIn
@@ -13,7 +14,7 @@ extension HomeScreen {
         // and the feed below never shift when personal rows arrive.
         let personalLoading = signedIn && realMe == nil && !viewer.loadedOnce
         let me: HomeMe? = realMe ?? (personalLoading ? HomeMe.placeholder(for: viewer.slotHint) : nil)
-        let visibleSections = home.onDay(today).drawnSections(for: realMe, signedIn: signedIn)
+        let visibleSections = home.drawnSections(for: realMe, signedIn: signedIn)
         let spotlightSlides = visibleSections.first { $0.kind == .spotlight }?.items ?? []
         let topPersonalPresent = hasTopPersonal(signedIn: signedIn, me: me)
         let becauseAnchor = visibleSections.firstIndex { $0.kind == .pickOne }

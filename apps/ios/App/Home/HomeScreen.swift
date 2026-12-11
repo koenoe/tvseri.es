@@ -13,20 +13,21 @@ struct HomeScreen: View {
     var onOpenHistory: (ProfileWatchSource?) -> Void = { _ in }
 
     @Environment(AppModel.self) var model
-    @State var home: Home?
-    @State var failed = false
+    @State private var home: Home?
+    @State private var failed = false
     /// Fractional Spotlight slide state isolated from `HomeScreen.body`
     /// so 120 Hz Spotlight drags never re-evaluate the Home scroll view.
-    @State var spotlightGround = SpotlightGround()
+    @State private var ground = SpotlightGround()
     @State private var wasBackgrounded = false
-    @State var insets = EdgeInsets()
+    @State private var safeAreaInsets = EdgeInsets()
     /// The screen's height, for the Spotlight's stage open wide: measured
     /// here, unless a host already knows it (a snapshot that lays the page
     /// out taller than the screen).
-    @State var screenHeight: CGFloat = 0
+    @State private var measuredScreenHeight: CGFloat = 0
     @State private var toast = ToastCenter()
     /// Continue watching's Remote and watch history, in every pose.
-    @State var overlays = OverlayPresenter<SeriesOverlay>()
+    @State private var presenter = OverlayPresenter<SeriesOverlay>()
+    @State private var day = HomeDayMemo()
     @Environment(\.spotlightScreenHeight) var hostScreenHeight
     @Environment(\.homeStackCovered) private var stackCovered
     @Environment(\.pose) var pose
@@ -104,11 +105,24 @@ struct HomeScreen: View {
             // One tree: the real page on a placeholder answer until Home
             // lands, then the same views on the answer, so nothing is rebuilt
             // and nothing moves. Each section pulses itself, never the page.
-            page(activeHome ?? .placeholder, placeholder: loading)
+            page(day.onDay(activeHome ?? .placeholder, today: today), placeholder: loading)
                 .placeholderPage(loading)
                 // Its snapshot frames are kept apart from the loaded page's.
                 .snapshotFramePrefix(loading ? "placeholder-" : "")
         }
+    }
+
+    // The feed (`HomeScreen+Feed.swift`) reads the screen's state through
+    // these: `@State` stays private, so its first value is made once.
+    var spotlightGround: SpotlightGround { ground }
+    var overlays: OverlayPresenter<SeriesOverlay> { presenter }
+    var insets: EdgeInsets {
+        get { safeAreaInsets }
+        nonmutating set { safeAreaInsets = newValue }
+    }
+    var screenHeight: CGFloat {
+        get { measuredScreenHeight }
+        nonmutating set { measuredScreenHeight = newValue }
     }
 
     func openContinueRemote(_ item: HomeMe.ContinueItem, anchor: CGRect) {

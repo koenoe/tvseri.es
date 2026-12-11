@@ -69,7 +69,7 @@ struct ProfileHistoryView: View {
                 // The card alone keeps its page as it was.
                 if history.filterZero == nil || !history.months.isEmpty {
                     LazyVStack(alignment: .leading, spacing: Spacing.s20) {
-                        ForEach(Array(history.months.enumerated()), id: \.element.id) { index, month in
+                        ForEach(history.months.enumerated(), id: \.element.id) { index, month in
                             monthSection(month, isOwner: history.isOwner)
                                 .ghostPulse(loading)
                                 .recordsSnapshotFrame("history-month-\(index)")

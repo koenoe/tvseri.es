@@ -99,6 +99,9 @@ public final class ProfileSession {
     /// The months panel's "No date yet": each press asks the page to
     /// scroll to its No date yet section.
     public var calendarNoDateJumps = 0
+    /// A day's tap and Today: each asks the closed page to bring the picked
+    /// day's list, under the month and below the screen, into view.
+    public internal(set) var calendarDayReveals = 0
 
     // History query state: what was asked (the web's URL), and what the
     // diary shown answered, which may differ while a pick reads or after it

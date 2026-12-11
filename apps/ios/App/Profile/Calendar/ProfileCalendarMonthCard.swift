@@ -22,7 +22,8 @@ struct ProfileCalendarMonthCard: View {
     /// 0 fades.
     var monthStep = 0
     /// The month's summary under its name (open wide it always is): the
-    /// Library Calendar's compact month, the closed display's cells in a pane.
+    /// Library Calendar's compact month held tall and beside the sidebar,
+    /// never closed (owner on the Duo, 11 Dec), where VoiceOver alone hears it.
     var showsSummary = false
 
     @Environment(\.pose) private var pose
@@ -195,6 +196,7 @@ struct ProfileCalendarMonthCard: View {
                             .foregroundStyle(.white.opacity(0.6))
                             .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
+                            .recordsSnapshotFrame("calendar-month-summary")
                     }
                 }
                 .accessibilityElement(children: .combine)

@@ -10,8 +10,8 @@ nonisolated enum LibraryCalendarForm: Equatable, Sendable {
     /// opens as the popover on its cell.
     case month
     /// Below 768 (closed, held tall, open wide beside the sidebar): the
-    /// month in the closed display's cells with its summary, and the picked
-    /// day under it.
+    /// month in the closed display's cells with its summary (not closed),
+    /// and the picked day under it.
     case compact
 
     /// The web's `md` (768): from it the month grid takes desktop cells.

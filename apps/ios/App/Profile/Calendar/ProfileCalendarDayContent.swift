@@ -61,6 +61,8 @@ struct ProfileCalendarDayContent: View {
                                     .kitFont(.title3, weight: .semibold)
                                     .foregroundStyle(.white)
                                     .lineLimit(1)
+                                    .accessibilityAddTraits(.isHeader)
+                                    .accessibilityIdentifier("calendar-day-heading")
 
                                 Text(day.summary)
                                     .kitFont(.meta)

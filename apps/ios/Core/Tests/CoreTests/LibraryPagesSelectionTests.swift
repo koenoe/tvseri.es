@@ -78,6 +78,20 @@ struct LibraryPagesSelectionTests {
         #expect(session.selectedCalendarDay == "2026-11-12")
     }
 
+    /// Today and a day's tap ask the closed page to bring the picked day's
+    /// list into view; stepping the month never does.
+    @Test func todayAndADayTapRevealTheDayButAMonthStepDoesNot() throws {
+        let session = try calendarSession()
+        session.stepCalendarMonth(by: 1)
+        session.showCalendarMonth("2027-01")
+        #expect(session.calendarDayReveals == 0)
+        session.revealCalendarDay("2027-01-18")
+        #expect(session.selectedCalendarDay == "2027-01-18")
+        #expect(session.calendarDayReveals == 1)
+        session.showCalendarToday()
+        #expect(session.calendarDayReveals == 2)
+    }
+
     /// The toolbar's Today is off where it would change nothing: on today's
     /// month, with today picked where a day shows under the month.
     @Test func todayIsOffOnlyWhereItWouldChangeNothing() throws {

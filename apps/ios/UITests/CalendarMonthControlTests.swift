@@ -30,6 +30,35 @@ final class CalendarMonthControlTests: XCTestCase {
         XCTAssertTrue(months.waitForExistence(timeout: 3), "Filter opened nothing")
     }
 
+    /// Closed, the picked day's list sits under the month, below the
+    /// screen: a tap on a day, and Today, bring the list up under the bar
+    /// (owner on the Duo, 11 Dec: a tap seemed to do nothing).
+    @MainActor
+    func testClosedADayTapBringsItsListIntoView() {
+        let app = openCalendar()
+        let heading = app.staticTexts["calendar-day-heading"]
+        XCTAssertTrue(heading.waitForExistence(timeout: 10), "the Calendar has no picked day")
+        let window = app.windows.firstMatch.frame
+        XCTAssertGreaterThan(heading.frame.minY, window.midY, "the day's list was already up")
+
+        let day = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '2026-12-14'")).firstMatch
+        XCTAssertTrue(day.waitForExistence(timeout: 3), "the month has no December 14")
+        day.tap()
+        let up = NSPredicate { _, _ in heading.frame.minY >= window.minY && heading.frame.minY < window.midY }
+        expectation(for: up, evaluatedWith: nil)
+        waitForExpectations(timeout: 3)
+
+        // Back to the month, then Today: the same.
+        app.swipeDown(velocity: .fast)
+        app.swipeDown(velocity: .fast)
+        let down = NSPredicate { _, _ in heading.frame.minY > window.midY }
+        expectation(for: down, evaluatedWith: nil)
+        waitForExpectations(timeout: 3)
+        app.buttons["Today"].tap()
+        expectation(for: up, evaluatedWith: nil)
+        waitForExpectations(timeout: 3)
+    }
+
     /// Open wide, the bar's ‹ › are the one place to step the month, and
     /// its › does; Filter opens the same months sheet as closed.
     @MainActor

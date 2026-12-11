@@ -492,7 +492,7 @@ From Guide · Chrome.
 - **Search's layouts per pose:** held tall (669) takes the web's desktop card (4 across, people with known-for), open wide a phone card right of the fold (the Search redesign, `Search-redesign.dc.html`); the web at 669 is still its phone layout and at 951 its 672 panel.
 - **Calendar held tall draws poster cells:** the web draws dots below 768; the held-tall grid has the room for posters (`ProfileCalendarDayCell`).
 - **Calendar closed: a day shows under the month, not as a sheet** (owner, 11 Dec): below `md` the web opens a tapped day as a bottom sheet (`DaySheet`); the app's compact month always shows the picked day under it, so closed a tap scrolls that list into view instead.
-- **Calendar's Today ‹ › are toolbar items** (owner, 10 Dec): the web's `MonthButtons` sit in the month's header; the app's actions are native toolbar buttons, so the Duo takes them into its vertical bar and the card keeps one row.
+- **Calendar's ‹ › are toolbar items** (owner, 10 Dec): the web's `MonthButtons` sit in the month's header; the app's actions are native toolbar buttons, so the Duo takes them into its vertical bar and the card keeps one row. Today is the first row of Filter's sheet ("Jump to"), not a bar item (owner, 11 Dec): held tall the identity pill and four items didn't fit, and the bar folded › and Filter into ⋯.
 
 - **Person page, collaborators and Known for:** the portrait and faces decode on the poster slot (no separate `.portrait` slot): the same 2:3 TMDB file at the same size.
 

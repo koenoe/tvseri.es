@@ -90,16 +90,6 @@ extension ProfileSession {
         calendarDayReveals &+= 1
     }
 
-    /// Whether the toolbar's Today would change what shows: off on today's
-    /// month, and, where a day shows under it (`pickedDayShows`: the week
-    /// strip, the compact month), with today's day picked. Off before an
-    /// answer.
-    public func canShowCalendarToday(pickedDayShows: Bool) -> Bool {
-        guard let calendar, let month = Self.todayMonth(in: calendar) else { return false }
-        guard selectedCalendarMonth == month else { return true }
-        return pickedDayShows && selectedCalendarDay != Self.openingDay(of: month, in: calendar)
-    }
-
     private static func todayMonth(in calendar: ProfileCalendar) -> String? {
         let todayMonth = String(calendar.today.prefix(7))
         return calendar.months.contains(where: { $0.key == todayMonth }) ? todayMonth : calendar.months.first?.key

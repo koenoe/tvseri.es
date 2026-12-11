@@ -23,7 +23,7 @@ nonisolated enum LibraryCalendarForm: Equatable, Sendable {
 }
 
 /// The Library's Calendar in the form its width gives it
-/// (`LibraryCalendarForm`). Today ‹ › and Filter (the months sheet) are the
+/// (`LibraryCalendarForm`). ‹ › and Filter (the months sheet, Today its first row) are the
 /// page's toolbar items in every form and pose (`LibraryCalendarToolbar`),
 /// never in the month's card.
 /// Long-press on a ticket: the ticket menu, each write with its Undo.
@@ -44,7 +44,7 @@ struct LibraryCalendarPage: View {
     }
 
     private func page(_ form: LibraryCalendarForm) -> some View {
-        let bar = LibraryCalendarToolbar(session: session, form: form, revealsDay: pose == .closed && form == .compact)
+        let bar = LibraryCalendarToolbar(session: session)
         return LibraryPageHost(session: session, section: .calendar) {
             LibraryCalendarBody(
                 session: session,

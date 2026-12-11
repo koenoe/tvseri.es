@@ -165,7 +165,7 @@ extension WindowSuites {
         }
 
         /// Closed, the longest month name and its ⌄ stand alone on the card's
-        /// row, untruncated: Today ‹ › are the bar's (owner, 10 Dec).
+        /// row, untruncated: ‹ › are the bar's (owner, 10 Dec).
         @Test func theClosedMonthHeaderFitsSeptember() async throws {
             let model = DemoServices.model(.signedIn)
             await model.refresh()

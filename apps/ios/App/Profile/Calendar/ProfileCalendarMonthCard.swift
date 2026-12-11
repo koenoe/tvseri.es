@@ -2,7 +2,7 @@ import Core
 import SwiftUI
 
 /// Web `CalendarView` + Duo Board `Overlays-calendar-day.dc.html`: dark `black/22`
-/// month panel with month title and summary (Today ‹ › and the months are
+/// month panel with month title and summary (‹ › and the months are
 /// the page's toolbar's, `LibraryCalendarToolbar`), 6-week
 /// poster-stack grid (including leading/trailing dates), EmptyMonth banner, and legend.
 struct ProfileCalendarMonthCard: View {

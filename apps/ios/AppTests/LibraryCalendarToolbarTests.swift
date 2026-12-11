@@ -6,12 +6,12 @@ import UIKit
 
 extension WindowSuites {
     /// The Calendar's month controls are the page's toolbar items (owner on
-    /// the Duo, 10 Dec: actions are native toolbar buttons, as Back): Today,
-    /// then ‹ › as one group, in every pose and on a member's Calendar alike;
+    /// the Duo, 10 Dec: actions are native toolbar buttons, as Back): ‹ › as
+    /// one group, then Filter, whose sheet starts with Today (owner, 11 Dec), in every pose and on a member's Calendar alike;
     /// the month's card keeps only its name.
     @MainActor
     struct LibraryCalendarToolbarTests {
-        private static let controls = ["Today", "Previous month", "Next month"]
+        private static let controls = ["Previous month", "Next month"]
 
         enum Whose: String, CaseIterable, Sendable {
             case yours, member
@@ -22,42 +22,49 @@ extension WindowSuites {
         @Test func beforeTheAnswerEveryControlIsThereAndOff() {
             let session = ProfileSession(username: "alex", region: "GB")
             for form in [LibraryCalendarForm.compact, .month] {
-                let bar = LibraryCalendarToolbar(session: session, form: form)
-                #expect(bar.entries.map(\.item) == [.today, .previous, .next, .filter])
-                #expect(bar.entries.map(\.isEnabled) == [false, false, false, false], "\(form)")
+                let bar = LibraryCalendarToolbar(session: session)
+                #expect(bar.entries.map(\.item) == [.previous, .next, .filter])
+                #expect(bar.entries.map(\.isEnabled) == [false, false, false], "\(form)")
                 #expect(bar.priority == .high)
             }
         }
 
-        /// Today is off where it would change nothing, and ‹ › at the
-        /// window's ends; a day picked away from today brings Today back
-        /// where the day shows under the month.
-        @Test func todayAndTheStepsFollowWhatTheyWouldChange() async throws {
+        /// ‹ › are off at the window's ends.
+        @Test func theStepsFollowTheWindowsEnds() async throws {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
             let session = ProfileSession(username: "alex", region: "GB")
             await session.load(.calendar, model: model, force: true)
-            let calendar = try #require(session.calendar)
             session.openCalendarDayIfNone()
-
-            let onToday = LibraryCalendarToolbar(session: session, form: .compact)
-            #expect(!onToday.today.isEnabled)
-            // Closed, Today also brings the day's list back, so it stays on.
-            #expect(LibraryCalendarToolbar(session: session, form: .compact, revealsDay: true).today.isEnabled)
-            #expect(onToday.next.isEnabled == session.canStepCalendarMonth(by: 1))
-            #expect(onToday.previous.isEnabled == session.canStepCalendarMonth(by: -1))
-
-            let month = try #require(session.selectedCalendarMonth)
-            let otherDay = try #require(calendar.days.map(\.date).first { $0.hasPrefix(month) && $0 != session.selectedCalendarDay })
-            session.selectCalendarDay(otherDay)
-            #expect(LibraryCalendarToolbar(session: session, form: .compact).today.isEnabled)
-            #expect(LibraryCalendarToolbar(session: session, form: .compact).today.isEnabled)
-            #expect(!LibraryCalendarToolbar(session: session, form: .month).today.isEnabled)
-
+            let bar = LibraryCalendarToolbar(session: session)
+            #expect(bar.next.isEnabled == session.canStepCalendarMonth(by: 1))
+            #expect(bar.previous.isEnabled == session.canStepCalendarMonth(by: -1))
             session.stepCalendarMonth(by: 1)
-            let later = LibraryCalendarToolbar(session: session, form: .month)
-            #expect(later.today.isEnabled)
-            #expect(later.previous.isEnabled)
+            #expect(LibraryCalendarToolbar(session: session).previous.isEnabled)
+        }
+
+        /// Today is the months sheet's first row, not a bar item: a month on,
+        /// it brings today's month back and its day's list into view.
+        @Test func theSheetsTodayBringsTodayBack() async throws {
+            AccessibilityTree.enable()
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            let session = ProfileSession(username: "alex", region: "GB")
+            await session.load(.calendar, model: model, force: true)
+            session.openCalendarDayIfNone()
+            let start = try #require(session.selectedCalendarMonth)
+            session.stepCalendarMonth(by: 1)
+            let reveals = session.calendarDayReveals
+            var closed = false
+            let window = try SnapshotWindow.show(LibraryCalendarMonthsSheet(session: session, asSheet: false) { closed = true }, in: SnapshotWindow.tall)
+            defer { window.isHidden = true }
+            await SnapshotWindow.frames(20)
+            let today = try #require(AccessibilityTree.element(labelled: "Today", in: window), "no Today row in the sheet")
+            #expect(today.accessibilityActivate())
+            await SnapshotWindow.frames(5)
+            #expect(session.selectedCalendarMonth == start)
+            #expect(session.calendarDayReveals == reveals + 1)
+            #expect(closed)
         }
 
         // MARK: - Where they are
@@ -117,7 +124,7 @@ extension WindowSuites {
             }
         }
 
-        /// ‹ in the bar moves the page's month back, and Today returns.
+        /// › in the bar moves the page's month on, and ‹ comes on.
         @Test func theBarsStepsMoveThePagesMonth() async throws {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
@@ -127,14 +134,12 @@ extension WindowSuites {
             #expect(await SnapshotWindow.frames(until: { session.calendar != nil }, limit: 600))
             await SnapshotWindow.frames(10)
             let start = try #require(session.selectedCalendarMonth)
-            // Closed, Today stays on with today picked: it also brings the day's list back into view.
-            #expect(ToolbarItems.enabled("Today", in: window) == true, "Today on today, closed: \(ToolbarItems.describe(window))")
+            #expect(ToolbarItems.enabled("Today", in: window) == nil, "Today is the sheet's, not the bar's: \(ToolbarItems.describe(window))")
             #expect(ToolbarItems.enabled("Next month", in: window) == true)
 
             session.stepCalendarMonth(by: 1)
             await SnapshotWindow.frames(10)
             #expect(session.selectedCalendarMonth != start)
-            #expect(ToolbarItems.enabled("Today", in: window) == true, "Today off a month on: \(ToolbarItems.describe(window))")
             #expect(ToolbarItems.enabled("Previous month", in: window) == true)
         }
 

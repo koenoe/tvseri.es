@@ -121,7 +121,7 @@ struct LibraryCalendarBody: View {
         .padding(.horizontal, Spacing.page)
     }
 
-    /// The web's desktop month: poster cells, the legend (Today ‹ › are the
+    /// The web's desktop month: poster cells, the legend (‹ › are the
     /// toolbar's); a day opens as the popover on its cell (the Library's
     /// presenter).
     private func monthGrid(_ calendar: ProfileCalendar, activeMonth: String) -> some View {

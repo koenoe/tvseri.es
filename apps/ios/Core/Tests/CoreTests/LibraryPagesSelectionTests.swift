@@ -92,28 +92,8 @@ struct LibraryPagesSelectionTests {
         #expect(session.calendarDayReveals == 2)
     }
 
-    /// The toolbar's Today is off where it would change nothing: on today's
-    /// month, with today picked where a day shows under the month.
-    @Test func todayIsOffOnlyWhereItWouldChangeNothing() throws {
-        let session = try calendarSession()
-        session.openCalendarDayIfNone()
-        #expect(!session.canShowCalendarToday(pickedDayShows: true))
-        #expect(!session.canShowCalendarToday(pickedDayShows: false))
-
-        // Another day in today's month: the strip's Today brings today back;
-        // the desktop month has no picked day to bring back.
-        session.selectCalendarDay("2026-11-20")
-        #expect(session.canShowCalendarToday(pickedDayShows: true))
-        #expect(!session.canShowCalendarToday(pickedDayShows: false))
-
-        session.stepCalendarMonth(by: 1)
-        #expect(session.canShowCalendarToday(pickedDayShows: true))
-        #expect(session.canShowCalendarToday(pickedDayShows: false))
-    }
-
-    @Test func todayIsOffBeforeTheAnswer() {
+    @Test func theStepsAreOffBeforeTheAnswer() {
         let session = ProfileSession(username: "alex", region: "GB")
-        #expect(!session.canShowCalendarToday(pickedDayShows: true))
         #expect(!session.canStepCalendarMonth(by: 1))
     }
 

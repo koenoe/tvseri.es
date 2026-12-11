@@ -34,10 +34,6 @@ struct MemberLibraryColumns: View {
                 )
                 actions
             }
-            // The menu button holds the page's horizontal bar, as on yours.
-            // Pushed, that bar minimized on scroll and stayed away after the
-            // page changed, taking the button with it.
-            .toolbarMinimizationBehavior(.never, for: .navigationBar)
     }
 
     @ViewBuilder

@@ -37,5 +37,8 @@ struct LibraryShownPage: View {
             // Beside the sidebar the page's first line sits in the bar: no
             // fade there to dim it.
             .scrollEdgeEffectHidden(sidebarBeside, for: .top)
+            // The bar's menu button and identity pill stay while the page
+            // scrolls (owner, 11 Dec): a minimized bar took them away.
+            .toolbarMinimizationBehavior(.never, for: .navigationBar)
     }
 }

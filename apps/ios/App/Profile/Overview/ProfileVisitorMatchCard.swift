@@ -113,8 +113,17 @@ struct ProfileVisitorMatchCard: View {
                 .unredacted()
                 .hidden()
                 .accessibilityHidden(true)
-            Text(attributedProof(theme: theme))
-                .lineLimit(2)
+            if redaction.isGhost {
+                // Two plain lines, as every ghost's text: a redacted proof
+                // drew each name's pill and its link underline.
+                VStack(alignment: .leading, spacing: 0) {
+                    GhostLine(.bodySm)
+                    GhostLine(.bodySm, width: .fraction(0.45))
+                }
+            } else {
+                Text(attributedProof(theme: theme))
+                    .lineLimit(2)
+            }
         }
         .kitFont(.bodySm)
         .environment(\.openURL, OpenURLAction { url in

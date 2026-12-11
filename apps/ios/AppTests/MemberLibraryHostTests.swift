@@ -184,10 +184,12 @@ extension WindowSuites {
             }
         }
 
-        /// A fold mid-member keeps their page and their one level: their
-        /// Library takes the pose's form in place, as yours does, from Home
-        /// or from your Library (whose split view the fold rebuilds around
-        /// the stack); your place stays, and Back leaves them.
+        /// A fold mid-member keeps their page and its levels: picked closed,
+        /// their page is a level over their landing (Back finds the landing
+        /// first), and a fold restructures nothing; their Library takes the
+        /// pose's form in place, as yours does, from Home or from your
+        /// Library (whose split view the fold rebuilds around the stack);
+        /// your place stays, and Back, Back leaves them.
         @Test(arguments: Origin.allCases)
         func aFoldMidMemberKeepsTheirPageAndTheirLevel(_ origin: Origin) async throws {
             let model = DemoServices.model(.signedIn)
@@ -207,9 +209,10 @@ extension WindowSuites {
             members.open("mara", signedIn: true, on: path)
             #expect(await SnapshotWindow.frames(until: { Self.overviewLoaded(members) }, limit: 600), "mara's Overview never landed")
             await Self.settle()
+            let landing = try #require(members.entries.last)
+            landing.navigation.select(.history)
+            #expect(await SnapshotWindow.frames(until: { members.entries.last?.navigation.shown == .history && landing.presenter.session.history != nil }, limit: 600), "mara's History never landed")
             let mara = try #require(members.entries.last)
-            mara.navigation.select(.history)
-            #expect(await SnapshotWindow.frames(until: { mara.navigation.shown == .history && mara.presenter.session.history != nil }, limit: 600), "mara's History never landed")
             await Self.settle()
 
             for pose in [SnapshotWindow.wide, SnapshotWindow.tall, SnapshotWindow.closed, SnapshotWindow.wide] {
@@ -220,12 +223,17 @@ extension WindowSuites {
                 await SnapshotWindow.frames(until: { LayoutProbe.counts[.memberBody] != nil }, limit: 120)
                 await Self.settle()
                 try save(window, name: "member-fold-\(origin)-\(pose.name)")
-                #expect(path.wrappedValue.count == 1, "\(pose.name): \(path.wrappedValue.count) levels")
+                #expect(path.wrappedValue.count == 2, "\(pose.name): \(path.wrappedValue.count) levels")
                 #expect(mara.navigation.shown == .history, "\(pose.name): their page went")
-                #expect(members.entries.count == 1)
+                #expect(landing.navigation.shown == .overview, "\(pose.name): their landing went")
+                #expect(members.entries.count == 2)
                 #expect(yours.selection == .circle, "\(pose.name): your place moved")
             }
 
+            path.wrappedValue.removeLast()
+            await SnapshotWindow.frames(until: { members.entries.count == 1 }, limit: 600)
+            await Self.settle()
+            #expect(members.entries.last === landing, "Back didn't find their landing")
             path.wrappedValue.removeLast()
             await SnapshotWindow.frames(until: { members.isEmpty }, limit: 600)
             await Self.settle()
@@ -566,6 +574,162 @@ extension WindowSuites {
             }
             try save(window, name: "race-\(race)")
             #expect(misses.isEmpty, "\(race): \(misses.joined(separator: "; "))")
+        }
+
+        /// Closed and held tall, a page of theirs is its own level over
+        /// their landing (owner, 11 Dec: closed, Watchlist › then Back left
+        /// @edw1n's Library for Search): the system's pop finds their
+        /// landing, still in their Library, and a second pop leaves it.
+        @Test func backFromTheirPageFindsTheirLandingFirst() async throws {
+            for pose in [SnapshotWindow.closed, SnapshotWindow.tall] {
+                try await backFromTheirPage(in: pose)
+            }
+        }
+
+        private func backFromTheirPage(in pose: SnapshotWindow.Pose) async throws {
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            SnapshotFrames.frames = [:]
+            SnapshotFrames.clearMounted()
+            let yours = LibraryNavigation(selection: .circle)
+            let members = MemberLibraries()
+            let paths = Paths()
+            let homePath = Binding { paths.home } set: { paths.home = $0 }
+            let window = try SnapshotWindow.show(
+                Host(origin: .home, members: members, yours: yours, homePath: homePath).environment(model),
+                in: pose
+            )
+            defer { window.isHidden = true }
+            await Self.settle()
+            members.open("mara", signedIn: true, on: homePath)
+            #expect(await SnapshotWindow.frames(until: { Self.overviewLoaded(members) && SnapshotFrames.frames["overview-main"] != nil }, limit: 600), "\(pose.name): their landing never drew")
+            await Self.settle()
+            let landing = try #require(members.entries.last)
+            let controllers = Self.stackCount(in: window)
+
+            // The landing head's link (Watchlist ›), as the page calls it.
+            landing.navigation.select(.watchlist)
+            #expect(await SnapshotWindow.frames(until: { Self.stackCount(in: window) == controllers + 1 }, limit: 300), "\(pose.name): Watchlist wasn't a level of its own: \(Self.stackCount(in: window)) controllers, \(controllers) before")
+            await Self.settle()
+            #expect(paths.home.count == 2)
+            #expect(members.entries.last?.isPage == true && members.entries.last?.navigation.shown == .watchlist)
+            #expect(landing.navigation.shown == .overview, "\(pose.name): their landing switched to \(landing.navigation.shown) under the page")
+
+            Self.popTop(in: window)
+            #expect(await SnapshotWindow.frames(until: { paths.home.count == 1 }, limit: 300), "\(pose.name): Back didn't pop the page")
+            await Self.settle()
+            #expect(members.entries.count == 1 && members.entries.last === landing, "\(pose.name): Back left their Library")
+            #expect(landing.navigation.shown == .overview)
+            #expect(SnapshotFrames.isShown("overview-main", in: window.bounds), "\(pose.name): their landing isn't on screen")
+
+            Self.popTop(in: window)
+            #expect(await SnapshotWindow.frames(until: { paths.home.isEmpty && members.isEmpty }, limit: 300), "\(pose.name): a second Back didn't leave their Library")
+        }
+
+        /// Open wide with their sidebar beside the page, the sidebar is the
+        /// navigation, as on yours: Watchlist switches in place, the sidebar
+        /// holds still, and Back leaves their Library.
+        @Test func openWideTheirSidebarSwitchesInPlace() async throws {
+            AccessibilityTree.enable()
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            SnapshotFrames.frames = [:]
+            SnapshotFrames.clearMounted()
+            let yours = LibraryNavigation(selection: .circle)
+            let members = MemberLibraries()
+            let paths = Paths()
+            let homePath = Binding { paths.home } set: { paths.home = $0 }
+            let window = try SnapshotWindow.show(
+                Host(origin: .home, members: members, yours: yours, homePath: homePath).environment(model),
+                in: SnapshotWindow.wide
+            )
+            defer { window.isHidden = true }
+            await Self.settle()
+            members.open("mara", signedIn: true, on: homePath)
+            #expect(await SnapshotWindow.frames(until: { Self.overviewLoaded(members) && Self.sidebars(in: window) == 1 }, limit: 600), "their sidebar never drew")
+            await Self.settle()
+            let sidebar = Self.landingFrames(in: window)
+            let landing = try #require(members.entries.last)
+
+            landing.navigation.select(.watchlist)
+            for frame in 0..<45 {
+                if Self.landingFrames(in: window) != sidebar {
+                    Issue.record("frame \(frame): their sidebar at \(Self.landingFrames(in: window)), before \(sidebar)")
+                    break
+                }
+                await SnapshotWindow.frames(1)
+            }
+            #expect(paths.home.count == 1 && landing.navigation.shown == .watchlist, "Watchlist didn't switch in place: \(paths.home.count) levels")
+
+            Self.popTop(in: window)
+            #expect(await SnapshotWindow.frames(until: { paths.home.isEmpty && members.isEmpty }, limit: 300), "Back didn't leave their Library")
+        }
+
+        /// A fold keeps the stack as it is: their page pushed closed, then
+        /// unfolded, shows full width with one sidebar, never yours too.
+        @Test func unfoldingOverTheirPageKeepsOneSidebar() async throws {
+            AccessibilityTree.enable()
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            SnapshotFrames.frames = [:]
+            SnapshotFrames.clearMounted()
+            let yours = LibraryNavigation(selection: .circle)
+            let members = MemberLibraries()
+            let paths = Paths()
+            let homePath = Binding { paths.home } set: { paths.home = $0 }
+            let path = Binding { yours.path } set: { yours.path = $0 }
+            let window = try SnapshotWindow.show(
+                Host(origin: .library, members: members, yours: yours, homePath: homePath).environment(model),
+                in: SnapshotWindow.tall
+            )
+            defer { window.isHidden = true }
+            await Self.settle()
+            members.open("mara", signedIn: true, on: path)
+            #expect(await SnapshotWindow.frames(until: { Self.overviewLoaded(members) }, limit: 600), "their landing never loaded")
+            await Self.settle()
+            try #require(members.entries.last).navigation.select(.watchlist)
+            #expect(await SnapshotWindow.frames(until: { yours.path.count == 2 }, limit: 300), "Watchlist wasn't a level of its own")
+            await Self.settle()
+
+            window.frame = CGRect(origin: .zero, size: SnapshotWindow.wide.size)
+            await SnapshotWindow.frames(90)
+            #expect(yours.path.count == 2, "the fold restructured the stack: \(yours.path.count) levels")
+            var misses: [String] = []
+            for frame in 0..<60 {
+                let shown = Self.yourSidebarShown(in: window)
+                let count = Self.sidebars(in: window)
+                if shown || count != 1 {
+                    misses.append("frame \(frame): your sidebar \(shown ? "shown" : "away"), \(count) menus, \(Self.splitModes(in: window))")
+                    break
+                }
+                await SnapshotWindow.frames(1)
+            }
+            try save(window, name: "member-page-unfolded")
+            #expect(misses.isEmpty, "\(misses.joined(separator: "; "))")
+        }
+
+        /// The view controllers on the deepest navigation stack shown.
+        private static func stackCount(in window: UIWindow) -> Int {
+            topStack(in: window)?.viewControllers.count ?? 0
+        }
+
+        /// The system's Back: the deepest navigation stack pops, animated.
+        private static func popTop(in window: UIWindow) {
+            topStack(in: window)?.popViewController(animated: true)
+        }
+
+        private static func topStack(in window: UIWindow) -> UINavigationController? {
+            var best: UINavigationController?
+            var controllers = window.rootViewController.map { [$0] } ?? []
+            while let next = controllers.popLast() {
+                if let nav = next as? UINavigationController, nav.viewIfLoaded?.window != nil,
+                   nav.viewControllers.count > (best?.viewControllers.count ?? 0) {
+                    best = nav
+                }
+                controllers.append(contentsOf: next.children)
+                if let presented = next.presentedViewController { controllers.append(presented) }
+            }
+            return best
         }
 
         /// Your split view's preferred and shown display modes.

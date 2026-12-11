@@ -19,11 +19,15 @@ final class MemberLibraryEntry: Hashable {
     let presenter: ProfilePresenter
     /// The index of their route in the stack's path.
     let depth: Int
+    /// A page of theirs pushed over their landing (`MemberLibraries.route`),
+    /// not a Library of its own: Back from it finds the landing.
+    let isPage: Bool
 
-    init(navigation: LibraryNavigation, presenter: ProfilePresenter, depth: Int) {
+    init(navigation: LibraryNavigation, presenter: ProfilePresenter, depth: Int, isPage: Bool = false) {
         self.navigation = navigation
         self.presenter = presenter
         self.depth = depth
+        self.isPage = isPage
     }
 
     var username: String { presenter.session.username }

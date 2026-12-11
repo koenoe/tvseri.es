@@ -51,9 +51,14 @@ final class LibraryNavigation {
     private(set) var pillStep = LibraryPillStep.still
     @ObservationIgnored private var pillSettle: Task<Void, Never>?
 
-    init(selection: LibraryDestination? = nil) {
+    init(selection: LibraryDestination? = nil, panelHiddenWide: Bool = false) {
         self.selection = selection
+        self.panelHiddenWide = panelHiddenWide
     }
+
+    /// A member's Library takes a pick onto the stack where Back must find
+    /// their landing first (`MemberLibraries.route`): true when it did.
+    @ObservationIgnored var routesPick: ((LibraryDestination) -> Bool)?
 
     /// The page shown: the landing (`.overview`, the profile's own page,
     /// reached from the identity at the menu's head) until the viewer picks.
@@ -191,6 +196,7 @@ final class LibraryNavigation {
     /// A menu row: that page, with nothing pushed on
     /// it. Held tall the menu slides away to show it.
     func select(_ destination: LibraryDestination) {
+        if let routesPick, routesPick(destination) { return }
         if selection != destination || !path.isEmpty {
             path = NavigationPath()
         }

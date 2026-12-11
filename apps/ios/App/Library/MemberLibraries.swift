@@ -38,11 +38,43 @@ final class MemberLibraries {
         navigation: LibraryNavigation,
         presenter: ProfilePresenter,
         on path: Binding<NavigationPath>,
-        animated: Bool = true
+        animated: Bool = true,
+        isPage: Bool = false
     ) {
-        let entry = MemberLibraryEntry(navigation: navigation, presenter: presenter, depth: path.wrappedValue.count)
+        let entry = MemberLibraryEntry(navigation: navigation, presenter: presenter, depth: path.wrappedValue.count, isPage: isPage)
         entries.append(entry)
         Self.change(animated: animated) { path.wrappedValue.append(MemberRoute(entry: entry)) }
+    }
+
+    /// A pick in `entry`'s Library (a menu row, a landing head's link, the
+    /// identity): where Back must find their landing first, a page other
+    /// than the landing is its own level over it (owner, 11 Dec: closed,
+    /// Watchlist › then Back left their Library for Search). Open wide with
+    /// their sidebar beside the page, the sidebar is the navigation, as on
+    /// yours: the pick switches in place and never slides the sidebar.
+    /// One page level at most: on it another page switches in place and
+    /// the landing pops back to it. Whether it took the pick.
+    func route(_ destination: LibraryDestination, in entry: MemberLibraryEntry, on path: Binding<NavigationPath>) -> Bool {
+        let navigation = entry.navigation
+        if navigation.layout == .sideBySide, !navigation.panelHiddenWide { return false }
+        if entry.isPage {
+            guard destination == .overview, path.wrappedValue.count == entry.depth + 1 else { return false }
+            path.wrappedValue.removeLast()
+            return true
+        }
+        guard destination != .overview else { return false }
+        if navigation.isClosedMenuOpen { navigation.setClosedMenu(false) }
+        if navigation.isMenuOverPage { navigation.isMenuOverPage = false }
+        // Above everything pushed on their landing: a pick reaches here
+        // only from the landing's own level on top.
+        guard path.wrappedValue.count == entry.depth + 1 else { return false }
+        push(
+            navigation: LibraryNavigation(selection: destination, panelHiddenWide: navigation.panelHiddenWide),
+            presenter: entry.presenter,
+            on: path,
+            isPage: true
+        )
+        return true
     }
 
     /// The path changed (a Back, a swipe, a reselected tab): forgets the

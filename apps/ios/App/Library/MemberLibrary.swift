@@ -24,6 +24,15 @@ struct MemberLibraryScreen: View {
     @Environment(\.legibilityWeight) private var legibility
     @Environment(\.dismiss) private var dismiss
 
+    /// Their picks onto the stack they're on (`MemberLibraries.route`).
+    private func routePick(for entry: MemberLibraryEntry) -> ((LibraryDestination) -> Bool)? {
+        guard let navigator else { return nil }
+        return { [weak entry] destination in
+            guard let entry else { return false }
+            return navigator.members.route(destination, in: entry, on: navigator.path)
+        }
+    }
+
     var body: some View {
         #if DEBUG
         let _ = LayoutProbe.hit(.memberBody)
@@ -70,6 +79,9 @@ struct MemberLibraryScreen: View {
             navigator: stackNavigator
         )
         .onChange(of: signedIn, initial: true) { _, signedIn in
+            // Signed out their year is the root, with no landing under it:
+            // picks stay in place.
+            navigation.routesPick = signedIn ? routePick(for: entry) : nil
             if !signedIn { navigation.select(LibraryDestination.first(signedIn: false)) }
         }
     }

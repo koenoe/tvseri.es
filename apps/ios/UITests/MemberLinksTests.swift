@@ -49,10 +49,17 @@ final class MemberLinksTests: XCTestCase {
         followers.tap()
         XCTAssertTrue(pageShown("mara’s circle", in: app), "the followers line didn't open their Circle")
 
-        // Back to your Circle, as you left it.
+        // Back to your Circle, as you left it. Their Circle is a page over
+        // their landing (Back finds the landing first, owner 11 Dec) unless
+        // open wide their sidebar beside it switched it in place.
         let back = app.buttons["BackButton"].firstMatch
         XCTAssertTrue(back.waitForExistence(timeout: 5), "no Back on their page")
         back.tap()
+        if !pageShown("Circle", in: app) {
+            XCTAssertTrue(app.buttons["library-landing"].firstMatch.waitForExistence(timeout: 5) || app.staticTexts["Your compatibility"].firstMatch.waitForExistence(timeout: 5), "Back from their Circle didn't find their landing")
+            XCTAssertTrue(back.waitForExistence(timeout: 5), "no Back on their landing")
+            back.tap()
+        }
         XCTAssertTrue(pageShown("Circle", in: app), "Back didn't return to your Circle")
         XCTAssertTrue(maraRow(in: app).waitForExistence(timeout: 5), "your Circle lost its rows")
     }

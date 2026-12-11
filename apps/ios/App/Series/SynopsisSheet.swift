@@ -127,20 +127,12 @@ struct SynopsisParagraphs: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s16) {
-            ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, paragraph in
+            ForEach(Array(text.paragraphs.enumerated()), id: \.offset) { _, paragraph in
                 Text(paragraph)
                     .kitFont(.body)
                     .foregroundStyle(.white.opacity(0.8))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-    }
-
-    /// TMDB's prose as paragraphs (the web's `paragraphs`): blank lines and
-    /// single breaks both start one.
-    private var paragraphs: [String] {
-        text.split(whereSeparator: \.isNewline)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
     }
 }

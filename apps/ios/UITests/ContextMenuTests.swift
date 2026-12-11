@@ -29,21 +29,26 @@ final class ContextMenuTests: XCTestCase {
     }
 
     /// Edit watch history on a series you're watching opens the editor
-    /// straight from the menu: the profile's overlay host presents as the
-    /// menu goes, with no wait of its own (`ProfilePresenter.openHistory`).
+    /// straight from the menu: the overlay host presents as the menu goes,
+    /// with no wait of its own (`HomeScreen.openHistory`, as the Library's
+    /// `ProfilePresenter.openHistory`).
     @MainActor
     func testEditWatchHistoryFromTheMenuOpensTheEditor() throws {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = ["-TVSDemo", "signedIn"]
         app.launch()
-        // Home's Up next card (the one place it lives since 11 Dec); its ⋯
-        // sits on the card's top edge, so a press below it lands on the card.
-        let more = app.buttons["More actions for The Bear"]
-        XCTAssertTrue(more.waitForExistence(timeout: 10), "the owner's Up next card never came")
-        more.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            .withOffset(CGVector(dx: -60, dy: 90))
-            .press(forDuration: 1.2)
+        // Home's Continue watching card (the landing has no Up next since
+        // 11 Dec: Home owns it), whichever series the demo puts there: the
+        // first ⋯ on Home names it, and the card is the button its label
+        // starts with.
+        XCTAssertTrue(app.staticTexts["Continue watching"].waitForExistence(timeout: 10), "Home has no Continue watching")
+        let more = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'More actions for '")).firstMatch
+        XCTAssertTrue(more.waitForExistence(timeout: 10), "Continue watching has no card")
+        let series = String(more.label.dropFirst("More actions for ".count))
+        let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(series), ")).firstMatch
+        XCTAssertTrue(card.scrollOnScreen(in: app), "the \(series) card never came into view: \(card.placement(in: app))")
+        card.press(forDuration: 1.2)
         let edit = app.buttons["Edit watch history"]
         XCTAssertTrue(edit.waitForExistence(timeout: 3), "the card's menu has no Edit watch history")
         edit.tap()

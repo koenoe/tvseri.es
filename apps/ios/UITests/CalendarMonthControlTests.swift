@@ -14,7 +14,7 @@ final class CalendarMonthControlTests: XCTestCase {
     @MainActor
     func testClosedFilterOpensTheMonths() {
         let app = openCalendar()
-        let months = app.otherElements["calendar-months"]
+        let months = Self.months(in: app)
         XCTAssertFalse(months.exists, "the months are out before anything opened them")
 
         let filter = app.buttons["Filter"]
@@ -41,7 +41,7 @@ final class CalendarMonthControlTests: XCTestCase {
         openCalendar(in: app)
 
         XCTAssertTrue(app.buttons["Filter"].waitForExistence(timeout: 10), "open wide the Calendar has no Filter")
-        XCTAssertFalse(app.otherElements["calendar-months"].exists, "the months are out before anything opened them")
+        XCTAssertFalse(Self.months(in: app).exists, "the months are out before anything opened them")
         let previous = app.buttons.matching(NSPredicate(format: "label == 'Previous month'"))
         XCTAssertEqual(previous.count, 1, "the month changes in \(previous.count) places")
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == 'Next month'")).count, 1)
@@ -53,8 +53,8 @@ final class CalendarMonthControlTests: XCTestCase {
 
         // The sheet's months: a month with dates opens it in the page.
         app.buttons["Filter"].tap()
-        XCTAssertTrue(app.otherElements["calendar-months"].waitForExistence(timeout: 3), "Filter opened nothing")
-        let december = app.otherElements["calendar-months"].buttons.matching(NSPredicate(format: "label BEGINSWITH 'December'")).firstMatch
+        XCTAssertTrue(Self.months(in: app).waitForExistence(timeout: 3), "Filter opened nothing")
+        let december = Self.months(in: app).buttons.matching(NSPredicate(format: "label BEGINSWITH 'December'")).firstMatch
         XCTAssertTrue(december.waitForExistence(timeout: 3), "the sheet lists no months with dates")
         december.tap()
         let decemberHeading = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'December 2026'")).firstMatch
@@ -62,7 +62,7 @@ final class CalendarMonthControlTests: XCTestCase {
 
         // Its No date yet takes the page to that section.
         app.buttons["Filter"].tap()
-        let noDate = app.otherElements["calendar-months"].buttons.matching(NSPredicate(format: "label BEGINSWITH 'No date yet'")).firstMatch
+        let noDate = Self.months(in: app).buttons.matching(NSPredicate(format: "label BEGINSWITH 'No date yet'")).firstMatch
         XCTAssertTrue(noDate.waitForExistence(timeout: 3))
         noDate.tap()
         let section = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'No date yet'")).firstMatch
@@ -70,6 +70,13 @@ final class CalendarMonthControlTests: XCTestCase {
         let inView = NSPredicate { _, _ in section.exists && section.frame.minY >= window.minY && section.frame.maxY <= window.maxY }
         expectation(for: inView, evaluatedWith: nil)
         waitForExpectations(timeout: 3)
+    }
+
+    /// The months sheet, whatever XCUI calls its container: the closed
+    /// card is modal, so it reads as an Alert there, not an Other.
+    @MainActor
+    private static func months(in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)["calendar-months"].firstMatch
     }
 
     @MainActor

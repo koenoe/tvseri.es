@@ -173,9 +173,11 @@ extension WindowSuites {
             collect()
             try save(window, name: "\(name)-s0")
             if let scroll = SnapshotWindow.primaryScroll(in: window) {
-                let maxY = max(0, scroll.contentSize.height - scroll.bounds.height)
-                while offset < maxY {
-                    offset = min(maxY, offset + pose.size.height * 0.8)
+                // Read the end on every step: the lazy stack's first size is
+                // an estimate, and an offset past the real end draws blank.
+                func maxY() -> CGFloat { max(0, scroll.contentSize.height - scroll.bounds.height) }
+                while offset < maxY() {
+                    offset = min(maxY(), offset + pose.size.height * 0.8)
                     scroll.setContentOffset(CGPoint(x: 0, y: offset), animated: false)
                     await SnapshotWindow.frames(20)
                     slice += 1

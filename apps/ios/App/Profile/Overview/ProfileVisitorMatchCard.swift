@@ -32,16 +32,19 @@ struct ProfileVisitorMatchCard: View {
             VStack(alignment: .leading, spacing: Spacing.s12) {
                 headerTitle(theme: theme)
 
-                HStack(spacing: 14) {
-                    TasteLevelMeter(level: activeLevel, size: .card)
-
-                    HStack(spacing: 5) {
-                        GlyphIcon(glyph: .show13, size: 13)
-                        Text("\(match.sharedCount) shared \(match.sharedCount == 1 ? "series" : "series")")
-                            .kitFont(.caption, weight: .medium, size: 12.5)
-                            .monospacedDigit()
+                // The count is one line, never wrapped (owner, 11 Dec: beside
+                // the meter in a narrow card it ran a letter a line): beside
+                // the meter, else under it, else gone.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 14) {
+                        TasteLevelMeter(level: activeLevel, size: .card)
+                        sharedCount
                     }
-                    .foregroundStyle(.white.opacity(0.7))
+                    VStack(alignment: .leading, spacing: Spacing.s8) {
+                        TasteLevelMeter(level: activeLevel, size: .card)
+                        sharedCount
+                    }
+                    TasteLevelMeter(level: activeLevel, size: .card)
                 }
                 .frame(minHeight: 20)
             }
@@ -82,6 +85,19 @@ struct ProfileVisitorMatchCard: View {
                 }
             }
         }
+    }
+
+    private var sharedCount: some View {
+        HStack(spacing: 5) {
+            GlyphIcon(glyph: .show13, size: 13)
+            Text("\(match.sharedCount) shared series")
+                .kitFont(.caption, weight: .medium, size: 12.5)
+                .monospacedDigit()
+                .lineLimit(1)
+        }
+        .foregroundStyle(.white.opacity(0.7))
+        .fixedSize()
+        .recordsSnapshotFrame("match-shared")
     }
 
     @ViewBuilder
@@ -159,22 +175,37 @@ struct ProfileVisitorMatchCard: View {
         return result
     }
 
+    private var fromLine: some View {
+        HStack(spacing: 0) {
+            Text("from ")
+                .kitFont(.bodySm)
+                .foregroundStyle(.white.opacity(0.6))
+                .fixedSize()
+            Text(username)
+                .kitFont(.bodySm, weight: .semibold)
+                .foregroundStyle(.white)
+                .lineLimit(1)
+        }
+    }
+
     private func newToYouGrid(_ picks: [ProfileOverview.MatchNewShow]) -> some View {
         let columns = Array(repeating: GridItem(.flexible(), spacing: Spacing.s12, alignment: .top), count: 3)
 
         return VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: Spacing.s8) {
-                NewToYouTag(variant: .inline)
-                HStack(spacing: 0) {
-                    Text("from ")
-                        .kitFont(.bodySm)
-                        .foregroundStyle(.white.opacity(0.6))
-                    Text(username)
-                        .kitFont(.bodySm, weight: .semibold)
-                        .foregroundStyle(.white)
+            // Beside the tag while it fits, else under it, where only the
+            // name may truncate: "from" never does (owner, 11 Dec: a narrow
+            // card cut both to "f… d…").
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Spacing.s8) {
+                    NewToYouTag(variant: .inline)
+                    fromLine.fixedSize()
                 }
-                .lineLimit(1)
+                VStack(alignment: .leading, spacing: Spacing.s8) {
+                    NewToYouTag(variant: .inline)
+                    fromLine
+                }
             }
+            .recordsSnapshotFrame("match-new-to-you-head")
 
             LazyVGrid(columns: columns, spacing: Spacing.s12) {
                 ForEach(picks) { pick in

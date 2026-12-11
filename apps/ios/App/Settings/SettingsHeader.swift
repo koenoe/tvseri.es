@@ -33,13 +33,13 @@ struct SettingsHeader: View {
                         case .close:
                             CloseCircleButton(action: onClose)
                         case .back:
-                        Button(action: onBack) {
-                            Image(systemName: "chevron.left")
-                                .font(.system(size: SheetClose.iconPointSize, weight: .semibold))
-                                .foregroundStyle(.primary)
-                        }
-                        .buttonStyle(.glassCircle(SheetClose.diameter))
-                        .accessibilityLabel(Text(.back))
+                            Button(action: onBack) {
+                                Image(systemName: "chevron.left")
+                                    .font(.system(size: SheetClose.iconPointSize, weight: .semibold))
+                                    .foregroundStyle(.primary)
+                            }
+                            .buttonStyle(.glassCircle(SheetClose.diameter))
+                            .accessibilityLabel(Text(.back))
                         }
                     }
                     Spacer(minLength: 0)

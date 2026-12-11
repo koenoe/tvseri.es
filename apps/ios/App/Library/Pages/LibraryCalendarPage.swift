@@ -35,6 +35,7 @@ struct LibraryCalendarPage: View {
     @Environment(ProfilePresenter.self) private var presenter
     @Environment(\.legibilityWeight) private var legibility
     @Environment(\.pose) private var pose
+    @Environment(\.librarySidebarBeside) private var sidebarBeside
 
     var body: some View {
         // Measured where it's laid out, so the first frame has its form.
@@ -60,5 +61,12 @@ struct LibraryCalendarPage: View {
             }
         }
         .libraryNavigationTitle("Calendar")
+        // The sidebar's coming and going swaps the form a pass after it
+        // raises the title level with the bar: both at once, as on a fold.
+        // Animated, the tiles flew from one column into three over the
+        // fading month and the title slid over the month's head (owner's
+        // recording, 11 Dec).
+        .transaction(value: form) { $0.animation = nil }
+        .transaction(value: sidebarBeside) { $0.animation = nil }
     }
 }

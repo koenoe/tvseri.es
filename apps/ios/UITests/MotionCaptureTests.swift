@@ -47,4 +47,32 @@ final class MotionCaptureTests: XCTestCase {
         sleep(3)
         XCTAssertFalse(notNow.exists)
     }
+
+    /// Open wide, the Calendar while the sidebar closes and opens, for a
+    /// screen recording: the form swaps at once, no tiles flying (owner, 11 Dec).
+    @MainActor
+    func testToggleTheSidebarOverTheCalendar() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["CAPTURE_MOTION"] != nil, "capture only")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let app = XCUIApplication()
+        app.launchArguments = ["-TVSDemo", "signedIn"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Library"].firstMatch.waitForExistence(timeout: 30))
+        app.buttons["Library"].firstMatch.tap()
+        let calendar = app.buttons["Calendar"].firstMatch
+        XCTAssertTrue(calendar.waitForExistence(timeout: 10))
+        calendar.tap()
+        sleep(2)
+        app.swipeUp(velocity: .slow)
+        sleep(2)
+        let toggle = app.buttons["side-panel-toggle"].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        toggle.tap()
+        sleep(2)
+        app.buttons["side-panel-toggle"].firstMatch.tap()
+        sleep(2)
+        app.buttons["side-panel-toggle"].firstMatch.tap()
+        sleep(2)
+        XCUIDevice.shared.orientation = .portrait
+    }
 }

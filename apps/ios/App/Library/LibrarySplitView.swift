@@ -237,37 +237,47 @@ private struct LibrarySplitForm: UIViewRepresentable {
             // dropped or laid back out when it ends, and nothing else asks
             // again: the anchor only lays out when the column's width moves.
             // So read again once the transition is over.
-            if let transition = Self.runningTransition(in: split) {
+            let mode: UISplitViewController.DisplayMode = state == .detailOnly ? .secondaryOnly : .oneBesideSecondary
+            if let (transition, isStacks) = Self.runningTransition(in: split) {
                 guard !waitsForTransition else { return }
                 waitsForTransition = true
-                transition.animate(alongsideTransition: nil) { [weak self] _ in
+                // Back to a Library page the sidebar comes with the pop, not
+                // after it (owner, 11 Dec: it showed half a second late):
+                // the column slides in alongside the stack's own transition.
+                let alongside: ((UIViewControllerTransitionCoordinatorContext) -> Void)? =
+                    isStacks && mode == .oneBesideSecondary ? { _ in Self.write(mode, to: split) } : nil
+                transition.animate(alongsideTransition: alongside) { [weak self] _ in
                     self?.waitsForTransition = false
                     self?.apply()
                 }
                 return
             }
-            let mode: UISplitViewController.DisplayMode = state == .detailOnly ? .secondaryOnly : .oneBesideSecondary
-            // The mode shown, not only the one asked for: SwiftUI moves the
-            // column with `show`/`hide`, which can leave the preferred mode
-            // already equal while the column the viewer sees isn't.
+            guard split.preferredDisplayMode != mode || split.displayMode != mode else { return }
+            UIView.animate(withDuration: 0.35, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0) {
+                Self.write(mode, to: split)
+            }
+        }
+
+        /// The mode shown, not only the one asked for: SwiftUI moves the
+        /// column with `show`/`hide`, which can leave the preferred mode
+        /// already equal while the column the viewer sees isn't.
+        private static func write(_ mode: UISplitViewController.DisplayMode, to split: UISplitViewController) {
             if split.preferredDisplayMode != mode {
-                UIView.animate(withDuration: 0.35, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0) {
-                    split.preferredDisplayMode = mode
-                }
+                split.preferredDisplayMode = mode
             } else if split.displayMode != mode {
-                // Asked for already: the column itself, on the system's slide.
                 if mode == .secondaryOnly { split.hide(.primary) } else { split.show(.primary) }
             }
         }
 
         private var waitsForTransition = false
 
-        /// The split view's own transition, or its detail stack's push or pop.
-        private static func runningTransition(in split: UISplitViewController) -> UIViewControllerTransitionCoordinator? {
-            if let transition = split.transitionCoordinator { return transition }
+        /// The split view's own transition, or its detail stack's push or
+        /// pop (`isStacks`).
+        private static func runningTransition(in split: UISplitViewController) -> (UIViewControllerTransitionCoordinator, isStacks: Bool)? {
+            if let transition = split.transitionCoordinator { return (transition, false) }
             var controllers = split.viewController(for: .secondary).map { [$0] } ?? []
             while let controller = controllers.popLast() {
-                if let nav = controller as? UINavigationController, let transition = nav.transitionCoordinator { return transition }
+                if let nav = controller as? UINavigationController, let transition = nav.transitionCoordinator { return (transition, true) }
                 controllers.append(contentsOf: controller.children)
             }
             return nil

@@ -576,6 +576,62 @@ extension WindowSuites {
             #expect(misses.isEmpty, "\(race): \(misses.joined(separator: "; "))")
         }
 
+        /// Open wide, Back from a member to your Library brings your sidebar
+        /// with the pop, not after it (owner, 11 Dec: it came half a second
+        /// late): it is on screen while the stack's pop still runs.
+        @Test func openWideBackBringsYourSidebarWithThePop() async throws {
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            SnapshotFrames.frames = [:]
+            SnapshotFrames.clearMounted()
+            let yours = LibraryNavigation(selection: .circle)
+            let members = MemberLibraries()
+            let paths = Paths()
+            let homePath = Binding { paths.home } set: { paths.home = $0 }
+            let path = Binding { yours.path } set: { yours.path = $0 }
+            let window = try SnapshotWindow.show(
+                Host(origin: .library, members: members, yours: yours, homePath: homePath).environment(model),
+                in: SnapshotWindow.wide
+            )
+            defer { window.isHidden = true }
+            await Self.settle()
+            members.open("mara", signedIn: true, on: path)
+            await Self.settle()
+            #expect(!Self.yourSidebarShown(in: window), "your sidebar beside mara's Library")
+            path.wrappedValue.removeLast()
+            var sawPop = false
+            var shownMidPop = false
+            for _ in 0..<120 {
+                await SnapshotWindow.frames(1)
+                let popping = Self.stackTransitionRunning(in: window)
+                sawPop = sawPop || popping
+                if popping, Self.yourSidebarShown(in: window) { shownMidPop = true; break }
+                if sawPop, !popping { break }
+            }
+            try save(window, name: "back-sidebar-with-pop")
+            #expect(sawPop, "no animated pop to measure")
+            #expect(shownMidPop, "your sidebar came only after the pop: \(Self.splitModes(in: window))")
+            await Self.settle()
+            #expect(Self.yourSidebarShown(in: window))
+        }
+
+        /// The detail stack's push or pop still running.
+        private static func stackTransitionRunning(in window: UIWindow) -> Bool {
+            var views: [UIView] = [window]
+            while let view = views.popLast() {
+                if let split = view.next as? UISplitViewController {
+                    var controllers = split.viewController(for: .secondary).map { [$0] } ?? []
+                    while let controller = controllers.popLast() {
+                        if let nav = controller as? UINavigationController, nav.transitionCoordinator != nil { return true }
+                        controllers.append(contentsOf: controller.children)
+                    }
+                    return false
+                }
+                views.append(contentsOf: view.subviews)
+            }
+            return false
+        }
+
         /// Closed and held tall, a page of theirs is its own level over
         /// their landing (owner, 11 Dec: closed, Watchlist › then Back left
         /// @edw1n's Library for Search): the system's pop finds their

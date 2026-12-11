@@ -224,9 +224,9 @@ private struct DemoTransport: HTTPTransport {
             // No stored marks: the write fails, but late enough that the
             // drawn mark shows first (the perf suite's mark latency), as
             // over a real network, before it's taken back.
-            // The press gate's UI test (`DemoOutage.withProgress`) holds
+            // The press gate's UI test (`DemoOutage.lateMarkFailure`) holds
             // the write out longer, so its check runs before the take-back.
-            let out: Duration = path.contains("/\(DemoOutage.withProgress)/") ? .seconds(10) : .seconds(1.5)
+            let out: Duration = path.contains("/\(DemoOutage.lateMarkFailure)/") ? .seconds(10) : .seconds(1.5)
             try await Task.sleep(for: out)
             return (Data(#"{"error":"Demo"}"#.utf8), Self.response(url, 503))
         default:
@@ -237,8 +237,8 @@ private struct DemoTransport: HTTPTransport {
     /// The series page's answers: production's Tulsa King for 153312 (the
     /// boards' series), Stick, Nocturne and South Park as recorded
     /// (`DemoRecordedSeries`, their pages only), The Bear for every other
-    /// id and for those three's seasons. A member's (`…/me`)
-    /// seasons 1 and 3 of The Bear carry marks.
+    /// id and for those three's seasons. A member's (`…/me`) progress is
+    /// The Bear's `mePartway`, whose seasons 1 and 3 carry marks.
     private static func series(_ path: String) -> String {
         var parts = path.split(separator: "/").map(String.init) // api app series :id …
         let signedIn = parts.last == "me"
@@ -248,7 +248,7 @@ private struct DemoTransport: HTTPTransport {
         }
         let id = Int(parts[3]) ?? 0
         switch parts.dropFirst(4).first {
-        case nil where signedIn && id == DemoOutage.withProgress: return DemoSeriesData.mePartway
+        case nil where signedIn: return DemoSeriesData.mePartway
         case nil where !signedIn && id == DemoOutage.sections: return DemoOutage.sectionsSeries
         case nil: return DemoRecordedSeries.answer(for: id) ?? DemoSeriesData.series(for: id)
         case "credits": return DemoSeriesData.credits

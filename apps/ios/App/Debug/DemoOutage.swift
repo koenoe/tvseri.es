@@ -13,9 +13,9 @@ nonisolated enum DemoOutage {
     /// recommendations failed), every other read of it answers 503: the
     /// credits, seasons, an episode, the member's progress.
     static let sections = 900_092
-    /// The Bear with a member's progress (the contract's `series-me/partway`,
-    /// Next up S03E05), so the wall's Next up pill is there to press.
-    static let withProgress = 900_093
+    /// The Bear whose mark writes fail late (10 s, not 1.5), so the press
+    /// gate's UI test checks the drawn mark before it's taken back.
+    static let lateMarkFailure = 900_093
     /// No such series or person, or a landing's slug: 404.
     static let missing = 999_998
     static let missingSlug = "ghost"

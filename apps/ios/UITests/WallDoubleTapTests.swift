@@ -39,7 +39,7 @@ final class WallDoubleTapTests: XCTestCase {
         app.launchArguments = ["-TVSDemo", "signedIn", "-TVSOpenSeries", "900093"]
         app.launch()
         let pill = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Mark S03E05 watched")).firstMatch
-        // `DemoOutage.withProgress`: The Bear with Next up on S03E05.
+        // `DemoOutage.lateMarkFailure`: The Bear with Next up on S03E05.
         XCTAssertTrue(pill.waitForExistence(timeout: 15), "The Bear's Next up pill never came")
         XCTAssertTrue(pill.scrollOnScreen(in: app), "the Next up pill never came into view: \(pill.placement(in: app))")
         return (app, pill)

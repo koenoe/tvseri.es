@@ -28,12 +28,19 @@ struct LibraryPanelButton: View {
 }
 
 extension LibraryPanelButton {
-    /// The button as its toolbar item: leading, and kept in the horizontal
-    /// top bar (iOS 27.1, iPhone Duo): the Duo moves a page's items into its
-    /// vertical bar at the right, where the button would sit with the page's
-    /// actions (owner, 10 Dec: never).
-    static var item: some ToolbarContent {
+    /// The button as its toolbar item, leading in every pose and on every
+    /// page, never with the page's actions (owner, 10 Dec). The Duo moves a
+    /// page's items into its vertical bar at the right: on your Library's
+    /// pages the button is kept in the horizontal top bar, apart from them.
+    /// A pushed page (a member's Library, under the system's Back) can have
+    /// no horizontal bar, where a horizontal-only item isn't shown at all
+    /// (`UIBarButtonItem.AxisBehavior`; 11 Dec it vanished on a member's
+    /// page with Filter), so there it goes with Back, leading the vertical
+    /// bar ahead of the page's actions.
+    static var item: some ToolbarContent { item(underBack: false) }
+
+    static func item(underBack: Bool) -> some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) { LibraryPanelButton() }
-            .axisBehavior(.horizontalOnly)
+            .axisBehavior(underBack ? .automatic : .horizontalOnly)
     }
 }

@@ -21,7 +21,7 @@ struct MemberLibraryColumns: View {
     var body: some View {
         content
             .toolbar {
-                LibraryPanelButton.item
+                LibraryPanelButton.item(underBack: true)
                 actions
             }
     }

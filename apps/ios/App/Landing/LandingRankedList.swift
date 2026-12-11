@@ -41,16 +41,9 @@ struct LandingRankedList: View {
                         column(Array(items.prefix(shown)), wide: false)
                             .padding(.horizontal, -Spacing.s8)
                         if shown < items.count {
-                            Button {
+                            FoldPill(title: String(localized: .landingShowMore(shown + 1, min(shown + Self.step, items.count), items.count))) {
                                 withAnimation(reduceMotion ? nil : .snappy) { shown += Self.step }
-                            } label: {
-                                CapsuleLabel(
-                                    verbatim: String(localized: .landingShowMore(shown + 1, min(shown + Self.step, items.count), items.count)),
-                                    glyph: .chevronDown16
-                                )
                             }
-                            .buttonStyle(.borderedCapsule())
-                            .padding(.horizontal, Spacing.s8)
                         }
                     }
                 }

@@ -15,7 +15,6 @@ struct PersonSeriesList: View {
     let retry: () async -> Void
 
     @Environment(\.pose) private var pose
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let chosen = list.filters.first { $0.id == filter } ?? list.filters.first
@@ -50,9 +49,7 @@ struct PersonSeriesList: View {
                 }
                 PersonShowRows(rows: shown, me: me, source: "person-series")
                 if folds, let chosen {
-                    ShowAllButton(title: chosen.showAll) {
-                        withAnimation(reduceMotion ? nil : .snappy) { unfolded = true }
-                    }
+                    FoldPill(label: chosen.showAll, expanded: $unfolded)
                 }
                 if let selfLine = list.selfLine {
                     SelfCreditsFold(personID: personID, line: selfLine, me: me)
@@ -185,28 +182,6 @@ private struct PersonShowRow: View {
             }
         }
         .lineLimit(1)
-    }
-}
-
-/// "Show all 67 series": 48 tall, 12 round, white/5 (the web's `allbar`).
-private struct ShowAllButton: View {
-    let title: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: Spacing.s8) {
-                Text(verbatim: title)
-                    .kitFont(.bodySm, weight: .medium)
-                GlyphIcon(glyph: .chevronDown15, size: 15, textStyle: .subheadline)
-                    .accessibilityHidden(true)
-            }
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background(.white.opacity(0.05), in: .rect(cornerRadius: 12))
-            .contentShape(.rect)
-        }
-        .buttonStyle(TileButton())
     }
 }
 

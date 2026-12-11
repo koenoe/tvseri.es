@@ -172,9 +172,7 @@ private struct PeopleSection: View {
                     }
 
                     if people.count > cap {
-                        ShowAllBar(count: people.count, open: open) {
-                            withAnimation(.snappy) { open.toggle() }
-                        }
+                        FoldPill(totalCount: people.count, expanded: $open)
                         .padding(.top, Spacing.s12)
                     }
                 }
@@ -263,45 +261,6 @@ private struct PersonRow: View {
         .padding(.vertical, Spacing.s8)
         .frame(minHeight: wide ? 68 : 60)
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// Inset "Show all N" disclosure bar aligned with the rows above it (never
-/// flush to the sheet edge): 44 pt tall, r12, white/8 with a subtle white/14
-/// hairline, `bodySm` 500 white and fitted `chevronDown15` icon.
-private struct ShowAllBar: View {
-    let count: Int
-    let open: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: Spacing.s8) {
-                Text(open ? String(localized: .showFewer) : String(localized: .showAllCount(count)))
-                    .kitFont(.bodySm, weight: .medium)
-                GlyphIcon(glyph: .chevronDown15, textStyle: .subheadline)
-                    .rotationEffect(.degrees(open ? 180 : 0))
-                    .accessibilityHidden(true)
-            }
-            .foregroundStyle(.white)
-            .padding(.horizontal, Spacing.s16)
-            .frame(maxWidth: .infinity, minHeight: 44)
-        }
-        .buttonStyle(ShowAllBarStyle())
-    }
-}
-
-private struct ShowAllBarStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func makeBody(configuration: Configuration) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 12)
-        configuration.label
-            .background(.white.opacity(configuration.isPressed ? 0.14 : 0.08), in: shape)
-            .overlay { shape.strokeBorder(.white.opacity(0.14), lineWidth: 1) }
-            .contentShape(shape)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
-            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
     }
 }
 

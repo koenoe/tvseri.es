@@ -1,9 +1,8 @@
 import Core
 import SwiftUI
 
-/// The menu's body, shared by the sidebar or sliding menu (`LibraryMenu`)
-/// and the identity pill's card (`LibraryIdentityCard`): the pages in the
-/// web's tab order with glyphs and counts, the shown one marked; then,
+/// The menu's body (`LibraryMenu`, the sidebar or sliding menu): the pages
+/// in the web's tab order with glyphs and counts, the shown one marked; then,
 /// after a rule, the identity's details (owner-approved, 11 Dec). Signed
 /// out a member is their year alone, with no details.
 struct LibraryMenuPages: View {

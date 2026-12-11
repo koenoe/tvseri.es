@@ -35,6 +35,9 @@ struct LibraryOverviewPage: View {
                     presenter.openHistory(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color, model: model)
                 }
             )
+            // Room under the bar for the first block's head (owner, 11 Dec:
+            // Up next sat tight under the identity pill).
+            .padding(.top, Spacing.s32)
         }
         // Named by the handle, as the web's `/u/{name}` (VoiceOver, Back).
         .libraryNavigationTitle("@\(session.username)")

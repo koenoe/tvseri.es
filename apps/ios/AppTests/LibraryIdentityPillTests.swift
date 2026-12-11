@@ -122,57 +122,34 @@ extension WindowSuites {
             }
         }
 
-        /// A tap grows the pill into its card (Slack's channel card) in every
-        /// pose it shows: the handle where the pill drew it, the page still
-        /// under it; ✕ closes it, a page navigates and closes it.
-        @Test func aTapGrowsThePillIntoItsCard() async throws {
+        /// A tap on the pill goes to the profile's landing in every pose it
+        /// shows (owner, 11 Dec: no card), as the menu's identity does,
+        /// without opening the menu.
+        @Test func aTapOpensTheLanding() async throws {
             AccessibilityTree.enable()
             for pose in [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide] {
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
                 SnapshotFrames.frames = [:]
                 SnapshotFrames.clearMounted()
-                let navigation = LibraryNavigation(selection: .overview)
+                let navigation = LibraryNavigation(selection: .watchlist)
                 if pose.name == SnapshotWindow.wide.name { navigation.toggleMenu() }
                 let window = try SnapshotWindow.show(ShellView(initialTab: .library, library: navigation).environment(model), in: pose)
                 defer { window.isHidden = true }
                 let pill = { AccessibilityTree.first(in: window) { $0.hasPrefix("@alex,") } }
                 #expect(await SnapshotWindow.frames(until: { pill() != nil }, limit: 600), "\(pose.name): no pill")
-                await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames["library-page-top"] })
-                try save(window, name: "\(pose.name)-own-landing")
-                let title = try #require(SnapshotFrames.frames["identity-pill-title"], "\(pose.name): no pill title")
-                let top = try #require(SnapshotFrames.frames["library-page-top"])
+                #expect(navigation.shown == .watchlist)
 
                 #expect(pill()?.accessibilityActivate() == true, "\(pose.name): the pill isn't a button")
-                #expect(await SnapshotWindow.frames(until: { SnapshotFrames.isShown("card-identity-pill-title", in: window.bounds) }, limit: 120), "\(pose.name): the tap grew no card")
-                await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames["identity-card"] })
-                let header = try #require(SnapshotFrames.frames["card-identity-pill-title"])
-                #expect(abs(header.minX - title.minX) <= 1 && abs(header.minY - title.minY) <= 1, "\(pose.name): the card's handle at \(header.origin), the pill's at \(title.origin)")
-                let card = try #require(SnapshotFrames.frames["identity-card"])
-                #expect(card.width > title.width * 1.5 && card.height > 300, "\(pose.name): the card never grew: \(card)")
-                #expect(SnapshotFrames.frames["library-page-top"] == top, "\(pose.name): the page moved under the card")
-                #expect(!navigation.menuShown, "\(pose.name): the pill opened the menu, not its card")
-                let rows = ["identity-since", "identity-circle", "identity-watches-on"]
-                #expect(rows.allSatisfy { (SnapshotFrames.mounted[$0] ?? 0) > 0 }, "\(pose.name): the card's details: \(rows.filter { (SnapshotFrames.mounted[$0] ?? 0) == 0 })")
-                try save(window, name: "\(pose.name)-own-card-open")
-
-                // ✕ shrinks it back into the pill.
-                #expect(AccessibilityTree.element(labelled: "Close", in: window)?.accessibilityActivate() == true, "\(pose.name): no ✕")
-                #expect(await SnapshotWindow.frames(until: { (SnapshotFrames.mounted["identity-card"] ?? 0) == 0 }, limit: 180), "\(pose.name): ✕ left the card open")
-
-                // A page navigates and closes it.
-                _ = await SnapshotWindow.frames(until: { pill() != nil }, limit: 120)
-                #expect(pill()?.accessibilityActivate() == true)
-                #expect(await SnapshotWindow.frames(until: { SnapshotFrames.isShown("identity-card", in: window.bounds) }, limit: 120), "\(pose.name): the card didn't reopen")
-                await SnapshotWindow.frames(30)
-                let watchlist = AccessibilityTree.elements(in: window) { $0 == "Watchlist" }.last
-                #expect(watchlist?.accessibilityActivate() == true, "\(pose.name): no Watchlist row in the card")
-                #expect(await SnapshotWindow.frames(until: { navigation.shown == .watchlist && (SnapshotFrames.mounted["identity-card"] ?? 0) == 0 }, limit: 180), "\(pose.name): the row didn't navigate and close the card")
+                #expect(await SnapshotWindow.frames(until: { navigation.shown == .overview }, limit: 180), "\(pose.name): the pill didn't open the landing")
+                #expect(!navigation.menuOverPage, "\(pose.name): the pill opened the menu")
+                await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames["library-page-top"] })
+                try save(window, name: "\(pose.name)-own-landing")
             }
         }
 
-        /// The menu (the circle's) ends with the identity's details, scrolling
-        /// in the card when it's short.
+        /// The menu ends with the identity's details, scrolling in its card
+        /// when it's short.
         @Test func theMenusFootHasTheIdentitysDetails() async throws {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
@@ -196,7 +173,7 @@ extension WindowSuites {
 
         /// Nothing in the page moves when the menu comes and goes: open wide
         /// the sidebar closing and opening (the pill coming and going in the
-        /// bar), closed the card opening.
+        /// bar), closed the menu sliding over it.
         @Test func thePageHoldsStillAsThePillComesAndGoes() async throws {
             for pose in [SnapshotWindow.wide, SnapshotWindow.closed] {
                 let model = DemoServices.model(.signedIn)

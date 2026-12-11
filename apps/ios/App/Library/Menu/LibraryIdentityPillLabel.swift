@@ -3,9 +3,7 @@ import SwiftUI
 /// The pill's two lines, as Slack's: the handle (`tileTitle`, semibold) over
 /// its line (`caption`, white/60), leading and stacked, both starting at the
 /// pill's leading padding, hugging their words up to a maximum and
-/// truncating at the tail. The card (`LibraryIdentityCard`) draws the same
-/// lines in its header, at the same place, so they never move as the pill
-/// grows into it.
+/// truncating at the tail.
 struct LibraryIdentityPillLabel: View {
     let handle: String
     /// Nil while it's to come: a ghost line, still once the profile failed.

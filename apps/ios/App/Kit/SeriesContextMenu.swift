@@ -57,6 +57,10 @@ private struct SeriesContextMenuModifier: ViewModifier {
     let shape: AnyShape
 
     @Environment(AppModel.self) private var model
+    @Environment(\.toastCenter) private var toast
+    /// Stop watching asked from the menu: the dialog hangs on the tile, as
+    /// one declared inside the menu never presents (KT2).
+    @State private var pendingStop: StopWatchingRequest?
 
     func body(content: Content) -> some View {
         if model.phase != .signedIn && !context.allowsSignedOut {
@@ -65,13 +69,19 @@ private struct SeriesContextMenuModifier: ViewModifier {
             content
                 .contentShape(.contextMenuPreview, shape)
                 .contextMenu {
-                    SeriesMenuKeys(seriesID: seriesID, context: context)
+                    SeriesMenuKeys(seriesID: seriesID, context: context) { pendingStop = $0 }
                 }
+                .stopWatchingConfirmation($pendingStop, perform: stop)
                 // The menu's facts and Edit watch history's series, kept on
                 // the device, read in on the press (a tile without its own
                 // zoom source's warm: Search's).
                 .warmsOnPress(warm)
         }
+    }
+
+    private func stop(_ request: StopWatchingRequest) {
+        guard let id = request.seriesIDs.first else { return }
+        SeriesMenuKeys.run(.toggleStop(latched: false), seriesID: id, model: model, toast: toast)
     }
 
     private func warm() {
@@ -84,6 +94,8 @@ private struct SeriesContextMenuModifier: ViewModifier {
 struct SeriesMenuKeys: View {
     let seriesID: Int?
     var context: SeriesMenuContext = .discovery()
+    /// Asks before Stop watching (the menu's host shows the dialog).
+    var askStop: (StopWatchingRequest) -> Void = { _ in }
 
     @Environment(AppModel.self) private var model
     @Environment(\.toastCenter) private var toast
@@ -231,10 +243,11 @@ struct SeriesMenuKeys: View {
             if cached?.remote.stop.disabled != true {
                 let stopLatched = cached?.remote.stop.latched == true
                 Button(role: stopLatched ? nil : .destructive) {
-                    runAction(
-                        seriesID: seriesID,
-                        .toggleStop(latched: stopLatched)
-                    )
+                    if stopLatched {
+                        runAction(seriesID: seriesID, .toggleStop(latched: true))
+                    } else {
+                        askStop(.series(seriesID, title: seriesTitle))
+                    }
                 } label: {
                     Label(
                         stopLatched ? "Watching again" : "Stop watching",
@@ -421,6 +434,10 @@ struct SeriesMenuKeys: View {
     }
 
     private func runAction(seriesID: Int, _ action: SeriesAction) {
+        Self.run(action, seriesID: seriesID, model: model, toast: toast)
+    }
+
+    static func run(_ action: SeriesAction, seriesID: Int, model: AppModel, toast: ToastCenter?) {
         switch action.plan() {
         case let .blocked(message):
             toast?.show(message)

@@ -24,11 +24,9 @@ nonisolated enum Pose: Equatable {
     var gutter: CGFloat { self == .wide ? Spacing.s16 : Spacing.s12 }
 
     /// A person's portrait beside their name (112 × 150, 12 round) is this
-    /// many times that open wide, so it runs from the name's cap height to
-    /// the last of three fact lines under a one-line name, and the two read
-    /// as one block (11 Dec): 147 pt from the display face's caps to the
-    /// role line's foot.
-    var personPortraitScale: CGFloat { self == .wide ? 0.98 : 1 }
+    /// many times that open wide, where the one-line name leaves the
+    /// identity room for a larger photo (owner, 11 Dec: slightly bigger).
+    var personPortraitScale: CGFloat { self == .wide ? 1.2 : 1 }
 }
 
 extension EnvironmentValues {

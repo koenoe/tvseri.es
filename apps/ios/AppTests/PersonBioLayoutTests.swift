@@ -64,7 +64,7 @@ extension WindowSuites {
                 .map(\.minY).min() ?? head.maxY
             #expect(below - text.maxY <= 40, "\(label): \(below - text.maxY) under the bio")
             // Open wide the bio runs the column's width, under the portrait's
-            // edge, the name keeps to one line and the portrait sits beside both.
+            // edge, the name keeps to one line, the portrait is 1.2 times its size.
             if poseName == "wide" {
                 let portrait = try #require(frames["person-portrait"])
                 let name = try #require(frames["person-name"])
@@ -72,9 +72,13 @@ extension WindowSuites {
                 #expect(bio.width > pose.size.width / 2, "\(label): bio is \(bio.width) wide")
                 let line = KitFont.display.spec(wide: true).lineHeight
                 #expect(name.height < line * 1.5, "\(label): the name is \(name.height) tall, a line is \(line)")
-                // The portrait runs down to the last fact line: one block.
-                let facts = try #require(frames["person-facts"])
-                #expect(abs(portrait.maxY - facts.maxY) <= 1, "\(label): portrait ends at \(portrait.maxY), facts at \(facts.maxY); it would be \((facts.maxY - portrait.minY) / 150) × 150")
+                // The portrait is the open-wide token's size, its top on the
+                // name's line.
+                #expect(abs(portrait.height - 150 * Pose.wide.personPortraitScale) <= Self.tolerance, "\(label): portrait is \(portrait.height) tall")
+                #expect(abs(portrait.minY - name.minY) <= Self.tolerance, "\(label): portrait top \(portrait.minY), name top \(name.minY)")
+                let links = try #require(frames["person-links"])
+                let identity = max(portrait.maxY, try #require(frames["person-facts"]).maxY)
+                #expect(abs(links.minY - identity - Spacing.s16) <= Self.tolerance, "\(label): links at \(links.minY), identity ends \(identity)")
             }
             let gap = pose.name == "wide" ? Spacing.s64 : Spacing.s48
             #expect(abs(knownFor.minY - head.maxY - gap) <= Self.tolerance, "\(label): head → Known for \(knownFor.minY - head.maxY)")

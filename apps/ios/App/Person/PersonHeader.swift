@@ -34,14 +34,9 @@ private struct PersonIdentity: View {
     let page: PersonPage
 
     @Environment(\.pose) private var pose
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.legibilityWeight) private var legibility
 
     var body: some View {
         let scale = pose.personPortraitScale
-        // Open wide the portrait's top meets the name's cap height, not
-        // its line box (the display face's ascent above the caps).
-        let capHeight = pose == .wide ? Self.displayCapHeight(typeSize: typeSize, legibility: legibility) : nil
         HStack(alignment: .top, spacing: Spacing.s16) {
             PersonPortrait(image: page.image, size: CGSize(width: 112 * scale, height: 150 * scale), radius: 12 * scale)
                 .recordsSnapshotFrame("person-portrait")
@@ -69,28 +64,12 @@ private struct PersonIdentity: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .alignmentGuide(.top) { dimensions in
-                capHeight.map { dimensions[.firstTextBaseline] - $0 } ?? dimensions[.top]
-            }
         }
-    }
-
-    /// The open-wide name's cap height at the reader's text size.
-    private static func displayCapHeight(typeSize: DynamicTypeSize, legibility: LegibilityWeight?) -> CGFloat {
-        let display = KitFont.display.spec(wide: true)
-        return KitFont.uiFont(
-            face: display.face,
-            size: display.size,
-            weight: display.weight,
-            textStyle: display.textStyle,
-            typeSize: typeSize,
-            legibility: legibility
-        ).capHeight
     }
 }
 
-/// 112 × 150, 12 round (open wide `Pose.personPortraitScale` times), the face kept in frame; without a photo the
-/// person glyph on white/7 (Degus).
+/// 112 × 150, 12 round (open wide `Pose.personPortraitScale` times), the
+/// face kept in frame; without a photo the person glyph on white/7 (Degus).
 struct PersonPortrait: View {
     let image: String
     var size = CGSize(width: 112, height: 150)

@@ -232,11 +232,45 @@ private struct LibrarySplitForm: UIViewRepresentable {
             // yours beside a series. Only a mode out of step is written, on
             // the system's column animation, so nothing jumps.
             guard layout == .sideBySide else { return }
-            let mode: UISplitViewController.DisplayMode = state == .detailOnly ? .secondaryOnly : .oneBesideSecondary
-            guard split.preferredDisplayMode != mode else { return }
-            UIView.animate(withDuration: 0.35, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0) {
-                split.preferredDisplayMode = mode
+            // A column change that lands mid transition (the detail stack's
+            // push or pop, the split view's own column slide, a fold) can be
+            // dropped or laid back out when it ends, and nothing else asks
+            // again: the anchor only lays out when the column's width moves.
+            // So read again once the transition is over.
+            if let transition = Self.runningTransition(in: split) {
+                guard !waitsForTransition else { return }
+                waitsForTransition = true
+                transition.animate(alongsideTransition: nil) { [weak self] _ in
+                    self?.waitsForTransition = false
+                    self?.apply()
+                }
+                return
             }
+            let mode: UISplitViewController.DisplayMode = state == .detailOnly ? .secondaryOnly : .oneBesideSecondary
+            // The mode shown, not only the one asked for: SwiftUI moves the
+            // column with `show`/`hide`, which can leave the preferred mode
+            // already equal while the column the viewer sees isn't.
+            if split.preferredDisplayMode != mode {
+                UIView.animate(withDuration: 0.35, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0) {
+                    split.preferredDisplayMode = mode
+                }
+            } else if split.displayMode != mode {
+                // Asked for already: the column itself, on the system's slide.
+                if mode == .secondaryOnly { split.hide(.primary) } else { split.show(.primary) }
+            }
+        }
+
+        private var waitsForTransition = false
+
+        /// The split view's own transition, or its detail stack's push or pop.
+        private static func runningTransition(in split: UISplitViewController) -> UIViewControllerTransitionCoordinator? {
+            if let transition = split.transitionCoordinator { return transition }
+            var controllers = split.viewController(for: .secondary).map { [$0] } ?? []
+            while let controller = controllers.popLast() {
+                if let nav = controller as? UINavigationController, let transition = nav.transitionCoordinator { return transition }
+                controllers.append(contentsOf: controller.children)
+            }
+            return nil
         }
 
         private var splitViewController: UISplitViewController? {

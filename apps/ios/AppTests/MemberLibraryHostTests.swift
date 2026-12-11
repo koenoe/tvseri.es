@@ -495,6 +495,91 @@ extension WindowSuites {
             #expect(misses.isEmpty, "\(misses.joined(separator: "; "))")
         }
 
+        enum Race: String, CaseIterable, CustomTestStringConvertible {
+            /// The push in the same frame the sidebar starts sliding back in.
+            case pushMidShow
+            /// The push in the frame the window unfolds from held tall.
+            case pushMidUnfold
+            /// The push, then the sidebar shown again before it has gone.
+            case showMidPush
+            /// Pushed, then popped straight away, mid push.
+            case popMidPush
+
+            var testDescription: String { rawValue }
+        }
+
+        /// Open wide, a column change that lands mid transition still ends
+        /// with one sidebar (owner, 11 Dec, on the Duo: yours stayed beside
+        /// a member's Library). Animated pushes, as a tap's; the split view's
+        /// own column and display mode are read every frame for a second
+        /// once the transitions are done.
+        @Test(arguments: Race.allCases)
+        func openWideAColumnChangeMidTransitionStillEndsRight(_ race: Race) async throws {
+            AccessibilityTree.enable()
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            SnapshotFrames.frames = [:]
+            SnapshotFrames.clearMounted()
+            let yours = LibraryNavigation(selection: .circle)
+            let members = MemberLibraries()
+            let paths = Paths()
+            let homePath = Binding { paths.home } set: { paths.home = $0 }
+            let path = Binding { yours.path } set: { yours.path = $0 }
+            let window = try SnapshotWindow.show(
+                Host(origin: .library, members: members, yours: yours, homePath: homePath).environment(model),
+                in: race == .pushMidUnfold ? SnapshotWindow.tall : SnapshotWindow.wide
+            )
+            defer { window.isHidden = true }
+            await Self.settle()
+
+            switch race {
+            case .pushMidShow:
+                yours.toggleMenu()
+                await Self.settle()
+                yours.toggleMenu()
+                members.open("mara", signedIn: true, on: path)
+            case .pushMidUnfold:
+                window.frame = CGRect(origin: .zero, size: SnapshotWindow.wide.size)
+                members.open("mara", signedIn: true, on: path)
+            case .showMidPush:
+                yours.toggleMenu()
+                await Self.settle()
+                members.open("mara", signedIn: true, on: path)
+                await SnapshotWindow.frames(2)
+                yours.toggleMenu()
+            case .popMidPush:
+                members.open("mara", signedIn: true, on: path)
+                await SnapshotWindow.frames(3)
+                path.wrappedValue.removeLast()
+            }
+            await SnapshotWindow.frames(90)
+            let pushed = !path.wrappedValue.isEmpty
+            var misses: [String] = []
+            for frame in 0..<60 {
+                let shown = Self.yourSidebarShown(in: window)
+                let expected = !pushed && !yours.panelHiddenWide
+                if shown != expected {
+                    misses.append("frame \(frame): your sidebar \(shown ? "shown" : "away") with \(pushed ? "mara pushed" : "nothing pushed"), \(Self.splitModes(in: window))")
+                    break
+                }
+                await SnapshotWindow.frames(1)
+            }
+            try save(window, name: "race-\(race)")
+            #expect(misses.isEmpty, "\(race): \(misses.joined(separator: "; "))")
+        }
+
+        /// Your split view's preferred and shown display modes.
+        private static func splitModes(in window: UIWindow) -> String {
+            var views: [UIView] = [window]
+            while let view = views.popLast() {
+                if let split = view.next as? UISplitViewController {
+                    return "preferred \(split.preferredDisplayMode.rawValue), shown \(split.displayMode.rawValue), behaviour \(split.splitBehavior.rawValue)"
+                }
+                views.append(contentsOf: view.subviews)
+            }
+            return "no split view"
+        }
+
         /// Your split view's sidebar column on screen.
         private static func yourSidebarShown(in window: UIWindow) -> Bool {
             var views: [UIView] = [window]

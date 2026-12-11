@@ -93,7 +93,7 @@ extension WindowSuites {
             let navigation = LibraryNavigation(selection: state.selection)
             if state == .widePanelHidden { navigation.toggleMenu() }
             SnapshotFrames.frames = [:]
-            SnapshotFrames.mounted = [:]
+            SnapshotFrames.clearMounted()
             let members = MemberLibraries()
             let root = LibraryRoot(navigation: navigation).memberLibraries(members).environment(model)
             let window = try SnapshotWindow.show(root, in: state.pose)
@@ -146,7 +146,7 @@ extension WindowSuites {
         /// screen, and checks its blocks' order and that every lane drew.
         private func walk(model: AppModel, pose: SnapshotWindow.Pose, prefix: String, name: String) async throws {
             SnapshotFrames.frames = [:]
-            SnapshotFrames.mounted = [:]
+            SnapshotFrames.clearMounted()
             let navigation = LibraryNavigation(selection: .overview)
             let window = try SnapshotWindow.show(LibraryRoot(navigation: navigation).environment(model), in: pose)
             defer { window.isHidden = true }

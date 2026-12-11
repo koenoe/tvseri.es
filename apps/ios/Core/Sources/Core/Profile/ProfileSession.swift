@@ -41,6 +41,13 @@ public final class ProfileSession {
 
     // Per-tab load status
     public internal(set) var loadingOverview = false
+    /// The overview read in flight and how many callers wait on it, set
+    /// before its first suspension: a caller asking a moment later joins it
+    /// here, on the main actor. The loader's own join can't cover that
+    /// moment: its request leaves its in-flight table off the main actor
+    /// before this read stores the answer, so a second page asking in
+    /// between sent a second request.
+    @ObservationIgnored private var overviewRead: (task: Task<Void, Never>, readers: Int)?
     public internal(set) var overviewError: LoadError?
     public internal(set) var loadingLibrary = false
     public internal(set) var loadingMoreLibrary = false
@@ -277,11 +284,42 @@ public final class ProfileSession {
         if !force, overview != nil, !isStale(.overview, model: model) {
             return
         }
+        if joining, let overviewRead {
+            await wait(for: overviewRead.task)
+            return
+        }
         // Read before the request: a write landing while it's out isn't seen.
         let generation = model.profileStore.mutationGeneration
         loadingOverview = true
         clearFailure(.overview) { overviewError = nil }
-        defer { loadingOverview = false }
+        let read = Task { await readOverview(model: model, joining: joining, generation: generation) }
+        overviewRead = (read, 0)
+        await wait(for: read)
+        if overviewRead?.task == read {
+            overviewRead = nil
+            loadingOverview = false
+        }
+    }
+
+    /// Waits on the shared read. A caller called off (its page went away)
+    /// leaves it, and the last one to leave calls the read off, as the
+    /// loader does for its own waiters.
+    private func wait(for read: Task<Void, Never>) async {
+        if overviewRead?.task == read { overviewRead?.readers += 1 }
+        await withTaskCancellationHandler {
+            await read.value
+        } onCancel: {
+            Task { @MainActor in self.leaveOverviewRead(read) }
+        }
+    }
+
+    private func leaveOverviewRead(_ read: Task<Void, Never>) {
+        guard overviewRead?.task == read else { return }
+        overviewRead?.readers -= 1
+        if overviewRead?.readers == 0 { read.cancel() }
+    }
+
+    private func readOverview(model: AppModel, joining: Bool, generation: Int) async {
         do throws(LoadError) {
             let fresh = try await model.load(.profileOverview(username: username, region: region), joining: joining)
             overview = fresh

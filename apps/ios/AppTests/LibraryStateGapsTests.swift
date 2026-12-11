@@ -80,7 +80,7 @@ extension WindowSuites {
 
         @Test func aMemberWhoIsNotThereIsTheNotFoundPage() async throws {
             for pose in SnapshotWindow.all {
-                SnapshotFrames.mounted = [:]
+                SnapshotFrames.clearMounted()
                 SnapshotFrames.frames = [:]
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
@@ -174,7 +174,7 @@ extension WindowSuites {
             model make: () -> AppModel,
             until done: @escaping (ProfileSession) -> Bool
         ) async throws -> CGFloat {
-            SnapshotFrames.mounted = [:]
+            SnapshotFrames.clearMounted()
             SnapshotFrames.frames = [:]
             let model = make()
             await model.refresh()
@@ -199,7 +199,7 @@ extension WindowSuites {
         /// (Their year left the landing on 11 Dec: Stats holds it, so only
         /// the match's failure is said here.)
         @Test func aMembersMatchThatFailsSaysSo() async throws {
-            SnapshotFrames.mounted = [:]
+            SnapshotFrames.clearMounted()
             SnapshotFrames.frames = [:]
             let model = DemoServices.model(.signedIn, outages: DemoOutages([.visitorBlocks]))
             await model.refresh()
@@ -214,7 +214,7 @@ extension WindowSuites {
         // MARK: Row 8
 
         @Test func aJumpThatFailsSaysSoAndTryAgainReadsIt() async throws {
-            SnapshotFrames.mounted = [:]
+            SnapshotFrames.clearMounted()
             SnapshotFrames.frames = [:]
             let model = DemoServices.model(.signedIn, outages: DemoOutages([.historyPickOnce]))
             await model.refresh()
@@ -261,7 +261,7 @@ extension WindowSuites {
         /// A pick's diary opens at its top once it lands, wherever the last
         /// one was scrolled to.
         @Test func aPickScrollsTheDiaryToItsTopOnceItLands() async throws {
-            SnapshotFrames.mounted = [:]
+            SnapshotFrames.clearMounted()
             SnapshotFrames.frames = [:]
             // A diary of six months: far more than the window to scroll.
             var history = try #require(
@@ -305,7 +305,7 @@ extension WindowSuites {
         // MARK: Row 27
 
         @Test func nothingInTheMonthJumpedToStillShowsTheOlderMonths() async throws {
-            SnapshotFrames.mounted = [:]
+            SnapshotFrames.clearMounted()
             SnapshotFrames.frames = [:]
             var history = try #require(
                 try JSONSerialization.jsonObject(with: Data(DemoProfileData.historyOwner.utf8)) as? [String: Any]
@@ -330,7 +330,7 @@ extension WindowSuites {
         // MARK: Row 28
 
         @Test func theFilterSheetsJumpToIsThePanelsList() async throws {
-            SnapshotFrames.mounted = [:]
+            SnapshotFrames.clearMounted()
             SnapshotFrames.frames = [:]
             let model = DemoServices.model(.signedIn)
             await model.refresh()
@@ -348,7 +348,7 @@ extension WindowSuites {
         // MARK: Row 9
 
         @Test func aShelfThatFailsSaysSoWhileAnotherWasLoaded() async throws {
-            SnapshotFrames.mounted = [:]
+            SnapshotFrames.clearMounted()
             SnapshotFrames.frames = [:]
             let model = DemoServices.model(.signedIn, outages: DemoOutages([.stoppedShelf]))
             await model.refresh()
@@ -364,7 +364,7 @@ extension WindowSuites {
         // MARK: Row 24
 
         @Test func anOlderPageThatFailsSaysSoUntilTryAgainLands() async throws {
-            SnapshotFrames.mounted = [:]
+            SnapshotFrames.clearMounted()
             SnapshotFrames.frames = [:]
             let outages = DemoOutages([.nextPage])
             let model = DemoServices.model(.signedIn, outages: outages)
@@ -385,7 +385,7 @@ extension WindowSuites {
         }
 
         @Test func aMembersCirclePageThatFailsSaysSo() async throws {
-            SnapshotFrames.mounted = [:]
+            SnapshotFrames.clearMounted()
             SnapshotFrames.frames = [:]
             let model = DemoServices.model(.signedIn, outages: DemoOutages([.nextPage]))
             await model.refresh()
@@ -430,7 +430,7 @@ extension WindowSuites {
         /// contract's empty shelf as that shelf, day zero's Up next picks.
         @Test(arguments: FirstStep.allCases)
         func anEmptyShelfOffersItsFirstStep(_ step: FirstStep) async throws {
-            SnapshotFrames.mounted = [:]
+            SnapshotFrames.clearMounted()
             SnapshotFrames.frames = [:]
             var library = try #require(
                 try JSONSerialization.jsonObject(with: Data(Self.contract("profile-library/empty").utf8)) as? [String: Any]
@@ -474,7 +474,7 @@ extension WindowSuites {
         }
 
         @Test func aFollowStateTheAPICouldntReadIsUnavailableNotFollow() async throws {
-            SnapshotFrames.mounted = [:]
+            SnapshotFrames.clearMounted()
             SnapshotFrames.frames = [:]
             let model = DemoServices.model(.signedIn, answers: ["/api/app/u/mara/overview": try Self.overview("visitor-follow-failed")])
             await model.refresh()
@@ -491,7 +491,7 @@ extension WindowSuites {
 
         @Test func countsTheAPICouldntReadSayTheyreUnavailable() async throws {
             for pose in [SnapshotWindow.tall, SnapshotWindow.wide] {
-                SnapshotFrames.mounted = [:]
+                SnapshotFrames.clearMounted()
                 SnapshotFrames.frames = [:]
                 let model = DemoServices.model(.signedIn, answers: ["/api/app/u/mara/overview": try Self.overview("visitor-counts-failed")])
                 await model.refresh()
@@ -511,7 +511,7 @@ extension WindowSuites {
         }
 
         @Test func everyOwnerLaneThatFailedSaysSoAndTheRestShows() async throws {
-            SnapshotFrames.mounted = [:]
+            SnapshotFrames.clearMounted()
             SnapshotFrames.frames = [:]
             let model = DemoServices.model(.signedIn, answers: ["/api/app/u/alex/overview": try Self.overview("owner-outage")])
             await model.refresh()

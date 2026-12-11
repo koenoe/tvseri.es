@@ -19,11 +19,11 @@ extension WindowSuites {
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
                 SnapshotFrames.frames = [:]
-                SnapshotFrames.mounted = [:]
+                SnapshotFrames.clearMounted()
                 let navigation = LibraryNavigation(selection: destination)
                 let window = try SnapshotWindow.show(LibraryRoot(navigation: navigation).environment(model), in: SnapshotWindow.wide)
                 defer { window.isHidden = true }
-                #expect(await SnapshotWindow.frames(until: { SnapshotFrames.isShown("library-identity", in: window.bounds) }, limit: 300), "\(destination): no menu identity")
+                #expect(await SnapshotWindow.frames(until: { SnapshotFrames.isShown("library-identity", in: window.bounds) }, limit: 300), "\(destination): no menu identity; on screen \(SnapshotFrames.mounted["library-identity"] ?? 0)× at \(String(describing: SnapshotFrames.frames["library-identity"]))")
                 sidebars[destination] = SnapshotFrames.frames["library-sidebar"]
             }
             let first = try #require(sidebars[.overview])
@@ -84,6 +84,8 @@ extension WindowSuites {
             for member in [false, true] {
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
+                SnapshotFrames.frames = [:]
+                SnapshotFrames.clearMounted()
                 AccessibilityTree.enable()
                 let navigation = LibraryNavigation(selection: .watching)
                 let root: AnyView = member
@@ -91,7 +93,7 @@ extension WindowSuites {
                     : AnyView(LibraryRoot(navigation: navigation).environment(model))
                 let window = try SnapshotWindow.show(root, in: SnapshotWindow.wide)
                 defer { window.isHidden = true }
-                #expect(await SnapshotWindow.frames(until: { SnapshotFrames.isShown("library-identity", in: window.bounds) }, limit: 300))
+                #expect(await SnapshotWindow.frames(until: { SnapshotFrames.isShown("library-identity", in: window.bounds) }, limit: 300), "no menu identity; on screen \(SnapshotFrames.mounted["library-identity"] ?? 0)× at \(String(describing: SnapshotFrames.frames["library-identity"]))")
                 await SnapshotWindow.frames(10)
                 let gear = AccessibilityTree.element(labelled: "Settings", in: window)
                 #expect((gear != nil) == !member, member ? "a gear in a member's menu" : "no gear beside your identity")
@@ -108,7 +110,7 @@ extension WindowSuites {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
             SnapshotFrames.frames = [:]
-            SnapshotFrames.mounted = [:]
+            SnapshotFrames.clearMounted()
             let navigation = LibraryNavigation(selection: .watching)
             let window = try SnapshotWindow.show(LibraryRoot(navigation: navigation).environment(model), in: SnapshotWindow.wide)
             defer { window.isHidden = true }
@@ -138,7 +140,7 @@ extension WindowSuites {
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
                 SnapshotFrames.frames = [:]
-                SnapshotFrames.mounted = [:]
+                SnapshotFrames.clearMounted()
                 let navigation = LibraryNavigation(selection: .calendar)
                 let presenter = ProfilePresenter(session: model.ownerProfile)
                 let window = try SnapshotWindow.show(LibrarySplitView(navigation: navigation, presenter: presenter).environment(model), in: pose)

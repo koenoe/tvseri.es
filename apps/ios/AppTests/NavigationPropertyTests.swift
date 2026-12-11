@@ -13,7 +13,7 @@ struct NavigationPropertyTests {
 
         var isLanding: Bool { if case .landing = self { true } else { false } }
 
-        func append(to path: inout NavigationPath) {
+        @MainActor func append(to path: inout NavigationPath) {
             switch self {
             case let .series(id): path.append(SeriesRoute(id: id))
             case let .person(id): path.append(PersonRoute(id: id))

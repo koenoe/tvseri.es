@@ -46,3 +46,16 @@ struct LibrarySidebarSurface: ViewModifier {
 
     static let panel = Color(.sRGB, red: 30 / 255, green: 30 / 255, blue: 32 / 255, opacity: 0.72)
 }
+
+extension View {
+    /// The Library's menu as its sidebar: on the sidebar's surface, and
+    /// under the keyboard. Each split-view column is hosted on its own, so
+    /// the tab's keyboard rule stops at the split view: Search's keyboard
+    /// comes up over the sidebar, never into it (a row pinned at the menu's
+    /// foot rode it up 261 pt open wide).
+    func librarySidebar() -> some View {
+        recordsSnapshotFrame("library-sidebar")
+            .modifier(LibrarySidebarSurface())
+            .ignoresSafeArea(.keyboard)
+    }
+}

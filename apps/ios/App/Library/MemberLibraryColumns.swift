@@ -32,7 +32,11 @@ struct MemberLibraryColumns: View {
         case .collapsed:
             page
                 .environment(\.horizontalSizeClass, .compact)
-                .librarySidePanel(isOpen: $navigation.isClosedMenuOpen) {
+                .librarySidePanel(
+                    isOpen: $navigation.isClosedMenuOpen,
+                    width: LibrarySidebarSurface.systemSidebarWidth,
+                    surface: .ground
+                ) {
                     LibraryMenu(session: session, facts: facts)
                 }
         case .slideOver:
@@ -71,42 +75,21 @@ struct MemberLibraryColumns: View {
     /// away. The menu over the page is the one thing in reach, as the split
     /// view's overlay: VoiceOver stays in it, and escape closes it.
     private var slideOver: some View {
-        let over = navigation.isMenuOverPage
-        return page
+        page
             .environment(\.horizontalSizeClass, .regular)
-            .accessibilityHidden(over)
-            .overlay {
-                if over {
-                    Color.black.opacity(0.45)
-                        .ignoresSafeArea()
-                        .onTapGesture { closeMenu() }
-                        .accessibilityHidden(true)
-                        .transition(.opacity)
-                }
+            .accessibilityHidden(navigation.isMenuOverPage)
+            .librarySidePanel(
+                isOpen: $navigation.isMenuOverPage,
+                width: LibrarySidebarSurface.slideOverColumn,
+                surface: .sidebar
+            ) {
+                LibraryMenu(session: session, facts: facts)
             }
-            .overlay(alignment: .leading) {
-                if over {
-                    menu
-                        .frame(width: LibrarySidebarSurface.slideOverColumn)
-                        .frame(maxHeight: .infinity)
-                        .shadow(color: .black.opacity(0.45), radius: 24, x: 8)
-                        .transition(reduceMotion ? .opacity : .move(edge: .leading))
-                        .accessibilityAddTraits(.isModal)
-                        .accessibilityAction(.escape) { closeMenu() }
-                }
-            }
-            .animation(reduceMotion ? .easeOut(duration: 0.2) : .snappy(duration: 0.28), value: over)
     }
 
     /// Their menu on the sidebar's surface, as yours held tall and open wide.
     private var menu: some View {
         LibraryMenu(session: session, facts: facts)
-            .recordsSnapshotFrame("library-sidebar")
-            .modifier(LibrarySidebarSurface())
-            .ignoresSafeArea(.keyboard)
-    }
-
-    private func closeMenu() {
-        navigation.setVisibility(.detailOnly, in: layout)
+            .librarySidebar()
     }
 }

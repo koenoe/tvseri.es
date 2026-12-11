@@ -60,13 +60,7 @@ struct LibrarySplitView: View {
     ) -> some View {
         NavigationSplitView(columnVisibility: visibility) {
             LibraryMenu(session: session, facts: facts)
-            .recordsSnapshotFrame("library-sidebar")
-            .modifier(LibrarySidebarSurface())
-            // Each column is hosted on its own, so the tab's keyboard rule
-            // stops at the split view: Search's keyboard comes up over the
-            // sidebar, never into it (DESIGN.md; a row pinned at the menu's
-            // foot rode it up 261 pt open wide).
-            .ignoresSafeArea(.keyboard)
+            .librarySidebar()
             .navigationTitle(Text(.tabLibrary))
             .toolbarTitleDisplayMode(.inline)
             .toolbar(removing: .title)
@@ -109,7 +103,11 @@ struct LibrarySplitView: View {
             LibraryDestinationView(destination: navigation.shown, session: session)
                 .id(navigation.shown)
                 .ignoresSafeArea(.keyboard)
-                .librarySidePanel(isOpen: $navigation.isClosedMenuOpen) {
+                .librarySidePanel(
+                    isOpen: $navigation.isClosedMenuOpen,
+                    width: LibrarySidebarSurface.systemSidebarWidth,
+                    surface: .ground
+                ) {
                     LibraryMenu(session: session, facts: facts)
                 }
                 .toolbar {

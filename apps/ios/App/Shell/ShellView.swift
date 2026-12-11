@@ -147,12 +147,9 @@ struct ShellView: View {
         // keyboard, and as a layer its size fed the ZStack's, which moved the
         // tabs (the page beneath slid up to 19 pt as the keyboard rose closed;
         // `SearchNoJumpTests`). An overlay can't resize what it covers.
-        .overlay {
-            if search.isOpen {
-                searchOverlay
-                    .transition(.opacity.animation(reduceMotion ? nil : .easeOut(duration: 0.24)))
-            }
-        }
+        // Always mounted: its dim and card come and go each with its own
+        // transition, which a removed parent would not run.
+        .overlay { searchOverlay }
         .sensoryFeedback(.selection, trigger: tab)
         .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.55), trigger: search.isOpen) { _, isOpen in isOpen }
         // Hardware keyboard ⌘K / ⌘F toggles Search (`Search-redesign.dc.html`);

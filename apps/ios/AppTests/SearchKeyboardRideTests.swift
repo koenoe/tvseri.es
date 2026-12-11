@@ -11,9 +11,11 @@ extension WindowSuites {
     /// in a UI test's recording: the keyboard rose ahead of the card, the
     /// field and × under it for a frame or two, then the card caught up and
     /// overshot a few points (DESIGN.md, Search; the owner's 120 Hz bar).
-    /// Closed only: the simulator's screen is the closed pose's, so a held
-    /// tall or open wide test window gets a keyboard drawn at the screen's
-    /// foot while UIKit reports it at the window's.
+    /// Closing mirrors it: the card goes back down with the keyboard as it
+    /// fades (11 Dec, the owner: it only faded in place, while it opened
+    /// with a slide). Closed only: the simulator's screen is the closed
+    /// pose's, so a held tall or open wide test window gets a keyboard drawn
+    /// at the screen's foot while UIKit reports it at the window's.
     @MainActor
     struct SearchKeyboardRideTests {
         enum Scenario: String, CaseIterable, Sendable {
@@ -29,7 +31,52 @@ extension WindowSuites {
             try await measure(pose: pose, scenario: scenario, label: "\(pose.name)-\(scenario.rawValue)")
         }
 
-        private func measure(pose: SnapshotWindow.Pose, scenario: Scenario, label: String) async throws {
+        /// Closed with the field focused, as the Close circle does (the
+        /// keyboard first, then Search in the shell's animation): on the
+        /// frames the field is still drawn it travels down with the falling
+        /// keyboard, never holding still while it fades.
+        @Test
+        func theCardGoesBackDownWithTheKeyboard() async throws {
+            let pose = SnapshotWindow.closed
+            let label = "\(pose.name)-close"
+            let (search, window, done) = try await show(pose: pose, scenario: .recent)
+            defer { done() }
+            try SimulatorKeyboard.allowFullHeight()
+            search.open(focus: true)
+            try await Task.sleep(for: .seconds(1.5))
+
+            let probe = RideProbe(window: window)
+            probe.prepare()
+            probe.start()
+            // A few frames at rest first: where the keyboard and field start.
+            try await Task.sleep(for: .milliseconds(100))
+            window.endEditing(true)
+            withAnimation(.snappy(duration: 0.24)) {
+                search.close()
+            }
+            try await Task.sleep(for: .seconds(1))
+            probe.stop()
+            Self.write(probe.csv, name: "\(label).csv")
+
+            let drawn = probe.frames.filter { $0.field != nil }
+            let rest = try #require(drawn.first?.field, "\(label): never saw the field:\n\(probe.seen)")
+            let keyboardRise = pose.size.height - (probe.frames.first?.keyboardTop ?? pose.size.height)
+            #expect(keyboardRise > 120, "\(label): the keyboard wasn't up when Search closed")
+            let lowest = drawn.map { $0.field!.minY }.max() ?? rest.minY
+            // At least half the keyboard's height before the field is gone.
+            #expect(
+                lowest - rest.minY >= keyboardRise / 2,
+                "\(label): the field went down \(lowest - rest.minY) pt of the keyboard's \(keyboardRise) over \(drawn.count) frames"
+            )
+            #expect(try #require(probe.frames.last).field == nil, "\(label): Search was still drawn a second after closing")
+        }
+
+        /// The shell over a demo Home in a window of `pose`'s size, Search
+        /// closed and the run's first keyboard already loaded.
+        private func show(
+            pose: SnapshotWindow.Pose,
+            scenario: Scenario
+        ) async throws -> (SearchState, UIWindow, () -> Void) {
             let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
             let model = DemoServices.model(.signedOut)
             await model.refresh()
@@ -45,7 +92,7 @@ extension WindowSuites {
             window.frame = CGRect(origin: .zero, size: pose.size)
             window.rootViewController = UIHostingController(rootView: root)
             window.makeKeyAndVisible()
-            defer {
+            let done = {
                 search.close()
                 window.endEditing(true)
                 window.isHidden = true
@@ -62,6 +109,12 @@ extension WindowSuites {
                 try await Task.sleep(for: .seconds(1))
                 Self.keyboardWarmed = true
             }
+            return (search, window, done)
+        }
+
+        private func measure(pose: SnapshotWindow.Pose, scenario: Scenario, label: String) async throws {
+            let (search, window, done) = try await show(pose: pose, scenario: scenario)
+            defer { done() }
 
             let probe = RideProbe(window: window)
             probe.prepare()

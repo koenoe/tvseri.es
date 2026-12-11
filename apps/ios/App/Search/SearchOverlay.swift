@@ -126,42 +126,64 @@ struct SearchOverlay: View {
             overlay(keyboardOverlap: max(0, windowSize.height - proxy.size.height))
         }
         .ignoresSafeArea(.container)
-        .accessibilityAddTraits(.isModal)
+        .allowsHitTesting(search.isOpen)
+        .accessibilityHidden(!search.isOpen)
+        .accessibilityAddTraits(search.isOpen ? .isModal : [])
         .accessibilityAction(.escape) { dismiss() }
-        .onAppear {
-            if let insets = KeyboardFrame.keyWindow?.safeAreaInsets {
-                fallbackWindowInsets = EdgeInsets(
-                    top: insets.top,
-                    leading: insets.left,
-                    bottom: insets.bottom,
-                    trailing: insets.right
-                )
+        .onChange(of: search.isOpen, initial: true) { _, open in
+            if open {
+                didOpen()
+            } else {
+                fieldFocused = false
+                // After the card has left the tree, so it leaves from where
+                // a swipe down let go of it.
+                dragOffset = 0
+                search.session.onEnterAheadMatch = nil
             }
-            search.syncAuthScope(signedIn: model.phase == .signedIn)
-            search.session.onEnterAheadMatch = { open($0) }
-            if search.shouldFocusOnOpen {
-                fieldFocused = true
-            }
-        }
-        .onDisappear {
-            search.session.onEnterAheadMatch = nil
         }
         .onChange(of: model.phase) { _, phase in
             search.syncAuthScope(signedIn: phase == .signedIn)
-        }
-        .onChange(of: search.isOpen) { _, open in
-            if open && search.shouldFocusOnOpen {
-                fieldFocused = true
-            } else if !open {
-                fieldFocused = false
-                dragOffset = 0
-            }
         }
         .onChange(of: search.session.query) { _, next in
             if search.isOpen {
                 search.updateQuery(next, model: model)
             }
         }
+    }
+
+    private func didOpen() {
+        if let insets = KeyboardFrame.keyWindow?.safeAreaInsets {
+            fallbackWindowInsets = EdgeInsets(
+                top: insets.top,
+                leading: insets.left,
+                bottom: insets.bottom,
+                trailing: insets.right
+            )
+        }
+        search.syncAuthScope(signedIn: model.phase == .signedIn)
+        search.session.onEnterAheadMatch = { open($0) }
+        guard search.shouldFocusOnOpen else { return }
+        // Back reopens Search as the stack pops: the card shows at once, the
+        // keyboard waits for the pop to end.
+        StackTransition.afterCurrent(in: KeyboardFrame.keyWindow) {
+            if search.isOpen { fieldFocused = true }
+        }
+    }
+
+    /// Both layers fade in as Search opens, and the card rides the rising
+    /// keyboard up. Closing mirrors it: the dim fades, and the card, which
+    /// leaves the tree as it closes and so no longer follows the keyboard,
+    /// goes down the keyboard's height as it fades, the way it came.
+    private var fade: Animation? {
+        reduceMotion ? nil : .easeOut(duration: 0.24)
+    }
+
+    private func cardTransition(keyboardOverlap: CGFloat) -> AnyTransition {
+        .asymmetric(
+            insertion: .opacity,
+            removal: .opacity.combined(with: .offset(y: reduceMotion ? 0 : keyboardOverlap))
+        )
+        .animation(fade)
     }
 
     /// The dim and the card, laid out above the keyboard: the dim reaches
@@ -180,19 +202,27 @@ struct SearchOverlay: View {
             trailingBarInset: trailingBarInset
         )
 
+        // Each layer is its own `if`, so each runs its own transition: the
+        // overlay stays mounted in the shell (`ShellView`).
         return ZStack(alignment: .bottom) {
-            DismissScrim(opacity: 0.7, color: Color(.ground), label: .searchClose, onClose: dismiss)
+            if search.isOpen {
+                DismissScrim(opacity: 0.7, color: Color(.ground), label: .searchClose, onClose: dismiss)
+                    .transition(.opacity.animation(fade))
+            }
 
-            card
-                .frame(maxWidth: maxCardWidth, maxHeight: layout.maxCardHeight, alignment: .bottom)
-                .offset(y: max(0, dragOffset))
-                .gesture(canSwipeDown ? dismissDrag : nil)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: kitWide ? .bottomTrailing : .bottom)
-                .padding(.top, layout.top)
-                // The reader's bottom edge is already the keyboard's top.
-                .padding(.bottom, layout.bottom - keyboardOverlap)
-                .padding(.leading, layout.leading)
-                .padding(.trailing, layout.trailing)
+            if search.isOpen {
+                card
+                    .frame(maxWidth: maxCardWidth, maxHeight: layout.maxCardHeight, alignment: .bottom)
+                    .offset(y: max(0, dragOffset))
+                    .gesture(canSwipeDown ? dismissDrag : nil)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: kitWide ? .bottomTrailing : .bottom)
+                    .padding(.top, layout.top)
+                    // The reader's bottom edge is already the keyboard's top.
+                    .padding(.bottom, layout.bottom - keyboardOverlap)
+                    .padding(.leading, layout.leading)
+                    .padding(.trailing, layout.trailing)
+                    .transition(cardTransition(keyboardOverlap: keyboardOverlap))
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
     }
@@ -366,7 +396,6 @@ struct SearchOverlay: View {
 
     private func dismiss() {
         fieldFocused = false
-        dragOffset = 0
         withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
             search.close()
         }

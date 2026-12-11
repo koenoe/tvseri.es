@@ -16,6 +16,8 @@ extension WindowSuites {
     ///   circle's picks are the member's series, as many as the answer has;
     ///   `overview-favourites` and `overview-tail` heights: one tile per
     ///   favourite, the year's sentence and the picks as long as they are.
+    /// - The identity's lines, as wide as their words: their x, y and
+    ///   height are `MemberLandingLoadingTests`'.
     /// - `library-tiles` height: one tile per series on the shelf.
     /// - `calendar-month` height: the placeholder draws today's month, the
     ///   demo answer a fixed month whose weeks can differ (a server answer
@@ -46,8 +48,11 @@ extension WindowSuites {
         private nonisolated static let tabs: [String: Tab] = [
             "overview": Tab(
                 destination: .overview,
-                keys: ["overview-identity", "overview-main", "overview-favourites", "overview-recent", "overview-tail"],
-                y: ["overview-identity", "overview-main"],
+                keys: [
+                    "overview-identity", "overview-main", "overview-match", "overview-watching-now",
+                    "overview-favourites", "overview-recent", "overview-tail",
+                ],
+                y: ["overview-identity", "overview-main", "overview-match", "overview-watching-now"],
                 unsizedHeight: ["overview-main", "overview-favourites", "overview-tail"],
                 required: ["overview-main", "overview-favourites", "overview-recent", "overview-tail"]
             ),

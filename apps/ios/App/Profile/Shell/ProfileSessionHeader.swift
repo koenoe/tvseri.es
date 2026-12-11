@@ -15,7 +15,7 @@ struct ProfileSessionHeader: View {
 
     var body: some View {
         let identity = session.identity
-        let failed = identity == nil && session.overviewError != nil
+        let failed = identity == nil && compactCounts == nil && session.overviewError != nil
         header(identity)
             // Nothing says who they are: the web's failed card lies over the
             // identity's own placeholder (`IdentityError`), so the header
@@ -43,7 +43,8 @@ struct ProfileSessionHeader: View {
     }
 
     private func header(_ identity: ProfileIdentity?) -> some View {
-        let shown = identity ?? ProfileHeaderPlaceholder.identity(
+        let known = identity ?? compactCounts
+        let shown = known ?? ProfileHeaderPlaceholder.identity(
             username: session.username,
             owner: session.isOwnProfile(model: model)
         )
@@ -54,10 +55,23 @@ struct ProfileSessionHeader: View {
             compact: compact,
             onSelectCircle: onSelectCircle
         )
-        .placeholderState(identity == nil)
+        .placeholderState(known == nil)
         .recordsSnapshotFrame("profile-header")
-        .snapshotFramePrefix(identity == nil ? "placeholder-" : "")
+        .snapshotFramePrefix(known == nil ? "placeholder-" : "")
         .padding(.horizontal, pageInset ? Spacing.page : 0)
         .padding(.top, pageInset ? Spacing.s16 : 0)
+    }
+
+    /// The compact identity is the handle and the counts alone, which any
+    /// shelf's answer carries, so it shows them before the profile answers.
+    /// The full one waits for the profile: a shelf knows no followers,
+    /// Member since or services, and a line it can't fill stays a ghost
+    /// rather than showing "0 followers" (owner's Duo, 11 Dec).
+    private var compactCounts: ProfileIdentity? {
+        guard compact, let library = session.library else { return nil }
+        var counts = ProfileHeaderPlaceholder.identity(username: library.username, owner: library.isOwner)
+        counts.episodesCount = library.episodesCount
+        counts.finishedCount = library.finishedCount
+        return counts
     }
 }

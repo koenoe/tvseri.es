@@ -1,30 +1,11 @@
 import Core
-import SwiftUI
 
-/// The profile header before its first answer (the web's
+/// The profile header's identity before the profile answers (the web's
 /// `FullIdentitySkeleton` and `CompactIdentitySkeleton`): the real header
-/// on a placeholder identity, redacted with one pulse, so the loaded header
-/// lands in the same boxes. The handle is sized
-/// by the profile's own username.
-struct ProfileHeaderPlaceholder: View {
-    let username: String
-    var compact = false
-
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        let own = model.me?.username.caseInsensitiveCompare(username) == .orderedSame
-        let identity = Self.identity(username: username, owner: own)
-        ProfileHeaderView(
-            identity: identity,
-            watchesOn: identity.watchesOn,
-            watchesOnExtra: identity.watchesOnExtra,
-            compact: compact
-        )
-        .placeholderState()
-        .recordsSnapshotFrame("profile-header")
-    }
-
+/// draws it redacted with one pulse (`ProfileSessionHeader`), so the
+/// loaded header lands in the same boxes. The handle is sized by the
+/// profile's own username.
+enum ProfileHeaderPlaceholder {
     /// The placeholder identity under the profile's own username.
     static func identity(username: String, owner: Bool) -> ProfileIdentity {
         var identity = ProfileOverview.placeholder(owner: owner).identity

@@ -13,6 +13,8 @@ struct ProfileIdentityMetaLines: View {
     /// The link's hit area reaches past its 17 pt line to 44 pt tall
     /// (LB11), clear and out of the layout, so nothing moves.
     private static let reach: CGFloat = 14
+    /// `BadgePill`'s relation height.
+    private static let pillHeight: CGFloat = 22
 
     var body: some View {
         let followersCount = Text(identity.followersCount, format: .number)
@@ -30,6 +32,7 @@ struct ProfileIdentityMetaLines: View {
                     GlyphIcon(glyph: .calendar13, size: 15, textStyle: .subheadline)
                     Text("Member since \(since)")
                 }
+                .recordsSnapshotFrame("identity-since")
             }
 
             HStack(spacing: 10) {
@@ -45,6 +48,7 @@ struct ProfileIdentityMetaLines: View {
                         .monospacedDigit()
                 }
             }
+            .recordsSnapshotFrame("identity-counts")
 
             Button(action: onSelectCircle) {
                 FlowLayout(spacing: 10, lineSpacing: Spacing.s8) {
@@ -57,6 +61,10 @@ struct ProfileIdentityMetaLines: View {
                                 .monospacedDigit()
                         }
                     }
+                    // A member's line holds the Follows you pill's height
+                    // whether or not it comes, so the ghost (which has it)
+                    // and a member who doesn't follow you stand as tall.
+                    .frame(minHeight: identity.isOwner ? nil : Self.pillHeight)
                     if identity.followsYou && !identity.isOwner {
                         BadgePill(text: "Follows you", variant: .relation)
                     }
@@ -65,6 +73,7 @@ struct ProfileIdentityMetaLines: View {
                 .contentShape(.rect)
                 .padding(.vertical, -Self.reach)
             }
+            .recordsSnapshotFrame("identity-circle")
             .buttonStyle(.plain)
             .accessibilityLabel(
                 identity.countsFailed

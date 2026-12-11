@@ -1,0 +1,123 @@
+import Core
+import SwiftUI
+import Testing
+@testable import tvseries
+
+extension WindowSuites {
+    /// A member's landing opened from your Circle (the owner's Duo, 11 Dec:
+    /// @beth's page jumped three times as it loaded). Their shelf answers
+    /// first (the menu's counts), their profile later: the identity's lines
+    /// are ghosts from the first frame to the answer, in the boxes the
+    /// answer fills, and never a half-real identity with "0 followers".
+    @MainActor
+    @Suite struct MemberLandingLoadingTests {
+        private static let overviewPath = "/api/app/u/mara/overview"
+        private static let lines = ["identity-since", "identity-counts", "identity-circle", "identity-watches-on"]
+
+        @Test func theIdentitysLinesHoldStillFromTheFirstFrameToTheAnswer() async throws {
+            var misses: [String] = []
+            for pose in [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide] {
+                SnapshotFrames.clearMounted()
+                SnapshotFrames.frames = [:]
+                let gate = DemoGate([Self.overviewPath])
+                let model = DemoServices.model(.signedIn, gates: [gate])
+                await model.refresh()
+                let session = ProfileSession(username: "mara", region: "GB")
+                let window = try SnapshotWindow.show(
+                    MemberLibrary(session: session, navigation: LibraryNavigation(selection: .overview)).environment(model),
+                    in: pose
+                )
+                defer { window.isHidden = true }
+
+                // Open wide the member's menu is beside the page, so the
+                // landing has no full identity (the menu's compact one).
+                let drawsIdentity = pose.name != SnapshotWindow.wide.name
+                let ghostDrawn = { Self.lines.dropFirst().allSatisfy { Self.mounted("placeholder-\($0)") } }
+                if drawsIdentity {
+                    guard await SnapshotWindow.frames(until: ghostDrawn) else {
+                        misses.append("\(pose.name): the identity's ghost never drew (\(SnapshotFrames.mounted))")
+                        continue
+                    }
+                }
+                let first = Self.frames(prefix: "placeholder-")
+                try Self.save(window, "after-\(pose.name)-1-first")
+
+                // The shelf has answered, the profile hasn't: the gate's
+                // state, or this test proves nothing.
+                let halfAnswered = await SnapshotWindow.frames(until: { session.library != nil }, limit: 600)
+                guard halfAnswered, session.overview == nil else {
+                    misses.append("\(pose.name): never reached a shelf without the profile")
+                    await gate.open()
+                    continue
+                }
+                await SnapshotWindow.frames(10)
+                if let real = Self.lines.first(where: { Self.mounted($0) }) {
+                    misses.append("\(pose.name): \(real) drew as real before the profile answered")
+                }
+                if drawsIdentity && !ghostDrawn() {
+                    misses.append("\(pose.name): the identity's ghost left before the profile answered")
+                }
+                if let follow = BarItems.shown(in: window).first(where: { $0.label.contains("unavailable") }) {
+                    misses.append("\(pose.name): \(follow.label) before the profile answered")
+                }
+                misses += Self.moved(from: first, to: Self.frames(prefix: "placeholder-"), at: "\(pose.name) shelf answered")
+                try Self.save(window, "after-\(pose.name)-2-shelf-answered")
+
+                await gate.open()
+                guard await SnapshotWindow.frames(until: { session.overview != nil }, limit: 600) else {
+                    misses.append("\(pose.name): the profile never answered")
+                    continue
+                }
+                await SnapshotWindow.frames(untilStill: { Self.frames(prefix: "") })
+                let loaded = Self.frames(prefix: "")
+                try Self.save(window, "after-\(pose.name)-3-loaded")
+                if drawsIdentity {
+                    for key in Self.lines.dropFirst() where loaded[key] == nil {
+                        misses.append("\(pose.name): \(key) didn't draw once loaded")
+                    }
+                }
+                misses += Self.moved(from: first, to: loaded, at: "\(pose.name) loaded")
+            }
+            #expect(misses.isEmpty, "\(misses.joined(separator: "; "))")
+        }
+
+        /// The stages as pictures, for the owner's before and after.
+        private static func save(_ window: UIWindow, _ name: String) throws {
+            guard let dir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { return }
+            let folder = URL(filePath: dir)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try #require(SnapshotWindow.draw(window).pngData()).write(to: folder.appending(path: "\(name).png"))
+        }
+
+        private static func mounted(_ key: String) -> Bool {
+            (SnapshotFrames.mounted[key] ?? 0) > 0
+        }
+
+        /// The identity's lines drawn now under `prefix`, by their names.
+        private static func frames(prefix: String) -> [String: CGRect] {
+            var frames: [String: CGRect] = [:]
+            for line in lines where mounted(prefix + line) {
+                frames[line] = SnapshotFrames.frames[prefix + line]
+            }
+            return frames
+        }
+
+        /// Each ghost line against the same line now: where it starts, its
+        /// top and its height (a ghost bar is as long as its placeholder
+        /// words, not the answer's).
+        private static func moved(from ghost: [String: CGRect], to now: [String: CGRect], at stage: String) -> [String] {
+            var misses: [String] = []
+            for (key, was) in ghost.sorted(by: { $0.key < $1.key }) {
+                guard let rect = now[key] else {
+                    misses.append("\(stage): \(key) gone")
+                    continue
+                }
+                for (edge, a, b) in [("x", was.minX, rect.minX), ("y", was.minY, rect.minY), ("height", was.height, rect.height)]
+                where abs(a - b) > FrameParity.tolerance {
+                    misses.append("\(stage): \(key) \(edge) \(a) → \(b)")
+                }
+            }
+            return misses
+        }
+    }
+}

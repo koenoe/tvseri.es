@@ -219,11 +219,12 @@ public final class ProfileSession {
         stats ?? statsByYear.max { $0.key < $1.key }?.value
     }
 
+    /// Who the member is, from the profile's own answer (Overview's, or a
+    /// year's Stats): their lines, follow state and services. Nil until one
+    /// lands, so nothing draws a value the app doesn't have (a Library
+    /// answer knows no followers, Member since or services).
     public var identity: ProfileIdentity? {
-        let base = overview?.identity
-            ?? anyStats?.identity
-            ?? synthesizedIdentity
-        guard var base else { return nil }
+        guard var base = overview?.identity ?? anyStats?.identity else { return nil }
         if let liveFollow = modelFollowOverride {
             base.following = liveFollow.following
             base.followersCount = liveFollow.followerCount
@@ -493,26 +494,5 @@ public final class ProfileSession {
         historyError = nil
         circleError = nil
         return true
-    }
-
-    // MARK: - Private Helpers
-
-    private var synthesizedIdentity: ProfileIdentity? {
-        guard let library else { return nil }
-        return ProfileIdentity(
-            createdAt: "",
-            episodesCount: library.episodesCount,
-            finishedCount: library.finishedCount,
-            followersCount: circle?.followerCount ?? 0,
-            following: nil,
-            followingCount: circle?.followingCount ?? 0,
-            followsYou: false,
-            id: "",
-            isDayZero: false,
-            isOwner: library.isOwner,
-            username: library.username,
-            watchesOn: [],
-            watchesOnExtra: 0
-        )
     }
 }

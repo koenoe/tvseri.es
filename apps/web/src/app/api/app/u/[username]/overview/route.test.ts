@@ -70,6 +70,46 @@ describe('GET /api/app/u/[username]/overview', () => {
     await expectContract('profile-overview', 'visitor', body);
   });
 
+  it("heads a member's watchlist with the shelf's total, not the posters shown", async () => {
+    const body = await overviewOf('juno');
+    expect(body.visitor.watchlist.count).toBe(31);
+    expect(body.visitor.watchlist.posters.length).toBeLessThanOrEqual(5);
+  });
+
+  it('heads the watchlist with the posters shown when its counter did not load', async () => {
+    failApiReads(/^\/user\/[^/]+\/list\/watchlist\/count$/);
+    const body = await overviewOf('juno');
+    expect(body.visitor.watchlist.posters.length).toBeGreaterThan(0);
+    expect(body.visitor.watchlist.count).toBe(
+      body.visitor.watchlist.posters.length,
+    );
+  });
+
+  it('heads a watchlist without posters with 0, as the web does', async () => {
+    failApiReads(/^\/user\/[^/]+\/list\/watchlist$/);
+    const body = await overviewOf('juno');
+    expect(body.visitor.watchlist).toEqual({ count: 0, posters: [] });
+  });
+
+  it("heads the favourites with the shelf's total, for the owner and a member", async () => {
+    const owner = await overviewOf('alex');
+    expect(owner.favourites.items.length).toBeLessThanOrEqual(5);
+    expect(owner.favourites.totalCount).toBe(98);
+    const member = await overviewOf('juno');
+    expect(member.favourites.totalCount).toBe(86);
+  });
+
+  it('counts the series in the year so far, for the owner and a member', async () => {
+    const owner = await overviewOf('alex');
+    expect(owner.yearSoFar.sentence).toMatch(
+      /^137 episodes of 18 series so far, /,
+    );
+    const member = await overviewOf('juno');
+    expect(member.yearSoFar.sentence).toMatch(
+      /^1,287 episodes of 161 series so far, /,
+    );
+  });
+
   it('returns dayZero owner overview for a new account', async () => {
     const { PEOPLE } = await import(
       '../../../../../../../e2e/stub-api/fixtures/user-profile/people.ts'

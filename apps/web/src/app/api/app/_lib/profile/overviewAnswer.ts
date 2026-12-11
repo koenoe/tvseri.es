@@ -49,6 +49,7 @@ import {
 } from '@/lib/profile/bothCopy';
 import { cardOfSeries } from '@/lib/profile/cardOfSeries';
 import { pickReason, seasonsAndEpisodes } from '@/lib/profile/circleCopy';
+import { readCount } from '@/lib/profile/counts';
 import { favouriteFacts, suggestionFacts } from '@/lib/profile/favouriteFacts';
 import { isGetStartedDone } from '@/lib/profile/getStartedDone';
 import {
@@ -92,6 +93,14 @@ import {
 type ListPage = Readonly<{ items: ReadonlyArray<ListItemWithFacts> }>;
 type WatchedPage = Readonly<{ items: ReadonlyArray<WatchedItem> }>;
 
+/**
+ * A preview's head: the shelf's total (`readCount`), the web's number. 0
+ * when nothing is shown, as the web's empty block says; the items shown
+ * when the counter didn't load, never a blank head.
+ */
+const shelfTotal = (total: number | null, shown: number): number =>
+  shown === 0 ? 0 : (total ?? shown);
+
 type OwnerOverview = NonNullable<AppProfileOverview['owner']>;
 /** One of the owner's lanes as drawn (null is its failed block) */
 type OwnerLane<K extends keyof OwnerOverview> = NonNullable<OwnerOverview[K]>;
@@ -127,7 +136,7 @@ async function buildYearSoFarBlock(
               avgPerDay: 0,
               episodeCount: data.episodes,
               longestStreak: 0,
-              seriesCount: 0,
+              seriesCount: data.series,
               totalRuntime: data.runtime,
             },
             previous: {
@@ -180,6 +189,7 @@ export async function answerProfileOverview(
     recentRaw,
     viewerLibrary,
     yearSoFar,
+    favouritesTotal,
   ] = await Promise.all([
     readFollowValues(viewer.accessToken, viewer.id, user.id, isOwner),
     optionalProfileRead(
@@ -211,6 +221,8 @@ export async function answerProfileOverview(
       ? Promise.resolve(null)
       : optionalProfileRead(fetchLibraryIds(viewer.accessToken)),
     buildYearSoFarBlock(user.id, user.username, user.createdAt, now),
+    // the head says the shelf's total, as the web's and the Library's do
+    optionalProfileRead(readCount(user.id, 'favourites')),
   ]);
 
   const identity = await buildProfileIdentity(user, {
@@ -283,10 +295,7 @@ export async function answerProfileOverview(
         title: item.title,
       };
     }),
-    totalCount:
-      identity.finishedCount > 0 || favItems.length > 0
-        ? Math.max(favItems.length, favouritesRaw?.items.length ?? 0)
-        : favItems.length,
+    totalCount: shelfTotal(favouritesTotal, favItems.length),
   };
 
   // Recently watched stacks: null when the history didn't load
@@ -865,7 +874,7 @@ async function buildVisitorOverview(
   overview: Overview | null,
   viewerLibrary: LibraryIds | null,
 ): Promise<NonNullable<AppProfileOverview['visitor']>> {
-  const [matchRaw, watchlistRaw] = await Promise.all([
+  const [matchRaw, watchlistRaw, watchlistTotal] = await Promise.all([
     optionalProfileRead(
       apiFetch<TasteMatchResponse>('/user/:id/match', {
         accessToken: viewer.accessToken,
@@ -879,6 +888,8 @@ async function buildVisitorOverview(
         query: { limit: 5 },
       }),
     ),
+    // the head says the shelf's total, as the web's and the Library's do
+    optionalProfileRead(readCount(ownerId, 'watchlist')),
   ]);
 
   const upNext = overview?.upNext ?? [];
@@ -1054,7 +1065,7 @@ async function buildVisitorOverview(
     tasteSplit: { items: splitItems },
     watchingNow,
     watchlist: {
-      count: watchlistItems.length,
+      count: shelfTotal(watchlistTotal, watchlistItems.length),
       posters: watchlistItems.map((i) => ({
         backdropColor: '',
         poster: i.posterImage,

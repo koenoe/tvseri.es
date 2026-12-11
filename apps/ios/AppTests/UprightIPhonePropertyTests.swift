@@ -36,7 +36,7 @@ struct UprightIPhonePropertyTests {
         var random = SeededGenerator(seed: 0x0B1D_11DE)
         for _ in 0..<500 {
             let size = CGSize(width: CGFloat.random(in: 300...1400, using: &random), height: CGFloat.random(in: 300...1400, using: &random))
-            let safeTop = random.pick([0, 20, 24, 47, 59, 62])
+            let safeTop = random.pick([CGFloat(0), 20, 24, 47, 59, 62])
             let pose = Pose(size)
             if pose == .wide {
                 #expect(!pose.tabBarAtFoot(windowSafeTop: safeTop), "\(size) wide: bar at the foot")
@@ -75,7 +75,9 @@ struct UprightIPhonePropertyTests {
                     // The Duo's own model restarts after an iPhone's.
                     legacy = next
                 } else {
-                    // The Duo held tall has no side bar to report.
+                    // The Duo held tall has no side bar to report: the one
+                    // input where the rules differ (a side inset held tall)
+                    // never comes from the Duo, so the comparison holds it out.
                     let duoReport = duoPose == .tall
                         ? EdgeInsets(top: report.top, leading: 0, bottom: report.bottom, trailing: 0)
                         : report

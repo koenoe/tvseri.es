@@ -91,7 +91,6 @@ extension WindowSuites {
         private static func settingsGaps(in window: UIWindow, overlays: OverlayPresenter<ShellSheet>) async throws -> (leading: CGFloat, trailing: CGFloat) {
             let before = Set(scrollViews(in: window).map(ObjectIdentifier.init))
             overlays.open(.settings)
-            defer { overlays.close() }
             var frame: CGRect?
             let settled = await SnapshotWindow.frames(untilStill: {
                 frame = scrollViews(in: window)
@@ -101,9 +100,11 @@ extension WindowSuites {
                 return frame.map { [$0.minX.rounded(), $0.maxX.rounded()] }
             }, quiet: 20)
             #expect(settled, "Settings never came to rest")
-            let card = try #require(frame, "Settings drew no scroll view")
-            await SnapshotWindow.frames(until: { overlays.activeTarget == nil && !overlays.isDismissing })
+            overlays.close()
+            let gone = await SnapshotWindow.frames(until: { overlays.activeTarget == nil && !overlays.isDismissing })
+            #expect(gone, "Settings never went")
             await SnapshotWindow.frames(30)
+            let card = try #require(frame, "Settings drew no scroll view")
             return (card.minX, window.bounds.width - card.maxX)
         }
 

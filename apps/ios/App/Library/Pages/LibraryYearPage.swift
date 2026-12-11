@@ -4,12 +4,14 @@ import SwiftUI
 /// The Library's Your year: the whole year (the hub's glance opens it),
 /// headed by the year's own glance ("2026"), as the web names it once.
 /// Its actions are toolbar items (owner, 10 Dec: no pills, no Share in the
-/// page): Filter (its sheet holds the years and the series' sort) in every
-/// pose, then Share where the year has its card.
+/// page): Share where the year has its card, first after Back as on Series
+/// and Person (owner, 11 Dec), then Filter (its sheet holds the years and the
+/// series' sort), in every pose.
 struct LibraryYearPage: View {
     let session: ProfileSession
 
     @Environment(ProfilePresenter.self) private var presenter
+    @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var windowWide
     @Environment(\.libraryIsOwner) private var isOwner
     @Environment(\.librarySidebarBeside) private var sidebarBeside
@@ -53,9 +55,21 @@ struct LibraryYearPage: View {
         .tabToolbar { actions }
     }
 
-    /// Filter, mounted from the first frame and live once a year has landed;
-    /// the year's Share is `ProfileStatsView`'s, after it (§0's order).
+    /// Both mounted from the first frame, here and not in the stats view,
+    /// which waits for the column's width. Share for the picked year where it
+    /// has its card (the web's `hasShareCard`): the year card's link, through
+    /// the one `ShareToolbarItem` Series and Person use, disabled until the
+    /// year lands and hidden for a year with no card. Filter is live once a
+    /// year has landed.
     @ToolbarContentBuilder private var actions: some ToolbarContent {
+        let shown = session.stats ?? ProfileStatsView.placeholder(year: session.selectedStatsYear, currentYear: session.currentYear)
+        let url = ProfileStatsView.shareURL(shown, model: model)
+        let year = String(shown.year)
+        ShareToolbarItem(
+            url: session.stats == nil ? nil : url,
+            accessibilityLabel: isOwner ? "Share your \(year)" : "Share @\(session.username)’s \(year)",
+            isHidden: url == nil
+        )
         LibraryFilterToolbarItem(isEnabled: !(session.anyStats?.years.isEmpty ?? true)) {
             presenter.open(.statsYears)
         }

@@ -272,9 +272,10 @@ extension WindowSuites {
 
         // MARK: - Share
 
-        /// The year's Share is a toolbar action beside Back, as Library's
-        /// Share (owner, 10 Dec: native toolbar buttons only), never a
-        /// button inline by the year's numeral: closed and open wide.
+        /// The year's Share is a toolbar action, first after Back and before
+        /// Filter as on Series and Person (owner, 10 and 11 Dec: native
+        /// toolbar buttons only), never a button inline by the year's
+        /// numeral: closed and open wide.
         @Test func theYearsShareIsOnTheToolbarOnly() async throws {
             for pose in [SnapshotWindow.closed, SnapshotWindow.wide] {
                 let model = DemoServices.model(.signedIn)
@@ -292,6 +293,11 @@ extension WindowSuites {
                 // placeholder year), so wait for the year itself too.
                 #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["stats-glance"] != nil }, limit: 300), "\(pose.name): the year never drew")
                 #expect(share() != nil, "\(pose.name): no Share on the toolbar: \(BarItems.shown(in: window).map(\.label))")
+                // First after Back, then Filter, as on Series and Person (owner, 11 Dec).
+                let labels = BarItems.shown(in: window).map(\.label)
+                let shareAt = try #require(labels.firstIndex { $0.hasPrefix("Share your 2") }, "\(pose.name): \(labels)")
+                let filterAt = try #require(labels.firstIndex(of: "Filter"), "\(pose.name): \(labels)")
+                #expect(shareAt < filterAt, "\(pose.name): Share after Filter: \(labels)")
                 #expect(AccessibilityTree.element(labelled: "Share", in: window) == nil, "\(pose.name): a Share inline on the page")
             }
         }

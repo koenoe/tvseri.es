@@ -9,7 +9,6 @@ struct ProfileStatsView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
-    @Environment(\.libraryIsOwner) private var isOwner
 
     /// The web's `md` (768 px window): the wide form only in a column that
     /// has its room. Beside the Library's sidebar open wide (about 480 pt)
@@ -29,24 +28,6 @@ struct ProfileStatsView: View {
 
     var body: some View {
         page
-            // The year's Share is a toolbar action, beside Back (owner,
-            // 10 Dec: native toolbar buttons only, no inline copies).
-            .tabToolbar { yearShare }
-    }
-
-    /// Share for the picked year where it has its card (the web's
-    /// `hasShareCard`): the same link the year's card shares, through the
-    /// one `ShareToolbarItem` Series and Person use. Disabled until the
-    /// year lands and hidden for a year with no card, never created late.
-    private var yearShare: some ToolbarContent {
-        let shown = session.stats ?? Self.placeholder(year: session.selectedStatsYear, currentYear: session.currentYear)
-        let url = Self.shareURL(shown, model: model)
-        let year = String(shown.year)
-        return ShareToolbarItem(
-            url: session.stats == nil ? nil : url,
-            accessibilityLabel: isOwner ? "Share your \(year)" : "Share @\(session.username)’s \(year)",
-            isHidden: url == nil
-        )
     }
 
     @ViewBuilder

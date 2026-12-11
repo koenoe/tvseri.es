@@ -10,7 +10,7 @@ import SwiftUI
 /// menu button leads and the landing's Follow trails in every pose, so the
 /// bar holds them in the same slots as yours.
 struct MemberLibraryColumns: View {
-    let navigation: LibraryNavigation
+    @Bindable var navigation: LibraryNavigation
     let session: ProfileSession
     let facts: LibraryMenuFacts
     let layout: LibraryNavigation.Layout
@@ -32,7 +32,7 @@ struct MemberLibraryColumns: View {
         case .collapsed:
             page
                 .environment(\.horizontalSizeClass, .compact)
-                .librarySidePanel(isOpen: closedMenu) {
+                .librarySidePanel(isOpen: $navigation.isClosedMenuOpen) {
                     LibraryMenu(session: session, facts: facts)
                 }
         case .slideOver:
@@ -104,13 +104,6 @@ struct MemberLibraryColumns: View {
             .recordsSnapshotFrame("library-sidebar")
             .modifier(LibrarySidebarSurface())
             .ignoresSafeArea(.keyboard)
-    }
-
-    private var closedMenu: Binding<Bool> {
-        Binding(
-            get: { navigation.isClosedMenuOpen },
-            set: { navigation.setClosedMenu($0) }
-        )
     }
 
     private func closeMenu() {

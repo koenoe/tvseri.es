@@ -54,8 +54,12 @@ final class LibraryNavigation {
         layout != .sideBySide || panelHiddenWide
     }
 
-    /// Whether the menu slides over the page now (held tall, toggled open).
-    var isMenuOverPage: Bool { layout == .slideOver && menuOverPage }
+    /// Whether the menu slides over the page now (held tall, toggled open);
+    /// a tap outside it writes false.
+    var isMenuOverPage: Bool {
+        get { layout == .slideOver && menuOverPage }
+        set { setVisibility(newValue ? .all : .detailOnly, in: layout) }
+    }
 
     /// The split view's visibility for `layout`, the pose the body reads:
     /// a function of the pose and the viewer's choice, so the first frame
@@ -112,6 +116,17 @@ final class LibraryNavigation {
     /// The model's own view of the visibility, for actions and tests.
     var columnVisibility: NavigationSplitViewVisibility {
         get { visibility(in: layout) }
+        set { setVisibility(newValue, in: layout) }
+    }
+
+    /// The split view's binding (`$navigation[visibilityIn:memberCovers:]`).
+    /// Keyed on the pose the body reads rather than `layout`, which `adopt`
+    /// sets only after that body: the split view never sees a form from
+    /// before a turn. A member's Library pushed open wide has their own
+    /// menu, so yours goes while it's there (read, never written: your
+    /// place stays).
+    subscript(visibilityIn layout: Layout, memberCovers memberCovers: Bool) -> NavigationSplitViewVisibility {
+        get { memberCovers && layout == .sideBySide ? .detailOnly : visibility(in: layout) }
         set { setVisibility(newValue, in: layout) }
     }
 
@@ -172,7 +187,10 @@ final class LibraryNavigation {
     }
 
     /// Closed, whether the menu is slid in over the page.
-    var isClosedMenuOpen: Bool { layout == .collapsed && menuOverPage }
+    var isClosedMenuOpen: Bool {
+        get { layout == .collapsed && menuOverPage }
+        set { setClosedMenu(newValue) }
+    }
 
     /// Closed, the Library button or a tap outside the menu.
     func setClosedMenu(_ open: Bool) {

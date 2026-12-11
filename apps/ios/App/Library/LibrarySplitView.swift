@@ -31,16 +31,7 @@ struct LibrarySplitView: View {
         let layout = Self.layout(for: pose)
         let collapsed = layout == .collapsed
         let facts = LibraryMenuFacts(counts: session.library?.counts)
-
-        // The visibility follows the pose this body reads, so the split view
-        // never sees a form from before a turn; its own writes are the
-        // viewer's toggle or edge swipe held tall.
-        // A member's Library pushed open wide has their own menu: yours goes
-        // while it's there (read, never written: your place stays).
-        let visibility = Binding(
-            get: { memberCovers && layout == .sideBySide ? .detailOnly : navigation.visibility(in: layout) },
-            set: { navigation.setVisibility($0, in: layout) }
-        )
+        let visibility = $navigation[visibilityIn: layout, memberCovers: memberCovers]
 
         Group {
             if collapsed {
@@ -114,15 +105,11 @@ struct LibrarySplitView: View {
     /// Closed: the shown page (the landing first) in a stack, the menu sliding
     /// in over it from the leading Library button, as held tall.
     private func closedStack(session: ProfileSession, facts: LibraryMenuFacts) -> some View {
-        let menuOpen = Binding(
-            get: { navigation.isClosedMenuOpen },
-            set: { navigation.setClosedMenu($0) }
-        )
-        return NavigationStack(path: $navigation.path) {
+        NavigationStack(path: $navigation.path) {
             LibraryDestinationView(destination: navigation.shown, session: session)
                 .id(navigation.shown)
                 .ignoresSafeArea(.keyboard)
-                .librarySidePanel(isOpen: menuOpen) {
+                .librarySidePanel(isOpen: $navigation.isClosedMenuOpen) {
                     LibraryMenu(session: session, facts: facts)
                 }
                 .toolbar {

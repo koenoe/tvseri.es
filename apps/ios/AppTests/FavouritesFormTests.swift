@@ -11,16 +11,16 @@ import UIKit
 struct FavouritesFormTests {
     @Test func theRowTakesTheWidthTheAccordionGets() {
         // Open wide across the whole window (821 pt of page) and beside the sidebar (390).
-        #expect(FavouritesForm.isRow(width: 821, windowWide: true, sidebarBeside: true))
-        #expect(!FavouritesForm.isRow(width: 390, windowWide: true, sidebarBeside: false))
-        #expect(!FavouritesForm.isRow(width: 767, windowWide: true, sidebarBeside: false))
-        #expect(FavouritesForm.isRow(width: 768, windowWide: false, sidebarBeside: false))
+        #expect(SliceAccordionForm.isRow(width: 821, windowWide: true, sidebarBeside: true))
+        #expect(!SliceAccordionForm.isRow(width: 390, windowWide: true, sidebarBeside: false))
+        #expect(!SliceAccordionForm.isRow(width: 767, windowWide: true, sidebarBeside: false))
+        #expect(SliceAccordionForm.isRow(width: 768, windowWide: false, sidebarBeside: false))
     }
 
     @Test func beforeItsWidthTheWindowAndSidebarDecide() {
-        #expect(FavouritesForm.isRow(width: nil, windowWide: true, sidebarBeside: false))
-        #expect(!FavouritesForm.isRow(width: nil, windowWide: true, sidebarBeside: true))
-        #expect(!FavouritesForm.isRow(width: nil, windowWide: false, sidebarBeside: false))
+        #expect(SliceAccordionForm.isRow(width: nil, windowWide: true, sidebarBeside: false))
+        #expect(!SliceAccordionForm.isRow(width: nil, windowWide: true, sidebarBeside: true))
+        #expect(!SliceAccordionForm.isRow(width: nil, windowWide: false, sidebarBeside: false))
     }
 
     /// The web's `flex: 1 1 0` with the open slice growing 7, 8 apart.
@@ -117,6 +117,92 @@ extension WindowSuites {
             let png = try #require(SnapshotWindow.draw(window).pngData())
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try png.write(to: folder.appending(path: "\(name).png"))
+        }
+    }
+}
+
+extension WindowSuites {
+    /// Stats' Finished in the year is the same accordion (the web's one
+    /// `SliceAccordion`): the desktop row across the whole window, stacked
+    /// strips where the accordion gets less than 768, and the phone's card
+    /// strip closed and held tall (`kitWide` off there).
+    @MainActor
+    struct FinishedAccordionLayoutTests {
+        private nonisolated static let snapshotDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
+        /// The demo year's finished series (`DemoProfileData.statsCurrent`).
+        private static let demoCount = 3
+
+        @Test func acrossTheWholeWindowTheSlicesSitSideBySide() async throws {
+            let slices = try await draw(SnapshotWindow.wide, column: nil, name: "finished-wide-row")
+            try #require(slices.count == Self.demoCount)
+            for (index, frame) in slices.enumerated() {
+                #expect(abs(frame.height - SliceRowLayout.height) < 1, "slice \(index) is \(frame.height) high")
+                #expect(abs(frame.minY - slices[0].minY) < 1, "slice \(index) isn't in the row")
+            }
+            #expect(slices[0].width > slices[1].width * 6, "the open slice leads")
+        }
+
+        @Test func inANarrowColumnTheSlicesStack() async throws {
+            let slices = try await draw(SnapshotWindow.wide, column: 390, name: "finished-wide-column")
+            try #require(slices.count == Self.demoCount)
+            #expect(abs(slices[0].height - 300) < 1)
+            for frame in slices.dropFirst() { #expect(abs(frame.height - 56) < 1) }
+        }
+
+        @Test func closedAndHeldTallItIsTheCardStrip() async throws {
+            for (pose, name) in [(SnapshotWindow.closed, "finished-closed"), (SnapshotWindow.tall, "finished-tall")] {
+                let slices = try await draw(pose, column: nil, name: name)
+                #expect(slices.isEmpty, "\(name) drew the accordion")
+            }
+        }
+
+        @Test func favouritesHeldTall() async throws {
+            let overview = ProfilePlaceholders.decode(DemoProfileData.overviewOwner) as ProfileOverview
+            let favourites = try #require(overview.favourites)
+            let section = ProfileFavouritesSection(
+                session: ProfileSession(username: "alex"),
+                favourites: favourites,
+                isOwner: true,
+                isDayZero: false,
+                username: "alex",
+                toast: ToastCenter()
+            )
+            _ = try await show(section, in: SnapshotWindow.tall, column: nil, name: "favourites-tall")
+        }
+
+        private func draw(_ pose: SnapshotWindow.Pose, column: CGFloat?, name: String) async throws -> [CGRect] {
+            let stats = try JSONDecoder().decode(ProfileStats.self, from: Data(DemoProfileData.statsCurrent.utf8))
+            let finished = try #require(stats.finished)
+            return try await show(
+                ProfileStatsFinishedSection(finished: finished, year: stats.year),
+                in: pose,
+                column: column,
+                name: name
+            )
+        }
+
+        private func show(_ section: some View, in pose: SnapshotWindow.Pose, column: CGFloat?, name: String) async throws -> [CGRect] {
+            let root = NavigationStack {
+                ScrollView {
+                    section
+                        .frame(width: column)
+                        .environment(\.librarySidebarBeside, column != nil)
+                        .padding(.horizontal, Spacing.page)
+                        .padding(.vertical, Spacing.s32)
+                }
+                .background(Color(.ground))
+            }
+            .environment(DemoServices.model(.signedIn))
+            SnapshotFrames.frames = [:]
+            let window = try SnapshotWindow.show(root, in: pose)
+            defer { window.isHidden = true }
+            await SnapshotWindow.frames(60)
+            if let folder = Self.snapshotDir.map({ URL(filePath: $0) }) {
+                let png = try #require(SnapshotWindow.draw(window).pngData())
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                try png.write(to: folder.appending(path: "\(name).png"))
+            }
+            return (0..<6).compactMap { SnapshotFrames.frames["finished-slice-\($0)"] }
         }
     }
 }

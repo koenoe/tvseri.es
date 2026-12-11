@@ -48,33 +48,14 @@ struct CircleRow: View {
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .contentShape(.rect)
                 } else {
-                    HStack(spacing: Spacing.s8 + Spacing.s2) {
-                        GlyphIcon(systemName: "person.2", fitting: Self.circleIconBox, textStyle: .footnote, weight: .medium)
-                            .foregroundStyle(.white.opacity(0.6))
-                            .accessibilityHidden(true)
-
-                        HStack(spacing: 7) {
-                            ForEach(Array(naming.named.enumerated()), id: \.element.id) { index, person in
-                                if index > 0 {
-                                    Text(verbatim: "·")
-                                        .kitFont(.meta)
-                                        .foregroundStyle(.white.opacity(0.4))
-                                        .accessibilityHidden(true)
-                                }
-                                CircleNamedPerson(person: person, stateOpacity: variant == .card ? 0.7 : 0.8, wraps: false)
-                            }
-                        }
-                        .layoutPriority(1)
-
-                        if naming.rest > 0 {
-                            if variant == .card {
-                                Spacer(minLength: Spacing.s8)
-                                restView(naming.rest)
-                            } else {
-                                restView(naming.rest)
-                                    .padding(.vertical, -CircleLinePill.overhang)
-                            }
-                        }
+                    // A name is never cut for the count (owner, 11 Dec): short
+                    // of room "+N in your circle" drops to "+N", then goes;
+                    // the row still opens the circle. Cut only as the last resort.
+                    ViewThatFits(in: .horizontal) {
+                        line(naming, rest: .full)
+                        line(naming, rest: .short)
+                        line(naming, rest: .none)
+                        line(naming, rest: .none, cutsNames: true)
                     }
                     .frame(maxWidth: .infinity, minHeight: variant == .card ? 24 : 20, alignment: .leading)
                     .padding(.vertical, hitPad)
@@ -87,11 +68,52 @@ struct CircleRow: View {
         }
     }
 
+    /// How much of "+N in your circle" a line has room for.
+    private enum Rest {
+        case full, short, none
+    }
+
+    private func line(
+        _ naming: (named: [SeriesMe.CirclePerson], rest: Int),
+        rest: Rest,
+        cutsNames: Bool = false
+    ) -> some View {
+        HStack(spacing: Spacing.s8 + Spacing.s2) {
+            GlyphIcon(systemName: "person.2", fitting: Self.circleIconBox, textStyle: .footnote, weight: .medium)
+                .foregroundStyle(.white.opacity(0.6))
+                .accessibilityHidden(true)
+
+            HStack(spacing: 7) {
+                ForEach(Array(naming.named.enumerated()), id: \.element.id) { index, person in
+                    if index > 0 {
+                        Text(verbatim: "·")
+                            .kitFont(.meta)
+                            .foregroundStyle(.white.opacity(0.4))
+                            .accessibilityHidden(true)
+                    }
+                    CircleNamedPerson(person: person, stateOpacity: variant == .card ? 0.7 : 0.8, wraps: false, cutsName: cutsNames)
+                }
+            }
+            .layoutPriority(1)
+
+            if naming.rest > 0, rest != .none {
+                if variant == .card {
+                    Spacer(minLength: Spacing.s8)
+                    restView(naming.rest, short: rest == .short)
+                } else {
+                    restView(naming.rest, short: rest == .short)
+                        .padding(.vertical, -CircleLinePill.overhang)
+                }
+            }
+        }
+    }
+
     @ViewBuilder
-    private func restView(_ rest: Int) -> some View {
+    private func restView(_ rest: Int, short: Bool = false) -> some View {
+        let label = short ? "+\(rest)" : "+\(rest) in your circle"
         if variant == .card {
             HStack(spacing: Spacing.s4) {
-                Text(verbatim: "+\(rest) in your circle")
+                Text(verbatim: label)
                     .kitFont(.meta, weight: .medium)
                     .lineLimit(1)
                 GlyphIcon(systemName: "chevron.right", size: 11, textStyle: .footnote, weight: .semibold)
@@ -99,8 +121,9 @@ struct CircleRow: View {
             }
             .foregroundStyle(.white.opacity(0.75))
             .fixedSize()
+            .recordsSnapshotFrame("series-circle-rest")
         } else {
-            Text(verbatim: "+\(rest) in your circle")
+            Text(verbatim: label)
                 .kitFont(.caption, weight: .medium)
                 .foregroundStyle(.white.opacity(0.8))
                 .padding(.horizontal, Spacing.s12)
@@ -134,6 +157,8 @@ private struct CircleNamedPerson: View {
     let person: SeriesMe.CirclePerson
     let stateOpacity: Double
     var wraps = false
+    /// Only `CircleRow`'s last resort may cut the name.
+    var cutsName = true
 
     var body: some View {
         HStack(spacing: 7) {
@@ -144,6 +169,8 @@ private struct CircleNamedPerson: View {
                 .kitFont(.meta, weight: .semibold)
                 .foregroundStyle(.white)
                 .lineLimit(wraps ? nil : 1)
+                .fixedSize(horizontal: !wraps && !cutsName, vertical: false)
+                .recordsSnapshotFrame("series-circle-name")
             Text(person.lineState)
                 .kitFont(.meta)
                 .foregroundStyle(.white.opacity(stateOpacity))

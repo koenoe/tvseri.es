@@ -45,14 +45,13 @@ extension WindowSuites {
             }
         }
 
-        /// Before the member and their profile land, the hero and the rows
-        /// hold the loaded list's boxes: nothing moves when they arrive.
+        /// Before the member lands, the rows hold the loaded list's boxes: nothing moves when they arrive.
         @Test(arguments: ["closed", "tall", "wide"])
         func theSkeletonHoldsTheListsBoxes(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
             let loaded = try await FrameParity.frames(of: try await Self.host(.list, pose: pose), in: pose)
             let loading = try await FrameParity.frames(of: try await Self.host(.loading, pose: pose), in: pose)
-            for key in ["settings-hero", "settings-rows"] {
+            for key in ["settings-rows"] {
                 let real = try #require(loaded[key], "\(poseName): the list drew no \(key)")
                 let ghost = try #require(loading[key], "\(poseName): the skeleton drew no \(key)")
                 for (edge, a, b) in [("x", real.minX, ghost.minX), ("y", real.minY, ghost.minY), ("width", real.width, ghost.width), ("height", real.height, ghost.height)] {

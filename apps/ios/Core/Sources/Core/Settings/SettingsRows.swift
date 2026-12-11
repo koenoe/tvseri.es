@@ -9,20 +9,18 @@ public enum SettingsSection: String, Sendable, Hashable, CaseIterable {
     case acknowledgements
 }
 
-/// What Settings lists for the viewer. Everything of the account (who is
-/// signed in, Profile, Streaming services, Your data, On tvseri.es, Sign
-/// out) needs a member; signed out it is Sign in and About.
+/// What Settings lists for the viewer. Everything of the account (Profile,
+/// Streaming services, Your data, On tvseri.es, Sign out) needs a member;
+/// signed out it is Sign in and About.
 public struct SettingsRows: Equatable, Sendable {
     public let sections: [SettingsSection]
     public let webLinks: [SettingsWebLink]
-    public let showsMember: Bool
     public let showsSignOut: Bool
     public let showsSignIn: Bool
 
     public init(signedIn: Bool, config: AppConfig) {
         sections = signedIn ? [.profile, .services, .yourData, .acknowledgements] : [.acknowledgements]
         webLinks = signedIn ? Self.webLinks(config) : []
-        showsMember = signedIn
         showsSignOut = signedIn
         showsSignIn = !signedIn
     }

@@ -23,7 +23,6 @@ struct SettingsTests {
 
         #expect(rows.sections == [.profile, .services, .yourData, .acknowledgements])
         #expect(rows.webLinks.map(\.kind) == [.connectedApps, .importHistory, .exportHistory])
-        #expect(rows.showsMember)
         #expect(rows.showsSignOut)
         #expect(!rows.showsSignIn)
     }
@@ -33,7 +32,6 @@ struct SettingsTests {
 
         #expect(rows.sections == [.acknowledgements])
         #expect(rows.webLinks.isEmpty)
-        #expect(!rows.showsMember)
         #expect(!rows.showsSignOut)
         #expect(rows.showsSignIn)
     }

@@ -1,7 +1,8 @@
 import Core
 import SwiftUI
 
-/// Settings' list: who is signed in, the sections, On tvseri.es, About and
+/// Settings' list: the sections (Profile first, as the account row: no
+/// identity header above it; owner, 11 Dec), On tvseri.es, About and
 /// Sign out, then the version. Stacked (closed, held tall) a section row
 /// pushes and carries a chevron; open wide it is a sidebar whose picked row
 /// is marked.
@@ -10,8 +11,6 @@ struct SettingsList: View {
     let split: Bool
     /// Open wide, the section shown beside the list.
     let shown: SettingsSection?
-    let identity: ProfileIdentity?
-    let identityFailed: Bool
     let data: SettingsData
     let onOpen: (SettingsSection) -> Void
     let onSignIn: () -> Void
@@ -21,21 +20,6 @@ struct SettingsList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: split ? 14 : Spacing.s24) {
-            if rows.showsMember {
-                SettingsHero(
-                    handle: model.me?.username,
-                    identity: identity,
-                    identityFailed: identityFailed,
-                    series: data.counts?.series,
-                    seriesPending: data.counts == nil && !data.countsFailed,
-                    handleFailed: data.meFailed
-                )
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .recordsSnapshotFrame("settings-hero")
-                    .padding(.horizontal, split ? Spacing.s12 : 0)
-                    .padding(.bottom, split ? 6 : 0)
-            }
-
             VStack(alignment: .leading, spacing: 0) {
                 group {
                     if rows.showsSignIn {

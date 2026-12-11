@@ -104,8 +104,6 @@ struct SettingsModal: View {
             rows: rows,
             split: split,
             shown: shown,
-            identity: identity,
-            identityFailed: identityFailed,
             data: data,
             onOpen: { section in move { navigation.open(section) } },
             onSignIn: { Task { await model.signIn(with: authSession) } }

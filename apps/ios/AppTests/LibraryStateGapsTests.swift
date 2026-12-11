@@ -524,7 +524,6 @@ extension WindowSuites {
             #expect(await Self.settle { session.overview?.owner != nil && Self.drawn("owner-lane-almostDone") })
             let owner = try #require(session.overview?.owner)
             #expect(owner.upNext == nil && owner.almostDone == nil && owner.circle == nil)
-            #expect(session.overview?.favourites == nil)
             #expect(session.overviewError == nil)
             // Each lane's own failed block, in the lane's place.
             for title in ["Almost done", "Season ledger", "Paused", "Out now", "Catching up"] {

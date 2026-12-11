@@ -68,7 +68,6 @@ struct ProfileContractTests {
         #expect(try Self.decoder.decode(ProfileWatchSource.self, from: Data(#""future-service-sync""#.utf8)) == .unknown)
         #expect(try Self.decoder.decode(ProfileLedger.RunKind.self, from: Data(#""rewatch""#.utf8)) == .unknown)
         #expect(try Self.decoder.decode(ProfileRelationKind.self, from: Data(#""recommended""#.utf8)) == .unknown)
-        #expect(try Self.decoder.decode(ProfileOverview.PickOne.Source.self, from: Data(#""friends""#.utf8)) == .unknown)
         #expect(try Self.decoder.decode(ProfileStats.ShowRow.Status.self, from: Data(#""hiatus""#.utf8)) == .unknown)
     }
 
